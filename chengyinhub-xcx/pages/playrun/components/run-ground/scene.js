@@ -84,9 +84,9 @@ function createScene(o) {
   function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + size.top) * r.tall }; }
 
   /* ---- 气泡 ---- */
-  let leap = { up: 0, end: 0 }, roof = o.roof || 0;   // 这一跳有多高、什么时候落地；气泡最高到哪
+  let leap = { up: 0, end: 0 }, roof = o.roof || 0, wall = 0;   // wall：气泡右边只到这里（到站时的摆件左沿）   // 这一跳有多高、什么时候落地；气泡最高到哪
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
-  const put1 = (text, keep) => { const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? (1 + high) * crown : card ? size.top + .26 /* 图还没到也按有信算，到了不跳一下 */ : crown)) * r.tall, q = bubble(text, { x: b.x, top, body: b.h, W, H, kind: bub.kind, keep, roof }); return q; };
+  const put1 = (text, keep) => { const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? (1 + high) * crown : card ? size.top + .26 /* 图还没到也按有信算，到了不跳一下 */ : crown)) * r.tall, q = bubble(text, { x: b.x, top, body: b.h, W: wall || W, H, kind: bub.kind, keep, roof }); return q; };
   /* 量少了是框往上、往右变大，不是字被切 */
   function lay() { if (!bub) return; const q = put1(bub.text, bub.fit), cut = q.rest && !bub.rest; bub.fit = q; bub.text = q.text; bub.rest = q.rest + bub.rest; q.rest = ''; const s = `left:${q.left}px;bottom:${H - q.top - q.h}px;min-width:${q.w}px;min-height:${q.h}px;font-size:${q.size}px`; if (cut) hold(); if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text === WAIT ? '…' : bub.text, more: !!bub.rest, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, b: H - q.top - q.h, tail: q.tail }, tag: bub.tag, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   /* 放不下的拆成几句：前一句停够读完的时间再换，点一下提前换 */
@@ -175,9 +175,10 @@ function createScene(o) {
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
+    if (T.floor) { const g = x.createLinearGradient(0, v.hor, 0, H); T.floor.forEach((c, i) => g.addColorStop(i, rgba(c, rise))); x.fillStyle = g; x.fillRect(0, v.hor, W, H - v.hor); }
     x.save(); /* 走路时镜头一起一伏，照网页整个画面都动：地面绕地平线拉一点，立着的东西和宠物按远近各挪一点 */ const up = bob / L.EYE; if (up) { r.y += (r.y - v.hor) * up; x.translate(0, v.hor); x.scale(1, 1 + up); x.translate(0, -v.hor); } ground.paintGround(x, v, T, sec, C); if (T.kind === 'pic') pic.shine(x, v, T, dice, eye, rise); fx.low(x, v, T, sec, cam, rise, reduced, T.duel ? light : null);
     const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, T, T.kind === 'pic' ? { shadow: (c, w, l, d, rx, rz, q, a, e) => pic.stand(c, w, T, l, rx, e.h, a) } : fx, 1);
-    const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
+    const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if ((T.kind !== 'space' || T.floor) && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise);
     if (focus) pic.gather(x, v, focus.x, focus.y, focus.r, focus.g, rise);
@@ -225,7 +226,7 @@ function createScene(o) {
     gone() { jobs = []; settle('quiz', false); settle('move', false); hush(); mover.stop(); body.reset(); off = null; sink = 0; lift = liftV = swing = swingV = 0; grip = toss = null; settle('toss', false); if (!away) actor.act('idle'); },
     /* 点到了什么：气泡、宠物、东西的 id */
     tap(px, py) { const b = box(); if (!away && py > b.top - 6 && py < b.bottom + 8 && Math.abs(px - b.x) < Math.max(26, b.w)) { o.emit('feel', { name: 'press' }); o.emit('act', { type: 'pet.tap' }); return 'pet'; } return ''; },
-    room(k) { high = k || 0; lay(); }, roof(y) { roof = y || 0; lay(); },
+    room(k) { high = k || 0; lay(); }, roof(y) { roof = y || 0; lay(); }, wall(x) { wall = x || 0; },
     bubble() { if (turn() || !bub || !bub.tap) return; const h = bub.hint; o.emit('feel', { name: 'press' }); hush(); if (h) { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } else o.emit('act', { type: 'pet.say.tap' }); },
     /* 地面自己的几样 */
     things(a) { things.set(a); }, warm(a) { things.warm(a); },
