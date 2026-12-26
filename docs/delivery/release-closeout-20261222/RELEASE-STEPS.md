@@ -242,6 +242,7 @@ Server first, then the iPhone app 1.0. Older servers do not know requests that t
 2. Check the app host log for one quiet hour: no SQL errors (section 13).
 3. Owner decides: release the iPhone app 1.0.
 4. The privacy text of 1.0 stays v2.1 unless section 8 is done first.
+5. The iPhone app 1.0 sends privacy version v2.1. So with app 1.0 as it is, `chengyin.team-area.enabled` stays off. It can go on only after an app version that shows and sends v2.2 is out (section 8).
 
 ### 8 Privacy text v2.2 for the app (owner decides)
 
@@ -344,6 +345,14 @@ Going back is the same for every switch: set it back to `false` (or delete the r
 | `compliance.accepted-versions` | start setting, empty | Only as in section 8. |
 | `dataRetentionCleanupTask` (sys_job status) | sys_job | Its own OK after a fresh backup and the b5 counts (rule 5). |
 | Share address `QUESTIFY_SHARE_BASE_URL` | iPhone app build setting, not a server setting | In 1.0 it is `https://www.chengyinhub.com`. Before the app goes out, the share pages and the app-link file must be on the website. |
+
+**Test after `chengyin.team-area.enabled` is switched on** (only then, with two own test accounts, never with real players):
+
+1. Use a free event that is running, made for this test. No payment, no refund. If the server does not allow a free event, stop and ask; do not use a paid one.
+2. Both test accounts sign up and join the same team. With only one yes, neither sees a place. After both said yes on their own phone, each sees the other's rough place (about 500 m).
+3. An account outside the team sees nothing.
+4. After 30 minutes without a new yes, the place is gone for both.
+5. Remove the test event as the host. If one of these points fails, set the switch back to `false` and restart.
 
 Start settings that are new and have no value by default, set only when that feature is used: `xmas-card.redeem-merchant-ids`, `external-game.signing.private-key` / `public-key`.
 
