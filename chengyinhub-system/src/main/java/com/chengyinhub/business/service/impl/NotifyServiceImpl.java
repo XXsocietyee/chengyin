@@ -87,9 +87,9 @@ public class NotifyServiceImpl implements INotifyService {
 
     @Override
     public com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery notifyBeforeStart(
-            Long ticketId, Long memberId, String topicName, java.util.Date startsAt) {
+            Long ticketId, Long memberId, String topicName, java.util.Date startsAt, java.time.ZoneId zone) {
         try {
-            return committedNotices.beforeStart(ticketId, memberId, topicName, startsAt);
+            return committedNotices.beforeStart(ticketId, memberId, topicName, startsAt, zone);
         } catch (Throwable failure) {
             // Same best-effort boundary; a failed/unknown local ack never means the provider did not execute.
             log.error("[通知] 出发提醒原意图待核实 ticketId={} memberId={} reason={}",

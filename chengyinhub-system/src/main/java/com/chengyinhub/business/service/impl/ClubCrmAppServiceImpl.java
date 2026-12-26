@@ -413,7 +413,7 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         out.setSessionTimeText(sessionTimeText(raw.getSessionTime(), raw.getSessionId(), sessionFormat));
         // 订单下单时复制的当地时区,与场次时刻同屏;看得到场次时刻的人都看得到,没有时区就都不下发。
         out.setTimezone(orderTimezone(registrationId));
-        out.setStartAtUtc(com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(out.getTimezone(), raw.getSessionTime()));
+        out.setStartAtUtc(out.getTimezone() == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(raw.getSessionTime()));
         out.setStatusCode(statusCode);
         out.setStatusText(topicStatusText(statusCode));
         out.setStatusTimeText(raw.getVerificationTime() == null ? "" : clockFormat.format(raw.getVerificationTime()));

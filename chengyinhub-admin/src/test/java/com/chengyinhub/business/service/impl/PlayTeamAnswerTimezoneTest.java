@@ -70,8 +70,7 @@ class PlayTeamAnswerTimezoneTest {
     }
 
     private void wireResolver() {
-        ClubEventTimezoneResolver resolver = new ClubEventTimezoneResolver(activityMapper);
-        resolver.setTopicMapper(topicMapper);
+        ClubEventTimezoneResolver resolver = new ClubEventTimezoneResolver(activityMapper, topicMapper);
         ReflectionTestUtils.setField(service, "placeZoneResolver", resolver);
     }
 

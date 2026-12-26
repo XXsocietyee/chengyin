@@ -102,4 +102,21 @@ class PersonalExplorationGoalServiceTest {
         assertThrows(ServiceException.class, () -> service.list(7L, 0L, 20)); assertThrows(ServiceException.class, () -> service.list(7L, null, 51));
         verify(mapper, never()).page(anyLong(), any(), anyInt());
     }
+    /** 未知编号与他人的目标:回执与详情都给同一个 404 与同一句话,不是空成功也不是服务端错误。 */
+    @Test void unknownAndForeignGoalGiveTheSameNotFound() {
+        when(mapper.byRequest(7L, request)).thenReturn(row());
+        when(mapper.byId(7L, 9L)).thenReturn(row());
+        String unknownRequest = "goal_unknown_00001";
+        ServiceException unknownReceipt = assertThrows(ServiceException.class, () -> service.receipt(7L, unknownRequest));
+        ServiceException foreignReceipt = assertThrows(ServiceException.class, () -> service.receipt(8L, request));
+        assertEquals(Integer.valueOf(404), unknownReceipt.getCode());
+        assertEquals(unknownReceipt.getCode(), foreignReceipt.getCode());
+        assertEquals(unknownReceipt.getMessage(), foreignReceipt.getMessage());
+        ServiceException unknownDetail = assertThrows(ServiceException.class, () -> service.detail(7L, 10L));
+        ServiceException foreignDetail = assertThrows(ServiceException.class, () -> service.detail(8L, 9L));
+        assertEquals(Integer.valueOf(404), unknownDetail.getCode());
+        assertEquals(unknownDetail.getCode(), foreignDetail.getCode());
+        assertEquals(unknownDetail.getMessage(), foreignDetail.getMessage());
+        verify(mapper).byRequest(8L, request); verify(mapper).byId(8L, 9L);
+    }
 }

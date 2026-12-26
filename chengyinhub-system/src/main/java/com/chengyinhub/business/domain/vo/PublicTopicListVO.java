@@ -127,6 +127,19 @@ public class PublicTopicListVO {
     /** 内容主体公开显示名;无槽时为 null,不回退到收款账号。 */
     private String contentPublisherName;
 
+    /**
+     * 已发布路线冻结的当地时区(IANA);未声明时不下发,端上不猜。时间字段仍是中国时间文本,
+     * 时区已知时同一时刻另给 …Utc(ISO-8601,…Z);未知时这三个键都不出现。
+     */
+    private String timezone;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getStartAtUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate); }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getEndAtUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(endDate); }
+
     public static PublicTopicListVO from(CmsTopic source) {
         PublicTopicListVO out = new PublicTopicListVO();
         if (source != null) {

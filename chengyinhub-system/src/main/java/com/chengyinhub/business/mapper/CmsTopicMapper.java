@@ -106,7 +106,10 @@ public interface CmsTopicMapper
      */
     com.chengyinhub.business.domain.vo.TopicContentRevisionView selectLatestContentRevisionHeader(@Param("topicId") Long topicId);
 
-    /** {@link #selectLatestContentRevisionHeader} 的批量版(列表一页一次):每个主题只回最新修订的 topicId 与公共 manifest;ids 不得为空。 */
+    /**
+     * 一页主题各自最新发布修订的 id / topicId / public manifest(只读,一次查询),供列表按已发布路线冻结的时区补字段。
+     * 没有修订行的主题不在结果里。走 uk_topic_revision_no(topic_id, revision_no)。
+     */
     java.util.List<com.chengyinhub.business.domain.vo.TopicContentRevisionView> selectLatestContentRevisionManifestsByTopicIds(
             @Param("topicIds") java.util.Collection<Long> topicIds);
 

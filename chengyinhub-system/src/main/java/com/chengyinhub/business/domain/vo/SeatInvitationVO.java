@@ -145,6 +145,6 @@ public class SeatInvitationVO {
     public String getTimezone() { return timezone; }
     public void setTimezone(String timezone) { this.timezone = timezone; }
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-    public String getUsableUntilUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(timezone, usableUntil); }
+    public String getUsableUntilUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(usableUntil); }
     public void setUsableUntil(Date value) { usableUntil = value; }
 }

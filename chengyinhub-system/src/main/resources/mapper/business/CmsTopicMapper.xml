@@ -969,14 +969,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit 1
     </select>
 
-    <!-- 一页主题各自最新修订的公共 manifest(读已发布冻结的时区用),一次查询。 -->
+    <!-- 一页主题的已发布路线冻结时区(只读):每个主题取最新一条修订的 public manifest,一次查询。
+         与 selectLatestContentRevisionHeader 同一判据(revision_no 最大),不读草稿。 -->
     <select id="selectLatestContentRevisionManifestsByTopicIds" resultType="com.chengyinhub.business.domain.vo.TopicContentRevisionView"
             useCache="false" flushCache="true">
-        select r.topic_id as topicId, r.public_manifest_json as publicManifestJson
+        select r.id, r.topic_id as topicId, r.revision_no as revisionNo, r.public_manifest_json as publicManifestJson
         from cms_topic_content_revision r
-        where r.topic_id in
-        <foreach collection="topicIds" item="id" open="(" separator="," close=")">#{id}</foreach>
-          and r.revision_no = (select max(r2.revision_no) from cms_topic_content_revision r2 where r2.topic_id = r.topic_id)
+        join (select topic_id, max(revision_no) as revision_no
+                from cms_topic_content_revision
+               where topic_id in
+               <foreach collection="topicIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+               group by topic_id) latest
+          on latest.topic_id = r.topic_id and latest.revision_no = r.revision_no
     </select>
 
     <insert id="insertCmsTopic" parameterType="CmsTopic" useGeneratedKeys="true" keyProperty="id">

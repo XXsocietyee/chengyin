@@ -2332,7 +2332,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                 }
             } else if (AuditTask.BIZ_TEMPLATE.equals(bizType)) {
                 if (up && workshopLicenses != null) workshopLicenses.requirePublication(bizId, false);
-                if (up) mediaPublicationGuard.requireTemplate(task.getSubmitterId(), templateMapper.selectCmsMemberTemplateById(bizId), true);
+                // 送审内容按已存内容对待:审核通过不因素材归属改判。
+                if (up) try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope submitted = mediaPublicationGuard.openSubmitted()) {
+                    mediaPublicationGuard.requireTemplate(task.getSubmitterId(), templateMapper.selectCmsMemberTemplateById(bizId), true);
+                }
                 // 个人玩法审核只更新个人可用状态；模板广场由独立 BIZ_TEMPLATE_LIBRARY 任务裁决。
                 com.chengyinhub.business.domain.CmsMemberTemplate template =
                         new com.chengyinhub.business.domain.CmsMemberTemplate();
@@ -2350,7 +2353,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                     if (hint == null) throw new ServiceException("模板广场记录不存在");
                     workshopLicenses.requirePublication(hint.getMemberTemplateId(), true);
                 }
-                if (up) mediaPublicationGuard.requireTemplate(task.getSubmitterId(), libraryMapper.selectCmsTemplateLibraryById(bizId), true);
+                // 送审内容按已存内容对待:审核通过不因素材归属改判。
+                if (up) try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope submitted = mediaPublicationGuard.openSubmitted()) {
+                    mediaPublicationGuard.requireTemplate(task.getSubmitterId(), libraryMapper.selectCmsTemplateLibraryById(bizId), true);
+                }
                 com.chengyinhub.business.domain.CmsTemplateLibrary projection =
                         new com.chengyinhub.business.domain.CmsTemplateLibrary();
                 projection.setId(bizId);

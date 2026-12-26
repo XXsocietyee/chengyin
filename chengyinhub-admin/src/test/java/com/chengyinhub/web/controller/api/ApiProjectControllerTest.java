@@ -473,6 +473,111 @@ class ApiProjectControllerTest {
         assertEquals(live.getStatus(), copy.getStatus());
     }
 
+    // ---- 时区:timezone / startAtUtc / endAtUtc ----
+
+    private static final String LA = "America/Los_Angeles";
+    private static final java.util.Date WINTER = java.util.Date.from(java.time.Instant.parse("2027-01-15T18:00:00Z"));
+    private static final java.util.Date SUMMER = java.util.Date.from(java.time.Instant.parse("2027-07-15T17:00:00Z"));
+
+    private void zonedPage() {
+        CmsTopic frozen = topic(1L, null, "simple");
+        frozen.setStartDate(WINTER);
+        frozen.setEndDate(SUMMER);
+        frozen.setContentContractJson("{\"placeTimezone\":\"Europe/Berlin\"}");
+        CmsTopic draft = topic(2L, 7L, "pro");
+        draft.setStartDate(SUMMER);
+        draft.setContentContractJson("{\"placeTimezone\":\"" + LA + "\"}");
+        CmsTopic unknown = topic(3L, null, "simple");
+        unknown.setStartDate(WINTER);
+        when(cmsTopicService.selectCmsTopicList(any(CmsTopic.class)))
+                .thenReturn(new ArrayList<>(Arrays.asList(frozen, draft, unknown)));
+        CmsActivity winterAct = activity(101L, 7L, null);
+        winterAct.setStartDate(WINTER);
+        CmsActivity summerAct = activity(102L, null, WON_TOPIC_ID);
+        summerAct.setStartDate(SUMMER);
+        summerAct.setEndDate(SUMMER);
+        CmsActivity unknownAct = activity(103L, null, SELF_TOPIC_ID);
+        unknownAct.setStartDate(WINTER);
+        when(cmsActivityService.selectCmsActivityList(any(CmsActivity.class)))
+                .thenReturn(new ArrayList<>(Arrays.asList(winterAct, summerAct, unknownAct)));
+    }
+
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones() {
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        when(zones.routeZoneIdsOf(any())).thenReturn(Collections.singletonMap(1L, LA));
+        java.util.Map<Long, String> events = new java.util.HashMap<>();
+        events.put(101L, LA);
+        events.put(102L, LA);
+        when(zones.zoneIdsOf(any())).thenReturn(events);
+        ReflectionTestUtils.setField(controller, "clubEventZoneResolver", zones);
+        return zones;
+    }
+
+    private Map<String, Object> topicRow(List<Map<String, Object>> rows, Long id) {
+        for (Map<String, Object> r : rows) {
+            if ("topic".equals(r.get("bizType")) && id.equals(r.get("id"))) return r;
+        }
+        throw new AssertionError("没有主题行 " + id);
+    }
+
+    private Map<String, Object> activityRow(List<Map<String, Object>> rows, Long id) {
+        for (Map<String, Object> r : rows) {
+            if ("activity".equals(r.get("bizType")) && id.equals(r.get("id"))) return r;
+        }
+        throw new AssertionError("没有活动行 " + id);
+    }
+
+    @Test
+    void projectRowsCarryKnownZonesWinterAndSummerWithOneQueryPerSource() {
+        zonedPage();
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones = zones();
+
+        List<Map<String, Object>> rows = rows(call(null));
+
+        Map<String, Object> frozen = topicRow(rows, 1L);
+        assertEquals(LA, frozen.get("timezone"), "已发布路线冻结的时区优先于作者现在填的值");
+        assertEquals("2027-01-15T18:00:00Z", frozen.get("startAtUtc"));
+        assertEquals("2027-07-15T17:00:00Z", frozen.get("endAtUtc"));
+        Map<String, Object> draft = topicRow(rows, 2L);
+        assertEquals(LA, draft.get("timezone"), "没有冻结值时用本人填的路线时区");
+        assertEquals("2027-07-15T17:00:00Z", draft.get("startAtUtc"));
+        Map<String, Object> winterAct = activityRow(rows, 101L);
+        assertEquals(LA, winterAct.get("timezone"));
+        assertEquals("2027-01-15T18:00:00Z", winterAct.get("startAtUtc"));
+        Map<String, Object> summerAct = activityRow(rows, 102L);
+        assertEquals("2027-07-15T17:00:00Z", summerAct.get("startAtUtc"));
+        assertEquals("2027-07-15T17:00:00Z", summerAct.get("endAtUtc"));
+        verify(zones, org.mockito.Mockito.times(1)).routeZoneIdsOf(any());
+        verify(zones, org.mockito.Mockito.times(1)).zoneIdsOf(any());
+    }
+
+    @Test
+    void projectRowsWithoutAZoneGetNoNewKeysAndExistingFieldsStayTheSame() {
+        zonedPage();
+        List<Map<String, Object>> before = new ArrayList<>();
+        for (Map<String, Object> r : rows(call(null))) before.add(new java.util.HashMap<>(r));
+        zones();
+
+        List<Map<String, Object>> after = rows(call(null));
+
+        Map<String, Object> unknownTopic = topicRow(after, 3L);
+        Map<String, Object> unknownAct = activityRow(after, 103L);
+        for (Map<String, Object> unknown : Arrays.asList(unknownTopic, unknownAct)) {
+            assertTrue(!unknown.containsKey("timezone") && !unknown.containsKey("startAtUtc")
+                    && !unknown.containsKey("endAtUtc"), "时区未知不猜、不给 UTC:" + unknown);
+        }
+        assertTrue(!activityRow(after, 101L).containsKey("endAtUtc"), "没有结束时刻就不造 endAtUtc");
+        assertEquals(before.size(), after.size());
+        for (int i = 0; i < after.size(); i++) {
+            Map<String, Object> stripped = new java.util.HashMap<>(after.get(i));
+            stripped.remove("timezone");
+            stripped.remove("startAtUtc");
+            stripped.remove("endAtUtc");
+            assertEquals(before.get(i), stripped, "原有字段一字不动");
+        }
+    }
+
     // ---- helpers ----
 
     private AjaxResult call(String ownerType) {        return call(ownerType, null);

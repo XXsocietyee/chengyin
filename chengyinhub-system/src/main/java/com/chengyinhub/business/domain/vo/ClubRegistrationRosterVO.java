@@ -77,7 +77,7 @@ public class ClubRegistrationRosterVO {
         public String getTimezone() { return timezone; }
         public void setTimezone(String timezone) { this.timezone = timezone; }
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        public String getSignupDeadlineUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(timezone, signupDeadline); }
+        public String getSignupDeadlineUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(signupDeadline); }
     }
 
     public static class Registration {

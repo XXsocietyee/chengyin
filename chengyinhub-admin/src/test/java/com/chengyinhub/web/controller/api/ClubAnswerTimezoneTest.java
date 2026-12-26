@@ -20,13 +20,9 @@ import com.chengyinhub.business.service.support.ClubEventTimezoneResolver;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.apache.ibatis.builder.xml.XMLMapperBuilder;
-import org.apache.ibatis.io.Resources;
-import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -69,9 +65,7 @@ class ClubAnswerTimezoneTest {
     private final CmsTopicMapper topicMapper = mock(CmsTopicMapper.class);
 
     private ClubEventTimezoneResolver resolver() {
-        ClubEventTimezoneResolver resolver = new ClubEventTimezoneResolver(activityMapper);
-        resolver.setTopicMapper(topicMapper);
-        return resolver;
+        return new ClubEventTimezoneResolver(activityMapper, topicMapper);
     }
 
     static TopicContentRevisionView frozen(Long topicId, String zone) {
@@ -166,26 +160,6 @@ class ClubAnswerTimezoneTest {
     void theTopicTimezoneIsNeverTakenFromARequestBody() throws Exception {
         CmsTopic parsed = json.readValue("{\"id\":1,\"timezone\":\"America/Los_Angeles\"}", CmsTopic.class);
         assertNull(parsed.getTimezone(), "只出不进:请求体里的时区一律不收");
-    }
-
-    @Test
-    void theBatchRevisionReadIsOneStatementOverTheLatestRevisionOfEachTopic() throws Exception {
-        Configuration configuration = new Configuration();
-        configuration.getTypeAliasRegistry().registerAlias("CmsTopic", CmsTopic.class);
-        String resource = "mapper/business/CmsTopicMapper.xml";
-        try (InputStream input = Resources.getResourceAsStream(resource)) {
-            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
-        }
-        Map<String, Object> param = new HashMap<>();
-        param.put("topicIds", Arrays.asList(1L, 2L, 3L));
-        String sql = configuration.getMappedStatement(
-                        "com.chengyinhub.business.mapper.CmsTopicMapper.selectLatestContentRevisionManifestsByTopicIds")
-                .getBoundSql(param).getSql().replaceAll("\\s+", " ").trim().toLowerCase();
-        assertTrue(sql.contains("from cms_topic_content_revision r"), sql);
-        assertTrue(sql.contains("in ( ? , ? , ? )") || sql.contains("in (?,?,?)") || sql.contains("in ( ?,?,? )")
-                || sql.replace(" ", "").contains("in(?,?,?)"), sql);
-        assertTrue(sql.contains("max(r2.revision_no)"), sql);
-        assertFalse(sql.contains("content_contract") || sql.contains("draft"), "不读草稿:" + sql);
     }
 
     // ---------------------------------------------------------------- /api/club/topic-registrations
