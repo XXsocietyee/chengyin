@@ -823,6 +823,32 @@ class ApiPlayGpsGeofenceValidationTest
     }
 
     @Test
+    void themedTaskRunConfirmedPhotoSkipRecordsTheArrivalForTheTaskWithoutTheOldNodeReward() {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        var route = fixture(com.chengyinhub.business.service.ITopicRouteRuntimeService.class, "topicRouteRuntimeService");
+        when(route.genericPlayer(PLAYER, TOPIC, ACTIVITY)).thenReturn(true);
+        when(route.nodeArrivalConfig(PLAYER, TOPIC, ACTIVITY, NODE)).thenReturn(new com.fasterxml.jackson.databind.ObjectMapper()
+                .createObjectNode().put("longitude", NODE_LNG).put("latitude", NODE_LAT));
+        when(route.recordPlayerArrival(eq(PLAYER), eq(TOPIC), eq(ACTIVITY), eq(NODE), eq("task-skip"), eq(3), eq("GPS")))
+                .thenReturn(Collections.singletonMap("version", 4));
+        assertEquals("TASK_REQUIRED", BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "task-not-confirmed", 3, null).get("errorCode"), "没确认不记到达");
+        verify(route, never()).recordPlayerArrival(anyLong(), anyLong(), anyLong(), anyLong(), any(), any(), any());
+
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        when(fixture(com.chengyinhub.business.mapper.CmsRegistrationMapper.class, "cmsRegistrationMapper")
+                .markFirstSuccessfulScan(anyLong(), anyLong(), anyLong(), anyLong(), any())).thenReturn(1);
+        AjaxResult skip = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "task-skip", 3, null);
+        assertEquals(200, skip.get("code"), String.valueOf(skip));
+        assertEquals(Collections.singletonMap("version", 4), ((Map<?, ?>) skip.get("data")).get("themeRuntime"));
+        verify(route).recordPlayerArrival(PLAYER, TOPIC, ACTIVITY, NODE, "task-skip", 3, "GPS");
+        // 任务局的奖励只由任务结算发,到达这一步不走旧节点奖励链。
+        verifyNoProgressAndNoReward();
+        org.mockito.Mockito.verifyNoInteractions(PlayNodeAccessTestFixtures.getField(controller, "topicRouteCompletionCoordinator"));
+    }
+
+    @Test
     void themedRunLockedStopCannotBeFinishedBySkip() {
         var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
         when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
