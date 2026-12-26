@@ -1872,7 +1872,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                     }
                     try {
                         com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery result =
-                                notifyService.notifyBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime());
+                                notifyService.notifyBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime(),
+                                        beforeStartZone(r));
                         if (result != null && result.deliveredNow()) delivered++;
                         else if (result != null && result.alreadyDelivered()) skipped++;
                         else failed++; // UNKNOWN/PENDING/not-ready: wake/read original; never assume not executed
@@ -1885,6 +1886,11 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             }
         }
         return new BeforeStartNotifyResult(scanned, skipped, delivered, failed);
+    }
+
+    /** 提醒里写时刻用的时区:订单的,否则路线 / 活动的;都没有(或读不到)为 null = 北京时间,文字与今天相同。 */
+    private java.time.ZoneId beforeStartZone(CmsRegistration r) {
+        return cmsRegistrationService == null ? null : cmsRegistrationService.noticeZone(r);
     }
 
     private String fmt(Date d) {
