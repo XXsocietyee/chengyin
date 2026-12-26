@@ -174,7 +174,7 @@ class TopicAnswersTimezoneTest {
         zoned.setTimezone(LA);
         ObjectNode stripped = (ObjectNode) JSON.valueToTree(zoned);
         stripped.remove(Arrays.asList("timezone", "startAtUtc", "endAtUtc"));
-        assertEquals(JSON.readTree(plain), stripped);
+        assertEquals(plain, JSON.writeValueAsString(stripped));
     }
 
     // ---------- 场次摘要 ----------
@@ -195,7 +195,7 @@ class TopicAnswersTimezoneTest {
         assertEquals("2027-07-15T17:00:00Z", json.get("startAtUtc").asText());
         assertFalse(json.has("endAtUtc"));
         json.remove(Arrays.asList("timezone", "startAtUtc"));
-        assertEquals(JSON.readTree(plainJson), json);
+        assertEquals(plainJson, JSON.writeValueAsString(json));
     }
 
     // ---------- 下期预告 ----------
@@ -214,6 +214,6 @@ class TopicAnswersTimezoneTest {
         assertEquals(LA, json.get("timezone").asText());
         assertEquals("2027-01-15T18:00:00Z", json.get("startAtUtc").asText());
         json.remove(Arrays.asList("timezone", "startAtUtc"));
-        assertEquals(JSON.readTree(plainJson), json);
+        assertEquals(plainJson, JSON.writeValueAsString(json));
     }
 }

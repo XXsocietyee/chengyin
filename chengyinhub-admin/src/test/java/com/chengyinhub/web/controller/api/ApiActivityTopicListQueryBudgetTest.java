@@ -251,7 +251,7 @@ class ApiActivityTopicListQueryBudgetTest {
         for (com.fasterxml.jackson.databind.JsonNode row : after) {
             ((com.fasterxml.jackson.databind.node.ObjectNode) row).remove(Arrays.asList("timezone", "startAtUtc", "endAtUtc"));
         }
-        assertEquals(json.readTree(before), after, "去掉新键后整页逐项相同");
+        assertEquals(before, json.writeValueAsString(after), "去掉新键后整页逐项相同");
     }
 
     @Test
