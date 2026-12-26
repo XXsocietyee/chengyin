@@ -512,6 +512,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
+    <!-- 自玩通行证已开始游玩(只读,不进通用列清单):自玩局 activity_id=0。会话不带报名 id,只认本单付款
+         (旧单无付款时刻时退回下单时刻)当时及之后开的局 / 打卡,同主题旧单留下的局不让新单显示已开始。
+         优先最新一局的开局时刻,没有局时取第一条节点进度。走 uk_topic_route_owner(activity_id,topic_id,member_id) 与 uk_progress(member_id,topic_id,...)。 -->
+    <select id="selectPlayStartedAt" resultType="CmsRegistration">
+        select r.id,
+               coalesce(
+                 (select max(s.create_time) from topic_route_session s
+                   where s.activity_id = 0 and s.topic_id = r.owner_id and s.member_id = r.member_id
+                     and s.create_time &gt;= coalesce(r.payment_time, r.create_time)),
+                 (select min(coalesce(p.create_time, p.checkin_time)) from player_node_progress p
+                   where p.member_id = r.member_id and p.topic_id = r.owner_id and p.activity_id = 0
+                     and coalesce(p.del_flag, 0) = 0
+                     and coalesce(p.create_time, p.checkin_time) &gt;= coalesce(r.payment_time, r.create_time))
+               ) as playStartedAt
+        from cms_registration r
+        where r.member_id = #{memberId} and r.owner_type = 1 and r.purchase_kind = 2 and r.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <update id="updateCmsRegistration" parameterType="CmsRegistration">
         update cms_registration
         <trim prefix="SET" suffixOverrides=",">

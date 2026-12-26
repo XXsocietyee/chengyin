@@ -2454,6 +2454,34 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
     }
 
+    @Override
+    public void attachPlayStartedAt(Long memberId, List<CmsRegistration> rows) {
+        if (memberId == null || memberId <= 0L || rows == null || rows.isEmpty()) return;
+        Map<Long, List<CmsRegistration>> byId = new java.util.HashMap<>();
+        for (CmsRegistration row : rows) {
+            if (row == null || row.getId() == null) continue;
+            row.setPlayStartedAt(null);
+            if (Long.valueOf(1L).equals(row.getOwnerType())
+                    && Integer.valueOf(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS).equals(row.getPurchaseKind())
+                    && memberId.equals(row.getMemberId())) {
+                byId.computeIfAbsent(row.getId(), id -> new ArrayList<>()).add(row);
+            }
+        }
+        if (byId.isEmpty()) return;
+        List<CmsRegistration> started;
+        try {
+            started = cmsRegistrationMapper.selectPlayStartedAt(memberId, byId.keySet());
+        } catch (RuntimeException unreadable) {
+            logger.warn("自玩通行证开始游玩时间读取失败,本页留空: rows={}", byId.size(), unreadable);
+            return;
+        }
+        if (started == null) return;
+        for (CmsRegistration fact : started) {
+            List<CmsRegistration> same = fact == null ? null : byId.get(fact.getId());
+            if (same != null) for (CmsRegistration row : same) row.setPlayStartedAt(fact.getPlayStartedAt());
+        }
+    }
+
     /**
      * 订单要复制的当地时区:活动单 = 活动列,否则所在系列(ClubEventZone 口径);主题单 = 已发布路线冻结的时区
      * (最新发布修订的 manifest,不读草稿)。都没有 = null。不猜,不收请求里的值;读失败按未声明,不挡下单。
