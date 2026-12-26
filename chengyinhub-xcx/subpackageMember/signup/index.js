@@ -24,6 +24,7 @@ const DECK_STRIPS = true;
 const DECK_NUDGE_KEY = 'wallet_peek_nudged';
 // 换票后这段时间里落到卡上的 tap 不算点(拖动 / 弹簧尾巴上的那一下)
 const DECK_TAP_QUIET_MS = 350;
+const GLASS_NODE_MS = 5000, GLASS_IMG_MS = 20000; // 画布节点、单张封面等平台回调的上限
 const HAND_MS = 8000; // 护照交过来的票(getApp().globalData.walletHand),放久了的不要
 function walletOwner() { return typeof app.getUserID === 'function' ? String(app.getUserID() || '') : ''; }
 /* 同一条线路、同一个场次 */
@@ -709,7 +710,7 @@ Page({
     const t = this._coverCard();
     if (!cancel && t && t.wKey === a.key && t.wImg === a.src && this._glass === a.deck) return true;
     this._coverRetry = null;
-    if (!a.deck && !this._unloaded) this.setData({ ['imgBad.' + a.key]: true });
+    if (!a.deck && !this._unloaded) { this._imgTry[a.key] = 4; this.setData({ ['imgBad.' + a.key]: true }); } // 取消不消耗机会
   },
   _finishCover(a) {
     if (this._coverRetry !== a || !this._checkCover()) return false;
@@ -745,7 +746,7 @@ Page({
   // z25 冒牌货:封面图加载失败时卡面原来停在黑色占位,改落票夹插画(与没封面同一张)
   onCardImgErr(e) { const k = this._coverEventKey(e); if (!k) return; this.setData({ ['imgBad.' + k]: true });
     const n = (this._imgTry = this._imgTry || {})[k] || 0;
-    if (n === 'online') return;
+    if (n === 'online') { this._imgTry[k] = 4; return; } // 本次不再试，下一次断网恢复再补
     this._imgTry[k] = n + 1; // 第四次失败才算耗尽，不能抢在 8 秒重试之前
     if (n < 3) setTimeout(() => { if (!this._unloaded) this.setData({ ['imgBad.' + k]: false }); }, [1000, 3000, 8000][n]);
   },
@@ -1073,7 +1074,18 @@ Page({
     this.setData({ glassWant: true, glassWait: true, glassAway: true, glassTop: cardY, glassBandTop: cardY - 40, glassBandH: 865 * rpx + 88 }, () => this._glassInit());
   },
   _glassInit() {
+    let done = false;
+    // 查询一直不回：和拿不到节点一样，退回 WXML 卡带。页面藏着时到点就再等一轮
+    const late = () => {
+      if (done || this._unloaded) return;
+      if (this._hidden) { this._glassNodeTimer = setTimeout(late, GLASS_NODE_MS); return; }
+      done = true; this._glassFail();
+    };
+    clearTimeout(this._glassNodeTimer);
+    this._glassNodeTimer = setTimeout(late, GLASS_NODE_MS);
     wx.createSelectorQuery().in(this).select('#gdeck').fields({ node: true, size: true }).exec(res => {
+      if (done) return;
+      done = true; clearTimeout(this._glassNodeTimer);
       const box = res && res[0];
       const canvas = box && box.node;
       if (this._unloaded || !canvas || !(box.width > 0)) { this._glassFail(); return; }
@@ -1087,7 +1099,13 @@ Page({
       try {
         this._glass = new GlassDeck({
           gl, width: W, height: H, dpr, card, gap: 24 * rpx, band: { top: this.data.glassBandTop, height: H, screen: sc.H },
-          loadImage: (src, cb) => { const img = canvas.createImage(); img.onload = () => cb(img); img.onerror = () => cb(null); img.src = src; },
+          loadImage: (src, cb) => {
+            const img = canvas.createImage();
+            let open = true;
+            const done = v => { if (!open) return; open = false; clearTimeout(late); cb(v); };
+            const late = setTimeout(done, GLASS_IMG_MS, null); // 两个回调都不来按取图失败算，交给原有的重试
+            img.onload = () => done(img); img.onerror = () => done(null); img.src = src;
+          },
           makeCanvas: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
           requestFrame: fn => canvas.requestAnimationFrame(fn),
           now: () => Date.now(),
@@ -1129,6 +1147,7 @@ Page({
     this._glassDown();
   },
   _glassDown() {
+    if (this._glassNodeTimer) clearTimeout(this._glassNodeTimer);
     if (this._glass) { this._glass.destroy(); this._glass = null; }
     if (this.data.glassWant || this.data.glassOn) this.setData({ glassWant: false, glassWait: false, glassOn: false, glassAway: true });
   },

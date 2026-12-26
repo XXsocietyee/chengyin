@@ -332,8 +332,8 @@ class GlassDeck {
     if (this.dead || !c || c.key !== card.wKey || c.img !== card.wImg || !r || !r.exhausted || r.hasImg || r.dead) return;
     this.o.loadImage(c.img, img => {
       if (!finish() || this.dead || r.dead || r.hasImg) return;
-      r.exhausted = false; // 同图共用资源，取消不消耗机会，真正失败才停
-      if (!img || !(img.width > 0)) return;
+      if (!img || !(img.width > 0)) return; // 仍算耗尽，下一次断网恢复再补
+      r.exhausted = false;
       this.attachImage(r, img); r.from = this.o.now(); this.kick();
     });
     return true;

@@ -10,6 +10,7 @@ const Hand = require('./hand.js')
 const { cut: sidesOf } = require('./sides.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
+const FRAMES = 3000    // 换上画布要的那两格，最多等这么久
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
 const GET = 20000      // 从点下去算，连下载一共最多等这么久，和掷骰那一屏等分包一样
 const SOON = 60000     // 先读着的那两份放这么久
@@ -183,7 +184,7 @@ function create(page) {
     shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, near, tint: tintOf(end), gl }
     sig = want
     doing = ''
-    if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }) }
+    if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }, () => { page.setData({ enterDim: false }); stay() }) }
     begin()
   }
   /** 等着的时候换了票：不等了 */
@@ -216,11 +217,15 @@ function create(page) {
   }
   const stay = () => { page.setData({ enterOn: false, enterShow: false }); clear(); arm() }
   /** 换上来：画布先挪到屏上、几乎透明地画满两格，真的出来了才露，票夹这才算撤。不这样，真机上刚挪过来那一格是黑的 */
-  function show(t, then) {
-    const mine = turn, two = (n) => raf(() => { if (mine !== turn || !half) return; half.draw(t, now()); if (n) two(n - 1); else { lift = false; page.setData({ enterShow: true }); then() } })
+  function show(t, then, lost) {
+    let guard = null
+    const mine = turn, two = (n) => raf(() => { if (mine !== turn || !half) return; half.draw(t, now()); if (n) two(n - 1); else { clearTimeout(guard); lift = false; page.setData({ enterShow: true }); then() } })
     lift = true
+    guard = setTimeout(() => { if (mine === turn) lost() }, FRAMES)   // 那两格一直不来：透明画布还盖着整屏，点不动
     page.setData({ enterOn: true, enterShow: false }, () => two(1))
   }
+  /** 画布换不上来：收掉它，这一下照短版进 */
+  function missed(url, fall, id, by) { stay(); if (valid(id)) short(url, fall, by) }
   function act(o) {
     let heat = null, ask = null, bad = false
     /** 故事页能换过去了没有：分包到了、代码也跑好了。走到快停下来的地方才跑代码，飞着的时候不抢它的时间 */
@@ -283,7 +288,7 @@ function create(page) {
     const { url, fall, by, key: id } = wait, mine = turn
     quit(true)
     lift = true   // 沉下去这一下也算演着，再点不算
-    page._enterDrop().then(() => { if (mine === turn && half) show(0, () => act({ url, fall, by, id })) })
+    page._enterDrop().then(() => { if (mine === turn && half) show(0, () => act({ url, fall, by, id }), () => missed(url, fall, id, by)) })
     return true
   }
 
@@ -359,7 +364,7 @@ function create(page) {
       const id = target()
       if (game || wait || lift || !valid(id)) return
       if (page.data.reduced || (item() || {}).wSoft || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
-      if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET, id })); return }
+      if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET, id }), () => missed(url, fall, id)); return }
       stand({ url, fall }, GET, (w) => {
         if (!valid(w.key)) { quit(); return }
         if (got || late) { late = false; short(url, fall, w.by) } else { late = true; again() }   // 图一直不来：第二回就不再等它

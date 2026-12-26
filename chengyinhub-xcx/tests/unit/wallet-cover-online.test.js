@@ -124,13 +124,26 @@ for (const glass of [true, false]) {
     assert.deepEqual(h.asks, ['A'])
     assert.equal(h.p.data.currentSwiperTicket, 0)
   })
-  test(mode + '：补取失败不循环', t => {
+  test(mode + '：补取失败不循环，下一次断网恢复再补一次', t => {
     const h = setup(t, glass)
     h.exhaust(); h.emit(true)
     h.finish(false)
-    h.emit(false); h.emit(true); h.tick(90000)
+    h.emit(true); h.tick(90000)
     assert.deepEqual(h.asks, ['A'])
     assert.deepEqual(h.loaded(), [false, false])
+    h.emit(false); h.emit(true)
+    assert.deepEqual(h.asks, ['A', 'A'])
+    h.finish(true)
+    assert.deepEqual(h.loaded(), [true, false])
+  })
+  test(mode + '：补取途中换票再换回，下一次恢复仍能补', t => {
+    const h = setup(t, glass)
+    h.exhaust(); h.emit(true)
+    h.p.onDeckIndex({ index: 1 }); h.p.onDeckIndex({ index: 0 })
+    h.finish(false)
+    h.asks.length = 0
+    h.emit(false); h.emit(true)
+    assert.deepEqual(h.asks, ['A'])
   })
   test(mode + '：恢复前已换票，只补新的当前票', t => {
     const h = setup(t, glass)
