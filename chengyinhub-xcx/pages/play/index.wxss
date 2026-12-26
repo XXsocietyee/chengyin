@@ -2536,6 +2536,7 @@ page { background: var(--cy-color-bg-page); }
 .rd-back.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
 .play.look-dice .chfull.is-proto .chfull__pad:first-child { height: 476rpx; } /* 章名从弹出来的下一站卡、小地图的收起按钮下面开始 */
 .chfull.is-proto.is-bar .chprior__h, .chfull.is-proto.is-bar .chh { padding-top: 112rpx; } /* 掷骰 · 活动倒计时在：章首再让过那一条 */
+.play.look-dice .chfull.is-proto .fx-story__t.theme-chapter-nav { left: 162rpx; } /* 罗盘 60px，章名让开 */
 .play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏 */
 .gpill-hit { flex: none; display: flex; align-items: center; padding: 19rpx 0; margin: -19rpx 0; } /* 药丸只有 25px 高，手指要 44px */
 .play.look-dice .chfull.is-proto .theme-gpill { clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; line-height: 1; } /* 网页 .gpill 四套同一颗:不切角;高、左右、字号、圆角上面 .is-proto 那条已经一样 */
@@ -2559,6 +2560,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
 .chfull__edges { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; transition: opacity .2s; }
 .chfull__edges.is-off { opacity: 0; }
+.chfull__edges.is-kit { opacity: 0; transition: none; }
 .play--reduced-motion .chfull__edges { transition: none; }
 .chfull__edge { position: absolute; left: 0; right: 0; height: calc(var(--edge) + 34px); pointer-events: none; }
 /* Skyline 不靠 mask 裁字。只裁顶栏下的阅读面，滚动区和飞字仍用整屏坐标，倒下时还原整面。 */

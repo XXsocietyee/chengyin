@@ -2,7 +2,7 @@
    样子照 ../shaders.js 里 AIR_FS、SIL 的式子逐点算，颜色从 skin.js 来。 */
 'use strict';
 const MASK = require('../mask.js'), { clamp, sm } = require('../timeline.js');
-const AIR = 128, PET = 96, SPAN = 6, { exp, abs, max, hypot } = Math, KIT = new Map();
+const AIR = 128, PET = 96, SPAN = 6, { exp, max, hypot } = Math, KIT = new Map();
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 /* f(横, 竖) → [r, g, b, 不透明度]，都是 0～1，颜色已经乘过不透明度；横竖都是 -1～1 */

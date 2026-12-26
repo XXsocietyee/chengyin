@@ -4,7 +4,6 @@ const { petOf } = require('../../core/pet.js');
 const { breaks, starts } = require('./breaks.js');
 
 const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
-const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
 const MAX_LINES = 4, MAX_CHARS = 96;   // 原型 echo.js epilogue：最后一屏最多四句、九十六个字
 const MIN_FS = 15, TAKE_H = 44, DIE = 40;
 const TAKE = '收下纪念', CTA = { h: 104 / 750, low: 58 / 750 };   // 底下那颗按钮：高、离底边多远，都是屏宽的几成，同 skins/cta.wxss

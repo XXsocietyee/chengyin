@@ -30,6 +30,7 @@ Component({
       });
     },
     _say(type) { this.fireFeel('press'); this.fireAct(type, { id: this.data.m.id }); },
+    tap() { if (this.data.m && this.data.m.lead) this.map(); else this.arrive(); },
     arrive() { if (this.data.on) this._say('stop-arrive'); },
     map() { if (this.data.on) this._say('stop-map'); },
     how() { if (this.data.on) this._say('stop-how'); },

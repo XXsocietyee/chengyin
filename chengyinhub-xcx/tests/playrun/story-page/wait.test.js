@@ -75,3 +75,9 @@ test('那一层：只在开局这一步出，铺满，不接手指', () => {
   const x = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), c = fs.readFileSync(path.join(X, 'pages/play/index.wxss'), 'utf8')
   assert.match(x, /<view wx:if="\{\{order === 'dice' && dice\.hold\}\}" class="look-city" style="pointer-events:none;[^"]*transition:opacity \.6s,transform 6s/); const d = require('../guard/layers.js').sheet(c)['look-city']; [/position: ?absolute/, /width: ?100%/, /height: ?100%/].forEach((r) => assert.match(d, r))
 })
+
+test('分包 9 秒才来（过了原来的 8 秒）：不出「骰子没拿到」，来了进骰子', async (t) => {
+  let pack; const w = await go(t, { pack: () => pack || (pack = later(9000)), say: () => undefined })
+  await ms(8500); assert.deepEqual([D(w).scene, plain(w), !!D(w).lost], ['boot', false, false])
+  await opened(w, '开局'); assert.deepEqual([plain(w), !!D(w).lost, w.asks.length], [false, false, 0])
+})

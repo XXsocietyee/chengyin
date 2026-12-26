@@ -129,7 +129,7 @@ function drawRoute(ctx, opt) {
   for (let i = 0; i < n - 1; i++) { const list = stops[i].state === 'done' && stops[i + 1].state === 'done' ? done : rest, p = pts.filter((q) => q.s === i), all = i ? [pts.filter((q) => q.s === i - 1).pop(), ...p] : p, last = list[list.length - 1]; if (last && last.to === i) { last.push(...p); last.to = i + 1; } else { all.to = i + 1; list.push(all); } }
   road(ctx, look, glow, done, rest);
   if (c === 1 && (n < 2 || step >= 44)) names(ctx, look, w, at, stops);
-  at.forEach((p, i) => { ctx.save(); ctx.translate(p.x, p.y); pin(ctx, look, glow, i + 1, stops[i].state); ctx.restore(); });
+  at.forEach((p, i) => { ctx.save(); ctx.translate(p.x, p.y); pin(ctx, look, glow, stops[i].no || i + 1, stops[i].state); ctx.restore(); });
   ctx.restore();
   let near = 60; at.forEach((a, i) => { for (let j = 0; j < i; j++) near = Math.min(near, Math.hypot(a.x - at[j].x, a.y - at[j].y)); });
   return { spots: at.map((p, i) => ({ i, x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: Math.floor(near / 2 * 10) / 10 })) };
