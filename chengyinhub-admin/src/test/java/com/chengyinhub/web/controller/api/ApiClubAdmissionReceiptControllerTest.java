@@ -107,4 +107,18 @@ class ApiClubAdmissionReceiptControllerTest {
         assertEquals(400, controller.join(body(), REQUEST, null, null).get("code"));
         assertEquals(400, controller.quit(body(), REQUEST, "join", ClubAdmissionReceiptService.payloadSha256("join", "")).get("code"));
     }
+
+    /** refusal-codes 1226 6.1:App 带原请求头的入会被参与限制拒绝时，403 与原句不变，补 errorCode。 */
+    @Test void originalJoinBlockedByParticipationGuardCarriesItsCode() {
+        when(memberService.requestJoin(eq(CLUB_ID), eq(VIEWER_ID), isNull())).thenThrow(
+                new com.chengyinhub.common.exception.ServiceException("你当前无法参与该俱乐部", 403)
+                        .setDetailMessage(com.chengyinhub.business.service.impl.ClubParticipationGuardImpl.CLUB_PARTICIPATION_RESTRICTED));
+        String hash = ClubAdmissionReceiptService.payloadSha256("join", "");
+        AjaxResult refused = controller.join(body(), REQUEST, "join", hash);
+        assertEquals(403, refused.get("code"));
+        assertEquals("你当前无法参与该俱乐部", refused.get("msg"));
+        assertEquals("CLUB_PARTICIPATION_RESTRICTED", refused.get("errorCode"));
+        AjaxResult receipt = controller.admissionReceipt(new ApiClubController.AdmissionReceiptRequest(CLUB_ID, REQUEST, "join", hash));
+        assertEquals("UNKNOWN", ((Map<?, ?>) receipt.get("data")).get("state"));
+    }
 }

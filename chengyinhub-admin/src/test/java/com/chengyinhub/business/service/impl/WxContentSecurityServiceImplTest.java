@@ -1255,4 +1255,22 @@ class WxContentSecurityServiceImplTest {
         current.setMediaHash(WxContentCallbackInboxServiceImpl.sha256Hex("https://o/upload/npc-new.png"));
         assertTrue(mutation.isCurrent(current));
     }
+
+    /** refusal-codes 1226:checkText 文案 → 机器码的静态映射(PR 4 也调这一处)。 */
+    @Test
+    void checkTextMessagesMapToRefusalCodes() {
+        assertEquals("CONTENT_BLOCKED", com.chengyinhub.business.service.IWxContentSecurityService
+                .errorCodeOf("内容包含违规信息，请修改后重试"));
+        assertEquals("CONTENT_BLOCKED", com.chengyinhub.business.service.IWxContentSecurityService
+                .errorCodeOf(com.chengyinhub.business.service.contentcheck.FallbackContentChecker.VIOLATION_MESSAGE));
+        assertEquals("CONTENT_UNDER_REVIEW", com.chengyinhub.business.service.IWxContentSecurityService
+                .errorCodeOf(com.chengyinhub.business.service.IWxContentSecurityService.REVIEW_REQUIRED));
+        assertEquals("UPSTREAM_UNAVAILABLE", com.chengyinhub.business.service.IWxContentSecurityService
+                .errorCodeOf(com.chengyinhub.business.service.IWxContentSecurityService.MSG_BUSY));
+        // 重试无用的「审不了」、放行与不认识的文案:不加码。
+        assertNull(com.chengyinhub.business.service.IWxContentSecurityService
+                .errorCodeOf(com.chengyinhub.business.service.IWxContentSecurityService.MSG_UNAVAILABLE));
+        assertNull(com.chengyinhub.business.service.IWxContentSecurityService.errorCodeOf(null));
+        assertNull(com.chengyinhub.business.service.IWxContentSecurityService.errorCodeOf("申请留言最多 60 字"));
+    }
 }

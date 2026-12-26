@@ -384,6 +384,97 @@ class ClubPostWriteLifecycleTest {
         assertEquals(Exception.class, annotation.rollbackFor()[0]);
     }
 
+    // ---- refusal-codes 1226 PR 3(7.13-7.18):只加 errorCode，code 与 msg 不变 ----
+
+    private static void assertRefusal(AjaxResult result, String msg, String errorCode) {
+        assertEquals(500, result.get("code"));
+        assertEquals(msg, result.get("msg"));
+        assertEquals(errorCode, result.get("errorCode"));
+    }
+
+    private ClubPost textPost() {
+        ClubPost body = new ClubPost();
+        body.setClubId(CLUB_ID);
+        body.setContent("内容");
+        return body;
+    }
+
+    @Test
+    void postTextCheckRefusalsCarryTheMappedCode() {
+        when(securityService.checkText(any(), any())).thenReturn("内容包含违规信息，请修改后重试");
+        assertRefusal(controller.postCreate(textPost()), "内容包含违规信息，请修改后重试", "CONTENT_BLOCKED");
+        when(securityService.checkText(any(), any())).thenReturn(IWxContentSecurityService.MSG_BUSY);
+        assertRefusal(controller.postCreate(textPost()), IWxContentSecurityService.MSG_BUSY, "UPSTREAM_UNAVAILABLE");
+        when(securityService.checkText(any(), any())).thenReturn(IWxContentSecurityService.REVIEW_REQUIRED);
+        assertRefusal(controller.postCreate(textPost()), IWxContentSecurityService.REVIEW_REQUIRED, "CONTENT_UNDER_REVIEW");
+        // 重试无用的「审不了」不能说成可重试:不加码，保持今天的推断。
+        when(securityService.checkText(any(), any())).thenReturn(IWxContentSecurityService.MSG_UNAVAILABLE);
+        assertRefusal(controller.postCreate(textPost()), IWxContentSecurityService.MSG_UNAVAILABLE, null);
+        verify(postService, never()).insertClubPostInActiveClub(any(), any());
+    }
+
+    @Test
+    void commentTextCheckRefusalCarriesTheMappedCode() {
+        when(postService.selectClubPostById(POST_ID)).thenReturn(post());
+        when(securityService.checkText(any(), any())).thenReturn("内容包含违规信息，请修改后重试");
+        ClubPostComment body = new ClubPostComment();
+        body.setPostId(POST_ID);
+        body.setContent("评论");
+
+        assertRefusal(controller.commentCreate(body), "内容包含违规信息，请修改后重试", "CONTENT_BLOCKED");
+        verify(commentService, never()).insertClubPostComment(any());
+    }
+
+    @Test
+    void nonMemberPostAndCommentCarryMembershipRequired() {
+        Club foreign = new Club();
+        foreign.setId(CLUB_ID);
+        foreign.setMemberId(9L);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(foreign);
+        when(clubService.selectClubByIdForUpdate(CLUB_ID)).thenReturn(foreign);
+        assertRefusal(controller.postCreate(textPost()), "加入俱乐部后才能在这里发帖", "CLUB_MEMBERSHIP_REQUIRED");
+
+        when(postService.selectClubPostById(POST_ID)).thenReturn(post());
+        when(postService.selectClubPostByIdForUpdate(POST_ID)).thenReturn(post());
+        ClubPostComment comment = new ClubPostComment();
+        comment.setPostId(POST_ID);
+        comment.setContent("评论");
+        assertRefusal(controller.commentCreate(comment), "加入俱乐部后才能评论", "CLUB_MEMBERSHIP_REQUIRED");
+        verify(commentService, never()).insertClubPostComment(any());
+    }
+
+    @Test
+    void membershipLostUnderThePostLockCarriesMembershipRequired() {
+        when(postService.insertClubPostInActiveClub(any(), eq(MEMBER_ID)))
+                .thenThrow(new IllegalStateException("加入俱乐部后才能发动态"));
+        assertRefusal(controller.postCreate(textPost()), "加入俱乐部后才能发动态", "CLUB_MEMBERSHIP_REQUIRED");
+    }
+
+    @Test
+    void memberPostingClosedCarriesAdminsOnly() {
+        Club closed = new Club();
+        closed.setId(CLUB_ID);
+        closed.setMemberId(9L);
+        closed.setMemberPostAllowed(0);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(closed);
+        IClubMemberService members = mock(IClubMemberService.class);
+        when(members.selectByClubAndMember(CLUB_ID, MEMBER_ID)).thenReturn(new com.chengyinhub.business.domain.ClubMember());
+        ReflectionTestUtils.setField(controller, "clubMemberService", members);
+
+        assertRefusal(controller.postCreate(textPost()), "这个俱乐部当前只有管理员能发帖", "CLUB_POSTING_ADMINS_ONLY");
+        verify(postService, never()).insertClubPostInActiveClub(any(), any());
+    }
+
+    @Test
+    void otherPostRefusalsStayUncoded() {
+        ClubPost empty = new ClubPost();
+        empty.setClubId(CLUB_ID);
+        assertRefusal(controller.postCreate(empty), "说点什么，或加张图", null);
+        when(postService.insertClubPostInActiveClub(any(), eq(MEMBER_ID)))
+                .thenThrow(new IllegalStateException("俱乐部不存在或已解散"));
+        assertRefusal(controller.postCreate(textPost()), "俱乐部不存在或已解散", null);
+    }
+
     private ClubPost post() {
         ClubPost post = new ClubPost();
         post.setId(POST_ID);
