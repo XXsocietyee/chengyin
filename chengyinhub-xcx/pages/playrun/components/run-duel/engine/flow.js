@@ -287,9 +287,11 @@ function createFlow(o) {
     const next = kind === 'first' && d.ok && S.clue ? BEAT.clue : 0;      // 后面还要递线索：输赢那段演到交接的时候先放手，余光接着亮
     emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: tot, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed, at: base === null ? now() : base });      // at：该开演的那一刻。从这一格算会晚半格，光圈放开那几下看得出来
     // tick 前停顿，base 最多落后 200 毫秒；playWin 内停顿则可能更久。
-    const end = landed + NET.limit - next, t = now(), late = kind === 'first' && base !== null && t - base >= 200;
+    const t = now(), late = kind === 'first' && base !== null && t - base >= 200;
+    // 离时限不到两个退场那么久（含过了时限，比如切出去几秒再回来）：时限让路，停够点了快进那么久，不能一闪就收。
+    const due = landed + NET.limit - next, end = late && due - t < 2 * BIG.out ? t + BIG.fast : due;
     // 进场 20 + 比分过渡 420，若连快进的停留和退场也放不下，只让这次横幅直接到位。
-    const left = Math.max(0, end - t), still = late && left < 440 + BIG.fast + BIG.out;
+    const left = end - t, still = late && left < 440 + BIG.fast + BIG.out;
     if (late) base = t;
     big = { at: base === null ? t : base, off: 0, end: late ? end : Infinity }; emit('ui', 'big', still ? { ...d, still } : d);
     if (!d.ok && kind !== 'end' && !asks(d)) later(BIG.talk, () => say(words(kind === 'first' ? 'startLost' : 'midLost', o.who), 0), true);      // 输了马上接一句；还能再掷就先不说「归我了」，等它问完

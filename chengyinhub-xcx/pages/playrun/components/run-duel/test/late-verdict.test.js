@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
 const { rig } = require('./rig.js'), { createServer } = require('../demo.js');
-const { withCanvas } = require('../parts.js');
+const { withCanvas } = require('../parts.js'), { BIG } = require('../engine/beat.js');
 const saved = [global.Component, global.Behavior];
 let def;
 global.Component = d => { def = d; };
@@ -133,3 +133,13 @@ test('只在留给横幅的时间不足时直接显示两行', async t => {
   assert.ok(readable(short) >= 1200);
   assert.ok(short.done + 1264 <= 4000);
 });
+
+// 晚得过了时限（掷完切出去几秒再回来）：结果至少停够点了快进那么久。有物件的时限是 2686，没有的是 4000。
+for (const [n, clue, at] of [[13, true, 2600], [13, true, 2700], [13, true, 6000], [4, false, 3900], [4, false, 6000]]) {
+  test('过了时限不一闪而过 ' + at + ' 点数 ' + n, async t => {
+    const v = await opening(t, undefined, { pauseAt: at, n, clue });
+    assert.equal(v.visible, at);
+    assert.ok(readable(v) >= BIG.fast, '只停了 ' + readable(v));
+    assert.ok(v.done <= at + BIG.fast + BIG.out, '收得太慢 ' + v.done);
+  });
+}
