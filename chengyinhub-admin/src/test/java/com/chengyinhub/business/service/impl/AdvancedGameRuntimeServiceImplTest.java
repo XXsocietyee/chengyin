@@ -2567,6 +2567,69 @@ class AdvancedGameRuntimeServiceImplTest {
         session.setStateJson("{}"); assertFalse(service.hasStationGameProof(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
     }
 
+    @Test void photoSkipCountsOnlyWhenThePlayerConfirmedItInThisRun() {
+        GameRuntimeSession session = runningSession("{\"photoCheck\":{\"enabled\":true}}",
+                "{\"photoCheck\":{\"passed\":true,\"textConfirmed\":true,\"verdict\":\"RECORDED\"}}");
+        when(sessionMapper.selectPlayerByOwner(ACTIVITY_ID, TOPIC_ID, NODE_ID, MEMBER_ID)).thenReturn(session);
+        assertTrue(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+        assertFalse(service.hasStationGameProof(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "不拍照继续不是照片证明");
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"verdict\":\"PASS\"}}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "交过照片的不算跳过");
+        session.setStateJson("{}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+        session.setConfigSnapshotJson("{\"photoCheck\":{\"enabled\":false}}");
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"textConfirmed\":true}}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+    }
+
+    /**
+     * QA-451 主题路线(本局按发布冻结的站点内容):不拍照继续与交一张留念照,奖励封顶与完成闸给出同一个结果;
+     * 没确认就什么都不算;改动前开局、状态里没有 verdict 的老局照样认;锁着的站完成闸照旧拒。
+     */
+    @Test void themedFrozenRouteTreatsAConfirmedPhotoSkipLikeARecordedPhotoAndKeepsTheRouteGate() {
+        frozenBasicRoute(new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode());
+        CmsTopicNode current = new CmsTopicNode(); current.setId(NODE_ID); current.setTopicId(TOPIC_ID);
+        when(nodeMapper.selectCmsTopicNodeById(NODE_ID)).thenReturn(current);
+        GameRuntimeSession session = runningSession("{\"schemaVersion\":1,\"photoCheck\":{\"enabled\":true,\"mode\":\"RECORD\"}}",
+                "{\"photoCheck\":{\"passed\":true,\"tries\":1,\"lastUrl\":\"owned\",\"textConfirmed\":false,\"verdict\":\"RECORDED\"}}");
+        when(sessionMapper.selectPlayerByOwner(ACTIVITY_ID, TOPIC_ID, NODE_ID, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        boolean photoCapped = service.rewardCappedToXpBadge(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID);
+        String photoOutcome = service.completeGate(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID);
+        assertEquals(Integer.valueOf(GameRuntimeSession.STATUS_COMPLETED), session.getStatus());
+        session.setStatus(GameRuntimeSession.STATUS_RUNNING); session.setVersion(0);
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "交了照片的走原拍照收尾");
+
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"tries\":1,\"textConfirmed\":true,\"verdict\":\"RECORDED\"}}");
+        assertTrue(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+        assertTrue(photoCapped, "留念照不是核验,奖励只发探索值与徽章");
+        assertEquals(photoCapped, service.rewardCappedToXpBadge(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "跳过与交照片同一档奖励");
+        assertEquals(photoOutcome, service.completeGate(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "跳过与交照片同一个完成结论");
+        assertEquals(Integer.valueOf(GameRuntimeSession.STATUS_COMPLETED), session.getStatus());
+        session.setStatus(GameRuntimeSession.STATUS_RUNNING); session.setVersion(0);
+
+        // 改动前开局的老局:状态里只有 passed/textConfirmed,不需要重冻或补键。
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"textConfirmed\":true}}");
+        assertTrue(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+
+        session.setStateJson("{\"photoCheck\":{\"tries\":0}}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "没确认不拍照继续,不算跳过");
+        assertEquals("高级玩法尚未完成", assertThrows(ServiceException.class,
+                () -> service.completeGate(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID)).getMessage());
+        assertEquals(Integer.valueOf(GameRuntimeSession.STATUS_RUNNING), session.getStatus(), "没确认不收尾");
+
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"tries\":1,\"textConfirmed\":true,\"verdict\":\"RECORDED\"}}");
+        when(topicRouteRuntimeService().canPlay(MEMBER_ID, TOPIC_ID, ACTIVITY_ID, NODE_ID)).thenReturn(false);
+        assertEquals("请先完成上一站", assertThrows(IllegalStateException.class,
+                () -> service.completeGate(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID)).getMessage(), "锁着的站跳过也收不了尾");
+        assertEquals(Integer.valueOf(GameRuntimeSession.STATUS_RUNNING), session.getStatus());
+        verify(sessionMapper, org.mockito.Mockito.times(2)).updateStateCas(any());
+    }
+
+    private ITopicRouteRuntimeService topicRouteRuntimeService() {
+        return (ITopicRouteRuntimeService) ReflectionTestUtils.getField(service, "topicRouteRuntimeService");
+    }
+
     @Test void ordinaryPhotoVerifiesUploadBeforeRecordingGenericTaskFact() throws Exception {
         com.fasterxml.jackson.databind.JsonNode config = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
                 "{\"schemaVersion\":1,\"qa\":{\"enabled\":true,\"mode\":\"SHOT\",\"title\":\"拍下路灯\",\"maxTries\":0}}");

@@ -3769,6 +3769,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("degraded", st.path("degraded").asBoolean(false));
             putText(value, "lastUrl", st);
             if (recordPhotoMode(cfg) || st.path("textConfirmed").asBoolean(false)) value.put("textConfirmed", st.path("textConfirmed").asBoolean(false));
+            // 已确认「不拍照继续」:告诉端上本服务端认「拍照站由到达收尾」(photoSkippedAtStation);旧服务端没有这个键。
+            // 只在 validationMethod=2 的普通拍照站有意义,站点类型由端上自己判。
+            if (st.path("passed").asBoolean(false) && st.path("textConfirmed").asBoolean(false)) value.put("finishByArrive", true);
             putText(value, "lastReason", st);
             value.put("lastConfidence", st.path("lastConfidence").asInt(0));
             // C1:只有视觉模型当场真判 PASS 才算「照片已核验」;降级与次数用尽兜底放行不算。
@@ -4209,6 +4212,18 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             return true;
         }
         return enabled(config.get("scan")) && state.path("scan").path("scanned").asBoolean();
+    }
+
+    @Override
+    public boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        if (memberId == null || memberId <= 0L || topicId == null || nodeId == null) return false;
+        GameRuntimeSession session = existingSession(memberId, activityId == null ? 0L : activityId, topicId, nodeId);
+        if (session == null) return false;
+        JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        ObjectNode state = objectState(session.getStateJson());
+        JsonNode photo = state.path("photoCheck");
+        return enabled(config.get("photoCheck")) && photo.path("passed").asBoolean(false)
+                && photo.path("textConfirmed").asBoolean(false) && readyForBase(session, config, state);
     }
 
     @Override
