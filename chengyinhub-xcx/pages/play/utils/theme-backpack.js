@@ -292,8 +292,8 @@ function methods(req) {
         };
       }
       this.setData({ themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_') && this.data.themeBagUnknown ? this.data.themeBagError : '' });
-      const pet = this._dicePet;
-      if (pet && pet.askSession && pet.askSession()) pet.locate();
+      const asking = this.petAsking && this.petAsking();
+      if (asking) asking.locate();
       this._applyZeroHpView(view);
       if (this._applyR5OutcomeView) this._applyR5OutcomeView(view);
       if (this._applyPlayerOpsView) this._applyPlayerOpsView(view);
@@ -350,14 +350,14 @@ function methods(req) {
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
       if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
       if (!this.data.topicId) return Promise.resolve(false);
-      const pet = this._dicePet, session = pet && pet.askSession && pet.askSession();
+      const asking = this.petAsking && this.petAsking(), session = asking && asking.session;
       if (session && this._themePending) return Promise.resolve(false);
       const same = session ? this._themeAsk && this._themeAsk.current() : !this._themeAsk;
       if (this._themeLoading && same && (later || !this._themeLate)) return this._themeLoading;
       this._themeLate = !!later;
       const epoch = this._themeEpoch || 0;
       const params = Object.assign({ topicId: this.data.topicId }, this._sessionParams());
-      const ask = this._themeAsk = session && pet.askRequest(session);
+      const ask = this._themeAsk = session && asking.request();
       if (session) params.sessionId = session;
       const loading = req('/api/play/theme/state', 'GET', params, null, true, later).then(res => {
         if (epoch !== (this._themeEpoch || 0) || this._themeLoading !== loading) return false;
@@ -431,8 +431,8 @@ function methods(req) {
       if (!this._themePending && rewards.ended(view) && (operation !== 'RECEIVE' || !rewards.canClaim(view, contentId))) return Promise.resolve(false);
       const command = this._themePending || Object.assign({ sessionId: view.sessionId, expectedVersion: view.version, actionId: 'bag_' + Date.now().toString(36) + Math.random().toString(36).slice(2), operation, contentId }, discardOwned === undefined ? {} : { discardOwned });
       this._themePending = command; this._themeSending = true;
-      const pet = this._dicePet, session = pet && pet.askSession && pet.askSession();
-      const ask = session && pet.askRequest(session);
+      const asking = this.petAsking && this.petAsking();
+      const ask = asking && asking.request();
       this.setData({ themeBagBusy: true, themeBagError: '' });
       const epoch = this._themeEpoch || 0;
       return req('/api/play/theme/action', 'POST', command, { 'content-type': 'application/json' }, true).then(res => {
