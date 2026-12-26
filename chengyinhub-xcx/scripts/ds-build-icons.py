@@ -31,18 +31,21 @@ import re
 SKY_SQUARE = {
     'filter-lines': lambda svg: re.sub(r' id="[^"]*"| style="[^"]*"|\n', '', svg.replace('preserveAspectRatio="none" ', '').replace('width="18" height="14" viewBox="0 0 18 14"', 'viewBox="0 -2 18 18"')),
 }
+# 包体(2026-12-26):= / : 在 data URI 里本就合法,属性引号改单引号,三者都不必百分号转义;解码出的 SVG 只有引号种类不同
+def data_uri(svg):
+    return urllib.parse.quote(svg.replace('"', "'"), safe="~()*!.'=/:")
 rules, names = [], []
 for f in sorted(glob.glob(f'{SRC}/*.svg')):
     sem = os.path.basename(f)[:-4]
     svg = open(f).read()
     if sem in OPTICAL_ORIGIN:
         svg = re.sub(r'viewBox="0 0 ', 'viewBox="%s %s ' % OPTICAL_ORIGIN[sem], svg, count=1)
-    uri = urllib.parse.quote(svg, safe="~()*!.'")
+    uri = data_uri(svg)
     # URI 只存一次进 CSS 变量,基类经 var() 双前缀引用 —— icons.wxss 体积减半
     if sem in SKY_SQUARE:
         # 非正方 + 固有宽高的源图:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺成几道横条。
         # Skyline 用补成正方的取景(图形不动,只扩 viewBox);WebView 在 @supports(Skyline 整块丢弃)里还原原图,像素不变
-        sq = urllib.parse.quote(SKY_SQUARE[sem](svg), safe="~()*!.'")
+        sq = data_uri(SKY_SQUARE[sem](svg))
         rules.append(f'.cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{sq}"); }}')
         rules.append(f'@supports (display: block) {{ .cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{uri}"); }} }}')
     else:
@@ -50,6 +53,6 @@ for f in sorted(glob.glob(f'{SRC}/*.svg')):
     names.append(sem)
 header = ('/* 自动生成,勿手改 —— python3 scripts/ds-build-icons.py\n'
           f' * 源:design/icons/coolicons/(coolicons © Kryston Schwarze, CC BY 4.0; category-* 与 mic 项目自绘)\n'
-          f' * 图标 {len(names)} 枚:{" ".join(names)} */\n')
+          f' * 图标 {len(names)} 枚,名字见下面各 .cyi-- 选择器 */\n')
 open(DST, 'w').write(header + '\n'.join(rules) + '\n')
 print(f'OK {len(names)} icons -> {DST} ({os.path.getsize(DST)} bytes)')

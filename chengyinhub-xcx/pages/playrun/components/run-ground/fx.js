@@ -3,7 +3,7 @@
 const { EYE, focal, yOfD, dOfY, pxAt } = require('./lens.js');
 const { rgba, WHITE } = require('./themes.js');
 const { H, rng, step } = require('./noise.js');
-const { melt, S0 } = require('./ground.js');
+const { melt } = require('./ground.js');
 const MAX = { foot: 30, puff: 40, dust: 170, star: 1500, ring: 4, halo: 6, glint: 120 };
 const FOG = [70, 300], LIFT = { foot: .06, halo: .1, pet: .08, thing: .05 };   // 远处发雾；贴地的几样离地一丝，照原型
 const fog = d => step(FOG[0], FOG[1], d);

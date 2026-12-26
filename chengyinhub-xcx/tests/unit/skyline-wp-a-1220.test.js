@@ -68,9 +68,10 @@ test('正文 scroll-view 是 type="list",每段 / 每张卡 / 章名 / 前几章
   // 前几章:章名行(带 chapter-prior-<id> 落点)/ 每项一行 / 章尾空档
   const prior = find(sv, (n) => n.tag === 'block' && /wx:for="\{\{chapterPrior\}\}"/.test(n.attrs));
   assert.match(prior.children[0].attrs, /class="chprior ch-li" list-item id="\{\{'chapter-prior-' \+ c\.id\}\}"/);
-  assert.match(prior.children[1].attrs, /wx:for="\{\{c\.items\}\}"/);
-  assert.match(prior.children[1].children[0].attrs, /class="chprior ch-li" list-item/);
-  assert.match(prior.children[2].attrs, /class="chprior__end" list-item/);
+  assert.match(prior.children[1].attrs, /class="chprior ch-li kit-tapsurface" list-item wx:if="\{\{dice\.on/);   // 掷骰 · 章首那张去哪的卡
+  assert.match(prior.children[2].attrs, /wx:for="\{\{c\.items\}\}"/);
+  assert.match(prior.children[2].children[0].attrs, /class="chprior ch-li" list-item/);
+  assert.match(prior.children[3].attrs, /class="chprior__end" list-item/);
 });
 
 test('WXSS:入场位移的过渡挂在 .ch-li;前几章的章间空档由 .chprior__end 撑(原 .chprior 的 padding-bottom,同一个 token)', () => {

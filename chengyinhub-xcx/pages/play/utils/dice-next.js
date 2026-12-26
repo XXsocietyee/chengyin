@@ -10,7 +10,7 @@ const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
 const BACK = 24          // 往回滑多少才算离开那张卡
 const SOFT = 20          // 正文收底那一段渐隐的一半，同 story-veil/model.js 的 FADE
-const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
+const D0 = 60, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
 /* 盖在正文上面的：开着就不出（同 playrun/story/way.js） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory', 'mapPopup', 'evidence', 'casebook', 'journeyRewards', 'clueDrawer', 'storyTasks', 'kitStart']
 const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'themeBackpackOpen', 'pSheet', 'chEnter', 'isPreview', 'isMock']
@@ -71,7 +71,7 @@ function create(page, put, now) {
     if (dead) return
     if (!st || d().navMap) { if (d().dice.next) { put({ next: null, inn: null }); linked = false; edges() } return }
     const w = where(d(), st, page._loc), on = clear(d(), mode === 'dial') || mode !== 'dial' && d().dice.lock && !!going() || hold()
-    const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
+    const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), addr: st.ahead || st.addressHidden ? '' : String(st.address || ''), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
     // 手机上外框只罩住接手指的那一块：罗盘，或者罗盘连着下面展开的卡
     if (page._sky) next.box = `left:16px;top:${next.y}px;width:${mode === 'open' ? W - 32 : D0}px;height:${mode === 'open' ? D0 + GAP + height(W, w.s === 'noloc') : D0}px;${!on || flow || mode === 'end' ? 'pointer-events:none' : ''}`
     // 手机上落好以后换成正文里真放着的那一张：跟着正文滑，不用谁去挪它
@@ -167,8 +167,11 @@ function create(page, put, now) {
     if (d().dice.gate && mode !== 'end' && away === null && n - tried > 500) { tried = n; land() }
     if (mode === 'end' && !flow && d().dice.gate && n - tried > 1000 && n - last > CALM) { tried = n; find((q) => { if (q && mode === 'end' && seat && Math.abs(q.y + q.s - seat.y - seat.s) > 1) { seat = q; paint() } }) }
     if (mode === 'open' && where(d(), st, page._loc).s !== 'near' && n - touched > IDLE) { shut(); return }
-    if (!seen && mode === 'dial' && !d().dice.gate) open()
+    if (!seen && mode === 'dial' && !d().dice.gate && !lead()) open()
   }
+
+  /** 章首已经有一张卡写着这一站：罗盘不再弹一遍（业主 12-26） */
+  function lead() { const x = (d().dice.leads || {})[(d().chapter || {}).id]; return !!x && (same(x.id, st.nodeId)) }
 
   /** 到了、我到了：交给页面的 goStop；还没有它就走 story-stop 的那一条 */
   function here() {
@@ -220,7 +223,7 @@ function create(page, put, now) {
       else if (mode === 'open' && Math.abs(y - y0) > SCROLL) shut()
       else cut()
     },
-    locate() { paint(); if (page._diceMapSync) page._diceMapSync() },
+    locate() { if (page._leadLay) page._leadLay(); paint(); if (page._diceMapSync) page._diceMapSync() },
     /** 页面量好的两头：展开着时上面让到卡底下 */
     edge(e) { edge = e; if (bar(d()) && y <= 2 && !chart()) e = { top: e.top - SOFT, bottom: e.bottom }; const t = Math.max(chart(), st ? under() : 0); return t > e.top ? { top: t, bottom: e.bottom } : e },
     get mode() { return mode },

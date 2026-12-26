@@ -4,7 +4,7 @@ const OPEN = { b: [23, 0.8, 0], t: [22, 0.92, 35], r: [20, 0.88, 50], l: [22, 1,
 const SHUT = { r: [32, 1, 0], b: [31, 1, 15], t: [33, 1, 30], l: [32, 1, 0] };
 const FLY = { t: [15, 0.88, 0], b: [15.5, 0.84, 20], r: [18, 0.9, 0], l: [16, 1, 0] };
 const PIN = [10.5, 0.34];
-const D0 = 46, GAP = 6;
+const D0 = 60, GAP = 6;
 
 /** 四条边该在哪。g = { mode, x, y（罗盘左上角）, w, h, seat } */
 function goal(g) {
@@ -15,8 +15,8 @@ function goal(g) {
 function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 /** 此刻的样子。两张图都是四块拼的，拉到一半会对不上，中间那一段换成整块的底色（mid）。z = { w, h, ds, pad, rad, two, thin }：卡多大、盘多大、圆角、是不是两行、是不是透的（透的两层不能叠着） */
 function lay(l, t, r, b, z) {
-  const w = Math.max(36.8, r - l), h = Math.max(36.8, b - t), kh = cl((h - 46) / Math.max(1, z.h - 46)), kw = cl((w - 46) / Math.max(1, z.w - 46)), k = Math.min(1, kw * 1.15);
-  const kd = Math.min(kh, cl(kw * 4)), s = 46 / z.ds + (1 - 46 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
+  const w = Math.max(48, r - l), h = Math.max(48, b - t), kh = cl((h - D0) / Math.max(1, z.h - D0)), kw = cl((w - D0) / Math.max(1, z.w - D0)), k = Math.min(1, kw * 1.15);
+  const kd = Math.min(kh, cl(kw * 4)), s = D0 / z.ds + (1 - D0 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
   return { l, t, w, h, k, rad: 23 + (z.rad - 23) * k, full: cl((k - 0.7) / 0.25), mid: Math.min(cl(k / 0.14), 1 - (z.thin ? cl((k - 0.7) / 0.25) : cl((k - 0.95) / 0.05))), disc: z.thin ? 1 - cl(k / 0.14) : 1 - cl((k - 0.14) / 0.1), dx: z.pad * kd, dy: (h - z.ds * s) / 2, ds: s, a1, tx: (1 - a1) * -14, a2, ax: z.two ? 0 : Math.min(0, w - z.w), as: 0.9 + 0.1 * a2 };
 }
 /** 针走近的那一边转 */

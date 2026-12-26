@@ -64,7 +64,7 @@ test('拿不到 webgl 换二维画布，点按就能交出去', async () => {
   assert.equal(me.play, null);
 });
 
-test('错的回执和版面变化同一次到：照样演错、发 settle，字还在，不自己再交', async () => {
+test('错的回执和版面变化同一次到：照样演错、发 settle，字回到下面，不自己再交', async () => {
   const me = mount(base());
   await sleep(300);
   drive(me);
@@ -74,7 +74,7 @@ test('错的回执和版面变化同一次到：照样演错、发 settle，字�
   me.setData({ phase: 'wrong', receipt: Object.assign({}, calm, { seq: 1, wrong: ['1'] }), area: { w: 390, h: 844, top: 260, bottom: 804, dpr: 2 } });
   await sleep(2600);
   assert.deepEqual(names(me, 'settle'), [{ seq: 1 }]);
-  assert.deepEqual(me.play.model.picks(), { 0: '渡', 1: '头' });
+  assert.deepEqual(me.play.model.picks(), {}, '业主 12-26：判错以后字自己回到下面');
   assert.equal(names(me, 'answer').length, 1, '同一份错的不能自己再交一次');
   def.lifetimes.detached.call(me);
 });
