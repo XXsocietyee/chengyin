@@ -104,7 +104,7 @@ class ApiPaymentReadinessControllerTest {
         String body = mvc.perform(post("/api/registration/create")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("X-Request-Id", "client_req_0533")
-                        .content("{\"ownerType\":2,\"ownerId\":55,\"ticketId\":9,\"requestId\":\"req-533\"}"))
+                        .content("{\"ownerType\":2,\"ownerId\":55,\"ticketId\":9,\"requestId\":\"req-533\",\"realName\":\"测试用户\",\"phone\":\"13800138000\"}"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertEquals(JSON.parseObject("{\"code\":500,\"msg\":\"零元报名支付状态确认失败\","
