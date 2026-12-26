@@ -134,7 +134,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         CmsMemberTemplate memberTemplate = new CmsMemberTemplate();
         copyPropertiesToMemberTemplate(request, memberTemplate);
         assertTemplateRewardOwnership(memberId, memberTemplate, existing);
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(existing)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(existing)) {
             mediaPublicationGuard.requireTemplate(memberId, memberTemplate, true);
         }
         validatePreferenceForReview(memberTemplate);
@@ -283,7 +283,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         if (!Integer.valueOf(1).equals(template.getDraftStatus())) throw new ServiceException("草稿请先发布");
         assertTemplateRewardOwnership(template.getMemberId(), template, null);
         // 提交的是已存模板:其中素材按已存内容对待。
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(template)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(template)) {
             mediaPublicationGuard.requireTemplate(template.getMemberId(), template, true);
         }
         withdrawProjections(templateId, false, template.getUpdateBy());
@@ -318,7 +318,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         boolean creating = projection == null;
         if (creating) projection = new CmsTemplateLibrary();
         // 上架的是已存模板:其中素材按已存内容对待。
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(template)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(template)) {
             mediaPublicationGuard.requireTemplate(memberId, template, true);
         }
         copyCanonicalToProjection(template, projection, username, now, creating);
@@ -466,7 +466,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         CmsMemberTemplate saved = new CmsMemberTemplate();
         copyPropertiesToMemberTemplate(request, saved);
         assertTemplateRewardOwnership(memberId, saved, existing);
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(existing)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(existing)) {
             mediaPublicationGuard.requireTemplate(memberId, saved, true);
         }
         saved.setInteractionType(input.getInteractionType());
@@ -714,7 +714,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         assertTemplateRewardOwnership(memberId,template,null);
         validatePreferenceForReview(template);
         // 工坊快照取自卖家已存模板或已送审版本:其中素材按已存内容对待。
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(template)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(template)) {
             mediaPublicationGuard.requireTemplate(memberId,template,true);
         }
     }
@@ -831,7 +831,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             (request.getOriginalTemplateId() != null && request.getOriginalTemplateId() > 0)
                 ? request.getOriginalTemplateId() : 0L);
         // 已存草稿的素材按已存内容对待;工坊安装的冻结快照同样视为已存来源。
-        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openStored(existingDraft, workshopSnapshot ? t : null)) {
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope stored = mediaPublicationGuard.openTemplate(existingDraft, workshopSnapshot ? t : null)) {
             mediaPublicationGuard.requireTemplate(memberId, t, false);
         }
         t.setMemberId(memberId);

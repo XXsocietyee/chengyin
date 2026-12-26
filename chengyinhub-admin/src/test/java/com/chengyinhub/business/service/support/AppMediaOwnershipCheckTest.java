@@ -318,7 +318,7 @@ class AppMediaOwnershipCheckTest {
 
     @Test
     void storedReferencesComeFromEveryPartOfTheSamePlayAndMatchByAsset() {
-        String[] parts = {"cover", "gallery", "runtime", "published", "cast", "chapter", "stop", "snapshot"};
+        String[] parts = {"cover", "gallery", "runtime", "published", "cast", "chapter", "stop", "snapshot", "snapshotGallery"};
         for (String part : parts) {
             reset(topics, chapters, nodes, revisions);
             CmsTopic stored = topic(null, null, null);
@@ -327,12 +327,18 @@ class AppMediaOwnershipCheckTest {
                 case "gallery" -> stored.setImgArr(list(OWN, FOREIGN));
                 case "runtime" -> stored.setThemeRuntimeConfigJson(runtime(FOREIGN));
                 case "published" -> stored.setPublishedThemeRuntimeConfigJson(runtime(FOREIGN_SIGNED));
-                case "cast" -> when(topics.selectCastConfigById(TOPIC_ID)).thenReturn("{\"cast\":[{\"avatar\":\"" + FOREIGN + "\"}]}");
-                case "chapter" -> when(chapters.selectCmsTopicChapterList(any())).thenReturn(List.of(chapter(FOREIGN)));
+                case "cast" -> when(topics.selectCastConfigById(TOPIC_ID)).thenReturn("{\"cast\":[{\"avatar\":\"" + FOREIGN_SIGNED + "\"}]}");
+                case "chapter" -> when(chapters.selectCmsTopicChapterList(any())).thenReturn(List.of(chapter(FOREIGN_SIGNED)));
                 case "stop" -> when(nodes.selectCmsTopicNodeList(any())).thenReturn(List.of(node(FOREIGN_SIGNED)));
+                case "snapshotGallery" -> {
+                    CmsTopicContentRevision revision = new CmsTopicContentRevision();
+                    revision.setSnapshotJson("{\"endingChapters\":{\"x\":{\"imgArr\":\"" + OWN + ";" + FOREIGN_SIGNED + "\"}}}");
+                    when(revisions.selectLatestByTopicId(TOPIC_ID)).thenReturn(revision);
+                }
                 default -> {
                     CmsTopicContentRevision revision = new CmsTopicContentRevision();
-                    revision.setSnapshotJson("{\"chapters\":[{\"blocks\":[{\"url\":\"" + FOREIGN + "\"}]}]}");
+                    revision.setSnapshotJson("{\"thoughtChapters\":[{\"name\":\"一\",\"blocks\":[{\"type\":\"image\",\"url\":\""
+                            + FOREIGN_SIGNED + "\"}]}]}");
                     when(revisions.selectLatestByTopicId(TOPIC_ID)).thenReturn(revision);
                 }
             }
@@ -346,10 +352,61 @@ class AppMediaOwnershipCheckTest {
     }
 
     @Test
+    void referencesStoredOnlyInTextFieldsOrNonMediaPositionsDoNotCount() {
+        for (String reference : new String[]{FOREIGN, FOREIGN_SIGNED}) {
+            CmsTopic stored = topic(null, null, null);
+            stored.setName(reference); stored.setDescription("见 " + reference); stored.setSubtitle(reference);
+            CmsTopicNode stop = node(null); stop.setName(reference); stop.setDescription(reference); stop.setHookText(reference);
+            CmsTopicChapter text = new CmsTopicChapter(); text.setTopicId(TOPIC_ID); text.setName(reference); text.setDescription(reference);
+            // Block text: an address there is text (an id at any JSON position is media, see the next test).
+            text.setBlocksJson("[{\"type\":\"text\",\"text\":\"" + FOREIGN_SIGNED + "\"}]");
+            reset(topics, chapters, nodes, revisions);
+            when(topics.selectCmsTopicById(TOPIC_ID)).thenReturn(stored);
+            when(chapters.selectCmsTopicChapterList(any())).thenReturn(List.of(text));
+            when(nodes.selectCmsTopicNodeList(any())).thenReturn(List.of(stop));
+            CmsTopicContentRevision revision = new CmsTopicContentRevision();
+            revision.setSnapshotJson("{\"routeStations\":[{\"nodeName\":\"" + FOREIGN_SIGNED + "\"}],\"name\":\"" + FOREIGN_SIGNED + "\"}");
+            when(revisions.selectLatestByTopicId(TOPIC_ID)).thenReturn(revision);
+            try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(TOPIC_ID)) {
+                assertForeign("imgUrl", () -> guard.requireTopic(OWNER, topic(reference, null, null), false));
+                assertForeign("imgUrl", () -> guard.requireNode(OWNER, node(reference), true));
+            }
+        }
+        // An address under a non-media key of a stored config is text, not a stored reference.
+        CmsTopic config = topic(null, null, "{\"tip\":\"" + FOREIGN_SIGNED + "\",\"entry\":{\"label\":\"" + FOREIGN_SIGNED + "\"}}");
+        reset(topics, chapters, nodes, revisions);
+        when(topics.selectCmsTopicById(TOPIC_ID)).thenReturn(config);
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(TOPIC_ID)) {
+            assertForeign("imgUrl", () -> guard.requireTopic(OWNER, topic(FOREIGN, null, null), false));
+        }
+        // The same asset in a real media field of the same stored row does count.
+        config.setImgUrl(FOREIGN_SIGNED);
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(TOPIC_ID)) {
+            guard.requireTopic(OWNER, topic(FOREIGN, null, null), false);
+        }
+        // Template text fields (title, answers, story text) never count either.
+        CmsMemberTemplate textOnly = template(null, null);
+        textOnly.setTitle(FOREIGN); textOnly.setStoryText(FOREIGN_SIGNED); textOnly.setQuestionAnswer(FOREIGN);
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTemplate(textOnly)) {
+            assertForeign("imgUrl", () -> guard.requireTemplate(OWNER, template(FOREIGN, null), false));
+        }
+    }
+
+    @Test
+    void anIdAtAnyJsonPositionIsCheckedAsMediaSoItAlsoCountsAsStored() {
+        // requireTree treats a 'media-asset:<id>' string at any JSON position as media: the check and the collection agree.
+        assertForeign("tip", () -> guard.requireJson(OWNER, "{\"tip\":\"" + FOREIGN + "\"}", false));
+        when(topics.selectCmsTopicById(TOPIC_ID)).thenReturn(topic(null, null, "{\"tip\":\"" + FOREIGN + "\"}"));
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(TOPIC_ID)) {
+            guard.requireTopic(OWNER, topic(null, null, "{\"tip\":\"" + FOREIGN + "\"}"), false);
+        }
+    }
+
+    @Test
     void storedTemplateFieldsKeepTheirPicturesButNotNewForeignOnes() {
         CmsMemberTemplate existing = template(FOREIGN, FOREIGN_SIGNED);
         for (boolean publish : new boolean[]{false, true}) {
-            try (AppMediaPublicationGuard.MediaScope scope = guard.openStored(existing)) {
+            try (AppMediaPublicationGuard.MediaScope scope = guard.openTemplate(existing)) {
                 CmsMemberTemplate saved = template(FOREIGN_SIGNED, FOREIGN);
                 guard.requireTemplate(OWNER, saved, publish);
                 assertEquals(FOREIGN, saved.getImgUrl());
@@ -358,7 +415,7 @@ class AppMediaOwnershipCheckTest {
             }
         }
         // Null stored content (a new template) stores nothing.
-        try (AppMediaPublicationGuard.MediaScope scope = guard.openStored((Object) null)) {
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTemplate((Object) null)) {
             assertForeign("imgUrl", () -> guard.requireTemplate(OWNER, template(FOREIGN, null), false));
         }
     }

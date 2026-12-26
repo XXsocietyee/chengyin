@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * Review admission before a business object becomes public, plus the media ownership check for plays and templates:
  * a registered app upload must come from the content owner, the owner's shop (owner or active staff), a source
- * template, or already be stored in the same content ({@link #openTopic}, {@link #openStored}, {@link #openSubmitted}).
+ * template, or already be stored in the same content ({@link #openTopic}, {@link #openTemplate}, {@link #openSubmitted}).
  */
 @Component
 public class AppMediaPublicationGuard {
@@ -46,25 +46,29 @@ public class AppMediaPublicationGuard {
 
     private static final String[] TEMPLATE_MEDIA_FIELDS = {"imgUrl", "medalImg", "storyImg", "audioUrl", "questionImg",
             "questionAudio", "questionOptionMediaJson", "advancedConfigJson", "storyJson"};
+    /** Media fields of each row type: the same list drives the check and the stored-reference collection. */
+    private static final String[] TOPIC_MEDIA_FIELDS = {"imgUrl", "imgArr", "audioUrl", "finishMedalImg",
+            "gameModuleConfigJson", "themeRuntimeConfigJson", "publishedThemeRuntimeConfigJson", "journeyStoryJson"};
+    private static final String[] CHAPTER_MEDIA_FIELDS = {"audioUrl", "videoUrl", "videoPosterUrl", "imgArr", "blocksJson"};
+    private static final String[] NODE_MEDIA_FIELDS = {"imgUrl"};
 
     public void requireTemplate(Long owner, Object template, boolean publish) {
         requireFields(owner, template, publish, adoptedSourceMedia(template), TEMPLATE_MEDIA_FIELDS);
     }
 
     public void requireTopic(Long owner, CmsTopic topic, boolean publish) {
-        requireFields(owner, topic, publish, Set.of(), "imgUrl", "imgArr", "audioUrl", "finishMedalImg",
-                "gameModuleConfigJson", "themeRuntimeConfigJson", "publishedThemeRuntimeConfigJson", "journeyStoryJson");
+        requireFields(owner, topic, publish, Set.of(), TOPIC_MEDIA_FIELDS);
     }
 
     public void requireChapter(Long owner, Object chapter, boolean publish) {
-        requireFields(owner, chapter, publish, Set.of(), "audioUrl", "videoUrl", "videoPosterUrl", "imgArr", "blocksJson");
+        requireFields(owner, chapter, publish, Set.of(), CHAPTER_MEDIA_FIELDS);
         BeanWrapper fields = new BeanWrapperImpl(chapter);
         if (fields.isReadableProperty("videoUrl")) references.requireMediaType((String) fields.getPropertyValue("videoUrl"), "VIDEO");
         if (fields.isReadableProperty("videoPosterUrl")) references.requireMediaType((String) fields.getPropertyValue("videoPosterUrl"), "IMAGE");
     }
 
     public void requireNode(Long owner, Object node, boolean publish) {
-        requireFields(owner, node, publish, Set.of(), "imgUrl");
+        requireFields(owner, node, publish, Set.of(), NODE_MEDIA_FIELDS);
     }
 
     /** Content already submitted counts as stored: review and publication of a saved play keep today's rules. */
@@ -181,7 +185,7 @@ public class AppMediaPublicationGuard {
             String value = (String) properties.getPropertyValue(field);
             if (value == null || value.trim().isEmpty()) continue;
             String safe;
-            if (AppMediaSchema.MEDIA_JSON_FIELDS.contains(field) || "journeyStoryJson".equals(field)) safe = requireJson(owner, value, publish, inherited, field);
+            if (isJsonMediaField(field)) safe = requireJson(owner, value, publish, inherited, field);
             else if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field))
                 safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, inherited, field);
             else safe = requireMedia(owner, value, publish, inherited, field);
@@ -246,23 +250,46 @@ public class AppMediaPublicationGuard {
     }
 
     private JsonNode requireTree(Long owner, JsonNode value, String path, boolean publish, Set<String> inherited) {
+        return walkMedia(value, path, new JsonMedia() {
+            @Override public String media(String text, String field) {
+                return requireMedia(owner, text, publish, inherited, field);
+            }
+            @Override public void text(String text) {
+                // F-L5C-16: no URL review channel exists, so an external link cannot become public (fail-closed).
+                if (publish && EXTERNAL_LINK.matcher(text).find()) throw new ServiceException("暂不支持外部链接，请删除后再发布", 422);
+            }
+        });
+    }
+
+    private static boolean isJsonMediaField(String field) {
+        return AppMediaSchema.MEDIA_JSON_FIELDS.contains(field) || "journeyStoryJson".equals(field);
+    }
+
+    /** Media positions of a JSON config; the check and the stored-reference collection both walk with it. */
+    private interface JsonMedia {
+        /** A string at a media position; returns the value to keep. */
+        String media(String text, String field);
+        /** Any other string. */
+        default void text(String text) { }
+    }
+
+    private JsonNode walkMedia(JsonNode value, String path, JsonMedia visit) {
         if (value == null) return json.getNodeFactory().nullNode();
         String field = path.substring(path.lastIndexOf('.') + 1);
         if (value.isTextual()) {
             String text = value.textValue();
             boolean albumUrl = path.equals("album.images.url") || path.endsWith(".album.images.url");
-            if (text.matches("media-asset:[1-9][0-9]{0,18}") || albumUrl || AppMediaSchema.MEDIA_FIELDS.contains(field)) {
+            if (text.matches(MEDIA_ASSET) || albumUrl || AppMediaSchema.MEDIA_FIELDS.contains(field)) {
                 if (text.trim().isEmpty()) return value;
                 if ((text.startsWith("/images/") || text.startsWith("/assets/")) && !text.contains("..") && !text.contains("%")) return value;
-                return json.getNodeFactory().textNode(requireMedia(owner, text, publish, inherited, albumUrl ? "imageUrl" : field));
+                return json.getNodeFactory().textNode(visit.media(text, albumUrl ? "imageUrl" : field));
             }
-            // F-L5C-16: no URL review channel exists, so an external link cannot become public (fail-closed).
-            if (publish && EXTERNAL_LINK.matcher(text).find()) throw new ServiceException("暂不支持外部链接，请删除后再发布", 422);
+            visit.text(text);
             return value;
         }
         if (value.isArray()) {
             ArrayNode safe = json.createArrayNode();
-            for (JsonNode child : value) safe.add(requireTree(owner, child, path, publish, inherited));
+            for (JsonNode child : value) safe.add(walkMedia(child, path, visit));
             return safe;
         }
         if (value.isObject()) {
@@ -275,7 +302,7 @@ public class AppMediaPublicationGuard {
                 boolean blockMedia = "url".equals(child.getKey()) && ("image".equals(value.path("type").asText())
                         || "audio".equals(value.path("type").asText()) || path.endsWith("blocks.images"))
                         || AppMediaSchema.isBlockVoice(child.getKey(), value.path("type").asText());
-                safe.set(child.getKey(), requireTree(owner, child.getValue(), blockMedia ? "imageUrl" : childPath, publish, inherited));
+                safe.set(child.getKey(), walkMedia(child.getValue(), blockMedia ? "imageUrl" : childPath, visit));
             }
             return safe;
         }
@@ -294,28 +321,65 @@ public class AppMediaPublicationGuard {
         if (topicId != null && topicId > 0) {
             CmsTopic topic = topics.selectCmsTopicById(topicId);
             if (topic != null) {
-                stored.addBean(topic);
-                stored.addText(topics.selectCastConfigById(topicId));
+                collectFields(topic, stored, TOPIC_MEDIA_FIELDS);
+                collectJson(topics.selectCastConfigById(topicId), stored);
                 CmsTopicChapter chapterQuery = new CmsTopicChapter(); chapterQuery.setTopicId(topicId);
                 java.util.List<CmsTopicChapter> chapterRows = chapters.selectCmsTopicChapterList(chapterQuery);
-                if (chapterRows != null) for (CmsTopicChapter row : chapterRows) stored.addBean(row);
+                if (chapterRows != null) for (CmsTopicChapter row : chapterRows) collectFields(row, stored, CHAPTER_MEDIA_FIELDS);
                 CmsTopicNode nodeQuery = new CmsTopicNode(); nodeQuery.setTopicId(topicId);
                 java.util.List<CmsTopicNode> nodeRows = nodes.selectCmsTopicNodeList(nodeQuery);
-                if (nodeRows != null) for (CmsTopicNode row : nodeRows) stored.addBean(row);
+                if (nodeRows != null) for (CmsTopicNode row : nodeRows) collectFields(row, stored, NODE_MEDIA_FIELDS);
                 if (revisions != null) {
+                    // The published snapshot (topic, chapters, stops, theme config) is read with the same media-position rules.
                     CmsTopicContentRevision latest = revisions.selectLatestByTopicId(topicId);
-                    if (latest != null) stored.addText(latest.getSnapshotJson());
+                    if (latest != null) collectJson(latest.getSnapshotJson(), stored);
                 }
             }
         }
         return new MediaScope(false, stored);
     }
 
-    /** Opens the ownership context of a template (or other stored content) save: the stored rows count as already present. */
-    public MediaScope openStored(Object... storedContent) {
+    /** Opens the ownership context of a template save: the media fields of the stored template rows count as already present. */
+    public MediaScope openTemplate(Object... storedTemplates) {
         StoredReferences stored = new StoredReferences();
-        if (storedContent != null) for (Object content : storedContent) stored.addBean(content);
+        if (storedTemplates != null) for (Object template : storedTemplates) collectFields(template, stored, TEMPLATE_MEDIA_FIELDS);
         return new MediaScope(false, stored);
+    }
+
+    /** Stored references of one row: only its media fields, read exactly as {@link #requireFields} reads them. */
+    private void collectFields(Object bean, StoredReferences into, String... fields) {
+        if (bean == null) return;
+        BeanWrapper properties = new BeanWrapperImpl(bean);
+        for (String field : fields) {
+            if (!properties.isReadableProperty(field) || !properties.isWritableProperty(field)) continue;
+            Object raw = properties.getPropertyValue(field);
+            if (!(raw instanceof String value) || value.trim().isEmpty()) continue;
+            if (isJsonMediaField(field)) collectJson(value, into);
+            else if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) collectList(value, into);
+            else into.add(value);
+        }
+    }
+
+    /** Stored references of a JSON config: only strings at the media positions {@link #requireTree} checks. */
+    private void collectJson(String value, StoredReferences into) {
+        if (value == null || value.trim().isEmpty()) return;
+        JsonNode tree;
+        try { tree = json.readTree(value); } catch (IOException invalid) { return; }
+        walkMedia(tree, "", (text, field) -> {
+            if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) collectList(text, into); else into.add(text);
+            return text;
+        });
+    }
+
+    /** A multi-media field: a JSON list of strings, or a ';' / ',' separated list, as requireAttachments reads it. */
+    private void collectList(String value, StoredReferences into) {
+        if (value.trim().startsWith("[")) {
+            try {
+                for (JsonNode item : json.readTree(value)) if (item.isTextual()) into.add(item.textValue());
+            } catch (IOException invalid) { /* not a stored list */ }
+            return;
+        }
+        for (String item : value.split("[;,]")) into.add(item);
     }
 
     /** Content already submitted or stored as a whole (review approval, admin edits): no new ownership refusal. */
@@ -349,36 +413,10 @@ public class AppMediaPublicationGuard {
 
     /** Stored references matched by asset: 'media-asset:<id>' and any (signed) address of the same storage object. */
     private static final class StoredReferences {
-        private static final ObjectMapper JSON = new ObjectMapper();
         private final Set<Long> ids = new HashSet<>();
         private final Set<String> keys = new HashSet<>();
 
-        void addBean(Object bean) {
-            if (bean == null) return;
-            if (bean instanceof String text) { addText(text); return; }
-            BeanWrapper properties = new BeanWrapperImpl(bean);
-            for (java.beans.PropertyDescriptor property : properties.getPropertyDescriptors()) {
-                if (property.getPropertyType() != String.class || !properties.isReadableProperty(property.getName())) continue;
-                Object value;
-                try { value = properties.getPropertyValue(property.getName()); } catch (RuntimeException unreadable) { continue; }
-                if (value instanceof String text) addText(text);
-            }
-        }
-
-        void addText(String text) {
-            if (text == null || text.trim().isEmpty()) return;
-            Set<String> values = new HashSet<>();
-            String value = text.trim();
-            values.add(value);
-            if (value.startsWith("{") || value.startsWith("[")) {
-                try { collectTree(JSON.readTree(value), values); } catch (IOException notJson) { /* 整串已收录 */ }
-            } else {
-                java.util.Collections.addAll(values, value.split("[;,]"));
-            }
-            for (String candidate : values) add(candidate);
-        }
-
-        private void add(String candidate) {
+        void add(String candidate) {
             String value = candidate == null ? "" : candidate.trim();
             if (value.isEmpty()) return;
             if (value.matches(MEDIA_ASSET)) { ids.add(Long.valueOf(value.substring("media-asset:".length()))); return; }
