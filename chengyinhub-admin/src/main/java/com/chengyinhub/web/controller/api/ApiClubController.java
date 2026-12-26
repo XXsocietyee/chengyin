@@ -749,6 +749,9 @@ public class ApiClubController extends BaseController {
         // 稿 M「俱乐部公开可见」关掉之后:非成员不但搜不到,连详情也打不开。
         // ⚠️ 只藏列表不挡详情等于没挡 —— 链接分享出去照样能进。
         if (!canViewClub(club)) return error("这个俱乐部只对成员开放");
+        // 游客与同控制器的名单/贡献榜/帖文等游客读同一口径:只看在营业(status=1)且对外可见的俱乐部。
+        boolean guestViewer = viewerOrGuest() == null;
+        if (guestViewer && !guestCanViewClub(club)) return error("这个俱乐部只对成员开放");
         attachClubDisplay(club); // 带出主理人等级/标签
         club.setMemberCount(effectiveMemberCount(club)); // 口径统一(含主理人)
         // 该俱乐部办的经典定向团数(按 club_id)
@@ -793,7 +796,8 @@ public class ApiClubController extends BaseController {
             }
         } catch (Exception ignore) { logger.warn("已忽略的失败 ApiClubController:722", ignore); }
         // 2026-10-22 业主:入会欢迎语(主理人自定),新成员加入后的欢迎弹层最上面显示。单独读,读不到当没写。
-        club.setWelcomeNote(clubService.selectWelcomeNote(club.getId()));
+        // 欢迎语只给已登录的人(新成员加入后的弹层);游客不读不下发。
+        if (!guestViewer) club.setWelcomeNote(clubService.selectWelcomeNote(club.getId()));
         PublicClubVO vo = PublicClubVO.from(club);
         vo.setViewerCanGovern(viewerCanGovern(club.getId(), viewerOrGuest()));
         // 2026-12-26 审计#6:开放设置页的「公开可见」开关读这一项。与待审条数同一判据(主理人/管理员);
