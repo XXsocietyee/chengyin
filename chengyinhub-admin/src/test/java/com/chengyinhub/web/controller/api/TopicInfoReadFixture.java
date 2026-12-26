@@ -267,8 +267,16 @@ final class TopicInfoReadFixture implements AutoCloseable {
         with(ledger, "offerMapper", MerchantChapterOfferMapper.class);
         with(ledger, "entitlementMapper", RegistrationEntitlementMapper.class);
         set(controller, "perkLedgerService", ledger);
+        if (zoneResolver != null) set(controller, "clubEventZoneResolver", zoneResolver);
         statements.clear();
         return controller.topicInfo(String.valueOf(topic.getId()));
+    }
+
+    /** 只给时区用例:装上后 topicInfo 走真实的场次时区批量读(生产 mapper XML);不装 = 与 golden 录制时相同。 */
+    com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
+
+    com.chengyinhub.business.service.support.ClubEventTimezoneResolver realZoneResolver() {
+        return new com.chengyinhub.business.service.support.ClubEventTimezoneResolver(session.getMapper(CmsActivityMapper.class));
     }
 
     int statementCount() {
