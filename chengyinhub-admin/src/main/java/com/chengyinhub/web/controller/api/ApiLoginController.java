@@ -913,6 +913,11 @@ public class ApiLoginController extends BaseController {
             AjaxResult ajax = AjaxResult.success();
             ajax.put(Constants.TOKEN, token);
             ajax.put("data", LoginResponseVO.from(member));
+            // 2026-12-26 审计#19:登录已成功、且对上的老账号带小程序身份时才加这一项(App 显示「已关联小程序账号」)。
+            // 冻结/删除等拒绝回包与新建账号都不带。
+            if (hasMiniProgramIdentity(member, appOpenid)) {
+                ajax.put("linkedMiniProgram", true);
+            }
             return ajax;
         }
 
@@ -947,6 +952,16 @@ public class ApiLoginController extends BaseController {
 
         grantRegisterPoints(umsMember.getId(), umsMember.getPoint());
         return ajax;
+    }
+
+    /**
+     * 对上的账号是否是小程序账号:wx_open_id 有值且不是本次的 App openid。
+     * ★ 等于 App openid 的是存量混存(老 App 用户把 App openid 写进过 wx_open_id),不算小程序身份。
+     */
+    static boolean hasMiniProgramIdentity(UmsMember member, String appOpenid) {
+        if (member == null) return false;
+        String mini = member.getWxOpenId() == null ? "" : member.getWxOpenId().trim();
+        return !mini.isEmpty() && !mini.equals(appOpenid);
     }
 
     @PostMapping("/login/apple/nonce")
