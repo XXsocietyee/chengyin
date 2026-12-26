@@ -1,0 +1,10 @@
+[
+{"id":"L5-452","end":"补好了","at":"pages/play/utils/dice-mode.js:21;pages/playrun/components/run-pet-mode/index.js:64","web":"proto/run/site/pet.js:171","shot":"L5-452-web.jpg","note":"到站/玩完点回到故事：滚到卡、350 毫秒后 goStop 开题，做完 1.6 秒回宠物模式（网页 goStop 同款）。小程序连拍没拍，时间由 tests/playrun/pet-alive/page.test.js 量","ask":"网页合成状态下题没弹出，连拍只到滚回故事；开题时机以源码为准，两边要手机看"},
+{"id":"L5-215","end":"补好了","at":"pages/playrun/components/run-pet-mode/index.wxml:29;pages/play/utils/dice-pet.js:138","web":"proto/run/site/pet.js:175","shot":"L5-215.jpg;L5-215-sizes.jpg","note":"滚到最底原来就接好了，这次补「这一章走完了」","ask":"最新网页 3D 宠物模式里 CSS 把这行藏了（.is-pet:has(.is-3d) .walk__arr-t），图里网页没有这行。按任务书「定了」加了，要不要照网页去掉？"},
+{"id":"L5-044","end":"最新网页就是这样","at":"pages/playrun/components/run-stage/engine/view.js:152","web":"proto/run/src/run.css:25","shot":"L5-044.jpg","note":"开题时不挂，出结果两边都回来；图截自仓库里现成的 cmp-choice 对照图；加了测试","ask":""},
+{"id":"L5-209","end":"最新网页就是这样","at":"pages/play/utils/dice-pet.js:214","web":"proto/run/site/pet.js:157","shot":"L5-228.jpg","note":"起点分支已接：进来停、回来 300 毫秒接着读；声音没法出图，pet-alive 测试守着","ask":"要手机听"},
+{"id":"L5-228","end":"最新网页就是这样","at":"pages/play/utils/dice-pet.js:131","web":"proto/run/site/pet.js:60","shot":"L5-228.jpg","note":"起点分支已接，回话一字一样","ask":""},
+{"id":"L5-229","end":"最新网页就是这样","at":"pages/play/utils/dice-pet.js:131","web":"proto/run/site/pet.js:61","shot":"L5-228.jpg","note":"同上","ask":""},
+{"id":"L5-230","end":"最新网页就是这样","at":"pages/play/utils/dice-pet.js:131","web":"proto/run/site/pet.js:62","shot":"L5-228.jpg","note":"同上","ask":""},
+{"id":"L5-051","end":"没补完，要别人接","at":"pages/play/dice-top.wxml:2;pages/play/index.wxml:207","web":"proto/run/site/pet.js:123","shot":"","note":"两个 wxml 不归我，没改；改法见 README","ask":"背包满时待领取的零件要不要也数进去"}
+]
