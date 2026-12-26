@@ -86,6 +86,7 @@ function die(d) {
   const plus = d.crit || d.lucky ? 0 : d.total - d.n;
   return { n: d.n, plus: plus ? '+' + plus : '', total: d.total, need: d.need, ok: d.ok, lucky: d.lucky, crit: d.crit };
 }
+const prize = (run, at) => (run.items || []).filter(x => x.from === at).map(x => '获得「' + x.name + '」');
 /** 一屏:lines 正文;say 宠物说的;die 骰子;q 题;main 现在要做的那一件 {act, label} */
 function view(run, play, look, pet) {
   const s = { lines: [], say: '', die: null, other: null, points: null, ball: null, q: null, title: '', ends: '', good: false, main: null, pet: NAME[run.pet || pet] || NAME.peng, stat: null };
@@ -101,7 +102,7 @@ function view(run, play, look, pet) {
     s.main = { act: 'points', label: '就这样分', off: left !== 0 };
     return s;
   }
-  if (run.phase === 'ASK') {
+  if (run.phase === 'ASK' && !play.recover) {
     const at = run.end ? 'end' : 'mid';
     s.die = die(run[at]);
     s.main = run[at].canReroll ? { act: 'reroll', at, label: '再掷' } : { act: 'heal', what: 'sta', label: '恢复体力' };
@@ -112,14 +113,16 @@ function view(run, play, look, pet) {
     s.die = die(run.end);
     s.ends = { whole: '圆满', regret: '遗憾', plain: '原来的结局' }[run.ending.version];
     s.good = run.ending.version === 'whole';
-    s.lines = [].concat.apply([], run.ending.lines.map(split));
+    s.lines = [].concat.apply([], run.ending.lines.map(split)).concat(prize(run, 'end'));
     return s;
   }
   // 归零先恢复,别的都等它(题还留着,恢复完接着做)
   if (run.zero.length) {
-    const what = run.zero.length > 1 ? 'all' : run.zero[0], need = run.zero.reduce((n, k) => n + run.healTo[k] * run.healTo.hits, 0);
-    s.ball = { what, name: run.zero.map(k => ({ hp: '生命', sta: '体力' }[k])).join('和'), pct: Math.round(play.hits / need * 100), need };
-    s.main = { act: 'hit', label: '撞' };
+    const fresh = run.healTo.ball, need = fresh ? fresh.hits : 60;
+    const what = !fresh && run.zero.length > 1 ? 'all' : play.recover || run.zero[0];
+    const name = { hp: '生命', sta: '体力', all: '生命和体力' }[what];
+    s.ball = { what, name: name + ' · ' + play.hits + '/' + need, pct: Math.round(play.hits / need * 100), need };
+    s.main = { act: 'hit', label: '进度 +10' };
     return s;
   }
   if (run.canRoll) {
@@ -138,7 +141,7 @@ function view(run, play, look, pet) {
     if (run.side.gift) s.lines.push.apply(s.lines, split(run.side.gift));
   } else if (run.mid) {
     s.die = die(run.mid);
-    s.lines = split(run.mid.ok ? run.clue : run.miss);
+    s.lines = split(run.mid.ok ? run.clue : run.miss).concat(prize(run, 'mid'));
   } else if (run.clue) s.lines = split(run.clue);
   s.main = { act: 'walk', label: '接着走' };
   return s;
@@ -150,7 +153,7 @@ function tale(run, v, o) {
   const split = t => String(t || '').split('\n').filter(Boolean), t = { lines: [], mid: null, end: null, side: null, title: '', label: '', act: '' };
   if (v.scene === 'read') { // 原来的结局照讲;讲完收下
     t.title = o.name || '';
-    t.lines = split(o.over);
+    t.lines = split(o.over).concat(prize(run, 'end'));
     t.act = v.step === 'text' ? 'ending-bottom' : 'memento';
     t.label = v.step === 'text' ? '往下看' : '收下';
     return t;
@@ -158,6 +161,7 @@ function tale(run, v, o) {
   if (run.canRoll === 'end') { t.end = o.fromRun(run, { kind: 'end' }); return t; }
   t.mid = o.fromRun(run, { kind: 'mid', text: split(run.clue).join('') }); // 骰子跟在线索后面;没有线索就只有骰子
   if (!t.mid) t.lines = split(run.clue);
+  else t.lines = prize(run, 'mid');
   const s = run.side;
   if (s) {
     const said = run.echo.filter(e => e.stop === 0);

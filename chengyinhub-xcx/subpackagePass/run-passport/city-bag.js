@@ -78,7 +78,7 @@ function die(make, n, D, seed) {
 /* ---------- 摆 ---------- */
 // 收的和给的同 stardust-bag.js 的 layout；z 是离卡多高，0 是直接刻在卡上
 function layout({ trip, stops, clues = [], items = [], walk = [], said: end = '' }, { W: w, H: h }, seed) {
-  const r = random(seed + 41), pad = Math.round(w * .045), W = w - pad * 2, H = h - pad * 2, gap = 9, list = [], beats = [], all = items.filter((e) => e && (e.image || e.name || e.missed)).slice(0, MOST), found = all.filter((e) => !e.missed).length, has = all.length ? [] : stops.filter((s) => s.image), n = has.length, walked = trip.done || n;
+  const r = random(seed + 41), pad = Math.round(w * .045), W = w - pad * 2, H = h - pad * 2, gap = 9, list = [], beats = [], all = items.filter((e) => e && (e.image || e.name || e.missed)).slice(0, MOST), found = (trip.items && trip.items.length > MOST ? trip.items : all).filter((e) => !e.missed).length, has = all.length ? [] : stops.filter((s) => s.image), n = has.length, walked = trip.done || n;
   const put = (id, name, up, a, b, x, y, rot, at, z, paint) => list.push({ id, name, up, w: a, h: b, x, y, rot, at, z, paint });
   if (walked && !all.length) beats.push([FROM, walked, Math.min(110, 620 / walked), (i) => `${i} ${n ? '张车票' : '枚章'}${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`]);
   const dt = Math.min(110, 620 / (all.length || n || 1));

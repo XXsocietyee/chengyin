@@ -111,7 +111,7 @@ Component({
       this._play = stage.blankPlay();
       this._run = fake.jump(g, at, this._zero);
       this.setData({
-        open: true, flat: !!this._flat, s: null, step, steps: STEPS.filter(x => x.key !== 'side' || g.cfg.hasSide).filter(x => x.key !== 'mid' || g.cfg.hasSide),
+        open: true, flat: !!this._flat, s: null, step, steps: STEPS.filter(x => x.key !== 'side' || g.cfg.hasSide).filter(x => x.key !== 'mid' || g.cfg.hasSide || g.cfg.hasClue),
         ends: step === 'end' && ends.length > 1 ? ends.map(x => ({ code: x.code, name: x.name, on: x.code === this._end })) : [],
       });
       if (this._flat) this._show(this._run); else this._live();
@@ -150,7 +150,7 @@ Component({
       try { run = this._serve(type, args); } catch (err) { if (!err.code) throw err; run = fake.state(this._g); } // 和真的一样:不该做的不改东西,再给一次现在的状态
       this._play = stage.after(run, this._play, was.judge && was.judge.seq);
       if (type === 'side' && !run.side.done && was.side.question.kit === 'qa') this._play.bad = [p.optionId];
-      if (type === 'heal') this._play.hits = 0;
+      if (type === 'heal') { this._play.hits = 0; this._play.recover = ''; }
       const more = stage.finish(run);
       if (more) { this._run = run; this.onAct({ detail: more }); return; }
       this._show(run);
@@ -165,10 +165,12 @@ Component({
       const run = this._run, m = e.currentTarget.dataset.other ? this.data.s.other : this.data.s.main, fire = (type, payload) => this.onAct({ detail: { type, payload } });
       if (m.off) return;
       if (m.act === 'points') { const v = this._play.points || run.suggest; fire('points', { hp: v.hp, sta: v.sta, luck: v.luck }); return; }
+      if (m.act === 'heal') { this._play.recover = m.what; this._show(run); return; }
       if (m.act === 'hit') {
         const b = this.data.s.ball;
-        this._play.hits += 1;
-        if (this._play.hits >= b.need) fire('heal', { what: b.what, seq: b.what === 'all' ? run.heals.hp + run.heals.sta : run.heals[b.what] }); else this._show(run);
+        this._play.hits += 10;
+        const seq = b.what === 'all' ? run.heals.hp + run.heals.sta : run.heals[b.what];
+        if (this._play.hits >= b.need) fire('heal', { what: b.what, seq, ...(run.healTo.ball ? { ball: 1 } : {}) }); else this._show(run);
         return;
       }
       if (m.act === 'walk') { this._show(this._walk()); return; }

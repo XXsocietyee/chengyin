@@ -4,6 +4,8 @@
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
 const E = require('./evidence-cards.js')
 const tap = require('./tap.js')
+const storyContinuous = require('./story-continuous.js')
+const { id } = require('./orient-score-view.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 // 掷、再掷、认了：等 35 秒。断网也不马上放弃，隔 2、4、8 秒重读，确实没掷才原样补发（同 core/run-api.js 的 stay）
@@ -23,7 +25,7 @@ const ACTIONS = {
   item: { url: '/api/play/check/run/item', params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }) },
 }
 const WHY = { DR_LOGIN: 'login', DR_NEED_UPDATE: 'update', DR_OFF: 'off', DR_CONFLICT: 'conflict' }
-const NOTE = { slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成' }
+const NOTE = { ending: '结局还没拿到', slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成' }
 const NAMES = { hp: 'HP', sta: '体力', luck: '幸运' }
 
 function verdict(body) {
@@ -38,6 +40,26 @@ function verdict(body) {
     return up >= 400 && up < 500 && up !== 408 ? 'refused' : 'unknown'
   }
   return code >= 400 && code < 500 ? 'refused' : 'unknown'
+}
+function missingEnd(run) {
+  return run.enabled && run.phase === 'DONE' && (!run.sessionId || !run.end || run.end.final !== true || !run.ending || !Array.isArray(run.ending.lines))
+}
+// 读超时后原请求仍会回话。新请求已经换局，就在交给总控或按钮版之前拦住旧局。
+function readState(page, job) {
+  const n = page._diceReadN = (page._diceReadN || 0) + 1
+  return job.then((r) => {
+    if (verdict(r) !== 'ok') return r
+    const last = page._diceReadOk, { sessionId, phase } = r.data
+    if (!last || n > last.n) page._diceReadOk = { n, sessionId, phase }
+    else if (last.sessionId !== sessionId && (last.phase === 'DONE' || phase === 'DONE')) return { obsolete: true }
+    return r
+  })
+}
+// 重读时骰子可能已换局，站点还没更新。结局的已读标记归实际讲述的那一局。
+function taleScope(page) {
+  const scope = page._runSessionScope(), run = (page._runPanels || {}).run
+  const session = id(run && run.sessionId)
+  return session && id(scope.routeSessionId) ? { ...scope, routeSessionId: session } : scope
 }
 function isStale(a, b) {
   if (!b || !b.enabled || !a.enabled) return false
@@ -178,7 +200,7 @@ function methods(req, tools) {
   _plainGo(run) {
     if (this._plain) return
     this._plain = { run: null, busy: false, told: false, n: 0 }
-    if (run) this._plainTake(run); else this._plainRead()
+    if (run && !missingEnd(run)) this._plainTake(run); else this._plainRead()
   },
   _plainStop() { this._plain = null },
   /** 开局掷过、点也分好了 */
@@ -188,8 +210,16 @@ function methods(req, tools) {
     const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
     let timer
     const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), ms || SLOW) })
-    const job = req(url, method, body, undefined, true).then((r) => {
+    const request = req(url, method, body, undefined, true)
+    const job = (url === STATE ? readState(this, request) : request).then((r) => {
       const v = verdict(r)
+      // 和 run-stage 一样：缺少已定的结尾，不能进入通关，也不把刚交过的动作再交一次。
+      const next = r && r.data
+      if (v === 'ok' && missingEnd(next)) {
+        const lost = { why: 'refused', msg: NOTE.ending }
+        if (p && p === this._plain && p.run && (!next.sessionId || !isStale(next, p.run))) { p.missing = lost; this._plainPaint() }
+        return lost
+      }
       if (v === 'ok') { if (p && p === this._plain) this._plainTake(r.data); return { why: '', run: r.data } }
       return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg, said: !!r && r.code >= 500 && r.code !== 520 }   // said：服务器自己回的错，不是没连上
     }, () => ({ why: 'net' }))
@@ -205,7 +235,7 @@ function methods(req, tools) {
       await nap(AGAIN[Math.min(i, 2)])
       if (gone()) break
       const s = await this._plainAsk(STATE, 'GET')
-      if (['login', 'update', 'off'].includes(s.why)) return s
+      if (p.missing || ['login', 'update', 'off'].includes(s.why)) return s
       if (p !== this._plain) break
       if (DID[op](p.run, body)) return { why: '', run: p.run }
       if (!s.why && !gone()) r = await post()
@@ -232,7 +262,7 @@ function methods(req, tools) {
     if (this.data.allDone && !run.stat) { this._diceOff(); return }   // 走完了却没掷过开局：老局，照原来的样子到通关
     if (isStale(run, p.run)) return
     if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
-    p.run = run; this._dicePanels(run)
+    p.missing = null; p.run = run; this._dicePanels(run)
     this._plainPaint()
     this._taleRun(run)
     if (this._plainOpened()) { this._orderDone('dice'); this._diceRejoin(run) }
@@ -240,6 +270,7 @@ function methods(req, tools) {
   },
   _plainPaint() {
     const p = this._plain
+    if (p && p.missing) { this._plainShow([this._plainNote(p.missing)]); return }
     if (!p || !p.run) return
     const ps = this.data.chapterParas || [], ch = this.data.chapter || {}
     if (p.run.canRoll === 'mid') this._diceSpot(midAt(p.run, ps, ch.id))
@@ -259,7 +290,7 @@ function methods(req, tools) {
   _plainAct(type, d) { if (!this._plain.run) this._freeBagJob(); else if (type === 'item') this._plainDo(btn('', type, [d.do, d.stop, d.from])); else if (type === 'heal-open') this._plainDo(btn('', 'heal', cure(this._plain.run, d.zero[0]))) },
   _plainDo(b) {
     const p = this._plain
-    if (p.busy) { this._freeBagJob(); return }
+    if (p.busy || (p.missing && !['read', 'login', 'update'].includes(b.op))) { this._freeBagJob(); return }
     if (b.op === 'login') { Promise.resolve(this.doRelogin()).then(() => { if (p === this._plain) this._plainRead() }); return }
     if (b.op === 'update') { this._dicePage().update(); return }
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
@@ -280,13 +311,21 @@ function methods(req, tools) {
   /** 结尾定了：讲结局，读完点「完成」就是原来的通关 */
   _plainTale(run) {
     const p = this._plain
+    const current = () => p === this._plain && p.told && p.run.sessionId === run.sessionId && p.run.phase === 'DONE'
+      && !this._playDisposed && !this._diceEnded && (!this._isPlayAccountCurrent || this._isPlayAccountCurrent())
+    if (current() && storyContinuous.seen(taleScope(this), 'dice-tale')) return this._diceFinish()
     this._diceEndingChapter().then((ch) => {
-      if (p !== this._plain || !p.told) return
-      this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => { if (p === this._plain) this._diceFinish() })
+      if (!current()) return
+      this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => {
+        if (!current()) return
+        this._diceTell('ending-bottom')
+        if (p.missing) { p.told = false; return }
+        this._diceFinish()
+      }, current)
     })
   },
   }
   return m
 }
 
-module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }
+module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, readState, taleScope, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }

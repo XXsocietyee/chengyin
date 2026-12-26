@@ -129,13 +129,38 @@
       </block>
     </cy-list-group>
 
-    <cy-list-group header="归零">
-      <view wx:for="{{heals}}" wx:key="key" class="{{item.err ? 'is-bad' : ''}}">
-        <cy-list-row hr="{{index > 0}}" title="{{item.label}}" tappable="{{false}}">
-          <cy-stepper label="{{item.label}}" value="{{item.value}}" min="{{item.min}}" max="{{item.max}}" disabled="{{readonly}}" data-key="{{item.key}}" bind:change="onHeal" />
-        </cy-list-row>
-        <view wx:if="{{item.err}}" class="rr-e"><cy-inline-error kind="field" title="{{item.err}}" /></view>
+    <view wx:if="{{problems.size}}" class="rr-e"><cy-inline-error kind="field" title="{{problems.size}}" /></view>
+    <cy-list-group wx:for="{{groups}}" wx:key="title" wx:for-item="group" header="{{group.title}}">
+      <view wx:for="{{group.rows}}" wx:for-item="row" wx:key="key">
+        <cy-list-row hr="{{index > 0}}" title="{{row.title}}" value="{{row.value}}" bad="{{!!row.err}}" fold open="{{fold === row.key}}" data-key="{{row.key}}" bind:press="onFold" />
+        <view wx:if="{{row.err}}" class="rr-e"><cy-inline-error kind="field" title="{{row.err}}" /></view>
+        <block wx:if="{{fold === row.key}}">
+          <cy-list-row wx:if="{{row.playable && !row.err}}" hr title="试玩这一站" chevron bind:press="onPetTry" />
+          <block wx:for="{{fields}}" wx:for-item="f" wx:key="key">
+            <view wx:if="{{f.type === 'text'}}" class="rr-f rr-hr">
+              <text class="rr-t">{{f.title}}</text>
+              <textarea class="rr-in" value="{{f.value}}" maxlength="{{f.max}}" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="extra:{{f.key}}" bindinput="onText" bindblur="onBlur" aria-label="{{f.title}}" />
+            </view>
+            <cy-list-row wx:elif="{{f.type === 'step'}}" hr title="{{f.title}}" tappable="{{false}}">
+              <cy-stepper label="{{f.title}}" value="{{f.value}}" min="{{f.min}}" max="{{f.max}}" disabled="{{readonly}}" data-key="{{f.key}}" bind:change="onExtra" />
+            </cy-list-row>
+            <block wx:elif="{{f.type === 'pick'}}">
+              <cy-list-row hr title="{{f.title}}" value="{{f.value}}" clip fold="{{!readonly}}" open="{{choice === f.key}}" tappable="{{!readonly}}" data-key="{{f.key}}" bind:press="onChoice" />
+              <view wx:if="{{choice === f.key && !readonly}}" class="rr-chips" aria-role="radiogroup" aria-label="{{f.title}}">
+                <view wx:for="{{f.options}}" wx:key="id" class="rr-c {{item.on ? 'is-on' : ''}}" data-key="{{f.key}}" data-i="{{index}}" bindtap="onExtra" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
+                  <image wx:if="{{item.img}}" class="rr-img" src="{{item.img}}" mode="aspectFill" lazy-load="{{true}}" />
+                  <text class="rr-c__t">{{item.name}}</text>
+                </view>
+              </view>
+            </block>
+            <cy-list-row wx:elif="{{!readonly}}" hr title="{{f.title}}" add="{{f.act === 'add' || f.act === 'give'}}" danger="{{f.danger}}" data-key="{{f.key}}" bind:press="onExtra" />
+          </block>
+        </block>
       </view>
+    </cy-list-group>
+
+    <cy-list-group header="恢复球">
+      <cy-list-row title="每满 60 进度恢复 1 点" tappable="{{false}}" />
     </cy-list-group>
 
     <cy-list-group header="哪几站">
@@ -149,5 +174,9 @@
     </cy-list-group>
   </view>
 </cy-sheet>
+<view wx:if="{{preview}}" class="rr-preview">
+  <run-pet-mode show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" data="{{preview.data}}" run="{{preview.run}}" bind:act="onPetAct" bind:done="onPetDone" />
+  <view class="rr-exit rr-c" bindtap="onPetDone" aria-role="button" aria-label="退出试玩"><text>退出试玩</text></view>
+</view>
 </view>
 </root-portal>

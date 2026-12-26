@@ -361,6 +361,86 @@ test('试玩:七种题都能从开局点到圆满,也能一路没掷过点到遗
   }
 });
 
+function twoStops(mid = 1) {
+  const dice = [10, mid, 1];
+  const input = { enabled: true, afterStop: 1, petPaper: 'card', side: { title: '支线', lines: ['合成'] },
+    petStops: { 1: { thing: 'clock', play: 'ask', ask: { items: [{ q: '问', say: '答', give: { id: 'giftA', name: '甲' } }] } } },
+    loseGive: { mid: { id: 'giftB', name: '乙' }, end: { id: 'giftC', name: '丙' } },
+    sayEnd: '默认', sayEndIf: { ok: '成功回声', no: '失败回声' }, heal: { hp: 4, sta: 5, hits: 2 } };
+  const game = fake.create({ rules: input, die: () => dice.shift() });
+  fake.act(game, 'start');
+  fake.act(game, 'points', { hp: 4, sta: 6, luck: 0 });
+  return { input, game };
+}
+
+test('12 两站试玩投影当前站，隐藏未获得的问话物品，旧局和新编辑隔离', () => {
+  const { input, game } = twoStops();
+  const leg = { stop: 1, thing: 'clock', play: 'ask', paper: 'card', ask: { items: [{ q: '问', say: '答' }] } };
+  assert.deepEqual(fake.state(game).leg, leg);
+  assert.equal(input.petStops[1].ask.items[0].give.id, 'giftA');
+  input.petStops[1].thing = 'rail';
+  assert.deepEqual(fake.state(game).leg, leg);
+  assert.equal(fake.act(game, 'stop', { stop: 1 }).leg, null);
+  assert.equal(fake.state(fake.create({ rules: { ...input, quietStops: [1] } })).leg, null);
+  assert.equal('leg' in fake.state(fake.create({ rules: {} })), false);
+});
+
+test('13 两站各掷一，确认才进背包，重复确认不重复发放', () => {
+  const { game } = twoStops(), counts = [];
+  for (const [stop, at] of [[1, 'mid'], [2, 'end']]) {
+    fake.act(game, 'stop', { stop });
+    for (const type of ['roll', 'accept', 'accept']) {
+      const state = fake.act(game, type, { at });
+      assert.equal(state[at].n, 1);
+      counts.push(state.items.length);
+    }
+  }
+  assert.deepEqual(counts, [0, 1, 1, 1, 2, 2]);
+  assert.deepEqual(fake.state(game).items, [
+    { stop: 1, from: 'mid', id: 'giftB', name: '乙', stat: null, d: 0, in: 'bag' },
+    { stop: 2, from: 'end', id: 'giftC', name: '丙', stat: null, d: 0, in: 'bag' },
+  ]);
+});
+
+test('14 路上掷二十或一，确认后到结尾展示对应回声', () => {
+  for (const mid of [20, 1]) {
+    const { game } = twoStops(mid);
+    fake.act(game, 'stop', { stop: 1 });
+    fake.act(game, 'roll', { at: 'mid' });
+    fake.act(game, 'accept', { at: 'mid' });
+    const run = fake.act(game, 'stop', { stop: 2 });
+    assert.equal(run.canRoll, 'end');
+    assert.equal(stage.view(run, stage.blankPlay()).say, mid === 20 ? '成功回声' : '失败回声');
+  }
+});
+
+test('15 旧配置下占位与玩家恢复球均为六十进度补一点，无 ball 的恢复请求仍按原配置', () => {
+  const ball = require('../../pages/playrun/components/run-ball/engine/fields.js');
+  const { game } = twoStops();
+  game.stat.hp = 0;
+  const run = fake.state(game), job = ball.job(run);
+  assert.deepEqual(run.healTo, { hp: 4, sta: 5, hits: 2, ball: { hits: 60, n: 1, wait: 12 } });
+  assert.deepEqual([stage.view(run, stage.blankPlay()).ball.need, job.need, job.parts[0].n], [60, 60, 1]);
+  const pay = ball.pay(job, false);
+  assert.equal(fake.act(game, 'heal', pay).stat.hp, 1);
+  assert.equal(fake.act(game, 'heal', pay).stat.hp, 1);
+  const old = twoStops().game;
+  old.stat.hp = 0;
+  assert.equal(fake.act(old, 'heal', { what: 'hp', seq: 0 }).stat.hp, 4);
+});
+
+test('17 试玩组件用旧配置归零，进度满六十才补一点生命', () => {
+  const { vm } = mount({ rules: twoStops().input });
+  vm.onTry(at({ step: 'zero' }));
+  assert.equal(vm.data.s.ball.need, 60);
+  for (let i = 0; i < 5; i += 1) vm.onMain(at({}));
+  assert.equal(vm._run.stat.hp, 0);
+  assert.equal(vm.data.s.ball.pct, 83);
+  vm.onMain(at({}));
+  assert.equal(vm._run.stat.hp, 1);
+  assert.equal(vm._run.heals.hp, 1);
+});
+
 test('试玩:答错掉心、错的标出来;心掉光先撞回来,题还在,接着做', () => {
   const { vm } = mount(scenes.choice.props);
   vm.onTry(at({ step: 'side' }));
@@ -372,6 +452,18 @@ test('试玩:答错掉心、错的标出来;心掉光先撞回来,题还在,接�
   for (let i = 1; i < hp; i += 1) tap(vm, 'opt', 'opt_1');
   assert.deepEqual(vm._run.zero, ['hp']);
   assert.equal(vm.data.s.q, null);
+  assert.equal(vm.data.s.ball.need, 60);
+  for (let i = 0; i < 5; i += 1) vm.onMain(at({}));
+  assert.equal(vm._run.stat.hp, 0);
+  vm.onMain(at({}));
+  assert.equal(vm._run.stat.hp, 1);
+  assert.ok(vm.data.s.q);
+  // 再错一次，模拟没有 healTo.ball 的旧局回包。走原来的恢复请求，题仍保留。
+  tap(vm, 'opt', 'opt_1');
+  assert.deepEqual(vm._run.zero, ['hp']);
+  const legacy = structuredClone(vm._run);
+  delete legacy.healTo.ball;
+  vm._show(legacy);
   for (let i = 0; i < 6; i += 1) vm.onMain(at({}));
   assert.equal(vm._run.stat.hp, 2);
   assert.ok(vm.data.s.q);

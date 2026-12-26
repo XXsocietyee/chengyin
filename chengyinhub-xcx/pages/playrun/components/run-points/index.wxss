@@ -27,7 +27,7 @@
 /* 数字是一卷，涨了往上翻，少了往下翻 */
 .rp__n { height: 52px; margin-right: -5px; overflow: hidden; font-weight: 800; font-variant-numeric: tabular-nums; } /* ds-ok */
 .rp__reel { transition: transform .22s var(--cy-ease-run-back); }
-.rp__d { height: 52px; line-height: 52px; padding-left: 2px; letter-spacing: -.03em; white-space: nowrap; }
+.rp__d { height: 52px; line-height: 52px; padding-left: 2px; white-space: nowrap; }
 .rp__n--hp { color: var(--rp-hp); }
 .rp__n--sta { color: var(--rp-sta); }
 .rp__n--luck { color: var(--rp-luck); }

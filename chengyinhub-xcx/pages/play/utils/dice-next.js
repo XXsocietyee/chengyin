@@ -4,6 +4,7 @@
 //   seatH  卡多高（px），卡一挂上就写          gate   末尾的空位进没进屏，另一头写
 //   going  {id, state}：sent 按下、wait 三个点、late 再试一次，另一头写
 const { compassView } = require('./flow-walk.js'), { haversine } = require('../../../utils/geo.js')
+const { skippedOnly } = require('./run-start-mode.js')
 const IDLE = 6000, SCROLL = 14, CALM = 160, TICK = 100
 const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
@@ -12,39 +13,42 @@ const SOFT = 20          // 正文收底那一段渐隐的一半，同 story-vei
 const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
 /* 盖在正文上面的：开着就不出（同 playrun/story/way.js） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory', 'mapPopup', 'evidence', 'casebook', 'journeyRewards', 'clueDrawer', 'storyTasks', 'kitStart']
-const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'netOff', 'themeBackpackOpen', 'pSheet', 'chEnter', 'isPreview', 'isMock']
+const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'themeBackpackOpen', 'pSheet', 'chEnter', 'isPreview', 'isMock']
 const same = (a, b) => a != null && b != null && String(a) === String(b)
-const placed = (n) => !!(Number(n.lat) && Number(n.lng))
+const placed = (n) => !!(n && Number(n.lat) && Number(n.lng) && Math.abs(n.lat) <= 90 && Math.abs(n.lng) <= 180)
 
 /** 下一站。没有、不在这一章都是 null。在家（这一站不用走过去）就写后面第一个要走过去的，ahead：只指路，不算到站 */
 function station(d) {
   const n = d.nextNode, ch = d.chapter || {}, all = d.nodes || []
   if (!n || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening) return null
   const i = all.findIndex((x) => same(x.nodeId, n.nodeId)), to = all[i] || n
-  if (to.done || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id))) return null
+  if (to.done || to.locked || skippedOnly(to) || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id))) return null
   if (to.name && (placed(n) || to.address)) return Object.assign({}, to, { lat: n.lat, lng: n.lng })
-  const far = all.slice(i + 1).find((x) => !x.done && x.name && placed(x))
-  return far ? Object.assign({}, far, { ahead: true }) : null
+  const far = all.slice(i + 1).find((x) => !x.done && !skippedOnly(x) && !x.locked && x.name && placed(x))
+  return far ? { nodeId: far.nodeId, lat: far.lat, lng: far.lng, name: '下一站', ahead: true } : null
 }
 /** 没定位时按上一站到这一站算：上一站刚做完，人就在那儿。太远的不写 */
 function fromLast(d, n) {
-  const all = d.nodes || [], i = all.findIndex((x) => same(x.nodeId, n.nodeId)), was = all.slice(0, Math.max(0, i)).filter((x) => x.done && placed(x)).pop()
+  const all = d.nodes || [], i = all.findIndex((x) => same(x.nodeId, n.nodeId)), was = all.slice(0, Math.max(0, i)).filter((x) => x.done && !skippedOnly(x) && placed(x)).pop()
   const min = was && placed(n) ? Math.ceil(haversine(Number(was.lat), Number(was.lng), Number(n.lat), Number(n.lng)) / PACE) : 0
   return min > 60 ? 0 : min
 }
 /** 远、到了、没定位；几分钟 */
 function where(d, n, loc) {
+  if (d.netOff) return { s: 'far', min: 0, needle: null }
   const c = (n.ahead ? compassView(loc, n, 0) : d.flowCompass) || {}
-  if (n.ahead && (!d.gpsOk || !loc || c.needle == null)) return { s: 'far', min: 0, needle: null }
-  if (c.state === 'here' && !n.ahead) return { s: 'near', min: 0, needle: null }
-  if (!d.gpsOk || !loc || !placed(n) || c.needle == null) return { s: 'noloc', min: fromLast(d, n), needle: null }
+  if (n.ahead && (!d.gpsOk || !loc || !Number.isFinite(c.needle))) return { s: 'far', min: 0, needle: null }
+  if (c.state === 'here' && !n.ahead && d.gpsOk && loc && placed(n)) return { s: 'near', min: 0, needle: null }
+  if (!d.gpsOk || !loc || !placed(n) || !Number.isFinite(c.needle)) return { s: 'noloc', min: fromLast(d, n), needle: null }
   const v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || (n.ahead ? '' : d.storyDistText) || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
   return { s: 'far', min: m ? Math.max(1, Math.ceil(m / PACE)) : 0, needle: c.needle }
 }
 /** 故事页在读、上面什么都没有。解锁徽章那一条压在章底，落在那儿的卡先让开，点了「继续」再落 */
-function clear(d) {
+function clear(d, dial = false) {
+  // 离线只放开罗盘。下一站卡和正文落位等复网再恢复。
+  if (d.netOff && (!dial || d.timeBanner)) return false
   const s = d.dice || {}
-  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !(d.timeBanner && !s.gate) && !(d.rewardDrop && d.rewardDrop.show && s.gate) && !LAYERS.some((k) => !!(d[k] && d[k].show))
+  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && (d.netOff || !/重试/.test(d.routeNotice || '')) && !(d.timeBanner && !s.gate) && !(d.rewardDrop && d.rewardDrop.show && s.gate) && !LAYERS.some((k) => !!(d[k] && d[k].show))
 }
 /** 顶栏下面有断网、同步那条（倒计时一直在，章首自己多让一截，见 index.wxss 的 is-bar）。正文在最上头时没有字滑到条底下，渐隐收进条里，不把章首那行小字吃淡 */
 const bar = (d) => !d.timeBanner && !!(d.netOff || d.routeCopy || d.routeNotice)
@@ -66,7 +70,7 @@ function create(page, put, now) {
   function paint() {
     if (dead) return
     if (!st || d().navMap) { if (d().dice.next) { put({ next: null, inn: null }); linked = false; edges() } return }
-    const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going() || hold()
+    const w = where(d(), st, page._loc), on = clear(d(), mode === 'dial') || mode !== 'dial' && d().dice.lock && !!going() || hold()
     const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
     // 手机上外框只罩住接手指的那一块：罗盘，或者罗盘连着下面展开的卡
     if (page._sky) next.box = `left:16px;top:${next.y}px;width:${mode === 'open' ? W - 32 : D0}px;height:${mode === 'open' ? D0 + GAP + height(W, w.s === 'noloc') : D0}px;${!on || flow || mode === 'end' ? 'pointer-events:none' : ''}`
@@ -122,11 +126,11 @@ function create(page, put, now) {
     if (landing) return
     landing = true
     find((s) => {
-      if (s === false || dead || !st || mode === 'end') { landing = false; return }
+      if (s === false || dead || d().netOff || !st || mode === 'end') { landing = false; return }
       seen = true; soft('transition:opacity .16s;opacity:.6;')   // 淡一点让卡飞过去，不整屏清空
       landT = setTimeout(() => {
         landT = 0
-        find((q) => { landing = false; if (dead) return; if (q === false || !st) { soft(''); return } seat = q; endAt = clock(); to('end'); if (!q) rest() })
+        find((q) => { landing = false; if (dead) return; if (q === false || d().netOff || !st) { soft(''); return } seat = q; endAt = clock(); to('end'); if (!q) rest() })
       }, d().reducedMotion ? 0 : FADE)
     })
   }
@@ -153,7 +157,7 @@ function create(page, put, now) {
     } else if (next) st = next
     paint()
     if (!st) return
-    if (!d().dice.gate) lift()
+    if (!d().dice.gate || d().netOff) lift()
     if (away !== null && y > away + SCROLL) away = null
     if (mode === 'end' && !flow && n - endAt > 1200) rest()   // 组件没说停稳（刚进页就在底下）：字和卡照样出来
     if (!calmNow() || n < calm) {
@@ -168,7 +172,7 @@ function create(page, put, now) {
 
   /** 到了、我到了：交给页面的 goStop；还没有它就走 story-stop 的那一条 */
   function here() {
-    if (!st || st.ahead || going() === 'sent' || going() === 'wait') return false
+    if (d().netOff || !st || st.ahead || going() === 'sent' || going() === 'wait') return false
     if (typeof page.goStop === 'function') return page.goStop(st.nodeId) === true
     const w = d().dice.way
     if (page._wayStopTap && w && w.stop && same(w.stop.id, st.nodeId)) page._wayStopTap('stop-arrive'); else page.onStoryDone()
@@ -184,6 +188,10 @@ function create(page, put, now) {
   }
   function act(type) {
     touched = clock()
+    if (d().netOff) {
+      if (type === 'next-dial' && st && clear(d(), true)) page.openStoryMap()
+      return
+    }
     if (type === 'next-here') here()
     else if (type === 'next-go') leave()
     else if (type === 'next-dial') {
@@ -219,4 +227,4 @@ function create(page, put, now) {
     free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
   }
 }
-module.exports = { PACE, create, station, where, clear, height, IDLE }
+module.exports = { PACE, placed, create, station, where, clear, height, IDLE }

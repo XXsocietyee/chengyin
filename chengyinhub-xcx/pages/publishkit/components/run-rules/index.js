@@ -6,6 +6,9 @@
 //   readonly  只看
 // 支线的题由 run-try 填,放进 slot="question";它改了 value.side.question,这里跟着读。
 // sheetchange {open}:半屏开着时页面的返回守卫要让位(同 topic-state-keys)。
+const preview = require('./preview.js');
+const { NAME } = preview;
+const extras = require('./extras.js');
 const form = require('./form.js');
 
 Component({
@@ -14,14 +17,20 @@ Component({
     value: { type: Object, value: null },
     stops: { type: Array, value: [] },
     endings: { type: Array, value: [] },
+    look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
+    pet: { type: String, value: 'peng' },
+    pics: { type: Array, value: [] },
+    problems: { type: Object, value: {} },
     readonly: { type: Boolean, value: false },
   },
   data: {
-    on: false, open: false, grow: false, fold: '', m: null,
-    err: {}, issues: 0, summary: '', needs: [], heals: [], stopName: '', stopRows: [], lineText: '', lineRows: [], hasWord: false, bads: [], sets: [],
+    preview: null, on: false, open: false, grow: false, fold: '', m: null,
+    err: {}, issues: 0, summary: '', needs: [], groups: [], fields: [], choice: '', stopName: '', stopRows: [], lineText: '', lineRows: [], hasWord: false, bads: [], sets: [],
   },
   observers: {
-    'value, stops, endings'(value) {
+    'value, stops, endings, pics, problems'(value) {
+      if (!value) { this._sent = ''; this._m = null; this._typing = null; }
       if (value && JSON.stringify(value) !== this._sent) {
         this._sent = JSON.stringify(value);
         this._m = form.read(value, this._stops());
@@ -34,10 +43,13 @@ Component({
   methods: {
     _stops() { return this.data.stops || []; },
     _paint(on) {
-      if (!this._m) { this.setData({ on }); return; }
+      if (!this._m) { this.setData({ on, m: null, groups: [], fields: [] }); return; }
       const v = form.view(this._m, this._stops(), this.data.endings || []);
+      const problems = Object.assign({}, v.err, this.data.problems);
       this.setData({
-        on, m: JSON.parse(JSON.stringify(this._m)), err: v.err, issues: v.issues, summary: v.summary, needs: v.needs, heals: v.heals,
+        groups: extras.groups(this._m, this._stops(), problems),
+        fields: extras.fields(this._m.rest, this.data.fold, this.data.pics),
+        on, m: JSON.parse(JSON.stringify(this._m)), err: problems, issues: Object.keys(problems).length, summary: v.summary, needs: v.needs,
         stopName: v.stopName, stopRows: v.stopRows, lineText: v.lineText, lineRows: v.lineRows, hasWord: v.hasWord, bads: v.bads, sets: v.sets,
       });
     },
@@ -60,7 +72,9 @@ Component({
       if (typed) this._edit(m => Object.keys(typed).forEach(k => form.put(m, k, typed[k])));
     },
     onText(e) {
-      if (!this.data.readonly) (this._typing = this._typing || {})[e.currentTarget.dataset.key] = e.detail.value;
+      const key = e.currentTarget.dataset.key;
+      if (this.data.readonly || (key.startsWith('extra:') && !this.data.fields.some(f => f.type === 'text' && f.key === key.slice(6)))) return;
+      (this._typing = this._typing || {})[key] = e.detail.value;
     },
     onBlur() { this._commit(); },
 
@@ -76,21 +90,67 @@ Component({
       this._edit(() => {});
     },
     onOpen() {
-      this.setData({ open: true, fold: '', grow: false }, () => this.setData({ grow: true })); // 多行框第一次量高不准,打开后再量一次
+      this.setData({ open: true, fold: '', choice: '', fields: [], grow: false }, () => this.setData({ grow: true })); // 多行框第一次量高不准,打开后再量一次
       this.triggerEvent('sheetchange', { open: true });
     },
     onClose() {
+      if (this.data.preview) { this.onPetDone(); return; }
       this._commit();
       this.setData({ open: false });
       this.triggerEvent('sheetchange', { open: false });
     },
     onFold(e) {
+      this._commit();
+      const key = e.currentTarget.dataset.key, fold = this.data.fold === key ? '' : key;
+      this.setData({ fold, choice: '', fields: extras.fields(this._m.rest, fold, this.data.pics) });
+    },
+    onChoice(e) {
+      if (this.data.readonly) return;
+      this._commit();
       const key = e.currentTarget.dataset.key;
-      this.setData({ fold: this.data.fold === key ? '' : key });
+      this.setData({ choice: this.data.choice === key ? '' : key });
+    },
+    onExtra(e) {
+      if (this.data.readonly) return;
+      this._commit();
+      const { key, i } = e.currentTarget.dataset;
+      const field = this.data.fields.find(f => f.key === key);
+      if (!field || field.type === 'text') return;
+      let value;
+      if (field.type === 'pick') {
+        const option = field.options[Number(i)];
+        if (!option) return;
+        value = option.id;
+      } else if (field.type === 'step') {
+        value = e.detail.value;
+        if (!Number.isInteger(value) || value < field.min || value > field.max) return;
+      }
+      this.setData({ choice: '' });
+      this._edit(m => extras.change(m.rest, field.path || field.key, value, field.act));
+    },
+
+    onPetTry() {
+      this._commit();
+      const { fold, pet, err } = this.data;
+      if (this.data.preview || !this._m || !fold.startsWith('petStops.') || (err && err[fold])) return;
+      const rules = form.write(this._m);
+      const demo = preview.start(rules, Number(fold.split('.')[1]), pet, NAME[pet] || NAME.peng);
+      if (!demo) return;
+      this._demoRules = rules;
+      this.setData({ preview: demo });
+    },
+    onPetAct(e) {
+      const { preview: current, pet } = this.data;
+      if (!current) return;
+      const next = preview.act(this._demoRules, current, e.detail, NAME[pet] || NAME.peng);
+      if (next !== current) this.setData({ preview: next });
+    },
+    onPetDone() {
+      this._demoRules = null;
+      this.setData({ preview: null });
     },
 
     onNeed(e) { this._edit(m => form.setNeed(m, e.currentTarget.dataset.key, e.detail.value)); },
-    onHeal(e) { this._edit(m => { m[e.currentTarget.dataset.key] = e.detail.value; }); },
     onStop(e) { this._edit(m => form.placeAt(m, this._stops(), Number(e.currentTarget.dataset.n))); },
     onLine(e) { this._edit(m => form.placeAt(m, this._stops(), m.afterStop, Number(e.currentTarget.dataset.i), Number(e.currentTarget.dataset.para))); },
     onChip(e) {

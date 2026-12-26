@@ -130,7 +130,7 @@ function layout({ trip, stops, clues = [], items = [], said = '' }, { W, H }, se
   const P = W * .05, w = W - P * 2, h = H - P * 2, G = W * .034, r = random(seed + 41), z = W * .036, tilt = (k) => (r() - .5) * 2 * k, list = [], beats = [];
   const put = (id, name, up, a, b, x, y, rot, at, paint, pins, more) => list.push({ id, name, up, w: a, h: b, x, y, rot, at, paint, pins, z, ...more });
   const beat = (at, n, d, say) => beats.push([at, n, d, say]);
-  const its = items.filter((e) => e && (e.image || e.name || e.missed)).slice(0, MOST), has = its.length ? its : stops.filter((s) => s.image).slice(0, MOST), n = has.length, kept = has.filter((e) => !e.missed).length, walked = trip.done || stops.length;
+  const its = items.filter((e) => e && (e.image || e.name || e.missed)).slice(0, MOST), has = its.length ? its : stops.filter((s) => s.image).slice(0, MOST), n = has.length, kept = (trip.items && trip.items.length > MOST ? trip.items : has).filter((e) => !e.missed).length, walked = trip.done || stops.length;
   if (walked) beat(FROM, walked, Math.min(90, 560 / walked), (i) => `走过 ${i} 站${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`);
   if (n) {
     const { a, b, c, q } = n > 1 ? grid(n, w, h, G, W) : its.length ? { a: h * .84, b: h * .96, c: 1, q: 1 } : { a: w * .84, b: h * .96, c: 1, q: 1 }, dt = Math.min(90, 560 / n), gx = c > 1 ? Math.min((w - a * c) / (c - 1), a * (its.length ? .8 : .5)) : 0, x0 = (W - a * c - gx * (c - 1)) / 2, y0 = (H - b * q - G * (q - 1)) / 2, pins = [[0, -b / 2 + z * .42]];

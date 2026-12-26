@@ -10,7 +10,7 @@ const UP = 144, UPLOW = 122, RIGHT = 8, GAP = 7, SIDE = 4, LEAD = 6, FEW = 3, TU
 /* o.edge()：手里那几颗最右到哪 */
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
-  let patch = {}, dirty = false, jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, stars = [], last = {};
+  let patch = {}, dirty = false, jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, last = { stars: [], starFly: [] };
   const put = (k, v) => { if (last[k] === v) return; last[k] = v; patch[k] = v; dirty = true; };
   const cell = (k, i, v) => { const a = last[k] || []; if (a[i] === v) return; const b = a.slice(); b[i] = v; put(k, b); };   // 一排里的一个
   const tween = (ms, f, done) => { if (!(ms > 0)) { f(1); done && done(); return; } jobs.add({ t: 0, ms, f, done }); };
@@ -52,6 +52,10 @@ function createUi(o) {
   const HOP = 10, span = () => { bubT = bub.rest ? clock.now() + read(bub.text) : bub.ms === 0 ? 0 : clock.now() + (bub.ms || 1600 + bub.text.length * 110); };
   function set1(bottom) { const f = layout(bub.text, { W, bottom, top: o.top || 0, cap: o.cap }), more = bub.rest; bub.fit = f; bub.text = f.text; bub.rest = f.rest + more; put('bubLines', f.lines.join('\n')); put('bubMore', !!bub.rest); if (f.rest && !more) span(); }
   const turn = () => { Object.assign(bub, { text: bub.rest, rest: '', fit: null, room: -1 }); span(); };
+  // 补点、体力和幸运共用一条飞行轨迹，先到的收走后仍按原编号更新。
+  function star(s, to, ms) {
+    lob(s, to, ms, .5, 'starFly', s.id, () => cell('starFly', s.id, 'display:none'));
+  }
   const ui = {
     put, rowTop: mid - 22,
     next() { if (bub.on && bub.rest) turn(); },
@@ -81,11 +85,18 @@ function createUi(o) {
     burn(n, gap, ms, to, many) {
       /* 一颗接一颗从按钮上那颗星出发：和 index.wxss 里 dz__star2、dz__star 的大小对应。体力那颗夹在「再掷」和数字中间；旧的那颗在最前面，字宽按 17 号七个字、两个空格、一个数 */
       put('spark', false); const d = many ? 24 : 28, x = 24 + (W - 48 - (last.nudge ? 152 : 84)) / 2 + (many ? 13 : d / 2 - (d + 6 + 17 * 7.2) / 2), y = H - safe - 34 - 28;
-      stars = Array.from({ length: n }, (_, i) => ({ x, y, d, id: i }));
-      put('stars', stars.map(s => ({ id: s.id, x: s.x, y: s.y, d: s.d }))); put('starFly', stars.map(() => '')); stars.forEach((s, i) => tween(i * gap * (ms ? 1 : 0), () => {}, () => lob(s, to, ms, 0.5, 'starFly', i, () => cell('starFly', i, 'display:none'))));
+      const stars = Array.from({ length: n }, (_, id) => ({ x, y, d, id }));
+      put('stars', stars); put('starFly', stars.map(() => ''));
+      stars.forEach(s => tween(ms && s.id * gap, () => {}, () => star(s, to, ms)));
     },
+    share({ x, y }, to) {
+      const s = { id: last.starFly.length, x, y, d: 12, dot: true };
+      cell('starFly', s.id, ''); put('stars', last.stars.concat(s)); star(s, to, 300);
+    },
+    // 开局点快进时，数字先到了就提前收掉对应的光点。
+    take() { if (last.stars.length) put('stars', last.stars.slice(1)); },
     /* 花幸运：从「+1」那个钮上的星飞一颗过去 */
-    spark(ms, to) { put('spark', true); const q = { id: 0, x: W - 130, y: H - safe - 62, d: 24 }; put('stars', [q]); put('starFly', ['']); lob(q, to, ms, 0.5, 'starFly', 0, () => cell('starFly', 0, 'display:none')); },
+    spark(ms, to) { put('spark', true); const q = { id: 0, x: W - 130, y: H - safe - 62, d: 24 }; put('stars', [q]); put('starFly', ['']); star(q, to, ms); },
     /* 从故事里飞来的那颗、飞回去的那颗 */
     dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) { ui.trip = 0; return; } ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
     /* home()：落在哪，每一帧现问。整个场面这时还在往上抬，记出发那一刻的就会落低半颗 */

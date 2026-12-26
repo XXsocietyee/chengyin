@@ -1,15 +1,17 @@
 'use strict';
 // 掷骰配置(合同 contract/dice-run 第 6 节)和表单之间的互转、检查。纯函数,不碰 wx。
 // 表单里多段文字是一整块(一行一段),台词直接填着默认值;写回去时默认台词存空,门槛变了那句数字才会跟着变。
+const extras = require('./extras.js');
 const NEEDS = [
   { key: 'startNeed', label: '开局要掷到', min: 5, max: 20, def: 11 },
   { key: 'midNeed', label: '路上要凑到', min: 8, max: 26, def: 16 },
   { key: 'endNeed', label: '结尾要凑到', min: 8, max: 30, def: 22 },
 ];
+// 旧版 heal 仍由服务端补齐并参与保存核对，新恢复球不读取这里的数值。
 const HEAL = [
-  { key: 'hp', label: '没心了，撞回几颗', min: 1, max: 5, def: 2 },
-  { key: 'sta', label: '没体力了，撞回几格', min: 1, max: 5, def: 3 },
-  { key: 'hits', label: '每一格撞几下', min: 1, max: 6, def: 3 },
+  { key: 'hp', min: 1, max: 5, def: 2 },
+  { key: 'sta', min: 1, max: 5, def: 3 },
+  { key: 'hits', min: 1, max: 6, def: 3 },
 ];
 // all:null = 每一站;其余默认哪站都不
 const SETS = [
@@ -18,7 +20,7 @@ const SETS = [
   { key: 'itemStops', label: '送道具', all: true },
   { key: 'safeStops', label: '答错不扣生命' },
   { key: 'quietStops', label: '宠物安静' },
-  { key: 'noBallStops', label: '路上不弹撞球' },
+  { key: 'noBallStops', label: '路上不弹恢复球' },
 ];
 const SAY = {
   lead: () => '跟我摇骰子\n决定你的点数',
@@ -66,6 +68,7 @@ function paras(text, before) {
 }
 /** 打完一栏字。分好的段一起记下,下一次改从这里比,连着改几处也不拆。 */
 function put(m, key, text) {
+  if (key.startsWith('extra:')) return extras.change(m.rest, key.slice(6), text.trim());
   const id = key.indexOf('bad:') === 0 ? key.slice(4) : '', box = id ? m.before.bad : m.before, k = id || key;
   if (id || PARAS.indexOf(key) >= 0) box[k] = paras(text, box[k]);
   if (id) m.bad[id] = text; else m[key] = text;
@@ -102,13 +105,20 @@ function placeAt(m, stops, n, at, para) {
 
 function read(value, stops) {
   const v = value || {}, side = v.side || {}, heal = v.heal || {}, m = {};
-  m.rest = {}; // 这张表不管的栏(宠物模式等),原样带着
+  m.rest = {}; // 宠物、物品、回声仅按路径局部修改
+  m.legacy = copy(heal);
+  m.sideRest = copy(side);
+  for (const key of ['title', 'lines', 'gift', 'question']) delete m.sideRest[key];
+  m.badRest = {};
   const own = OWN.concat(NEEDS.map(n => n.key), SETS.map(s => s.key), Object.keys(SAY));
   Object.keys(v).forEach(k => { if (own.indexOf(k) < 0) m.rest[k] = copy(v[k]); });
   m.before = { side: copy(side.lines || []), win: copy(v.win || []), lose: copy(v.lose || []), bad: {} };
-  (v.bad || []).forEach(b => { m.before.bad[str(b.endingId)] = copy(b.lines || []); });
+  (v.bad || []).forEach(b => { m.before.bad[str(b.endingId)] = copy(b.lines || []); m.badRest[str(b.endingId)] = copy(b); });
   NEEDS.forEach(n => { m[n.key] = int(v[n.key], n.def); });
-  HEAL.forEach(h => { m[h.key] = int(heal[h.key], h.def); });
+  HEAL.forEach(h => {
+    m[h.key] = int(heal[h.key], h.def);
+    if (v.heal == null) m.legacy[h.key] = h.def;
+  });
   Object.keys(SAY).forEach(k => { m[k] = str(v[k]).trim() ? str(v[k]) : SAY[k](m.startNeed); });
   m.clue = str(v.clue);
   m.title = str(side.title);
@@ -144,8 +154,8 @@ function write(m, on) {
   if (m.afterPara) out.afterPara = m.afterPara;
   Object.keys(SAY).forEach(k => { const t = m[k].trim(); out[k] = t === SAY[k](m.startNeed) ? '' : t; });
   out.clue = m.clue.trim();
-  if (hasSide(m)) {
-    out.side = { title: lines(m.title).join(''), lines: paras(m.side, m.before.side), gift: m.gift.trim() };
+  if (hasSide(m) || Object.keys(m.sideRest).length) {
+    out.side = { ...copy(m.sideRest), title: lines(m.title).join(''), lines: paras(m.side, m.before.side), gift: m.gift.trim() };
     if (m.question) {
       out.side.question = copy(m.question);
       if (m.question.kind === 'order') {
@@ -156,10 +166,9 @@ function write(m, on) {
   }
   if (lines(m.win).length) out.win = paras(m.win, m.before.win);
   if (lines(m.lose).length) out.lose = paras(m.lose, m.before.lose);
-  const bad = Object.keys(m.bad).filter(id => lines(m.bad[id]).length).map(id => ({ endingId: id, lines: paras(m.bad[id], m.before.bad[id]) }));
+  const bad = Object.keys(m.bad).filter(id => lines(m.bad[id]).length).map(id => ({ ...copy(m.badRest[id] || {}), endingId: id, lines: paras(m.bad[id], m.before.bad[id]) }));
   if (bad.length) out.bad = bad;
-  out.heal = {};
-  HEAL.forEach(h => { out.heal[h.key] = m[h.key]; });
+  out.heal = copy(m.legacy);
   SETS.forEach(s => { out[s.key] = m[s.key] && m[s.key].slice(); });
   return out;
 }
@@ -186,7 +195,7 @@ function toggleStop(m, key, n, stops) {
 
 /** 哪一栏错了:{栏名: 一句话}。空对象 = 都对。范围和合同第 6 节一致。 */
 function check(m, stops, endings) {
-  const e = {}, count = stops.length;
+  const e = extras.incomplete(m.rest), count = stops.length;
   NEEDS.concat(HEAL).forEach(n => { if (m[n.key] < n.min || m[n.key] > n.max) e[n.key] = '填 ' + n.min + ' 到 ' + n.max; });
   ['lead', 'sayStart', 'sayMid', 'sayEnd', 'miss', 'clue', 'side', 'gift', 'win', 'lose'].forEach(k => { if (m[k].length > TEXT_MAX) e[k] = '最多 ' + TEXT_MAX + ' 字'; });
   if (m.afterStop < 1 || m.afterStop > count) e.stop = '这一站已经没有了，重新选一站';
@@ -231,7 +240,6 @@ function view(m, stops, endings) {
     issues: Object.keys(err).length,
     summary: NEEDS.map(n => m[n.key]).join(' · '),
     needs: NEEDS.map(n => ({ key: n.key, label: n.label, min: n.min, max: n.max, value: m[n.key], odds: odd[n.key], err: err[n.key] || '' })),
-    heals: HEAL.map(h => ({ key: h.key, label: h.label, min: h.min, max: h.max, value: m[h.key], err: err[h.key] || '' })),
     stopName: str((stops[m.afterStop - 1] || {}).name),
     stopRows: places(stops).map(p => Object.assign({ on: p.n === m.afterStop }, p)),
     lineText: at < 0 ? '' : tail(paraAt(m, own[at])),

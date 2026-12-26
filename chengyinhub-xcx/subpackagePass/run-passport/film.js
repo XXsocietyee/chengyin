@@ -19,7 +19,7 @@ const TITLE = 260;   // 照片落上去以前这么久，标题先出来
    on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.sound(名字, 多响) 四声  on.done() 演完了，停在最后一格
    gate() 能回票夹了没有，不给就一直能；on.wait(真假) 停在封面上等着、放行了
    on.down() 手里那样贴回去了  on.page(i, 停稳了没有) 摊开的是第几个跨页，没有就不叫  on.hush() 停下来等人、手里没有纸  on.shut() 开始合上  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
-function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () => 0, open = false }) {
+function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail = () => 0, open = false }) {
   const sound = (what, k) => { if (on.sound) on.sound(what, k); };
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { clock: T.from.home, hold: true } : null), ...at };
   const stock = createStock(book, () => { hand.touch(); fresh = true; }, tail, open), hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap'), turn: () => sound('turn', 1), out: () => press(), n: book.sheets || 0, m: tail(), ready: stock.ready });
@@ -69,11 +69,18 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
   }
   // 停着等人：书没动，交给 calm.js，每格画；手一碰、一往下走，当格照原样画
   const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && (hand.busy || falling()));
+  // 合好后等分包时，桌面低频更新。每帧仍可立即放行，减弱动态只画停住的那一格。
+  let lastHeld = null;
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
     if (up) { const { h, then } = up; if (!h.frame(gap)) { up = null; hand.touch(); idle = !!book.calm; fresh = true; if (then) then(); if (on.down) on.down(); } raf = clock.raf(frame); return; } // 手里拿着一样：书停着，归 hold.js 画
     walk(shown ? ms : 0);
+    if (held && lastHeld !== null && (still || now - lastHeld < 80)) {
+      if (!park || !park()) raf = clock.raf(frame);
+      return;
+    }
+    lastHeld = held ? now : null;
     if (turning()) look(ms);
     const go = turning() ? hand.frame(ms) || falling() : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
     if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } book.calm(draw, s.clock); idle = true; } else if (go) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
@@ -83,7 +90,8 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     head(); say(s.hold ? steps[s.i][1] : '');
     if (!open && name() === 'home' && s.t >= (still ? long() / 2 : T.home.side[0])) on.wallet();
     if (over) { off = true; on.done(); return; }
-    raf = clock.raf(frame);
+    // 减弱动态或等待手动重试时由 road 更新唤醒，不在静止的封面上空转。
+    if (!held || !park || !park()) raf = clock.raf(frame);
   }
   const run = () => { if (raf || off) return; last = clock.now(); raf = clock.raf(frame); };
   const next = () => { s.hold = false; s.i += 1; s.t = 0; say(''); if (name() === 'home' && on.shut) on.shut(); };

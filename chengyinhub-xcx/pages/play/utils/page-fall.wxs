@@ -41,12 +41,15 @@ function style(look, p, H, hz, f) {
     '-webkit-mask-image': m, 'mask-image': m
   };
 }
+function down(v) {
+  return v && v.indexOf('down') === 0;
+}
 function fall(nv, ov, owner, ins) {
   var st = ins.getState(), ds = ins.getDataset(), to, ms, from, t0, tok, look = ds.look;
   st.tok = tok = (st.tok || 0) + 1;
   var put = function (p) { st.p = p; ins.setStyle(style(look, p, ds.h * 1 || 0, ds.hz * 1 || 0, ds.f * 1 || 0)); };
   if (!nv || !owner) { if (st.p) put(0); return; }
-  to = nv.indexOf('down') === 0 ? 1 : 0;
+  to = down(nv) ? 1 : 0;
   var end = function () { put(to); owner.callMethod('onPageFall', { dir: to ? 'down' : 'up' }); };
   from = to ? (st.p || 0) : 1;   // 新的一页也从倒平立起来
   if (ds.rm) { end(); return; }
@@ -61,4 +64,4 @@ function fall(nv, ov, owner, ins) {
   };
   owner.requestAnimationFrame(tick);
 }
-module.exports = { fall: fall, angle: angle, ink: ink, style: style };
+module.exports = { down: down, fall: fall, angle: angle, ink: ink, style: style };

@@ -9,7 +9,7 @@
   <view class="rp__foot">
     <view class="rp__nums" style="width:{{w || 342}}px">
       <view class="rp__col rp__col{{index}} {{item.off ? 'is-off' : ''}} {{item.zero ? 'is-zero' : ''}}" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" style="width:{{item.w || 0}}px;transform:translateX({{item.l || 0}}px)" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">
-        <view class="rp__n rp__n--{{item.k}}" style="margin-left:{{item.d || 0}}px;font-size:{{size}}px"><view class="rp__reel rp__reel{{index}}" style="transform:translateY({{-52 * (item.n || 0)}}px)"><view class="rp__d" wx:for="{{digs}}" wx:for-item="d" wx:key="i">{{d.i}}</view></view></view>
+        <view class="rp__n rp__n--{{item.k}}" style="margin-left:{{item.d || 0}}px;font-size:{{size}}px;letter-spacing:{{-0.03 * size}}px"><view class="rp__reel rp__reel{{index}}" style="transform:translateY({{-52 * (item.n || 0)}}px)"><view class="rp__d" wx:for="{{digs}}" wx:for-item="d" wx:key="i">{{d.i}}</view></view></view>
         <view class="rp__k">{{item.name}}</view>
       </view>
     </view>

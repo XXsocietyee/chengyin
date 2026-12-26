@@ -54,6 +54,7 @@ const hexagon = (x, a, b, r) => { x.beginPath(); HEX.forEach((p, i) => x[i ? 'li
 const label = (x, s, b, W) => { const t = nameRows(x, s, fat, b.w, b.h, W * .058, W * L.LEAST, 1.12); write(x, t, b.x + b.w / 2, b.y, tone.ink, .5, fat, 900, 1.12); };
 // 一枚徽章、一张卡。图占格子上面，名字在下面；没有图就把名字喷在空的那一块里
 async function piece(x, it, c, W, q, seed, R) {
+  if (it.missed) return q.trace(c);
   if (q.note) q.note({ kind: it.kind, q: it, x: c.x - (c.room - c.w) / 2, y: c.y, w: c.room, h: c.h, paint: (y, z) => piece(y, it, c, W, { ...q, ...z, note: null }, seed, random(seed)) });
   // 没有图：名字喷在圈里、框里；字会太小的，圈空着，名字写到下面去
   const { x: a, y: b, w, h } = c, r0 = Math.min(w, h) / 2, cw0 = Math.min(w, h * .74) - W * .032, bw = it.kind === 'badge' ? r0 * 1.3 : cw0, bh = it.kind === 'badge' ? r0 * .95 : h * .8, fits = !it.image && nameRows(x, it.name, fat, bw, bh, W * .13, W * L.LEAST, 1.1), inner = fits && fits.f >= W * L.LEAST, below = !inner && it.name, nh = Math.min(h * .3, W * L.LEAST * 1.12 * 2.05), th = below ? h - nh - W * .008 : h, X = a + w / 2;

@@ -3,7 +3,8 @@
 // 填的内容写在 formData.journeyRules.diceRun;没有这一段的主题,这里什么都不写。
 const storyInitialState = require('../utils/publish/story-initial-state.js');
 const petChoice = require('../../../utils/pet-choice.js');
-const { stopsOf, CAP_END } = require('./theme-dice-stops.js');
+const { stopsOf, orderChapter, CAP_END } = require('./theme-dice-stops.js');
+const extras = require('./theme-dice-extras.js');
 const refs = require('./theme-dice-refs.js');
 const cyToast = require('../../../utils/toast.js');
 
@@ -75,7 +76,15 @@ function publishIssue(form, graph) {
   if (unfinished(form)) return '掷骰的支线还没填完';
   const chapters = (form.chapters || []).map((ch, i) => (ch && !ch.id ? Object.assign({}, ch, { id: 'new-' + i }) : ch));
   const now = refs.align(run, form.diceRefs, chapters, form.themeRuntimeConfig).run;
-  return /^new-/.test(refs.outgoing(now, stopsOf(chapters, endsOf(form, graph))).afterChapter || '')
+  const stops = stopsOf(chapters, endsOf(form, graph));
+  const outgoing = refs.outgoing(tidySide(now), stops);
+  const errors = extras.errors(outgoing, stops.length);
+  const key = Object.keys(errors)[0];
+  if (key) {
+    const where = key.startsWith('petStops.') ? '第 ' + key.split('.')[1] + ' 站' : key === 'loseGive.mid' ? '路上掷输' : key === 'loseGive.end' ? '结尾掷输' : '掷骰设定';
+    return where + '：' + errors[key];
+  }
+  return /^new-/.test(outgoing.afterChapter || '')
     ? '骰子放在还没存过的新章里，换一段，或先存一次草稿再发布' : '';
 }
 
@@ -89,7 +98,7 @@ function settle(form) {
 }
 
 // diceOn 单独一份:关掉以后 diceRun 还在,只是 enabled=false
-const data = { diceRun: null, diceOn: false, diceStops: [], diceEndings: [], dicePics: [], diceLook: 'stardust', dicePal: 'default', dicePet: 'peng', diceSheetOpen: false, diceTryOpen: false };
+const data = { diceProblems: {}, diceRun: null, diceOn: false, diceStops: [], diceEndings: [], dicePics: [], diceLook: 'stardust', dicePal: 'default', dicePet: 'peng', diceSheetOpen: false, diceTryOpen: false };
 
 const methods = {
   /** 内容刚换成云端的:记下每个号是哪一站、哪个结局。saved = 云端那几章,结语还在正文块里;held = 没填完的支线,空着的栏云端没有,按本机这份放回去。 */
@@ -98,15 +107,16 @@ const methods = {
     let run = runOf(form.journeyRules);
     if (!run) { if (form.diceRefs) this.setData({ 'formData.diceRefs': null }); return; }
     const patch = { 'formData.diceRefs': refs.loaded(form.chapters, form.journeyStory) };
+    if (this.data.editScope !== 'FULL') { this.setData(patch); return; }
     // 别处写进库的结语可能是别的 key,编辑器一存就换成 cap-end,骰子跟着换
     const onCap = run.afterKey && run.afterKey !== CAP_END && (saved || []).some(ch => ch && (!run.afterChapter || String(ch.id) === String(run.afterChapter))
       && (ch.blocks || []).some(b => b && b.type === 'cap' && b.cap === 'end' && b.key === run.afterKey));
-    if (onCap && this.data.editScope !== 'WHITELIST') run = Object.assign({}, run, { afterKey: CAP_END });
+    if (onCap) run = Object.assign({}, run, { afterKey: CAP_END });
     if (held) {
       run = Object.assign({}, run, { side: held.side });
       if (held.todo) patch['formData.diceRefs'].todo = held.todo;
     }
-    if (held || (onCap && this.data.editScope !== 'WHITELIST')) patch['formData.journeyRules'] = withRun(form.journeyRules, run);
+    if (held || onCap) patch['formData.journeyRules'] = withRun(form.journeyRules, run);
     this.setData(patch);
   },
   /** 本机草稿、复制来的草稿:记过的留着,缺的按现在的先后补上。 */
@@ -118,24 +128,25 @@ const methods = {
     const form = this.data.formData, look = (this.data.lookView && this.data.lookView.look) || {};
     let run = runOf(form.journeyRules), who = form.diceRefs || refs.current(form.chapters);
     const patch = {};
-    if (run && this.data.editScope !== 'WHITELIST') {
+    if (run && this.data.editScope === 'FULL') {
       const next = refs.align(run, form.diceRefs, form.chapters, form.themeRuntimeConfig);
       if (next.run !== run) patch['formData.journeyRules'] = withRun(form.journeyRules, next.run);
       if (JSON.stringify(next.refs) !== JSON.stringify(form.diceRefs)) patch['formData.diceRefs'] = next.refs;
       run = next.run;
       who = next.refs;
     }
+    const stops = stopsOf(form.chapters, endsOf(form, this._routeGraph));
     if (run) patch.dicePet = petChoice.current();
     this.setData(Object.assign(patch, {
       diceRun: run, diceOn: !!run && run.enabled === true,
-      diceStops: stopsOf(form.chapters, endsOf(form, this._routeGraph)),
+      diceStops: stops, diceProblems: run ? extras.errors(run, stops.length) : {},
       diceEndings: refs.endingsOf(form.chapters, who, form.themeRuntimeConfig),
       dicePics: picsOf(form.chapters),
       diceLook: pick(LOOKS, look.style), dicePal: pick(PALS, look.palette),
     }));
   },
   onDiceRunChange(e) {
-    if (this.data.editScope === 'WHITELIST') return;
+    if (this.data.editScope !== 'FULL') return;
     const form = this.data.formData, value = e.detail.value;
     try {
       const rules = storyInitialState.parse(form.journeyRules);
@@ -143,7 +154,7 @@ const methods = {
       rules.diceRun = value;
       const raw = storyInitialState.serializeChanges(form.journeyRules, rules);
       const next = refs.align(value, form.diceRefs, form.chapters, form.themeRuntimeConfig).refs;
-      this.setData({ 'formData.journeyRules': raw, 'formData.diceRefs': next, diceRun: value, diceOn: value.enabled === true, dicePet: petChoice.current() });
+      this.setData({ 'formData.journeyRules': raw, 'formData.diceRefs': next, diceRun: value, diceProblems: extras.errors(value, this.data.diceStops.length), diceOn: value.enabled === true, dicePet: petChoice.current() });
     } catch (error) {
       this.setData({ diceRun: this.data.diceRun, diceOn: this.data.diceOn }); // 没写进去:表回到原来的样子
       cyToast((error && error.message) || '没有保存成功，请再试一次。');
@@ -151,11 +162,11 @@ const methods = {
   },
   onDiceQuestion(e) { // run-try 的 change
     const run = this.data.diceRun;
-    if (!run || this.data.editScope === 'WHITELIST') return;
+    if (!run || this.data.editScope !== 'FULL') return;
     const side = Object.assign({ title: '', lines: [], gift: '' }, run.side, { question: e.detail.value });
     if (!side.question) delete side.question;
     const next = Object.assign({}, run, { side });
-    if (!side.question && !side.title && !side.lines.length && !side.gift) delete next.side;
+    if (!side.question && !side.title && !side.lines.length && !side.gift && Object.keys(side).length === 3) delete next.side;
     this.onDiceRunChange({ detail: { value: next } });
     if (this.data.formData.diceRefs) this.setData({ 'formData.diceRefs': Object.assign({}, this.data.formData.diceRefs, { todo: side.question ? e.detail.issues || 0 : 0 }) });
   },
@@ -163,4 +174,4 @@ const methods = {
   onDiceTry(e) { this.setData({ diceTryOpen: !!e.detail.open }); },
 };
 
-module.exports = { data, methods, picsOf, rulesForSave, settle, follower, publishIssue, unfinished };
+module.exports = { data, methods, picsOf, orderChapter, runOf, rulesForSave, settle, follower, publishIssue, unfinished };

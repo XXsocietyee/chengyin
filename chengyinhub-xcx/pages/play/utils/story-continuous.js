@@ -10,6 +10,7 @@
  * 详见 docs/handoff/STORY-FLOW-1211.md。
  */
 const storyResume = require('./story-resume.js')
+const storyPrint = require('./story-print.js')
 const chapterTrail = require('./chapter-trail.js')
 const { doneStopCard } = require('./flow-walk.js')
 const { handPara } = require('./story-font.js')
@@ -207,7 +208,10 @@ const methods = {
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
     const list = priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
-    if (d.dice && d.dice.on) list.forEach((c) => this._dicePics(c.items, c.id))
+    if (d.dice && d.dice.on) list.forEach((c) => {
+      this._dicePics(c.items, c.id)
+      if (!d.carol) { c.t = storyPrint.text(c.t); c.items = c.items.map(p => storyPrint.row(p, d)) }
+    })
     return list
   },
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */

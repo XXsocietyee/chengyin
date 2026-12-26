@@ -3,10 +3,12 @@
 // 数和参考实现 contract/dice-run/rules.js 一样(单测拿它逐步对拍);试玩用不到的动作(小游戏、道具、换提示)不做。
 // 「规则」来自正在填的 rules 和 question,没填完也能走。
 const { isLetter } = require('../../../../utils/letter-pool.js');
+const preview = require('../run-rules/preview.js');
 const steps = require('../q-try/steps.js');
+const BALL = { hits: 60, n: 1, wait: 12 };
 const CAP = { hp: 5, sta: 10, luck: 5 };
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate'];
-const NAME = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' };
+const { NAME } = preview;
 
 const str = v => (v == null ? '' : String(v));
 const arr = v => (Array.isArray(v) ? v : []);
@@ -17,7 +19,8 @@ const petOf = p => (NAME[p] ? p : 'peng');
 
 /** opt = {rules, question, pet, endingId, die:() => 1～20} */
 function create(opt) {
-  const c = opt.rules || {}, side = c.side || {}, heal = c.heal || {}, q = opt.question || null;
+  // 和正式开局一样，后续编辑只影响下一局。
+  const c = copy(opt.rules || {}), side = c.side || {}, heal = c.heal || {}, q = copy(opt.question || null);
   const lines = arr(side.lines).filter(t => str(t).trim());
   const cfg = {
     startNeed: int(c.startNeed, 11), midNeed: int(c.midNeed, 16), endNeed: int(c.endNeed, 22), afterStop: Math.max(1, int(c.afterStop, 3)),
@@ -28,7 +31,7 @@ function create(opt) {
   // 站数只要够走:骰子那一站,再加一站当终点
   return {
     cfg, rules: c, side: { title: str(side.title), lines, gift: str(side.gift) }, q, pick: opt.pet, endingId: opt.endingId == null ? null : opt.endingId, die: opt.die,
-    ver: 0, stops: cfg.afterStop + 1, now: 1, over: false, pet: null, start: null, points: null, stat: null, mid: null, end: null, branch: null,
+    lost: [], ver: 0, stops: cfg.afterStop + 1, now: 1, over: false, pet: null, start: null, points: null, stat: null, mid: null, end: null, branch: null,
     heals: { hp: 0, sta: 0 }, done: [], misses: {}, log: [], tally: { first: 0, wrong: 0, act: 0 }, judge: null, hit: false, reply: null, echo: [], word: '',
   };
 }
@@ -72,6 +75,11 @@ function roll(r, at, same) {
 }
 function settle(r, at) {
   r[at].final = true;
+  const gift = (r.rules.loseGive || {})[at];
+  if (!r[at].ok && gift && str(gift.id).trim() && str(gift.name).trim()) {
+    r.lost.push({ id: str(gift.id).trim(), name: str(gift.name).trim(), ...(gift.img ? { img: gift.img } : {}),
+      from: at, stop: r.done[r.done.length - 1], stat: null, d: 0, in: 'bag' });
+  }
   if (at === 'mid' && r.mid.ok && r.cfg.hasSide) r.branch = { tries: 0, hints: 0, done: !r.cfg.hasSideQuestion, step: r.q && r.q.kind === 'story' ? r.q.config.startStepId : '' };
 }
 /** 没过、还没认,差的点数不超过手里的幸运,才能花幸运补 */
@@ -208,6 +216,14 @@ function core(r, type, p) {
     const seq = p.what === 'all' ? r.heals.hp + r.heals.sta : r.heals[p.what];
     if (p.seq < seq) return;
     bad(p.seq > seq);
+    if (p.ball) {
+      bad(p.what === 'all' || ![1, 2].includes(p.ball));
+      const have = r.stat[p.what];
+      if (have >= CAP[p.what] || (have && (p.ball === 2 || phase(r) !== 'PLAY'))) throw fail('DR_ORDER');
+      r.stat[p.what] += BALL.n;
+      r.heals[p.what] += 1;
+      return;
+    }
     const list = zero(r).filter(k => p.what === 'all' || p.what === k);
     if (!list.length) throw fail('DR_ORDER');
     list.forEach(k => { r.stat[k] = Math.max(1, Math.min(5, r.cfg.heal[k])); r.heals[k] += 1; });
@@ -291,22 +307,27 @@ function ending(r) {
 /** 合同第 2 节那一整份 */
 function state(r) {
   const c = r.rules, won = d => !!(d && d.final && d.ok), die = (kind, d) => (d ? Object.assign({ kind }, d) : null), say = (k, def) => (str(c[k]).trim() ? str(c[k]) : def);
+  const echo = r.mid && r.mid.final ? (c.sayEndIf || {})[r.mid.ok ? 'ok' : 'no'] : '';
+  const end = str(echo).trim() || str(c.sayEnd).trim();
+  // DiceRunView.say：到结尾才给台词，归零等待恢复也算轮到。
+  const atEnd = r.end || (r.over && (r.mid ? r.mid.final : !hasMid(r)));
   const last = r.now || r.done[r.done.length - 1], j = r.judge && { stop: 0, kind: r.judge.kind, seq: r.judge.seq, result: r.judge.result, bad: r.judge.bad, done: r.judge.done };
   if (j && r.judge.peek) j.peek = r.judge.peek;
   const out = {
     v: 1, enabled: true, sessionId: r.start ? '1' : null, stateVersion: r.ver, pet: r.pet, phase: phase(r), canRoll: canRoll(r),
     road: { now: r.now, over: r.over, nodeId: String(last), chapterId: '1' }, answers: r.done.map(n => ({ stop: n, nodeId: String(n), kind: null, payload: null })),
-    stat: r.stat, caps: CAP, zero: phase(r) === 'DONE' ? [] : zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
+    stat: r.stat, caps: CAP, zero: phase(r) === 'DONE' ? [] : zero(r), heals: r.heals, healTo: { ...r.cfg.heal, ball: BALL }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
     place: { afterStop: r.cfg.afterStop, afterLine: int(c.afterLine, 1), afterChapter: str(c.afterChapter), afterKey: str(c.afterKey), ...(c.afterPara ? { afterPara: c.afterPara } : {}), quiet: arr(c.quietStops), noBall: arr(c.noBallStops) },
     start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: again(r, die('mid', r.mid)), end: again(r, die('end', r.end)),
-    deeds: [], made: [], gifts: [], items: [], passes: {}, swaps: 0, touched: [], next: 0, canTouch: canTouch(r), judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
-    say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), ...(str(c.sayEnd).trim() ? { end: str(c.sayEnd) } : {}) },
+    deeds: [], made: [], gifts: [], items: r.lost, passes: {}, swaps: 0, touched: [], next: 0, canTouch: canTouch(r), judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
+    say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), ...(end ? { end: atEnd ? end : '' } : {}) },
     hasClue: r.cfg.hasClue,
     clue: r.cfg.hasClue && (won(r.start) || won(r.mid)) ? str(c.clue) : null,
     miss: r.mid && r.mid.final && !r.mid.ok ? say('miss', '{pet}绕了一圈回来，什么也没找着。') : null,
     side: r.branch ? { title: r.side.title, lines: r.side.lines, tries: r.branch.tries, done: r.branch.done, hints: arr(r.q && r.q.hints).slice(0, r.branch.hints), hintLeft: r.cfg.sideHints - r.branch.hints, question: r.q ? safe(r) : null, reply: r.reply, gift: r.branch.done && r.side.gift ? r.side.gift : null } : null,
     ending: ending(r), echo: r.echo, card: r.end && r.end.final ? { serial: '000001', completedAt: '2026-12-23 20:15' } : null,
   };
+  if (c.petStops) out.leg = r.over ? null : preview.leg(c, r.now);
   return JSON.parse(JSON.stringify(out).split('{pet}').join(NAME[petOf(r.pet || r.pick)]));
 }
 
@@ -314,9 +335,10 @@ function state(r) {
 function jump(r, step, what) {
   const own = r.die, fix = n => { r.die = () => n; };
   if (step !== 'start') {
-    fix(15);
+    // 只配了线索时，开局没掷过才会出现路上那一掷。
+    fix(step === 'mid' && !r.cfg.hasSide && r.cfg.hasClue ? r.cfg.startNeed - 1 : 15);
     act(r, 'start');
-    act(r, 'points', suggest(15));
+    act(r, 'points', suggest(r.start.base));
     while (r.now <= r.cfg.afterStop && r.now) { act(r, 'stop', { stop: r.now }); if (r.stat.sta < 3) r.stat.sta = 3; } // 路长的也别在半路上归零
     if (step !== 'mid' && canRoll(r) === 'mid') { fix(20); act(r, 'roll', { at: 'mid' }); }
     if (step === 'end') { if (r.branch) r.branch.done = true; act(r, 'stop', { stop: r.now }); }

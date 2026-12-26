@@ -1838,7 +1838,7 @@ page { background: var(--cy-color-bg-page); }
 /* ===== 故事文字动效(2026-10-30 业主定稿原型 v3,theme-look.js TEXT_FX):一段滑进屏幕(.is-in)时播一次,滑出去复位,再滑回来重播。
    浮现 = 原有 st-line 显形,不另写;逐字类把一段拆成 .tfx__c 单字。只用过渡 + 逐字延迟,不新增关键帧。 */
 .tfx__c{ display:inline-block; white-space:pre; }
-.tfx__sr{ width:1rpx; height:1rpx; clip:rect(0 0 0 0); } /* 单字隐藏给读屏,整句由这一份念 */
+.tfx__sr{ width:1rpx; height:1rpx; clip:rect(0 0 0 0); overflow:hidden; white-space:nowrap; color:transparent; text-shadow:none; pointer-events:none; } /* 单字隐藏给读屏,整句由这一份念 */
 /* 逐字类:整段本身立即可见,显形交给每个字 */
 .chfull__para.tfx--type, .chfull__para.tfx--ink, .chfull__para.tfx--gather, .chfull__para.tfx--drop, .chfull__para.tfx--wind, .chfull__para.tfx--signal, .chfull__para.tfx--decode{ opacity:1; transform:none; filter:none; }
 /* 业主定原型优先(2026-12-07):下面这些时长跟 HTML 原型 revealText / paperWrite,看得出笔走和对焦。不新增关键帧。 */
@@ -1860,7 +1860,7 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
 .chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
 .chfull__para.tfx--mist.is-in{ filter:none; }
-.chfull__para.tfx.is-ink{ filter:none; } /* 掷骰的主题另有一套(.ik):整段不糊,虚的那份在每一格里 */
+.chfull__para.tfx.is-ink{ filter:none; text-spacing-trim:space-all; } /* 换回整段时保持单格字宽，避免浏览器自动挤字造成跳动 */
 .tfx--mist .tfx__c{ opacity:0; transition:opacity 700ms ease-out calc(var(--i) * 1ms); }
 .tfx--mist.is-in .tfx__c{ opacity:1; }
 .play--lite .chfull__para.tfx--mist{ filter:none; }
@@ -2551,37 +2551,43 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; transform: none !important; } /* 揭开就是它的进场，不再跟着正文变淡、缩放（网页 run.css:33）：不然滑着的时候是缩小的，停手才放大，位置也量不准 */
 .chfull.is-proto .hero.is-gone { display: none; } /* 图取不到：不留空框 */
-/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
+/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头用外观底色渐隐；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
 .play--reduced-motion .dice-shade { transition: none; }
 .chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
 .dice-air { z-index: 0; }
 .play.look-dice.look--paper .chfull.is-air .look-tex { background: none; }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
+.chfull__edges { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; transition: opacity .2s; }
+.chfull__edges.is-off { opacity: 0; }
+.play--reduced-motion .chfull__edges { transition: none; }
+.chfull__edge { position: absolute; left: 0; right: 0; height: calc(var(--edge) + 34px); pointer-events: none; }
+.chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
+.chfull__edge--bottom { bottom: 0; background-image: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
-/* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。
-   写完换回一整段系统的字(reading.js _inkDone)。每个字的迟到、末世那段多长写在节点上。 */
+/* 正文只留贴字的对比色，避免宽阴影随行移动。纸本沿用原来的无阴影。 */
+.play.look-dice:not(.look--paper) .chfull.is-proto .chfull__para.cy-story-hand,
+.play.look-dice:not(.look--paper) .chfull.is-proto .chfull__para.cy-story-note,
+.play.look-dice:not(.look--paper) .chfull.is-proto .chprior__p.cy-story-hand,
+.play.look-dice:not(.look--paper) .chfull.is-proto .chprior__p.cy-story-note { text-shadow: 0 0 4rpx var(--lk-bg); }
+/* WebView 星尘的位移已由 story-lines.wxs 随滚动计算，不再滞后追赶。 */
+.play.look-dice.look--stardust:not(.play--sky) .chfull.is-proto:not(.ch-cin) .chfull__para:not(.chfull__para--wide) { transition-property: opacity; }
+/* 逐字出字只绘制一份字形。延迟和末世整段时长仍由 story/ink.js 和正文节点给出。 */
 .ik { display: flex; flex-direction: row; flex-wrap: wrap; }
-.ik__c { position: relative; opacity: 0; transition: opacity 90ms linear; }
-.ik__w, .ik__d { white-space: pre; }
-.ik__w { position: absolute; left: 0; top: 0; }
+.ik__c { opacity: 0; }
+.ik__d { white-space: pre; }
 .is-in .ik__c { opacity: 1; }
-.is-in .ik__w { opacity: 0; }
-/* 纸本:字落下去是湿的,重一点、往纸里洇开一圈,700 毫秒收干 */
-.ik--paper .ik__w { color: var(--lk-wet); text-shadow: 0 0 7rpx rgba(var(--lk-ink-rgb), .8); transition: opacity 700ms var(--cy-ease-story-ink); }
-/* 星尘:一行一行从虚到实 */
+.ik--paper .ik__c { transition: opacity 90ms linear; }
 .ik--stardust .ik__c { transition: opacity 300ms ease-out; }
-.ik--stardust .ik__w { color: transparent; text-shadow: 0 0 16rpx rgb(var(--lk-ink-rgb)); transition: opacity 800ms ease-in; }
-.ik--stardust .ik__d, .ik--survival .ik__d { opacity: 0; }
-.ik--stardust .ik__d { transition: opacity 700ms ease-in; }
-/* 末世:字散着一颗颗凝出来,整段从雾里清出来 */
+.ik--stardust .ik__d { opacity: 0; transition: opacity 700ms ease-in; }
+.is-in .ik--stardust .ik__d { opacity: 1; }
 .ik--survival .ik__c { transition: opacity 700ms ease-out; }
-.ik--survival .ik__w { color: transparent; text-shadow: 0 0 10rpx rgba(var(--lk-ink-rgb), .95); transition: opacity 1500ms ease-out; }
-.ik--survival .ik__d { transition: opacity 1500ms ease-out; }
-.is-in .ik--stardust .ik__d, .is-in .ik--survival .ik__d { opacity: 1; }
-/* 城市:一个字一步到位 */
+.ik--survival .ik__d { opacity: 0; transition: opacity 1500ms ease-out; }
+.is-in .ik--survival .ik__d { opacity: 1; }
 .ik--cyber .ik__c { transition: opacity 1ms linear; }
-.is-read-skip .ik__c, .is-read-skip .ik__w, .is-read-skip .ik__d { transition: none; }
+.is-read-skip .ik__c, .is-read-skip .ik__d { transition: none; }
+.play--reduced-motion .ik__c { opacity: 1; transition: none; }
+.play--reduced-motion .ik .ik__d { opacity: 1; transition: none; }
 .is-readch .ik__d { text-decoration: inherit; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
 /* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */

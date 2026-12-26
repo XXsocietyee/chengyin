@@ -31,6 +31,12 @@ const sheet = (make, w, h, D) => { const c = make(Math.max(1, Math.round(w * D))
 // 影子和 print-gl.js 的 cast 一个样
 function lifted(make, c, D, z) { const k = z / .636, X = .46 * k, Y = .62 * k, b = 1.5 + z * .85, m = Math.ceil((Math.max(X, Y) + b * 2.4) * D), o = make(c.width + 2 * m, c.height + 2 * m), x = o.getContext('2d'); x.shadowColor = tone.shadow(.52 / (1 + z / 46)); x.shadowBlur = b * 1.6 * D; x.shadowOffsetX = X * D; x.shadowOffsetY = Y * D; x.drawImage(c, m, m); c.width = c.height = 1; return { c: o, pad: m / D }; }
 const FONT = (w, W) => (w > W * .24 ? .031 : LEAST); // 邮票大的，名字至少 11 点
+// 小邮票里遇到长名字，按实有的字框缩排，避免压图或出框。普通名字沿用原来的字号。
+function label(x, name, w, h, style) {
+  const t = flow(x, name, w, h, style);
+  if (t.h <= h && t.L.length <= style.lines) return t;
+  return flow(x, name, w, h, { ...style, least: 1 });
+}
 // 一枚邮票：齿孔白边，里头一幅图，名字印在图下面；没有图就把名字印满。name 空就只有图
 function stamp(make, W, { w, h }, D, { name, image }, held = {}) {
   const [c, x] = sheet(make, w, h, D), e = Math.min(w, h) * .085, iw = w - e * 2, ih = h - e * 2, foot = name && image ? Math.min(ih * .34, Math.max(W * FONT(w, W) * 1.35 * (iw < W * FONT(w, W) * [...name].length ? 2 : 1), ih * .21)) : 0;
@@ -39,7 +45,7 @@ function stamp(make, W, { w, h }, D, { name, image }, held = {}) {
     const a = iw, b = ih - foot, whole = image.width && b / a, r = image.height / image.width, k = Math.abs(r - whole) < .6 ? Math.max(a / image.width, b / image.height) : Math.min(a / image.width, b / image.height), p = a / k, q = b / k;
     x.save(); x.beginPath(); x.rect(e, e, a, b); x.clip(); x.fillStyle = tone.die.bed; x.fillRect(e, e, a, b); x.imageSmoothingQuality = 'high'; x.drawImage(image, e + (a - image.width * k) / 2, e + (b - image.height * k) / 2, image.width * k, image.height * k); x.globalAlpha = .5; x.fillStyle = tone.stub.wash; x.fillRect(e, e, a, b); x.restore();
     x.lineWidth = .6; x.strokeStyle = LINE(.55); x.strokeRect(e, e, a, b);
-    if (name) { const t = flow(x, name, iw, foot * 1.02, { size: Math.min(W * .042, foot * .74), least: W * FONT(w, W), lines: 2, lead: 1.14 }); put(x, t, w / 2, h - e * .72 - foot + (foot - t.h) / 2, 'center'); }
+    if (name) { const t = label(x, name, iw, foot, { size: Math.min(W * .042, foot * .74), least: W * FONT(w, W), lines: 2, lead: 1.14 }); put(x, t, w / 2, h - e * .72 - foot + (foot - t.h) / 2, 'center'); }
   } else {
     // 底子都一样，画一次大家用
     if (!held.c) {
@@ -47,7 +53,7 @@ function stamp(make, W, { w, h }, D, { name, image }, held = {}) {
       y.strokeStyle = tone.ink; y.lineWidth = Math.max(1.4, w * .02); y.strokeRect(e, e, iw, ih); y.lineWidth = .5; y.strokeRect(e + w * .03, e + w * .03, iw - w * .06, ih - w * .06);
     }
     x.drawImage(held.c, 0, 0, w, h);
-    const t = flow(x, name, iw - w * .10, ih - w * .1, { size: Math.min(W * .062, iw * .34), least: W * LEAST, lines: 4, lead: 1.16 }); put(x, t, w / 2, h / 2 - t.h / 2, 'center');
+    const t = label(x, name, iw - w * .10, ih - w * .1, { size: Math.min(W * .062, iw * .34), least: W * LEAST, lines: 4, lead: 1.16 }); put(x, t, w / 2, h / 2 - t.h / 2, 'center');
   }
   return c;
 }

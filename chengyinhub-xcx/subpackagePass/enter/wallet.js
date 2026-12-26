@@ -22,6 +22,21 @@ function create(page) {
   let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false, late = false
   const hand = Hand.create(), now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
+  // 追加别的票、队伍信息到了，只需重画，不取消当前票的点击。
+  const target = () => {
+    const t = item()
+    return t && !t.wLocked && JSON.stringify([page._walletOwner, t.wKey, String(t.id), t.kind, String(t.ownerId), t.wGo, t.wEnter, t.wSoft])
+  }
+  const valid = id => {
+    const app = getApp()
+    return id && id === target() && !page._unloaded && !page._hidden
+      && (!app.getUserID || String(app.getUserID() || '') === page._walletOwner)
+  }
+  let covering = null
+  const uncover = () => {
+    covering = null
+    if (!page._unloaded) page.setData({ enterDim: false, enterPic: '', enterCut: false, enterFar: false, enterGo: null })
+  }
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
   const calm = () => { const g = page._glass; return !!g && !g.dead && !g.raf && !g.drag && !g.pending && page.data.glassOn && !page.data.flipped && !page._hidden }
   const query = (fill) => new Promise((give) => { const q = wx.createSelectorQuery().in(page); fill(q); q.exec(give) })
@@ -52,7 +67,7 @@ function create(page) {
   }
   /** 浮着等，最多 ms，到点叫 end */
   function stand(o, ms, end) {
-    const w = wait = Object.assign({ key: key(), by: now() + ms }, o)
+    const w = wait = Object.assign({ key: target(), by: now() + ms }, o)
     w.end = () => { if (wait === w) end(w) }
     w.timer = setTimeout(w.end, ms)
     page._enterLift()
@@ -69,6 +84,7 @@ function create(page) {
     clear()
     quit()
     cut += 1
+    if (covering) uncover()
     style = ''
     if (canvas) { canvas.width = canvas.height = 1; canvas = null }
     if (!page._unloaded && (page.data.enterWant || page.data.enterOn)) page.setData({ enterWant: false, enterOn: false, enterShow: false })
@@ -171,7 +187,10 @@ function create(page) {
     begin()
   }
   /** 等着的时候换了票：不等了 */
-  const check = () => { if (wait && wait.key !== key()) quit() }
+  const check = () => {
+    if (wait && !valid(wait.key)) quit()
+    if (covering && !valid(covering)) { cut += 1; uncover() }
+  }
   /** 停稳了就备。票换了、字变了重备；备好了没变就不动 */
   function arm() {
     if (game || lift || !item() || !R.has(item().wEnter)) return
@@ -185,7 +204,14 @@ function create(page) {
     timer = setTimeout(() => {
       if (mine !== turn) return
       if (!calm()) { doing = ''; arm(); return }
-      prepare(mine).catch((e) => { if (mine === turn) { const w = wait; quit(true); off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message); if (w && e.message !== R.OFF) short(w.url, w.fall, w.by) } })   // 这台手机画不了：以后点开始走短版。图没取到的不算，下次停稳再取
+      prepare(mine).catch((e) => {
+        if (mine !== turn) return
+        const w = wait
+        quit(true); off()
+        if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message)
+        if (w && e.message !== R.OFF && valid(w.key)) short(w.url, w.fall, w.by)
+        else if (w) page._enterDrop()
+      })
     }, IDLE)
   }
   const stay = () => { page.setData({ enterOn: false, enterShow: false }); clear(); arm() }
@@ -210,39 +236,54 @@ function create(page) {
     game = R.play(Object.assign({
       kit: shown.kit, half, side: 'front', raf, now, ready: o.url ? ready : null, lost: () => shown.gl.isContextLost(),
       vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
-      onBroken: () => { const { url, fall } = o; game = null; hand.stop(); stay(); if (url) short(url, fall) },
+      onBroken: () => { const { url, fall } = o; game = null; hand.stop(); stay(); if (url && valid(o.id)) short(url, fall) },
       onEnd: (how) => {
         game = null
         hand.stop()
-        if (how !== 'turn') { stay(); if (bad) page._enterDrop(true); return }
+        if (how !== 'turn' || !valid(o.id)) { stay(); if (bad) page._enterDrop(true); return }
         const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
-        leave(o.url, note, stay, shown.near)
+        leave(o.url, note, stay, shown.near, o.id)
       },
     }, o))
     if (shown.kit.TOUCH) hand.tilt(wx)
   }
   /** 关掉票夹再开，两页之间不滑。开不了就叫 fail 回到票夹 */
-  function leave(url, note, fail, near) {
+  function leave(url, note, fail, near, id) {
+    if (!valid(id)) { fail(); return }
+    const saved = ticket()
+    if (item().id && !saved) { fail(); return }
     R.give(note)
     // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
     const app = getApp().globalData
     app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
-    app.enterTicket = ticket()
+    app.enterTicket = saved
     if (app.enterTicket && near) app.enterTicket.near = near   // 左右两张票露出来的那一截：护照合上的时候跟着底一起浮出来
     wx.redirectTo({ url, fail: () => { R.take(); app.enter = app.enterTicket = null; fail() } })
   }
   /** 票夹这就关了：现在这张票留在内存里，半路退回来新开的那张票夹先摆它（signup/index.js 的 _leftHand）。只挑排版要的，手机号、入场码不带 */
   function ticket() {
-    const t = item(), key = t && (t.wSeat ? '_seat' : '_topic'), row = t && ((page[key] || {}).list || []).find((r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id))
-    return row ? { key, row: Object.assign(some(row, ROW), row.cmsTopic ? { cmsTopic: some(row.cmsTopic, TOPIC) } : null), owner: page._walletOwner, topicId: t.ownerId, record: t.wGo === '查看记录' } : null
+    const t = item()
+    if (!t) return null
+    const key = t.wSeat ? '_seat' : '_topic', same = (r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id)
+      && String((r.cmsTopic || {}).id || r.ownerId) === String(t.ownerId) && Number(r.ownerType) !== 2
+    // 列表还没取回时，屏上显示的是护照交过来的那一行。
+    const row = ((page[key] || {}).list || []).find(same) || (page._hand && page._hand.rows[key] || []).find(same)
+    if (!row) return null
+    const saved = some(row, ROW)
+    if (row.cmsTopic) {
+      saved.cmsTopic = some(row.cmsTopic, TOPIC)
+      // 轮播图补出的封面也要跟票回来，只带卡面选中的这一张。
+      if (!String(saved.cmsTopic.imgUrl || '').trim() && t.wImg) saved.cmsTopic.imgUrl = t.wImg
+    }
+    return { key, row: saved, owner: page._walletOwner, topicId: t.ownerId, record: t.wGo === '查看记录' }
   }
   /** 等着的、备好了：换上来演 */
   function begin() {
     if (!wait || wait.short || !half || sig !== key() || !calm()) return false
-    const { url, fall, by } = wait, mine = turn
+    const { url, fall, by, key: id } = wait, mine = turn
     quit(true)
     lift = true   // 沉下去这一下也算演着，再点不算
-    page._enterDrop().then(() => { if (mine === turn && half) show(0, () => act({ url, fall, by })) })
+    page._enterDrop().then(() => { if (mine === turn && half) show(0, () => act({ url, fall, by, id })) })
     return true
   }
 
@@ -278,33 +319,41 @@ function create(page) {
       const o = stand({ url, fall, short: true }, Math.max(0, (by || now() + GET) - now()), give)
       if (has('play')) o.end(); else pack('play').then(o.end)
     })
-    const same = w.key === key()
-    if (!same || page._unloaded || page._hidden) { quit(); return }
+    if (w !== wait) return
+    if (!valid(w.key)) { quit(); return }
     if (!has('play')) { again(); return }
     ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
     try {
       const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), [pic, near] = await Promise.all([save(cv, 'jpg'), beside(cv)])
-      if (left()) return
+      if (left() || w !== wait) return
+      if (!valid(w.key)) { quit(); return }
       if (!pic) throw new Error('票夹没存下')
       const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: cardOf() }
       quit()
+      covering = w.key
       page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
       setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
       await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
-      if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }), near)
-    } catch (e) { quit(); if (!left()) fall() }
+      if (!left()) leave(url, note, uncover, near, w.key)
+    } catch (e) {
+      if (left()) return
+      quit()
+      if (covering) uncover()
+      if (valid(w.key)) fall()
+    }
   }
   return {
     arm, check, peek, off() { off(); if (page._hidden) sky = false },
-    get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
+    get busy() { return !!(game || wait || lift || (page.data.enterDim && page.data.enterCut)) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
-      if (game || wait || lift) return
+      const id = target()
+      if (game || wait || lift || !valid(id)) return
       if (page.data.reduced || (item() || {}).wSoft || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
-      if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET })); return }
+      if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET, id })); return }
       stand({ url, fall }, GET, (w) => {
-        if (w.key !== key()) { quit(); return }
+        if (!valid(w.key)) { quit(); return }
         if (got || late) { late = false; short(url, fall, w.by) } else { late = true; again() }   // 图一直不来：第二回就不再等它
       })
       soon()

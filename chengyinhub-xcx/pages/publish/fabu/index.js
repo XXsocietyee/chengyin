@@ -976,7 +976,7 @@ Page({
       aiSimple: restored.aiSimple,
     }, () => this._withDraftHydration(() => {
       this._ensureLocalIds();
-      this._materializeCityStoryChapters();
+      this._materializeCityStoryChapters(true);
       this.updateAllStatistics();
     })));
   },
@@ -1209,13 +1209,15 @@ Page({
     this.confirmChapter();
   },
 
-  _materializeCityStoryChapters() {
+  _materializeCityStoryChapters(localDraft) {
     const city = Number(this.data.formData && this.data.formData.productType) === 1;
+    // 旧本机草稿可能只移动了 nodes。云端回读仍按已保存的块流解析。
+    const restoreOrder = localDraft && !city && this.data.editScope === 'FULL' && diceRun.runOf(this.data.formData.journeyRules);
     const chapters = JSON.parse(JSON.stringify((this.data.formData && this.data.formData.chapters) || []));
     chapters.forEach((chapter, index) => {
       if (!city && !Array.isArray(chapter.blocks)) return;
       try {
-        chapters[index] = proEditorStory.materializeChapter(chapter, () => this._genLocalId());
+        chapters[index] = proEditorStory.materializeChapter(restoreOrder ? diceRun.orderChapter(chapter) : chapter, () => this._genLocalId());
       } catch (error) {
         // 单章坏数据不崩整页(onLoad / 草稿恢复 / 编辑回填三条路都走这):保留原章节,
         // 打开该章时 openStoryEditor 会再次拦截并 toast。
@@ -3016,7 +3018,7 @@ Page({
     this.getUserData();
     this.loadMyClubs();
     this._ensureLocalIds();
-    this._materializeCityStoryChapters();
+    this._materializeCityStoryChapters(restoredLocalDraft);
     this._keepDiceRefs();
     this.setDefaultDates();
     // L03-027/065:我的模板与公共库只在第一次打开选玩法面板时读(showTemp),开编辑器不再先下全库
@@ -4746,34 +4748,27 @@ Page({
   // 用于 movable-view bindchange/bindtouchend 把实时 y 折算成目标 index。
   // 定位全靠 _localId,重排后 buildRouteMap 经 _markerMap 自然跟随,不引 index 依赖。
   _reorderNode(chapterLid, nodeLid, dir) {
-    let chapters = [...this.data.formData.chapters];
-    let ci = chapters.findIndex(c => c._localId === chapterLid);
-    if (ci < 0) return;
-    let nodes = (chapters[ci].nodes || []).map((n) => Object.assign({}, n)); // L03-040:不原地改页面数据
-    let ni = nodes.findIndex(n => n._localId === nodeLid);
-    if (ni < 0) return;
-    let target = ni + dir;
-    if (target < 0 || target >= nodes.length) return; // 首项禁上移、末项禁下移
-    const previousRouteNodes = this._routeNodes();
-    this._pushUndo();
-    let tmp = nodes[ni];
-    nodes[ni] = nodes[target];
-    nodes[target] = tmp;
-    nodes.forEach((n, idx) => { n.sortID = idx + 1; }); // 重算 sortID
-    chapters[ci] = Object.assign({}, chapters[ci], { nodes });
-    this._setChapters(chapters, null, undefined, ci);
-    this._realignStoryRouteGraph(previousRouteNodes);
-    this.updateAllStatistics(); // 末尾会重画地图
+    const chapter = this.data.formData.chapters.find(c => c._localId === chapterLid);
+    if (!chapter) return;
+    const index = (chapter.nodes || []).findIndex(n => n._localId === nodeLid);
+    if (index >= 0) this._moveNodeToIndex(chapterLid, nodeLid, index + dir);
   },
   // —— movable-view 竖向拖拽重排(手柄门控,上下移按钮仍作兜底)——
   // 按住 .drag-handle 才进入拖拽态(dragNodeLid),其余行 disabled;松手折算 y→目标 index。
   onNodeDragStart(e) {
+    if (this.data.editScope !== 'FULL') return;
     this.setData({ dragNodeLid: e.currentTarget.dataset.nodelid });
   },
   onNodeDragChange(e) {
+    if (this.data.editScope !== 'FULL') return;
     if (e.detail.source === 'touch') this._dragY = e.detail.y; // 实例变量,拖拽中不 setData
   },
   onNodeDragEnd(e) {
+    if (this.data.editScope !== 'FULL') {
+      this._dragY = null;
+      if (this.data.dragNodeLid) this.setData({ dragNodeLid: '' });
+      return;
+    }
     const ds = e.currentTarget.dataset;
     if (this._dragY == null) {
       if (!this.data.dragNodeLid) return; // L03-100:行内普通点按(照片/定位/⋯)不再触发三次 setData
@@ -4791,6 +4786,7 @@ Page({
 
   // 把节点移动到指定 index(_localId 定位,clamp,撤销快照,重算 sortID,重画地图)
   _moveNodeToIndex(chapterLid, nodeLid, toIdx) {
+    if (this.data.editScope !== 'FULL') return;
     let chapters = [...this.data.formData.chapters];
     let ci = chapters.findIndex(c => c._localId === chapterLid);
     if (ci < 0) return;
@@ -4804,7 +4800,8 @@ Page({
     let moved = nodes.splice(fromIdx, 1)[0];
     nodes.splice(toIdx, 0, moved);
     nodes.forEach((n, idx) => { n.sortID = idx + 1; }); // 重算 sortID
-    chapters[ci] = Object.assign({}, chapters[ci], { nodes });
+    chapters[ci] = Number(this.data.formData.productType) === 2
+      ? diceRun.orderChapter(chapters[ci], nodes) : Object.assign({}, chapters[ci], { nodes });
     this._setChapters(chapters, null, undefined, ci);
     this._realignStoryRouteGraph(previousRouteNodes);
     this.updateAllStatistics(); // 末尾重画地图;各行 y 经 nodeIndex*rowHpx 自然复位
@@ -7593,8 +7590,9 @@ Page({
     const endingIssue = storyEnding.endingChaptersIssue(this.data.formData.chapters);
     if (endingIssue) throw new Error(endingIssue);
     // L03-069:productType 只有 1/2(_buildSubmitPayload 已收敛),两种都走故事流投影
+    const byStops = productType === 2 && this.data.editScope === 'FULL' && diceRun.runOf(this.data.formData.journeyRules);
     return this.data.formData.chapters.map((chapter, chapterIndex) => {
-      const sourceChapter = this._storyPayloadChapter(chapter, chapterIndex);
+      const sourceChapter = this._storyPayloadChapter(byStops ? diceRun.orderChapter(chapter) : chapter, chapterIndex);
       const nodes = (sourceChapter.nodes || []).map(node => this._stripLocalFields({
         ...node,
         // 首次创建尚无数据库 id；服务端用该稳定键把 routeGraphJson 重映射到新节点。
@@ -7622,7 +7620,7 @@ Page({
     const productType = Number(this.data.formData.productType) === 2 ? 2 : 1;
     let chapters, journeyRules, castConfig;
     try {
-      const currentRules = this.data.editScope === 'WHITELIST' ? this.data.formData.journeyRules || ''
+      const currentRules = this.data.editScope !== 'FULL' ? this.data.formData.journeyRules || ''
         : diceRun.rulesForSave(this.data.formData, this._routeGraph);
       if (this.data.editScope !== 'WHITELIST' && attributeBinding.parse(currentRules).attributeBinding && !this._attributeRegistryWriteReady) {
         throw new Error('请在顶部设置的初始状态中重新读取并确认属性；当前内容已保留在本机');

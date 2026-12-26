@@ -15,10 +15,12 @@
 .rm--stardust .rm__thing.has-sh::before{display:none}
 .rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
 /* 跟东西聊 */
-.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 4px 8px} /* ds-ok 遮罩的不透明值，不是颜色 */
-.rm__msg{width:fit-content;max-width:var(--say-w,270px);margin-top:4px;padding:9px 14px;box-sizing:border-box;border-radius:20px;position:relative;font-size:var(--say,16px);line-height:1.5}.rm__msg.is-me{margin-left:auto}.rm__msg.is-turn{margin-top:10px}.rm__msg.is-first{margin-top:0}.rm__msg.is-end{border-bottom-left-radius:6px}.rm__msg.is-me.is-end{border-bottom-left-radius:20px;border-bottom-right-radius:6px}
-.rm__opts{width:auto;height:60px;margin:0 -16px 2px;pointer-events:auto}.rm__optr{display:flex;flex-direction:row;padding:6px 8px 10px 16px}
-.rm__opt{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 13.5px;border-radius:20px;font-size:var(--opt,15px);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
+.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:14px 4px 8px} /* ds-ok 遮罩的不透明值，不是颜色 */
+.rm__msg{width:fit-content;max-width:var(--say-w,270px);margin-top:4px;padding:9px 14px;box-sizing:border-box;border-radius:20px;font-size:var(--say,16px);line-height:1.5}.rm__msg.is-me{margin-left:auto}.rm__msg.is-turn{margin-top:10px}.rm__msg.is-end{border-bottom-left-radius:6px}.rm__msg.is-me.is-end{border-radius:20px 20px 6px 20px}
+.rm__opts{width:auto;height:60px;margin:0 -16px 2px;pointer-events:auto}.rm__optr,.rm__row{display:flex;flex-direction:row}
+.rm__optr{padding:6px 8px 10px 16px}
+.rm__ask,.rm__opt{flex:none;height:44px;line-height:44px;margin-right:8px;border-radius:20px;white-space:nowrap}
+.rm__opt{padding:0 13.5px;font-size:var(--opt,15px);font-weight:600}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
 .rm__btn.is-hint{box-shadow:0 0 0 4px rgba(255,138,43,.6)}.rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out 1}.rm__btn.is-rest,.rm__opt.is-rest{animation:none}.rm__btn.is-wait{opacity:.55} /* ds-ok 提示的橙圈，--hot 调淡 */
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡；动一次，之后圈留着不动 */
 /* 示范 */
@@ -57,8 +59,8 @@
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc)}.rm__part.is-b1{animation:rmNow 1.5s ease-in-out 1}.rm__part.is-b2{animation:rmNow2 1.5s ease-in-out 1}.rm__part.is-rest{animation:none} /* 换着名字才会再播一遍；多久一下由 index.js 的 knock 管 */
 .rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
 /* 问话：一行，放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
-.rm__row{display:flex;flex-direction:row;height:44px;margin-top:8px}.rm__row.is-0{margin-top:0}
-.rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 12.5px;border-radius:20px;white-space:nowrap}
+.rm__row{height:44px}
+.rm__ask{padding:0 12.5px}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
 .rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px}
 /* 路上从上往下是球和饼干、问话；到站是问话、球和饼干、回到故事。一共多高写在 run-pet/space.js 的 LOW，改这里要一起改 */

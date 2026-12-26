@@ -1,5 +1,5 @@
 'use strict'
-// story-tail.js 自己的规矩，用真时间
+// story-tail.js 自己的规矩，除空框边界外用真时间
 const test = require('node:test'), assert = require('node:assert/strict'), T = require('../../../pages/play/utils/story-tail.js')
 const VH = 844, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
@@ -38,10 +38,31 @@ test('手按着不撤、量的时候又变矮不撤旧的、关了开关不垫�
 })
 
 // 真机 1224：做完最后一站、路上掷赢、收完恢复球，故事一屏一屏退回第一章，底下还留一屏空白（tail 890 = 屏高 + 2）
-test('那截没排出来，手机回一个高 0、顶 0 的空框：不往回滚、不留空白；正停在最底又量不准就等着', async () => {
-  const a = page({ h: 6000, top: 4000, flat: true }); a._tailOn(); a.setData({ 'dice.way': null }); await sleep(700); assert.deepEqual([a.top, a.data.tail], [4000, 0])
+test('那截没排出来，手机回一个高 0、顶 0 的空框：不往回滚、不留空白；正停在最底又量不准就等着', async (t) => {
+  // 最后两次量稳只剩 40ms 余量。逐毫秒走时，每步先让选择器的异步回调跑完。
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 })
+  const at = async (start, ms) => {
+    while (Date.now() - start < ms) {
+      t.mock.timers.tick(1)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+  }
+  const first = Date.now()
+  const a = page({ h: 6000, top: 4000, flat: true }); a._tailOn(); a.setData({ 'dice.way': null })
+  await at(first, 479); assert.deepEqual([a.top, a.data.tail], [4000, T.TALL])
+  await at(first, 480); assert.deepEqual([a.top, a.data.tail], [4000, 0])
+  await at(first, 700); assert.deepEqual([a.top, a.data.tail], [4000, 0])
   const b = page({ h: 1500, top: 1200 }), q = b.createSelectorQuery; b.createSelectorQuery = () => { let s; const x = q(), sel = x.select, ex = x.exec; x.select = (k) => { s = k; return sel(k) }; x.exec = (f) => (b.blind && s === '#storyTail' ? f([{ top: 0, height: 0 }]) : ex(f)); return x }
-  b.blind = true; b._tailOn(); b.setData({ 'dice.way': null }); await sleep(700); assert.deepEqual([b.top, b.data.tail], [1200, T.TALL]); b.blind = false; await sleep(700); assert.deepEqual([b.top + VH <= 1500, b.data.tail], [true, 0])
+  const second = Date.now()
+  b.blind = true; b._tailOn(); b.setData({ 'dice.way': null })
+  await at(second, 700); assert.deepEqual([b.top, b.data.tail], [1200, T.TALL])
+  b.blind = false
+  const visible = Date.now()
+  await at(visible, 179); assert.deepEqual([b.top, b.data.tail], [1200, T.TALL])
+  await at(visible, 180); assert.deepEqual([b.top, b.data.tail], [654, T.TALL])
+  await at(visible, 659); assert.deepEqual([b.top, b.data.tail], [654, T.TALL])
+  await at(visible, 660); assert.deepEqual([b.top, b.data.tail], [654, 0])
+  await at(visible, 700); assert.deepEqual([b.top + VH <= 1500, b.data.tail], [true, 0])
 })
 
 // 真机 build-12：路上掷骰时故事页整页放倒成地面，量到的是变了形的位置，当真了就平滑滚回第一章开头

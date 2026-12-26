@@ -13,17 +13,16 @@ const WAIT = 8000, AGAIN = [2000, 4000, 8000], TRY = 30000   // 多久算没回�
 const NUMB = 4500, ASKED = 30000, FLY = 600
 const SAY = {
   hp: ['没{hp}了。让球碰边，数到 0！', '活过来了！'], sta: ['走不动了。让球碰边，数到 0！', '有劲了，走！'], all: ['都没了。让球碰边，数到 0！', '活过来了，走！'],
-  none: '这台手机感觉不到摇，先补你 1 点！', retry: '没连上，再试一次！',
+  none: '这台手机感觉不到摇，正在申请恢复', retry: '没连上，再试一次！',
 }
 
 /** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / have {hp, sta} 顶上显示几点 / count 还差几次 / how 「摇一摇手机」出不出 / wag 那台小手机摇一趟，2.9 秒一趟 / retry 按钮出不出 / bye 淡出，字回来 / done */
 function createGame({ job, lay, reduced, seed, emit, kept, name }) {
-  const words = SAY[job.what].map((t) => hpLine(t, name)), later = [], stat = {}
+  const words = SAY[job.what].map((t) => hpLine(t, name)), later = []
   let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, last = null, hideAt = 0, from = null
-  let asked = 0, first = 0, tries = 0, numb = false, sensed = false, shook = 0, how = false, wag = false, howAt = 0, buzz = -1e9, pop = 0, big = 0, slow = false
+  let asked = 0, first = 0, tries = 0, numb = false, sensingAt = 0, shook = 0, how = false, wag = false, howAt = 0, buzz = -1e9, pop = 0, big = 0, slow = false
   const q0 = talkAt(lay, words[0]), keep = lay.keep.concat({ x: (q0.l + q0.r) / 2, y: (q0.t + q0.b) / 2, w: q0.r - q0.l, h: q0.b - q0.t })
   const sim = createBounce({ box: { X0: lay.X0, X1: lay.X1, Y0: lay.Y0, Y1: lay.Y1, R: lay.R }, start: lay.start, pet: lay.pet, need: job.need, left: kept, keep, rnd: rng((seed >>> 0) || 1), on })
-  job.parts.forEach((p) => { stat[p.k] = p.have })
   const say = (t, ms) => { hideAt = now + (ms || 1900 + t.length * 120); emit('say', { text: t, at: talkAt(lay, t) }) }
   const hush = () => { hideAt = 0; emit('say', null) }
   const pet = (d, ...args) => emit('cue', { who: 'pet', do: d, args })
@@ -42,18 +41,24 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
   /** 数到 0：心当场飞上去，同时就交。交得太快服务器不收，等够了再交 */
   function full() { go('fly'); hush(); tell(false); feel('heal'); const left = numb ? 0 : job.wait - now; if (left > 0) at(left, ask); else ask() }
   function ask() { if (ok || asked || ph === 'home') return; asked = now || 1; first = first || asked; emit('act', { type: 'heal', payload: F.pay(job, numb) }) }
-  function land() { job.parts.forEach((p) => { stat[p.k] = Math.min(p.cap, p.have + p.n) }); emit('have', { ...stat }); feel('gain'); if (ok) win(); else go('wait') }
+  function land() { if (ok) win(); else go('wait') }
   /** 没成、没回：半分钟以内自己再交，号不变；一直不行才让人点一下 */
   function lost() {
-    if (!asked || ok) return
+    if (!asked || ok || ph === 'home') return
     asked = 0; emit('act', { type: 'refresh', payload: {} })
+    if (ok || ph === 'home') return
     if (now - first < TRY) { at(AGAIN[Math.min(tries++, 2)], ask); return }
     go('retry'); emit('retry', true); pet('act', 'sniff', 1600); say(SAY.retry, 6e5)
   }
   function win() {
     go('cheer'); tell(false); emit('retry', false)
-    job.parts.forEach((p) => { const v = Number(last[p.k]); if (Number.isFinite(v)) stat[p.k] = v }); emit('have', { ...stat }); emit('count', 0)   // 最后几点只看服务器给的数
-    pet('act', 'cheer', 1800); say(words[1])
+    const stat = {}
+    for (const { k, have } of job.parts) {
+      const value = Number(last[k])
+      stat[k] = Number.isFinite(value) ? value : have
+    }
+    emit('have', stat); emit('count', 0)
+    feel('gain'); pet('act', 'cheer', 1800); say(words[1])
   }
   function pass() { if (numb || ph !== 'play') return; numb = true; tell(false); say(SAY.none, 3200); pet('act', 'talk', 1700); at(2400, () => { if (ph !== 'play') return; sim.over = true; full() }) }
 
@@ -78,9 +83,11 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
     get slow() { return slow }, set slow(v) { slow = !!v },
     /** 宠物站定了，或者走开了 */
     pet(box) { Object.assign(lay.pet, petAt(box, lay.k, lay.w, lay.h)); sim.place({ x: lay.pet.x, y: lay.pet.y, r: lay.pet.r }) },
+    /** 从后台回来重新等首帧；旧监听收到过读数，不代表新监听正常 */
+    listen() { sensingAt = now },
     /** 手机感应：v = createShake 的结果，第一条是空的也算收到 */
     shake(v) {
-      sensed = true; if (!v || ph !== 'play' || numb || now < 520 || (now - buzz < 70 && Math.hypot(v.ax, v.ay) < 9)) return   // 自己震的那一下不算手摇
+      sensingAt = null; if (!v || ph !== 'play' || numb || now < 520 || (now - buzz < 70 && Math.hypot(v.ax, v.ay) < 9)) return   // 自己震的那一下不算手摇
       if (!sim.shake(v.ax, v.ay, v.dt)) return
       if (!shook) hush(); shook = now; tell(false)
     },
@@ -91,7 +98,7 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
       if (ph !== 'bye' && ph !== 'over') sim.advance(d)
       pop *= Math.exp(-d / 110); big *= Math.exp(-d / 200)
-      if (ph === 'play' && !numb) { if (shook ? now - shook > 3500 : now > 1500) tell(true); if (how && !reduced) swing((now - howAt) % 2900 >= 200 && (now - howAt) % 2900 < 1500); if (!sensed && now > (slow ? ASKED : NUMB)) pass() }
+      if (ph === 'play' && !numb) { if (shook ? now - shook > 3500 : now > 1500) tell(true); if (how && !reduced) swing((now - howAt) % 2900 >= 200 && (now - howAt) % 2900 < 1500); if (sensingAt != null && now - sensingAt > (slow ? ASKED : NUMB)) pass() }
       if (ph === 'fly' && now - since >= FLY) land()
       if (asked && !ok && now - asked > WAIT) lost()
       if (ph === 'cheer' && now - since > (reduced ? 700 : 1500)) { go('bye'); emit('bye') }

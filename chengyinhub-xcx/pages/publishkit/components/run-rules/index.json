@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
+    "run-pet-mode": "/pages/playrun/components/run-pet-mode/index",
     "cy-icon": "/components/cy/icon/index",
     "cy-sheet": "/components/cy/sheet/index",
     "cy-switch": "/components/cy/switch/index",
@@ -11,6 +12,7 @@
     "cy-stepper": "/pages/publish/components/stepper/index"
   },
   "componentPlaceholder": {
+    "run-pet-mode": "view",
     "cy-sheet-nav": "view",
     "cy-list-group": "view",
     "cy-list-row": "view",

@@ -18,8 +18,8 @@
 const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext, stillScale } = require('./lib/core/canvas.js');
-const { faces, contents, late, wants } = require('./lib/model.js');
-const { createPics, shows } = require('./pics.js');
+const { faces, contents, late, routeCard } = require('./lib/model.js');
+const { createPics, shows, wants } = require('./pics.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');
@@ -104,7 +104,7 @@ Component({
     _sign() { const { show, data } = this.data; const { at, trips } = data || {}, seen = (data || {}).seen || !!(trips && trips[0] && trips[0].open); return show ? JSON.stringify(seen ? [seen, (trips || []).map((t) => ({ ...t, card: null }))] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
-      const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [], card: null } : null) })); // 路线卡后来才补进来，记在自己这份里
+      const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [] } : null), card: routeCard(t.card, t.id, t.open, t.stops.length, t.route) })); // 路线卡后来才补进来，记在自己这份里
       if (!this._ready || (none && !seen) || (this.data.data || {}).hush) { if (this._ready && this._hushed()) sticker.early((this.data.data || {}).pet || this.data.pet); return; }   // 贴纸那张图的文件先下着：不解开，不碰画布
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);
@@ -122,6 +122,7 @@ Component({
       this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
     },
     async _mount(job) {
+      if (this._job !== job) return;
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
         this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
@@ -140,7 +141,6 @@ Component({
         got = real(got);
         got.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); }); job.photos = got.filter(Boolean);
         await this._extra(job, t0);
-        this._card(job);
       }
       if (this._job === job) await this._ink(job);
       if (this._job !== job) return;
@@ -150,25 +150,47 @@ Component({
     /* 各站、背包、那条线的图。放大过的不再取一遍，读好一张就补进这本书的数据里；画好的那几页停着的时候重画 */
     _pics(job, taken) {
       const { trip } = job.all[1], mine = new Set(taken.map((p) => p.url));
-      if (job.pics) job.pics.off();
-      job.pics = createPics({ canvas: job.from, make: flatPen, rest: () => this._calm(job), more: () => { if (this._job === job) this._fill(job); } });
+      if (job.pics) return; // 同一本书换平页，继续用已读好的二维画布和在途的图。
+      job.pics = createPics({ canvas: job.from, make: flatPen, rest: () => this._calm(job), more: () => { if (this._job === job && !job.leaving) this._fill(job); } });
+      job.asked = '';
+      this._card(job);
       wants(trip, (urls, thing) => {
         if (mine.has(urls[0])) return;
-        const p = job.pics.want(urls, thing ? 320 : undefined);
-        if (!thing && !trip.photos.length && urls[0] === ((trip.stops[trip.stops.length - 1] || {}).pics[0] || {}).url) job.end = p;
+        job.pics.want(urls, thing ? 320 : undefined);
       });
     },
     _fill(job) {
       const [book] = job.books, { film, trips } = job, n = book.tail.length, said = book.said, moved = late(book, trips[0], (url) => mark(job.pics.get(url), url), film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
-      if (film) moved.forEach((i) => film.stock.stale(i));
-      if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) { film.grow(); if (book.said !== said) film.stock.again(book.said); } else if (book.said !== said) job.again = true; }
+      job.pendingCard = film && !film.open && !book.card && trips[0].card && !!job.pics.get(trips[0].card.url);
+      const end = book.pages.length + book.tail.length + 1;
+      if (book.tail.length > n) {
+        job.all = faces(trips, job.books); job.book.grow(job.all.length);
+        if (film) {
+          const card = book.tail.findIndex((p) => p.kind === 'card');
+          if (card >= 0 && card < n) film.stock.insert(book.pages.length + 1 + card);
+          film.grow();
+        }
+      }
+      if (film) moved.filter((i) => i !== end).forEach((i) => film.stock.stale(i));
+      if (book.said !== said || moved.includes(end)) {
+        if (film) film.stock.again(book.said); else if (job.preparing) job.again = true;
+      }
       if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }
     },
     /* 路线卡的图由外面画好、晚几秒补进 data：书不重开。人还在盖章那一页或更前面、手里没拿着纸，就在后面加一个跨页；翻过去了这次就没有。
-       停下来等人的每一格也看一眼：到的那一刻正拿着纸的，放下再加 */
+       不拿上一局或全程的图补中途书。已翻过、正在翻页时不改页序。 */
     _card(job) {
-      const { card } = ((this.data.data || {}).trips || [])[0] || {}, [mine] = job.trips; if (!job.pics || !card || !card.url || !mine) return;
-      if (job.asked !== card.url) { job.asked = card.url; mine.card = card; job.pics.want([card.url], CARD_SIDE); } else if (!job.books[0].card && job.pics.get(card.url) && (!job.film || job.film.open)) this._fill(job);
+      if (!job || this._job !== job || job.leaving) return;
+      const [next] = (this.data.data || {}).trips || [], [mine] = job.trips;
+      if (!mine || !next || mine.id !== next.id || mine.open !== next.open) return;
+      const card = routeCard(next.card, mine.id, mine.open, mine.stops.length, mine.route);
+      // 中途卡被撤回或替换时，连已缓存的书页和在途图片一起作废。
+      if (mine.open && mine.card && (!card || mine.card.url !== card.url)) { this._open(); return; }
+      if (!card || !job.pics || job.books[0].card || job.asked === card.url) return;
+      job.asked = card.url;
+      mine.card = card;
+      if (job.pics.get(card.url)) this._fill(job);
+      else job.pics.want([card.url], CARD_SIDE);
     },
     // 平页：图到了，画过的都不作数，重摆这一页
     _redo(job) {
@@ -180,7 +202,6 @@ Component({
     // 等各站的图：人还在看结局就多等一会儿，已经在等的人不多等。没到的先印替补
     async _extra(job, t0) {
       const live = () => this._job === job;
-      if (!job.all[1].trip.photos.length && job.end) await job.end; // 没拍照：盖章那一页印的是最后一站的图，和照片一样要等
       while (live() && !job.pics.done && job.clock.now() - t0 < this._most(job)) await job.clock.wait(16);
       if (live()) this._fill(job);
     },
@@ -192,7 +213,7 @@ Component({
     // 让一帧。在演、手里拿着纸的时候一直让着
     async _calm(job) {
       await job.clock.wait(1);
-      while (this._job === job && (this._hushed() || job.film && !job.film.calm)) await job.clock.wait(16);
+      while (this._job === job && !job.leaving && (this._hushed() || job.film && !job.film.calm)) await job.clock.wait(16);
     },
     // 平页上的章。盖不上就只有字，不耽误看
     async _ink(job) {
@@ -227,6 +248,7 @@ Component({
         if (!alive()) return false;
         let t = Date.now(), woke = t, joined = 0;
         const kept = job.kept = list.filter((_, i) => photos[i]), ticket = job.open ? null : this._ticket();
+        job.preparing = true;
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
           ...job.books[0],
@@ -295,6 +317,7 @@ Component({
     _road() { return (this.data.data || {}).road || { ok: true }; },
     _hold() {
       const job = this._job, road = this._road(), again = !!road.again && !!job && (!!job.held || !!job.over), hold = again || (!!job && !road.ok && (!!job.held || !!job.over));
+      if (job && job.held && road.ok && job.film && !job.rest) job.film.run();
       if (hold !== this.data.hold || again !== this.data.again) this.setData({ hold, again });
     },
     onAgain() { if (!this.data.again) return; this.fireFeel('press'); this.fireAct('wallet-again'); },
@@ -307,19 +330,19 @@ Component({
       const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job, skip = 1 + job.front - (job.sceneBook.sheets || 0); // 前面那张是封面
       const { tail } = job.books[0];
       job.film = createFilm({
-        tail: () => tail.length, book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, open: job.open, gate: job.open ? undefined : () => this._road().ok,
+        tail: () => tail.length, book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, open: job.open, park: () => job.still || this._road().again, gate: job.open ? undefined : () => this._road().ok,
         on: {
-          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }, () => this._shown()); },
+          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }, () => { if (live()) this._shown(); }); },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
-          page: (i, set) => { if (!live()) return; const on = set && (tail[i - job.front - 1] || {}).kind === 'card'; if (on !== this.data.pair) this.setData({ pair: on }); this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
+          page: (i, set) => { if (!live()) return; const on = !job.open && set && (tail[i - job.front - 1] || {}).kind === 'card'; if (on !== this.data.pair) this.setData({ pair: on }); this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
           feel: (what) => this.fireFeel(what),
           sound: (what, k) => job.sound.play(what, k),
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
-          hush: () => this._card(job),
+          hush: () => { if (job.pendingCard && job.film.open) this._fill(job); },
           down: () => { if (live() && job.down) job.down(); },
-          shut: () => { const g = (typeof getApp === 'function' && getApp() || {}).globalData; if (g && live()) g.walletPic = job.poster ? { ...job.poster, at: Date.now() } : null; if (live()) this.setData({ leaving: true, acts: [], pair: false }); if (live() && !job.open) this.triggerEvent('shut'); },   // shut：要回票夹了，页面把左上返回淡掉
+          shut: () => { job.leaving = true; if (job.pics) job.pics.stop(); const g = (typeof getApp === 'function' && getApp() || {}).globalData; if (g && live()) g.walletPic = job.poster ? { ...job.poster, at: Date.now() } : null; if (live()) this.setData({ leaving: true, acts: [], pair: false }); if (live() && !job.open) this.triggerEvent('shut'); },   // shut：要回票夹了，页面把左上返回淡掉
           done: () => { job.over = true; if (job.seen) this.fireAct(job.open ? 'close' : 'back'); else this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
@@ -334,6 +357,7 @@ Component({
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
       job.over = true;
+      if (job.pics) job.pics.stop();
       this._hold();
       this.fireDone();
     },
@@ -349,7 +373,14 @@ Component({
     onHeld() { const { film } = this._job || {}; if (film && film.holding) film.holding.close(); },
     // 同一本只画一次。画的时候桌面停一停，把手机让给它
     async _share(job, type) {
-      if (!job || this.data.busy) return;
+      if (!job || job.open || this.data.busy) return;
+      // 临时图可能已被清理。只在用户再次操作时检查，不自动重试相册写入。
+      if (job.pic && wx.getFileSystemManager) {
+        const fs = wx.getFileSystemManager();
+        if (fs && fs.accessSync) {
+          try { fs.accessSync(job.pic); } catch (e) { job.pic = ''; }
+        }
+      }
       if (!job.pic) {
         const alive = () => this._job === job;
         this.setData({ busy: true });
@@ -421,14 +452,14 @@ Component({
         const sheet = c && this._sheet(job, i);
         if (sheet) c.getContext('2d').drawImage(sheet, 0, 0, c.width, c.height);
       });
-      this.setData({ turning: false, up: !!job.all[v.up], shift: (v.open - 1) * job.box.ph / 2, say: this._say(job, v), pair: (job.all[v.down].page || {}).kind === 'card' }, then);
+      this.setData({ turning: false, up: !!job.all[v.up], shift: (v.open - 1) * job.box.ph / 2, say: this._say(job, v), pair: !job.open && (job.all[v.down].page || {}).kind === 'card' }, then);
       this._ahead(job);
     },
     _say(job, v) {
       const face = job.all[v.down];
       const t = face.trip;
       if (face.kind === 'tail') return sayTail(face.page);
-      if (face.kind === 'end') return [face.book.items.map((q) => q.name).filter(Boolean).join('、'), face.book.clues[face.book.clues.length - 1], face.book.said].filter(Boolean).join('，') || t.route;
+      if (face.kind === 'end') return [face.book.items.filter((q) => !q.missed).map((q) => q.name || '道具').join('、'), face.book.clues[face.book.clues.length - 1], face.book.said].filter(Boolean).join('，') || t.route;
       if (face.kind === 'stop') return [...new Set([job.all[v.up], face].flatMap((f) => (f && f.page ? f.page.stops : [])))].map((s) => [s.name, s.time].filter(Boolean).join(' ')).join('，');
       return face.kind === 'cover' ? '护照，合着' : [t.route, t.from, t.to, t.date].filter(Boolean).join('，');
     },
