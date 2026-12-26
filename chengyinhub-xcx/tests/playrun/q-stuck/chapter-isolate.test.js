@@ -10,7 +10,42 @@ require('../../../pages/playrun/components/story-side/index.js')
 test('章底绑定只把已有局号交给 story-side', () => {
   const src = fs.readFileSync(require.resolve('../../../pages/play/index.wxml'), 'utf8')
   const tag = src.match(/<story-side\b[^>]*\bid="diceWay"[^>]*>/)[0]
-  assert.match(tag, /\brun="{{sessionId: routeSessionId}}"/)
+  assert.equal((tag.match(/\srun(?=\s|=|\/?>)/g) || []).length, 1)
+  assert.match(tag, /\srun="\{\{\s*\{\s*sessionId\s*:\s*routeSessionId\s*\}\s*\}\}"/)
+})
+
+test('章底用页面当前局号，换局后先回的旧章名无效，新章名只推进一次', t => {
+  const { parse } = require('../../../scripts/dice-shot/wxml.js')
+  const file = require.resolve('../../../pages/play/index.wxml')
+  const ways = []
+  function visit(nodes) {
+    for (const n of nodes) {
+      if (n.tag === 'story-side' && n.attrs.id === 'diceWay') ways.push(n.attrs)
+      if (n.kids) visit(n.kids)
+    }
+  }
+  visit(parse(fs.readFileSync(file, 'utf8'), file))
+  assert.equal(ways.length, 1)
+  const { run } = ways[0]
+  assert.match(run, /^\{\{\s*\{\s*sessionId\s*:\s*routeSessionId\s*\}\s*\}\}$/)
+  const bind = new Function('routeSessionId', 'return (' + run.slice(2, -2) + ')')
+  const { enter, tick } = scene(t)
+  const first = bind('11')
+  assert.deepEqual(first, { sessionId: '11' })
+  const b = enter(first.sessionId, false)
+  b.c.go()
+  tick(1)
+  b.c.properties.run = bind('12')
+  assert.deepEqual(b.c.properties.run, { sessionId: '12' })
+  const key = Object.keys(def.observers).find(k => k.split(',').some(p => p.trim() === 'run.sessionId'))
+  assert.ok(key)
+  def.observers[key].call(b.c)
+  b.c.go()
+  tick(9)
+  assert.deepEqual(b.events, [])
+  tick(1)
+  assert.deepEqual(b.events, ['next'])
+  b.leave()
 })
 
 let epoch = 0
