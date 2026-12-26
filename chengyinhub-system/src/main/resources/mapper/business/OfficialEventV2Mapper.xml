@@ -185,6 +185,14 @@
     <update id="activateDraftMissions">update official_event_mission set status='ACTIVE',update_time=now() where event_id=#{eventId} and status='DRAFT'</update>
     <update id="activateDraftRequirements">update official_event_fulfillment_requirement set status='ACTIVE',update_time=now() where event_id=#{eventId} and status='DRAFT'</update>
     <select id="selectBindingsByEvent" resultMap="BindingResult">select <include refid="bindingColumns"/> from official_event_binding where event_id = #{eventId} order by sort,id</select>
+    <!-- 时区来源:一页活动引用的主题,一次查询(只读,不选快照/几何)。 -->
+    <select id="selectActiveThemeRefsByEvents" resultType="java.util.LinkedHashMap">
+        select event_id eventId, source_ref_id topicId
+        from official_event_binding
+        where binding_type='THEME' and source_mode='REFERENCE' and status='ACTIVE' and source_ref_id is not null
+          and event_id in
+        <foreach collection="eventIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
     <select id="selectBindingById" resultMap="BindingResult">select <include refid="bindingColumns"/> from official_event_binding where id = #{id}</select>
     <select id="selectBindingByEventAndCode" resultMap="BindingResult">select <include refid="bindingColumns"/> from official_event_binding where event_id = #{eventId} and binding_code = #{bindingCode}</select>
 

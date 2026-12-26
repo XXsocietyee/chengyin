@@ -41,6 +41,19 @@ public class PublicActivitySummaryVO {
     public String getClubName() { return clubName; }
     public void setClubName(String clubName) { this.clubName = clubName; }
 
+    /**
+     * 场次当地时区(活动列,否则所属系列)(IANA);未声明时不下发,端上不猜。时间字段仍是中国时间文本,
+     * 时区已知时同一时刻另给 …Utc(ISO-8601,…Z);未知时这三个键都不出现。
+     */
+    private String timezone;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getStartAtUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate); }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getEndAtUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(endDate); }
+
     public static PublicActivitySummaryVO from(CmsActivity source) {
         PublicActivitySummaryVO view = new PublicActivitySummaryVO();
         if (source != null) {

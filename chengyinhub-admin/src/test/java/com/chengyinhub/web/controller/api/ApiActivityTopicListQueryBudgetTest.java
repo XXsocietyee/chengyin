@@ -216,6 +216,44 @@ class ApiActivityTopicListQueryBudgetTest {
         verify(f.browseMapper).countBrowseByTypeAndTargets(any(), any());
     }
 
+    /** 公开主题列表卡补已发布路线冻结的时区:整页一次查询;未声明的卡一个新键都不出,原字段不变。 */
+    @Test
+    void topicList_routeZonesComeFromOneQueryForTheWholePage() throws Exception {
+        List<CmsTopic> page = Arrays.asList(topic(1L), topic(2L), topic(3L));
+        page.get(0).setStartDate(java.util.Date.from(java.time.Instant.parse("2027-01-15T18:00:00Z")));
+        page.get(1).setStartDate(java.util.Date.from(java.time.Instant.parse("2027-07-15T17:00:00Z")));
+        TopicFixture plain = topicFixture(page, VIEWER);
+        String before = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                rows(plain.controller.topicList("0", null, null, null, null, null)));
+
+        TopicFixture f = topicFixture(page, VIEWER);
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        java.util.Map<Long, String> known = new java.util.HashMap<>();
+        known.put(1L, "America/Los_Angeles");
+        known.put(2L, "America/Los_Angeles");
+        when(zones.routeZoneIdsOf(any())).thenReturn(known);
+        ReflectionTestUtils.setField(f.controller, "clubEventZoneResolver", zones);
+
+        List<?> rows = rows(f.controller.topicList("0", null, null, null, null, null));
+
+        verify(zones, org.mockito.Mockito.times(1)).routeZoneIdsOf(any());
+        com.chengyinhub.business.domain.vo.PublicTopicListVO winter = (com.chengyinhub.business.domain.vo.PublicTopicListVO) rows.get(0);
+        com.chengyinhub.business.domain.vo.PublicTopicListVO summer = (com.chengyinhub.business.domain.vo.PublicTopicListVO) rows.get(1);
+        com.chengyinhub.business.domain.vo.PublicTopicListVO unknown = (com.chengyinhub.business.domain.vo.PublicTopicListVO) rows.get(2);
+        assertEquals("America/Los_Angeles", winter.getTimezone());
+        assertEquals("2027-01-15T18:00:00Z", winter.getStartAtUtc());
+        assertEquals("2027-07-15T17:00:00Z", summer.getStartAtUtc());
+        org.junit.jupiter.api.Assertions.assertNull(unknown.getTimezone());
+        org.junit.jupiter.api.Assertions.assertNull(unknown.getStartAtUtc());
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ArrayNode after = (com.fasterxml.jackson.databind.node.ArrayNode) json.valueToTree(rows);
+        for (com.fasterxml.jackson.databind.JsonNode row : after) {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) row).remove(Arrays.asList("timezone", "startAtUtc", "endAtUtc"));
+        }
+        assertEquals(before, json.writeValueAsString(after), "去掉新键后整页逐项相同");
+    }
+
     @Test
     void topicList_anonymousViewerDoesNotQueryUserState() {
         TopicFixture f = topicFixture(Collections.singletonList(topic(1L)), null);
