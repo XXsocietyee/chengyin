@@ -356,6 +356,7 @@ function createFlow(o) {
     if (st !== 'ask' || shut || poke) return false;
     wipe(); st = 'net'; say(''); emit('nudge', 'done'); emit('ui', 'ask', 0); feel('press'); pet('close', 1); pet('act', 'idle');
     wait = { type: 'accept', sent: true }; wait.end = later(NET.wait, () => fail('TIMEOUT'), true); later(IDLE.first, fidget, true);
+    later(IDLE.first, () => say(SAY.wait, 0), true); later(IDLE.lost, () => say(SAY.lost, 0), true);   // 骰子早停了，不出声就像卡死（真机 12-26：断网二十秒什么都没有）。有了结果、按钮回来都会换掉这一句
     act(F.ask.accept(kind)); return true;
   }
   function tap() { if (st === 'roll' || st === 'sum' || st === 'show') { hurry(); return true; } return false; }

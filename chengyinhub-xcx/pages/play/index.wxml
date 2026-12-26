@@ -224,8 +224,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <text wx:elif="{{item.initial}}" class="team-rail__ini" style="color:{{item.color}};" aria-hidden="true">{{item.initial}}</text>
       </view>
     </view>
-    <view class="story-map__back cyb cyb--at" style="top:{{chrome.backMid}}px" bindtap="closeStoryMap" aria-role="button" aria-label="收起地图，回到故事" hover-class="cyb--on" hover-stay-time="80"></view>
-    <text class="story-map__hdt cyb-t" style="top:{{chrome.backMid}}px">{{!dice.on && topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</text>
+    <view class="story-map__back cyb cyb--at" style="top:{{chrome.backMid}}px{{dice.on ? ';--cyb-bg:rgba(var(--lk-bg-rgb),.92)' : ''}}" bindtap="closeStoryMap" aria-role="button" aria-label="收起地图，回到故事" hover-class="cyb--on" hover-stay-time="80"></view>
+    <text class="story-map__hdt cyb-t" style="top:{{chrome.backMid}}px{{dice.on ? ';right:auto;max-width:400rpx;margin-top:-30rpx;padding:12rpx 24rpx;border-radius:999rpx;background:rgba(var(--lk-bg-rgb),.92)' : ''}}">{{!dice.on && topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</text>
     <view class="story-map__card" style="{{dice.card}}" wx:if="{{(dice.map ? dice.map.id : nextNode) && !(chapterGate.show && chapterGate.held)}}">
       <view class="story-map__copy">
         <text class="story-map__k" wx:if="{{dice.map}}">{{dice.map.k}}</text><text class="story-map__k" wx:else>{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}下一站{{flowCompass.state === 'here' ? ' · ' + flowCompass.text : (storyDistText ? ' · ' + storyDistText : '')}}</text>

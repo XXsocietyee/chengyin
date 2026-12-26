@@ -49,5 +49,5 @@ test('等的时候切后台 10 秒、画布没了：接着滚，不多发', asyn
 test('认了：骰子、宠物都不挪，按钮当场收掉，只明暗慢慢变', async () => {
   const x = deal(table([6], 3), { by: 'gl' }); await x.until('wait'); x.s.flow.cast([0, -1]); await x.until('ask'); await x.go(6000); const net = x.sent.length; x.s.flow.accept(); await x.go(16); assert.equal(x.view.ask, 0); x.s.flow.accept(); assert.equal(x.sent.length, net + 1); await x.until('done'); x.free();
   const c = table([6], 3), y = deal(c, { by: 'gl', net: (t, p) => ({ ms: t === 'accept' ? 26000 : 200, run: y.v.act(t, p) }) }); await y.until('wait'); y.s.flow.cast([0, -1]); await y.until('ask'); await y.go(6000); y.s.flow.accept(); await y.go(1500); const a = y.s.die.at(), b = y.pet.at(), heat = []; for (let t = 0; t < 24000; t += 32) { await y.go(32); assert.deepEqual(y.s.die.at(), a); assert.deepEqual(y.pet.at(), b); heat.push(y.s.die.body.U.heat); }
-  assert.equal(y.s.flow.st, 'net'); assert.ok(Math.max(...heat) - Math.min(...heat) > 0.1); assert.equal(y.view.bubOn, false); await y.until('done'); assert.equal(y.sent.filter(q => q[1] === 'accept').length, 1); y.free();
+  assert.equal(y.s.flow.st, 'net'); assert.ok(Math.max(...heat) - Math.min(...heat) > 0.1); assert.equal(y.view.bubOn, true); await y.until('done'); await y.go(100); assert.equal(y.view.bubOn, false); assert.equal(y.sent.filter(q => q[1] === 'accept').length, 1); y.free();
 });
