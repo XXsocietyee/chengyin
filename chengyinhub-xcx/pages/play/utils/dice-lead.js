@@ -56,7 +56,7 @@ const methods = {
       if (over) return ''
       const dpr = stillScale(w, h)
       cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) })
-      still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: d.dice.look, pal: d.dice.pal, project: true, pad: { top: 34, bottom: 68 }, stops: [was, n].filter(Boolean).map((q) => ({ name: '', no: no(q), lat: q.lat, lng: q.lng, state: q === n ? 'next' : q.done ? 'done' : 'todo' })) })
+      still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: d.dice.look, pal: d.dice.pal, project: true, pad: { top: 34, bottom: 62 }, stops: [was, n].filter(Boolean).map((q) => ({ name: '', no: no(q), lat: q.lat, lng: q.lng, state: q === n ? 'next' : q.done ? 'done' : 'todo' })) })
       return new Promise((ok, bad) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.9, success: (r) => ok(r && r.tempFilePath), fail: bad }))
     }).then((map) => put(map || ''), () => put('')).then(() => { if (cv) cv.width = cv.height = 0 })
   },

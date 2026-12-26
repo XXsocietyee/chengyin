@@ -1,4 +1,4 @@
-<view wx:if="{{m}}" class="st st--{{look}} st--{{look}}-{{pal}} {{on ? 'is-on' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" bindtap="tap" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{m.lead ? '这一章去：' : '我已到达：'}}{{m.name}}">
+<view wx:if="{{m}}" class="st st--{{look}} st--{{look}}-{{pal}} {{on ? 'is-on' : ''}} {{m.lead ? 'st--lead' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" bindtap="tap" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{m.lead ? '这一章去：' : '我已到达：'}}{{m.name}}">
   <view wx:if="{{m.map || m.room}}" class="st__map" catchtap="map" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="在地图上看{{m.name}}"><image wx:if="{{m.map}}" class="st__img" src="{{m.map}}" mode="scaleToFill" /><view class="st__fog"></view></view>
   <view class="st__b {{m.map || m.room ? '' : 'st__b--bare'}} {{m.obj ? 'st__b--obj' : ''}}">
     <view class="st__k">{{m.k}}</view>

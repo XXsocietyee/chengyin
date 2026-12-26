@@ -24,3 +24,15 @@
 .st--survival { --st-card: rgba(22, 30, 40, .72); --st-ink: #F2F5F4; --st-sub: #F2F5F4; border-radius: 12rpx; } /* ds-ok 原型 base.html:2240 */
 .st--survival-white { --st-card: rgba(255, 255, 255, .82); --st-ink: #14202B; --st-sub: #3B4753; --st-go: #14202B; --st-go-ink: #FFFFFF; } /* ds-ok 原型 base.html:2242 */
 .st--cyber { --st-card: rgba(12, 14, 30, .82); border-radius: 0; } /* ds-ok 原型 base.html:703 */
+
+/* 章首那张（业主 12-26）：底是实色，图和字之间没有接缝；两颗按钮都靠左，右下角的宠物挡不住；下面和正文隔开 */
+.st--lead { --st-card: #1C1B1B; --st-ink: #F4F1EA; --st-sub: #BDB8AE; margin: 46rpx 27rpx 58rpx; } /* ds-ok */
+.st--lead .st__fog { height: 44%; background: linear-gradient(transparent, var(--st-card) 88%); }
+.st--lead .st__r { justify-content: flex-start; }
+.st--lead .st__how { margin-left: 27rpx; color: var(--st-ink); }
+.st--survival.st--lead { --st-card: #161E28; --st-ink: #F2F5F4; --st-sub: #C3CCD2; } /* ds-ok */
+.st--survival-white.st--lead { --st-card: #F3F6F8; --st-ink: #14202B; --st-sub: #3B4753; } /* ds-ok */
+.st--cyber.st--lead { --st-card: #0C0E1E; } /* ds-ok */
+.st--paper.st--lead { --st-card: #E9DCBC; --st-ink: #2A1A16; --st-sub: #5E4A3A; --st-go: #9E2C1E; --st-go-ink: #FFF6E4; font-family: var(--pr-face); } /* 和末尾那张一样是纸 ds-ok */
+.st--paper.st--lead .st__go, .st--paper.st--lead .st__how, .st--paper.st--lead .st__k, .st--paper.st--lead .st__t { font-weight: 400; }
+.st--paper.st--lead .st__go { border-radius: 6rpx; }
