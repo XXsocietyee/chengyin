@@ -92,7 +92,6 @@ Component({
     // 服务器回了话就是通了：微信没说「连上了」，断网那条也自己收
     heard() { if (this._cut()) this._go({ type: 'online' }); },
     tell(name, payload) {
-      if (name === 'tale-laid') { const p = getCurrentPages().pop(), api = this._api; if (p && p.data && (p.data.dice || {}).hush) { setTimeout(() => { if (this._live && this._api === api) this.tell(name); }, 32); return; } }   // 铺好了，还在往章名落（dice-run.js 的 _taleHush）：落稳了才收骰子
       if (name === 'ending-bottom') { const p = getCurrentPages().pop(), at = p && p._dice && p._dice.touched ? p._dice.touched() : 0; this._thru = Date.now() - at < 500 ? at : 0; }   // 结局那一章是手点过来的：同一阵连点不算在「收下纪念」上
       if (!this._s || (name === 'back' && this.data.d['run-pet-mode'] && this._call('run-pet-mode', 'chatFold'))) return; // 正打着字：先收输入框，再按才离开
       this._go({ type: 'page', name, payload });
@@ -149,31 +148,36 @@ Component({
     },
     _paint() {
       const v = this._v;
-      const { run } = this._s;
-      if (!this._s.notice && !this._s.flight) Object.keys(this.data.act || {}).forEach((k) => { if (this.data.act[k] === 'again') act.drop(this, k); }); // 那句提示没了，「再试一次」也收
+      const { run, scene, step, last, back, reads, flight } = this._s;
+      if (!this._s.notice && !flight) Object.keys(this.data.act || {}).forEach((k) => { if (this.data.act[k] === 'again') act.drop(this, k); }); // 那句提示没了，「再试一次」也收
       const d = {};
       v.parts.forEach((p) => { d[p.name] = dress(p, run, { ...this.data.page, look: this.data.look, pal: this.data.pal }); });
       if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
-      const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
+      const kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = v.scene === 'quiz' && d['run-ball'] ? (this._hush ? 'on' : 'bye') : '';
-      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!this._s.back, atop: v.over };
+      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!back, atop: v.over };
       if (d['story-ending'] && this._thru) d['story-ending'].tap = this._thru;
       if (d['run-passport'] && this._hit) d['run-passport'].hit = this._hit;
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, kept, under, over, gone: now.gone, who, still, notice, back: now.back, atop: v.over }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData(now, after);
       else {
-        if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
+        if (d['run-duel'] && reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
-      if ((!v.over || scene === 'passport' && !step) && this.data.leaf) this.setData({ leaf: '' });
-      if (scene === 'map' && !this._s.step && !this.data.leaf) this.setData({ leaf: this._push() });   // 图的分包还没到，没人来说 wait：也先往里推
-      // 没有图可走，护照还没好：结局那一屏接着往里推；护照的第一格出来了，它才淡掉
-      if (scene === 'passport' && step && this._s.last) { if (step === 'out') this.setData({ leaf: 'opacity:0;transition:opacity .3s' }); else if (!/scale\(1/.test(this.data.leaf)) this.setData({ leaf: this._push() }); }
-      this._reads = this._s.reads;
+      const { leaf } = this.data;
+      let next = leaf;
+      if (!v.over || scene === 'passport' && !step) next = '';
+      else if (scene === 'map' && !step && !leaf) next = this._push();
+      else if (scene === 'passport' && last) {
+        if (step === 'out') next = 'opacity:0;transition:opacity .3s';
+        else if (!/scale\(1/.test(leaf)) next = this._push();
+      }
+      if (next !== leaf) this.setData({ leaf: next });
+      this._reads = reads;
       this._ring();
       this._watch();
       this._warm();
@@ -258,10 +262,13 @@ Component({
       if (geo !== undefined && !same(geo, this._geo)) { this._geo = geo; this._paint(); }
     },
     _report() {
-      const { seen } = this._s;
-      if (seen !== this._seen) { this._seen = seen; this.triggerEvent('run', { run: seen }); }
-      const v = this._v;
-      const now = { scene: v.scene, step: v.step, kind: v.kind, focus: v.focus, canvas: v.canvas, pet: v.pet, ...(v.tale ? { tale: v.tale } : null), ...(v.mute ? { mute: true } : null) };
+      const { seen } = this._s, v = this._v;
+      if (seen !== this._seen) {
+        if (v.scene === 'read' && seen && this._seen && this._seen.sessionId !== seen.sessionId) this._sent = null;
+        this._seen = seen; this.triggerEvent('run', { run: seen });
+      }
+      const { scene, step, kind, focus, canvas, pet, tale, mute } = v;
+      const now = { scene, step, kind, focus, canvas, pet, ...(tale ? { tale } : null), ...(mute ? { mute: true } : null) };
       if (!same(now, this._sent)) { this._sent = now; this.triggerEvent('view', now); }
       const on = !!v.notice; // 自己的提示条在不在：故事页同一处的路线提示要让
       if (on !== !!this._noted) { this._noted = on; this.triggerEvent('page', { type: 'note', payload: { on } }); }
@@ -270,17 +277,24 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : p.name === 'run-map' ? MAP : MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter(({ data }) => !data.wait && !data.warm).map(({ name }) => ({ key: `mount:${this._s.visit}:${name}`, ms: name === 'run-passport' ? BOOK : name === 'run-map' ? MAP : MOUNT, part: name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
-      want.forEach((t) => {
-        if (this._bells[t.key]) return;
-        this._bells[t.key] = canvasClock(null);
-        this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
-          if (!ok || !this._s) return;
-          if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
-          else if (!this.selectComponent(idOf(t.part))) { if (t.part === 'run-map') console.warn('[run-map] 跳过：分包没下完'); this._go({ type: 'broken', part: t.part }); }
-        });
+      want.forEach(({ key, ms, part, do: action }) => {
+        if (this._bells[key]) return;
+        const fire = () => {
+          if (!this._s) return;
+          if (!part || action) this._go({ type: 'tick', key });
+          else if (!this.selectComponent(idOf(part))) { if (part === 'run-map') console.warn('[run-map] 跳过：分包没下完'); this._go({ type: 'broken', part }); }
+        };
+        if (action === 'leave' && this._s.back && this.data.reduced) ms = 200;
+        if (this._s.run && this._s.run.phase === 'DONE') {
+          const timer = setTimeout(fire, ms);
+          this._bells[key] = { free: () => clearTimeout(timer) };
+        } else {
+          const clock = this._bells[key] = canvasClock(null);
+          clock.wait(ms).then((ok) => { if (ok) fire(); });
+        }
       });
     },
     _mute(k) { this._bells[k].free(); delete this._bells[k]; },
@@ -335,11 +349,13 @@ Component({
     _push() { return this.data.reduced ? '' : 'transform:scale(1.08);transition:transform 8s var(--cy-ease-push-in)'; },
     onShut() { this.triggerEvent('shut'); },
     onAct(e) {
-      const p = e.detail.payload;
-      if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
-      if (e.detail.type === 'map' && (p.step === 'wait' || p.step === 'fail')) this.setData({ leaf: this._push() });
       if (!this._s) return;
       const { type, payload } = e.detail;
+      if (type === 'map') {
+        const { step, x, y } = payload;
+        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+        else if (step === 'fail' || step === 'wait' && !this.data.leaf) this.setData({ leaf: this._push() });
+      }
       if (type === 'die-canvas-freed' && this._away) { if (!this._freed || this._freed.all) this._freed = payload || {}; return; }   // 切在后台才还掉的：原样记住，回来再说，不在没人看的时候写。两种都来过，按不带 all 的算
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局
       else {

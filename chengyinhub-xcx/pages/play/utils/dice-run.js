@@ -51,6 +51,22 @@ ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
 /** 路线到了哪个版本;没有版本号的说不准,每次都读 */
 const diceAt = (r) => (r && r.version > 0 ? id(r.sessionId) + ':' + r.version : NaN)
 
+// 预取、重试、章末回调只归这一局。按钮版和总控来回切换时，旧的那份也要作废。
+function endingFor(page) {
+  const host = page._plain || page._diceStage
+  const scope = () => {
+    const run = host && (host.run || (host.data || {}).run)
+    return JSON.stringify([page._runSessionScope(), run && run.sessionId])
+  }
+  const key = scope(), old = page._diceEnding
+  if (old && old.host === host && old.key === key) return old
+  if (old) clearTimeout(old.timer)
+  const ctx = { host, key, current: () => page._diceEnding === ctx && !page._playDisposed && page.data.dice.on
+    && host === (page._plain || page._diceStage) && key === scope() && (!page._isPlayAccountCurrent || page._isPlayAccountCurrent()) }
+  page._diceEnding = ctx
+  return ctx
+}
+
 /** 任何一条请求，服务器回了话就是通了：微信没说「连上了」，总控那条「断网了」也收 */
 function heard(r) { const c = r && !r.netFail && !r.httpFail && live && live._diceStage; if (c && c.heard) c.heard(); if (live && live._tale && r && !r.netFail && !r.httpFail) live._taleGet() }
 
@@ -239,7 +255,8 @@ function methods(req, tools) {
     this.onDiceFeel({ detail: { name: 'tap' } }); this._diceBook(); this._diceTell('book')
   },
   _diceTell(name, payload) {
-    if (name === 'ending-bottom') storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 讲完了，重进不再讲
+    if (name === 'tale-laid' && this.data.dice.hush && this._diceEnding) { this._diceEnding.laid = true; return }
+    if (name === 'ending-bottom' && !(this._diceEnding || {}).skipped) storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 断网先跳过的，重进还能读
     if (this._diceStage) this._diceStage.tell(name, payload)
   },
   _dicePage() {
@@ -263,7 +280,14 @@ function methods(req, tools) {
       tale: (o) => this._diceTale(o),
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._bookPanel(),
-      after: (step) => (step ? this._afterDone(step) : this._afterFrom('map')),   // 结局讲完以后的先后在 play-order.js
+      after: (step) => {
+        if (step) return this._afterDone(step)
+        // 快速收下时，站点进度可能晚于最后一掷的预取快照。
+        const { play } = (this.data.dice.page || {}).passport || {}
+        if ((!play || !play.nodes.some((n) => n.done && Number(n.latitude) && Number(n.longitude))) &&
+          (this.data.nodes || []).some((n) => n.done && Number(n.lat) && Number(n.lng))) this._diceBook()
+        this._afterFrom('map')
+      },
       home: (said, cb) => this._sideHome(said, cb),
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion, hud: () => this._quizHud(),
@@ -324,57 +348,76 @@ function methods(req, tools) {
   /** 结局还在铺，正文还是旧的那一页：点了不往下走 */
   _diceWait() { return !!(this._dice && this._dice.wait && this._dice.wait()) },
   /** 故事页最底下那一下归不归掷骰。上面已经盖着结局、护照了就归它：快点两下的第二下不算 */
-  _diceTail() { return this.data.dice.on && !!this._dice && (this.data.dice.veil || this._diceWait() || (this.data.chapter || {}).ending && this._dice.tail()) },
+  _diceTail() {
+    const ctx = this._diceEnding
+    const ending = (this.data.chapter || {}).ending || (ctx && ctx.empty && ctx.current())
+    return this.data.dice.on && !!this._dice && (this.data.dice.veil || this._diceWait() || ending && this._dice.tail())
+  },
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
+    const ctx = endingFor(this)
+    if (ctx.playing || !ctx.current()) return
+    ctx.playing = true
     const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
-    const end = () => this._diceTell('ending-bottom')
+    const end = () => { if (ctx.current() && !ctx.ended) { ctx.ended = true; this._diceTell('ending-bottom') } }
     const play = (ch) => {
       const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
       if (this.data.sky && blocks.length) this._diceSet({ hush: true })
       if (stand) stand()
-      if (!blocks.length) { if (over && shown) shown(); end(); return }
-      this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end)   // 原来的旁白念的是原来的字
-      if (shown) this.setData({}, shown)   // 排在铺结局那几次后面
-      if (this.data.dice.hush) this.setData({}, () => this._taleHush(Date.now()))
+      if (!blocks.length) { ctx.empty = true; if (over && shown) shown(); end(); return }
+      this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end, ctx.current)   // 原来的旁白念的是原来的字
+      if (shown) this.setData({}, () => { if (ctx.current()) shown() })   // 排在铺结局那几次后面
+      if (this.data.dice.hush) this.setData({}, () => { if (ctx.current()) this._taleHush(Date.now()) })
     }
-    this._diceEndingChapter().then((ch) => { if (this.data.dice.on) play(ch) })
+    this._diceEndingChapter().then((ch) => { if (ctx.current()) play(ch) })
   },
   /** 手机上新章接进来，列表先弹回最顶，落到章名还要零点几秒：这一会儿正文藏着，不露第一章。章名开始演了、章名真在屏上了就露，最多藏 1.2 秒 */
   _taleHush(t0) {
-    const d = this.data, open = () => { clearTimeout(this._hushT); if (!this._playDisposed && this.data.dice.hush) this._diceSet({ hush: false }) }
+    const d = this.data, ctx = this._diceEnding
+    const open = () => {
+      if (this._playDisposed || !d.dice.hush || (ctx && !ctx.current())) return
+      clearTimeout(this._hushT)
+      this._diceSet({ hush: false })
+      if (ctx && ctx.laid) { ctx.laid = false; this._diceTell('tale-laid') }
+    }
     if (this._playDisposed || !d.dice.hush) return
     if (d.chEnter || d.chapterGate.show || Date.now() - t0 > 1200) { open(); return }
     if ((d.chapter || {}).ending) this.createSelectorQuery().select('#chapter-cur').boundingClientRect().exec((r) => { if (r && r[0] && r[0].top > 0 && r[0].top < d.dice.h * 0.8) open() })   // 不在屏上的不回话
-    this._hushT = setTimeout(() => this._taleHush(t0), 60)
+    if (d.dice.hush) this._hushT = setTimeout(() => { if (!ctx || ctx.current()) this._taleHush(t0) }, 60)
   },
   /** 取结局那一章：收尾那句话在屏上的时候就先取，讲的时候不用等 */
   _diceEndAsk() {
-    if (this._diceEndSoon) return this._diceEndSoon
-    const p = this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
-    p.catch(() => { if (this._diceEndSoon === p) this._diceEndSoon = null })   // 早取的没拿到不算，讲的时候重新问
-    return p
+    const ctx = endingFor(this)
+    if (ctx.job) return ctx.job
+    const job = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
+    const late = new Promise((resolve) => { ctx.timer = setTimeout(() => resolve(null), WAIT) })
+    ctx.job = Promise.race([job, late]).catch(() => null).then((r) => { clearTimeout(ctx.timer); return r })
+    return ctx.job
   },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
-    const gone = () => this._playDisposed || !this.data.dice.on
-    return new Promise((give) => {
+    const ctx = endingFor(this)
+    if (ctx.chapter) return ctx.chapter
+    ctx.chapter = new Promise((give) => {
       const ask = () => this._diceEndAsk().then((r) => {
-        this._diceEndSoon = null
-        if (gone()) return
-        if (Number(r.code) !== 200) { lost(); return }
-        const d = r.data
-        give((d && (d.chapter || (d.story && d.story.chapter))) || null)
-      }, lost)
-      const lost = () => {
-        this._diceEndSoon = null
-        if (gone()) return
-        cyModal.show({ title: '没连上', content: '结局还没拿到', confirmText: '再试一次', cancelText: '先跳过', success: (r) => { if (gone()) return; if (r.confirm) ask(); else give(null) } })
-      }
+        if (!ctx.current()) return
+        const d = r && r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
+        if (r && Number(r.code) === 200 && !r.httpFail && !r.netFail && !r.obsolete &&
+          (d == null || typeof d === 'object' && !Array.isArray(d)) && (ch == null || Array.isArray(ch.blocks))) { give(ch || null); return }
+        let answered = false
+        cyModal.show({ title: '没连上', content: '结局还没拿到', confirmText: '再试一次', cancelText: '先跳过', success: (choice) => {
+          if (answered || !ctx.current()) return
+          answered = true
+          if (choice.confirm) { ctx.job = null; ask() }
+          else { ctx.skipped = true; give(null) }
+        } })
+      })
       ask()
     })
+    return ctx.chapter
   },
   _diceFinish() {
+    if (this._diceEnded || this._playDisposed) return
     this._diceEnded = true
     this._lifeEndingShown = true
     this._lifeEndingShownScope = JSON.stringify([this._boundPlayOwner(), this._sessionKey(), String((this._routeState || {}).sessionId || '')])
@@ -467,6 +510,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
+    if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
     if (this._quizSound) this._quizSound.left(this)
     this._diceLeft(); if (this._diceHomeT) clearTimeout(this._diceHomeT)
     this._goEnd(); this._seatOff()
