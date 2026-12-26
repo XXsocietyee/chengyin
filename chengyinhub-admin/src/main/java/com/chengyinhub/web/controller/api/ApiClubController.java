@@ -666,7 +666,11 @@ public class ApiClubController extends BaseController {
         if (Boolean.TRUE.equals(body.getOperationConfigUpdated())) {
             club.setOperationConfigUpdated(true);
             club.setPrioritySignupEnabled(body.getPrioritySignupEnabled());
-            club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            // 2026-12-26 审计#30:App 与小程序都有意不提交成员优惠价;没带这个键就沿用刚读出的库值,
+            // 不能当成 null 把存量抹掉。特意传 null / 空串的旧客户端照旧清空。
+            if (body.isMemberDiscountPriceSent()) {
+                club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            }
             club.setMemberReservedQuota(body.getMemberReservedQuota());
         }
         boolean joinPolicySupported;
