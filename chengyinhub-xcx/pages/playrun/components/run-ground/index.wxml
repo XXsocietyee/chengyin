@@ -1,5 +1,5 @@
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
-<view wx:if="{{show}}" class="rg {{reduced ? 'rg--reduced' : ''}} {{pic ? 'rg--pic' : ''}}" style="background-color:{{sky}};transition-duration:{{ease}}ms">
+<view wx:if="{{show}}" class="rg {{reduced ? 'rg--reduced' : ''}} {{pic ? 'rg--pic' : ''}} {{veiled ? 'rg--wait' : ''}}" style="background-color:{{sky}};transition-duration:{{ease}}ms">
   <scene-pic wx:if="{{pic}}" id="scene" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" dim="{{dim}}" bind:ready="onScene" />
   <view class="rg__pad" style="{{area}}" aria-role="button" aria-label="戳一下{{names[pet] || names.peng}}" aria-hidden="{{mode !== 'duel'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp" bindtouchcancel="onUp">
     <canvas type="2d" class="rg__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>

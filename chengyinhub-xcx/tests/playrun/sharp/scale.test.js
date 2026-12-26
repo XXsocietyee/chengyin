@@ -53,3 +53,20 @@ test('新写的地方不许自己定 2 倍、1365：都从这一处取', () => {
   Object.keys(now).forEach((f) => assert.ok(now[f] <= (LEFT[f] || 0), f + ' 自己写了 2 倍或 1365，改用 utils/canvas-scale.js'))
   Object.keys(LEFT).forEach((f) => assert.equal(now[f] || 0, LEFT[f], f + ' 已经换好了，从 left.json 里划掉'))
 })
+// 开了掷骰那几块画布（core/canvas.js）：真机上连开 50 次题从 3 倍掉到 2 倍
+const R = require(path.join(X, 'pages/playrun/core/canvas.js'))
+/** 几块画布同一个帧循环：cost(第几格) 毫秒 */
+function both(list, n, cost) { let t = 0; for (let i = 0; i < n; i += 1) { list.forEach((p) => p.frame(t)); t += cost(i) } }
+test('开一道题顿一下不算跟不上：一下 200 毫秒、几下 100 毫秒，都还是 3 倍', () => {
+  wipe(); phone(3, 8192); both([R.pace(() => assert.fail('不该降')), R.pace(() => assert.fail('不该降'))], 900, (i) => (i % 55 === 30 ? 200 : 16.7)); assert.equal(S.moveScale(407, 888), 3); assert.deepEqual(store, {})
+  wipe(); phone(3, 8192); both([R.pace(() => assert.fail('不该降'))], 900, (i) => (i % 200 >= 30 && i % 200 < 34 ? 100 : 16.7)); assert.equal(S.moveScale(407, 888), 3)
+})
+test('两块画布一起量：降一档就够的停在 2.4，不因为各降一次掉到 2；另一块跟着改大小', () => {
+  wipe(); phone(3, 8192); let a = 0, b = 0, t = 0; const list = [R.pace(() => { a += 1 }), R.pace(() => { b += 1 })]
+  for (let i = 0; i < 900; i += 1) { list.forEach((p) => p.frame(t)); t += S.moveScale(407, 888) > 2.5 ? 26 : 17 }
+  assert.deepEqual([S.moveScale(407, 888), a, b], [2.4, 1, 1])
+})
+test('一直慢的照样降到 2；省电模式锁 30 帧两块画布也回到 3 倍', () => {
+  wipe(); phone(3, 8192); both([R.pace(() => {}), R.pace(() => {})], 900, () => (S.moveScale(407, 888) > 2 ? 80 : 17)); assert.equal(S.moveScale(407, 888), 2)
+  wipe(); phone(3, 8192); both([R.pace(() => {}), R.pace(() => {})], 1800, () => 33.4); assert.equal(S.moveScale(407, 888), 3); assert.deepEqual(store, {})
+})

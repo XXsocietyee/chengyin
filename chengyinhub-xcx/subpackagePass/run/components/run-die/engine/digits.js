@@ -20,12 +20,18 @@ function lines() {
 const width = t => t.replace(/\D/g, '').length * .6;   // 十个字一样宽
 /* 把一串数字填进 w×h 的格子，回每个点盖住了多少（0～1）。size 字高，sx 横着压多少，by 基线在第几行；fat 笔画往外描几个点 */
 function fill(t, w, h, {size, sx, by, fat}) {
-  t = t.replace(/\D/g, ''); const N = 4, W = w * N, H = h * N, hit = new Uint8Array(W * H), k = size / 1000, segs = []; let x0 = w / 2 - width(t) * size * sx / 2;
+  t = t.replace(/\D/g, ''); const N = 4, W = w * N, H = h * N, k = size / 1000, segs = []; let x0 = w / 2 - width(t) * size * sx / 2;
   for (const c of t) { lines()[+c].forEach(o => o.forEach((a, i) => { const b = o[(i + 1) % o.length]; segs.push([(x0 + a[0] * k * sx) * N, (by - a[1] * k) * N, (x0 + b[0] * k * sx) * N, (by - b[1] * k) * N]); })); x0 += 600 * k * sx; }
-  for (let y = 0; y < H; y++) { const Y = y + .5, xs = []; for (const [ax, ay, bx, by2] of segs) if ((ay <= Y) !== (by2 <= Y)) xs.push([ax + (Y - ay) / (by2 - ay) * (bx - ax), ay < by2 ? 1 : -1]); xs.sort((a, b) => a[0] - b[0]); let n = 0; for (let i = 0; i < xs.length - 1; i++) { n += xs[i][1]; if (n) hit.fill(1, y * W + Math.max(0, Math.round(xs[i][0])), y * W + Math.min(W, Math.max(0, Math.round(xs[i + 1][0])))); } }
-  const r = fat * N, out = new Float32Array(w * h); let src = hit;
-  if (r > 0) { src = new Uint8Array(W * H); const R = Math.ceil(r), span = []; for (let d = -R; d <= R; d++) span.push(d * d > r * r ? -1 : Math.floor(Math.sqrt(r * r - d * d) * sx)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!hit[i] || hit[i - 1] && hit[i + 1] && hit[i - W] && hit[i + W]) { if (hit[i]) src[i] = 1; continue; } for (let d = -R; d <= R; d++) { const q = y + d, m = span[d + R]; if (m < 0 || q < 0 || q >= H) continue; src.fill(1, q * W + Math.max(0, x - m), q * W + Math.min(W, x + m + 1)); } } }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (src[y * W + x]) out[(y >> 2) * w + (x >> 2)] += 1 / (N * N);
+  /* 一行只记盖住的几段 [起, 止, …]，往外描就是每段上下挪、左右放宽；原生 fill 整段涂，四个点一起数。没有 JIT 的手机上快好几倍，出来的数和逐点填一样 */
+  const rows = [], r = fat * N, R = Math.ceil(r), sp = [], out = new Float32Array(w * h), ln = new Uint8Array(W), u = new Uint32Array(ln.buffer);
+  for (const [ax, ay, bx, b2] of segs) for (let y = Math.max(0, Math.floor(Math.min(ay, b2)) - 1); y < H && y < Math.max(ay, b2); y++) { const Y = y + .5; if ((ay <= Y) !== (b2 <= Y)) (rows[y] || (rows[y] = [])).push([ax + (Y - ay) / (b2 - ay) * (bx - ax), ay < b2 ? 1 : -1]); }
+  rows.forEach((xs, y) => { const o = rows[y] = []; xs.sort((a, b) => a[0] - b[0]); let n = 0; for (let i = 0; i < xs.length - 1; i++) { n += xs[i][1]; const a = Math.max(0, Math.round(xs[i][0])), b = Math.min(W, Math.round(xs[i + 1][0])); if (n && a < b) o.push(a, b); } });
+  for (let d = -R; d <= R; d++) sp.push(d * d > r * r ? -1 : Math.floor(Math.sqrt(r * r - d * d) * sx));
+  for (let q = 0; q < H; q++) {
+    ln.fill(0);
+    for (let d = -R; d <= R; d++) { const m = sp[d + R], o = rows[q - d]; if (m >= 0 && o) for (let i = 0; i < o.length; i += 2) ln.fill(1, Math.max(0, o[i] - m), o[i + 1] + m); }
+    for (let c = 0; c < w; c++) out[(q >> 2) * w + c] += (Math.imul(u[c], 0x01010101) >>> 24) / 16;
+  }
   return out;
 }
 module.exports = {fill, width};

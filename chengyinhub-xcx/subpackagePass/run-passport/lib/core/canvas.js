@@ -51,4 +51,4 @@ function loseContext(gl) {
   if (x && x.loseContext) x.loseContext();
 }
 
-module.exports = { freeImage, loseContext, stillScale, texScale, moveScale, pace, MAX_SIDE, pickCanvas, fitScale, sizeCanvas, freeCanvas };
+module.exports = { freeImage, loseContext, stillScale, texScale, moveScale, pace: (f) => pace(f, 1), MAX_SIDE, pickCanvas, fitScale, sizeCanvas, freeCanvas };

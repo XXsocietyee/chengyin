@@ -61,7 +61,7 @@ function createUi(o) {
     next() { if (bub.on && bub.rest) turn(); },
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: String(t), rest: '', fit: null, room: -1, ms }; put('bubOn', true); span(); },
     /* 输赢大字。q 不给就退下去 */
-    big(q) { if (q) { put('whyOn', false); wait = 0; } put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
+    big(q) { if (q) { put('whyOn', false); wait = 0; } put('big', q ? { ...word({ W, H, safe, ...q }), still: !!q.still } : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
     row(list, q) {
       lead = q ? 1 : 0; const l = raw = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
       size(); adding = false; to = many() - 1; roll = 0; put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();

@@ -11,6 +11,7 @@ const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 const { isDice, lookKind, inkUrl, sheetUrl } = require('../../../../components/proto-pop/deckle.js');
+const { markPanel, stalePanel } = require('../../utils/theme-backpack-acts.js');
 const { toList, svgUri, stampModel, bagSkin, lookFamily, lookPalette } = require('./stamps.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
@@ -105,7 +106,7 @@ if (typeof Component === 'function') Component({
       const dice = isDice(v) ? lookKind(bagSheetLook(v)) : '', ink = (pri) => (dice === 'paper' ? 'background-image:' + inkUrl(160, 50, pri ? 7 : 3, v, pri) : '');
       this.setData({ dice, diceCls: dice ? ' is-dice look-dice pb--' + dice : '', inkA: ink(false), inkB: ink(true) });
     },
-    show(v) { if (this._attached) this._syncSheet(!!v); },
+    show(v) { if (this._attached) { this._markRun(!!v); this._syncSheet(!!v); } },
     /* 页面别处一变也会把同一枚再递一遍:在场的不重落。站的小收藏还在飞,等它进了背包再出 */
     drop(v) {
       this._dropHold = v && this.data.fly ? v : null;
@@ -158,7 +159,11 @@ if (typeof Component === 'function') Component({
     },
     onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
+    _markRun(open) { const page = hostPage(this); if (page && page.data) markPanel(page, open); },
+    /* 打开背包后换了局:这一下不算,面板关掉 */
+    _stale() { const page = hostPage(this); return !!(page && page.data && stalePanel(page)); },
     openItem(e) {
+      if (this._stale()) return this.onClose();
       const { carol, tab, gridItems, bag } = this.data;
       if (!carol && tab !== 'items') return;
       let items = toList(gridItems);
@@ -172,6 +177,7 @@ if (typeof Component === 'function') Component({
     onAction(e) {
       const d = e.currentTarget.dataset;
       if (this.data.busy || !d.operation) return;
+      if (this._stale()) { this.setData({ detail: null }); return this.onClose(); }
       if (d.operation === 'KEEP') return this.backToBag();
       if (d.operation === 'USE' && d.id === 'sh-camera') { this.setData({ detail: null }); this.triggerEvent('camera', {}); return; }   // 1.06 业主:背包里的胶片相机「使用」= 打开取景
       const carolItem = this.data.detail && this.data.detail.carol;
@@ -312,6 +318,7 @@ if (typeof Component === 'function') Component({
       this._attached = true;
       const m = motionScale(); if (m !== 1) this.setData({ ms: m });
       if (this.data.show) this.setData({ sheetOn: true, sheetOut: false });
+      this._markRun(this.data.show);
       this._readReadingBig();
     },
     detached() {

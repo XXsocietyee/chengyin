@@ -126,7 +126,7 @@ Component({
         const W = item.width, H = item.height, cv = item.node;
         this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = 0;
         this._W = W; this._H = H; this._S = W / 390;
-        this._size(this.data.reducedMotion); this._pace = pace(() => this._size());
+        this._size(this.data.reducedMotion); this._pace = pace(() => this._size(), this.data.lead);
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
