@@ -775,7 +775,9 @@ public class PlayNodeQueryApplication {
             boolean done = Boolean.TRUE.equals(view.get("done")) || read.completedNodeIds.contains(nodeId);
             boolean locked = !done && !Boolean.TRUE.equals(access.get(nodeId));
             view.put("locked", locked);
+            // 解锁的站不能留着前面判据写的锁定原因,否则客户端看到「未锁却有原因」
             if (locked) view.put("lockReason", ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED);
+            else view.remove("lockReason");
         }
     }
 
