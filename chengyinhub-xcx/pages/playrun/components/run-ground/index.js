@@ -29,7 +29,7 @@ Component({
   properties: {
     pet: { type: String, value: 'peng' },
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
-    reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
+    reduced: { type: Boolean, value: false }, veiled: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
   },
   data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, bye: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
   observers: {
@@ -70,7 +70,7 @@ Component({
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
     /* 三层都换上了，台上正静着 */
-    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); },
+    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); this.triggerEvent('ground'); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {
