@@ -410,6 +410,7 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
                 : ("REVIEWED".equals(statusCode) ? 3
                 : ("VERIFIED".equals(statusCode) ? 2 : ("CONTACTED".equals(statusCode) ? 1 : 0))));
         out.setRegistrationId(registrationId);
+        out.setActivityId(raw.getSessionId());
         // 清退退款 owner-only,且只对「已付款未核销」的单成立 —— 与名册
         // ApiClubController 的 roster.setCanRefund 同口径。已核销的单退不了
         // (服务端也会拒),这里就不该给按钮;核销员看得到这一屏但不该看到退款。
