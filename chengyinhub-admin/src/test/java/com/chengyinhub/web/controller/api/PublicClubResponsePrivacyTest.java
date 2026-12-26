@@ -50,6 +50,7 @@ class PublicClubResponsePrivacyTest {
         sensitiveClub.setId(42L);
         sensitiveClub.setMemberId(998877L);
         sensitiveClub.setName("公开夜跑团");
+        sensitiveClub.setStatus(1L); // 在营业:游客详情只开放 status=1 的俱乐部
         sensitiveClub.setLogo("https://cdn/logo.png");
         sensitiveClub.setCover("https://cdn/cover.png");
         sensitiveClub.setDescription("公开简介");

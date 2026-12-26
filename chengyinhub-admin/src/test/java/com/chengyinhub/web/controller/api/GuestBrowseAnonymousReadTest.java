@@ -219,6 +219,88 @@ class GuestBrowseAnonymousReadTest {
         assertEquals(Integer.valueOf(0), vo.getPendingJoinRequestCount());
         assertNoPublicGetter(PublicClubVO.class, "getPhone");
         verify(members, never()).countPendingJoinRequests(anyLong());
+        // 欢迎语是给新成员的:游客不读、不下发。
+        assertEquals("", vo.getWelcomeNote());
+        verify(clubs, never()).selectWelcomeNote(anyLong());
+    }
+
+    @Test
+    void anonymousClubDetailOfClubNotInBusinessIsRefusedBeforeFurtherReads() {
+        for (Long status : new Long[]{0L, 2L, null}) {
+            IClubService clubs = mock(IClubService.class);
+            IClubMemberService members = mock(IClubMemberService.class);
+            Club pending = club(8L, 1);
+            pending.setStatus(status);
+            when(clubs.selectClubById(8L)).thenReturn(pending);
+            ApiClubController controller = clubController(clubs, members);
+            ICmsTopicService topics = mock(ICmsTopicService.class);
+            ReflectionTestUtils.setField(controller, "cmsTopicService", topics);
+
+            AjaxResult result = controller.detail(club(8L, null));
+
+            assertNotEquals(200, result.get(AjaxResult.CODE_TAG), "status " + status);
+            assertEquals("这个俱乐部只对成员开放", result.get(AjaxResult.MSG_TAG), "status " + status);
+            verify(clubs, never()).selectWelcomeNote(anyLong());
+            verify(clubs, never()).selectJoinPolicy(anyLong());
+            verify(members, never()).countEffectiveMembers(any());
+            verify(members, never()).countByClub(anyLong());
+            verify(members, never()).selectMembershipRecord(any(), any());
+            verify(topics, never()).countCmsTopicByClubId(any());
+        }
+    }
+
+    private ApiClubController signedInClubController(IClubService clubs, IClubMemberService members, long viewer) {
+        ApiClubController controller = spy(new ApiClubController());
+        org.mockito.Mockito.doReturn(viewer).when(controller).getAppUserId();
+        ReflectionTestUtils.setField(controller, "clubService", clubs);
+        ReflectionTestUtils.setField(controller, "clubMemberService", members);
+        ReflectionTestUtils.setField(controller, "clubLeaderService", mock(IClubLeaderService.class));
+        ReflectionTestUtils.setField(controller, "cmsTopicService", mock(ICmsTopicService.class));
+        return controller;
+    }
+
+    @Test
+    void ownerStillOpensOwnClubThatIsNotInBusinessWithWelcomeNote() {
+        IClubService clubs = mock(IClubService.class);
+        IClubMemberService members = mock(IClubMemberService.class);
+        Club pending = club(9L, 0);
+        pending.setStatus(0L);
+        when(clubs.selectClubById(9L)).thenReturn(pending);
+        when(clubs.selectWelcomeNote(9L)).thenReturn("欢迎");
+
+        AjaxResult result = signedInClubController(clubs, members, AUTHOR).detail(club(9L, null));
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG), result.toString());
+        PublicClubVO vo = (PublicClubVO) result.get("data");
+        assertTrue(Boolean.TRUE.equals(vo.getIsOwner()));
+        assertEquals("欢迎", vo.getWelcomeNote());
+        verify(members).countPendingJoinRequests(9L);
+    }
+
+    @Test
+    void signedInNonMemberKeepsTodaysDetailIncludingClubsNotInBusiness() {
+        for (Long status : new Long[]{1L, 0L}) {
+            IClubService clubs = mock(IClubService.class);
+            IClubMemberService members = mock(IClubMemberService.class);
+            Club c = club(10L, 1);
+            c.setStatus(status);
+            when(clubs.selectClubById(10L)).thenReturn(c);
+            when(clubs.selectWelcomeNote(10L)).thenReturn("欢迎");
+
+            AjaxResult result = signedInClubController(clubs, members, 555L).detail(club(10L, null));
+
+            assertEquals(200, result.get(AjaxResult.CODE_TAG), "status " + status);
+            PublicClubVO vo = (PublicClubVO) result.get("data");
+            assertFalse(Boolean.TRUE.equals(vo.getIsOwner()));
+            assertFalse(Boolean.TRUE.equals(vo.getIsJoined()));
+            assertEquals("欢迎", vo.getWelcomeNote());
+            verify(members, never()).countPendingJoinRequests(anyLong());
+        }
+        // 关了公开可见:已登录非成员照旧打不开。
+        IClubService clubs = mock(IClubService.class);
+        when(clubs.selectClubById(11L)).thenReturn(club(11L, 0));
+        AjaxResult hidden = signedInClubController(clubs, mock(IClubMemberService.class), 555L).detail(club(11L, null));
+        assertEquals("这个俱乐部只对成员开放", hidden.get(AjaxResult.MSG_TAG));
     }
 
     @Test
@@ -230,6 +312,8 @@ class GuestBrowseAnonymousReadTest {
 
         assertNotEquals(200, result.get(AjaxResult.CODE_TAG));
         assertEquals("这个俱乐部只对成员开放", result.get(AjaxResult.MSG_TAG));
+        verify(clubs, never()).selectWelcomeNote(anyLong());
+        verify(clubs, never()).selectJoinPolicy(anyLong());
     }
 
     @Test
