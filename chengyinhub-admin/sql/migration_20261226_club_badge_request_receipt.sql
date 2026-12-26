@@ -22,4 +22,4 @@ CREATE TABLE IF NOT EXISTS club_badge_request_receipt (
     KEY idx_club_badge_request_receiver (receiver_member_id),
     CONSTRAINT chk_club_badge_request_operation CHECK (operation IN ('CREATE', 'GRANT')),
     CONSTRAINT chk_club_badge_request_state CHECK (state IN ('PENDING', 'CREATED', 'GRANTED', 'ALREADY_GRANTED', 'NOT_APPLIED'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
