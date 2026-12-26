@@ -158,7 +158,7 @@ if (typeof Component === 'function') Component({
     onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
     openItem(e) {
-      const items = toList(this.data.carol ? this.data.gridItems : this.data.bag && this.data.bag.items);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
+      const items = toList(this.data.gridItems);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
       const item = items.find((it) => it.id === e.currentTarget.dataset.id);
       if (!item) return;
       this._morph(1);
@@ -174,6 +174,16 @@ if (typeof Component === 'function') Component({
       if (this.data.detail) this.setData({ detail: null });
       if (carolItem) { this.triggerEvent('carol', { id: d.id }); return; }   /* 圣诞颂歌:丢弃交给 carol-pick(丢下也算找到过;钥匙没有丢弃) */
       this.triggerEvent('action', { operation: d.operation, id: d.id });
+    },
+    /* 零件和加值物品的图没取到，格子和详情一起回落首字。迟到的错误不能清掉刚换的图。 */
+    onRunArtError(e) {
+      const { id, src } = e.currentTarget.dataset;
+      const items = toList(this.data.gridItems).slice();
+      const i = items.findIndex((it) => it.id === id && it.fx && (it.image || it.art) === src);
+      if (i < 0) return;
+      const item = { ...items[i], image: '', art: '' };
+      items[i] = item;
+      this.setData({ gridItems: items, ...(this.data.detail && this.data.detail.id === id ? { detail: item } : {}) });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
     onPendingArtError(e) { this.setData({ ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].art']: '', ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].image']: '' }); },   /* 掷骰局待领取的图没取到:回落字块 */

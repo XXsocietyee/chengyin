@@ -4,8 +4,9 @@ const { createChat, stand, clean, fits, MAX } = require('./ai.js'), space = requ
 const BAR = 44, GAP = 8, KEYS = 250 /* 换输入法时键盘会先落一下，过这么久还没起来才算收了 */;
 const NARROW = 8;   // 矮屏走在路上，头上那封信占着地方，气泡挤在身子旁边
 const SPOT = { road: 20, fin: 96, arrive: 100 };   // 那一排原来离底多远，不算底下那条安全区
+const CLOSED = { typing: false, typed: '', full: false, lift: 0, sink: 0 };
 module.exports = Behavior({
-  data: { typing: false, typed: '', full: false, lift: 0, sink: 0, most: MAX },
+  data: { ...CLOSED, most: MAX },
   methods: {
     talker() {
       const k = this.k; if (this.tk && this.tkOf === k) return this.tk; this.tkOf = k;
@@ -19,19 +20,20 @@ module.exports = Behavior({
     /* 不要了：退出、藏页面、开始玩、又点了别的 */
     chatDrop() { if (!this.tk || !this.tk.busy) return; this.tk.drop(); this.talk++; this.tell('hush'); },
     openChat() {
-      if (!this.k || this.data.typing || this.gs || !(this.data.data || {}).chat) return; this.wake(); this.fireFeel('press'); this.lift0(); this.job++; this.playing = 0; this.out = 1; this.setData({ typing: true, typed: '', full: false, lift: this.chatRest() }); this.kb = 0;
+      if (!this.k || this.data.typing || this.gs || !(this.data.data || {}).chat) return; this.wake(); this.fireFeel('press'); this.lift0(); this.job++; this.playing = 0; this.out = 1; this.setData({ ...CLOSED, typing: true, lift: this.chatRest() }); this.kb = 0;
     },
     chatRest() { const w = wx.getWindowInfo ? wx.getWindowInfo() : {}; return SPOT[this.data.face === 'arrive' ? 'arrive' : this.data.fin ? 'fin' : 'road'] + (w.safeArea ? Math.max(0, Math.round(this.h - w.safeArea.bottom)) : 0); },
     /* 收起，开着的才回 true。返回键先问这里 */
-    foldChat() { if (!this.data.typing) return false; this.kb = 0; this.setData({ typing: false, typed: '', full: false, lift: 0, sink: 0 }); if (this.k) this.last = this.k.now(); return true; },
-    typeChat(e) { const t = e.detail.value; this.setData({ typed: t, full: fits(clean(t)) }); },
+    foldChat() { if (!this.data.typing) return false; if (this.kbClose) this.kbClose(); this.kbClose = null; this.kb = 0; this.setData(CLOSED); if (this.k) this.last = this.k.now(); return true; },
+    typeChat(e) { if (!this.data.typing) return; const t = e.detail.value; this.setData({ typed: t, full: fits(clean(t)) }); },
     sendChat() {
       if (!this.k || !this.data.typing) return; const l = this.leg(), now = this.k.now();
       if (!this.talker().ask({ text: this.data.typed, pet: this.petId(), stop: l && l.stop || 0 })) return; this.askAt = now; this.wake(); this.fireFeel('press'); this.foldChat();
     },
     /* 键盘：只抬输入框；它自己走到看得见的地方 */
     liftChat(e) {
-      if (!this.k || !this.data.typing) return; const h = Math.max(0, Math.round(e.detail.height || 0)), was = this.kb, k = this.k; this.kb = h; if (!h) { if (was) k.after(KEYS, () => { if (this.k === k && !this.kb) this.foldChat(); }); return; }
+      if (!this.k || !this.data.typing) return; const h = Math.max(0, Math.round(e.detail.height || 0)), was = this.kb, k = this.k; this.kb = h; if (!h) { if (was) this.kbClose = k.after(KEYS, () => { if (this.k === k && !this.kb) this.foldChat(); }); return; }
+      if (this.kbClose) this.kbClose(); this.kbClose = null;
       const p = stand(space.view(this.data.mode, this.w, this.h), this.data.top + 44, this.h - h - GAP - BAR);
       this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: this.data.face === 'arrive' ? -.6 : 0 /* 到站：别站到东西后面去 */, near: p.near }, { land: 1, max: 60, tol: .7 });
     }

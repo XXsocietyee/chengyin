@@ -1,12 +1,12 @@
 <wxs module="num" src="./num.wxs"></wxs>
 <view wx:if="{{show}}" class="rp {{reduced ? 'rp--reduced' : ''}}">
   <view class="rp__pet" style="{{move}}">
-    <view wx:if="{{mode === 'corner' && tucked}}" class="rp__lit bub--{{look}} {{lit ? 'on' : ''}}" aria-hidden="true"></view>
-    <view class="rp__body" aria-role="button" aria-label="{{(tucked ? '叫出' : '和') + (names[pet] || names.peng) + (tucked ? '' : '玩')}}" aria-hidden="{{mode !== 'corner' && !tap}}" hover-class="rp-press" hover-stay-time="80" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp">
+    <view wx:if="{{mode === 'corner' && !ball && tucked}}" class="rp__lit bub--{{look}} {{lit ? 'on' : ''}}" aria-hidden="true"></view>
+    <view class="rp__body" aria-role="button" aria-label="{{(tucked ? '叫出' : '和') + (names[pet] || names.peng) + (tucked ? '' : '玩')}}" aria-hidden="{{ball || mode !== 'corner' && !tap}}" hover-class="rp-press" hover-stay-time="80" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp">
       <canvas type="2d" class="rp__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
-      <view wx:if="{{mode === 'corner'}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" aria-hidden="true"></view>
+      <block wx:if="{{!ball}}"><view wx:if="{{mode === 'corner'}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" aria-hidden="true"></view></block>
     </view>
-    <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" hover-class="rp-press" hover-stay-time="80" aria-role="button" aria-label="收起{{names[pet] || names.peng}}" catchtap="onFold"><view class="rp__knob bub bub--{{look}} bub--knob"><view class="rp__chev"></view></view></view>
+    <view wx:if="{{mode === 'corner' && !ball && !tucked}}" class="rp__fold" hover-class="rp-press" hover-stay-time="80" aria-role="button" aria-label="收起{{names[pet] || names.peng}}" catchtap="onFold"><view class="rp__knob bub bub--{{look}} bub--knob"><view class="rp__chev"></view></view></view>
   </view>
   <view wx:if="{{line}}" class="rp__ride" style="{{ride}}"><view class="rp__say bub bub--{{plain ? 'plain' : look}} {{tap ? 'bub--act' : ''}} {{nudge === 'still' ? 'bub--still' : ''}} rp__say--{{tail}} {{pre ? 'is-pre' : ''}} {{tap ? 'is-act' : more ? 'is-act' : ''}}" style="{{say}}{{nod}}" hover-class="{{tap ? 'rp-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
     <view wx:for="{{lines}}" wx:key="i" class="rp__line"><text><text wx:for="{{num.cut(item.t)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text></view>

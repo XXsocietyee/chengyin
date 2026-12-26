@@ -59,6 +59,7 @@
     <block wx:if="{{detail}}">
       <view class="pb-det">
         <view wx:if="{{detail.carol}}" class="pb-det__art pb-det__art--3d"><cy-carol-item item="{{detail.id}}" size="{{288}}" turn reduced-motion="{{reducedMotion}}" /></view><!-- 不碰时漂着,按住左右拖就转 -->
+        <image wx:elif="{{detail.fx && (detail.image || detail.art)}}" class="pb-det__art {{detail.image && !detail.part ? 'pb-det__art--img' : ''}}" src="{{detail.image || detail.art}}" mode="{{detail.image && !detail.part ? 'aspectFill' : 'aspectFit'}}" data-id="{{detail.id}}" data-src="{{detail.image || detail.art}}" binderror="onRunArtError" aria-hidden="true" />
         <image wx:elif="{{detail.image}}" class="pb-det__art pb-det__art--img" src="{{detail.image}}" mode="aspectFill" aria-hidden="true" />
         <image wx:elif="{{detail.art}}" class="pb-det__art {{detail.id === 'sh-camera' ? 'pb-det__art--cam' : ''}}" src="{{detail.art}}" mode="aspectFit" data-i="-1" binderror="onArtError" aria-hidden="true" />
         <text wx:else class="pb-tile pb-tile--l" aria-hidden="true">{{detail.initial}}</text>
@@ -88,6 +89,7 @@
       <view class="pb-grid" aria-label="随身物品 {{counts.items}} 件">
         <view wx:for="{{gridItems}}" wx:key="id" class="pb-slot has" data-id="{{item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
           <view wx:if="{{item.carol}}" class="pb-art pb-art--3d" aria-hidden="true"><cy-carol-item item="{{item.id}}" size="{{143}}" flat delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view><!-- 圣诞颂歌:格子里的东西轻轻漂着,每格错开 -->
+          <image wx:elif="{{item.fx && (item.image || item.art)}}" class="pb-art {{item.image && !item.part ? 'pb-art--img' : ''}}" src="{{item.image || item.art}}" mode="{{item.image && !item.part ? 'aspectFill' : 'aspectFit'}}" data-id="{{item.id}}" data-src="{{item.image || item.art}}" binderror="onRunArtError" aria-hidden="true" />
           <image wx:elif="{{item.image}}" class="pb-art pb-art--img" src="{{item.image}}" mode="aspectFill" aria-hidden="true" />
           <image wx:elif="{{item.art}}" class="pb-art" src="{{item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onArtError" aria-hidden="true" />
           <text wx:else class="pb-tile" aria-hidden="true">{{item.initial}}</text>
