@@ -4,20 +4,26 @@ import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.dto.RegistrationOrderResult;
 import com.chengyinhub.business.domain.dto.RegistrationRequest;
 import com.chengyinhub.business.service.impl.RegistrationCheckoutServiceImpl;
+import com.chengyinhub.business.service.impl.RegistrationOrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -79,7 +85,111 @@ class ZeroAmountCheckoutRosterV2Test {
         RegistrationRequest request = givenOrder(BigDecimal.ZERO, 1);
         when(registrationService.completeZeroAmountPayment("REG-FREE-77")).thenReturn("FAIL");
 
-        assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+        RegistrationCheckoutException failure =
+                assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+        // QA-533:code/msg 与类型照旧,另挂上已落库的单号,控制器据此告诉客户端单已在。
+        assertEquals(500, failure.getCode());
+        assertEquals("零元报名支付状态确认失败", failure.getMessage());
+        assertNull(failure.getErrorCode());
+        assertEquals(77L, RegistrationSavedBeforeFailure.registrationIdOf(failure));
+    }
+
+    /** QA-533:零元确认抛出未预期异常时,原异常原样冒出,也带上已落库单号。 */
+    @Test
+    void zeroAmountConfirmationRuntimeFailureCarriesSavedRegistration() {
+        RegistrationRequest request = givenOrder(BigDecimal.ZERO, 1);
+        IllegalStateException broken = new IllegalStateException("支付报名在状态迁移后不存在");
+        when(registrationService.completeZeroAmountPayment("REG-FREE-77")).thenThrow(broken);
+
+        IllegalStateException thrown =
+                assertThrows(IllegalStateException.class, () -> checkout.createOrReplay(MEMBER, request));
+
+        assertSame(broken, thrown);
+        assertEquals(77L, RegistrationSavedBeforeFailure.registrationIdOf(thrown));
+    }
+
+    /** QA-533:付费单落库后支付服务未就绪,503 照旧,不发起支付尝试,带上已落库单号。 */
+    @Test
+    void paymentNotReadyAfterSaveCarriesSavedRegistration() {
+        RegistrationRequest request = givenOrder(new BigDecimal("19.90"), 0);
+        when(wechatPayService.isReady()).thenReturn(false);
+
+        RegistrationCheckoutException failure =
+                assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+
+        assertEquals(503, failure.getCode());
+        assertEquals("支付服务暂不可用，请稍后再试", failure.getMessage());
+        assertEquals(77L, RegistrationSavedBeforeFailure.registrationIdOf(failure));
+        verify(registrationService, never()).beginPaymentAttempt(anyLong(), anyLong());
+    }
+
+    /** QA-533:落库前的拒绝(幂等键冲突)不带单号,答复与今天相同。 */
+    @Test
+    void refusalBeforeSaveCarriesNoSavedRegistration() {
+        RegistrationRequest request = new RegistrationRequest();
+        when(orderService.createOrReplay(MEMBER, request))
+                .thenThrow(new RegistrationRequestConflictException("该幂等键已用于不同的报名内容，请重新提交"));
+
+        RegistrationCheckoutException failure =
+                assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+
+        assertEquals(409, failure.getCode());
+        assertNull(failure.getRegistrationId());
+        assertNull(RegistrationSavedBeforeFailure.registrationIdOf(failure));
+        verify(registrationService, never()).completeZeroAmountPayment(anyString());
+    }
+
+    /**
+     * QA-533:同一 requestId 再发一次,走真实的建单/重放服务:第二次命中已落库的那张单,
+     * 补完零元确认后成功;建单事务(含占名额)只跑过一次,不会多一张单、多占一个名额。
+     */
+    @Test
+    void sameRequestIdFinishesSavedFreeOrderWithoutSecondOrderOrPlace() {
+        ICmsRegistrationService registrations = mock(ICmsRegistrationService.class);
+        IRegistrationCreationTransaction creation = mock(IRegistrationCreationTransaction.class);
+        RegistrationOrderServiceImpl orders = new RegistrationOrderServiceImpl();
+        ReflectionTestUtils.setField(orders, "registrationService", registrations);
+        ReflectionTestUtils.setField(orders, "registrationCreationTransaction", creation);
+        ReflectionTestUtils.setField(orders, "registrationOrderCreateGate", mock(IRegistrationOrderCreateGate.class));
+        ReflectionTestUtils.setField(checkout, "registrationOrderService", orders);
+        ReflectionTestUtils.setField(checkout, "registrationService", registrations);
+
+        List<CmsRegistration> stored = new ArrayList<>();
+        when(registrations.selectCmsRegistrationList(any(CmsRegistration.class)))
+                .thenAnswer(call -> new ArrayList<>(stored));
+        when(creation.create(any(), any(), any(), any())).thenAnswer(call -> {
+            CmsRegistration row = new CmsRegistration();
+            row.setId(77L);
+            row.setMemberId(MEMBER);
+            row.setRegistrationNo("REG-FREE-77");
+            row.setOwnerType(2L);
+            row.setPayableAmount(BigDecimal.ZERO);
+            row.setPaymentStatus(0);
+            row.setRegistrationStatus(1);
+            row.setRequestId(call.getArgument(2));
+            row.setRequestFingerprint(call.getArgument(3));
+            stored.add(row);
+            return Collections.singletonList(row);
+        });
+        when(registrations.completeZeroAmountPayment("REG-FREE-77")).thenReturn("FAIL", "SUCCESS");
+        RegistrationRequest request = new RegistrationRequest();
+        request.setOwnerType(2);
+        request.setOwnerId(55L);
+        request.setTicketId(9L);
+        request.setRequestId("free-replay-533");
+
+        RegistrationCheckoutException first =
+                assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+        assertEquals(77L, RegistrationSavedBeforeFailure.registrationIdOf(first));
+
+        RegistrationCheckoutResult second = checkout.createOrReplay(MEMBER, request);
+
+        assertEquals("报名创建成功", second.getMessage());
+        assertEquals(77L, second.getData().get("registrationId"));
+        assertEquals(Collections.singletonList(77L), second.getData().get("registrationIds"));
+        verify(creation, times(1)).create(any(), any(), any(), any());
+        verify(registrations, times(2)).completeZeroAmountPayment("REG-FREE-77");
+        assertEquals(1, stored.size());
     }
 
     /** 负控:付费单不走零元确认。 */
