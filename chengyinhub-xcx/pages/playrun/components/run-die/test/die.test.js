@@ -1,13 +1,15 @@
 const test = require('node:test'), {assert, seed, frozen, reach, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
-test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
+// 引擎按看表限时挑轨迹，电脑忙时挑到的不是同一把，量出来时红时绿。表停住（同下面「算得快」），同一个种子每次同一把
+test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', () => frozen(async () => {
+  seed(1);
   const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'hit' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
   for (; t < 6000; t += 1000 / 60) { S.tick(1000 / 60); P.push([K.body.p.slice(), K.body.q.slice()]); }
   assert.equal(K.state, 'roll'); assert.ok(hop.length > 8);
   let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }
   for (let lag = 20; lag < 180; lag++) { let m = 0; for (let i = 60; i + lag < P.length; i += 3) m += Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i + lag][0][j])); assert.ok(m / ((P.length - lag - 60) / 3) > .8, '在重复 ' + lag); }
   const {t: rest} = await until(S, K.land(13)); assert.ok(rest < 3200, '停得太久 ' + rest); S.free();
-});
+}));
 
 test('接上去、停下来都没有硬扭：每帧位置和朝向都连着', async () => {
   const S = scene(); let worst = 0, last = 0;

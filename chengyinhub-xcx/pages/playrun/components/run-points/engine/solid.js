@@ -16,8 +16,6 @@ const GEM = { /* ds-ok 图形自己的颜色，比字更亮更纯 */
 const steps = (n, f) => Array.from({ length: n }, (_, i) => f((i + 1) / n));
 /* 外面的光、影子：很多层很淡的叠起来，看不出台阶 */
 const halo = (c, w, a, n, o) => steps(n, u => ({ c, a: a / n * 1.6, w: w * (1.04 - u * 0.96), ...o }));
-/* 里面的光：同一个形往里一层层缩，往一边挪，越缩越亮 */
-const glow = (c, a, n, z0, z1, x, y) => steps(n, u => ({ c, a: a / n * 1.7, z: z0 + (z1 - z0) * u, x: x * u, y: y * u }));
 const MAKE = {
   /* 宝石：整块实色，左上受光、右下背光，只差一点点；上面一道亮面。里面不透光，不发白 */
   stardust: (c, hi, on, k) => [
