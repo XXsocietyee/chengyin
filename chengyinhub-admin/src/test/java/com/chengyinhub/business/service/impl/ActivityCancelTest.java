@@ -244,6 +244,38 @@ class ActivityCancelTest {
         org.junit.jupiter.api.Assertions.assertTrue(extra.getValue().contains("\"activityId\":200"));
     }
 
+    /** 取消通知:付过钱或积分的人照旧提退款;免费单、待支付单的人通知里不提退款。 */
+    @Test
+    void cancellationNoticeMentionsRefundOnlyToMembersWhoPaid() {
+        TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());
+        CmsRegistration cash = reg(1L, "R1", "68.00", null, 0);
+        CmsRegistration points = reg(2L, "R2", "0", null, 0);
+        points.setPointUsed(100L);
+        CmsRegistration free = reg(3L, "R3", "0", null, 0);
+        CmsRegistration freeAndPaid = reg(4L, "R4", "0", null, 0);
+        CmsRegistration paidOfSame = reg(5L, "R5", "20.00", null, 1);
+        sameMemberAs(paidOfSame, freeAndPaid);
+        CmsRegistration waiting = pending(6L);
+        notificationSnapshot(Arrays.asList(cash, points, free, freeAndPaid, paidOfSame, waiting));
+        when(regMapper.claimPointsReturn(anyLong(), anyString(), any(Date.class))).thenReturn(1);
+        UmsMemberMapper members = (UmsMemberMapper) ReflectionTestUtils.getField(s, "umsMemberMapper");
+        when(members.addPoints(anyLong(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(1);
+
+        s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "天气原因");
+
+        String paidText = "场次取消通知\n“外滩夜行”已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。";
+        String freeText = "场次取消通知\n“外滩夜行”已取消。请在「我的票夹」查看订单状态；未完成权益请联系主办方处理。";
+        for (CmsRegistration paid : List.of(cash, points, freeAndPaid)) {
+            verify(imService).sendSystem(org.mockito.ArgumentMatchers.eq(paid.getMemberId()), any(),
+                    org.mockito.ArgumentMatchers.eq(paidText), anyString());
+        }
+        for (CmsRegistration unpaid : List.of(free, waiting)) {
+            verify(imService).sendSystem(org.mockito.ArgumentMatchers.eq(unpaid.getMemberId()), any(),
+                    org.mockito.ArgumentMatchers.eq(freeText), anyString());
+        }
+        verify(imService, times(5)).sendSystem(anyLong(), any(), anyString(), anyString());
+    }
+
     @Test
     void closingPendingOrderRestoresNewcomerCodeButPaidOrderDoesNot() {
         TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());

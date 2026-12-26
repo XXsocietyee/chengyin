@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Map;
 
 /**
  * 报名退款服务实现。
@@ -710,8 +711,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             RegistrationCancellationPayments observed) {
         com.chengyinhub.business.domain.CmsActivity act = requireCancellableActivity(activityId, ownerMemberId);
         // 系列场次沿用俱乐部通知任务；独立场次在退款改变报名状态前保留受影响玩家。
-        Set<Long> noticeRecipients = act.getClubId() == null || act.getClubId() <= 0
-                ? standaloneCancellationRecipients(activityId) : Collections.emptySet();
+        // 收件人 → 是否付过钱或积分:免费单的通知不提退款
+        Map<Long, Boolean> noticeRecipients = act.getClubId() == null || act.getClubId() <= 0
+                ? standaloneCancellationRecipients(activityId) : Collections.emptyMap();
 
         com.chengyinhub.business.domain.dto.ActivityCancelResult sales =
                 cancelPaidSales(2L, activityId, act, actorMemberId, reason, refuseSettled, observed);
@@ -728,10 +730,13 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         if (cmsActivityMapper.updateCmsActivity(upd) != 1) {
             throw new ServiceException("活动状态已变化，请刷新后重试", HttpStatus.CONFLICT);
         }
-        for (Long memberId : noticeRecipients) {
+        for (Map.Entry<Long, Boolean> recipient : noticeRecipients.entrySet()) {
+            Long memberId = recipient.getKey();
             String name = StringUtils.isEmpty(act.getName()) ? "你报名的场次" : "“" + act.getName() + "”";
             String content = "场次取消通知\n" + name
-                    + "已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。";
+                    + (Boolean.TRUE.equals(recipient.getValue())
+                    ? "已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。"
+                    : "已取消。请在「我的票夹」查看订单状态；未完成权益请联系主办方处理。");
             String extra = "{\"type\":\"ACTIVITY_CANCELLED\",\"activityId\":" + activityId
                     + (act.getTopicId() == null ? "" : ",\"topicId\":" + act.getTopicId()) + "}";
             // REQUIRED 与取消共用事务；失败必须回滚，现金退款仍等提交后才派发。
@@ -748,12 +753,12 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         return sales;
     }
 
-    private Set<Long> standaloneCancellationRecipients(Long activityId) {
+    private Map<Long, Boolean> standaloneCancellationRecipients(Long activityId) {
         CmsRegistration probe = new CmsRegistration();
         probe.setOwnerType(2L);
         probe.setOwnerId(activityId);
         List<CmsRegistration> rows = currentCancellationRows(2L, activityId);
-        Set<Long> recipients = new java.util.LinkedHashSet<>();
+        Map<Long, Boolean> recipients = new java.util.LinkedHashMap<>();
         if (rows != null) for (CmsRegistration row : rows) {
             if (row == null || !Long.valueOf(2L).equals(row.getOwnerType())
                     || !activityId.equals(row.getOwnerId())) {
@@ -764,7 +769,10 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             if (row.getMemberId() == null || row.getMemberId() <= 0) {
                 throw new ServiceException("取消通知接收人无效，请刷新后重试", HttpStatus.CONFLICT);
             }
-            recipients.add(row.getMemberId());
+            // 同一人多单:任一单付过钱或积分就按付费文案(提退款)
+            boolean paid = Integer.valueOf(2).equals(row.getPaymentStatus()) && !CodeGrantSeatOrder.isCodeGranted(row)
+                    && returnsMoneyOrPoints(List.of(row));
+            recipients.merge(row.getMemberId(), paid, Boolean::logicalOr);
         }
         return recipients;
     }
