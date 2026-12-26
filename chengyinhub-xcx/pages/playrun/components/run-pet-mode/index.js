@@ -29,7 +29,10 @@ Component({
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pal, pet, reduced'() { if (this.data.on) this.paint(); },
     data(d) { this.pkFail((d || {}).touchFail); if (this.data.on && !this.coming) this.road(); },
-    run(v) { this.gifted(v); if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); if (this.data.on && this.k) this.pkSee(v); }
+    run(v) {
+      if (this.gs && this.gs.id === 'ask' && this.gs.source) this.gs = this.g.refresh(this.gs, v);
+      this.gifted(v); if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); if (this.data.on && this.k) this.pkSee(v);
+    }
   },
   methods: {
     /* 上面盖着设置、背包：停在这一格，收起来接着走。切后台也停，两样都没了才走 */

@@ -6,15 +6,27 @@ const valid = (items, key) => Array.isArray(items) ? items.filter(q => q && q[ke
 /* 只拿背包面板已经可见的物品和线索。用站号和来源区分同名物品，点下时重新核对。
    本地追问沿用 back，不占配置里的问题编号，也不拿赠品或答案来配对。 */
 const text = v => typeof v === 'string' && v.trim();
-function menu(s, run) {
-  if (s.back || s.st !== 'you' || s.over || !s.left.length && s.more) return [];
+function sources(run) {
   const { items: a, clue, side } = run || {};
   const notes = [];
   if (text(clue)) notes.push({ i: 'clue', t: '线索说了什么？', say: clue });
   if (side && side.done === true && text(side.gift)) notes.push({ i: 'side', t: '支线留下了什么？', say: side.gift });
   const bag = Array.isArray(a) ? a.filter(x => x && x.in === 'bag' && !x.pending && text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : [];
-  if (!s.bag) return bag.length || notes.length ? [{ i: 'bag', t: '出示' }] : [];
-  return [{ i: 'fold', t: '收起' }, ...bag.map(x => ({ i: [x.stop, x.from, x.id].join(':'), t: bag.some(b => b !== x && b.name === x.name) ? x.name + ' · ' + x.stop : x.name, x })), ...notes];
+  return [...bag.map(x => ({ i: [x.stop, x.from, x.id].join(':'), t: bag.some(b => b !== x && b.name === x.name) ? x.name + ' · ' + x.stop : x.name, x })), ...notes];
+}
+function menu(s, run) {
+  if (s.back || s.st !== 'you' || s.over || !s.left.length && s.more) return [];
+  const list = sources(run);
+  if (s.bag) return [{ i: 'fold', t: '收起' }, ...list];
+  return list.length ? [{ i: 'bag', t: '出示' }] : [];
+}
+// 只核对这次出示用到的内容。失效时撤掉待答和反问，换一轮防止旧点击落到主问题上。
+const source = ({ i, x, say }) => JSON.stringify(x ? [i, x.name, x.stat, x.d] : [i, say]);
+function refresh(s, run) {
+  if (sources(run).some(q => source(q) === s.source)) return s;
+  const next = { ...s, source: null, back: null, tm: [], st: 'you', next: s.next + 1 };
+  K.later(next, 0, 'said');
+  return next;
 }
 function show(x) {
   const part = x.from === 'part', stat = statName(x.stat), at = '第' + x.stop + '站';
@@ -43,7 +55,8 @@ module.exports = Object.assign(K.define('ask', {
     Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), next: 0, log: [], was: [], back: null, talk: 0, hit: -999, st: 'you' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
-    open(s) { if (s.open) tell(s, s.open); }, answer(s, a) { s.st = 'you'; s.back = a.back; tell(s, a.say, a.hit); },
+    open(s) { if (s.open) tell(s, s.open); },
+    answer(s, a) { s.st = 'you'; s.back = a.back; if (!s.back) s.source = null; tell(s, a.say, a.hit); },
     said(s, hit) { if (hit) { K.act(s, 'poke', 700 /* 抖完回到待机，脸朝玩家 */); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
     more(s) { tell(s, s.more); s.more = ''; }
   },
@@ -55,8 +68,9 @@ module.exports = Object.assign(K.define('ask', {
     if (!q) return;
     if (local) {
       s.bag = i === 'bag';
+      if (!q.x && !q.say) return;
+      s.source = source(q);
       if (q.x) q = show(q.x);
-      if (!q.say) return;
     } else if (!q.say) return K.end(s, true);
     const hit = !local && !s.back;
     const back = s.back ? [] : valid(q.back, 't');
@@ -73,4 +87,4 @@ module.exports = Object.assign(K.define('ask', {
     const ask = s.st === 'you' && !s.over, choices = s.over ? [] : ask ? labels(s) : s.was;
     return { things: [q], log: s.log, fin: ask && !s.back && !s.left.length ? 1 : 0, options: choices /* 它想的时候那排先不动 */, hint: ask && !on && (s.asked != null || !s.open) /* 它先开口，再示范 */ && choices.length ? K.hint(s, 'pick', []) : null };
   }
-}), { menu, can: leg => valid(leg && leg.ask && leg.ask.items, 'q').length > 0 });
+}), { menu, refresh, can: leg => valid(leg && leg.ask && leg.ask.items, 'q').length > 0 });

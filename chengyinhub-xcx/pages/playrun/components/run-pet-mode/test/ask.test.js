@@ -87,6 +87,61 @@ test('背包更新、同名物品、晚到旧点击和切站隔离', async () =>
   x.clean();
 });
 
+test('仍在包里就能继续追问；失效时撤下待答，迟到的按钮不触发主问话', async () => {
+  const x = await open([tea]);
+  const update = run => x.inst.props({ run });
+  x.pick('出示');
+  x.pick(tea.name);
+  await x.wait(500);
+  const valid = x.find('opt')[1];
+  update({ items: [{ ...tea }], stateVersion: 2 });
+  x.tap(valid);
+  await x.wait(500);
+  A.equal(x.s.data.log.at(-1).t, '体力 +2');
+
+  x.pick('出示');
+  x.pick(tea.name);
+  await x.wait(500);
+  const late = x.find('opt')[0];
+  x.tap(late);
+  update({ items: [{ ...tea, in: 'wait' }] });
+  await x.wait(600);
+  A.deepEqual(x.options(), ['甲', '乙']);
+  A.doesNotMatch(x.inst.text(), /第1站拿到/);
+  x.tap(late);
+  A.deepEqual(x.events('act'), []);
+  await x.wait(1600);
+  A.equal(x.s.gs.pet.act, 'idle');
+
+  update({ items: [tea] });
+  await x.wait(80);
+  x.pick('出示');
+  x.pick(tea.name);
+  update({ items: [] });
+  await x.wait(600);
+  A.deepEqual(x.options(), ['甲', '乙']);
+  A.deepEqual(x.s.gs.left, [0, 1]);
+  x.s.back();
+  x.clean();
+});
+
+test('已完成支线和线索的回显也只认仍可见的内容', async () => {
+  const x = await open();
+  for (const name of ['线索说了什么？', '支线留下了什么？']) {
+    x.inst.props({ run: { clue: '旧线索', side: { done: true, gift: '旧支线' } } });
+    await x.wait(80);
+    x.pick('出示');
+    x.pick(name);
+    x.inst.props({ run: { clue: '新线索', side: { done: false, gift: '旧支线' } } });
+    await x.wait(600);
+    A.doesNotMatch(x.inst.text(), /旧线索|旧支线|新线索/);
+    A.deepEqual(x.options(), ['甲', '乙', '出示']);
+  }
+  A.deepEqual(x.events('act'), []);
+  x.s.back();
+  x.clean();
+});
+
 test('原始序号、两条反问分支、待领取转入包、尾句和正常收场', async () => {
   for (const [choice, reply] of [['晴', '晒太阳'], ['雨', '打伞']]) {
     const x = await open();
