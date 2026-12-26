@@ -9,6 +9,8 @@ import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.core.domain.ErrorEnvelope;
+import com.chengyinhub.common.exception.ErrorCode;
 import com.chengyinhub.common.utils.UserSafeMessage;
 import com.chengyinhub.common.core.page.TableDataInfo;
 import com.chengyinhub.common.core.text.Convert;
@@ -161,11 +163,12 @@ public class ApiRegistrationController extends BaseController {
             return AjaxResult.success(result.getMessage(), result.getData());
         } catch (RegistrationCheckoutException e) {
             // [RUN-51] 业务异常也要留痕：以前 4xx/5xx 一律无声返回，线上无法复盘。
-            logger.warn("报名建单业务异常 member_id={}, ownerType={}, ownerId={}, ticketId={}, requestId={}, code={}, msg={}",
+            logger.warn("报名建单业务异常 member_id={}, ownerType={}, ownerId={}, ticketId={}, requestId={}, code={}, msg={}, savedRegistrationId={}",
                     member_id, param == null ? null : param.getOwnerType(),
                     param == null ? null : param.getOwnerId(), param == null ? null : param.getTicketId(),
-                    param == null ? null : param.getRequestId(), e.getCode(), e.getMessage());
-            return checkoutError(e);
+                    param == null ? null : param.getRequestId(), e.getCode(), e.getMessage(),
+                    RegistrationSavedBeforeFailure.registrationIdOf(e));
+            return savedOrderAnswer(checkoutError(e), e);
         } catch (Exception e) {
             // [RUN-51] 这里曾是把 e.getMessage() 直接掩成「系统繁忙」却零日志的黑洞：
             // AjaxResult.error 走 UserSafeMessage 脱敏，技术异常(如 NPE 的 null message)在线上完全不可诊断。
@@ -174,7 +177,7 @@ public class ApiRegistrationController extends BaseController {
                     member_id, param == null ? null : param.getOwnerType(),
                     param == null ? null : param.getOwnerId(), param == null ? null : param.getTicketId(),
                     param == null ? null : param.getRequestId(), e);
-            return AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage())));
+            return savedOrderAnswer(AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage()))), e);
         }
     }
 
@@ -559,6 +562,28 @@ public class ApiRegistrationController extends BaseController {
             Map<String, Object> data = new HashMap<>();
             data.put("registrationId", e.getRegistrationId());
             result.put("data", data);
+        }
+        return result;
+    }
+
+    /**
+     * QA-533:单已落库之后的收尾失败。code/msg 与原答复逐字相同;补 data.registrationId(与待支付单 409 同位置),
+     * 没有更具体的 errorCode 时标 REGISTRATION_SAVED_UNCONFIRMED + retryable,告诉客户端单已在、同一 requestId 再发即可续上。
+     * 预下单失败(PaymentPreorderException)归支付域,保留它今天的机器码,只补 registrationId。落库前的失败原样返回。
+     */
+    static AjaxResult savedOrderAnswer(AjaxResult result, Exception failure) {
+        Long registrationId = RegistrationSavedBeforeFailure.registrationIdOf(failure);
+        if (registrationId == null) {
+            return result;
+        }
+        if (!result.containsKey(AjaxResult.DATA_TAG)) {
+            Map<String, Object> data = new HashMap<>();
+            data.put("registrationId", registrationId);
+            result.put(AjaxResult.DATA_TAG, data);
+        }
+        if (!result.containsKey(ErrorEnvelope.ERROR_CODE_TAG) && !(failure instanceof PaymentPreorderException)) {
+            result.put(ErrorEnvelope.ERROR_CODE_TAG, ErrorCode.REGISTRATION_SAVED_UNCONFIRMED.name());
+            result.put(ErrorEnvelope.RETRYABLE_TAG, Boolean.TRUE);
         }
         return result;
     }

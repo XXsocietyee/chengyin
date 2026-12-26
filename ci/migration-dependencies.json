@@ -1052,6 +1052,7 @@
     "20261222_apple_pass_notification_shape": ["20261222_apple_pass"],
     "20261222_k1_club_directory_roster_indexes": ["club"],
     "20261219_club_loop_checkin": ["club_lead", "p4_badge_def_engine", "p5_identity_card_seed", "club_role_assignment_20260823"],
-    "20261222_club_event_timezone": []
+    "20261222_club_event_timezone": [],
+    "20261226_registration_timezone": []
   }
 }

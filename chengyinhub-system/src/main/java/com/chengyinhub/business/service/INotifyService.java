@@ -54,8 +54,11 @@ public interface INotifyService {
     /** 漫游完成 24–72h 召回 */
     boolean notifyRoamRecall(Long memberId, int distanceM, int poisFound);
 
-    /** 玩家队伍状态站内提醒；微信通道不处理该事件。 */
-    boolean notifyTeamStatus(Long memberId, String teamTitle, String statusText);
+    /**
+     * 玩家队伍状态站内提醒；微信通道不处理该事件。
+     * teamId 只在收件人还能打开队伍页时传；被移出或队伍已解散时传 null，卡片只写文字。
+     */
+    boolean notifyTeamStatus(Long memberId, Long teamId, String teamTitle, String statusText);
 
     /** 售后商家超时自动转平台客服,通知玩家；仅站内信通道处理。amount 可为空串。 */
     boolean notifyAftercarePlatformTakeover(Long memberId, String amount);

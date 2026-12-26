@@ -60,6 +60,8 @@ public class PlayNodeAccessService {
     }
     /** 活动/本场已结束。 */
     public static final String SESSION_ENDED = "SESSION_ENDED";
+    /** 路线顺序未到本站时 /arrive 等入口给玩家的原话(与站点列表 lockReason 同一常量)。 */
+    public static final String ROUTE_ORDER_LOCKED = ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED;
     public record Context(Long activityId, Long topicId, boolean selfPlay, boolean nightWarning, boolean continuing,
                           Long registrationId, Integer purchaseKind, Failure failure) {}
 
@@ -203,7 +205,7 @@ public class PlayNodeAccessService {
                 if (reception != null) return reception;
                 // 业务异常交由统一异常处理返回，不能吞掉已将事务标为回滚的异常。
                 return topicRouteRuntimeService.canPlay(memberId, topicId, actId, node.getId(), routeActionId)
-                        ? null : "该地点尚未解锁";
+                        ? null : ROUTE_ORDER_LOCKED;
             }
             if (!isPrevDone(memberId, actId, node)) return "请先完成上一站";
         }

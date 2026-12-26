@@ -368,8 +368,11 @@ public class ApiActivityController extends BaseController {
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicActivityListVO> publicRows = new ArrayList<>();
+            Map<Long, String> zones = eventZones(activityIds);
             for (CmsActivity activity : list) {
-                publicRows.add(PublicActivityListVO.from(activity));
+                PublicActivityListVO row = PublicActivityListVO.from(activity);
+                row.setTimezone(zones.get(activity.getId()));
+                publicRows.add(row);
             }
             data.setRows(publicRows);
         }
@@ -496,8 +499,11 @@ public class ApiActivityController extends BaseController {
 
         TableDataInfo data = getDataTable(list);
         List<PublicActivityListVO> publicRows = new ArrayList<>();
+        Map<Long, String> zones = eventZones(activityIds);
         for (CmsActivity activity : list) {
-            publicRows.add(PublicActivityListVO.from(activity));
+            PublicActivityListVO row = PublicActivityListVO.from(activity);
+            row.setTimezone(zones.get(activity.getId()));
+            publicRows.add(row);
         }
         data.setRows(publicRows);
         return AjaxResult.success(data);
@@ -853,6 +859,14 @@ public class ApiActivityController extends BaseController {
                 () -> publishOnce(request));
     }
 
+    /** 读侧:活动当地时区(活动列,否则系列);未装配时一律未声明。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    private Map<Long, String> eventZones(List<Long> activityIds) {
+        return clubEventZoneResolver == null ? java.util.Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(activityIds);
+    }
+
     /** 时区写入总闸;关(或未装配)时 timezone 忽略。 */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate clubEventTimezoneGate;
@@ -1093,12 +1107,31 @@ public class ApiActivityController extends BaseController {
             } else if (substantiveSpotCheck) {
                 flagForSpotCheck(cid, publisher.ownerMemberId(), "SUBSTANTIVE_EDIT", request, true);
             }
-            return success("活动已更新");
+            AjaxResult updated = success("活动已更新");
+            // 2026-12-26 审计#33:这次编辑后活动在待审(被退回审核或仍在审)时加 reviewPending: true,
+            // App 据此显示「已提交审核」而不是「活动已更新」。code/msg 不变,仍在架的不带这一项。
+            if (awaitingReviewAfterEdit(cid)) {
+                updated.put("reviewPending", true);
+            }
+            return updated;
         } catch (ServiceException se) {
             return error(se.getMessage());
         } catch (Exception e) {
             logger.error("更新活动失败: activityId={}, memberId={}", cid, memberId, e);
             return error("系统繁忙，请稍后重试");
+        }
+    }
+
+    /**
+     * 编辑提交后复读一次活动状态:status=0 即待审(已下架等审核)。复读失败只少带这个标记,不把已成功的保存报成失败。
+     */
+    private boolean awaitingReviewAfterEdit(Long activityId) {
+        try {
+            CmsActivity after = cmsActivityService.selectCmsActivityById(activityId);
+            return after != null && Long.valueOf(0L).equals(after.getStatus());
+        } catch (RuntimeException e) {
+            logger.warn("活动编辑后复读审核状态失败,回包不带 reviewPending: activityId={}", activityId, e);
+            return false;
         }
     }
 
@@ -1382,6 +1415,7 @@ public class ApiActivityController extends BaseController {
             }
             ActivityInfoVO activityInfoVO = new ActivityInfoVO();
             BeanUtils.copyBeanProp(activityInfoVO, cmsActivity);
+            activityInfoVO.setTimezone(eventZones(java.util.Collections.singletonList(activityId)).get(activityId));
             /* CU-M-106:活动状态的判定与「我的项目」列表共用 ActivityLifecycle —— cms_activity.status
                是审核码(0 待审 / 1 通过 / 2 未过),不是 official_event 那套 0..9 生命周期码。
                详情页过去拿它查生命周期表,审核通过(1)就被念成「即将开始」,而同一行在列表说「进行中」。 */
@@ -1473,7 +1507,8 @@ public class ApiActivityController extends BaseController {
                     viewRegistration.setTicketId(listOmsTicket.get(i).getId());
                     viewRegistration.setRegistrationStatus(2);
                     List<ViewRegistration> viewRegistrationList = viewRegistrationService.selectRegistrationSummaries(viewRegistration);
-                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList));
+                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList)
+                            .withEventTimezone(activityInfoVO.getTimezone()));
                 }
                 activityInfoVO.setOmsTicketList(publicTickets);
             }

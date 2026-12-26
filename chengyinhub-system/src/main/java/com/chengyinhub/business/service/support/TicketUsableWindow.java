@@ -46,6 +46,9 @@ public final class TicketUsableWindow {
         Instant until = usableUntil(row);
         row.setUsableFrom(format(from));
         row.setUsableUntil(format(until));
+        // 同一时刻的 UTC 文本;窗口仍按上面的中国时间口径算,时区不参与计算。
+        row.setUsableFromUtc(from == null ? null : ClubEventZone.isoUtc(Date.from(from)));
+        row.setUsableUntilUtc(until == null ? null : ClubEventZone.isoUtc(Date.from(until)));
         row.setUsableState(state(from, until, now == null ? Instant.now() : now.toInstant()));
         row.setClearState(clearState(row));
     }

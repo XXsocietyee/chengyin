@@ -110,6 +110,16 @@ class GameplayChapterRuntimeServiceTest {
         assertEquals("node_102", stored(7).path("themeRuntime").path("gameplay").path("activeQuest").asText());
     }
 
+    @Test void staleOutcomeAttemptIsRefusedInPlainWords() throws Exception {
+        template.setAdvancedConfigJson("{\"schemaVersion\":1,\"compass\":{\"enabled\":true,\"bearing\":135,\"tolerance\":15,\"holdSeconds\":3,\"xp\":8,\"allowSkip\":true},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}");
+        publish();
+        runtime.state(7L, 10L, 0L);
+        start(7, 101);
+        ServiceException refused = assertThrows(ServiceException.class,
+                () -> runtime.assertGameplayOutcomeStart(7L, 10L, 0L, 101L, "stale-instance"));
+        assertEquals(Integer.valueOf(409), refused.getCode());
+        assertEquals("这次挑战已不属于当前这一局，请刷新后重新开始", refused.getMessage());
+    }
     @Test void anyNUsesRealChapterOrderAndEndsOnceAtQuantity() throws Exception {
         settings(2).putObject("completion").put("type","ALL");
         settings(0).put("hpCost",2).putObject("completion").put("type","ANY_N").put("quantity",2);

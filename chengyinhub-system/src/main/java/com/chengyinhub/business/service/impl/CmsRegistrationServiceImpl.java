@@ -150,6 +150,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Autowired
     private TopicSaleSnapshotMapper topicSaleSnapshotMapper;
 
+    /** 活动当地时区(活动列,否则系列);未装配时按未声明处理。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventTimezoneResolver;
+
     /** [#22 二清闸] 票款归属真源(D8:票款归 CONTENT 槽持有者)。 */
     @Autowired
     private com.chengyinhub.business.service.IProductRoleService productRoleService;
@@ -723,6 +727,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         registration.setCreateBy(memberId.toString());
         registration.setCreateTime(new Date());
 
+        // 下单时复制当地时区,只用于展示;金额、退款截止、售卖期等仍按中国时间算,不读它。
+        registration.setTimezone(purchaseTimezone(ownerType, ownerId));
+
         // 9. 保存报名记录
         cmsRegistrationMapper.insertCmsRegistration(registration);
         // 促销成交快照与订单同事务:退款/对账读它,不按现规则重算。
@@ -1118,6 +1125,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         r.setCreateBy(memberId.toString());
         r.setCreateTime(new Date());
+        // 下单时复制已发布路线冻结的时区,只用于展示(不读草稿,不读请求)。
+        r.setTimezone(purchaseTimezone(1, topicId));
         if (cmsRegistrationMapper.insertCmsRegistration(r) != 1 || r.getId() == null) {
             throw new IllegalStateException("自玩报名原订单写入失败");
         }
@@ -2427,6 +2436,42 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             CmsRegistration row = snapshot == null ? null : byId.get(snapshot.getId());
             if (row != null) row.setPartySnapshotJson(snapshot.getPartySnapshotJson());
         }
+    }
+
+    @Override
+    public void attachTimezones(List<CmsRegistration> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        Map<Long, List<CmsRegistration>> byId = new java.util.HashMap<>();
+        for (CmsRegistration row : rows) {
+            if (row != null && row.getId() != null) byId.computeIfAbsent(row.getId(), id -> new ArrayList<>()).add(row);
+        }
+        if (byId.isEmpty()) return;
+        List<CmsRegistration> zones = cmsRegistrationMapper.selectRegistrationTimezones(byId.keySet());
+        if (zones == null) return;
+        for (CmsRegistration zone : zones) {
+            List<CmsRegistration> same = zone == null ? null : byId.get(zone.getId());
+            if (same != null) for (CmsRegistration row : same) row.setTimezone(zone.getTimezone());
+        }
+    }
+
+    /**
+     * 订单要复制的当地时区:活动单 = 活动列,否则所在系列(ClubEventZone 口径);主题单 = 已发布路线冻结的时区
+     * (最新发布修订的 manifest,不读草稿)。都没有 = null。不猜,不收请求里的值;读失败按未声明,不挡下单。
+     */
+    String purchaseTimezone(Integer ownerType, Long ownerId) {
+        if (ownerId == null || ownerId <= 0L) return null;
+        if (Integer.valueOf(2).equals(ownerType)) {
+            return clubEventTimezoneResolver == null ? null : clubEventTimezoneResolver.zoneIdOf(ownerId);
+        }
+        if (Integer.valueOf(1).equals(ownerType) && cmsTopicMapper != null) {
+            try {
+                return com.chengyinhub.business.service.support.TopicContentGeography.publishedTimezone(
+                        cmsTopicMapper.selectLatestContentRevisionHeader(ownerId));
+            } catch (RuntimeException unreadable) {
+                logger.warn("路线时区读取失败,订单按未声明处理 topicId={}: {}", ownerId, unreadable.toString());
+            }
+        }
+        return null;
     }
 
     /** F12:本单要落库的亲子票人数构成(票种 id + party_snapshot_json)。 */
@@ -3787,6 +3832,24 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
     }
 
+    /** 报名卡副标题里的名称：优先报名时的活动名快照，没有再用主题名。 */
+    private static String signupNoticeName(CmsRegistration paid, CmsTopic topic) {
+        if (paid.getActivityTitle() != null && !paid.getActivityTitle().trim().isEmpty()) return paid.getActivityTitle();
+        return topic == null ? null : topic.getName();
+    }
+
+    /** 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间(北京时间)；都没有就不写。 */
+    private String signupNoticeWhen(CmsRegistration paid) {
+        if (paid.getParticipateDate() != null && !paid.getParticipateDate().trim().isEmpty()) {
+            return paid.getParticipateDate().trim();
+        }
+        if (!Long.valueOf(2L).equals(paid.getOwnerType()) || paid.getOwnerId() == null) return null;
+        CmsActivity activity = cmsActivityMapper.selectCmsActivityById(paid.getOwnerId());
+        if (activity == null || activity.getStartDate() == null) return null;
+        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .format(activity.getStartDate().toInstant().atZone(java.time.ZoneId.of("Asia/Shanghai")));
+    }
+
     /**
      * 二维码与订阅消息不参与数据库事务；提交成功后再执行。二维码失败由 paid-missing-qrcode
      * 补偿任务重试，不能让外部/文件副作用先于资金事实提交。
@@ -3812,7 +3875,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             }
             CmsTopic topic = resolveSellerTopic(paid);
             intentId = systemNotificationIntents.enqueue(memberId, ImMessage.MSG_CARD, "报名成功",
-                    RegistrationCheckoutServiceImpl.signupNoticeExtra(topic == null ? null : topic.getId()), eventKey);
+                    RegistrationCheckoutServiceImpl.signupNoticeExtra(topic == null ? null : topic.getId(),
+                            signupNoticeName(paid, topic), signupNoticeWhen(paid)), eventKey);
             if (intentId == null) throw new ServiceException("报名通知原意图未保存");
         }
         if (intentId != null && intentId <= 0) throw new ServiceException("报名通知原意图身份无效");

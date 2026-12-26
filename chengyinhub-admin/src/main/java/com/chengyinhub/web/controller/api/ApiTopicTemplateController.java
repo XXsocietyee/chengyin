@@ -331,7 +331,7 @@ public class ApiTopicTemplateController extends BaseController {
 
     @Operation(summary = "作者填写地点国家（ISO 两位大写；空=清除；不默认、不推断）")
     @PostMapping("/place-country")
-    public AjaxResult placeCountry(String topicId, String scope, String placeCountryCode) {
+    public AjaxResult placeCountry(String topicId, String scope, String placeCountryCode, String placeTimezone) {
         Long principalMemberId;
         try {
             principalMemberId = getAppUserId();
@@ -349,8 +349,11 @@ public class ApiTopicTemplateController extends BaseController {
         }
         try {
             return AjaxResult.success(locationBindingService.setPlaceCountry(Convert.toLong(topicId, 0L),
-                    placeCountryCode, ownerMemberId, principalMemberId));
+                    placeCountryCode, placeTimezone, ownerMemberId, principalMemberId));
         } catch (ServiceException e) {
+            // 时区拒绝带机器码 data.errorCode(TIMEZONE_INVALID / TIMEZONE_NOT_AVAILABLE)。
+            if (com.chengyinhub.business.service.support.ClubEventZone.isZoneError(e))
+                return com.chengyinhub.business.service.support.ClubEventZone.toResult(e);
             return e.getCode() == null ? error(e.getMessage()) : new AjaxResult(e.getCode(), e.getMessage());
         } catch (IllegalArgumentException e) {
             return error(e.getMessage());

@@ -50,6 +50,7 @@ HTTP 状态码：历史路由保持原样（大多数错误仍是 HTTP 200 + bod
 | `UPSTREAM_UNAVAILABLE` | DB / Redis / OSS / 第三方连接失败或超时 | 500 | 是 |
 | `BUSINESS_REJECTED` | 业务规则拒绝，`msg` 可直接展示 | 500 | 否 |
 | `INTERNAL_ERROR` | 未预期的服务端错误 | 500 | 是 |
+| `REGISTRATION_SAVED_UNCONFIRMED` | 报名单已保存，其后的确认/支付准备未完成；附 `data.registrationId`，同一 `requestId` 再发可续上（QA-533，仅 `/api/registration/create`，且无更具体机器码时） | 原值（500 / 503 / 400 / 409） | 是 |
 
 推断规则（没有显式给 errorCode 的历史调用点）：先按数字 `code`（401/403/404/400/429/5xx），再按少量稳定短语（售罄/名额已满/库存不足 → `SOLD_OUT`；已报名/已注册 → `ALREADY_REGISTERED`；过于频繁 → `RATE_LIMITED`；请先登录 → `AUTH_EXPIRED`），否则 409 → `CONFLICT`，稳定兜底文案 → `INTERNAL_ERROR`，其余 → `BUSINESS_REJECTED`。新代码请显式给码：`new ServiceException("…", 409).withErrorCode(ErrorCode.SOLD_OUT)`。
 

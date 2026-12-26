@@ -315,6 +315,7 @@ public class TopicPublishCheckService {
 
     private static final Set<String> STOP_POSITION_CODES = Set.of(
             PublicationProblem.CODE_NODE_COUNTRY_REQUIRED,
+            PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED,
             PublicationProblem.CODE_NODE_POSITION_OUTSIDE_COUNTRY,
             PublicationProblem.CODE_NODE_POSITION_INVALID);
 

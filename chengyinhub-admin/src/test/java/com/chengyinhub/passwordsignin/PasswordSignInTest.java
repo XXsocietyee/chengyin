@@ -321,6 +321,39 @@ class PasswordSignInTest {
         verify(sms, never()).send(eq("13800000009"), any());
     }
 
+    /** 审计#20:短信服务自己的拒绝(太勤、今日上限)把 errorCode 原样转给 App;其余没发出去仍是 SMS_NOT_SENT。 */
+    @Test
+    void sendCodePassesTheSmsServiceRefusalCodeOnAndKeepsTheMessage() {
+        SmsVerificationService sms = web.context.getBean(SmsVerificationService.class);
+        Map<String, String> cases = new java.util.LinkedHashMap<>();
+        cases.put("SMS_RATE_LIMITED", "SMS_RATE_LIMITED");
+        cases.put("SMS_DAILY_LIMIT", "SMS_DAILY_LIMIT");
+        cases.put("SMS_SEND_FAILED", "SMS_NOT_SENT");
+        cases.put("SMS_NOT_CONFIGURED", "SMS_NOT_SENT");
+        for (Map.Entry<String, String> c : cases.entrySet()) {
+            SmsVerificationService.SendResult refused = mock(SmsVerificationService.SendResult.class);
+            when(refused.getErrorCode()).thenReturn(c.getKey());
+            when(refused.getMessage()).thenReturn("短信服务原话:" + c.getKey());
+            when(sms.send(eq(PHONE), any())).thenReturn(refused);
+            JSONObject answer = web.call(SEND_CODE, token, null);
+            assertError(c.getValue(), answer);
+            assertEquals("短信服务原话:" + c.getKey(), answer.getString("msg"), "msg 照旧是短信服务的原话");
+        }
+    }
+
+    @Test
+    void sendCodeWithoutABoundNumberAnswersTheSameWhateverTheSmsLimitsSay() {
+        SmsVerificationService sms = web.context.getBean(SmsVerificationService.class);
+        SmsVerificationService.SendResult limited = mock(SmsVerificationService.SendResult.class);
+        when(limited.getErrorCode()).thenReturn("SMS_DAILY_LIMIT");
+        when(sms.send(any(), any())).thenReturn(limited);
+        member.setPhone("");
+        JSONObject answer = web.call(SEND_CODE, token, Map.of("phone", PHONE));
+        assertError("PASSWORD_PHONE_REQUIRED", answer);
+        assertEquals("请先绑定手机号", answer.getString("msg"));
+        verify(sms, never()).send(any(), any());
+    }
+
     @Test
     void statusTellsWhatIsMissing() {
         assertEquals(JSONObject.of("enabled", true, "available", true, "set", false, "phoneMasked", "138****0001"),

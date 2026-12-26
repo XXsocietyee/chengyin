@@ -15,6 +15,7 @@ import java.time.ZoneId;
  *   <li>系列(create / update-future)带 timezone 而闸关:拒绝 TIMEZONE_NOT_AVAILABLE —— 绝不能悄悄按中国时间读,
  *       否则场次会差出好几个小时。</li>
  *   <li>单场活动(系列之外)带 timezone 而闸关:忽略(不校验、不保存),它的 startDate 本来就是中国时间。</li>
+ *   <li>路线(place-country 的 placeTimezone):闸关带值同样拒绝;闸开时,中国以外的路线没有时区不能发布。</li>
  *   <li>读侧(日历 sessions 的 startAt/endAt/timezone、回复、签到)不受此闸影响。</li>
  * </ul>
  */

@@ -748,7 +748,39 @@ public class PlayNodeQueryApplication {
         catch (NumberFormatException e) { return null; }
     }
 
+    /**
+     * QA-454:本人进行中的非主题、非共享线性局,站点的 locked / lockReason 跟 /arrive 的路线顺序判据走
+     * (ITopicRouteRuntimeService#stationAccess,与 canPlay 共用一条),不另算一份;lockReason 是 /arrive 给玩家的同一句。
+     * 已完成的站从不上锁。其余局(无本局、已结束、主题局、共享局、分支局、Beta 试玩)以及判据读失败时维持原口径。
+     * 只改这两个字段:地址隐藏与高级玩法状态仍按原前置站口径,逐站投影时已定。
+     */
+    void applyRouteOrderLocks(NodeProjection read) {
+        if (topicRouteRuntimeService == null || !read.registered || read.playMode != PlayMode.LINEAR_ORIENTEERING) return;
+        TopicRouteState route = read.routeState;
+        if (route == null || route.getSessionId() == null || !TopicRouteState.LINEAR.equals(route.getRouteMode())) return;
+        // 共享局:canPlay 对本场共享局一律放行,站序由本场共享命令自己管。
+        if (read.contentSnapshot != null && read.contentSnapshot.hasNonNull("gameSessionId")) return;
+        if (read.routeTopic != null && Integer.valueOf(1).equals(read.routeTopic.getBetaFlag())) return;
+        Map<Long, Boolean> access;
+        try {
+            access = topicRouteRuntimeService.stationAccess(read.memberId, read.tId, read.progActId);
+        } catch (RuntimeException e) {
+            logger.warn("站点路线顺序读取失败，维持原口径 topic={} activity={} failureType={}",
+                    read.tId, read.progActId, e.getClass().getSimpleName());
+            return;
+        }
+        if (access == null) return;
+        for (Map<String, Object> view : read.nodes) {
+            if (!(view.get("nodeId") instanceof Long nodeId) || !access.containsKey(nodeId)) continue;
+            boolean done = Boolean.TRUE.equals(view.get("done")) || read.completedNodeIds.contains(nodeId);
+            boolean locked = !done && !Boolean.TRUE.equals(access.get(nodeId));
+            view.put("locked", locked);
+            if (locked) view.put("lockReason", ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED);
+        }
+    }
+
     Map<String, Object> finishNodes(NodeProjection read) {
+        applyRouteOrderLocks(read);
         if (read.playMode == PlayMode.FREE_COLLECT) {
             read.nodes.sort(Comparator.comparing(m -> Boolean.TRUE.equals(m.get("crowded"))));
         }
