@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""发布迁移包演练：在一次性 MySQL 8.0 上证明「本次发布的迁移」按序可落、重跑零变更。
+"""发布迁移包演练：在一次性 MySQL 8.0 上证明「本次发布的迁移」按序可落、重跑只改 pack 声明的内容。
 
 只连回环地址、只操作 cy_e2e_* scratch schema（沿用 scripts/e2e/build_schema.py 的守卫），
 不读任何生产配置，不连任何真实主机。
+
+当前包 release-closeout-20261222（生产基线 fa8a9d00，发布集 = fa8a9d00 之后新增/修改的全部迁移）；
+它取代 release-closeout-20261201（该包的 3 个迁移原样并入本包；12-01 包四个文件字节钉住、保留为历史）。
 
 流程（任何一步失败即停，退出码 1）：
   0. 用 ci/release_manifest.migration_diff(--base, HEAD) 算出相对生产基线（fa8a9d00）新增/修改的迁移，
@@ -11,18 +14,27 @@
      a) 10-29 包参考基线（19408d49 重建清单）的快照后迁移 → 写入 10-29 合成行（与 10-29 演练相同）；
      b) 10-29 包 166 项（严格；REPLACED_UNAPPLIED 不执行）+ 其后到 fa8a9d00 为止的 22 项（schema 回放口径）。
      基线阶段回读：10-29 预检逐项落在其 expectedAfterApply、商家/积分/相册/下架回读、welcome_note 直接重跑 1060。
-     然后写入本次发布集的合成行（生产形态的预制人生主题、整元票价主题与多人票）。
-  2. 跑只读预检脚本：每一项都必须等于 pack 的 expectedAtBaseline（合成状态，不代表生产）。
-  3. 第一遍：按执行序逐个执行发布集（严格模式，断言为假即停），记录每个迁移改动了哪些表。
-  4. 再跑预检：每一项都必须落在 pack 声明的 expectedAfterApply 状态里；发布集数据回读。
-  5. 第二遍：发布集实际重跑；只允许 pack 声明的 rerunKnownDelta 列变化，仍核对全库指纹。
+     然后写入发布集的合成行：12-01 包的合成行、圣诞种子（pack.baselineSeeds 钉住的 12-14 版 35→33 份分片，
+     生产 12-10 前后手工执行，不是迁移）、以及本包新增的合成行（含 (b) 段只读问题的输入行）。
+  2. 跑只读预检脚本：(a) 每一项都必须等于 pack 的 expectedAtBaseline；(b) 段问题的输出必须等于合成输入、且不含任何合成文字。
+  3. 第一遍：按执行轮次 A 必须先于新代码 → B 先于新代码 → C 数据（需人确认）→（新代码上线）→ D 新代码上线后，
+     逐个执行（严格模式，断言为假即停）；DO_NOT_RUN 项永不执行。记录每个迁移改动了哪些表。
+  4. 再跑预检：每一项都必须落在 expectedAfterApply；发布集数据回读；任务 bean 检查对新构建为 0 缺失。
+  5. 第二遍：EXECUTE 项实际重跑，只允许 rerunKnownDelta 列变化；PRECHECK_SKIP_APPLIED 项只在新鲜预检为 APPLIED 时跳过。
   6. 负控：发布集与（基线阶段的）10-29 负控，预检必须判出对应状态。
-  7. 风险探针（基线阶段）：另建一个「后台角色无页面授权」的库，复现 20261013 在断言处中途停止。
+  7. 直接重跑探针：每个 PRECHECK_SKIP_APPLIED 项原样再跑一次，结果必须符合 pack 的 directRerun 声明
+     （REJECTED_NO_CHANGE：在自身断言处拒绝且全库指纹不变；CHANGES_LIVE_DATA：会把旧文字写回，所以必须跳过）。
+  8. 探针库：另建一个只到基线的库，复现 20261209 在第 6 条 ALTER 报 1146（前 5 列已加）、preset_tables 补齐 8 列；
+     复现旧形 platform_pass_apple_notification 被 notification_shape 改名保留；复现 20261013 在断言处中途停止（10-29）。
+  8b. 同一探针库上 (b) 段 b10（没人能完成的传感器站点）/ b11（后续脚本两张 IM 表的结构）逐场景回答，
+     每次整份预检前后全库指纹不变。
 
 用法:
   CHENGYIN_REHEARSAL_MYSQL_PASSWORD=... python3 ci/release_migration_rehearsal.py \\
       --schema cy_e2e_release_rehearsal --port 3316 --report /tmp/report.json
   python3 ci/release_migration_rehearsal.py --inventory      # 只打印发布集清单，不连库
+  python3 ci/release_migration_rehearsal.py --refresh-pack   # 从已提交 HEAD 刷新生成字段（见 RELEASE-STEPS.md「刷新」）
+  python3 ci/release_migration_rehearsal.py --refresh-pack --scaffold-new   # 新迁移先写占位项（UNREVIEWED，测试必红）
 """
 import argparse
 import hashlib
@@ -32,6 +44,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -43,8 +56,12 @@ from ci.release_manifest import (migration_diff, migration_diff_from_inventory, 
                                  resolve_commit)
 from ci.sql_splitter import split_statements, executable_statement  # noqa: E402
 
-# 当前发布包（生产基线 fa8a9d00）；release-closeout-20261022 / 20261028 / 20261029 保留为历史记录，不再随 HEAD 刷新。
-PACK_DIR = REPO / "docs/delivery/release-closeout-20261201"
+# 当前发布包（生产基线 fa8a9d00）；release-closeout-20261022 / 20261028 / 20261029 / 20261201 保留为历史记录，不再随 HEAD 刷新。
+PACK_DIR = REPO / "docs/delivery/release-closeout-20261222"
+# 被本包取代的 12-01 包：它的 3 个迁移原样在本包发布集里；四个文件的字节钉在本包 historicalPackSha256 里。
+SUPERSEDED_PACK_DIR = REPO / "docs/delivery/release-closeout-20261201"
+SUPERSEDED_PACK_FILES = ("migration-ledger.md", "release-migration-pack.json", "release-migration-pack.md",
+                         "release-migration-precheck.sql")
 PACK_JSON = PACK_DIR / "release-migration-pack.json"
 PRECHECK_SQL = PACK_DIR / "release-migration-precheck.sql"
 # 上一个包：其迁移已随 fa8a9d00 在生产落库，演练把它作为基线阶段的一部分执行，并保留它的预检与负控。
@@ -203,6 +220,191 @@ RELEASE_SYNTHETIC_ROWS = [
     "(98703, 98700, 'rehearsal-out-of-scope', 1, 0, NOW())",
 ]
 
+# 本包（12-22）新增合成行：圣诞种子之后写入。只写 scratch 库，号码与文字都是明显的合成值。
+#  - 一张 JSAPI 通行证订单（price_fen > 0），让 20261222_apple_pass 改写 CHECK 时真的校验存量行；
+#  - 两个共用同一个合成手机号的会员，让手机号重号只读统计与普通（非唯一）索引有输入；
+#  - (b) 段问题的输入：社区维护任务日志、待处理队列、已过期仍 ACTIVE 的处罚、超龄 AI 对话 / AI 日志、生效协议、
+#    登录 / 操作地点（只有计数与日期可以出现在预检输出里；RELEASE_SECRET_MARKERS 一个都不许出现）。
+RELEASE_SECRET_MARKERS = ("rehearsal-place-", "rehearsal-secret-", "rehearsal-title", "10000000000")
+NEW_RELEASE_SYNTHETIC_ROWS = [
+    "INSERT INTO platform_pass_order(order_no, member_id, request_id, request_fingerprint, plan_id, plan_code, price_fen, "
+    "valid_days, channel) VALUES ('RHPP0001', 9801, 'rehearsal-pp-1', REPEAT('a', 64), 1, 'MONTH', 1990, 30, 'JSAPI')",
+    "INSERT INTO ums_member(id, phone, del_flag) VALUES (98801, '10000000000', 0), (98802, '10000000000', 0)",
+    "INSERT INTO sys_job_log(job_name, job_group, invoke_target, status, create_time) VALUES "
+    "('rehearsal', 'DEFAULT', 'communityPostMaintenanceTask.run()', '0', NOW() - INTERVAL 1 HOUR), "
+    "('rehearsal', 'DEFAULT', 'communityPostMaintenanceTask.run()', '1', NOW() - INTERVAL 2 HOUR)",
+    "INSERT INTO community_post_outbox(event_id, aggregate_type, aggregate_id, event_type, payload_json, state, next_attempt_at, "
+    "create_time, update_time) VALUES (UUID(), 'COMMUNITY_POST', 1, 'rehearsal', '{}', 'PENDING', NOW(), NOW() - INTERVAL 3 DAY, NOW()), "
+    "(UUID(), 'COMMUNITY_POST', 2, 'rehearsal', '{}', 'PENDING', NOW(), NOW() - INTERVAL 1 DAY, NOW()), "
+    "(UUID(), 'COMMUNITY_POST', 3, 'rehearsal', '{}', 'DONE', NOW(), NOW(), NOW())",
+    "INSERT INTO community_erasure_job(subject_member_id, trigger_type, request_id, checklist_json, state, next_attempt_at, "
+    "create_time, update_time) VALUES (9801, 'ACCOUNT_DEREGISTER', 'rehearsal-erasure-1', '{}', 'PENDING', NOW(), NOW() - INTERVAL 2 DAY, NOW())",
+    "INSERT INTO community_post_enforcement(post_id, enforcement_type, rule_code, guideline_version_id, reason_code, "
+    "evidence_snapshot_json, operator_user_id, starts_at, ends_at, status, request_id, create_time, update_time) VALUES "
+    "(1, 'COMMENT_TIMEOUT', 'r', 1, 'r', '{}', 1, NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 1 DAY, 'ACTIVE', 'rehearsal-enf-1', NOW(), NOW()), "
+    "(2, 'COMMENT_TIMEOUT', 'r', 1, 'r', '{}', 1, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 5 DAY, 'ACTIVE', 'rehearsal-enf-2', NOW(), NOW())",
+    "INSERT INTO npc_chat_log(user_id, profile_id, activity_id, user_msg, create_time) VALUES "
+    "(9801, 1, 1, 'rehearsal-secret-chat-old', NOW() - INTERVAL 100 DAY), (9801, 1, 1, 'rehearsal-secret-chat-new', NOW())",
+    "INSERT INTO ai_generation_log(member_id, biz_type, input_brief, create_time) VALUES "
+    "(9801, 'rehearsal', 'rehearsal-secret-ai-old', NOW() - INTERVAL 200 DAY), (9801, 'rehearsal', 'rehearsal-secret-ai-new', NOW())",
+    "INSERT INTO agreement_doc(doc_type, version, title, content, status, publish_time) VALUES "
+    "('rehearsal_privacy', 'v-rehearsal-1', 'rehearsal-title', 'rehearsal-secret-agreement', 1, NOW()), "
+    "('rehearsal_privacy', 'v-rehearsal-0', 'rehearsal-title', 'rehearsal-secret-agreement', 0, NOW())",
+    "INSERT INTO sys_logininfor(user_name, login_location, login_time) VALUES ('rehearsal', '', NOW()), ('rehearsal', 'XX XX', NOW()), "
+    "('rehearsal', '内网IP', NOW()), ('rehearsal', 'rehearsal-place-A', NOW() - INTERVAL 1 DAY), ('rehearsal', 'rehearsal-place-A', NOW())",
+    "INSERT INTO sys_oper_log(title, oper_location, oper_time) VALUES ('rehearsal', 'rehearsal-place-B', NOW()), ('rehearsal', '内网IP', NOW())",
+]
+
+# (b) 段 b10 / b11 的探针输入（只写探针库，跑完即删库）。
+# b10：传感器挑战（validation_method 7）站点。模板 98901–98903 依次是 still / steps / audio_clip，98904 是拍照滤镜
+# （validation_method 2 + filter_shot，不得计入），98905 是普通文字题；98906 是库模板。
+#   98911 公开、无发布快照 → 读实时模板（still）；98912 公开、发布快照 runtimeSnapshotVersion=1 → 读快照
+#   （站点 98922 快照判 7 而实时模板是文字题：以快照为准；98923 模板呈现键判 2、旧答案区写 7：以呈现键为准、不计；
+#   98924 旧快照形状只有答案区 validationMethod=7、audio_clip）；98913 只有拍照滤镜；98914 探店（product_type 2）；
+#   98915 草稿（不公开）；98916 未回填 product_type、首张有 mode 的票 mode=2 → 探店。
+#   进行中的个人局 / 团队局各一条快照含 7，已结束的各一条不得计入。
+SENSOR_PROBE_ROWS = [
+    "INSERT INTO cms_member_template(id, member_id, title, validation_method, sensor_type) VALUES "
+    "(98901, 100000, 'rehearsal-title-s1', 7, 'still'), (98902, 100000, 'rehearsal-title-s2', 7, 'steps'), "
+    "(98903, 100000, 'rehearsal-title-s3', 7, 'audio_clip'), (98904, 100000, 'rehearsal-title-f', 2, 'filter_shot'), "
+    "(98905, 100000, 'rehearsal-title-q', 1, NULL)",
+    "INSERT INTO cms_template_library(id, member_id, title, validation_method, sensor_type) VALUES "
+    "(98906, 100000, 'rehearsal-title-lib', 7, 'steps')",
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, published_route_graph_json) VALUES "
+    "(98911, 'rehearsal-title-live', 100000, 1, 1, 0, 0, 0, 1, 1, NULL), "
+    "(98912, 'rehearsal-title-frozen', 100000, 1, 1, 0, 0, 0, 1, 1, JSON_OBJECT('runtimeSnapshotVersion', 1, 'nodeAnswers', "
+    "JSON_OBJECT('98922', JSON_OBJECT('contentSnapshotVersion', 1, 'validationMethod', 7, 'sensorType', 'steps', "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 7, 'title', 'rehearsal-title-frozen-stop')), "
+    "'98923', JSON_OBJECT('contentSnapshotVersion', 1, 'validationMethod', 7, 'sensorType', 'still', "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 2)), "
+    "'98924', JSON_OBJECT('validationMethod', 7, 'sensorType', 'audio_clip')))), "
+    "(98913, 'rehearsal-title-filter', 100000, 1, 1, 0, 0, 0, 1, 1, NULL), "
+    "(98914, 'rehearsal-title-store', 100000, 1, 1, 0, 0, 0, 2, 1, NULL), "
+    "(98915, 'rehearsal-title-draft', 100000, 1, 1, 0, 0, 1, 1, 1, NULL), "
+    "(98916, 'rehearsal-title-store-ticket', 100000, 1, 1, 0, 0, 0, NULL, 1, NULL)",
+    "INSERT INTO oms_ticket(id, owner_type, owner_id, name, mode) VALUES (98916, 1, 98916, 'rehearsal-title-ticket-a', NULL), "
+    "(98917, 1, 98916, 'rehearsal-title-ticket-b', 2), (98918, 1, 98916, 'rehearsal-title-ticket-c', 1)",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES "
+    "(98921, 98911, 'rehearsal-title-n1', 1, 98901, 1), (98931, 98911, 'rehearsal-title-n1-off', 2, 98902, 0), "
+    "(98922, 98912, 'rehearsal-title-n2', 1, 98905, 1), (98923, 98912, 'rehearsal-title-n3', 2, 98905, 1), "
+    "(98924, 98912, 'rehearsal-title-n4', 3, 98905, 1), (98925, 98913, 'rehearsal-title-n5', 1, 98904, 1), "
+    "(98926, 98914, 'rehearsal-title-n6', 1, 98901, 1), (98927, 98915, 'rehearsal-title-n7', 1, 98902, 1), "
+    "(98928, 98916, 'rehearsal-title-n8', 1, 98903, 1)",
+    "INSERT INTO topic_route_session(id, activity_id, topic_id, member_id, config_version, config_snapshot_json, state_json, "
+    "status, seed, create_time, update_time) VALUES "
+    "(98941, 0, 98911, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98921', JSON_OBJECT('validationMethod', 7, "
+    "'sensorType', 'still'))), '{}', 0, 1, NOW(3), NOW(3)), "
+    "(98942, 0, 98911, 98802, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98921', JSON_OBJECT('validationMethod', 7))), '{}', 1, 1, "
+    "NOW(3), NOW(3)), "
+    "(98943, 0, 98913, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98925', JSON_OBJECT('validationMethod', 2, "
+    "'sensorType', 'filter_shot'))), '{}', 0, 1, NOW(3), NOW(3))",
+    "INSERT INTO game_session(id, activity_id, topic_id, club_id, module_config_snapshot_json, status, prepared_by, create_time, "
+    "update_time) VALUES "
+    "(98951, 98951, 98912, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98922', JSON_OBJECT('contentSnapshotVersion', 1, "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 7)))), 'RUNNING', 1, NOW(), NOW()), "
+    "(98952, 98952, 98912, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98922', JSON_OBJECT('validationMethod', 7))), 'FINISHED', 1, "
+    "NOW(), NOW())",
+]
+# #852 口径（AnswerableStopRule + PureContentExploreService）：
+#   纯内容自由探索 98961（product_type 2、无 complete_rule_json、唯一章节不招募 / TRAFFIC 档（列缺省 PERK 即非纯内容）/ 无报价、必选章有玩法站、
+#   无商家站）上的传感器站 98981 判 NEVER，且其进行中个人局 98944 计入 running_personal_runs；
+#   再给同一玩法加一个已过审的商家站 98982 → 不再是纯内容，98981 改判 IN_STORE_TICKET、98944 不再计入。
+SENSOR_PROBE_PURE = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, complete_rule_json) VALUES (98961, 'rehearsal-title-pure', 100000, 1, 1, 0, 0, 0, 2, 1, NULL)",
+    "INSERT INTO cms_topic_chapter(id, topic_id, sort_id, recruit_enabled, terms_mode, required, blocks) "
+    "VALUES (98971, 98961, 1, 0, 'TRAFFIC', 1, '[]')",
+    "INSERT INTO cms_topic_node(id, topic_id, chapter_id, name, sort_id, template_id, status) VALUES "
+    "(98981, 98961, 98971, 'rehearsal-title-n9', 1, 98901, 1)",
+    "INSERT INTO topic_route_session(id, activity_id, topic_id, member_id, config_version, config_snapshot_json, state_json, "
+    "status, seed, create_time, update_time) VALUES (98944, 0, 98961, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98981', "
+    "JSON_OBJECT('validationMethod', 7, 'sensorType', 'still'))), '{}', 0, 1, NOW(3), NOW(3))",
+]
+SENSOR_PROBE_SHOP = [
+    "INSERT INTO cms_topic_node(id, topic_id, chapter_id, name, sort_id, template_id, status, merchant_member_id, node_audit_status) "
+    "VALUES (98982, 98961, 98971, 'rehearsal-title-n10', 2, 98905, 1, 98801, 1)",
+]
+#   组队任务玩法 98962（发布快照，themeConfig.gameplayRuntime.runtimeScope = TEAM，任务指向 98983）：98983 判 TEAM_TASK，
+#   没有任务指向的 98984 判 NEVER；进行中团队局 98953 只含 98983（不计），98954 含 98984（计入）。
+TEAM_RUNTIME = ("JSON_OBJECT('gameplayRuntime', JSON_OBJECT('runtimeScope', 'TEAM', 'quests', "
+                "JSON_ARRAY(JSON_OBJECT('nodeId', 98983, 'actKey', 'a1'))))")
+SENSOR_PROBE_TEAM = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, published_route_graph_json) VALUES (98962, 'rehearsal-title-team', 100000, 1, 1, 0, 0, 0, 1, 1, "
+    "JSON_OBJECT('runtimeSnapshotVersion', 1, 'themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT("
+    "'98983', JSON_OBJECT('validationMethod', 7, 'sensorType', 'still'), "
+    "'98984', JSON_OBJECT('validationMethod', 7, 'sensorType', 'steps'))))",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES "
+    "(98983, 98962, 'rehearsal-title-n11', 1, 98905, 1), (98984, 98962, 'rehearsal-title-n12', 2, 98905, 1)",
+    "INSERT INTO game_session(id, activity_id, topic_id, club_id, module_config_snapshot_json, status, prepared_by, create_time, "
+    "update_time) VALUES "
+    "(98953, 98953, 98962, 1, JSON_OBJECT('themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT('98983', "
+    "JSON_OBJECT('validationMethod', 7))), 'RUNNING', 1, NOW(), NOW()), "
+    "(98954, 98954, 98962, 1, JSON_OBJECT('themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT('98984', "
+    "JSON_OBJECT('validationMethod', 7))), 'RUNNING', 1, NOW(), NOW())",
+]
+# 再加 202 个实时模板站点（同一公开玩法 98919），证明列表每类最多 200 行、第 201 行写出还剩几行。
+SENSOR_PROBE_MANY = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version) VALUES (98919, 'rehearsal-title-many', 100000, 1, 1, 0, 0, 0, 1, 1)",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES " + ", ".join(
+        "(%d, 98919, 'rehearsal-title-m', %d, 98902, 1)" % (99000 + i, i) for i in range(202)),
+]
+# b11：后续脚本 migration_20261219_im_dm_gate_group_extras.sql 的两张表（master 50b02d44 上的建表语句原样）与测试库上见过的旧形。
+IM_NEW_TABLES = {
+    "im_message_revision": """CREATE TABLE IF NOT EXISTS `im_message_revision` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `message_id` BIGINT NOT NULL,
+  `conversation_id` BIGINT NOT NULL,
+  `actor_member_id` BIGINT NOT NULL,
+  `action` VARCHAR(16) NOT NULL COMMENT 'EDIT / RECALL',
+  `actor_role` VARCHAR(16) NOT NULL COMMENT 'SENDER / ADMIN',
+  `previous_content` VARCHAR(2000) NULL,
+  `previous_extra_json` VARCHAR(1000) NULL,
+  `new_content` VARCHAR(2000) NULL,
+  `create_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `idx_im_message_revision_message` (`message_id`, `id`),
+  KEY `idx_im_message_revision_conversation` (`conversation_id`, `id`),
+  CONSTRAINT `chk_im_message_revision_action` CHECK (`action` IN ('EDIT', 'RECALL')),
+  CONSTRAINT `chk_im_message_revision_role` CHECK (`actor_role` IN ('SENDER', 'ADMIN'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 消息编辑/撤回审计'""",
+    "im_message_pin": """CREATE TABLE IF NOT EXISTS `im_message_pin` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `conversation_id` BIGINT NOT NULL,
+  `message_id` BIGINT NOT NULL,
+  `pinned_by` BIGINT NOT NULL,
+  `create_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_im_message_pin` (`conversation_id`, `message_id`),
+  KEY `idx_im_message_pin_conversation` (`conversation_id`, `create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 群置顶消息'""",
+}
+IM_OLD_TABLES = {
+    "im_message_revision": "CREATE TABLE im_message_revision (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, "
+                           "message_id BIGINT NOT NULL, revision_no INT NOT NULL, content VARCHAR(2000) NULL, "
+                           "check_status TINYINT NOT NULL DEFAULT 0, editor_id BIGINT NOT NULL, create_time DATETIME NOT NULL)",
+    # 旧 im_message_pin 有新表的全部列，另多一列没有默认值的 NOT NULL sort_no：新脚本写不进新行。
+    "im_message_pin": "CREATE TABLE im_message_pin (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, conversation_id BIGINT NOT NULL, "
+                      "message_id BIGINT NOT NULL, sort_no INT NOT NULL, pinned_by BIGINT NOT NULL, create_time DATETIME NOT NULL)",
+}
+IM_SCRIPT_COLUMNS = {
+    "im_message_revision": "id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,"
+                           "previous_extra_json,new_content,create_time",
+    "im_message_pin": "id,conversation_id,message_id,pinned_by,create_time",
+}
+
+# 合成库上 (b) 段问题的期望答案（按问题首列名定位）；只核对计数与状态，日期只核对非空。
+EXPECTED_QUESTIONS = {
+    "communityPostMaintenanceTask": {"ok_runs_7d": 1, "failed_runs_7d": 1},
+    "active_but_ended": {"active_but_ended": 1},
+    "dataRetentionCleanupTask": {"npc_chat_older_than_90d": 1, "ai_log_older_than_180d": 1},
+}
+
+RELEASE_TEMPLATE_OF = ("(SELECT MIN(t2.id) AS id FROM cms_member_template t2 JOIN cms_topic_node n ON n.template_id = t2.id "
+                       "WHERE n.topic_id = %d AND JSON_EXTRACT(t2.advanced_config_json, '$.photoCheck') IS NOT NULL)")
+
 # 发布集负控（第二遍之后按序累积执行；每条都必须让本包预检判出对应状态）。
 RELEASE_NEGATIVE_CONTROLS = [
     ("20261126_club_post_hide_lane", "ALTER TABLE club_post MODIFY hide_lane VARCHAR(8) NULL", "CONFLICT"),
@@ -212,6 +414,83 @@ RELEASE_NEGATIVE_CONTROLS = [
     ("20261127_prefab_life_worldclass", "UPDATE cms_member_template SET hint2 = NULL WHERE id = 98615", "PARTIAL"),
     ("20261127_prefab_life_worldclass", "UPDATE cms_topic SET name = '预制人生' WHERE id = 990059", "NEEDED"),
     ("20261127_prefab_life_worldclass", "UPDATE cms_topic_node SET sort_id = 6 WHERE id = 98605", "BLOCKED_PREREQ"),
+    # 12-22 新增：每个会执行的发布迁移至少一条。圣诞链按「后一步先测」排列，避免前一条负控把后一项提前判红。
+    ("20261202_promo_code", "DELETE FROM sys_menu WHERE perms = 'business:promoCode:query'", "CONFLICT"),
+    ("20261203_support_ticket", "ALTER TABLE cms_support_ticket DROP COLUMN source_ip", "CONFLICT"),
+    ("20261213_newcomer_promo_code", "ALTER TABLE cms_promo_code DROP INDEX uk_cms_promo_code_assigned", "PARTIAL"),
+    ("20261217_member_hero_bg", "ALTER TABLE ums_member MODIFY hero_bg VARCHAR(255) NULL", "CONFLICT"),
+    ("20261218_xmas_sh_area", "UPDATE cms_topic_node SET update_by = 'xmas_sh_route_20261216' WHERE id = 9920023", "CONFLICT"),
+    ("20261216_xmas_shanghai_route", "UPDATE cms_topic_node SET update_by = 'admin' WHERE id = 9920024", "CONFLICT"),
+    ("20261217_xmas_sh_ch1_nocoord", "UPDATE cms_topic_node SET update_by = 'xmas_sh_route_20261216', longitude = '121.400000', "
+     "latitude = '31.200000' WHERE id = 9920021", "BLOCKED_PREREQ"),
+    ("20261218_xmas_carol_replay", "UPDATE cms_topic SET theme_runtime_config_json = JSON_REMOVE(theme_runtime_config_json, "
+     "'$.replayEnabled') WHERE id = 9920101", "PARTIAL"),
+    ("20261218_xmas_next_tree_text", "UPDATE cms_member_template m JOIN (SELECT MIN(id) AS id FROM cms_member_template "
+     "WHERE feedback_text = '收好啦。下一棵树在前面，故事也在前面。') x ON x.id = m.id "
+     "SET m.feedback_text = '收好啦。下一站在前面，故事也在前面。'", "PARTIAL"),
+    ("20261218_xmas_final_stop_feedback", "UPDATE cms_member_template SET feedback_text = '拍好了？真好看。我们接着走，故事接着讲。' "
+     "WHERE id = 9920143", "PARTIAL"),
+    ("20261218_xmas_areas", "UPDATE cms_topic_node SET update_by = NULL WHERE id = 9920121", "CONFLICT"),
+    ("20261218_xmas_photo_fallback_pass", "UPDATE cms_member_template t JOIN " + RELEASE_TEMPLATE_OF % 9920201 +
+     " x ON x.id = t.id SET t.advanced_config_json = JSON_SET(t.advanced_config_json, '$.photoCheck.fallback', 'retake')", "PARTIAL"),
+    ("20261218_xmas_photo_plain_ai", "UPDATE cms_member_template t JOIN " + RELEASE_TEMPLATE_OF % 9920301 +
+     " x ON x.id = t.id SET t.advanced_config_json = JSON_SET(t.advanced_config_json, '$.photoCheck.mode', 'CARD')", "PARTIAL"),
+    ("20261218_xmas_photo_requirement_short", "UPDATE cms_member_template t JOIN " + RELEASE_TEMPLATE_OF % 9920401 +
+     " x ON x.id = t.id SET t.advanced_config_json = JSON_SET(t.advanced_config_json, '$.photoCheck.requirement', "
+     "'照片里必须拍到一棵圣诞树(真树或商场、街边装饰的圣诞树都算),须是现场实拍;只有彩灯、橱窗而没有圣诞树,或屏幕翻拍、截图、网图,都不算')",
+     "PARTIAL"),
+    ("20261218_xmas_station_photo_ai", "UPDATE cms_member_template t JOIN " + RELEASE_TEMPLATE_OF % 9920501 +
+     " x ON x.id = t.id SET t.advanced_config_json = JSON_SET(t.advanced_config_json, '$.photoCheck.mode', 'RECORD')", "PARTIAL"),
+    ("20261218_xmas_station_photo_text", "UPDATE cms_member_template t JOIN " + RELEASE_TEMPLATE_OF % 9920601 +
+     " x ON x.id = t.id SET t.photo_require_desc = '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算'", "PARTIAL"),
+    ("20261218_xmas_sh_yuyuan", "DELETE FROM cms_topic_node WHERE topic_id = 9921601 ORDER BY id LIMIT 1", "CONFLICT"),
+    ("20261218_xmas_draw_xhs", "UPDATE cms_topic SET subtitle = '北京 · 三里屯一带 · 自己找 3 棵树' WHERE id = 9920801", "PARTIAL"),
+    ("20261218_xmas_city_ticket", "UPDATE cms_topic SET description = 'rehearsal' WHERE id = 9920201", "PARTIAL"),
+    ("20261218_xmas_short_subtitle", "UPDATE cms_topic SET subtitle = '上海 · 静安寺 / 愚园路 · 开局选一带' WHERE id = 9920001", "NEEDED"),
+    ("20261219_apple_token", "DELETE FROM sys_config WHERE config_key = 'apple.login.nonce.mode'", "PARTIAL"),
+    ("20261219_club_loop_calendar", "ALTER TABLE club_calendar_feed DROP INDEX uk_club_calendar_feed_scope", "CONFLICT"),
+    ("20261219_club_loop_rsvp", "DROP TABLE club_event_photo", "PARTIAL"),
+    ("20261219_platform_diagnostics", "DELETE FROM sys_config WHERE config_key = 'feature.flag.appDiagnostics'", "PARTIAL"),
+    ("20261219_support_tickets", "INSERT INTO sys_config(config_name, config_key, config_value, config_type) "
+     "VALUES ('dup', 'feature.flag.supportTickets', 'false', 'N')", "CONFLICT"),
+    ("20261222_account_media_erasure_job_post_deploy",
+     "INSERT INTO sys_job(job_name, job_group, invoke_target, cron_expression, misfire_policy, concurrent, status) "
+     "VALUES ('dup', 'DEFAULT', 'accountMediaErasureTask.run()', '0 0 * * * ?', '3', '1', '1')", "CONFLICT"),
+    ("20261222_account_media_erasure", "DELETE FROM sys_config WHERE config_key = 'account.media.erasure.enabled'", "PARTIAL"),
+    ("20261222_apple_pass", "ALTER TABLE platform_pass_order DROP CHECK ck_platform_pass_order_price, "
+     "ADD CONSTRAINT ck_platform_pass_order_price CHECK (price_fen > 0)", "PARTIAL"),
+    ("20261222_apple_pass_notification_shape", "ALTER TABLE platform_pass_apple_notification DROP COLUMN outcome", "NEEDED"),
+    ("20261222_apple_pass_notification_shape", "CREATE TABLE platform_pass_apple_notification_r6a (notification_uuid CHAR(36))", "CONFLICT"),
+    ("20261222_member_age_band", "ALTER TABLE ums_member DROP COLUMN adult_from", "PARTIAL"),
+    ("20261222_member_login_password", "ALTER TABLE member_login_password MODIFY password_hash VARBINARY(32) NOT NULL", "CONFLICT"),
+    ("20261222_read_path_indexes", "ALTER TABLE oms_order DROP INDEX idx_oms_order_sn", "PARTIAL"),
+    ("20261222_read_path_indexes", "ALTER TABLE oms_order ADD INDEX idx_oms_order_sn (id)", "CONFLICT"),
+    ("content_i18n_20261209", "CREATE TABLE cms_preset_route (id BIGINT PRIMARY KEY)", "DO_NOT_RUN"),
+    ("content_i18n_preset_tables_20261222", "ALTER TABLE preset_theme_style DROP COLUMN i18n", "PARTIAL"),
+    ("20261222_k1_club_directory_roster_indexes", "ALTER TABLE club DROP INDEX idx_club_directory", "CONFLICT"),
+    ("20261219_club_loop_checkin", "DELETE FROM growth_badge WHERE badge_code = 'CLUB_LEADER_GOLD'", "PARTIAL"),
+    ("20261210_external_game", "INSERT INTO sys_menu(menu_name, parent_id, order_num, menu_type, visible, status, perms) "
+     "VALUES ('dup', 0, 99, 'F', '0', '0', 'business:externalGame:review')", "CONFLICT"),
+    ("20261222_account_link", "ALTER TABLE ums_member DROP INDEX idx_ums_member_phone", "PARTIAL"),
+    ("xmas_tree_line_20261214", "ALTER TABLE xmas_tree_line DROP INDEX uk_xmas_tree_line_run_stop", "CONFLICT"),
+    # 12-22 第一次刷新（合入 #440 / #469）
+    ("20261222_analytics_opt_out", "ALTER TABLE member_analytics_preference DROP COLUMN changed_at", "CONFLICT"),
+    ("20261222_analytics_opt_out", "DROP TABLE member_analytics_preference", "NEEDED"),
+    ("20261219_usage_records", "INSERT INTO sys_config(config_name, config_key, config_value, config_type) "
+     "VALUES ('dup', 'feature.flag.usageRecords', 'false', 'N')", "CONFLICT"),
+    ("20261219_usage_records", "DELETE FROM sys_config WHERE config_key = 'feature.flag.usageRecords'", "NEEDED"),
+    # 12-26 第二次刷新（合入一起玩、俱乐部 / 订单时区、徽章回执、IM 私信闸与群扩展）
+    ("20261222_club_event_timezone", "ALTER TABLE cms_activity MODIFY timezone VARCHAR(32) NULL", "CONFLICT"),
+    ("20261226_registration_timezone", "ALTER TABLE cms_registration DROP COLUMN timezone", "NEEDED"),
+    ("20261222_play_open_team", "ALTER TABLE play_crew_open DROP INDEX idx_play_crew_open_list", "CONFLICT"),
+    ("20261222_play_invite", "ALTER TABLE play_invite DROP INDEX idx_play_invite_receiver", "CONFLICT"),
+    ("20261222_play_crew", "DELETE FROM sys_config WHERE config_key = 'feature.flag.playTogether'", "PARTIAL"),
+    ("20261222_play_presence_choice", "DROP TABLE play_presence_choice", "NEEDED"),
+    ("20261222_play_crew", "ALTER TABLE play_crew DROP INDEX uk_play_crew_join", "CONFLICT"),
+    ("20261226_club_badge_request_receipt", "ALTER TABLE club_badge_request_receipt DROP INDEX uk_club_badge_request, "
+     "ADD UNIQUE KEY uk_club_badge_request (request_id)", "CONFLICT"),
+    ("20261219_im_dm_gate_group_extras", "ALTER TABLE im_message DROP INDEX idx_im_message_conv_sender", "PARTIAL"),
+    ("20261219_im_dm_gate_group_extras", "ALTER TABLE im_message_pin ADD COLUMN sort_no INT NOT NULL", "CONFLICT"),
 ]
 
 # 基线阶段负控（10-29 包；对应迁移已随 fa8a9d00 落在基线里）：用 10-29 预检判。
@@ -371,17 +650,101 @@ def baseline_plan(pack, previous, migrations, release_ids):
             "replaced": [m["migrationId"] for m in replaced]}
 
 
+def pinned_history_paths():
+    """必须钉住的历史文件：10-29 包（基线阶段仍用它的预检）与被本包取代的 12-01 包的四个文件。"""
+    return [PREVIOUS_PACK_JSON, PREVIOUS_PRECHECK_SQL] + [SUPERSEDED_PACK_DIR / name for name in SUPERSEDED_PACK_FILES]
+
+
 def verify_previous_pack(pack):
-    """10-29 包是冻结的历史记录：pack JSON 与预检的字节都钉在本包里，被改动即 fail-closed。"""
+    """10-29 与 12-01 包是冻结的历史记录：文件字节都钉在本包里，被改动即 fail-closed。"""
     pinned = pack["baseline"]["phases"]["historicalPackSha256"]
-    for path in (PREVIOUS_PACK_JSON, PREVIOUS_PRECHECK_SQL):
+    required = {path.relative_to(REPO).as_posix() for path in pinned_history_paths()}
+    if set(pinned) != required:
+        raise SystemExit("历史包钉住清单不完整或多余：缺 %s 多 %s" % (sorted(required - set(pinned)), sorted(set(pinned) - required)))
+    for path in pinned_history_paths():
         name = path.relative_to(REPO).as_posix()
         if hashlib.sha256(path.read_bytes()).hexdigest() != pinned.get(name):
             raise SystemExit("历史包文件被改动或未钉住：%s" % name)
 
 
-def release_set(pack):
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
+def baseline_seed_parts(pack):
+    """生产形态的圣诞种子分片：按 pack.baselineSeeds 钉住的提交逐份取出，并核对份数与每份 SHA-256。
+
+    这些分片不是迁移（台账 AUXILIARY_NOT_EXECUTED），生产在 12-10 前后手工执行过；HEAD 上的分片已按之后的
+    圣诞迁移重新生成，不能代表执行这些迁移之前的状态，所以钉在 12-16 迁移之前的最后一个版本。
+    """
+    seed = pack["baselineSeeds"]["xmas"]
+    commit = resolve_commit(REPO, seed["commit"])
+    if commit != seed["commit"]:
+        raise SystemExit("圣诞种子提交必须写完整 SHA：%s" % seed["commit"])
+    names = subprocess.run(["git", "ls-tree", "--name-only", commit, seed["path"] + "/"], cwd=REPO,
+                           capture_output=True, text=True, check=True).stdout.split()
+    names = sorted(n for n in names if n.endswith(".sql"))
+    if [pathlib.PurePosixPath(n).name for n in names] != sorted(seed["partSha256"]):
+        raise SystemExit("圣诞种子分片与钉住清单不符")
+    parts = []
+    for name in names:
+        data = subprocess.run(["git", "show", "%s:%s" % (commit, name)], cwd=REPO, capture_output=True, check=True).stdout
+        if hashlib.sha256(data).hexdigest() != seed["partSha256"][pathlib.PurePosixPath(name).name]:
+            raise SystemExit("圣诞种子分片内容与钉住 SHA-256 不符：%s" % name)
+        parts.append((pathlib.PurePosixPath(name).name, data))
+    return parts
+
+
+JOB_BEAN_ANNOTATION = re.compile(
+    r'@(?:Component|Service)\s*(?:\(\s*(?:value\s*=\s*)?"([^"]+)"\s*\))?\s*(?:@[\w.]+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+)?(?:final\s+)?class\s+(\w+)')
+
+
+def job_beans(commit):
+    """构建里可作 sys_job invoke_target 的任务 bean 名（以 Task 结尾的 @Component/@Service），按名排序。"""
+    files = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit], cwd=REPO, capture_output=True,
+                           text=True, check=True).stdout.split()
+    files = [f for f in files if f.endswith(".java") and "/src/main/java/" in f]
+    blob = subprocess.run(["git", "cat-file", "--batch"], cwd=REPO, capture_output=True, check=True,
+                          input="".join("%s:%s\n" % (commit, f) for f in files).encode()).stdout
+    names, offset = set(), 0
+    while offset < len(blob):
+        newline = blob.index(b"\n", offset)
+        size = int(blob[offset:newline].split()[2])
+        body = blob[newline + 1:newline + 1 + size].decode("utf-8", "replace")
+        offset = newline + 1 + size + 1
+        for match in JOB_BEAN_ANNOTATION.finditer(body):
+            name = match.group(1) or match.group(2)[0].lower() + match.group(2)[1:]
+            if name.endswith("Task"):
+                names.add(name)
+    return sorted(names)
+
+
+BEAN_BLOCKS = {"new": ("-- BEGIN GENERATED NEW BUILD JOB BEANS", "-- END GENERATED NEW BUILD JOB BEANS"),
+               "old": ("-- BEGIN GENERATED OLD BUILD JOB BEANS", "-- END GENERATED OLD BUILD JOB BEANS")}
+
+
+def render_bean_block(names):
+    return "\nUNION ALL ".join("SELECT '%s' AS bean" % n if i == 0 else "SELECT '%s'" % n for i, n in enumerate(names))
+
+
+def precheck_beans(text):
+    """从预检文本读回两段生成的 bean 清单。"""
+    out = {}
+    for key, (begin, end) in BEAN_BLOCKS.items():
+        if text.count(begin) != 1 or text.count(end) != 1:
+            raise ValueError("missing/duplicate job bean markers: %s" % key)
+        out[key] = re.findall(r"SELECT '([A-Za-z0-9_]+)'", text.split(begin)[1].split(end)[0])
+    return out
+
+
+def with_bean_blocks(text, new_names, old_names):
+    for key, names in (("new", new_names), ("old", old_names)):
+        begin, end = BEAN_BLOCKS[key]
+        before, rest = text.split(begin)
+        _, after = rest.split(end)
+        text = before + begin + "\n" + render_bean_block(names) + "\n" + end + after
+    return text
+
+
+def release_set(pack, source="HEAD"):
+    head = subprocess.run(["git", "rev-parse", "--verify", source + "^{commit}"], cwd=REPO, capture_output=True,
                           text=True, check=True).stdout.strip()
     baseline = pack["baseline"]
     if "reconstruction" in baseline:
@@ -396,15 +759,20 @@ def release_set(pack):
                   for c in items]
 
 
-EXECUTION_ROUNDS = ("A_PRE_DEPLOY_REQUIRED", "B_PRE_DEPLOY", "C_OWNER_GATED_DATA")
+EXECUTION_ROUNDS = ("A_PRE_DEPLOY_REQUIRED", "B_PRE_DEPLOY", "C_OWNER_GATED_DATA", "D_POST_DEPLOY")
+# 新代码上线发生在 C 与 D 之间；D 只放 POST_DEPLOY 项（sys_job 行：旧 jar 没有这个 bean 时全部定时任务停摆）。
+DEPLOY_BETWEEN = ("C_OWNER_GATED_DATA", "D_POST_DEPLOY")
 
 
 def execution_rounds(items):
-    """Owner order: PRE_DEPLOY_REQUIRED (plus in-set prerequisites) first, other pre-deploy next, data last.
+    """Owner order: PRE_DEPLOY_REQUIRED (plus in-set prerequisites) first, other pre-deploy next, data, then
+    (after the new code is up) POST_DEPLOY. DO_NOT_RUN items are never scheduled.
 
-    Each round keeps step order; the result must still respect every declared in-set dependency.
+    Each round keeps step order; the result must respect every declared in-set dependency, never depend on a
+    DO_NOT_RUN item, and keep every runImmediatelyAfter pair adjacent.
     """
     by_id = {m["migrationId"]: m for m in items}
+    never = {m["migrationId"] for m in items if m["phase"] == "DO_NOT_RUN"}
     first = set()
     pending = [m["migrationId"] for m in items if m["phase"] == "PRE_DEPLOY_REQUIRED"]
     while pending:
@@ -414,18 +782,32 @@ def execution_rounds(items):
             pending.extend(d for d in by_id[migration_id]["dependsOn"] if d in by_id)
     rounds = {name: [] for name in EXECUTION_ROUNDS}
     for m in sorted(items, key=lambda m: m["step"]):
-        if m["migrationId"] in first:
+        if m["migrationId"] in never:
+            continue
+        if m["phase"] == "POST_DEPLOY":
+            if m["migrationId"] in first:
+                raise ValueError("post-deploy migration is a prerequisite of a pre-deploy one: %s" % m["migrationId"])
+            rounds["D_POST_DEPLOY"].append(m["migrationId"])
+        elif m["migrationId"] in first:
             rounds["A_PRE_DEPLOY_REQUIRED"].append(m["migrationId"])
         elif m["phase"] == "OWNER_GATED_DATA":
             rounds["C_OWNER_GATED_DATA"].append(m["migrationId"])
         else:
             rounds["B_PRE_DEPLOY"].append(m["migrationId"])
+    flat = [i for name in EXECUTION_ROUNDS for i in rounds[name]]
     seen = set()
-    for migration_id in [i for name in EXECUTION_ROUNDS for i in rounds[name]]:
+    for migration_id in flat:
+        if any(d in never for d in by_id[migration_id]["dependsOn"]):
+            raise ValueError("executed migration depends on a DO_NOT_RUN one: %s" % migration_id)
         missing = [d for d in by_id[migration_id]["dependsOn"] if d in by_id and d not in seen]
         if missing:
             raise ValueError("execution rounds break dependency: %s needs %s" % (migration_id, missing))
         seen.add(migration_id)
+    for m in items:
+        anchor = m.get("runImmediatelyAfter")
+        if anchor and (anchor not in flat or m["migrationId"] not in flat
+                       or flat.index(m["migrationId"]) != flat.index(anchor) + 1):
+            raise ValueError("%s must run directly after %s" % (m["migrationId"], anchor))
     return rounds
 
 
@@ -509,8 +891,31 @@ REPLACED_UNAPPLIED = {
 }
 
 
+# 本包（12-22）：已审阅、只能按序跑一次的迁移。直接重跑要么在自身断言处拒绝，要么把已上线的旧文字写回
+# （圣诞文字链的绝对值覆写）；第二遍只在新鲜预检为 APPLIED 时跳过，直接重跑的后果由探针按 pack.directRerun 回读。
+RELEASE_SINGLE_APPLY = frozenset({
+    "20261216_xmas_shanghai_route",
+    "20261217_xmas_sh_ch1_nocoord",
+    "20261218_xmas_sh_area",
+    "20261218_xmas_areas",
+    "20261218_xmas_sh_yuyuan",
+    "20261218_xmas_city_ticket",
+    "20261218_xmas_short_subtitle",
+    "20261218_xmas_draw_xhs",
+    "20261222_k1_club_directory_roster_indexes",
+})
+
+# 本包（12-22）：永不执行的迁移 -> 取代者。仓库没有通用的「已替代」机制；旧文件不改不删（AGENTS.md），
+# 发布包在这里把它排除出执行轮次与两遍执行，预检恒判 DO_NOT_RUN（见 #482）。
+DO_NOT_RUN = {"content_i18n_20261209": "content_i18n_preset_tables_20261222"}
+
+
 def replaced_action(item):
     """Replaced migrations are never executed in either pass; the pack must say so explicitly."""
+    if item["migrationId"] in DO_NOT_RUN:
+        if item.get("rerunPolicy") != "DO_NOT_RUN" or item.get("phase") != "DO_NOT_RUN":
+            raise ValueError("do-not-run migration without DO_NOT_RUN policy and phase: %s" % item["migrationId"])
+        return "SKIP_DO_NOT_RUN"
     if item["migrationId"] not in REPLACED_UNAPPLIED:
         return None
     if item.get("rerunPolicy") != "REPLACED_UNAPPLIED":
@@ -524,7 +929,7 @@ def rerun_action(item, status):
     replaced = replaced_action(item)
     if replaced:
         return replaced
-    if item["migrationId"] in SINGLE_APPLY:
+    if item["migrationId"] in SINGLE_APPLY | RELEASE_SINGLE_APPLY:
         if policy != "PRECHECK_SKIP_APPLIED" or status != "APPLIED":
             raise ValueError("single-apply rerun refused: %s policy=%s, status=%s"
                              % (item["migrationId"], policy, status))
@@ -554,6 +959,8 @@ def render_pack_inventory(pack):
 
     source = pack["generatedFor"]
     items = pack["migrations"]
+    rounds = execution_rounds(items)
+    run_no = {i: n for n, i in enumerate([i for name in EXECUTION_ROUNDS for i in rounds[name]], 1)}
     lines = [
         "## 0 来源与覆盖范围",
         "",
@@ -565,11 +972,25 @@ def render_pack_inventory(pack):
         "| 依赖台账 SHA-256 | `%s` |" % source["dependencySha256"],
         "| 发布集 | %d 项；新增 %d、修改 %d、删除 0 |" %
         (len(items), sum(m["change"] == "ADDED" for m in items), sum(m["change"] == "MODIFIED" for m in items)),
-        "| 生产执行状态 | **UNKNOWN**（每一项均未知） |",
+        "| 生产执行状态 | **UNKNOWN**（每一项均未知；以只读预检为准） |",
         "",
-        "## 1 有序迁移清单",
+        "## 1 执行顺序（run = 实际执行序；新代码上线在 C 轮与 D 轮之间）",
         "",
-        "order 是源提交全量迁移的拓扑位置；只按 step 从小到大逐项执行。",
+        "| run | 轮次 | migrationId | phase |",
+        "|---|---|---|---|",
+    ]
+    for name in EXECUTION_ROUNDS:
+        for migration_id in rounds[name]:
+            item = next(m for m in items if m["migrationId"] == migration_id)
+            lines.append("| %d | %s | `%s` | %s |" % (run_no[migration_id], name, migration_id, item["phase"]))
+            if name == DEPLOY_BETWEEN[0] and migration_id == rounds[name][-1]:
+                lines.append("| — | **部署新代码** | — | — |")
+    for m in items:
+        if m["phase"] == "DO_NOT_RUN":
+            lines.append("| ✗ | 永不执行 | `%s` | DO_NOT_RUN（取代者 `%s`） |" % (m["migrationId"], DO_NOT_RUN[m["migrationId"]]))
+    lines += [
+        "",
+        "## 2 有序迁移清单（step = 台账拓扑序；order = 源提交全量迁移中的位置）",
         "",
         "| step | order | 文件 | 变更 | SHA-256 | dependsOn | phase |",
         "|---|---|---|---|---|---|---|",
@@ -578,42 +999,81 @@ def render_pack_inventory(pack):
         lines.append("| %d | %d | `%s` | %s | `%s` | %s | %s |" %
                      (m["step"], m["order"], m["path"], m["change"], m["sha256"],
                       ", ".join(m["dependsOn"]) or "—", m["phase"]))
-    lines += ["", "### 1.1 变更、守卫与风险", "",
-              "| step | migrationId | 变更 | 幂等/拒绝约定 | 锁与体量风险 |",
+    lines += ["", "### 2.1 变更、可否重跑、锁与体量", "",
+              "| step | migrationId | 变更 | 可否重跑 | 锁与体量风险 |",
               "|---|---|---|---|---|"]
     for m in items:
         lines.append("| %d | `%s` | %s | %s | %s |" %
                      (m["step"], m["migrationId"], cell(m["changes"]),
                       cell(m["idempotencyGuard"]), cell(m["lockRisk"])))
-    lines += ["", "### 1.2 演练状态契约与执行后只读回读", "",
-              "expectedAtBaseline 只指仓库重建的合成库，不是生产当前状态；DATA_PREVIEW 不证明数据已完成。",
-              "",
-              "| step | migrationId | 合成基线 | 首次执行后 | 重入策略 | SELECT-only 回读 |",
-              "|---|---|---|---|---|---|"]
+    lines += ["", "### 2.2 旧代码 / 新代码与顺序证据", "",
+              "| step | migrationId | 旧代码（fa8a9d00）在执行后 | 新代码在执行前 |",
+              "|---|---|---|---|"]
     for m in items:
-        lines.append("| %d | `%s` | %s | %s | %s | %s |" %
+        lines.append("| %d | `%s` | %s | %s |" % (m["step"], m["migrationId"], cell(m["oldCode"]), cell(m["newCode"])))
+    gated = [m for m in items if m.get("personConfirms")]
+    if gated:
+        lines += ["", "### 2.3 需要人确认的数据（价格 / 主题 / 圣诞路线）", "",
+                  "| step | migrationId | 人要确认什么 | 圣诞后（12-25 之后）再跑会怎样 |", "|---|---|---|---|"]
+        for m in gated:
+            lines.append("| %d | `%s` | %s | %s |" % (m["step"], m["migrationId"], cell(m["personConfirms"]),
+                                                    cell(m.get("afterChristmas", "—"))))
+    lines += ["", "### 2.4 回退", "", "| step | migrationId | 回退 |", "|---|---|---|"]
+    for m in items:
+        lines.append("| %d | `%s` | %s |" % (m["step"], m["migrationId"], cell(m["undo"])))
+    lines += ["", "### 2.5 演练状态契约与执行后只读回读", "",
+              "expectedAtBaseline 只指仓库重建的合成库，不是生产当前状态。",
+              "",
+              "| step | migrationId | 合成基线 | 首次执行后 | 重入策略 | 直接重跑 | SELECT-only 回读 |",
+              "|---|---|---|---|---|---|---|"]
+    for m in items:
+        lines.append("| %d | `%s` | %s | %s | %s | %s | %s |" %
                      (m["step"], m["migrationId"], m["expectedAtBaseline"],
-                      ", ".join(m["expectedAfterApply"]), m.get("rerunPolicy", "EXECUTE"),
+                      ", ".join(m["expectedAfterApply"]), m.get("rerunPolicy", "EXECUTE"), m.get("directRerun", "—"),
                       "<br>".join("`%s`" % cell(q) for q in m["verifySelectOnly"])))
     return "\n".join(lines) + "\n"
 
 
-def refreshed_items(pack, computed):
+SCAFFOLD_PHASE = "UNREVIEWED"
+
+
+def scaffold_item(m):
+    """新迁移的占位项：phase=UNREVIEWED，静态契约测试必红，直到有人填完并改成真实 phase。"""
+    todo = "TODO(review): " + m["path"]
+    return {**m, "phase": SCAFFOLD_PHASE, "changes": todo, "idempotencyGuard": todo, "lockRisk": todo,
+            "oldCode": todo, "newCode": todo, "undo": todo, "verifySelectOnly": [], "expectedAtBaseline": "NEEDED",
+            "expectedAfterApply": ["APPLIED"]}
+
+
+def scaffold_classifier(m):
+    return ("SELECT %d AS exec_order, '%s' AS migration_id,\n  'UNREVIEWED' AS status,\n"
+            "  'TODO(review): write the read-only classifier for %s' AS detail\nFROM DUAL" % (m["order"], m["migrationId"], m["path"]))
+
+
+def refreshed_items(pack, computed, scaffold=False):
     """Unknown/removed entries need review; regeneration cannot silently invent or erase contracts."""
     reviewed = {m["migrationId"]: m for m in pack["migrations"]}
     actual = {m["migrationId"] for m in computed}
     if len(reviewed) != len(pack["migrations"]) or len(actual) != len(computed):
         raise ValueError("duplicate migration metadata")
-    if set(reviewed) != actual:
+    if set(reviewed) - actual or (set(reviewed) != actual and not scaffold):
         raise ValueError("review metadata and precheck before refresh: missing=%s extra=%s" %
                          (sorted(actual - set(reviewed)), sorted(set(reviewed) - actual)))
-    return [{**reviewed[m["migrationId"]], **m, "step": step}
+    return [{**(reviewed.get(m["migrationId"]) or scaffold_item(m)), **m, "step": step}
             for step, m in enumerate(computed, 1)]
 
 
-def refresh_pack(pack, diff, computed):
-    """Refresh only generated identity/order/hash fields, classifier order, and Markdown tables."""
-    items = refreshed_items(pack, computed)
+CLASSIFIER_END = "\n) release_classified\nORDER BY exec_order;"
+
+
+def refresh_pack(pack, diff, computed, scaffold=False):
+    """Refresh only generated identity/order/hash fields, classifier order, job bean lists and Markdown tables.
+
+    scaffold=True also adds UNREVIEWED placeholder entries (pack + precheck) for migrations that are new since
+    the last refresh; the static contract test stays red until a person fills them in.
+    """
+    known = {m["migrationId"] for m in pack["migrations"]}
+    items = refreshed_items(pack, computed, scaffold)
     for m in items:
         if hashlib.sha256((REPO / m["path"]).read_bytes()).hexdigest() != m["sha256"]:
             raise ValueError("working SQL differs from committed source: %s" % m["path"])
@@ -622,7 +1082,7 @@ def refresh_pack(pack, diff, computed):
     if first is None:
         raise ValueError("missing main precheck classifier")
     start = first.start()
-    end = precheck.index("\nORDER BY exec_order;", start)
+    end = precheck.index(CLASSIFIER_END, start)
     blocks = re.split(r"\nUNION ALL\n(?=SELECT \d+ AS exec_order,)", precheck[start:end])
     classified = {}
     for block in blocks:
@@ -630,16 +1090,20 @@ def refresh_pack(pack, diff, computed):
         if migration_id in classified:
             raise ValueError("duplicate precheck classifier: %s" % migration_id)
         classified[migration_id] = block
+    for m in items:
+        if m["migrationId"] not in known:
+            classified.setdefault(m["migrationId"], scaffold_classifier(m))
     if set(classified) != {m["migrationId"] for m in items}:
         raise ValueError("review precheck coverage before refresh")
     ordered = [re.sub(r"^SELECT \d+ AS exec_order", "SELECT %d AS exec_order" % m["order"],
                       classified[m["migrationId"]], count=1) for m in items]
     precheck = precheck[:start] + "\nUNION ALL\n".join(ordered) + precheck[end:]
+    source = diff["head"]
+    precheck = with_bean_blocks(precheck, job_beans(source), job_beans(pack["baseline"]["commit"]))
 
     def git_bytes(*args):
         return subprocess.run(["git", *args], cwd=REPO, capture_output=True, check=True).stdout
 
-    source = diff["head"]
     pack = {**pack, "migrations": items,
             "generatedFor": {**pack["generatedFor"], "masterCommit": source,
                              "sourceTree": git_bytes("rev-parse", source + "^{tree}").decode().strip(),
@@ -648,19 +1112,27 @@ def refresh_pack(pack, diff, computed):
                                  "show", source + ":ci/migration-dependencies.json")).hexdigest()},
             "ordering": {**pack["ordering"], "orderField":
                          "order = 该迁移在源提交全量 %d 个迁移拓扑序中的位置；发布集内按 step 顺序执行" %
-                         diff["headMigrationCount"]}}
+                         diff["headMigrationCount"]},
+            "separateApproval": [{**x, "sha256": hashlib.sha256((REPO / x["path"]).read_bytes()).hexdigest()}
+                                 if x.get("path") else x for x in pack.get("separateApproval", [])],
+            "readOnlyLooks": [{**x, "sha256": hashlib.sha256((REPO / x["path"]).read_bytes()).hexdigest()}
+                              for x in pack.get("readOnlyLooks", [])]}
     doc_path = PACK_DIR / "release-migration-pack.md"
     doc = doc_path.read_text(encoding="utf-8")
     if doc.count(GENERATED_BEGIN) != 1 or doc.count(GENERATED_END) != 1:
         raise ValueError("missing/duplicate generated inventory markers")
     before, rest = doc.split(GENERATED_BEGIN)
     _, after = rest.split(GENERATED_END)
-    doc = before + GENERATED_BEGIN + "\n" + render_pack_inventory(pack) + GENERATED_END + after
+    scaffolded = [m["migrationId"] for m in items if m["phase"] == SCAFFOLD_PHASE]
+    if not scaffolded:
+        doc = before + GENERATED_BEGIN + "\n" + render_pack_inventory(pack) + GENERATED_END + after
     # Validate every input before writing any of the three artifacts.
     PACK_JSON.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     PRECHECK_SQL.write_text(precheck, encoding="utf-8")
     doc_path.write_text(doc, encoding="utf-8")
     print("Refreshed %d reviewed migrations from %s (production UNKNOWN)" % (len(items), source))
+    if scaffolded:
+        print("UNREVIEWED placeholders added (fill them in, then run --refresh-pack again): %s" % ", ".join(scaffolded))
 
 
 def schema_fingerprint(cur):
@@ -721,22 +1193,53 @@ def known_deltas(item):
     return deltas
 
 
-def run_precheck(cur, path=None):
-    """执行只读预检；返回 {migration_id: status}。预检文件里出现任何非 SELECT 语句直接拒绝。"""
-    statuses = {}
-    for statement in split_statements((path or PRECHECK_SQL).read_text(encoding="utf-8")):
-        sql = executable_statement(statement).strip().rstrip(";")
-        if not sql:
+READ_ONLY_OPEN = "START TRANSACTION READ ONLY"
+READ_ONLY_CLOSE = "ROLLBACK"
+
+
+def precheck_statements(text):
+    """预检语句 → [(校验用视图, 执行用原文)]。
+
+    校验用视图来自 ci/sql_splitter（剥掉注释，与门禁同一套规则）；执行用原文保留 /*+ MAX_EXECUTION_TIME */ 提示。
+    原文按「行尾分号」切分，两种切法的条数与逐条视图必须一致，否则拒绝（防止注释或引号把语句切歪）。
+    只允许：可选的首句 START TRANSACTION READ ONLY、末句 ROLLBACK，其余全部是 SELECT / WITH。
+    """
+    views = [executable_statement(s).strip().rstrip(";") for s in split_statements(text)]
+    views = [v for v in views if v]
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("--"))
+    raws = [r.strip() for r in re.split(r";[ \t]*(?:\n|\Z)", code) if r.strip()]
+    def same(raw, view):
+        parsed = executable_statement(split_statements(raw + ";")[0]).strip().rstrip(";")
+        return " ".join(parsed.split()) == " ".join(view.split())
+    if len(raws) != len(views) or not all(same(r, v) for r, v in zip(raws, views)):
+        raise SystemExit("预检脚本切分不一致（行尾分号规则），拒绝执行")
+    for index, view in enumerate(views):
+        upper = view.upper()
+        if upper == READ_ONLY_OPEN and index == 0 or upper == READ_ONLY_CLOSE and index == len(views) - 1:
             continue
-        if not sql.lstrip("(").upper().startswith(("SELECT", "WITH")):
-            raise SystemExit("预检脚本含非 SELECT 语句，拒绝执行：%s" % sql.splitlines()[0][:80])
-        cur.execute(sql)
+        if not view.lstrip("(").upper().startswith(("SELECT", "WITH")):
+            raise SystemExit("预检脚本含非 SELECT 语句，拒绝执行：%s" % view.splitlines()[0][:80])
+    if (views[0].upper() == READ_ONLY_OPEN) != (views[-1].upper() == READ_ONLY_CLOSE):
+        raise SystemExit("预检脚本的只读事务必须成对：首句 START TRANSACTION READ ONLY，末句 ROLLBACK")
+    return list(zip(views, raws))
+
+
+def run_precheck(cur, path=None, results=None):
+    """执行只读预检；返回 {migration_id: status}。预检文件里出现任何非 SELECT 语句直接拒绝。
+
+    results 给出时，按语句序记录每条非分类查询的 (列名, 行)，供 (b) 段回读。
+    """
+    statuses = {}
+    for index, (view, raw) in enumerate(precheck_statements((path or PRECHECK_SQL).read_text(encoding="utf-8"))):
+        cur.execute(raw)
         names = [d[0] for d in cur.description or ()]
-        rows = cur.fetchall()
+        rows = cur.fetchall() if cur.description else ()
         if "migration_id" in names and "status" in names:
             mi, si = names.index("migration_id"), names.index("status")
             for row in rows:
                 statuses[row[mi]] = row[si]
+        elif results is not None and names:
+            results.append((names, [list(r) for r in rows]))
     return statuses
 
 
@@ -750,12 +1253,21 @@ def main():
     inventory = ap.add_mutually_exclusive_group()
     inventory.add_argument("--inventory", action="store_true", help="只打印发布集清单（不连库）")
     inventory.add_argument("--refresh-pack", action="store_true", help="从已提交 HEAD 刷新已审元数据/预检顺序/文档；不连库")
+    ap.add_argument("--scaffold-new", action="store_true", help="与 --refresh-pack 合用：为新迁移写 UNREVIEWED 占位项")
+    ap.add_argument("--source", default="HEAD",
+                    help="与 --refresh-pack 合用：包的目标提交（如负责人指定的 master 提交）；其迁移集必须与 HEAD 相同")
     a = ap.parse_args()
 
     pack = json.loads(PACK_JSON.read_text(encoding="utf-8"))
     diff, computed = release_set(pack)
     if a.refresh_pack:
-        refresh_pack(pack, diff, computed)
+        if a.source != "HEAD":
+            target_diff, target = release_set(pack, a.source)
+            strip = lambda items: [{k: m[k] for k in ("migrationId", "path", "sha256", "order", "dependsOn")} for m in items]
+            if strip(target) != strip(computed):
+                raise SystemExit("--source %s 的发布集与 HEAD 不同：先合并该提交再刷新" % a.source)
+            diff, computed = target_diff, target
+        refresh_pack(pack, diff, computed, scaffold=a.scaffold_new)
         return 0
     if a.inventory:
         print(json.dumps({"base": diff["base"], "head": diff["head"], "migrations": computed},
@@ -796,7 +1308,7 @@ def main():
 
     manifest = build_manifest(REPO, target_commit=diff["head"], dependency_path=REPO / "ci/migration-dependencies.json")
     by_id = {m["migrationId"]: m for m in manifest["migrations"]}
-    plan = baseline_plan(pack, previous, manifest["migrations"], release_ids)
+    plan = baseline_plan(pack, previous, manifest["migrations"], [m["migrationId"] for m in pack["migrations"]])
     report["baselinePlan"] = {"commit": pack["baseline"]["commit"], "beforeSyntheticRows": len(plan["stageA"]),
                               "afterSyntheticRows": len(plan["stageB"]), "replacedUnapplied": plan["replaced"]}
 
@@ -917,32 +1429,108 @@ def main():
 
         for sql in RELEASE_SYNTHETIC_ROWS:
             cur.execute(sql)
+        seed_parts = baseline_seed_parts(pack)
+        seed_dir = pathlib.Path(tempfile.mkdtemp(prefix="cy-xmas-seed-"))
+        for name, data in seed_parts:
+            (seed_dir / name).write_bytes(data)
+            problems = []
+            if not bs.run_file(cur, seed_dir / name, "xmas-seed/" + name, problems, keep_going=False) or problems:
+                return fail("圣诞种子分片 %s 执行失败" % name, problems=[list(x) for x in problems])
+        for sql in NEW_RELEASE_SYNTHETIC_ROWS:
+            cur.execute(sql)
+        print("[1c] 发布集合成行：12-01 包 %d 组 + 圣诞种子 %d 份（%s）+ 本包 %d 组"
+              % (len(RELEASE_SYNTHETIC_ROWS), len(seed_parts), pack["baselineSeeds"]["xmas"]["commit"][:9],
+                 len(NEW_RELEASE_SYNTHETIC_ROWS)))
+
+        def questions():
+            answers = []
+            run_precheck(cur, results=answers)
+            return answers
+
+        def check_questions(answers, stage, after_deploy):
+            """(b) 段：输出不含任何合成文字；计数等于合成输入；任务 bean 在当前应运行的构建里都存在。"""
+            flat = json.dumps(answers, default=str, ensure_ascii=False)
+            leaked = [m for m in RELEASE_SECRET_MARKERS if m in flat]
+            if leaked:
+                return "预检输出含合成文字（只许计数/日期/状态）：%s" % leaked
+            def lookup(key):
+                for names, rows in answers:
+                    if names[0] == key and len(rows) == 1:
+                        return dict(zip(names, rows[0]))
+                    for row in rows:
+                        if row[0] == key:
+                            return dict(zip(names, row))
+                return {}
+            for key, expected in EXPECTED_QUESTIONS.items():
+                got = lookup(key)
+                if any(got.get(k) != v for k, v in expected.items()):
+                    return "%s 问题回答不符合合成输入：%s" % (key, got)
+            beans = next(rows for names, rows in answers if names[:2] == ["job_id", "bean"])
+            new_missing = [r[1] for r in beans if r[3] != 1]
+            old_missing = [r[1] for r in beans if r[4] != 1]
+            if new_missing:
+                return "sys_job 有新构建里不存在的 bean：%s" % new_missing
+            if old_missing != ([] if not after_deploy else ["accountMediaErasureTask"]):
+                return "旧构建缺失的 bean 与 %s 阶段预期不符：%s" % (stage, old_missing)
+            places = next(rows for names, rows in answers if names[:2] == ["field", "rows_with_a_place"])
+            if [r[1:3] for r in places] != [[2, 1], [1, 1]]:
+                return "登录/操作地点计数不符：%s" % places
+            outbox = sorted((r[0], r[1], r[2]) for names, rows in answers if names[:2] == ["queue", "state"] for r in rows)
+            if outbox != [("community_erasure_job", "PENDING", 1), ("community_post_outbox", "DONE", 1),
+                          ("community_post_outbox", "PENDING", 2)]:
+                return "队列计数不符：%s" % outbox
+            agreements = next(rows for names, rows in answers if names[:2] == ["doc_type", "version"])
+            if [r[:3] for r in agreements if r[0] == "rehearsal_privacy"] != [["rehearsal_privacy", "v-rehearsal-1", 1]]:
+                return "生效协议回读不符：%s" % agreements
+            return None
 
         pre = run_precheck(cur)
-        wrong = {i: pre.get(i) for i in release_ids if pre.get(i) != expected_before[i]}
+        wrong = {i: pre.get(i) for i in expected_before if pre.get(i) != expected_before[i]}
         report["steps"].append({"step": "precheck-baseline", "statuses": pre})
         if wrong:
             return fail("基线库上预检不符合 pack 的 expectedAtBaseline", unexpected=wrong)
-        print("[2] 基线预检：%d 项全部符合 expectedAtBaseline（NEEDED %d）；发布集合成行 %d 组" %
-              (len(release_ids), sum(pre[i] == "NEEDED" for i in release_ids), len(RELEASE_SYNTHETIC_ROWS)))
+        before_answers = questions()
+        report["steps"].append({"step": "questions-before", "answers": before_answers})
+        problem = check_questions(before_answers, "before", after_deploy=False)
+        if problem:
+            return fail("发布前 (b) 段问题：" + problem)
+        looks = []
+        for look in pack["readOnlyLooks"]:
+            path = REPO / look["path"]
+            if hashlib.sha256(path.read_bytes()).hexdigest() != look["sha256"]:
+                return fail("只读一看文件与 pack 钉住的 SHA-256 不符：%s" % look["path"])
+            answers = []
+            run_precheck(cur, path, answers)
+            looks.append({"path": look["path"], "answers": answers})
+        duplicates = looks[0]["answers"][0][1] if looks else []
+        report["steps"].append({"step": "read-only-looks", "looks": looks})
+        if [r[:3] for r in duplicates] != [["all_accounts", 1, 2], ["active_accounts", 1, 2]] or \
+                any(m in json.dumps(looks, default=str) for m in RELEASE_SECRET_MARKERS):
+            return fail("手机号重号只读统计不符合合成输入，或输出了号码", observed=duplicates)
+        print("[2] 基线预检：%d 项全部符合 expectedAtBaseline（NEEDED %d）；(b) 段问题与手机号重号统计只出计数" %
+              (len(expected_before), sum(pre[i] == "NEEDED" for i in expected_before)))
 
         def apply_all(ids, rerun=False):
-            changes = {}
+            changes, skipped = {}, []
             for migration_id in ids:
                 deltas = known_delta.get(migration_id, []) if rerun else []
-                before = schema_fingerprint(cur)
                 if rerun:
+                    status = run_precheck(cur).get(migration_id)
                     try:
-                        action = rerun_action(pack_by_id[migration_id], None)
+                        action = rerun_action(pack_by_id[migration_id], status)
                     except ValueError as error:
-                        return changes, (migration_id, [str(error)])
+                        return changes, skipped, (migration_id, [str(error)])
+                    if action == "PRECHECK_SKIP_APPLIED":
+                        skipped.append(migration_id)
+                        continue
                     if action != "EXECUTE":
-                        return changes, (migration_id, ["release rerun must execute, got %s" % action])
+                        return changes, skipped, (migration_id, ["release rerun must execute or skip, got %s" % action])
+                before = schema_fingerprint(cur)
                 narrow = {d["table"]: table_digest(cur, d["table"], d["ignoredColumns"]) for d in deltas}
                 problems = []
                 ok = bs.run_file(cur, REPO / by_id[migration_id]["path"], migration_id, problems, keep_going=False)
                 if not ok or problems:
-                    return changes, (migration_id, [list(p) for p in problems])
+                    return changes, skipped, (migration_id, [list(p) for p in problems])
                 changed = changed_tables(before, schema_fingerprint(cur))
                 for d in deltas:
                     if d["table"] in changed and \
@@ -952,19 +1540,34 @@ def main():
                         report.setdefault("rerunKnownDeltaObserved", []).append(
                             {"migrationId": migration_id, "table": d["table"], "ignoredColumns": d["ignoredColumns"]})
                 changes[migration_id] = changed
-            return changes, None
+            return changes, skipped, None
 
-        first, error = apply_all(release_ids)
-        if error:
-            return fail("第一遍在 %s 停止（stop-on-first-error）" % error[0], problems=error[1])
+        first = {}
+        for name in EXECUTION_ROUNDS:
+            if name == DEPLOY_BETWEEN[1]:
+                # 新代码上线：在合成库上只能核对「新构建里有全部 sys_job bean」（否则新 jar 启动即失败）。
+                problem = check_questions(questions(), "deploy", after_deploy=False)
+                if problem:
+                    return fail("部署前 (b) 段问题：" + problem)
+                report["steps"].append({"step": "deploy-new-code", "note": "rounds A-C done; new build has every sys_job bean"})
+            changed, _, error = apply_all(rounds[name])
+            if error:
+                return fail("第一遍在 %s 停止（stop-on-first-error，轮次 %s）" % (error[0], name), problems=error[1])
+            first.update(changed)
         report["steps"].append({"step": "run-1", "changedTables": first})
-        print("[3] 第一遍：%d 个迁移全部成功：%s" % (len(first), json.dumps(first, ensure_ascii=False)))
+        print("[3] 第一遍：%d 个迁移按轮次 %s 全部成功（新代码上线在 C 与 D 之间；DO_NOT_RUN %d 项未执行）"
+              % (len(first), "/".join("%s=%d" % (n[0], len(rounds[n])) for n in EXECUTION_ROUNDS), len(DO_NOT_RUN)))
 
         post = run_precheck(cur)
-        wrong = {i: post.get(i) for i in release_ids if post.get(i) not in expected_after[i]}
+        wrong = {i: post.get(i) for i in expected_after if post.get(i) not in expected_after[i]}
         report["steps"].append({"step": "precheck-after-run-1", "statuses": post})
         if wrong:
             return fail("第一遍后预检状态不符合 pack 的 expectedAfterApply", unexpected=wrong)
+        after_answers = questions()
+        report["steps"].append({"step": "questions-after", "answers": after_answers})
+        problem = check_questions(after_answers, "after", after_deploy=True)
+        if problem:
+            return fail("发布后 (b) 段问题：" + problem)
 
         cur.execute("SELECT id, self_play_price FROM cms_topic WHERE id IN (9913001, 9913002, 98700) ORDER BY id")
         price_rows = [[row[0], str(row[1])] for row in cur.fetchall()]
@@ -989,17 +1592,54 @@ def main():
         if prefab_topic != ["预制人生 · 完整觉醒版", "migration_20261127_prefab_life_worldclass"] or \
                 prefab_keys != 5 or prefab_nodes != 5:
             return fail("预制人生升级回读不符合迁移", observed=[prefab_topic, prefab_keys, prefab_nodes])
-        print("[4] 第一遍后预检全部符合 expectedAfterApply；整元票价、预制人生、hide_lane 回读符合迁移")
 
-        second, error = apply_all(release_ids, rerun=True)
+        readback = {}
+        for key, sql in (
+                ("switchesOff", "SELECT config_key, config_value FROM sys_config WHERE config_key IN ('feature.flag.appDiagnostics', "
+                 "'feature.flag.playTogether', 'feature.flag.supportTickets', 'feature.flag.usageRecords', "
+                 "'account.media.erasure.enabled', "
+                 "'apple.login.nonce.mode') ORDER BY config_key"),
+                ("medalRowsOff", "SELECT COUNT(*), SUM(status = '1') FROM growth_badge WHERE badge_code LIKE 'CLUB\\_INPERSON\\_%' "
+                 "OR badge_code LIKE 'CLUB\\_LEADER\\_%'"),
+                ("erasureJob", "SELECT status, cron_expression FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()'"),
+                ("xmasLottery", "SELECT COUNT(*) FROM cms_topic WHERE id BETWEEN 9920001 AND 9921601 "
+                 "AND description LIKE '%小红书私信「城瘾」参加千元抽奖%'"),
+                ("xmasSecondShanghai", "SELECT (SELECT COUNT(*) FROM cms_topic_node WHERE topic_id = 9921601), "
+                 "(SELECT COUNT(*) FROM cms_topic_chapter WHERE topic_id = 9921601), "
+                 "(SELECT COUNT(*) FROM product_role WHERE topic_id = 9921601)"),
+                ("applePassCheck", "SELECT COUNT(*) FROM platform_pass_order WHERE channel = 'JSAPI' AND is_test = 0"),
+                ("i18nColumns", "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() "
+                 "AND column_name = 'i18n'"),
+                ("wrongI18nTables", "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() "
+                 "AND table_name LIKE 'cms\\_preset\\_%'")):
+            cur.execute(sql)
+            readback[key] = [[str(v) if v is not None else None for v in row] for row in cur.fetchall()]
+        expected_readback = {
+            "switchesOff": [["account.media.erasure.enabled", "false"], ["apple.login.nonce.mode", "shadow"],
+                            ["feature.flag.appDiagnostics", "false"], ["feature.flag.playTogether", "false"],
+                            ["feature.flag.supportTickets", "false"],
+                            ["feature.flag.usageRecords", "false"]],
+            "medalRowsOff": [["7", "7"]], "erasureJob": [["0", "47 23 * * * ?"]], "xmasLottery": [["17"]],
+            "xmasSecondShanghai": [["4", "6", "1"]], "applePassCheck": [["1"]], "i18nColumns": [["8"]],
+            "wrongI18nTables": [["0"]]}
+        report["steps"].append({"step": "release-readback", "rows": readback})
+        if readback != expected_readback:
+            return fail("发布集数据回读不符合迁移", observed={k: (readback[k], expected_readback[k])
+                                                        for k in readback if readback[k] != expected_readback[k]})
+        print("[4] 第一遍后预检全部符合 expectedAfterApply；(b) 段只出计数且 bean 全在新构建；整元票价、预制人生、"
+              "开关全关、7 枚勋章停用、作业行、圣诞 17 主题抽奖文字、第二上海区域、8 个 i18n 列回读符合迁移")
+
+        second, skipped, error = apply_all(release_ids, rerun=True)
         if error:
             return fail("第二遍（重跑）在 %s 失败" % error[0], problems=error[1])
         drift = {k: v for k, v in second.items() if v}
-        report["steps"].append({"step": "run-2", "changedTables": second})
+        report["steps"].append({"step": "run-2", "changedTables": second, "skippedAfterFreshApplied": skipped})
         if drift:
             return fail("第二遍不是零变更", drift=drift)
-        print("[5] 第二遍：%d 个迁移实际重跑，零变更（已声明的元数据列除外：%s）"
-              % (len(second), report.get("rerunKnownDeltaObserved", "无")))
+        if sorted(skipped) != sorted(i for i in release_ids if pack_by_id[i].get("rerunPolicy") == "PRECHECK_SKIP_APPLIED"):
+            return fail("第二遍跳过的项与 pack 的 PRECHECK_SKIP_APPLIED 不一致", observed=skipped)
+        print("[5] 第二遍：%d 个迁移实际重跑零变更（已声明的元数据列除外：%s）；%d 个只跑一次的项在新鲜预检 APPLIED 后跳过"
+              % (len(second), report.get("rerunKnownDeltaObserved", "无"), len(skipped)))
 
         controls = []
         for migration_id, mutation, expected in RELEASE_NEGATIVE_CONTROLS:
@@ -1009,6 +1649,13 @@ def main():
             controls.append(control)
             if status != expected:
                 return fail("发布集负控未转红：%s 判为 %s" % (migration_id, status), negativeControls=controls)
+        cur.execute("INSERT INTO sys_job(job_name, job_group, invoke_target, cron_expression, misfire_policy, concurrent, status) "
+                    "VALUES ('rehearsal', 'DEFAULT', 'noSuchBeanTask.run()', '0 0 * * * ?', '3', '1', '1')")
+        beans = next(rows for names, rows in questions() if names[:2] == ["job_id", "bean"])
+        bean_control = [r[1] for r in beans if r[3] != 1]
+        controls.append({"check": "b1 job bean missing in new build", "expected": ["noSuchBeanTask"], "observed": bean_control})
+        if bean_control != ["noSuchBeanTask"]:
+            return fail("任务 bean 负控未转红", negativeControls=controls)
         report["steps"].append({"step": "negative-controls", "controls": controls})
 
         baseline_controls = []
@@ -1028,8 +1675,201 @@ def main():
                 return fail("基线阶段负控未转红：%s 判为 %s" % (migration_id, status),
                             negativeControls=baseline_controls)
         report["steps"].append({"step": "baseline-negative-controls", "controls": baseline_controls})
-        print("[6] 负控：发布集 %d/%d、基线阶段（10-29 预检）%d/%d 被判为预期状态"
-              % (len(controls), len(RELEASE_NEGATIVE_CONTROLS), len(baseline_controls), len(NEGATIVE_CONTROLS)))
+        print("[6] 负控：发布集 %d/%d（+任务 bean 1 条）、基线阶段（10-29 预检）%d/%d 被判为预期状态"
+              % (len(controls) - 1, len(RELEASE_NEGATIVE_CONTROLS), len(baseline_controls), len(NEGATIVE_CONTROLS)))
+
+        # 直接重跑探针：只跑一次的项原样再跑，必须符合 pack.directRerun（先跑拒绝类，再跑会改数据的）。
+        probes = []
+        singles = [i for i in release_ids if pack_by_id[i].get("rerunPolicy") == "PRECHECK_SKIP_APPLIED"]
+        for migration_id in sorted(singles, key=lambda i: pack_by_id[i]["directRerun"] != "REJECTED_NO_CHANGE"):
+            before = schema_fingerprint(cur)
+            problems = []
+            ok = bs.run_file(cur, REPO / by_id[migration_id]["path"], "direct-rerun/" + migration_id, problems, keep_going=False)
+            changed = changed_tables(before, schema_fingerprint(cur))
+            observed = "REJECTED_NO_CHANGE" if not ok and not changed else "CHANGES_LIVE_DATA" if ok and changed else \
+                "OTHER(ok=%s changed=%s)" % (ok, changed)
+            probes.append({"migrationId": migration_id, "declared": pack_by_id[migration_id]["directRerun"],
+                           "observed": observed, "changedTables": changed,
+                           "stoppedAt": [list(p) for p in problems][:1]})
+            if observed != pack_by_id[migration_id]["directRerun"]:
+                return fail("直接重跑探针与 pack.directRerun 不符：%s" % migration_id, probe=probes)
+        report["steps"].append({"step": "direct-rerun-probes", "probes": probes})
+        print("[7] 直接重跑探针：%s" % ", ".join("%s=%s" % (p["migrationId"], p["observed"]) for p in probes))
+    finally:
+        c.close()
+
+    # 探针库：只建到生产基线，复现 20261209 的两种失败、preset_tables 从中途补齐、旧形 Apple 消息表改名保留。
+    probe_schema = a.schema + "_probe"
+    create_schema(probe_schema)
+    c = bs.connect(a, probe_schema)
+    try:
+        cur = c.cursor()
+        results = build_stage_a(cur, PRODUCTION_LIKE_ROWS)
+        error, _ = run_stage_b(cur)
+        if results or error:
+            return fail("探针库建库失败", problems=[list(r) for r in results] or error[1])
+        steps = {}
+        old_i18n = REPO / by_id["content_i18n_20261209"]["path"]
+        problems = []
+        ok = bs.run_file(cur, old_i18n, "probe/content_i18n_20261209", problems, keep_going=False)
+        cur.execute("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'i18n'")
+        steps["firstRun"] = {"ok": ok, "error": problems[0][3][:80] if problems else None, "statement": problems[0][1] if problems else None,
+                             "i18nColumns": cur.fetchone()[0], "status": run_precheck(cur).get("content_i18n_preset_tables_20261222")}
+        before = schema_fingerprint(cur)
+        problems = []
+        ok = bs.run_file(cur, old_i18n, "probe/content_i18n_20261209-again", problems, keep_going=False)
+        steps["secondRun"] = {"ok": ok, "error": problems[0][3][:80] if problems else None,
+                              "unchanged": before == schema_fingerprint(cur)}
+        problems = []
+        ok = bs.run_file(cur, REPO / by_id["content_i18n_preset_tables_20261222"]["path"], "probe/preset_tables", problems, keep_going=False)
+        statuses = run_precheck(cur)
+        steps["presetTables"] = {"ok": ok and not problems, "status": statuses.get("content_i18n_preset_tables_20261222"),
+                                 "doNotRun": statuses.get("content_i18n_20261209")}
+        cur.execute("CREATE TABLE platform_pass_apple_notification (notification_uuid CHAR(36) NOT NULL PRIMARY KEY, "
+                    "payload_hash CHAR(64) NOT NULL, create_time DATETIME NOT NULL)")
+        cur.execute("INSERT INTO platform_pass_apple_notification VALUES (UUID(), REPEAT('b', 64), NOW())")
+        shape_before = run_precheck(cur).get("20261222_apple_pass_notification_shape")
+        oks = []
+        for mid in ("20261222_apple_pass", "20261222_apple_pass_notification_shape"):
+            problems = []
+            oks.append(bs.run_file(cur, REPO / by_id[mid]["path"], "probe/" + mid, problems, keep_going=False) and not problems)
+        cur.execute("SELECT COUNT(*) FROM platform_pass_apple_notification_r6a")
+        kept = cur.fetchone()[0]
+        steps["oldAppleNotificationTable"] = {"statusBefore": shape_before, "ran": oks, "keptRows": kept,
+                                              "statusAfter": run_precheck(cur).get("20261222_apple_pass_notification_shape")}
+        report["steps"].append({"step": "probe-schema", **steps})
+        expected_probe = {
+            "firstRun": {"ok": False, "statement": 7, "i18nColumns": 5, "status": "PARTIAL"},
+            "secondRun": {"ok": False, "unchanged": True},
+            "presetTables": {"ok": True, "status": "APPLIED", "doNotRun": "DO_NOT_RUN"},
+            "oldAppleNotificationTable": {"statusBefore": "NEEDED", "ran": [True, True], "keptRows": 1, "statusAfter": "APPLIED"}}
+        mismatch = {k: steps[k] for k, v in expected_probe.items() if any(steps[k].get(x) != y for x, y in v.items())}
+        if mismatch or "1146" not in (steps["firstRun"]["error"] or "") or "1060" not in (steps["secondRun"]["error"] or ""):
+            return fail("探针库结果与 pack 记载不一致", probe=steps)
+        print("[8] 探针库：20261209 首跑在第 7 条语句 1146 停（已加 5 列）、再跑 1060 不改库；preset_tables 补齐 8 列；"
+              "旧形 Apple 消息表改名保留 %d 行、新表六列" % kept)
+
+        # [8b] (b) 段 b10（没人能完成的传感器站点）与 b11（两张 IM 表的结构）：每个场景整份预检跑一遍，
+        #      前后全库指纹必须相同（预检不写任何东西），输出只许有编号、计数与固定词。
+        # 只在本连接上关掉 information_schema 统计缓存，让 b11 的行数估计在 ANALYZE 之后可比；预检文件本身不设任何变量。
+        cur.execute("SET SESSION information_schema_stats_expiry = 0")
+
+        def sensor_im_answers():
+            before = schema_fingerprint(cur)
+            answers = []
+            run_precheck(cur, results=answers)
+            found = {"unchanged": before == schema_fingerprint(cur),
+                     "leaked": [m for m in RELEASE_SECRET_MARKERS if m in json.dumps(answers, default=str, ensure_ascii=False)]}
+            for names, rows in answers:
+                if names[0] == "sensor_check":
+                    found["summary"] = dict(zip(names, rows[0]))
+                elif names[:3] == ["completes", "play_id", "stop_id"]:
+                    found["list"] = [list(r) for r in rows]
+                elif names[:2] == ["im_table", "structure_state"]:
+                    found["im"] = {r[0]: [r[1], r[2], r[3], None if r[4] is None else int(r[4])] for r in rows}
+            return found
+
+        def im_tables(shapes, rows):
+            for table in IM_SCRIPT_COLUMNS:
+                cur.execute("DROP TABLE IF EXISTS `%s`" % table)
+            for table, ddl in shapes.items():
+                cur.execute(ddl)
+            for sql in rows:
+                cur.execute(sql)
+            for table in shapes:
+                cur.execute("ANALYZE TABLE `%s`" % table)
+                cur.fetchall()
+
+        cur.execute("SELECT (SELECT COUNT(*) FROM cms_member_template WHERE validation_method = 7), "
+                    "(SELECT COUNT(*) FROM cms_template_library WHERE validation_method = 7)")
+        member_vm7, library_vm7 = cur.fetchone()
+        zero = {"public_plays_affected": 0, "affected_stops": 0, "running_personal_runs": 0, "running_team_games": 0,
+                "member_templates_vm7": member_vm7, "library_templates_vm7": library_vm7, "in_store_plays": 0,
+                "in_store_stops": 0, "team_task_stops": 0, "listed_rows_limit": 200}
+        absent = {"im_message_pin": ["ABSENT", None, None, None], "im_message_revision": ["ABSENT", None, None, None]}
+        scenarios = []
+
+        def scenario(name, summary=None, listed=None, im=None):
+            got = sensor_im_answers()
+            got_summary = {k: int(v) for k, v in got.get("summary", {}).items() if k != "sensor_check"}
+            problems = [k for k, ok in (("writes", got["unchanged"]), ("leaked", not got["leaked"]),
+                                        ("summary", summary is None or got_summary == summary),
+                                        ("list", listed is None or got.get("list") == listed),
+                                        ("im", im is None or got.get("im") == im)) if not ok]
+            scenarios.append({"scenario": name, "unchanged": got["unchanged"], "summary": got_summary,
+                              "list": (got.get("list") or [])[:8], "listRows": len(got.get("list") or []),
+                              "im": got.get("im"), "problems": problems})
+            return not problems
+
+        ok = scenario("no affected play, both IM tables absent", zero, [], absent)
+        for sql in SENSOR_PROBE_ROWS:
+            cur.execute(sql)
+        affected = dict(zero, public_plays_affected=2, affected_stops=3, running_personal_runs=1, running_team_games=1,
+                        member_templates_vm7=member_vm7 + 3, library_templates_vm7=library_vm7 + 1,
+                        in_store_plays=2, in_store_stops=2)
+        ok = scenario("one stop of each sensor type; photo filter, draft and finished games not counted; in-store apart",
+                      affected, [["NEVER", 98911, 98921, "still", "LIVE_TEMPLATE"],
+                                 ["NEVER", 98912, 98922, "steps", "SNAPSHOT"],
+                                 ["NEVER", 98912, 98924, "audio_clip", "SNAPSHOT"],
+                                 ["IN_STORE_TICKET", 98914, 98926, "still", "LIVE_TEMPLATE"],
+                                 ["IN_STORE_TICKET", 98916, 98928, "audio_clip", "LIVE_TEMPLATE"]]) and ok
+        base_never = [["NEVER", 98911, 98921, "still", "LIVE_TEMPLATE"], ["NEVER", 98912, 98922, "steps", "SNAPSHOT"],
+                      ["NEVER", 98912, 98924, "audio_clip", "SNAPSHOT"]]
+        base_store = [["IN_STORE_TICKET", 98914, 98926, "still", "LIVE_TEMPLATE"],
+                      ["IN_STORE_TICKET", 98916, 98928, "audio_clip", "LIVE_TEMPLATE"]]
+        for sql in SENSOR_PROBE_PURE:
+            cur.execute(sql)
+        ok = scenario("pure-content free explore without a shop: NEVER, its running personal run counted",
+                      dict(affected, public_plays_affected=3, affected_stops=4, running_personal_runs=2),
+                      base_never + [["NEVER", 98961, 98981, "still", "LIVE_TEMPLATE"]] + base_store) and ok
+        for sql in SENSOR_PROBE_SHOP:
+            cur.execute(sql)
+        store_three = base_store + [["IN_STORE_TICKET", 98961, 98981, "still", "LIVE_TEMPLATE"]]
+        ok = scenario("the same play with one approved shop stop: IN_STORE_TICKET, running run no longer counted",
+                      dict(affected, in_store_plays=3, in_store_stops=3), base_never + store_three) and ok
+        for sql in SENSOR_PROBE_TEAM:
+            cur.execute(sql)
+        team = dict(affected, public_plays_affected=3, affected_stops=4, running_team_games=2, in_store_plays=3,
+                    in_store_stops=3, team_task_stops=1)
+        ok = scenario("TEAM task play: stop a task points to = TEAM_TASK, the other = NEVER; running games likewise",
+                      team, base_never + [["NEVER", 98962, 98984, "steps", "SNAPSHOT"],
+                                          ["TEAM_TASK", 98962, 98983, "still", "SNAPSHOT"]] + store_three) and ok
+        for sql in SENSOR_PROBE_MANY:
+            cur.execute(sql)
+        got_list_ok = scenario("206 NEVER stops: 200 lines and a MORE line",
+                               dict(team, public_plays_affected=4, affected_stops=206))
+        many = sensor_im_answers().get("list") or []
+        never = [r for r in many if r[0] == "NEVER"]
+        if len(never) != 201 or never[-1] != ["NEVER", None, None, None, "MORE_NOT_LISTED=6"] or \
+                [r[0] for r in many[201:]] != ["TEAM_TASK"] + ["IN_STORE_TICKET"] * 3:
+            got_list_ok = False
+            scenarios[-1]["problems"].append("limit")
+        ok = got_list_ok and ok
+        im_tables({"im_message_revision": IM_NEW_TABLES["im_message_revision"], "im_message_pin": IM_OLD_TABLES["im_message_pin"]},
+                  ["INSERT INTO im_message_revision(message_id, conversation_id, actor_member_id, action, actor_role) "
+                   "VALUES (1, 1, 1, 'EDIT', 'SENDER')",
+                   "INSERT INTO im_message_pin(conversation_id, message_id, sort_no, pinned_by, create_time) "
+                   "VALUES (1, 1, 1, 1, NOW()), (1, 2, 2, 1, NOW())"])
+        ok = scenario("revision new structure, old pin with sort_no NOT NULL", im={
+            "im_message_revision": ["NEW_STRUCTURE", None, None, 1],
+            "im_message_pin": ["OTHER_STRUCTURE", None, "sort_no", 2]}) and ok
+        im_tables({"im_message_revision": IM_OLD_TABLES["im_message_revision"], "im_message_pin": IM_NEW_TABLES["im_message_pin"]},
+                  ["INSERT INTO im_message_revision(message_id, revision_no, content, editor_id, create_time) VALUES "
+                   "(1, 1, 'rehearsal-secret-im-1', 1, NOW()), (1, 2, 'rehearsal-secret-im-2', 1, NOW()), "
+                   "(2, 1, 'rehearsal-secret-im-3', 1, NOW())"])
+        ok = scenario("old revision structure, pin new structure", im={
+            "im_message_revision": ["OTHER_STRUCTURE", "conversation_id,actor_member_id,action,actor_role,previous_content,"
+                                    "previous_extra_json,new_content", "revision_no,editor_id", 3],
+            "im_message_pin": ["NEW_STRUCTURE", None, None, 0]}) and ok
+        im_tables({}, [])
+        ok = scenario("both IM tables dropped again", im=absent) and ok
+        report["steps"].append({"step": "probe-b10-b11", "scenarios": scenarios})
+        if not ok:
+            return fail("b10 / b11 预检回答与探针输入不符，或预检改动了库", probe=scenarios)
+        print("[8b] b10 / b11：%d 个场景（无受影响玩法、三种传感器各一、拍照滤镜不计、快照优先于实时模板、进行中个人局 / 团队局、"
+              "探店另列、纯内容自由探索判 NEVER、加商家站后改判探店、组队任务站另列 TEAM_TASK、200 行上限；IM 表 ABSENT / NEW_STRUCTURE / OTHER_STRUCTURE 含多出的 NOT NULL 列）全部符合，"
+              "每次整份预检前后全库指纹不变" % len(scenarios))
+        cur.execute("DROP DATABASE `%s`" % probe_schema)
     finally:
         c.close()
 
@@ -1056,7 +1896,7 @@ def main():
         report["steps"].append(probe)
         if status != "NEEDED" or not error or error[0] != HAZARD_MIGRATION or committed_pages == 0:
             return fail("风险探针结果与 10-29 包记载不一致（pack 需要更新）", probe=probe)
-        print("[7] 风险探针（基线阶段）：无页面授权的角色上 %s 预检判 NEEDED，执行在断言处停止，已提交 %d 条页面授权"
+        print("[9] 风险探针（基线阶段）：无页面授权的角色上 %s 预检判 NEEDED，执行在断言处停止，已提交 %d 条页面授权"
               % (HAZARD_MIGRATION, committed_pages))
         cur.execute("DROP DATABASE `%s`" % fresh_schema)
     finally:
