@@ -51,7 +51,9 @@ public class AccountDataInspector {
             "community_notification.recipient_member_id",
             "community_notification_actor.recipient_member_id",
             // 一起玩邀请:别人邀请了我,10 分钟有效、48 小时后删;接受后进队由 play_team_member 判断
-            "play_invite.receiver_member_id");
+            "play_invite.receiver_member_id",
+            // 俱乐部徽章原操作凭证:主理人颁给我徽章时记下的收件人;拿到的徽章本身由 player_badge.member_id 判断
+            "club_badge_request_receipt.receiver_member_id");
 
     /** 指向会员但列名不以 member_id 结尾的列；漏一列就可能丢数据，AccountDataInspectorCoverageTest 逐列对账。 */
     static final List<MemberColumn> OTHER_COLUMNS = List.of(
