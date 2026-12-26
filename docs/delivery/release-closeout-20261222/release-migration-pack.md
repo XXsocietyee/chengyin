@@ -10,8 +10,8 @@
 | 项 | 值 |
 |---|---|
 | 仓库参考基线 | `fa8a9d00021969371333cc3142fc1b59eb93f6fb`；不声明生产已执行 |
-| 源提交 | `893a5eab328cbeacb198e0866488e8ab151db4f2` |
-| 源 tree | `349272c61e54f9886e06a10cc4647b7a3db381ea` |
+| 源提交 | `c542247f76aa8897c06849744b7d3495b0cebd3d` |
+| 源 tree | `cbac3789e82f03300badfc86147ce1efd5809aca` |
 | SQL 子树 | `093b82aca5a5efdef8b131ca5b6f27891218f4f4` |
 | 依赖台账 SHA-256 | `2b182992bee83ceb51235669d52a943fe75a66760762ba12cdc12e7db71e3933` |
 | 发布集 | 52 项；新增 52、修改 0、删除 0 |
@@ -29,26 +29,26 @@
 | 6 | A_PRE_DEPLOY_REQUIRED | `20261222_apple_pass_notification_shape` | PRE_DEPLOY_REQUIRED |
 | 7 | A_PRE_DEPLOY_REQUIRED | `20261222_club_event_timezone` | PRE_DEPLOY_REQUIRED |
 | 8 | A_PRE_DEPLOY_REQUIRED | `20261222_member_age_band` | PRE_DEPLOY_REQUIRED |
-| 9 | A_PRE_DEPLOY_REQUIRED | `20261226_registration_timezone` | PRE_DEPLOY_REQUIRED |
-| 10 | A_PRE_DEPLOY_REQUIRED | `20261126_club_post_hide_lane` | PRE_DEPLOY_REQUIRED |
-| 11 | A_PRE_DEPLOY_REQUIRED | `content_i18n_preset_tables_20261222` | PRE_DEPLOY_REQUIRED |
-| 12 | A_PRE_DEPLOY_REQUIRED | `20261210_external_game` | PRE_DEPLOY_REQUIRED |
-| 13 | B_PRE_DEPLOY | `20261219_apple_token` | PRE_DEPLOY |
-| 14 | B_PRE_DEPLOY | `20261219_club_loop_calendar` | PRE_DEPLOY |
-| 15 | B_PRE_DEPLOY | `20261219_club_loop_rsvp` | PRE_DEPLOY |
-| 16 | B_PRE_DEPLOY | `20261219_platform_diagnostics` | PRE_DEPLOY |
-| 17 | B_PRE_DEPLOY | `20261219_support_tickets` | PRE_DEPLOY |
-| 18 | B_PRE_DEPLOY | `20261222_account_media_erasure` | PRE_DEPLOY |
-| 19 | B_PRE_DEPLOY | `20261222_analytics_opt_out` | PRE_DEPLOY |
-| 20 | B_PRE_DEPLOY | `20261222_member_login_password` | PRE_DEPLOY |
-| 21 | B_PRE_DEPLOY | `20261222_play_crew` | PRE_DEPLOY |
-| 22 | B_PRE_DEPLOY | `20261222_play_open_team` | PRE_DEPLOY |
-| 23 | B_PRE_DEPLOY | `20261222_play_presence_choice` | PRE_DEPLOY |
-| 24 | B_PRE_DEPLOY | `20261222_play_invite` | PRE_DEPLOY |
-| 25 | B_PRE_DEPLOY | `20261222_read_path_indexes` | PRE_DEPLOY |
-| 26 | B_PRE_DEPLOY | `20261226_club_badge_request_receipt` | PRE_DEPLOY |
-| 27 | B_PRE_DEPLOY | `20261219_usage_records` | PRE_DEPLOY |
-| 28 | B_PRE_DEPLOY | `20261219_im_dm_gate_group_extras` | PRE_DEPLOY |
+| 9 | A_PRE_DEPLOY_REQUIRED | `20261222_play_crew` | PRE_DEPLOY_REQUIRED |
+| 10 | A_PRE_DEPLOY_REQUIRED | `20261226_registration_timezone` | PRE_DEPLOY_REQUIRED |
+| 11 | A_PRE_DEPLOY_REQUIRED | `20261126_club_post_hide_lane` | PRE_DEPLOY_REQUIRED |
+| 12 | A_PRE_DEPLOY_REQUIRED | `20261219_im_dm_gate_group_extras` | PRE_DEPLOY_REQUIRED |
+| 13 | A_PRE_DEPLOY_REQUIRED | `content_i18n_preset_tables_20261222` | PRE_DEPLOY_REQUIRED |
+| 14 | A_PRE_DEPLOY_REQUIRED | `20261210_external_game` | PRE_DEPLOY_REQUIRED |
+| 15 | B_PRE_DEPLOY | `20261219_apple_token` | PRE_DEPLOY |
+| 16 | B_PRE_DEPLOY | `20261219_club_loop_calendar` | PRE_DEPLOY |
+| 17 | B_PRE_DEPLOY | `20261219_club_loop_rsvp` | PRE_DEPLOY |
+| 18 | B_PRE_DEPLOY | `20261219_platform_diagnostics` | PRE_DEPLOY |
+| 19 | B_PRE_DEPLOY | `20261219_support_tickets` | PRE_DEPLOY |
+| 20 | B_PRE_DEPLOY | `20261222_account_media_erasure` | PRE_DEPLOY |
+| 21 | B_PRE_DEPLOY | `20261222_analytics_opt_out` | PRE_DEPLOY |
+| 22 | B_PRE_DEPLOY | `20261222_member_login_password` | PRE_DEPLOY |
+| 23 | B_PRE_DEPLOY | `20261222_play_open_team` | PRE_DEPLOY |
+| 24 | B_PRE_DEPLOY | `20261222_play_presence_choice` | PRE_DEPLOY |
+| 25 | B_PRE_DEPLOY | `20261222_play_invite` | PRE_DEPLOY |
+| 26 | B_PRE_DEPLOY | `20261222_read_path_indexes` | PRE_DEPLOY |
+| 27 | B_PRE_DEPLOY | `20261226_club_badge_request_receipt` | PRE_DEPLOY |
+| 28 | B_PRE_DEPLOY | `20261219_usage_records` | PRE_DEPLOY |
 | 29 | B_PRE_DEPLOY | `20261222_k1_club_directory_roster_indexes` | PRE_DEPLOY |
 | 30 | B_PRE_DEPLOY | `20261219_club_loop_checkin` | PRE_DEPLOY |
 | 31 | B_PRE_DEPLOY | `20261222_account_link` | PRE_DEPLOY |
@@ -112,7 +112,7 @@
 | 31 | 143 | `chengyinhub-admin/sql/migration_20261222_club_event_timezone.sql` | ADDED | `5f8aa2a4b7168b3d738c2b310453e25c4a4f89f4bb5de8b46df5a3fa9b2f1303` | — | PRE_DEPLOY_REQUIRED |
 | 32 | 144 | `chengyinhub-admin/sql/migration_20261222_member_age_band.sql` | ADDED | `4da229c3827bcafbc9ead3d298a259dfa47375ac10cc46ac0bc11aa0eef08db6` | 20261217_member_hero_bg | PRE_DEPLOY_REQUIRED |
 | 33 | 145 | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | ADDED | `f5b3f0808ff0b3b7f678a2fbda05f1dad47a9f1c708fe2f3100a69bcbb0c189f` | — | PRE_DEPLOY |
-| 34 | 146 | `chengyinhub-admin/sql/migration_20261222_play_crew.sql` | ADDED | `0e966c72bfa962dba334c03bb09b8f4a7df3de1e229d85033ee6516e46d8f72a` | 20260820_play_team_core | PRE_DEPLOY |
+| 34 | 146 | `chengyinhub-admin/sql/migration_20261222_play_crew.sql` | ADDED | `0e966c72bfa962dba334c03bb09b8f4a7df3de1e229d85033ee6516e46d8f72a` | 20260820_play_team_core | PRE_DEPLOY_REQUIRED |
 | 35 | 147 | `chengyinhub-admin/sql/migration_20261222_play_open_team.sql` | ADDED | `dd7e73a77a95f6c4d5e7fbf9bb9931b1e9f7971c86fe1acbcf086ac11e366b7a` | 20261222_play_crew | PRE_DEPLOY |
 | 36 | 148 | `chengyinhub-admin/sql/migration_20261222_play_presence_choice.sql` | ADDED | `343e2d0e01b7fde31c5f0c3260f633f39116d8a189ed17099e7622cabb7d2d43` | — | PRE_DEPLOY |
 | 37 | 149 | `chengyinhub-admin/sql/migration_20261222_play_invite.sql` | ADDED | `195729d13345fda1dd5dd05718e940e542e15ae34e332497b39a06fd642dbaef` | 20261222_play_crew, 20261222_play_presence_choice | PRE_DEPLOY |
@@ -121,7 +121,7 @@
 | 40 | 152 | `chengyinhub-admin/sql/migration_20261226_registration_timezone.sql` | ADDED | `5a911657f6a0ce0d4aaa9b6ffc04f7dfcb8f3b293dbaa83dfb929100058eaeeb` | — | PRE_DEPLOY_REQUIRED |
 | 41 | 204 | `chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql` | ADDED | `d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a` | club_post | PRE_DEPLOY_REQUIRED |
 | 42 | 221 | `chengyinhub-admin/sql/migration_20261219_usage_records.sql` | ADDED | `08ebb7eef590bf3cb0e0b7ebd49d0bfe58aa51ff6bbc1cf82de8236f51f73759` | compliance_agreement_docs_20260711, compliance_consent_deregister_20260711 | PRE_DEPLOY |
-| 43 | 270 | `chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql` | ADDED | `30d7a4c593c93b41c5c70b4a70bb12e196588de5c5b78ecf5fc5fbd08d68e2d3` | im | PRE_DEPLOY |
+| 43 | 270 | `chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql` | ADDED | `30d7a4c593c93b41c5c70b4a70bb12e196588de5c5b78ecf5fc5fbd08d68e2d3` | im | PRE_DEPLOY_REQUIRED |
 | 44 | 394 | `chengyinhub-admin/sql/migration_content_i18n_20261209.sql` | ADDED | `ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe` | p3_phase_b_player_world_creator | DO_NOT_RUN |
 | 45 | 452 | `chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql` | ADDED | `4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc` | p3_phase_b_player_world_creator, preset_route | PRE_DEPLOY_REQUIRED |
 | 46 | 486 | `chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql` | ADDED | `73e5f41fc9fb0056dc8db7cefd6091cce91ffec123eada343de805a78f954b88` | club | PRE_DEPLOY |
@@ -226,7 +226,7 @@
 | 31 | `20261222_club_event_timezone` | Not affected: fa8a9d00 names its columns and never reads or writes timezone. | NEEDED BEFORE the new code: the club month calendar (/api/club/calendar/sessions, no switch) selects a.timezone directly (ClubCalendarMapper.selectClubSessionsInRange). Other reads go through ClubEventTimezoneResolver, which treats a missing column as 'no time zone'. Writes only happen with feature.flag.clubEventTimezone on. |
 | 32 | `20261222_member_age_band` | Not affected. | NEEDED BEFORE the new code: AgeGateAspect reads both columns on every @AgeGated call (registration create/pay, pass orders, IM start) whatever the age switch says. |
 | 33 | `20261222_member_login_password` | Not affected. | Behind chengyin.password-sign-in.enabled (default off); account deletion tolerates the missing table. |
-| 34 | `20261222_play_crew` | Not affected: fa8a9d00 never reads play_crew or feature.flag.playTogether. | Behind feature.flag.playTogether (off). Account deletion and account linking check that the table exists first. |
+| 34 | `20261222_play_crew` | Not affected: fa8a9d00 never reads play_crew or feature.flag.playTogether. | NEEDED BEFORE the new code: GET /api/play/crew/status and leaving a team work with the switch off on purpose (PlayCrewService.status → PlayCrewMapper.currentTeam joins play_crew), and the chat permission check for owner_type 91 teams reads it. Creating and joining stay behind feature.flag.playTogether (off). Account deletion checks that the table exists first. |
 | 35 | `20261222_play_open_team` | Not affected. | Behind feature.flag.playTogether (off). Account deletion skips it when the table is missing. |
 | 36 | `20261222_play_presence_choice` | Not affected. | Behind feature.flag.playTogether (off: /api/play/presence answers 404). Account deletion skips it when the table is missing. |
 | 37 | `20261222_play_invite` | Not affected. | Behind feature.flag.playTogether (off). Account deletion and account linking check that the table exists first. |
@@ -235,7 +235,7 @@
 | 40 | `20261226_registration_timezone` | Not affected: fa8a9d00 names its columns and never reads or writes timezone. | NEEDED BEFORE the new code: 'my orders' list and order detail call CmsRegistrationServiceImpl.attachTimezones → CmsRegistrationMapper.selectRegistrationTimezones on every request, with no switch and no fallback; a new order for a route with a published time zone also inserts the column. |
 | 41 | `20261126_club_post_hide_lane` | Not affected: old insert lists columns. Posts hidden by the old code keep hide_lane NULL, so the new 'restore after a rejected report' will not match them. | NEEDED BEFORE the new code: deleteClubPostById (author delete, content safety, audit) writes hide_lane with no switch. |
 | 42 | `20261219_usage_records` | Not affected. | Missing row = off (ConsentRecordServiceImpl.usageRecordsEnabled: null → false). |
-| 43 | `20261219_im_dm_gate_group_extras` | Not affected: fa8a9d00 never reads the new tables; the index changes no result. | Behind feature.flag.imMessageRequests and feature.flag.imGroupExtras (both off: no row or 'false' = off, same behaviour as before). |
+| 43 | `20261219_im_dm_gate_group_extras` | Not affected: fa8a9d00 never reads the new tables; the index changes no result. | NEEDED BEFORE the new code: /api/im/messages with after_change_id (sent by the new mini-program once the answer carries dmRequest, which the new server always sends) reads im_message_revision in ImServiceImpl.putChanges with no switch. Requests, edit, recall, pin and slow mode stay behind feature.flag.imMessageRequests and feature.flag.imGroupExtras (both off). |
 | 44 | `content_i18n_20261209` | n/a. | n/a: the new code reads the real preset_* tables (fixed in #482). |
 | 45 | `content_i18n_preset_tables_20261222` | Not affected: the one old SELECT * on cms_topic maps through a result map that ignores unknown columns. | NEEDED BEFORE the new code: CmsTopicMapper.selectLatinSearchIndexRows reads cms_topic.i18n for any topic list search with a Latin keyword, without a language gate; English content reads tolerate a missing column. |
 | 46 | `20261222_k1_club_directory_roster_indexes` | Not affected. | Not needed to start; only faster reads. |

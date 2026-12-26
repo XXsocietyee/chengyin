@@ -3,8 +3,8 @@
   "kind": "release-migration-pack",
   "releaseCloseout": "release-closeout-20261222",
   "generatedFor": {
-    "masterCommit": "893a5eab328cbeacb198e0866488e8ab151db4f2",
-    "sourceTree": "349272c61e54f9886e06a10cc4647b7a3db381ea",
+    "masterCommit": "c542247f76aa8897c06849744b7d3495b0cebd3d",
+    "sourceTree": "cbac3789e82f03300badfc86147ce1efd5809aca",
     "migrationTree": "093b82aca5a5efdef8b131ca5b6f27891218f4f4",
     "dependencySha256": "2b182992bee83ceb51235669d52a943fe75a66760762ba12cdc12e7db71e3933",
     "date": "2026-12-22"
