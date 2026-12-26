@@ -67,7 +67,8 @@ public final class RestoreRefundReconciliationFixture {
             }
             for(String file:List.of("migration_20260821_topic_team_config.sql","migration_20260919_cms_registration_selfplay_ticket_columns_nullable.sql",
                     "migration_20261023_wx_pay_order_intent.sql","migration_20260930_registration_first_successful_scan.sql",
-                    "migration_merchant_aftercare_timeout_20260917.sql","migration_wx_payment_callback_inbox_outbox_20260725.sql","migration_20261024_wx_verified_payment_fact.sql","migration_20261024_registration_payment_fact.sql"))
+                    "migration_merchant_aftercare_timeout_20260917.sql","migration_wx_payment_callback_inbox_outbox_20260725.sql","migration_20261024_wx_verified_payment_fact.sql","migration_20261024_registration_payment_fact.sql",
+                    "migration_event_cancel_manual_refund_case_20260826.sql","migration_manual_refund_case_topic_20260918.sql","migration_partial_chapter_aftercare_20261002.sql"))
                 new ResourceDatabasePopulator(new FileSystemResource(Path.of("sql",file))).execute(source);
             initial.update("INSERT INTO cms_activity(id,member_id,topic_id,is_settlement,del_flag) VALUES(20,3,NULL,0,0)");
         }
