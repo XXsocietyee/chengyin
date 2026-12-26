@@ -121,9 +121,14 @@ Page({
       const was = appGlobal.enter;
       appGlobal.enter = null;
       if (was && was.pic) { // 进场中途返回才接着倒放，交接图丢了直接露出票夹
-        that._enterHome = true;
+        const home = that._enterHome = {};
         that.setData({ enterDim: true, enterPic: was.pic });
-        that._dimTimer = setTimeout(() => { if (!that._unloaded && !that._enter) that.setData({ enterDim: false }); }, 2500);
+        // 继续、查看记录也会预取进场分包，只有原票真的接手倒放才交出撤图责任。
+        that._dimTimer = setTimeout(() => {
+          if (that._enterHome !== home) return;
+          that._enterHome = false;
+          if (!that._unloaded && !that._hidden && that.data.enterDim && !that.data.enterCut) that.setData({ enterDim: false });
+        }, 2500);
       }
     }
 
@@ -1089,6 +1094,11 @@ Page({
      代码在 subpackagePass/enter/wallet.js,停着时备好,点「开始游戏」才演。没备好就停在票夹这一格等;画不了、减弱动态:拿票夹这张图盖着换页。哪条路都不盖黑。 */
   _enterArm() {
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
+    // 倒放还在备图时换了票，停备并等原兜底撤图，不能用新票接着演。
+    if (this._homeView && this.data.enterDim && !this.data.enterCut && !matches(t, this._homeView.target)) {
+      if (!this._enter.busy) this._enter.off();
+      return;
+    }
     if (this._enter && this._enter.check) this._enter.check();   // 等着的时候换了票:放下来
     if (this.data.enterAgain && (!t || t.wKey !== this._enterKey)) this.setData({ enterAgain: false });
     if (t && t.wSoft && !this._enter && !this._softAsk && typeof require.async === 'function') { this._softAsk = true; this._enterLoad().then(() => this._enter && this._enter.peek && this._enter.peek(), () => { this._softAsk = false; }); } else if (t && t.wSoft && this._enter && this._enter.peek) this._enter.peek();   // 继续游戏、查看记录:换页那几句先取下来,点了不用现等
@@ -1096,15 +1106,32 @@ Page({
     if (this._enter) { this._enter.arm(); return; }
     if (this._enterAsk || typeof require.async !== 'function') return;
     this._enterAsk = true;
-    this._enterLoad().then(() => {
-      if (this._unloaded) return;
-      if (this._enterHome) { this._enterHome = false; this._enter.home(); }
+    const home = this._enterHome;
+    this._enterLoad(home, t).then(() => {
+      if (this._unloaded || this._hidden) return;
       this._enterArm();
     }).catch(() => { this._enterAsk = false; });
   },
-  _enterLoad() {
+  _enterLoad(home, ticket) {
     const get = () => require.async('../../subpackagePass/enter/wallet.js');   // 新装的手机第一次可能没取到,隔一秒自己再取一次
-    return this._enter ? Promise.resolve() : get().catch(() => new Promise(f => setTimeout(f, 1000)).then(get)).then(m => { if (!this._unloaded && !this._enter) this._enter = m.create(this); });
+    return this._enter ? Promise.resolve() : get().catch(() => new Promise(f => setTimeout(f, 1000)).then(get)).then(m => {
+      if (this._unloaded || this._enter) return;
+      const now = (this.data.ticketList || [])[this.data.currentSwiperTicket];
+      if (!home || home !== this._enterHome || this._hidden || !this.data.enterDim || this.data.enterCut ||
+          !now || now.wLocked || now.wKey !== ticket.wKey || now.wEnter !== ticket.wEnter ||
+          routeOf(now) !== routeOf(ticket) || this._walletOwner !== walletOwner()) {
+        this._enter = m.create(this);
+        return;
+      }
+      // home() 的兜底计时在分包内，off() 不会取消它。只让它操作本次返场。
+      const view = this._homeView = Object.create(this);
+      view.target = { wKey: now.wKey, route: routeOf(now) };
+      for (const key of ['setData', '_enterLift', '_enterBar', '_enterDrop']) view[key] = this[key].bind(this);
+      Object.defineProperty(view, '_enterBad', { get: () => this._enterBad, set: value => { this._enterBad = value; } });
+      this._enter = m.create(view);
+      this._enterHome = false;
+      this._enter.home();
+    });
   },
   _enterGo(item, kind) {
     if (this._navigating || this.data.enterDim || this._enterGoing || (this._enter && this._enter.busy)) return;
@@ -1155,7 +1182,13 @@ Page({
     this._enterGoing = false;
     if (this.data.enterWait && !this._unloaded) this.setData({ enterWait: '', enterBar: 0, enterBox: null });
     if (this._dimTimer) clearTimeout(this._dimTimer);
+    this._enterHome = false;
     if (this._enter) this._enter.off();
+    if (this._homeView) {
+      this._homeView._unloaded = true;
+      this._homeView = this._enter = null;
+      this._enterAsk = this._softAsk = false;
+    }
     if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false, enterCut: false });
   },
   onEnterTap(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.tap(p.x, p.y); },
