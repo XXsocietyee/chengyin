@@ -13,6 +13,7 @@ import com.chengyinhub.business.service.PaymentPreorderException;
 import com.chengyinhub.business.service.RegistrationCheckoutException;
 import com.chengyinhub.business.service.RegistrationCheckoutResult;
 import com.chengyinhub.business.service.RegistrationRequestConflictException;
+import com.chengyinhub.business.service.RegistrationSavedBeforeFailure;
 import com.chengyinhub.business.service.support.PaymentPlatformGuard;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.common.constant.EntitlementInvalidReason;
@@ -110,7 +111,13 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(409, pending.getMessage(), pending.getErrorCode(),
                     pending.getRegistrationId());
         }
-        return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
+        CmsRegistration saved = order == null ? null : order.getPrimary();
+        try {
+            return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
+        } catch (RuntimeException failure) {
+            // QA-533:单已提交落库,这里的失败不能被读成「什么都没保存」;原异常原样抛出,只挂上单号。
+            throw RegistrationSavedBeforeFailure.attach(failure, saved == null ? null : saved.getId());
+        }
     }
 
     @Override
