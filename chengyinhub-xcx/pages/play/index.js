@@ -6734,6 +6734,7 @@ Page({
       cardHook: node.cardHook || ''
     }, this._sheetFacts(node)); /* l-play:地点卡玻璃面板的距离 / 步行 / 开放,只写拿得到的 */
     const publishedSheet = this._nodeForSetData(sheetNode);
+    if (!(this.data.dice || {}).on && (this.data.act || {}).arrive && String((this.data.sheet.node || {}).nodeId) !== String(node.nodeId)) tap.drop(this, 'arrive');   // 上一张卡还在等的样子不带到这一张
     // 圣诞颂歌无地点的站不弹到站卡
     if (this.data.carol && !node.done && !(node.lat && node.lng) && Number(this.data.mode) !== 2) {
       this.setData({ 'sheet.node': publishedSheet }, () => this.carolGo());
