@@ -1061,6 +1061,18 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     }
 
     @Override
+    public String unfinishedActivityCancelReason(Long activityId, Long actorMemberId) {
+        return CancellationReceiptStore.unfinishedReason(
+                cmsActivityMapper.selectCancellationReceipt(activityId), actorMemberId);
+    }
+
+    @Override
+    public String unfinishedTopicCancelReason(Long topicId, Long actorMemberId, Long cancellationEpoch) {
+        return CancellationReceiptStore.unfinishedReason(cmsTopicMapper.selectCancellationReceipt(
+                topicId, cancellationEpoch == null ? 0L : cancellationEpoch), actorMemberId);
+    }
+
+    @Override
     public Long topicCancellationEpoch(Long topicId,Long hostMemberId) {
         requireHostedTopicForCancel(topicId,hostMemberId,false);
         Long epoch=cmsTopicMapper.selectCancellationEpoch(topicId);

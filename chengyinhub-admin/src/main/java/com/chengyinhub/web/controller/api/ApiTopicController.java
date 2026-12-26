@@ -883,6 +883,10 @@ public class ApiTopicController extends BaseController {
         } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
             held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
         }
+        // 与 createTopic 同口径:仍是草稿就按草稿回执,不报「已提交审核」—— 草稿没有审核单(auditTaskId 恒空),
+        // 机审没结论只在库里记留置,发布草稿时再走审核。
+        if (held && (v2Result == null ? Integer.valueOf(1).equals(cmsTopicService.selectTopicIsDraft(topicId))
+                : "DRAFT".equals(v2Result.getReviewState()))) held = false;
         if (held && v2Result != null) v2Result.markHeldForReview();
         wxContentSecurityService.submitMediaCheck(
                 IWxContentSecurityService.BIZ_TYPE_TOPIC,
@@ -1428,16 +1432,21 @@ public class ApiTopicController extends BaseController {
         if (actorMemberId == null || actorMemberId <= 0) {
             return error("请先登录");
         }
-        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检。
-        String reasonSecMsg = wxContentSecurityService.checkText(reason, resolveOpenid(actorMemberId));
-        if (reasonSecMsg != null) {
-            return error(reasonSecMsg);
+        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检;机审没结论不挡取消,见 HostCancelReason。
+        final Long checkMemberId = actorMemberId;
+        com.chengyinhub.business.service.support.HostCancelReason checked = com.chengyinhub.business.service.support.HostCancelReason.resolve(reason, com.chengyinhub.business.service.support.HostCancelReason.TOPIC,
+                () -> wxContentSecurityService.checkText(reason, resolveOpenid(checkMemberId)));
+        if (checked.getRefusal() != null) {
+            return error(checked.getRefusal());
         }
         try {
             Long hostMemberId = resolveProjectOwnerMemberId(actorMemberId, scope);
+            // 上次取消没完成:沿用当时存下的原因,否则机审结论一变,重试会被当成另一次取消。
+            String unfinishedReason = teamGroupService.unfinishedTopicCancelReason(tid, actorMemberId, cancellationEpoch);
+            String publicReason = unfinishedReason != null ? unfinishedReason : checked.getText();
             com.chengyinhub.business.domain.dto.ActivityCancelResult res =
-                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim())
-                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim(),cancellationEpoch);
+                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason)
+                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason,cancellationEpoch);
             StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
                     ? ("主题已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
                     : "主题已取消(无可自动退款的已付款订单)");

@@ -10,6 +10,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectCancellationEpochForUpdate" resultType="java.lang.Long" useCache="false" flushCache="true">
         select cancellation_epoch from cms_topic where id=#{id} for update
     </select>
+    <select id="selectCancellationReceipt" resultType="java.lang.String" useCache="false" flushCache="true">
+        select receipt_json from cms_topic_cancellation_receipt where topic_id=#{id} and cancellation_epoch=#{epoch}
+    </select>
     <select id="selectCancellationReceiptForUpdate" resultType="java.lang.String" useCache="false" flushCache="true">
         select receipt_json from cms_topic_cancellation_receipt where topic_id=#{id} and cancellation_epoch=#{epoch} for update
     </select>

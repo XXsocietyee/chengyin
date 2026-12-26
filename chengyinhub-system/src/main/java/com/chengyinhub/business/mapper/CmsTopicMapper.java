@@ -41,6 +41,8 @@ public interface CmsTopicMapper
     /** Cancellation owner only; not exposed by the ordinary topic JSON/update mapping. */
     Long selectCancellationEpoch(@Param("id") Long id);
     Long selectCancellationEpochForUpdate(@Param("id") Long id);
+    /** 不加锁,只用来取未完成取消的原因;授权与身份比对仍在加锁后做。 */
+    String selectCancellationReceipt(@Param("id") Long id,@Param("epoch") Long epoch);
     String selectCancellationReceiptForUpdate(@Param("id") Long id,@Param("epoch") Long epoch);
     int compareAndSetCancellationReceipt(@Param("id") Long id,@Param("epoch") Long epoch,@Param("requestHash") String requestHash,
                                         @Param("receipt") String receipt, @Param("first") boolean first);
