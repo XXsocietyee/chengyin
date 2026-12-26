@@ -49,12 +49,14 @@ function board(text, area, y1, mat, D, side) {
   };
   let best = fit(n <= (side ? 4 : 5) ? 1 : 2);
   if (n > 6) for (let ro = 1; ro <= 6; ro++) { const f = fit(ro); if (f.z > best.z) best = f; }
+  // 字让开屏边（怕划成返回），纸不跟着缩：纸照网页那么大
+  const webw = side && mat === 'stardust' ? (() => { const co = n <= 5 ? n : Math.ceil(n / 2), ro = Math.ceil(n / co); let c = Math.floor(Math.min(168, (W - 28 - mg) / co)); if (tall === 1) c = Math.min(c, Math.floor(Math.min(190, room / ro))); return co * c * D + 36 * D; })() : 0;
   const cw = best.cw * D, ch = best.ch * D, RW = W * D, RH = H * D;
   const pw = best.co * cw + 36 * D, ph = best.ro * ch + 26 * D;
   const px = (RW - pw) >> 1, py = (RH - ph) >> 1, pos = Math.max(0, py);
   let sheet = [px, py, pw, ph];
   if (mat === 'paper') { const ex = Math.max(0, Math.min(64 * D, pos - 8 * D)); sheet = [15 * D, py - ex, RW - 30 * D, ph + ex * 2]; }
-  if (mat === 'stardust') { const ex = Math.max(0, Math.min(40 * D, pos - 10 * D)), ey = Math.max(0, Math.min(15 * D + 18, px - 6 * D)); sheet = [px - ey, py - ex, pw + ey * 2, ph + ex * 2]; }
+  if (mat === 'stardust') { const ex = Math.max(0, Math.min(40 * D, pos - 10 * D)), wx = Math.min(px, (RW - webw) >> 1), ey = px - wx + Math.max(0, Math.min(15 * D + 18, wx - 6 * D)); sheet = [px - ey, py - ex, pw + ey * 2, ph + ex * 2]; }
   return { W, H, RW, RH, co: best.co, ro: best.ro, cw, ch, px, py, pw, ph, board: [px, py, pw, ph], sheet, x: Math.round((area.w - W) / 2), y: area.top };
 }
 
@@ -110,6 +112,15 @@ function Model(data) {
     b.v = v;
     me.last = v;
     return { v, from };
+  };
+  /** 已经放上的字挪到另一格：那格有字就对换 */
+  me.move = (from, to) => {
+    const b = from.tile, q = to.tile;
+    if (!b || from === to) return false;
+    from.tile = q; if (q) q.v = from;
+    to.tile = b; b.v = to;
+    me.last = to;
+    return true;
   };
   me.take = (v) => { if (!v.tile) return false; free(v); return true; };
   /** 只交自己放的；服务器揭开的那几格 contract.letters 会补上 */
