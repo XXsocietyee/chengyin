@@ -20,6 +20,9 @@ public interface IUmsCommentService
      */
     public UmsComment selectUmsCommentById(Long id);
 
+    /** 按会员与提交意图 ID 取原评论(含已删除/已隐藏);没有则返回 null。 */
+    public UmsComment selectUmsCommentByMemberRequest(Long memberId, String requestId);
+
     public Double selectAvgRatingByCondition(UmsComment umsComment);
 
     /** 聚合主题直评与子场次评价的平均评分。 */

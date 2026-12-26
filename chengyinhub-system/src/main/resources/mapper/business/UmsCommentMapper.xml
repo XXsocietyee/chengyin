@@ -19,6 +19,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="createTime"    column="create_time"    />
         <result property="updateBy"    column="update_by"    />
         <result property="updateTime"    column="update_time"    />
+        <result property="requestId"    column="request_id"    />
     </resultMap>
 
     <sql id="selectUmsCommentVo">
@@ -154,6 +155,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </select>
 
+    <!-- 按提交意图找原评论:不看删除/隐藏状态,让调用方拒绝重建已删或已隐藏的评论。只在带 request_id 时调用。 -->
+    <select id="selectUmsCommentByMemberRequest" resultMap="UmsCommentResult">
+        select id, member_id, owner_type, owner_id, rating, contents, reply_id, img_arr, status, del_flag,
+               create_by, create_time, update_by, update_time, request_id
+        from ums_comment
+        where member_id = #{memberId} and request_id = #{requestId}
+    </select>
+
     <select id="selectUmsCommentByIdForUpdate" resultMap="UmsCommentResult">
         <include refid="selectUmsCommentVo"/>
         where id = #{id} for update
@@ -200,6 +209,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="createTime != null">create_time,</if>
             <if test="updateBy != null">update_by,</if>
             <if test="updateTime != null">update_time,</if>
+            <if test="requestId != null">request_id,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="memberId != null">#{memberId},</if>
@@ -215,6 +225,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="createTime != null">#{createTime},</if>
             <if test="updateBy != null">#{updateBy},</if>
             <if test="updateTime != null">#{updateTime},</if>
+            <if test="requestId != null">#{requestId},</if>
          </trim>
     </insert>
 

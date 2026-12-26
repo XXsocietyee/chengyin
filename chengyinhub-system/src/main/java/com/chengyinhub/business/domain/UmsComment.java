@@ -53,6 +53,19 @@ public class UmsComment extends BaseEntity
     /** 删除标记 0 代表存在  2删除 */
     private Integer delFlag;
 
+    /** 本次提交意图 ID:同一会员同一 ID 只落一条(唯一键 member_id + request_id);旧客户端不带时为 null。 */
+    private String requestId;
+
+    public void setRequestId(String requestId)
+    {
+        this.requestId = requestId;
+    }
+
+    public String getRequestId()
+    {
+        return requestId;
+    }
+
     public void setId(Long id) 
     {
         this.id = id;
