@@ -138,5 +138,13 @@ public class SeatInvitationVO {
     public String getTopicCover() { return topicCover; }
     public void setTopicCover(String value) { topicCover = value; }
     public Date getUsableUntil() { return usableUntil; }
+
+    /** 原单下单时复制的当地时区(cms_registration.timezone);当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+    private String timezone;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getUsableUntilUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(timezone, usableUntil); }
     public void setUsableUntil(Date value) { usableUntil = value; }
 }

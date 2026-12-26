@@ -227,7 +227,37 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         session.setName(activity.getName());
         session.setStartDate(activity.getStartDate());
         session.setPlaceName(activity.getAddressName());
+        session.setTimezone(placeZones(java.util.Collections.singletonList(activityId),
+                java.util.Collections.singletonList(activity.getTopicId())).get(0));
         return session;
+    }
+
+    /** 读侧:场次当地时区(活动列,否则系列,否则已发布路线冻结的值);未装配时一律未声明。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver placeZoneResolver;
+
+    /**
+     * 按位置对齐的时区:第 i 个 = 第 i 个场次的活动时区,否则第 i 个主题的路线冻结时区,否则 null。
+     * 活动一次查询,路线(只对还没有时区的行)一次查询,不按行读。
+     */
+    private java.util.List<String> placeZones(java.util.List<Long> activityIds, java.util.List<Long> topicIds) {
+        java.util.List<String> out = new ArrayList<>();
+        java.util.Map<Long, String> events = placeZoneResolver == null ? java.util.Collections.emptyMap()
+                : placeZoneResolver.zoneIdsOf(activityIds.stream().filter(java.util.Objects::nonNull).distinct().toList());
+        java.util.Set<Long> routeIds = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < activityIds.size(); i++) {
+            if ((activityIds.get(i) == null || !events.containsKey(activityIds.get(i))) && topicIds.get(i) != null) {
+                routeIds.add(topicIds.get(i));
+            }
+        }
+        java.util.Map<Long, String> routes = placeZoneResolver == null || routeIds.isEmpty()
+                ? java.util.Collections.emptyMap() : placeZoneResolver.routeZoneIdsOf(routeIds);
+        for (int i = 0; i < activityIds.size(); i++) {
+            String zone = activityIds.get(i) == null ? null : events.get(activityIds.get(i));
+            if (zone == null && topicIds.get(i) != null) zone = routes.get(topicIds.get(i));
+            out.add(zone);
+        }
+        return out;
     }
 
     @Override
@@ -413,6 +443,17 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             row.setViewerHasTicket(null);
             row.setApplyExpireTime(null);
             row.setPendingCount(null);
+        }
+        // 时区与 UTC 时刻对游客和登录者一样(开始/结束时间今天就对所有人可见);一页两次查询以内,不按行读。
+        if (rows != null && !rows.isEmpty()) {
+            List<Long> activityIds = new ArrayList<>();
+            List<Long> topicIds = new ArrayList<>();
+            for (PlayTeamNearbyVO row : rows) {
+                activityIds.add(row == null ? null : row.getActivityId());
+                topicIds.add(row == null ? null : row.getTopicId());
+            }
+            List<String> zones = placeZones(activityIds, topicIds);
+            for (int i = 0; i < rows.size(); i++) if (rows.get(i) != null) rows.get(i).setTimezone(zones.get(i));
         }
         return rows;
     }

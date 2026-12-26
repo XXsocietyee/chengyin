@@ -125,6 +125,11 @@ public final class ClubEventZone {
         return DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(instant.getTime() / 1000L));
     }
 
+    /** 只在时区已知时给同一时刻的 UTC 文本;时区未声明 ⇒ null(不下发,不猜)。 */
+    public static String isoUtcWhenZoned(String timezone, Date instant) {
+        return timezone == null ? null : isoUtc(instant);
+    }
+
     public static ServiceException invalid() {
         return reject(INVALID, "时区无效:请传 IANA 地区名,如 America/Los_Angeles(不接受 +08:00 这类偏移)");
     }

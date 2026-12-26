@@ -68,6 +68,29 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ClubCrmAppServiceImpl.class);
+
+    /** 订单下单时复制的当地时区(单独一次窄读,不进通用列清单);未装配时按未声明处理。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.CmsRegistrationMapper registrationZones;
+
+    /** 这单存的当地时区;没有 / 读失败 ⇒ null(不猜,不拖垮详情)。 */
+    private String orderTimezone(Long registrationId) {
+        if (registrationZones == null || registrationId == null) return null;
+        try {
+            List<com.chengyinhub.business.domain.CmsRegistration> rows =
+                    registrationZones.selectRegistrationTimezones(java.util.Collections.singletonList(registrationId));
+            if (rows == null) return null;
+            for (com.chengyinhub.business.domain.CmsRegistration row : rows) {
+                if (row != null && registrationId.equals(row.getId())) return row.getTimezone();
+            }
+            return null;
+        } catch (RuntimeException unreadable) {
+            log.warn("订单时区读取失败,按未声明处理 registrationId={}: {}", registrationId, unreadable.toString());
+            return null;
+        }
+    }
+
     /** 场次时刻文字:活动没有时区或是中国时间 ⇒ 与今天逐字相同;否则当地时刻 + 短时区名。 */
     private String sessionTimeText(java.util.Date sessionTime, Long sessionId, SimpleDateFormat chinaFormat) {
         if (sessionTime == null) return "时间待定";
@@ -388,6 +411,9 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         out.setPhoneVisible(canSeePhone || fullPhone);
         out.setPhoneCallable(fullPhone && isCallable(raw.getPhone()));
         out.setSessionTimeText(sessionTimeText(raw.getSessionTime(), raw.getSessionId(), sessionFormat));
+        // 订单下单时复制的当地时区,与场次时刻同屏;看得到场次时刻的人都看得到,没有时区就都不下发。
+        out.setTimezone(orderTimezone(registrationId));
+        out.setStartAtUtc(com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(out.getTimezone(), raw.getSessionTime()));
         out.setStatusCode(statusCode);
         out.setStatusText(topicStatusText(statusCode));
         out.setStatusTimeText(raw.getVerificationTime() == null ? "" : clockFormat.format(raw.getVerificationTime()));

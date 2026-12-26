@@ -2006,6 +2006,7 @@ public class ApiClubController extends BaseController {
         }
         publicTopicAudit(topics);
         if (viewerId == null || viewerId <= 0L) guestTopicProjection(topics);
+        attachRouteZones(topics);
         return AjaxResult.success(topics);
     }
 
@@ -2020,6 +2021,15 @@ public class ApiClubController extends BaseController {
             t.setCreateBy(null);
             t.setUpdateBy(null);
         }
+    }
+
+    /** 俱乐部主题卡:已发布路线冻结的当地时区(一页一次查询);未声明的主题不下发时区与 UTC 时刻。 */
+    private void attachRouteZones(List<CmsTopic> topics) {
+        if (topics == null || topics.isEmpty() || clubEventZoneResolver == null) return;
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) ids.add(t.getId());
+        Map<Long, String> zones = clubEventZoneResolver.routeZoneIdsOf(ids);
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) t.setTimezone(zones.get(t.getId()));
     }
 
     /** 第十二轮 k2:游客主题投影:不带作者会员 id 与按查看者算的标记。 */
@@ -2194,6 +2204,8 @@ public class ApiClubController extends BaseController {
         }
         Map<String, Integer> labelUsed = new HashMap<>();
         Map<String, String> sessionLabels = new LinkedHashMap<>();
+        // 每张场次票来自哪一场(按对象认,复制票的 owner 字段不必再读一遍)。
+        Map<OmsTicket, Long> ticketSession = new java.util.IdentityHashMap<>();
         for (String id : sessionIds) {
             String label = sessionLabelById.get(id);
             if (labelHits.get(label) > 1) {
@@ -2216,9 +2228,26 @@ public class ApiClubController extends BaseController {
                 for (OmsTicket tk : sessionTickets) {
                     if (tk == null) continue;
                     if (label != null) tk.setName(label + " · " + (tk.getName() == null ? "票" : tk.getName()));
+                    ticketSession.put(tk, session.getId());
                     tickets.add(tk);
                 }
             }
+        }
+        // 票的当地时区:场次票认场次(活动列,否则系列),否则 / 主题票认已发布路线冻结的值。各一次查询,不按行读。
+        Map<Long, String> rosterEventZones = new HashMap<>();
+        Map<Long, String> rosterRouteZones = new HashMap<>();
+        if (clubEventZoneResolver != null) {
+            List<Long> sessionKeys = new ArrayList<>();
+            if (sessions != null) for (CmsActivity session : sessions) if (session != null && session.getId() != null) sessionKeys.add(session.getId());
+            rosterEventZones = clubEventZoneResolver.zoneIdsOf(sessionKeys);
+            boolean routeNeeded = false;
+            for (OmsTicket tk : tickets) {
+                if (tk != null && !rosterEventZones.containsKey(ticketSession.get(tk))) {
+                    routeNeeded = true;
+                    break;
+                }
+            }
+            if (routeNeeded) rosterRouteZones = clubEventZoneResolver.routeZoneIdsOf(java.util.Collections.singletonList(topicId));
         }
         List<ClubRegistrationRosterVO.Ticket> safeTickets = new ArrayList<>();
         for (OmsTicket tk : tickets) {
@@ -2257,6 +2286,8 @@ public class ApiClubController extends BaseController {
             safeTicket.setTotalInventory(tk.getTotalInventory());
             safeTicket.setSignupDeadline(tk.getSignupDeadline());
             safeTicket.setTeamStatus(tk.getTeamStatus());
+            String ticketZone = rosterEventZones.get(ticketSession.get(tk));
+            safeTicket.setTimezone(ticketZone != null ? ticketZone : rosterRouteZones.get(topicId));
             safeTicket.setCmsRegistrationList(safeRegistrations);
             safeTickets.add(safeTicket);
         }

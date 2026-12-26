@@ -1295,4 +1295,15 @@ public class CmsTopic extends BaseEntity
             .append("audioDuration", getAudioDuration())
             .toString();
     }
+
+    /** 俱乐部主题列表(/api/club/topics)专用:已发布路线冻结的当地时区,只出不进;其他接口不设,不下发。当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String timezone;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getStartAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(timezone, startDate); }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getEndAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtcWhenZoned(timezone, endDate); }
 }
