@@ -178,6 +178,8 @@ MYBATIS_ITS=(
   PrivacyVisibilityExportMySqlIT
   # 2026-12-22 使用数据开关:关掉的会员一条不落 biz_event_log 且照常确认、重新打开前的旧事件不收、开关表读不到整批丢弃。
   AnalyticsOptOutMySqlIT
+  # 2026-12-26 评论 request_id 落库:同时到达的两次重发只落一条、短期记忆过后的重发回放原评论、改正文被拒、已删或已隐藏不重建、不带 ID 照旧。
+  CommentRequestReplayMySqlIT
   # Lane DL1:赏金 NESTED savepoint 内真 1213 死锁必须抛给外层 @DeadlockRetry 整笔重试;两笔并发核销赏金只入账一次。
   MerchantReferralBountyDeadlockRetryMySqlIT
   # 2026-10-22 F2 RPG P0:属性定义老注册 upsert 保留扩展列、改 label 不改键名;角色卡台账只随更新的来源前移。

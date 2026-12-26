@@ -34,6 +34,13 @@ public class UmsCommentServiceImpl implements IUmsCommentService
     }
 
     @Override
+    public UmsComment selectUmsCommentByMemberRequest(Long memberId, String requestId)
+    {
+        if (memberId == null || requestId == null) return null;
+        return umsCommentMapper.selectUmsCommentByMemberRequest(memberId, requestId);
+    }
+
+    @Override
     public Double selectAvgRatingByCondition(UmsComment umsComment)
     {
         return umsCommentMapper.selectAvgRatingByCondition(umsComment);

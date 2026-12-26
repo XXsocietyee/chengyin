@@ -7,7 +7,6 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.page.TableDataInfo;
-import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.utils.JsonUtils;
 import com.chengyinhub.common.utils.StringUtils;
@@ -61,9 +60,6 @@ public class ApiCommentController extends BaseController {
 
     @Autowired
     private IUmsCommentService umsCommentService;
-
-    @Autowired(required = false)
-    private RedisCache redisCache;
 
     @Autowired
     private ContentInteractionGuard contentInteractionGuard;
@@ -120,34 +116,21 @@ public class ApiCommentController extends BaseController {
     public AjaxResult addComment(String owner_type, String owner_id, String rating, String contents, String reply_id, String img_arr,
                                  @org.springframework.web.bind.annotation.RequestParam(value = "request_id", required = false) String request_id) {
         Long requester = getAppUserId();
-        String dedupKey = commentRequestKey(requester, request_id);
-        if (dedupKey != null && redisCache != null) {
-            // E-B13:同一次提交意图(request_id)只落一条评论。响应丢失后重试,返回第一次已落库的那条。
-            Object prior = redisCache.getCacheObject(dedupKey);
-            if (prior != null && !COMMENT_REQUEST_PENDING.equals(String.valueOf(prior))) {
-                UmsComment existing = umsCommentService.selectUmsCommentById(Convert.toLong(prior, 0L));
-                if (existing != null && requester.equals(existing.getMemberId())) return success(existing);
-                redisCache.deleteObject(dedupKey);
-            }
-            if (!Boolean.TRUE.equals(redisCache.setIfAbsent(dedupKey, COMMENT_REQUEST_PENDING, 10, java.util.concurrent.TimeUnit.MINUTES))) {
-                return error("评论提交中，请稍后查看");
-            }
-        } else {
-            dedupKey = null;
+        String requestId = commentRequestId(requester, request_id);
+        if (requestId == null) {
+            return doAddComment(owner_type, owner_id, rating, contents, reply_id, img_arr, null);
         }
-        boolean published = false;
+        // E-B13 / 1226:同一会员同一 request_id 只落一条评论，无论重发多晚。事实存在库里(唯一键 member_id + request_id),
+        // 不再依赖会过期的 Redis 记忆。先查原评论:有就回放或拒绝，没有才写。
+        AjaxResult prior = replayCommentRequest(requester, requestId, owner_type, owner_id, reply_id, contents);
+        if (prior != null) return prior;
         try {
-            AjaxResult result = doAddComment(owner_type, owner_id, rating, contents, reply_id, img_arr);
-            Object data = result == null ? null : result.get(AjaxResult.DATA_TAG);
-            if (dedupKey != null && data instanceof UmsComment && ((UmsComment) data).getId() != null) {
-                redisCache.setCacheObject(dedupKey, ((UmsComment) data).getId(), 7, java.util.concurrent.TimeUnit.DAYS);
-                published = true;
-            }
-            return result;
-        } finally {
-            if (dedupKey != null && !published) {
-                try { redisCache.deleteObject(dedupKey); } catch (Exception ignored) { /* 10 分钟后自然过期 */ }
-            }
+            return doAddComment(owner_type, owner_id, rating, contents, reply_id, img_arr, requestId);
+        } catch (org.springframework.dao.DuplicateKeyException race) {
+            // 同时到达的两次重发:发布事务按会员行锁串行，后到的一条撞唯一键并整笔回滚(含首评奖励)。回放先到的那条。
+            AjaxResult winner = replayCommentRequest(requester, requestId, owner_type, owner_id, reply_id, contents);
+            if (winner != null) return winner;
+            throw race;
         }
     }
 
@@ -156,16 +139,46 @@ public class ApiCommentController extends BaseController {
         return addComment(owner_type, owner_id, rating, contents, reply_id, img_arr, null);
     }
 
-    private static final String COMMENT_REQUEST_PENDING = "PENDING";
-
-    static String commentRequestKey(Long memberId, String requestId) {
+    /** 只认格式合规的 request_id(16-64 位字母数字_-);其余与不带一样，按旧行为直接写。 */
+    static String commentRequestId(Long memberId, String requestId) {
         if (memberId == null || memberId <= 0 || requestId == null) return null;
         String rid = requestId.trim();
-        return rid.matches("[A-Za-z0-9_-]{16,64}") ? "comment:add-request:" + memberId + ":" + rid : null;
+        return rid.matches("[A-Za-z0-9_-]{16,64}") ? rid : null;
     }
 
-    private AjaxResult doAddComment(String owner_type, String owner_id, String rating, String contents, String reply_id, String img_arr) {
+    /**
+     * 同一提交意图已落过库时的答复:同一目标同一正文 → 原样回放原评论;正文或目标不同 → 拒绝;
+     * 原评论已删除或已隐藏 → 拒绝，不重建。没有原评论返回 null。
+     */
+    private AjaxResult replayCommentRequest(Long memberId, String requestId, String owner_type, String owner_id,
+                                            String reply_id, String contents) {
+        UmsComment existing = umsCommentService.selectUmsCommentByMemberRequest(memberId, requestId);
+        if (existing == null) return null;
+        if (!sameCommentIntent(existing, owner_type, owner_id, reply_id, contents)) {
+            return error("request_id 已用于其他评论");
+        }
+        if (!Integer.valueOf(0).equals(existing.getDelFlag()) || !Integer.valueOf(1).equals(existing.getStatus())) {
+            return error("原评论已删除或已隐藏，不会重新发布");
+        }
+        return success(existing);
+    }
+
+    static boolean sameCommentIntent(UmsComment existing, String owner_type, String owner_id, String reply_id, String contents) {
+        return java.util.Objects.equals(existing.getContents(), contents)
+                && java.util.Objects.equals(existing.getOwnerType(), optionalLong(owner_type))
+                && java.util.Objects.equals(existing.getOwnerId(), optionalLong(owner_id))
+                && java.util.Objects.equals(existing.getReplyId(), optionalLong(reply_id));
+    }
+
+    /** 与 doAddComment 写入时同一换算:空串不写(null)，其余按 Convert.toLong(.., 0)。 */
+    private static Long optionalLong(String value) {
+        return StringUtils.isNotEmpty(value) ? Convert.toLong(value, 0L) : null;
+    }
+
+    private AjaxResult doAddComment(String owner_type, String owner_id, String rating, String contents, String reply_id, String img_arr,
+                                    String requestId) {
         UmsComment umsComment = new UmsComment();
+        umsComment.setRequestId(requestId);
         Long member_id = getAppUserId();
         // 参数校验
         if (member_id == null || member_id <= 0) {
