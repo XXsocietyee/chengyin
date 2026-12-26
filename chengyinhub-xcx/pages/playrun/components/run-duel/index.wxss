@@ -135,7 +135,7 @@
 /* 输赢大字：赢的放大到位，输的落下来，都一次停住，不过头。位置、字号、颜色由 run-win/engine/word.js 给 */
 .dz__big { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; opacity: 1; transform: translateY(0); pointer-events: none; }
 .dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transform: translateY(10px); transition: opacity .2s ease-in, transform .2s ease-in; }
-.dz--reduced .dz__big.off { transform: none; transition: none; }
+.dz--reduced .dz__big.off, .dz__big.off.dz--reduced { transform: none; transition: none; }
 .dz__bigw, .dz__bign { display: block; white-space: nowrap; opacity: 1; transform: scale(1) translateY(0); }
 .dz__bigw { position: relative; font-weight: 800; transition: opacity .14s linear, transform .34s var(--cy-ease-duel); }
 .dz__bign { font-weight: 700; transition: opacity .3s var(--cy-ease-duel) .12s, transform .3s var(--cy-ease-duel) .12s; }
