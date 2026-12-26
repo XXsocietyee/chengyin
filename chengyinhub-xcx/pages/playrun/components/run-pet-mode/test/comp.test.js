@@ -70,6 +70,10 @@ it('四只各说各的：阿蓬专用的六句换成自己的，其余一样', a
   for (const pet of Object.keys(at)) { assert.strictEqual(Object.keys(OWN[pet]).length, at[pet], pet); Object.keys(OWN[pet]).forEach(k => assert(known.has(k), '没有这句原话：' + k)); const x = open({ run: Object.assign({}, RUN, { pet }), data: { leg: null, anchor: 1 } }), heard = []; const tell = x.i.self.tell; x.i.self.tell = function (m, a, ...r) { if (m === 'say') heard.push(a); return tell.call(this, m, a, ...r); }; await x.e.clock.wait(1500);
     for (const k of ['嘿，别压角。', '等等，我头发乱不乱？', '痒！']) { x.i.self.speak([k]); assert.strictEqual(heard.at(-1), OWN[pet][k] || k, pet); } clean(x); }
 });
+it('宠物跑远了点饼干：手指抖了十几像素也算点，吃掉一块', async () => {
+  const x = open({ data: { leg: leg('strike', { m: 300 }), anchor: 1, seed: 5, art: { base: 'x' } } }); await x.e.clock.wait(3000); x.i.self.walk(x.i.self.land(40, 6)); await x.e.clock.wait(700);
+  const c = x.cls('rm__ck')[0]; x.i.fire(c, 'touchstart', { x: 100, y: 700 }); x.i.fire(c, 'touchmove', { x: 114, y: 700 }); x.i.fire(c, 'touchend', { x: 114, y: 700 }); await x.e.clock.wait(100); assert.strictEqual(x.i.self.data.snack, 2); clean(x);
+});
 it('球、饼干、摸、戳、拎、问答', async () => {
   const x = open({ data: { leg: null, anchor: 1 } }); await hear(x); await x.e.clock.wait(2000); assert(!x.cls('rm__part').length && !x.cls('rm__thing').length && !x.drawn.length); const S = require('../lines.js').SAY;
   const b = x.cls('rm__ball')[0]; x.i.fire(b, 'touchstart', { x: 40, y: 700 }); x.i.fire(b, 'touchend', { x: 40, y: 700 }); await x.e.clock.wait(100); assert(x.drawn.some(q => q.id === 'ball'), '球没飞'); await x.e.clock.wait(5000); assert(!x.i.self.data.ballOut); assert(!x.drawn.some(q => q.id === 'ball'), '球没收走'); assert(x.i.said.some(t => S.fetch.includes(t)));
