@@ -176,11 +176,6 @@ function methods(req, tools) {
     this._diceSet({ lost: false, plain: null, wait: false })
     kit.diceVisit.where(this).then((w) => { this._diceFar = w === 'page'; if (this._dice) this.setData({ 'dice.ready': true }, () => this._diceStart(0)) })
   },
-  /** 本局宠物正在问哪一局。背包换局状态前后经这里问，不直接碰故事页的接线 */
-  petAsking() {
-    const pet = this._dicePet, session = pet && pet.askSession && pet.askSession()
-    return session ? { session, request: () => pet.askRequest(session), locate: () => pet.locate() } : null
-  },
   /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面。broken 是 'net'：画面好好的，只是没连上 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
