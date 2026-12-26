@@ -406,7 +406,7 @@ function Play(o) {
   // 飞回去：先摆在缺口上，下一拍再放手让它走
   const flown = (b) => {
     const f = G.fly && G.fly.list.find((q) => q.b === b);
-    return !f || b.v ? '' : G.fly.go ? 'transform:translate(0px,0px) scale(1);transition:transform .42s cubic-bezier(.3,.8,.3,1);' : `transform:translate(${f.dx.toFixed(1)}px,${f.dy.toFixed(1)}px) scale(1.12);transition:none;`;
+    return !f || b.v ? '' : G.fly.go ? 'transform:translate(0px,0px) scale(1);transition:transform .42s ease-out;' : `transform:translate(${f.dx.toFixed(1)}px,${f.dy.toFixed(1)}px) scale(1.12);transition:none;`;
   };
   let shown = '';
   function paint() {
