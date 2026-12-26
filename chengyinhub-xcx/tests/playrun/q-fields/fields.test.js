@@ -160,3 +160,55 @@ test('未支持的音频、拍照、题干媒体保留旧 kit，掷骰整章也�
   }
   A.ok(!C.question(qa({ mode: 'PICK', options: pictures.slice(0, 4) }, 'four'), 'paper').form);
 });
+
+test('资料图按下只反馈，取消、拖动和连点都不交已选的答案', t => {
+  const k = qa({ mode: 'PICK', options: pictures, referenceImage: '/demo/ref.png' }, 'press');
+  const q = open(t, k, 'paper', { enabled: true });
+  const seen = [], old = wx.previewImage;
+  wx.previewImage = o => seen.push(o.current);
+  t.after(() => { wx.previewImage = old; });
+  const presses = () => q.env.log.filter(([ev, d]) => ev === 'feel' && d.name === 'press').length;
+  q.tap('onPick', 2);
+  A.equal(presses(), 1);
+  const ref = n => n.at['aria-label'] === '查看资料图';
+  const { n, up } = q.env.find(q.shell, ref)[0];
+  A.equal(n.at['hover-class'], 'is-press');
+  // 微信取消或滑动不会发 tap。按真实绑定派发触摸，包含冒泡到题壳的处理。
+  for (const type of ['touchstart', 'touchcancel', 'touchstart', 'touchmove', 'touchend']) {
+    for (const node of [n, ...up]) {
+      const h = node.on[type];
+      if (h) q.shell[h.fn]({ type, currentTarget: { dataset: node.data } });
+      if (h && h.stop) break;
+    }
+  }
+  A.equal(presses(), 3);
+  A.deepEqual(seen, []);
+  for (let i = 0; i < 3; i++) A.ok(q.env.tap(q.shell, ref));
+  A.equal(presses(), 6);
+  A.equal(seen[0], k.referenceUrl);
+  q.tap('onZoom');
+  A.equal(presses(), 7);
+  A.equal(seen.at(-1), pictures[0].img);
+  A.ok(!q.actions.some(x => ['check', 'kitaction', 'side'].includes(x.type)));
+  q.submit();
+  A.deepEqual(q.sent(), [['SUBMIT_QA', { optionId: 'p2' }]]);
+});
+
+test('排序只在可移动的方向反馈，正文和首尾禁用方向不响应', t => {
+  const q = open(t, kit('sort', { items: pictures.slice(0, 3) }, 'arrows'), 'paper', { enabled: true });
+  const presses = () => q.env.log.filter(([ev, d]) => ev === 'feel' && d.name === 'press').length;
+  const move = (i, by, hover) => {
+    const hit = n => n.at['data-i'] === i && n.at['data-by'] === by;
+    A.equal(q.env.find(q.field, hit)[0].n.at['hover-class'], hover);
+    A.ok(q.env.tap(q.field, hit));
+  };
+  q.tap('onPick', 0);
+  move(0, '-1', 'none');
+  move(2, '1', 'none');
+  A.equal(presses(), 0);
+  move(0, '1', 'is-press');
+  move(1, '-1', 'is-press');
+  A.equal(presses(), 2);
+  A.deepEqual(q.field.data.rows.map(r => r.id), ['p0', 'p1', 'p2']);
+  A.ok(!q.actions.some(x => ['check', 'kitaction', 'side'].includes(x.type)));
+});

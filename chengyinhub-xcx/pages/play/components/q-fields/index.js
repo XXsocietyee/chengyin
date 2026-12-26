@@ -99,6 +99,11 @@ Component({
       this.text = e.detail.value;
       this.paint();
     },
+    onPress(e) {
+      const { i, by, url } = e.currentTarget.dataset;
+      const active = by ? this.rows[Number(i) + Number(by)] : this.data.data.kind === 'image';
+      if (url || (this.data.phase === 'play' && active)) this.emit('press');
+    },
     onPick(e) {
       if (this.data.phase !== 'play' || this.data.data.kind !== 'image') return;
       const i = Number(e.currentTarget.dataset.i);

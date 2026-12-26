@@ -15,6 +15,7 @@
 .fields__button { width:44px; line-height:48px; font-size:15px; font-weight:600; }
 .fields__arrow { font-size:22px; }
 .is-off { opacity:.3; }
+.is-press { opacity:.6; transition:opacity .08s; }
 .fields__cells { justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
 .fields__cell { margin:3px; min-width:12px; line-height:42px; font-size:22px; }
 .fields__cell.is-slot { width:32px; height:42px; border-bottom:2px solid var(--pr-ink); }
