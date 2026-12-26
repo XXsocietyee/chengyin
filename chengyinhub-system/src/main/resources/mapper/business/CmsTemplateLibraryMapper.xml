@@ -188,6 +188,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and title is not null
     </select>
 
+    <!-- 主题素材归属核对:在架公开模板(未删、已上架过审)里提到该素材的候选行。只读、限量、只取判定所需列;
+         是否为相册图由 Java 解析 album.images[].url 后按素材判定(编号带引号匹配,7 不会匹配 70)。 -->
+    <select id="selectLiveAlbumCandidates" resultMap="CmsTemplateLibraryResult">
+        select id, status, del_flag, advanced_config_json
+        from cms_template_library
+        where del_flag = 0 and status = 1
+          and advanced_config_json is not null
+          and (advanced_config_json like concat('%"', #{assetRef}, '"%')
+               <if test="objectKey != null and objectKey != ''">or advanced_config_json like concat('%', #{objectKey}, '%')</if>)
+        order by id desc
+        limit #{limit}
+    </select>
+
     <!-- O5b-5:标题相似度提示的比对池 —— 只读在架(未删、已上架、已过审)条目的 id/title,不含本人 -->
     <select id="selectPublicTitlesForSimilarity" resultMap="CmsTemplateLibraryResult">
         select id, member_id, title

@@ -17,6 +17,10 @@ public final class TopicPublicationTestFixtures {
         return empty;
     }
     public static void wire(CmsTopicServiceImpl service) {
+        wire(service, 7L);
+    }
+    /** mediaOwner: the account that uploaded the fixture's approved assets 1-3 (the test's own author). */
+    public static void wire(CmsTopicServiceImpl service, Long mediaOwner) {
         CmsTopicMapper topics = mapper(service,"cmsTopicMapper",CmsTopicMapper.class);
         CmsTopicChapterMapper chapters = mapper(service,"cmsTopicChapterMapper",CmsTopicChapterMapper.class);
         CmsTopicNodeMapper nodes = mapper(service,"cmsTopicNodeMapper",CmsTopicNodeMapper.class);
@@ -33,7 +37,7 @@ public final class TopicPublicationTestFixtures {
             ReflectionTestUtils.setField(service,"topicCommercialReviewService",mock(ITopicCommercialReviewService.class));
         if (ReflectionTestUtils.getField(service,"mediaPublicationGuard") == null
                 || mockingDetails(ReflectionTestUtils.getField(service,"mediaPublicationGuard")).isMock()) {
-            AppMediaPublicationGuard publication = MediaPublicationTestFixtures.template(7L,1L,2L,3L);
+            AppMediaPublicationGuard publication = MediaPublicationTestFixtures.template(mediaOwner,1L,2L,3L);
             ReflectionTestUtils.setField(publication,"topics",topics);
             ReflectionTestUtils.setField(publication,"chapters",chapters);
             ReflectionTestUtils.setField(publication,"nodes",nodes);
