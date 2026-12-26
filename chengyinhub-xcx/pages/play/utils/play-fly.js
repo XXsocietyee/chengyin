@@ -11,6 +11,7 @@ const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
 const flowWalk = require('./flow-walk.js');
 const chapterFlip = require('./chapter-flip-data.js');
+const storyPrint = require('./story-print.js');
 const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
@@ -345,7 +346,7 @@ function methods() {
       // z27 西安:进页那一刻就已走完的章(换机 / 清缓存 / z27 前的存档没有 ends)不补放完成屏,只放这次来走完的
       const boot = this._bootDone(this.data.nodes);
       if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
-      const cards = (this.data.chapterCards || []).filter((c) => c && !c.opening), at = cards.findIndex((c) => String(c.id) === key);
+      const cards = storyPrint.cards(this.data).filter((c) => c && !c.opening), at = cards.findIndex((c) => String(c.id) === key);
       const prev = at > 0 ? (this.data.nodes || []).filter((n) => n && String(n.chapterId) === String(cards[at - 1].id)) : [];
       const flip = !(prev.length && prev.every((n) => boot.indexOf(String(n.nodeId)) >= 0)) && !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards, chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
       if (!flip || !flip.endInfo) return false;

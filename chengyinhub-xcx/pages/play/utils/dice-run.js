@@ -12,6 +12,7 @@ const { id } = require('./orient-score-view.js')
 const finishResult = require('./finish-result.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
+const storyPrint = require('./story-print.js')
 const storyResume = require('./story-resume.js')
 const book = require('./dice-book.js'), storyTail = require('./story-tail.js')
 const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟得到自己起头的 const
@@ -268,7 +269,13 @@ function methods(req, tools) {
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion, hud: () => this._quizHud(),
       tilt: () => this._tiltStart(), heard: (p) => this._voiceHeard(p),
-      way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
+      way: (wait) => {
+        const view = this._way(wait)
+        if (!view || !storyPrint.enabled(this.data) || view.way.kind !== 'next') return view
+        const title = storyPrint.text(view.way.title)
+        return { ...view, way: { ...view.way, title: title || view.way.k } }
+      },
+      next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
       save: (path) => { if (path) this._saveToAlbum(path, () => !this._playDisposed) },

@@ -1,0 +1,87 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { page } = require('../m7-i/render.js')
+const { open } = require('../story-page/kit.js')
+const { FX, cells } = require('../../../pages/playrun/story/ink.js')
+const { row, text, cards } = require('../../../pages/play/utils/story-print.js')
+
+const source = '“下雨了。”停一下. 3.14，Dr. Lee 说：“Wait.”再走… U.S.A. 好吗？'
+const shown = '“下雨了”停一下 3.14，Dr. Lee 说：“Wait”再走… U.S.A. 好吗？'
+const dice = { on: true, ready: true }
+const data = { dice, chapterFull: true, chapter: {}, chapterGate: {}, chrome: {}, quiz: {}, playKit: {}, paraLimit: 16 }
+const render = p => page({ ...data, chapterParas: [p] }, 'chfull')
+
+test('中西文句末、连续对白、小数、缩写、路径、原省略号和其他标点', () => {
+  assert.equal(text(source), shown)
+  assert.equal(text('「雨.」『雾』。晴.又下雨。'), '「雨」『雾』晴又下雨')
+  assert.equal(text('Done. Next. “Wait”.'), 'Done Next “Wait”')
+  assert.equal(text('3.14. .5，v1.2.3，e.g. a.b/c.d……...！；、'), '3.14 .5，v1.2.3，e.g. a.b/c.d……...！；、')
+})
+
+for (const [look, fx] of Object.entries(FX)) test(look + '：逐字、快显、落定、减弱动态同文，保留读屏原句及时间', () => {
+  const raw = { fx, chars: Array.from(source, (ch, i) => ({ ch, i, w: 24, k: i })) }
+  for (const chars of [raw.chars, cells(raw, source, look, 1)]) {
+    const p = { kind: 'text', i: 0, in: true, text: source, chars, fx, ink: chars === raw.chars ? '' : look }
+    const saved = JSON.stringify(p), view = row(p, data)
+    assert.equal(view.chars.map(c => c.ch).join(''), shown)
+    view.chars.forEach((c, i) => assert.deepEqual({ ...c, ch: chars[i].ch }, chars[i]))
+    for (const readSkip of [false, true]) {
+      const html = page({ ...data, readSkip, chapterParas: [view] }, 'chfull')
+      assert.ok(html.includes('class="tfx__sr">' + source + '</span>'))
+      assert.ok(html.replace(/<[^>]+>/g, '').includes(shown))
+    }
+    assert.ok(render({ ...view, chars: null }).includes(shown))
+    assert.equal(JSON.stringify(p), saved)
+  }
+  const long = { kind: 'text', text: source.repeat(20), i: 0, in: true }
+  assert.ok(page({ ...data, reducedMotion: true, chapterParas: [row(long, data)] }, 'chfull').includes(shown.repeat(20)))
+})
+
+test('首字、回读、延伸阅读、非正文与未开掷骰的隔离', () => {
+  const p = { kind: 'text', text: '夜。深.', drop: '夜', rest: '。深.' }
+  assert.ok(render(row(p, data)).includes('夜</span>深'))
+  assert.equal(row({ kind: 'optional', lines: [source], peek: '雨。' }, data).lines[0], shown)
+  assert.equal(row({ kind: 'reveal', lines: [source] }, data).lines[0], shown)
+  for (const d of [{ dice: { on: false } }, { dice, carol: true }]) assert.equal(row(p, d), p)
+  for (const kind of ['game', 'choice', 'kit', 'stopdone', 'audio']) {
+    const other = { kind, text: source }
+    assert.equal(row(other, data), other)
+  }
+})
+
+test('真实故事页：章门、页内章名与下一章显示一致，地图和原文保留', async t => {
+  const title = '窗边。After.', name = '窗边After'
+  const w = await open({ rolls: [15], look: { style: 'STARDUST', palette: 'DEFAULT' }, body(d) {
+    d.chapters[0].name = title
+    d.chapters[0].blocks[0].content = source
+  } })
+  t.after(() => w.close())
+  const p = w.page
+  await w.enter()
+  await w.tap('run-duel')
+  await w.until(() => w.run.start, '掷骰')
+  if (!w.run.start.final) await w.tap('run-duel', 1)
+  await w.tap('run-duel')
+  await w.tap('run-open')
+  await w.tap('run-points')
+  await w.until(() => w.run.stat, '分点')
+  await w.tap('run-points')
+  await w.until(() => p.data.chapterGate.info && p.data.chapterGate.info.title, '章门')
+  assert.equal(p.data.chapterGate.info.title, name)
+  assert.equal(p.data.chapter.name, title)
+  assert.equal(p.data.chapterGate.title, name)
+  assert.ok(p.data.chapterGate.faces[1].label.endsWith(name.slice(0, 6)))
+  assert.equal(p.data.chapterCards[0].title, title)
+  const previous = { ...data, chapterCards: [{ title }, { title: '新章。' }] }
+  assert.deepEqual(cards(previous).map(c => c.title), [name, '新章'])
+  assert.equal(previous.chapterCards[0].title, title)
+  assert.equal(p.data.chapterParas.find(q => q.text === source).print, shown)
+  const html = page({ ...p.data, storyMap: true }, 'chfull')
+  assert.ok(html.includes('class="chh__t">' + name + '</span>'))
+  assert.match(html, /class="story-map__hdt cyb-t"[^>]*>窗边。After\./)
+  const next = { way: { kind: 'next', title } }
+  p._way = () => next
+  assert.equal(p._dicePage().way().way.title, name)
+  assert.equal(next.way.title, title)
+})
