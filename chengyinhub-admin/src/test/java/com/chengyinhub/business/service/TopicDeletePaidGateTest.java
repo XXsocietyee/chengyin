@@ -246,6 +246,35 @@ class TopicDeletePaidGateTest {
         delete(ME);
     }
 
+    /** 场次一侧(owner_type=2,未删除场次)仍有在世报名 ⇒ 拒删,给作者的话说清先结清或取消场次。 */
+    @Test
+    void liveEventSignups_blockDeletionWithOwnSentence() {
+        when(registrationMapper.countLiveTopicEventRegistrations(TOPIC)).thenReturn(2);
+        RuntimeException e = assertThrows(RuntimeException.class, () -> delete(ME));
+        assertTrue(e.getMessage().startsWith("该主题的场次还有 2 笔报名"), e.getMessage());
+        assertTrue(e.getMessage().contains("取消场次"), e.getMessage());
+        assertTrue(!e.getMessage().matches(".*[\\u4e00-\\u9fff],[\\u4e00-\\u9fff].*"), "中文之间不许半角逗号:" + e.getMessage());
+        verify(topicMapper, never()).updateCmsTopic(ArgumentMatchers.any());
+    }
+
+    /** 主题自身报名的原话不变,且先于场次一侧给出。 */
+    @Test
+    void topicSignupSentencesUnchangedWhenEventsAlsoHoldSignups() {
+        givenRegistrationsWithStatus(2, 1);
+        when(registrationMapper.countLiveTopicEventRegistrations(TOPIC)).thenReturn(4);
+        RuntimeException e = assertThrows(RuntimeException.class, () -> delete(ME));
+        assertTrue(e.getMessage().startsWith("该主题已有用户付费报名(1 笔),不能直接删除。"), e.getMessage());
+    }
+
+    /** 场次一侧为零 ⇒ 照常删除,且这一侧只问了本主题一次。 */
+    @Test
+    void noLiveEventSignups_deletesAsToday() {
+        when(registrationMapper.countLiveTopicEventRegistrations(TOPIC)).thenReturn(0);
+        delete(ME);
+        verify(registrationMapper).countLiveTopicEventRegistrations(TOPIC);
+        verify(topicMapper).updateCmsTopic(ArgumentMatchers.any());
+    }
+
     /** 他人主题 ⇒ 拒。原有的 IDOR 校验不能被我改丢。 */
     @Test
     void othersTopic_cannotDelete() {

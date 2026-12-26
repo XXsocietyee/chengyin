@@ -285,6 +285,13 @@ public interface CmsRegistrationMapper
     public int countActiveSelfPlayPasses(@Param("topicId") Long topicId);
 
     /**
+     * 主题删除/重建闸的场次一侧：该主题下未删除场次（cms_activity.topic_id，owner_type=2）上
+     * 支付状态为待支付(0)、支付中(1)、已支付(2，含 0 元免费已确认)的报名笔数。
+     * 已关单/已取消(3)与已退款(4)不计，与主题自身报名同一口径。
+     */
+    public int countLiveTopicEventRegistrations(@Param("topicId") Long topicId);
+
+    /**
      * 该会员在该主题上仍"在世"的自玩通行证：已支付且未过有效期，或待支付且付款窗口未过。
      * 会员级幂等的判据 —— 没有它，连点两下就是两张待支付通行证、两次扣款、两份 90 天权益。
      * 已支付的排在前面，调用方据此区分"已持有权益"(拒)与"未付款订单"(复用)。

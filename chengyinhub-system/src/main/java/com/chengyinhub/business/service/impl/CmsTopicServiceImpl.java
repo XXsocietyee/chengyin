@@ -3993,6 +3993,18 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                     + "「钱收了、主题没了」。未支付的单会在支付窗口过期后由系统自动关单(约 30 分钟),"
                     + "届时即可删除主题");
         }
+        // 场次一侧(owner_type=2,cms_activity.topic_id):重建会换掉站点 id 与核销码,删除会让场次票悬空,
+        // 同一口径(0/1/2)一条查询数完未删除场次上的报名。3 已取消、4 已退款不计。
+        int eventLive = cmsRegistrationMapper.countLiveTopicEventRegistrations(topicId);
+        if (eventLive > 0) {
+            throw new RuntimeException(eventLiveSignupsMessage(eventLive));
+        }
+    }
+
+    /** 场次仍有在世报名时给作者看的话:说清能做什么(先结清或取消场次)。 */
+    static String eventLiveSignupsMessage(int count) {
+        return "该主题的场次还有 " + count + " 笔报名（已付款、免费已确认或待支付），"
+                + "现在不能删除主题或重建路线和站点。请先结清这些场次报名或取消场次，再来操作";
     }
 
     private int countTopicRegistrationsByPaymentStatus(Long topicId, Integer paymentStatus) {

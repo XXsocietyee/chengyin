@@ -333,6 +333,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY participate_date
     </select>
 
+    <!-- 主题删除/重建闸(CmsTopicServiceImpl.assertTopicDeletable)的场次一侧:一条查询数完该主题
+         所有未删除场次上的待支付/支付中/已支付报名。3 已取消/已关单、4 已退款不计。 -->
+    <select id="countLiveTopicEventRegistrations" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(1)
+        FROM cms_registration r
+        JOIN cms_activity a ON a.id = r.owner_id
+        WHERE r.owner_type = 2
+          AND a.topic_id = #{topicId}
+          AND COALESCE(a.del_flag, 0) &lt;&gt; 2
+          AND r.payment_status IN (0, 1, 2)
+    </select>
+
     <select id="countActiveSelfPlayPasses" resultType="int">
         SELECT COUNT(1)
         FROM cms_registration
