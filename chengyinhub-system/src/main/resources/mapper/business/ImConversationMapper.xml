@@ -70,4 +70,17 @@
         update im_conversation set status = 1, update_time = now() where id = #{id} and status = 0
     </update>
 
+    <!-- 2026-12-22 注销覆盖:会话最新一条是这位已注销账号发出、且已清空的消息时,会话摘要(后台会话列表读它)改成同一句中性文字。 -->
+    <update id="neutralizeLastMessageOfErasedSender">
+        update im_conversation c
+        set c.last_msg_type = 1, c.last_msg_text = '消息已删除'
+        where c.id in
+        <foreach collection="conversationIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and exists (
+            select 1 from im_message m
+            where m.id = (select max(x.id) from im_message x where x.conversation_id = c.id)
+              and m.sender_id = #{senderId} and m.extra_json = '{"deletedMessage":true}')
+          and (c.last_msg_text is null or c.last_msg_text != '消息已删除' or c.last_msg_type is null or c.last_msg_type != 1)
+    </update>
+
 </mapper>

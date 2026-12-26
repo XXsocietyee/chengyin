@@ -178,8 +178,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                     ? "[图片]" : projectRouteMessage(latest, memberId).getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
             // 1224:同一条最新可见消息的发送者;系统 / 客服(0 或缺失)与无消息都回 null,撤回的仍保留发送者。
+            // 注销清空的消息同样不带发送者,与消息列表不回填名字与头像一致。
             row.put("lastMsgSenderId", latest == null || latest.getSenderId() == null || latest.getSenderId() <= 0
-                    ? null : latest.getSenderId());
+                    || latest.isDeletedMessage() ? null : latest.getSenderId());
             row.put("unread", m.getUnreadCount());
             row.put("muted", m.getMuted() == null ? 0 : m.getMuted());
             row.put("counterparty", clubId == null ? summaryCounterparty(m, memberId) : clubSummaryCounterparty(c, club));
@@ -468,7 +469,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         Map<Long, UmsMember> senderCache = new HashMap<>();
         for (ImMessage m : asc) {
             Long sid = m.getSenderId();
-            if (sid == null || sid == 0) continue;
+            if (sid == null || sid == 0 || m.isDeletedMessage()) continue; // 注销清空的消息不带名字与头像
             if (!senderCache.containsKey(sid)) {
                 senderCache.put(sid, umsMemberService.selectUmsMemberById(sid));
             }
@@ -542,7 +543,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 if (m == null) continue;
                 ImMessage projected = projectRouteMessage(m, memberId);
                 Long sid = projected.getSenderId();
-                if (sid != null && sid != 0)
+                if (sid != null && sid != 0 && !projected.isDeletedMessage())
                 {
                     if (!senders.containsKey(sid)) senders.put(sid, umsMemberService.selectUmsMemberById(sid));
                     UmsMember u = senders.get(sid);

@@ -2515,6 +2515,19 @@
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.impl.ClubBadgeRequestReceiptService"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubController"]
+      },
+      {
+        "id": "DC_CHAT_ERASURE_STORE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ImMessageErasureHoldMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountChatMessageEraser"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountChatMessageEraser"]
+      },
+      {
+        "id": "DC_CHAT_ERASURE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.AccountChatMessageEraser"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl", "com.chengyinhub.web.job.AccountDeregistrationJob"]
       }
     ],
     "allowed_directions": [
@@ -3095,7 +3108,10 @@
       ["PT_PLAY_TOGETHER_PORT", "PT_PLAY_CREW"],
       ["IX_CHAT_RULES", "IX_CHAT_RULES_PORT"],
       ["IX_CHAT_RULES", "IX_CHAT_RULES_STORE"],
-      ["CB_BADGE_RECEIPT", "CB_BADGE_RECEIPT_STORE"]
+      ["CB_BADGE_RECEIPT", "CB_BADGE_RECEIPT_STORE"],
+      ["DC_CHAT_ERASURE", "DC_CHAT_ERASURE_STORE"],
+      ["DC_CHAT_ERASURE", "ME_MEDIA_ERASURE"],
+      ["DC_CHAT_ERASURE", "IX_CHAT_RULES_STORE"]
     ],
     "exact_directions": [
       {

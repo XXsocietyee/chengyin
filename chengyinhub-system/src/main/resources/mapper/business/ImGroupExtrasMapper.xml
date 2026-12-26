@@ -93,4 +93,39 @@
         values (#{messageId}, #{conversationId}, #{actorMemberId}, #{action}, #{actorRole},
                 #{previousContent}, #{previousExtraJson}, #{newContent})
     </insert>
+
+    <!-- ===== 2026-12-22 注销覆盖:已注销账号发出的消息在 im_message_revision 里的编辑前原文、撤回前原文与编辑后文字
+         (AccountChatMessageEraser;开关默认关,关着时不执行)。留痕行与 id 保留,变更流只读 id,位置因此不变。 ===== -->
+    <sql id="revisedByErasedSender">
+        select m.id from im_message m
+        where m.sender_id = #{senderId}
+          and exists (select 1 from ums_member u where u.id = m.sender_id and u.del_flag = 2)
+    </sql>
+    <sql id="revisionHasText">
+        (r.previous_content is not null or r.previous_extra_json is not null or r.new_content is not null)
+    </sql>
+
+    <select id="selectRevisedMessageIdsOfErasedSender" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select distinct r.message_id from im_message_revision r
+        where r.message_id in (<include refid="revisedByErasedSender"/> and m.id &gt; #{afterId})
+          and <include refid="revisionHasText"/>
+        order by r.message_id limit #{limit}
+    </select>
+
+    <select id="selectRevisionTextsOfErasedSenderForUpdate" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select r.id, r.message_id, r.previous_content, r.previous_extra_json, r.new_content from im_message_revision r
+        where r.message_id in (<include refid="revisedByErasedSender"/> and m.id in
+            <foreach collection="messageIds" item="id" open="(" separator="," close=")">#{id}</foreach>)
+          and <include refid="revisionHasText"/>
+        order by r.id
+        for update
+    </select>
+
+    <update id="eraseRevisionTextsOfErasedSender">
+        update im_message_revision r
+        set r.previous_content = null, r.previous_extra_json = null, r.new_content = null
+        where r.message_id in (<include refid="revisedByErasedSender"/> and m.id in
+            <foreach collection="messageIds" item="id" open="(" separator="," close=")">#{id}</foreach>)
+          and <include refid="revisionHasText"/>
+    </update>
 </mapper>

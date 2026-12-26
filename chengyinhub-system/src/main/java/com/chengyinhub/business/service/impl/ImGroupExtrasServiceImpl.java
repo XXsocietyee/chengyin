@@ -349,7 +349,8 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
 
     private ImMessage withSender(ImMessage message, Map<Long, UmsMember> cache)
     {
-        if (message == null || message.getSenderId() == null || message.getSenderId() <= 0) return message;
+        if (message == null || message.getSenderId() == null || message.getSenderId() <= 0
+                || message.isDeletedMessage()) return message; // 注销清空的消息不带名字与头像
         Long sid = message.getSenderId();
         if (!cache.containsKey(sid)) cache.put(sid, umsMemberService.selectUmsMemberById(sid));
         UmsMember u = cache.get(sid);
