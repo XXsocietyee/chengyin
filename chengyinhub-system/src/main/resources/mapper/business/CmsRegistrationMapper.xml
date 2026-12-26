@@ -420,6 +420,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="verificationTime != null">verification_time,</if>
             <if test="verifierId != null">verifier_id,</if>
             <if test="pointsReturned != null ">points_returned,</if>
+            <if test="timezone != null">timezone,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="registrationNo != null and registrationNo != ''">#{registrationNo},</if>
@@ -476,6 +477,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="verificationTime != null">#{verificationTime},</if>
             <if test="verifierId != null">#{verifierId},</if>
             <if test="pointsReturned != null ">#{pointsReturned},</if>
+            <if test="timezone != null">#{timezone},</if>
          </trim>
     </insert>
 
@@ -499,6 +501,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select id, party_snapshot_json as partySnapshotJson
         from cms_registration
         where party_snapshot_json is not null and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- 下单时复制的当地时区(只读 id + timezone,不进通用列清单);没有时区的单不返回。 -->
+    <select id="selectRegistrationTimezones" resultType="CmsRegistration">
+        select id, timezone
+        from cms_registration
+        where timezone is not null and id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 

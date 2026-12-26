@@ -343,6 +343,43 @@ public class CmsRegistration extends BaseEntity
     /** F12 读面:{adultCount, childCount, childAge};非亲子票为 null。由 partySnapshotJson 派生。 */
     private java.util.Map<String, Object> party;
 
+    /**
+     * 下单时复制的活动 / 已发布路线的当地时区(IANA);null = 未声明,端上按中国时间显示,不猜。
+     * 只由服务端在建单时写,请求体里的值一律不收(只出不进)。时间字段仍是中国时间文本,同一时刻另给 …Utc。
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String timezone;
+    /** F13 票夹可用窗口的同一时刻,ISO-8601 UTC(…Z);null 同 usableFrom / usableUntil。 */
+    private String usableFromUtc;
+    private String usableUntilUtc;
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    public String getUsableFromUtc() { return usableFromUtc; }
+    public void setUsableFromUtc(String usableFromUtc) { this.usableFromUtc = usableFromUtc; }
+    public String getUsableUntilUtc() { return usableUntilUtc; }
+    public void setUsableUntilUtc(String usableUntilUtc) { this.usableUntilUtc = usableUntilUtc; }
+    /** 活动单取活动开始,主题单取主题开始;UTC 文本,没有为 null。 */
+    public String getStartAtUtc() {
+        return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(eventStart());
+    }
+    /** 活动单取活动结束,主题单取主题结束;UTC 文本,没有为 null。 */
+    public String getEndAtUtc() {
+        return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(eventEnd());
+    }
+    /** 退款截止(refundInfo.deadline,即 refundDeadlineDisplay 里那个时刻)的 UTC 文本;没有为 null。 */
+    public String getRefundDeadlineUtc() {
+        return refundInfo == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(refundInfo.deadline);
+    }
+    private Date eventStart() {
+        if (cmsActivity != null) return cmsActivity.getStartDate();
+        return cmsTopic == null ? null : cmsTopic.getStartDate();
+    }
+    private Date eventEnd() {
+        if (cmsActivity != null) return cmsActivity.getEndDate();
+        return cmsTopic == null ? null : cmsTopic.getEndDate();
+    }
+
     public String getUsableFrom() { return usableFrom; }
     public void setUsableFrom(String usableFrom) { this.usableFrom = usableFrom; }
     public String getUsableUntil() { return usableUntil; }

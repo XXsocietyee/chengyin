@@ -72,6 +72,7 @@ import static org.mockito.Mockito.when;
 class ClubEventTimezoneMySqlIT {
     private static final String SUITE = "club_event_timezone";
     private static final String MIGRATION = "sql/migration_20261222_club_event_timezone.sql";
+    private static final String REGISTRATION_MIGRATION = "sql/migration_20261226_registration_timezone.sql";
     private static final ZoneId LA = ZoneId.of("America/Los_Angeles");
     private static final ZoneId CN = ZoneId.of("Asia/Shanghai");
     private static final long OWNER = 42L;
@@ -185,6 +186,31 @@ class ClubEventTimezoneMySqlIT {
         assertEquals(64L, ((Number) column.get("CHARACTER_MAXIMUM_LENGTH")).longValue());
         assertNull(column.get("COLUMN_DEFAULT"));
         assertNull(jdbc.queryForObject("select timezone from cms_activity where id = 1", String.class), "旧行不猜时区");
+
+        // 订单列 cms_registration.timezone(migration_20261226_registration_timezone.sql):同一形状,同样可重复、不碰旧行
+        String base = Files.readString(Paths.get("../sql/base_schema_20260818.sql"), StandardCharsets.UTF_8);
+        jdbc.execute("drop table if exists cms_registration");
+        jdbc.execute(createStatement(base, "cms_registration"));
+        int registrationColumns = jdbc.queryForObject("select count(*) from information_schema.columns"
+                + " where table_schema = database() and table_name = 'cms_registration'", Integer.class);
+        jdbc.update("insert into cms_registration(id, registration_no, owner_type, owner_id, ticket_id, ticket_price,"
+                + " member_id, original_amount, total_amount, payable_amount, pay_expire_time)"
+                + " values (1, 'R-old', 2, 1, 1, 0, 42, 0, 0, 0, '2027-01-01 08:00:00')");
+        try (Connection c = open()) {
+            ItSchema.applyMigrations(c, REGISTRATION_MIGRATION);
+            ItSchema.applyMigrations(c, REGISTRATION_MIGRATION); // 可重复
+        }
+        assertEquals(registrationColumns + 1, jdbc.queryForObject("select count(*) from information_schema.columns"
+                + " where table_schema = database() and table_name = 'cms_registration'", Integer.class));
+        Map<String, Object> orderColumn = jdbc.queryForMap("select is_nullable, data_type, character_maximum_length,"
+                + " column_default from information_schema.columns where table_schema = database()"
+                + " and table_name = 'cms_registration' and column_name = 'timezone'");
+        assertEquals(column.get("IS_NULLABLE"), orderColumn.get("IS_NULLABLE"), "与 cms_activity.timezone 同类型");
+        assertEquals(column.get("DATA_TYPE"), orderColumn.get("DATA_TYPE"));
+        assertEquals(column.get("CHARACTER_MAXIMUM_LENGTH"), orderColumn.get("CHARACTER_MAXIMUM_LENGTH"));
+        assertNull(orderColumn.get("COLUMN_DEFAULT"), "没有默认值");
+        assertNull(jdbc.queryForObject("select timezone from cms_registration where id = 1", String.class), "旧订单不猜时区");
+        jdbc.execute("drop table cms_registration");
     }
 
     // ------------------------------------------------------------ 单场活动:只保存
