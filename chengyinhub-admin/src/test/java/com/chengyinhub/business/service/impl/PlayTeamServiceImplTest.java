@@ -762,7 +762,30 @@ class PlayTeamServiceImplTest {
         order.verify(teamMapper).markMemberStatus(TEAM_ID, LEADER_ID, 1, 2);
         order.verify(teamMapper).releaseSlot(TEAM_ID);
         verify(imService).leaveTeamGroup(TEAM_ID, LEADER_ID);
-        verify(notifyService).notifyTeamStatus(eq(MEMBER_ID), any(), eq("你已成为队长"));
+        verify(notifyService).notifyTeamStatus(eq(MEMBER_ID), eq(TEAM_ID), any(), eq("你已成为队长"));
+    }
+
+    // 1226 #3:还能打开队伍页的通知带 teamId；被移出、队伍已解散只给文字。
+    @Test
+    void teamNoticeCarriesTeamIdOnlyWhileThePageCanStillBeOpened() {
+        PlayTeam team = recruitingTeam();
+        team.setTitle("周末夜跑队");
+        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team);
+        when(teamMapper.rejectPending(eq(TEAM_ID), eq(MEMBER_ID), any())).thenReturn(1);
+        service.handle(TEAM_ID, LEADER_ID, MEMBER_ID, false);
+        verify(notifyService).notifyTeamStatus(MEMBER_ID, TEAM_ID, "周末夜跑队", "入队申请未通过");
+
+        when(teamMapper.markMemberStatus(TEAM_ID, MEMBER_ID, PlayTeamMember.STATUS_JOINED,
+                PlayTeamMember.STATUS_KICKED)).thenReturn(1);
+        when(teamMapper.releaseSlot(TEAM_ID)).thenReturn(1);
+        service.kick(TEAM_ID, LEADER_ID, MEMBER_ID);
+        verify(notifyService).notifyTeamStatus(MEMBER_ID, null, "周末夜跑队", "你已被移出队伍");
+
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(List.of(member(LEADER_ID, 1), member(9L, 0)));
+        when(teamMapper.disbandTeam(TEAM_ID, LEADER_ID)).thenReturn(1);
+        service.disband(TEAM_ID, LEADER_ID);
+        verify(notifyService).notifyTeamStatus(9L, null, "周末夜跑队", "队伍已解散");
+        verify(notifyService, never()).notifyTeamStatus(eq(LEADER_ID), any(), any(), any());
     }
 
     @Test
