@@ -66,25 +66,29 @@ function gate(quiet) {
 /* 一章滑到底：到底以后停稳 still 毫秒才走，一次到底只走一次；离开底部再回来才算下一次。
    一打开就已经在底部（恢复进度、章太短）不算滑到底，得先离开过。 */
 const STILL = 170, SLOW = 3000, AGAIN = 1200;   // SLOW：路上那颗还没掷，多停一会儿
+const NEAR = 3200;   // 没滑到最底、名字已经亮出来，停这么久也走（真机 12-26：差一点到底，等 40 秒都不走）
 function arrival() {
-  let away = false, bottom = false, since = 0, fired = false, sent = -1e9;
+  let away = false, bottom = false, near = false, since = 0, fired = false, sent = -1e9;
+  const wait = (slow) => Math.max(slow ? SLOW : STILL, bottom ? 0 : NEAR);
   return {
     /* 底线进出屏幕 */
     see(on, now) {
       if (!on) { away = true; fired = false; } else if (!bottom) since = now;
       bottom = on;
     },
+    /* 名字亮出来多少（0–1），每变一次都从头数 */
+    peek(v, now) { const on = v > 0.25; if (on && !bottom) since = now; near = on; },
     /* 换了下一章：重新算，但记得此刻是不是正停在底部 */
     reset() { away = !bottom; fired = false; sent = -1e9; },
     /* 量过了：这一刻底线在屏幕下面（微信的观察器一开始就看不见时不回话） */
     out() { away = true; },
     /* 重铺把组件换掉了：滑没滑过接着算，此刻在不在底部等新的观察器说 */
-    keep() { bottom = false; fired = false; },
+    keep() { bottom = near = false; fired = false; },
     /* 又滑动了（页面愿意告诉的话）：重新数 */
-    move(now) { if (bottom && !fired) since = now; },
+    move(now) { if ((bottom || near) && !fired) since = now; },
     /* 到点了没有 */
     due(now, hold, slow) {
-      if (!bottom || !away || fired || hold || now - since < (slow ? SLOW : STILL) || now - sent < AGAIN) return false;
+      if (!(bottom || near) || !away || fired || hold || now - since < wait(slow) || now - sent < AGAIN) return false;
       fired = true; sent = now;
       return true;
     },
@@ -95,10 +99,10 @@ function arrival() {
       return true;
     },
     /* 还要停多久。中间重画多少次都从停稳那一刻算 */
-    left(now, slow) { return Math.max(0, since + (slow ? SLOW : STILL) - now); },
+    left(now, slow) { return Math.max(0, since + wait(slow) - now); },
     /* 掷完了：停在原地也要再走一次 */
     again() { fired = false; },
-    get waiting() { return bottom && away && !fired; },
+    get waiting() { return (bottom || near) && away && !fired; },
   };
 }
 
@@ -125,4 +129,4 @@ function takeAt(title, W, H) {
 /* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */
 const TAP = { every: 2600, at: 1430, back: 1872 }, FLOW = 50000;
 
-module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, SLOW, AGAIN };
+module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, SLOW, AGAIN, NEAR };

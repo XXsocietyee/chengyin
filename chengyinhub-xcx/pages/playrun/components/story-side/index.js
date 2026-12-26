@@ -113,7 +113,7 @@ Component({
         });
       }
       if (m.way) {
-        eye('.sd__way', model.STEPS, ratio => { const v = Math.round(model.rise(ratio) * 100) / 100; this._farAt(v > 0.12); if (!reduced && v !== this.data.p) this.setData({ p: v }); });
+        eye('.sd__way', model.STEPS, ratio => { const v = Math.round(model.rise(ratio) * 100) / 100; this._farAt(v > 0.12); this._end.peek(v, now()); this._settle(); if (!reduced && v !== this.data.p) this.setData({ p: v }); });
         eye('.sd__end', [0, 0.5, 1], ratio => { this._end.see(ratio > 0, now()); this._settle(); });
         this._below();
       }

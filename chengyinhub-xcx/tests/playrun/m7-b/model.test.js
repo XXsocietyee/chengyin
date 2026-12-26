@@ -54,6 +54,14 @@ test('滑到底：停稳才发，一次到底只发一次，离开再回来是�
   assert.equal(a.due(1500), false); assert.equal(a.due(9000), false);
   a.see(false, 9100); a.see(true, 9200); assert.equal(a.due(9400), true);
 });
+test('没滑到最底、下一章的名字已经亮出来：停够了也走；手还在动、滑回去、刚做完就在屏上的都不走', () => {
+  let a = side.arrival(); a.out(); a.peek(.8, 1000);
+  assert.equal(a.waiting, true); assert.equal(a.due(1000 + side.NEAR - 1), false); assert.equal(a.due(1000 + side.NEAR), true); assert.equal(a.due(99999), false);
+  a = side.arrival(); a.out(); a.peek(.5, 0); a.peek(.9, 3000); assert.equal(a.due(side.NEAR + 10), false); assert.equal(a.due(3000 + side.NEAR), true);
+  a = side.arrival(); a.out(); a.peek(.8, 0); a.peek(.1, 500); assert.equal(a.waiting, false); assert.equal(a.due(9000), false);
+  a = side.arrival(); a.out(); a.peek(.8, 0); a.see(true, 1000); assert.equal(a.due(1000 + side.STILL), true);
+  a = side.arrival(); a.peek(.8, 0); assert.equal(a.due(9000), false);
+});
 test('一打开就在底部不自动走；弹层开着不走，关了再走', () => {
   let a = side.arrival(); a.see(true, 0); assert.equal(a.due(5000), false); assert.equal(a.tap(5001), true);
   a = side.arrival(); a.see(false, 0); a.see(true, 10); assert.equal(a.due(500, true), false); assert.equal(a.due(600, false), true);
