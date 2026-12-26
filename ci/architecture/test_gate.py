@@ -2093,7 +2093,8 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual(me[0]["members"], me[1]["allowed_consumers"])
         self.assertEqual(me[0]["members"], me[1]["forbidden_backrefs"])
         self.assertEqual({("ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE")},
-                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("ME_") for n in e)})
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("ME_") for n in e)
+                          and not any(n.startswith("DC_") for n in e)})
         # 2026-12-22 手机号 + 自设密码登录:只有 HTTP 入口在登记范围内。它与其余登录入口各走各的,原登录控制器不得反向依赖它。
         self.assertEqual([{"id": "PS_PASSWORD_SIGN_IN_API", "module": "chengyinhub-admin",
                            "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
@@ -2197,7 +2198,8 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                          {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ix if "allowed_consumers" in o})
         self.assertEqual({("IX_CHAT_RULES", "IX_CHAT_RULES_PORT"),
                           ("IX_CHAT_RULES", "IX_CHAT_RULES_STORE")},
-                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("IX_") for n in e)})
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("IX_") for n in e)
+                          and not any(n.startswith("DC_") for n in e)})
         # 2026-12-26 俱乐部徽章原操作凭证(backend-1226 B12):存储、实现各登记 1 个职责;入口 ApiClubController 是旧类,不登记。
         cb = [o for o in now["owners"] if o["id"].startswith("CB_")]
         self.assertEqual(["CB_BADGE_RECEIPT_STORE", "CB_BADGE_RECEIPT"], [o["id"] for o in cb])
@@ -2209,15 +2211,28 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                          {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in cb if "allowed_consumers" in o})
         self.assertEqual({("CB_BADGE_RECEIPT", "CB_BADGE_RECEIPT_STORE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CB_") for n in e)})
+        # 2026-12-26 注销清空聊天消息(#537):留证存储、实现各登记 1 个职责;调用方 AccountDeregistrationServiceImpl /
+        #   AccountDeregistrationJob 是旧类,不登记。实现另依赖照片文件删除队列与群聊扩展存储(编辑/撤回留痕)。
+        dc = [o for o in now["owners"] if o["id"].startswith("DC_")]
+        self.assertEqual(["DC_CHAT_ERASURE_STORE", "DC_CHAT_ERASURE"], [o["id"] for o in dc])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system"], [o["module"] for o in dc])
+        self.assertEqual([["ImMessageErasureHoldMapper"], ["AccountChatMessageEraser"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in dc])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in dc))
+        self.assertEqual({"DC_CHAT_ERASURE_STORE": ["AccountChatMessageEraser"]},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in dc if "allowed_consumers" in o})
+        self.assertEqual({("DC_CHAT_ERASURE", "DC_CHAT_ERASURE_STORE"), ("DC_CHAT_ERASURE", "ME_MEDIA_ERASURE"),
+                          ("DC_CHAT_ERASURE", "IX_CHAT_RULES_STORE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("DC_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_", "DC_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_", "DC_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))
