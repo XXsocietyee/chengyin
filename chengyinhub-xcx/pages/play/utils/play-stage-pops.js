@@ -167,7 +167,7 @@ function methods() {
         }
         this.expandPlayKit(); return;
       }
-      if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(); return; }
+      if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(e); return; }
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
       if (!node) return; if (this._quizAsk) this._quizAsk(node.nodeId); if (this._quizSeen && this._quizSeen(node.nodeId)) { this.startStoryGame(e); return; }
       const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));

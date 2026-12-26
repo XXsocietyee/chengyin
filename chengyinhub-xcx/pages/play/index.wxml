@@ -982,7 +982,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="sheet-kit__copy"><text class="sheet-kit__t">{{sheet.node.gameTitle}}</text><text class="sheet-kit__s" max-lines="2" overflow="ellipsis" wx:if="{{sheet.node.gameLede}}">{{sheet.node.gameLede}}</text></view>
           <cy-illus name="key" size="80" bare="{{true}}" reduced-motion="{{reducedMotion}}" />
         </view>
-        <view class="sheet-row {{dice.on ? 'sheet-row--cy' : ''}}"><view class="lk-btn lk-btn--ghost" wx:if="{{sheet.node.lat && sheet.node.lng}}" bindtap="sheetNav" aria-role="button" aria-label="导航到{{sheet.node.name}}" hover-class="cy-pressed" hover-stay-time="80">导航</view><cy-btn wx:if="{{dice.on}}" class="lk-go" variant="primary" act="{{act['task' + sheet.node.nodeId] || ''}}" nudge="{{act['task' + sheet.node.nodeId + 'No'] || ''}}" data-origin="sheet" bindtap="openKitStart">开始任务</cy-btn><view class="lk-btn lk-btn--primary" data-origin="sheet" bindtap="openKitStart" wx:else aria-role="button" aria-label="开始任务" hover-class="cy-pressed" hover-stay-time="80">开始任务</view></view>
+        <view class="sheet-row {{dice.on ? 'sheet-row--cy' : ''}}"><view class="lk-btn lk-btn--ghost" wx:if="{{sheet.node.lat && sheet.node.lng}}" bindtap="sheetNav" aria-role="button" aria-label="导航到{{sheet.node.name}}" hover-class="cy-pressed" hover-stay-time="80">导航</view><cy-btn wx:if="{{dice.on || act['task' + sheet.node.nodeId]}}" class="lk-go" variant="primary" act="{{act['task' + sheet.node.nodeId] || ''}}" nudge="{{act['task' + sheet.node.nodeId + 'No'] || ''}}" data-origin="sheet" bindtap="openKitStart">开始任务</cy-btn><view class="lk-btn lk-btn--primary" data-origin="sheet" bindtap="openKitStart" wx:else aria-role="button" aria-label="开始任务" hover-class="cy-pressed" hover-stay-time="80">开始任务</view></view>
       </block>
       <block wx:else>
       <view class="game-card">
@@ -992,7 +992,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="g3" wx:if="{{sheet.node.materials}}">所需材料 · {{sheet.node.materials}}</view>
         <view class="g3" wx:if="{{sheet.node.rule}}">{{sheet.node.rule}}</view>
       </view>
-      <cy-btn variant="primary" style="margin-top:var(--cy-space-3-5)" bindtap="startGame">开始任务</cy-btn>
+      <cy-btn variant="primary" style="margin-top:var(--cy-space-3-5)" act="{{act['task' + sheet.node.nodeId] || ''}}" bindtap="startGame">开始任务</cy-btn>
       </block>
       <view class="sheet-note" wx:if="{{mode!=2 && doneCount==0 && sheet.node.lat && !gpsOk && !isPreview && locAsked}}">到起点 300 米内就能开始，后面各站不用再定位。<text class="sheet-note-action" bindtap="onEnableLocation" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">开启定位</text><text class="sheet-note-action" wx:if="{{merchantCount > 0}}" bindtap="onScanArrive" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"> · 扫码到达</text></view>
     </block>

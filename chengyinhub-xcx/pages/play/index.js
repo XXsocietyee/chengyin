@@ -6734,6 +6734,8 @@ Page({
       cardHook: node.cardHook || ''
     }, this._sheetFacts(node)); /* l-play:地点卡玻璃面板的距离 / 步行 / 开放,只写拿得到的 */
     const publishedSheet = this._nodeForSetData(sheetNode);
+    this._sheetPress = '';
+    if (!(this.data.dice || {}).on && (this.data.act || {}).arrive && String((this.data.sheet.node || {}).nodeId) !== String(node.nodeId)) tap.drop(this, 'arrive');   // 上一张卡还在等的样子不带到这一张
     // 圣诞颂歌无地点的站不弹到站卡
     if (this.data.carol && !node.done && !(node.lat && node.lng) && Number(this.data.mode) !== 2) {
       this.setData({ 'sheet.node': publishedSheet }, () => this.carolGo());
@@ -7234,6 +7236,7 @@ Page({
     this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
     const node = this.data.sheet.node;
     if (!node || node.ahead) return;   // routes16 五轮:线性路线还没轮到的站不开玩法(卡上写「先完成」)
+    if (nodeOverride && nodeOverride.type === 'tap') this._sheetPress = String(node.nodeId);   // 玩家在站点卡上按的：没开掷骰的这一下也在按钮里等(start-wait.js)
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9
     if (this._startGate(node, () => this.startGame())) return;   // 开局定位 / 300 米在打开首站玩法之前判,不让玩家答完才被拒
     if (Number(this.data.mode) === 2 && !this.data.isPreview && !this.data.isMock
