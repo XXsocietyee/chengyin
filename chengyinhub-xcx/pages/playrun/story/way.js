@@ -4,6 +4,7 @@ const { win, seen, MS } = require('../components/story-side/carry.js');
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 const COVER = 120;
+const LOW = 0.45, SEAT = 420;   // 章名过了半屏就算没滚到；飞完等这么久再看一眼
 const LOOK = 40, TRIES = 25;   // 换章以后每 40 毫秒量一次新标题，最多一秒；量不到就直接显示
 /* 盖在正文上面的：开着就不走（网页 echo.js:80 ready） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory'];
@@ -94,7 +95,8 @@ function methods({ trail, resume, toast, land }) {
         if (told || this._playDisposed) return;
         told = true; clearTimeout(this._wayQ);
         if (!r || !r.height || !last || Math.abs(last.top - r.top) > 0.5) { again(r && r.height ? r : null); return; }
-        if (r.top < 0 || r.top > win('Height')) {   // 没滚到：退回原来的滚法，再等它落定
+        const off = r.top < 0 || r.top > win('Height');
+        if (off || !this._waySlow && r.top > win('Height') * LOW) {   // 没滚到，或者下面的字还没排出来、只滚了一半：退回原来的滚法，再等它落定
           if (!this._waySlow && land) { this._waySlow = true; land.call(this); }
           again(null); return;
         }
@@ -107,7 +109,17 @@ function methods({ trail, resume, toast, land }) {
     _wayDone() {
       clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC);
       this._wayT = this._wayQ = null; this._waySlow = false;
-      if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
+      if (this._playDisposed) return;
+      if (this.data.dice.fly) this.setData({ 'dice.fly': null });
+      this._wayC = setTimeout(() => this._waySeat(), SEAT);
+    },
+    /** 收尾再看一眼：章名还停在下半屏、玩家没碰过，就再对准一次。真机 12-26：换章那一下新正文没排好，滚到一半就停了 */
+    _waySeat() {
+      const id = String((this.data.chapter || {}).id), from = this._wayS;
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect((r) => {
+        if (!r || !r.height || r.top <= win('Height') * LOW || this._playDisposed || this._wayT || this._storyTouchAt > from || String((this.data.chapter || {}).id) !== id || covered(this.data)) return;
+        if (land) land.call(this);
+      }).exec();
     },
     /** 这一章走完了没有。结局没有站要走，也算。刚做完一站，正文还只发到这一站，看不出后面还有没有：下一站还在这一章就不算 */
     _wayOver() {
