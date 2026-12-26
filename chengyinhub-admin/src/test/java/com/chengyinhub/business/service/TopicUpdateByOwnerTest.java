@@ -667,65 +667,6 @@ class TopicUpdateByOwnerTest {
         verify(ticketMapper, never()).deleteOmsTicketById(any());
     }
 
-    /** 驳回的玩法:未结束场次上有人持票(已付/免费已确认/待支付)⇒ 不许整体重建站点与核销码。 */
-    @Test
-    void eventSignups_blockStructuralRebuildOfRejectedTopic() {
-        stubExisting(topic(2, daysFromNow(3)), 0);
-        when(registrationMapper.countLiveTopicEventRegistrations(eq(TOPIC), any(Date.class))).thenReturn(3);
-
-        RuntimeException e = assertThrows(RuntimeException.class,
-                () -> com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(fullDto(), ME, "me"));
-
-        assertTrue(e.getMessage().startsWith("该主题未结束的场次还有 3 笔报名"), e.getMessage());
-        verify(chapterMapper, never()).deleteCmsTopicChapterById(any());
-        verify(nodeMapper, never()).deleteCmsTopicNodeById(any());
-        verify(nodeMapper, never()).insertCmsTopicNode(any());
-        verify(ticketMapper, never()).deleteOmsTicketById(any());
-    }
-
-    /** 待审的玩法同一道闸。 */
-    @Test
-    void eventSignups_blockStructuralRebuildOfPendingTopic() {
-        stubExisting(topic(0, daysFromNow(3)), 0);
-        when(registrationMapper.countLiveTopicEventRegistrations(eq(TOPIC), any(Date.class))).thenReturn(1);
-
-        RuntimeException e = assertThrows(RuntimeException.class,
-                () -> com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(fullDto(), ME, "me"));
-
-        assertTrue(e.getMessage().contains("取消场次"), e.getMessage());
-        verify(nodeMapper, never()).insertCmsTopicNode(any());
-    }
-
-    /** 草稿没有任何场次报名 ⇒ 与今天一样整体重建(驳回且无报名见 rejectedSave_* 原用例)。 */
-    @Test
-    void noEventSignups_draftRebuildsAsToday() {
-        stubExisting(topic(0, daysFromNow(3)), 1);
-        when(registrationMapper.countLiveTopicEventRegistrations(eq(TOPIC), any(Date.class))).thenReturn(0);
-
-        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(svc);
-        Long id = com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(fullDto(), ME, "me");
-
-        assertEquals(TOPIC, id);
-        verify(registrationMapper).countLiveTopicEventRegistrations(eq(TOPIC), any(Date.class));
-        verify(chapterMapper).insertCmsTopicChapter(any());
-        verify(nodeMapper).insertCmsTopicNode(any());
-    }
-
-    /** 已过审只改白名单文案与图:不重建结构,不走这道闸,场次有报名也照常保存。 */
-    @Test
-    void eventSignups_doNotBlockWhitelistEditOfApprovedTopic() {
-        CmsTopic online = topic(1, daysFromNow(3));
-        online.setUserStatus(1);
-        stubExisting(online, 0);
-        when(registrationMapper.countLiveTopicEventRegistrations(eq(TOPIC), any(Date.class))).thenReturn(5);
-
-        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(svc);
-        com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(whitelistOnlyDto(), ME, "me");
-
-        verify(topicMapper).updateCmsTopic(any());
-        verify(registrationMapper, never()).countLiveTopicEventRegistrations(any(), any());
-    }
-
     @Test
     void approvedWhitelistRejectsUnknownOrOwnHeldMediaBeforeAnyWrite() {
         CmsTopic online = topic(1, daysFromNow(3)); online.setUserStatus(1);

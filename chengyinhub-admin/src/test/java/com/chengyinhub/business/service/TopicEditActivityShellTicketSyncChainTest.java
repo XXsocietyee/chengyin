@@ -126,11 +126,9 @@ class TopicEditActivityShellTicketSyncChainTest {
         com.chengyinhub.business.service.support.TopicPublicationTestWiring.set(topicService, "omsTicketService", ticketService);
 
         CmsRegistrationMapper registrationMapper = mock(CmsRegistrationMapper.class);
-        // 主题层与未结束场次都零报名 ⇒ 重建前的两道闸放行。本类钉的是壳票同步顺序;
-        // 场次上有在世报名时重建被拒,由 TopicUpdateByOwnerTest.eventSignups_* 覆盖。
+        // 主题层零报名 ⇒ assertTopicDeletable 放行(自办主题的销售在活动层,这道闸本来就看不见)
         when(registrationMapper.selectCmsRegistrationList(any()))
                 .thenReturn(Collections.<CmsRegistration>emptyList());
-        when(registrationMapper.countLiveTopicEventRegistrations(any(), any())).thenReturn(0);
         ReflectionTestUtils.setField(topicService, "cmsRegistrationMapper", registrationMapper);
 
         CmsTopic topic = new CmsTopic();

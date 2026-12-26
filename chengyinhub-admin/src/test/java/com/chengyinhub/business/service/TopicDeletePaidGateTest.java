@@ -246,14 +246,6 @@ class TopicDeletePaidGateTest {
         delete(ME);
     }
 
-    /** 删除与 master 一致:不走重建的场次闸(场次一侧仍由原逐场次检查管,见 childActivity* 用例)。 */
-    @Test
-    void deleteNeverAsksTheRebuildEventRule() {
-        delete(ME);
-        verify(registrationMapper, never()).countLiveTopicEventRegistrations(ArgumentMatchers.any(), ArgumentMatchers.any());
-        verify(topicMapper).updateCmsTopic(ArgumentMatchers.any());
-    }
-
     /** 他人主题 ⇒ 拒。原有的 IDOR 校验不能被我改丢。 */
     @Test
     void othersTopic_cannotDelete() {
