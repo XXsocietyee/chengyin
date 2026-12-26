@@ -26,7 +26,7 @@ For the person who releases. This page decides nothing for you. Every switch sta
 |---|---|---|
 | 1 | OK for the Christmas, theme and price data (round C) | Rule 7 |
 | 2 | Clean-up for accounts deleted earlier, and switching on `dataRetentionCleanupTask` | Rule 5 |
-| 3 | What happens to old plays and templates in the media ownership count (b13) | Section 9 |
+| 3 | What happens to the rows in the media ownership count (b13: plays, templates, clubs, posts, profiles, comments, shops) | Section 9 |
 | 4 | Covers under old paths (b14), and refund cases staff must finish first (b15) | Step 2 |
 | 5 | What happens to old club announcements that are overdue (b16), before `clubEventOpsTask` goes on | Section 10 |
 | 6 | Switching on each of `clubEventOpsTask`, `clubPostMediaReviewTask`, `merchantCrmDeliveryRecoveryTask` | Section 10 |
@@ -178,7 +178,7 @@ What b10, b11 and b12 mean, and what to do:
 
 - **b13 to b18: the new counts for this refresh.** Counts and dates only. Keep them; you compare them in step 6 and after the release.
   - **b13, media ownership count.** Rows that hold a registered App picture whose registered owner is another account: plays (with their chapters and stops) and templates (#1000), and clubs, club badges, club posts, member profiles, comments and shops (#1007). It is an upper bound: pictures that the new checks accept anyway (club admins and role holders, shop staff, library albums, source templates, and a picture already stored in the same row) are still counted. The new profile background (`hero_bg`) is not read, because that column only exists after this release.
-    - Owner decides what happens to the counted plays and templates. This release changes none of them.
+    - Owner decides what happens to the counted rows. This release changes none of them.
   - **b14, covers under old paths.** Plays and templates whose cover is under `/prod-api/profile/covers/topic-templates/` or `/covers/merchant-games/`. The new app answers show these covers as empty. If a number is above 0, tell the owner before the release.
   - **b15, refund cases.** Manual refund cases in state `MANUAL_REFUND_RECORDED` whose order also has another approved refund. If `recorded_with_other_approved_refund` is above 0, staff finish these cases first.
   - **b16, club announcements due but not sent.** `due_not_sent` and `oldest_due`. Needed before `clubEventOpsTask` goes on (section 10).
@@ -279,7 +279,7 @@ Going back: remove `v2.2` from `compliance.accepted-versions.privacy_policy` and
 - #1000: plays may only use registered pictures of their own account (or of accepted colleagues).
 - #1007: the same ownership check for what members write themselves: clubs (logo, cover, case pictures, badge icon), club posts, profile pictures, comments and shop pictures. A member may use their own uploads or pictures already stored in the same row; for clubs and shops also those of the current owner and active admins or staff. Otherwise the save is refused with 403. No migration, no switch.
 - All three are in this release's code. They go live together, in the same build, and never one alone. A code rollback takes all three back together.
-- Before the release: keep b13 (media ownership count). Owner decides what happens to the counted plays and templates. This release changes none of them.
+- Before the release: keep b13 (media ownership count). Owner decides what happens to the counted rows. This release changes none of them.
 - b13 now also counts the #1007 rows. A counted club, post, profile, comment or shop keeps working; only a new picture from another account is refused when it is saved.
 
 ### 10 Timed jobs that stay paused (owner decides, one job at a time)
