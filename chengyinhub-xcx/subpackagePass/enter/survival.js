@@ -17,10 +17,10 @@ const PET = 62 / 12 * 1000 /* 阿蓬待机一个来回 */, RATE = (World.LAND - 
 const where = t => t >= T.NEAR ? Math.min(World.LAND, World.V0 + (t - T.NEAR) * RATE) : World.V0 - .25 * (1 - Math.exp((t - T.NEAR) * RATE / .25));
 /* 盖布揭开 ms 毫秒以后该画第几毫秒：从停着的那一格慢慢起步，约半秒回到原来的快慢 */
 const after = ms => T.HAND + Math.max(0, ms) - 260 * (1 - Math.exp(-Math.max(0, ms) / 260));
-/* 手机给不给得了：细边要求导，前半要 14 个贴图位 */
+/* 手机给不给得了：前半要 14 个贴图位（没有求导照样演，见 noder.js） */
 function fits(o) {
  if (!o || !o.gl || o.reduced || o.diceOn === false) return false;
- try { return !!o.gl.getExtension('OES_standard_derivatives') && o.gl.getParameter(o.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) >= 14 && o.gl.getParameter(o.gl.MAX_TEXTURE_IMAGE_UNITS) >= 8; } catch (e) { return false; }
+ try { return o.gl.getParameter(o.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) >= 14 && o.gl.getParameter(o.gl.MAX_TEXTURE_IMAGE_UNITS) >= 8; } catch (e) { return false; }
 }
 const ticket = o => { const b = o.page && o.page.boxes || [], k = b.find(x => x.id === 'card0') || {x: o.w * .115, y: o.h * .5 - o.w * .58, w: o.w * .77, h: o.w * 1.153}; return {x: k.x, y: k.y, w: k.w, h: k.h, r: k.r || k.w * 54 / 577}; };
 const kit = o => ({gl: o.gl, W: o.w, H: o.h, trash: [], bytes: 0, shots: 0});
