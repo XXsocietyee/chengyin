@@ -72,7 +72,7 @@ class GuestClubVisibilityMyBatisTest {
         assertTrue(MysqlIntegrationTestConfig.isMysql8OrNewer(db.queryForObject("select version()", String.class)));
         assertEquals(MybatisItDatabase.databaseName(SUITE), db.queryForObject("select database()", String.class));
         String base = new String(Files.readAllBytes(Paths.get("../sql/base_schema_20260818.sql")), StandardCharsets.UTF_8);
-        for (String table : List.of("club", "club_leader")) {
+        for (String table : List.of("club", "club_member", "club_leader")) {   // 后面的 club 迁移也改 club_member
             db.execute("DROP TABLE IF EXISTS `" + table + "`");
             db.execute(statement(base, "CREATE TABLE `" + table + "` ("));
         }

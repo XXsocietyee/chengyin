@@ -98,6 +98,8 @@ class MediaOwnershipRealSqlMyBatisTest {
         try (Connection connection = source.getConnection()) {
             ItSchema.applyMigrations(connection, "sql/migration_20261012_app_media_asset.sql",
                     "sql/migration_20261012_app_media_asset_namespaces.sql");
+            // 角色表在建表之后加过的列(mapper 的列清单读它)。
+            ItSchema.applyMigrations(connection, "sql/migration_20261102_club_checkin_phone_visible.sql");
         }
         // 模板候选只读这几列；advanced_config_json 与生产同为 JSON 列（migration_20260822_advanced_game_runtime.sql）。
         db.execute("DROP TABLE IF EXISTS cms_member_template");
