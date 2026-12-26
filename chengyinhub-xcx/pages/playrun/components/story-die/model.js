@@ -43,7 +43,7 @@ function norm(raw) {
   const kind = KINDS.includes(d.kind) ? d.kind : 'mid';
   let state = STATES.includes(d.state) ? d.state : '';
   if (state === 'done' && !die) state = '';   // 说掷完了却没有骰子：不编，只留正文
-  return { kind, state, die, text: String(d.text || ''), miss: String(d.miss || ''), ask: String(d.ask || '') };
+  return { kind, state, die, lone: !!d.lone, text: String(d.text || ''), miss: String(d.miss || ''), ask: String(d.ask || '') };
 }
 
 /* 画面上是哪一种：'' 没有骰子 | idle 能点 | busy 点过了等页面 | hole 藏着、位置留着 | done 点数 */

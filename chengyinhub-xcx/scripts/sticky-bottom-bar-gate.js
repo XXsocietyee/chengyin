@@ -45,6 +45,8 @@ const ALLOW = new Set([
   'pages/play/play-help.wxss::.play--sky.hp-host',                          // 提示弹窗满屏宿主,压暗在 proto-pop(hosted)遮罩
   // ↓ 2026-12-22 r17:「遇到问题」半屏根(top:0 且 bottom:0),压暗在 .rpw__mask,底色在 .rpw__panel
   'pages/playkit/components/play-report/index.wxss::.rpw',
+  // ↓ 2026-12-26:票夹进场的整屏过场(top/right/bottom/left:0),只在进场那一下挂,画面在 .enter-dim__pic / 星空 / 骰子子层,刻意不垫黑
+  'subpackageMember/signup/index.wxss::.enter-dim',
   // ↓ 2026-12-22 z52b CI:这十条在 master 上写的是 inset:0(尺子的 bottom:0 正则看不到);Skyline 不支持 inset 简写,
   //   发布线把它展开成 top/right/bottom/left:0 后才被扫进来。逐条读过:全是满屏层而非底栏,背景 / 压暗落在下面写的那一层。
   'components/cy/celebrate/index.wxss:::host',                         // 满屏彩带层(pointer-events:none),刻意透明

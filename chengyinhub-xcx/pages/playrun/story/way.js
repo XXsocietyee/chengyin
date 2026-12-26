@@ -4,7 +4,7 @@ const { win, seen, MS } = require('../components/story-side/carry.js');
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 const COVER = 120;
-const LOW = 0.45, SEAT = 420;   // 章名过了半屏就算没滚到；飞完等这么久再看一眼
+const LOW = 0.45, HIGH = 60, SEAT = 420;   // 章名过了半屏、钻到顶栏底下都算没对准；飞完等这么久再看一眼
 const LOOK = 40, TRIES = 25;   // 换章以后每 40 毫秒量一次新标题，最多一秒；量不到就直接显示
 /* 盖在正文上面的：开着就不走（网页 echo.js:80 ready） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory'];
@@ -113,13 +113,19 @@ function methods({ trail, resume, toast, land }) {
       if (this.data.dice.fly) this.setData({ 'dice.fly': null });
       this._wayC = setTimeout(() => this._waySeat(), SEAT);
     },
-    /** 收尾再看一眼：章名还停在下半屏、玩家没碰过，就再对准一次。真机 12-26：换章那一下新正文没排好，滚到一半就停了 */
-    _waySeat() {
+    /** 收尾再看两眼：章名停在下半屏、滚出了上沿（Skyline 屏外的行不回话），玩家没碰过，就再对准。真机 12-26：换章那一下新正文没排好，有时滚到一半，有时滚过头 */
+    _waySeat(again) {
       const id = String((this.data.chapter || {}).id), from = this._wayS;
-      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect((r) => {
-        if (!r || !r.height || r.top <= win('Height') * LOW || this._playDisposed || this._wayT || this._storyTouchAt > from || String((this.data.chapter || {}).id) !== id || covered(this.data)) return;
-        if (land) land.call(this);
-      }).exec();
+      let told = false;
+      const got = (r) => {
+        if (told) return;
+        told = true; clearTimeout(this._wayQ);
+        if (this._playDisposed || this._wayT || this._storyTouchAt > from || String((this.data.chapter || {}).id) !== id || covered(this.data)) return;
+        if (land && (!r || !r.height || r.top < HIGH || r.top > win('Height') * LOW)) land.call(this);
+        if (!again) this._wayC = setTimeout(() => this._waySeat(true), SEAT * 2);
+      };
+      this._wayQ = setTimeout(() => got(null), 250);
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec();
     },
     /** 这一章走完了没有。结局没有站要走，也算。刚做完一站，正文还只发到这一站，看不出后面还有没有：下一站还在这一章就不算 */
     _wayOver() {

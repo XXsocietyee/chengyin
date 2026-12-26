@@ -1,4 +1,4 @@
-"""Pin the existing three player assets; this is not upload/media audit acceptance."""
+"""Pin the existing three player assets (served from OSS since 2026-12-23); this is not upload/media audit acceptance."""
 from pathlib import Path
 import hashlib
 import re
@@ -12,17 +12,20 @@ PINS = {
 }
 
 class BundledRhythmMediaContractTest(unittest.TestCase):
-    def test_actual_packaged_files_and_bytes_match_existing_three_audio_assets(self):
-        folder = ROOT / "chengyinhub-xcx/pages/play/audio/merchant-games"
-        self.assertEqual(set(PINS), {p.name for p in folder.glob("*.mp3")})
-        for filename, expected in PINS.items():
+    def test_original_files_keep_their_pinned_bytes(self):
+        folder = ROOT / "docs/delivery/pkg-1223-cdn-upload/rhythm"
+        names = {name.replace(".mp3", "-" + sha[:10] + ".mp3"): sha for name, sha in PINS.items()}
+        self.assertEqual(set(names), {p.name for p in folder.glob("*.mp3")})
+        for filename, expected in names.items():
             self.assertEqual(expected, hashlib.sha256((folder / filename).read_bytes()).hexdigest())
 
-    def test_backend_exact_aliases_match_existing_js_audio_contract_not_remote_covers(self):
+    def test_backend_aliases_match_the_js_map_and_each_points_at_the_pinned_file(self):
         js = (ROOT / "chengyinhub-xcx/pages/play/utils/merchant-game-assets.js").read_text()
-        actual = set(re.findall(r"'(/pages/play/audio/merchant-games/[^']+)'", js))
+        actual = dict(re.findall(r"'(/audio/merchant-games/[^']+)': '(https://chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com/[^']+)'", js))
+        self.assertEqual({"/audio/merchant-games/" + name for name in PINS}, set(actual))
+        for name, sha in PINS.items():
+            self.assertTrue(actual["/audio/merchant-games/" + name].endswith("/" + name.replace(".mp3", "-" + sha[:10] + ".mp3")))
         packaged = {"/pages/play/audio/merchant-games/" + name for name in PINS}
-        self.assertEqual(packaged, actual)
         schema = (ROOT / "chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/AppMediaSchema.java").read_text()
         block = schema.split("BUNDLED_MERCHANT_GAME_AUDIO = Set.of(", 1)[1].split(");", 1)[0]
         self.assertEqual(packaged | {"/audio/merchant-games/" + name for name in PINS},

@@ -287,3 +287,8 @@ test('合同里每一份样例都接得住：入口只跟 canRoll 走，点数�
     else assert.ok(!r.c.data.v || r.c.data.v.num === null, k);
   }));
 });
+
+test('跟过来的那句挂在不是正文的一段后面：说了要自己让边，就带上 sd-lone；跟在正文里的不带', () => {
+  const v = (lone) => { const r = rig({ show: true, look: 'paper', pal: 'red', data: { kind: 'mid', state: 'idle', text: '留言条的背面还有一行字', lone } }); return r.c.data.v.lone }
+  assert.equal(v(true), true); assert.equal(v(undefined), false)
+})
