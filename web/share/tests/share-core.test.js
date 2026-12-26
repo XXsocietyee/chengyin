@@ -27,9 +27,10 @@ test('路由：详情路径带好 id 才请求，其余都是落地页', () => {
   assert.equal(core.route('/pages/square/detail/index', '?id=8').kind, 'post');
   assert.equal(core.route('/pages/activity/detail/index', '?id=4').kind, 'activity');
   assert.equal(core.route('/pages/activity/official-detail/index', '?id=2').kind, 'official');
+  assert.equal(core.route('/pages/club/detail/index', '?id=6&inviter=9').kind, 'club');
   for (const [path, search] of [
     ['/pages/topic/index/index', ''], ['/pages/topic/index/index', '?id=0'], ['/pages/topic/index/index', '?id=1&id=1'],
-    ['/pages/topic/index/index/', '?id=1'], ['/PAGES/topic/index/index', '?id=1'], ['/pages/club/detail/index', '?id=1&postId=9'],
+    ['/pages/topic/index/index/', '?id=1'], ['/PAGES/topic/index/index', '?id=1'], ['/pages/club/detail/index', '?clubId=1&postId=9'], ['/pages/club/detail/index', '?id=abc'],
     ['/subpackageMember/market/passes/index', ''], ['/door', '?inviter=7'], ['/unknown', '?id=1'], ['', ''], [undefined, undefined]
   ]) assert.equal(core.route(path, search).kind, 'landing', String(path) + search);
 });
@@ -236,4 +237,91 @@ test('投影：官方活动按中国时间写', () => {
   assert.equal(v.place, '上海');
   assert.ok(core.eventTime(v.when, 'zh').startsWith('2027年1月16日 周六 10:00'), core.eventTime(v.when, 'zh'));
   assert.ok(!JSON.stringify(v).includes('120'));
+});
+
+test('投影：官方活动服务端给了时区时按活动时区写', () => {
+  const v = core.project(core.route('/pages/activity/official-detail/index', '?id=2'), ok({
+    title: 'LA Lights', coverImg: '', city: 'Los Angeles', timezone: 'America/Los_Angeles',
+    activityStart: '2027-01-16T18:00:00.000+00:00', startAtUtc: '2027-01-16T18:00:00Z', endAtUtc: '2027-01-16T20:00:00Z'
+  }), CONFIG);
+  assert.equal(core.eventTime(v.when, 'en'), 'Sat, Jan 16, 2027 10:00–12:00 PST');
+  const bad = core.project(core.route('/pages/activity/official-detail/index', '?id=2'), ok({
+    title: 'x', timezone: 'Mars/Base', startAtUtc: '2027-01-16T18:00:00Z', activityStart: '2027-01-16T02:00:00.000+00:00'
+  }), CONFIG);
+  assert.ok(core.eventTime(bad.when, 'zh').includes('10:00'), '时区无效时回到中国时间');
+});
+
+// ---------- 俱乐部（合成数据，字段同 PublicClubVO） ----------
+
+const CLUB_ROUTE = core.route('/pages/club/detail/index', '?id=6');
+function club(extra) {
+  return Object.assign({
+    id: 6, memberId: 31, name: '武康路散步社', logo: OSS + 'logo.png', cover: OSS + 'cover.jpg', description: '每周六下午一起走梧桐区。',
+    city: '上海', memberCount: 128, topicCount: 4, leaderName: '主理人甲', tags: '散步,摄影', memberDiscountPrice: 12.5,
+    memberDiscountPriceText: '¥12.50', isJoined: false, isOwner: false, viewerIsAdmin: false, welcomeNote: '', myJoinReviewReason: ''
+  }, extra);
+}
+
+test('请求：俱乐部只带 id，JSON 正文', () => {
+  const r = core.request('club', 6, CONFIG);
+  assert.equal(r.url, '/prod-api/api/club/detail');
+  assert.equal(r.init.method, 'POST');
+  assert.equal(r.init.body, '{"id":6}');
+  assert.equal(r.init.headers['Content-Type'], 'application/json;charset=UTF-8');
+  assert.equal(r.init.credentials, 'omit');
+});
+
+test('投影：在营业的公开俱乐部只取名称、封面、简介、城市、人数', () => {
+  const v = core.project(CLUB_ROUTE, ok(club()), CONFIG);
+  assert.equal(v.name, '武康路散步社');
+  assert.equal(v.cover, OSS + 'cover.jpg');
+  assert.equal(v.summary, '每周六下午一起走梧桐区。');
+  assert.equal(v.place, '上海');
+  assert.equal(v.members, 128);
+  assert.equal(v.when, null);
+  const json = JSON.stringify(v);
+  for (const leak of ['主理人甲', '31', '散步,摄影', '12.5', '¥']) assert.ok(!json.includes(leak), leak);
+});
+
+test('投影：俱乐部没有封面用 logo；都没有或外站地址不显示图', () => {
+  assert.equal(core.project(CLUB_ROUTE, ok(club({ cover: '' })), CONFIG).cover, OSS + 'logo.png');
+  assert.equal(core.project(CLUB_ROUTE, ok(club({ cover: null, logo: null })), CONFIG).cover, null);
+  assert.equal(core.project(CLUB_ROUTE, ok(club({ cover: 'https://evil.example/c.jpg', logo: '/profile/upload/l.png' })), CONFIG).cover, null);
+});
+
+test('投影：俱乐部人数只认正整数；缺城市、缺简介照常', () => {
+  for (const bad of [0, -3, 1.5, '12', null, undefined, NaN, 2 ** 60]) {
+    assert.equal(core.project(CLUB_ROUTE, ok(club({ memberCount: bad })), CONFIG).members, null, String(bad));
+  }
+  const v = core.project(CLUB_ROUTE, ok(club({ city: null, description: undefined })), CONFIG);
+  assert.equal(v.place, '');
+  assert.equal(v.summary, '');
+  assert.equal(core.memberText(1, 'en'), '1 member');
+  assert.equal(core.memberText(12345, 'en'), '12,345 members');
+  assert.equal(core.memberText(12, 'zh'), '12 人');
+  assert.equal(core.memberText(null, 'zh'), '');
+});
+
+test('投影：俱乐部超长名称截断、敌意文本只剩纯文本', () => {
+  const long = '超'.repeat(300);
+  const v = core.project(CLUB_ROUTE, ok(club({ name: long, description: '介'.repeat(500), city: '城'.repeat(200) })), CONFIG);
+  assert.equal(Array.from(v.name).length, 60);
+  assert.ok(v.name.endsWith('…'));
+  assert.equal(Array.from(v.summary).length, 120);
+  assert.equal(Array.from(v.place).length, 80);
+  const h = core.project(CLUB_ROUTE, ok(club({ name: '<script>alert(1)</script><img src=x onerror=alert(1)>夜\u202e跑团', description: '<a href="javascript:alert(1)">点我</a>', city: '&lt;b&gt;上海' })), CONFIG);
+  assert.equal(h.name, '夜 跑团');
+  assert.equal(h.summary, '点我');
+  assert.equal(h.place, '<b>上海');
+});
+
+test('状态：隐藏、待审、不存在、出错的俱乐部都是不可看或网络失败', async () => {
+  const run = (fetch) => core.load(CLUB_ROUTE, { config: CONFIG, fetch });
+  assert.equal((await run(async () => reply(200, ok(club())))).state, 'ready');
+  for (const body of [{ code: 500, msg: '这个俱乐部只对成员开放' }, { code: 500, msg: '俱乐部不存在' }, { code: 500, msg: '缺少俱乐部ID' },
+    ok(null), ok(club({ name: '' })), ok(club({ name: '  <br>  ' })), ok([club()])]) {
+    assert.deepEqual(await run(async () => reply(200, body)), { state: 'missing' }, JSON.stringify(body));
+  }
+  assert.equal((await run(async () => reply(503, {}))).state, 'offline');
+  assert.equal((await run(async () => { throw new TypeError('Failed to fetch'); })).state, 'offline');
 });

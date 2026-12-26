@@ -48,7 +48,7 @@ const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, js
 const tags = (root, tag) => root.all((n) => n.tagName === tag);
 
 test('坏 id 与未知路径：落地页，不发请求', async () => {
-  for (const [p, q] of [['/pages/topic/index/index', '?id=abc'], ['/pages/topic/index/index', ''], ['/door', '?inviter=SECRET'], ['/pages/club/detail/index', '?id=3']]) {
+  for (const [p, q] of [['/pages/topic/index/index', '?id=abc'], ['/pages/topic/index/index', ''], ['/door', '?inviter=SECRET'], ['/pages/club/detail/index', '?clubId=3&inviter=SECRET']]) {
     const s = page(p, q, async () => { throw new Error('no request expected'); });
     await s.app.start();
     assert.equal(s.calls.length, 0);
@@ -140,4 +140,76 @@ test('微信内仍显示获取 App；英文指引', async () => {
   const a = tags(s.main, 'a');
   assert.deepEqual(a.map((n) => n.textContent), ['Get the Chein app']);
   assert.equal(a[0].className, 'cta primary');
+});
+
+// ---------- 俱乐部（合成数据，字段同 PublicClubVO） ----------
+
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
+const CLUB = { id: 6, memberId: 31, name: '武康路散步社', cover: OSS + 'c.jpg', logo: OSS + 'l.png', description: '每周六下午一起走梧桐区。',
+  city: '上海', memberCount: 128, leaderName: '主理人甲', tags: '散步', memberDiscountPriceText: '¥12.50' };
+const clubPage = (body, config, languages, device) => page('/pages/club/detail/index', '?id=6&inviter=SECRET&clubCode=SECRET', async () => body, config, languages, device);
+
+test('俱乐部可看：名称、封面、城市、人数、简介、在 App 中打开；不出主理人', async () => {
+  const s = clubPage(reply(200, { code: 200, data: CLUB }));
+  await s.app.start();
+  assert.equal(s.calls.length, 1);
+  assert.equal(s.calls[0].url, '/prod-api/api/club/detail');
+  assert.equal(s.calls[0].init.body, '{"id":6}');
+  assert.ok(!JSON.stringify(s.calls).includes('SECRET'));
+  const h1 = tags(s.main, 'h1');
+  assert.equal(h1.length, 1);
+  assert.equal(h1[0].textContent, '武康路散步社');
+  const img = tags(s.main, 'img')[0];
+  assert.equal(img.attrs.src, OSS + 'c.jpg');
+  assert.equal(img.attrs.alt, '封面：武康路散步社');
+  assert.deepEqual(tags(s.main, 'dt').map((n) => n.textContent), ['城市', '成员']);
+  assert.deepEqual(tags(s.main, 'dd').map((n) => n.textContent), ['上海', '128 人']);
+  assert.equal(tags(s.main, 'p').filter((n) => n.className === 'summary')[0].textContent, '每周六下午一起走梧桐区。');
+  assert.deepEqual(tags(s.main, 'a').map((n) => n.attrs.href), ['chein://mp/pages/club/detail/index?id=6']);
+  assert.equal(s.doc.title, '武康路散步社 · 城瘾');
+  for (const leak of ['主理人甲', '¥', '散步 ', 'SECRET']) assert.ok(!s.main.textContent.includes(leak), leak);
+  assert.equal(s.main.attrs['aria-busy'], undefined);
+});
+
+test('俱乐部隐藏或不存在：一句中性话，不带服务端原话', async () => {
+  for (const msg of ['这个俱乐部只对成员开放', '俱乐部不存在']) {
+    const s = clubPage(reply(200, { code: 500, msg }));
+    await s.app.start();
+    assert.equal(tags(s.main, 'h1')[0].textContent, '这个内容现在无法查看。');
+    assert.ok(!s.main.textContent.includes('俱乐部'));
+    assert.equal(tags(s.main, 'img').length, 0);
+  }
+});
+
+test('俱乐部接口出错：重试按钮', async () => {
+  const s = clubPage(reply(502, {}));
+  await s.app.start();
+  assert.equal(tags(s.main, 'button')[0].textContent, '重试');
+  assert.equal(tags(s.main, 'dl').length, 0);
+});
+
+test('俱乐部超长名称、没有图、敌意文本：只作文本，没有图，不出空项', async () => {
+  const s = clubPage(reply(200, { code: 200, data: Object.assign({}, CLUB, {
+    name: '<img src=x onerror=alert(1)>' + '长'.repeat(200), cover: '', logo: 'https://evil.example/l.png',
+    description: '<script>alert(1)</script>', city: '', memberCount: 0
+  }) }));
+  await s.app.start();
+  assert.equal(tags(s.main, 'img').length, 0);
+  const name = tags(s.main, 'h1')[0].textContent;
+  assert.equal(Array.from(name).length, 60);
+  assert.ok(!name.includes('<'));
+  assert.equal(tags(s.main, 'dl').length, 0);
+  assert.equal(tags(s.main, 'p').filter((n) => n.className === 'summary').length, 0);
+  assert.ok(!s.main.textContent.includes('alert'));
+});
+
+test('俱乐部英文：英文标签、人数与 lang', async () => {
+  const s = clubPage(reply(200, { code: 200, data: Object.assign({}, CLUB, { name: 'Wukang Walkers', city: 'Shanghai', memberCount: 1 }) }),
+    { appStoreUrl: 'https://apps.apple.com/app/id1' }, ['en-GB']);
+  await s.app.start();
+  assert.equal(s.html.attrs.lang, 'en');
+  assert.deepEqual(tags(s.main, 'dt').map((n) => n.textContent), ['City', 'Members']);
+  assert.deepEqual(tags(s.main, 'dd').map((n) => n.textContent), ['Shanghai', '1 member']);
+  assert.equal(tags(s.main, 'img')[0].attrs.alt, 'Cover: Wukang Walkers');
+  assert.deepEqual(tags(s.main, 'a').map((n) => n.textContent), ['Open in Chein', 'Get the Chein app']);
 });

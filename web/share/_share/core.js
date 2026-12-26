@@ -14,15 +14,14 @@
     '/pages/topic/index/index': 'topic',
     '/pages/square/detail/index': 'post',
     '/pages/activity/detail/index': 'activity',
-    '/pages/activity/official-detail/index': 'official'
+    '/pages/activity/official-detail/index': 'official',
+    '/pages/club/detail/index': 'club'
   };
 
   // 其余 App 链接文件声明的路径和 App 会拼出的路径：只给通用落地页，不发请求。
   var LANDING_EXACT = [
     '/door', '/team/join', '/pages/team/join/index', '/pages/index/index', '/badge', '/merchant/team',
     '/catalog', '/catalog/list', '/catalog/filters', '/catalog/info',
-    // 俱乐部详情接口对游客不校验 status=1（见 RELEASE.md「没有游客接口的页面」），先给落地页。
-    '/pages/club/detail/index',
     '/pages/templatedetail/templatedetail', '/subpackageRoam/poi-detail/index', '/subpackageRoam/session/index',
     '/pages/activity/list/index', '/pages/userinfo/userinfo', '/pages/templatedetail/topic-detail/index',
     '/subpackageRoam/official-route/index', '/pages/play/index',
@@ -61,7 +60,7 @@
   }
 
   /**
-   * 路径 → { kind, id }。kind 为 topic/post/activity/official 且 id 有效时才会请求；
+   * 路径 → { kind, id }。kind 为 topic/post/activity/official/club 且 id 有效时才会请求；
    * 其余（未知路径、缺 id、坏 id）都是 { kind: 'landing' }。
    */
   function route(pathname, search) {
@@ -201,7 +200,10 @@
     // ApiActivityController#activityInfo：@Anonymous，ActivityGuestProjection（status=1 且 publishStatus=1，去名单/评价）。
     activity: function (id) { return { method: 'POST', path: 'api/activity/info', form: { id: String(id) } }; },
     // ApiOfficialEventController#detail：SecurityConfig 只放行 GET；草稿(0)、下架(9) 不出；游客无本人态。
-    official: function (id) { return { method: 'GET', path: 'api/official/events/' + id }; }
+    official: function (id) { return { method: 'GET', path: 'api/official/events/' + id }; },
+    // ApiClubController#detail：@Anonymous，@RequestBody JSON；游客走 guestCanViewClub（status=1 且公开可见），
+    // 否则 error「这个俱乐部只对成员开放」；出参 PublicClubVO 白名单，游客不下发欢迎语、公开可见开关。
+    club: function (id) { return { method: 'POST', path: 'api/club/detail', json: { id: id } }; }
   };
 
   function request(kind, id, config) {
@@ -218,6 +220,10 @@
       init.body = Object.keys(spec.form).map(function (k) {
         return encodeURIComponent(k) + '=' + encodeURIComponent(spec.form[k]);
       }).join('&');
+    }
+    if (spec.json) {
+      init.headers['Content-Type'] = 'application/json;charset=UTF-8';
+      init.body = JSON.stringify(spec.json);
     }
     return { url: base + spec.path, init: init };
   }
@@ -261,7 +267,7 @@
     var hosts = config.imageHosts || [];
     var data = okData(body);
     if (!data) return null;
-    var view = { kind: routeInfo.kind, id: routeInfo.id, path: routeInfo.path, name: '', summary: '', cover: null, when: null, place: '', noindex: false };
+    var view = { kind: routeInfo.kind, id: routeInfo.id, path: routeInfo.path, name: '', summary: '', cover: null, when: null, place: '', members: null, noindex: false };
     var pick = PROJECT[routeInfo.kind];
     if (!pick(view, data, hosts)) return null;
     view.name = clip(plainText(view.name), 60);
@@ -315,16 +321,38 @@
       return true;
     },
     // OfficialEventServiceImpl.baseVo / OfficialEventV2ServiceImpl.eventBase：title / subtitle / coverImg / city / activityStart。
-    // 官方活动不下发时区：与小程序 official-detail 的 chinaParts 一致按中国时间写。
+    // 服务端能定出时区时另给 timezone + startAtUtc / endAtUtc（OfficialEventServiceImpl.attachEventTimes），按活动时区写；
+    // 没给时与小程序 official-detail 的 chinaParts 一致按中国时间写。
     official: function (view, d, hosts) {
       view.name = str(d, 'title');
       view.summary = str(d, 'subtitle');
       view.cover = safeImage(str(d, 'coverImg'), hosts);
-      view.when = { timezone: 'Asia/Shanghai', startUtc: d.activityStart, endUtc: d.activityEnd };
+      var zone = str(d, 'timezone');
+      view.when = validZone(zone) && toInstant(d.startAtUtc)
+        ? { timezone: zone, startUtc: d.startAtUtc, endUtc: d.endAtUtc }
+        : { timezone: 'Asia/Shanghai', startUtc: d.activityStart, endUtc: d.activityEnd };
       view.place = str(d, 'city');
+      return true;
+    },
+    // PublicClubVO：name / cover（没有用 logo）/ description / city / memberCount。
+    // 主理人 memberId、leaderName、标签、价格、本人态等一律不读。
+    club: function (view, d, hosts) {
+      view.name = str(d, 'name');
+      view.summary = str(d, 'description');
+      view.cover = safeImage(str(d, 'cover'), hosts) || safeImage(str(d, 'logo'), hosts);
+      view.place = str(d, 'city');
+      var n = d.memberCount;
+      view.members = typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
       return true;
     }
   };
+
+  /** 成员人数：「12 人」/「12 members」；没有返回 ''。 */
+  function memberText(n, lang) {
+    if (typeof n !== 'number' || !Number.isSafeInteger(n) || n <= 0) return '';
+    var num = new Intl.NumberFormat(locale(lang)).format(n);
+    return lang === 'en' ? num + (n === 1 ? ' member' : ' members') : num + ' 人';
+  }
 
   // ---------- 文案 ----------
 
@@ -332,13 +360,13 @@
     zh: {
       brand: '城瘾', line: '城瘾 · 城市游玩', loading: '正在加载', missing: '这个内容现在无法查看。',
       offline: '没有加载出来，请检查网络后重试。', retry: '重试', open: '在城瘾中打开', inBrowser: '点右上角 ···，选择在浏览器中打开', get: '获取城瘾 App',
-      mini: '微信小程序', miniAlt: '城瘾微信小程序码', time: '时间', place: '地点', cover: '封面', title: '城瘾'
+      mini: '微信小程序', miniAlt: '城瘾微信小程序码', time: '时间', place: '地点', city: '城市', members: '成员', cover: '封面', title: '城瘾'
     },
     en: {
       brand: 'Chein', line: 'Chein · city play', loading: 'Loading', missing: 'This is not available right now.',
       offline: 'This did not load. Check your connection and try again.', retry: 'Try again', open: 'Open in Chein', inBrowser: 'Tap ··· at the top right and open in your browser',
       get: 'Get the Chein app', mini: 'WeChat mini program', miniAlt: 'Chein WeChat mini program code',
-      time: 'Time', place: 'Place', cover: 'Cover', title: 'Chein'
+      time: 'Time', place: 'Place', city: 'City', members: 'Members', cover: 'Cover', title: 'Chein'
     }
   };
 
@@ -388,7 +416,7 @@
   return {
     DETAIL: DETAIL, LANDING_EXACT: LANDING_EXACT, LANDING_PREFIX: LANDING_PREFIX, ENDPOINTS: ENDPOINTS, COPY: COPY,
     parseId: parseId, readId: readId, route: route, claims: claims, plainText: plainText, clip: clip,
-    safeImage: safeImage, eventTime: eventTime, request: request, load: load, project: project,
+    safeImage: safeImage, eventTime: eventTime, memberText: memberText, request: request, load: load, project: project,
     pickLang: pickLang, appLink: appLink, openWay: openWay, storeLink: storeLink, miniCode: miniCode
   };
 });

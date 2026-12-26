@@ -113,7 +113,7 @@
     if (view.cover) {
       var img = el('img', 'cover');
       img.setAttribute('src', view.cover);
-      img.setAttribute('alt', t.cover + '：' + view.name);
+      img.setAttribute('alt', t.cover + (lang === 'en' ? ': ' : '：') + view.name);
       img.setAttribute('decoding', 'async');
       img.setAttribute('referrerpolicy', 'no-referrer');
       img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); });
@@ -121,10 +121,12 @@
     }
     art.appendChild(el('h1', 'title', view.name));
     var when = view.when ? core.eventTime(view.when, lang) : '';
-    if (when || view.place) {
+    var members = core.memberText(view.members, lang);
+    if (when || view.place || members) {
       var dl = el('dl', 'facts');
       if (when) { dl.appendChild(el('dt', null, t.time)); dl.appendChild(el('dd', null, when)); }
-      if (view.place) { dl.appendChild(el('dt', null, t.place)); dl.appendChild(el('dd', null, view.place)); }
+      if (view.place) { dl.appendChild(el('dt', null, view.kind === 'club' ? t.city : t.place)); dl.appendChild(el('dd', null, view.place)); }
+      if (members) { dl.appendChild(el('dt', null, t.members)); dl.appendChild(el('dd', null, members)); }
       art.appendChild(dl);
     }
     if (view.summary) art.appendChild(el('p', 'summary', view.summary));
