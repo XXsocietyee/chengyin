@@ -2351,6 +2351,26 @@ public class ApiTopicController extends BaseController {
     }
 
     /** 已发布路线冻结的时区;没有发布修订 / 没有冻结时区 / 读失败 → null(不猜,不读草稿)。 */
+    /** 时区来源(活动列/系列、已发布路线冻结值);未装配时新字段一律不出,原答案不变。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    /** 主题详情里一页场次的时区(活动列,否则所属系列),一次查询。 */
+    private Map<Long, String> sessionZones(List<CmsActivity> activities) {
+        if (clubEventZoneResolver == null || activities == null || activities.isEmpty()) return Collections.emptyMap();
+        List<Long> ids = new ArrayList<>();
+        for (CmsActivity activity : activities) if (activity != null && activity.getId() != null) ids.add(activity.getId());
+        return ids.isEmpty() ? Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(ids);
+    }
+
+    /** 一页主题的已发布路线冻结时区,一次查询。 */
+    private Map<Long, String> routeZones(List<CmsTopic> topics) {
+        if (clubEventZoneResolver == null || topics == null || topics.isEmpty()) return Collections.emptyMap();
+        List<Long> ids = new ArrayList<>();
+        for (CmsTopic topic : topics) if (topic != null && topic.getId() != null) ids.add(topic.getId());
+        return clubEventZoneResolver.routeZoneIdsOf(ids);
+    }
+
     private String publishedRouteZone(Long topicId) {
         if (cmsTopicMapper == null) return null;
         try {
@@ -2656,8 +2676,10 @@ public class ApiTopicController extends BaseController {
             List<PublicActivitySummaryVO> activitySummaries = new ArrayList<>();
             if (visibleActivities != null) {
                 Map<Long, String> clubNames = hostClubNames(visibleActivities, cmsTopic);
+                Map<Long, String> sessionZones = sessionZones(visibleActivities);
                 for (CmsActivity activity : visibleActivities) {
                     PublicActivitySummaryVO summary = PublicActivitySummaryVO.from(activity, cmsTopic);
+                    summary.setTimezone(sessionZones.get(activity.getId()));
                     summary.setViewerCanReport(PublicActivitySummaryVO.viewerCanReport(activity, memberId));
                     // P-19:场次卡写执行俱乐部(不是主题的内容俱乐部),与报名门卡指向的俱乐部一致
                     Long clubId = activity.getClubId();
@@ -3013,8 +3035,11 @@ public class ApiTopicController extends BaseController {
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicTopicListVO> publicRows = new ArrayList<>();
+            Map<Long, String> zones = routeZones(list);
             for (CmsTopic topic : list) {
-                publicRows.add(PublicTopicListVO.from(topic));
+                PublicTopicListVO row = PublicTopicListVO.from(topic);
+                row.setTimezone(zones.get(topic.getId()));
+                publicRows.add(row);
             }
             data.setRows(publicRows);
         }
@@ -3142,8 +3167,11 @@ public class ApiTopicController extends BaseController {
         }
         TableDataInfo data = getDataTable(list);
         List<PublicTopicListVO> publicRows = new ArrayList<>();
+        Map<Long, String> zones = routeZones(list);
         for (CmsTopic topic : list) {
-            publicRows.add(PublicTopicListVO.from(topic));
+            PublicTopicListVO row = PublicTopicListVO.from(topic);
+            row.setTimezone(zones.get(topic.getId()));
+            publicRows.add(row);
         }
         data.setRows(publicRows);
         return AjaxResult.success(data);
