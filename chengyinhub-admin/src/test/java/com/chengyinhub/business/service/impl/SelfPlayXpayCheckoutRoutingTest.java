@@ -165,6 +165,7 @@ class SelfPlayXpayCheckoutRoutingTest {
         RegistrationCheckoutException e = assertThrows(RegistrationCheckoutException.class,
                 () -> service.cancelUnpaid(MEMBER, REG_ID, "u"));
         assertEquals(409, e.getCode());
+        assertEquals("XPAY_PAYMENT_IN_PROGRESS", e.getErrorCode());
         verify(registrations, never()).cancelRegistration(anyLong(), anyLong(), any());
     }
 }

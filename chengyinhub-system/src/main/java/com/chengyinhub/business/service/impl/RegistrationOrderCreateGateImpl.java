@@ -34,6 +34,11 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     /** 拍板 2026-10-22:商家可以加入俱乐部,但不能报名俱乐部活动。前端「商家不能报名」同源。 */
     public static final String MERCHANT_CLUB_SIGNUP_MESSAGE = "商家不能报名俱乐部活动";
 
+    /** 报名门禁拒绝的机器码(refusal codes 1226 PR 1):只加在 errorCode 上，数字码与文案不变。 */
+    public static final String PRICE_CHANGED = "PRICE_CHANGED";
+    public static final String PHONE_REQUIRED = "PHONE_REQUIRED";
+    public static final String PARTICIPANT_NAME_REQUIRED = "PARTICIPANT_NAME_REQUIRED";
+
     /** 不留姓名和电话的自玩开局。默认关。 */
     @Value("${self-play.contactless.enabled:false}")
     private boolean contactlessEnabled;
@@ -96,7 +101,8 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
         // 幂等重放也不走本门禁)。文案与前端入口提示同源,见 IMerchantBusinessStatusService。
         if (merchantBusinessStatusService.isTargetMerchantClosed(
                 request.getOwnerType(), request.getOwnerId())) {
-            throw new RegistrationCheckoutException(423, IMerchantBusinessStatusService.MERCHANT_CLOSED_MESSAGE);
+            throw new RegistrationCheckoutException(423, IMerchantBusinessStatusService.MERCHANT_CLOSED_MESSAGE,
+                    IMerchantBusinessStatusService.MERCHANT_CLOSED_CODE);
         }
         if (isClubOwned(request) && capabilityService.hasCapability(memberId, MemberCapability.CAP_MERCHANT)) {
             throw new RegistrationCheckoutException(403, MERCHANT_CLUB_SIGNUP_MESSAGE);
@@ -107,7 +113,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     public void validatePurchaseProfile(Long memberId, String realName) {
         UmsMember member = memberId == null ? null : umsMemberMapper.selectUmsMemberById(memberId);
         if (member == null || StringUtils.isBlank(member.getPhone())) {
-            throw new RegistrationCheckoutException(400, "请先绑定手机号，再购买");
+            throw new RegistrationCheckoutException(400, "请先绑定手机号，再购买", PHONE_REQUIRED);
         }
         // 姓名沿用结算页的参与人记录；昵称和自动生成的会员姓名不能证明已补全。
         if (StringUtils.isNotBlank(realName)) {
@@ -122,7 +128,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
                 }
             }
         }
-        throw new RegistrationCheckoutException(400, "请先补全参与人姓名，再购买");
+        throw new RegistrationCheckoutException(400, "请先补全参与人姓名，再购买", PARTICIPANT_NAME_REQUIRED);
     }
 
     private RegistrationQuoteResult validateQuote(Long memberId, RegistrationRequest request) {
@@ -133,7 +139,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
         // 算成另一个 quoteSign ⇒ 每次下单都 409。走同一入口也保证促销窗口/资格在建单时刻重判。
         RegistrationQuoteResult current = registrationService.quoteRegistration(memberId, request);
         if (!request.getQuoteSign().equals(current.getQuoteSign())) {
-            throw new RegistrationCheckoutException(409, "价格已更新，请重新确认");
+            throw new RegistrationCheckoutException(409, "价格已更新，请重新确认", PRICE_CHANGED);
         }
         if (positive(current.getPayAmount()) && !wechatPayService.isReady()) {
             throw new RegistrationCheckoutException(503, "支付服务暂不可用，请稍后再试");

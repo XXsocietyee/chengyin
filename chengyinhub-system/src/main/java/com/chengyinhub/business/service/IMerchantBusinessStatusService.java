@@ -14,6 +14,9 @@ public interface IMerchantBusinessStatusService {
     /** 商家闭店时的统一对外文案:下单/报名入口提示与后端拒绝都用这一句,两端不许各写一份。 */
     String MERCHANT_CLOSED_MESSAGE = "商家暂停营业，暂不可报名";
 
+    /** 同一拒绝的机器码(refusal codes 1226 PR 1):只加在 errorCode 上，数字码与文案不变。 */
+    String MERCHANT_CLOSED_CODE = "MERCHANT_PAUSED";
+
     /**
      * 下单目标的归属商家当前是否「暂停营业/已打烊」。
      *

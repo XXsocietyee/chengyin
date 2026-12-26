@@ -104,6 +104,43 @@ public class ApiRegistrationController extends BaseController {
         return raw;
     }
 
+    /** 待支付单已过期(410)的机器码(refusal codes 1226 PR 1)。 */
+    static final String ORDER_EXPIRED = "ORDER_EXPIRED";
+
+    /**
+     * refusal codes 1226 PR 1 新加的机器码。它们只是补在 errorCode 上:{@link #savedOrderAnswer} 判「单已在」时
+     * 不把它们当成既有机器码,retryable 与 REGISTRATION_SAVED_UNCONFIRMED 照旧。
+     */
+    static final Set<String> ADDED_REFUSAL_CODES = Set.of(
+            com.chengyinhub.business.service.impl.RegistrationOrderCreateGateImpl.PRICE_CHANGED,
+            com.chengyinhub.business.service.impl.RegistrationOrderCreateGateImpl.PHONE_REQUIRED,
+            com.chengyinhub.business.service.impl.RegistrationOrderCreateGateImpl.PARTICIPANT_NAME_REQUIRED,
+            IMerchantBusinessStatusService.MERCHANT_CLOSED_CODE,
+            com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.SIGNUP_CLOSED,
+            com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.CLUB_MEMBERSHIP_REQUIRED,
+            com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.SPOTS_RESERVED_FOR_MEMBERS,
+            com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.WAITLIST_OFFER_EXPIRED,
+            com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.WAITLIST_ALREADY_JOINED,
+            com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.WAITLIST_SPOTS_OPEN,
+            com.chengyinhub.business.service.impl.RegistrationCheckoutServiceImpl.ORDER_ALREADY_PAID,
+            com.chengyinhub.business.util.RefundPolicy.REFUND_WINDOW_CLOSED,
+            ORDER_EXPIRED);
+
+    /** 报价/建单兜底 catch 里认得的报名与候补拒绝码;认不出返回 null。 */
+    static String signupRefusalCode(Throwable failure) {
+        String code = com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.refusalCodeOf(failure);
+        return code != null ? code
+                : com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.refusalCodeOf(failure);
+    }
+
+    /** 只在还没有 errorCode 时补上;code、msg、data 不动。 */
+    static AjaxResult withErrorCode(AjaxResult result, String errorCode) {
+        if (errorCode != null && !result.containsKey(ErrorEnvelope.ERROR_CODE_TAG)) {
+            result.put(ErrorEnvelope.ERROR_CODE_TAG, errorCode);
+        }
+        return result;
+    }
+
     @Operation(summary = "报名报价(M0-1 实扣一致):不落库,返回应付/抵扣明细+quoteSign")
     @PostMapping("/quote")
     public AjaxResult quote(@RequestBody RegistrationRequest param) {
@@ -120,10 +157,11 @@ public class ApiRegistrationController extends BaseController {
                     registrationCheckoutService.quote(member_id, param);
             return AjaxResult.success(q);
         } catch (RegistrationCheckoutException e) {
-            return new AjaxResult(e.getCode(), e.getMessage());
+            return withErrorCode(new AjaxResult(e.getCode(), e.getMessage()), e.getErrorCode());
         } catch (Exception e) {
             logger.warn("报名报价失败 member_id={}", member_id, e);
-            return AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage())));
+            return withErrorCode(AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage()))),
+                    signupRefusalCode(e));
         }
     }
 
@@ -177,7 +215,8 @@ public class ApiRegistrationController extends BaseController {
                     member_id, param == null ? null : param.getOwnerType(),
                     param == null ? null : param.getOwnerId(), param == null ? null : param.getTicketId(),
                     param == null ? null : param.getRequestId(), e);
-            return savedOrderAnswer(AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage()))), e);
+            return withErrorCode(savedOrderAnswer(
+                    AjaxResult.error(UserSafeMessage.of(checkoutRefusalMessage(e.getMessage()))), e), signupRefusalCode(e));
         }
     }
 
@@ -225,7 +264,7 @@ public class ApiRegistrationController extends BaseController {
         } catch (RegistrationOrderExpiredException e) {
             // 2026-09-17 拍板 #21:过期待支付单被 /pay 拒时,前端要能机器识别并自动换幂等键重建,
             // 不能靠匹配文案。410 与漫游下线/券码失效同一语义约定(业务 code,HTTP 仍是 200)。
-            return new AjaxResult(410, e.getMessage());
+            return withErrorCode(new AjaxResult(410, e.getMessage()), ORDER_EXPIRED);
         } catch (RegistrationCheckoutException e) {
             return checkoutError(e);
         } catch (Exception e) {
@@ -292,7 +331,7 @@ public class ApiRegistrationController extends BaseController {
             return AjaxResult.success(result.getMessage(), result.getData());
         } catch (RegistrationOrderExpiredException e) {
             // 与 /pay 同一口径:过期单给机器可识别的 410,App 端同样能自动换键重建。
-            return new AjaxResult(410, e.getMessage());
+            return withErrorCode(new AjaxResult(410, e.getMessage()), ORDER_EXPIRED);
         } catch (RegistrationCheckoutException e) {
             return checkoutError(e);
         } catch (Exception e) {
@@ -328,7 +367,7 @@ public class ApiRegistrationController extends BaseController {
                     member_id, registrationId);
             return AjaxResult.success(result.getMessage(), result.getData());
         } catch (RegistrationOrderExpiredException e) {
-            return new AjaxResult(410, e.getMessage());
+            return withErrorCode(new AjaxResult(410, e.getMessage()), ORDER_EXPIRED);
         } catch (RegistrationCheckoutException e) {
             return checkoutError(e);
         } catch (Exception e) {
@@ -385,7 +424,9 @@ public class ApiRegistrationController extends BaseController {
             return result ? AjaxResult.success("报名已取消") : AjaxResult.error("取消失败");
         } catch (Exception e) {
             logger.warn("取消报名失败 id={}", id, e);
-            return AjaxResult.error(UserSafeMessage.of(e.getMessage()));
+            // 数字码仍是今天的 500;结算异常自带的机器码(如 XPAY_PAYMENT_IN_PROGRESS)不再在这里丢掉。
+            return withErrorCode(AjaxResult.error(UserSafeMessage.of(e.getMessage())),
+                    e instanceof RegistrationCheckoutException checkout ? checkout.getErrorCode() : null);
         }
     }
 
@@ -415,7 +456,8 @@ public class ApiRegistrationController extends BaseController {
             return cancellationFeedback(registrationId);
         } catch (Exception e) {
             logger.warn("报名取消退款失败 id={}", registrationId, e);
-            return AjaxResult.error(UserSafeMessage.of(e.getMessage()));
+            return withErrorCode(AjaxResult.error(UserSafeMessage.of(e.getMessage())),
+                    com.chengyinhub.business.util.RefundPolicy.refusalCodeOf(e.getMessage()));
         }
     }
 
@@ -581,7 +623,9 @@ public class ApiRegistrationController extends BaseController {
             data.put("registrationId", registrationId);
             result.put(AjaxResult.DATA_TAG, data);
         }
-        if (!result.containsKey(ErrorEnvelope.ERROR_CODE_TAG) && !(failure instanceof PaymentPreorderException)) {
+        Object present = result.get(ErrorEnvelope.ERROR_CODE_TAG);
+        boolean coded = present != null && !ADDED_REFUSAL_CODES.contains(present);
+        if (!coded && !(failure instanceof PaymentPreorderException)) {
             if (finalRefusal(failure)) {
                 // 终局拒绝:同一请求再发也是同一个 4xx,不能叫客户端重试;机器码照落库前的拒绝由信封按 code 补
                 result.put(ErrorEnvelope.RETRYABLE_TAG, Boolean.FALSE);

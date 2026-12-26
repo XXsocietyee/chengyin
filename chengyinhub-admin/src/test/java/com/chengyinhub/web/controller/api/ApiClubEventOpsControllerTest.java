@@ -28,6 +28,37 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 
 class ApiClubEventOpsControllerTest {
+    /** refusal codes 1226 PR 1(3.14):候补加入的拒绝把机器码带到 errorCode,code 与 msg 与今天相同。 */
+    @Test
+    void waitlistJoinRefusalCarriesItsMachineCodeWithUnchangedCodeAndMessage() {
+        IClubWaitlistService waitlist = mock(IClubWaitlistService.class);
+        ApiClubEventOpsController controller = new ApiClubEventOpsController() {
+            @Override public Long getAppUserId() { return 41L; }
+        };
+        ReflectionTestUtils.setField(controller, "waitlistService", waitlist);
+        ClubWaitlistRequest request = new ClubWaitlistRequest();
+        request.setActivityId(71L);
+        request.setTicketId(81L);
+        when(waitlist.join(41L, 71L, 81L)).thenThrow(new com.chengyinhub.common.exception.ServiceException(
+                "你已在该票种候补队列中", 409).setDetailMessage(
+                com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.WAITLIST_ALREADY_JOINED));
+
+        AjaxResult refused = controller.joinWaitlist(request);
+
+        assertEquals(409, refused.get("code"));
+        assertEquals("你已在该票种候补队列中", refused.get("msg"));
+        assertEquals("WAITLIST_ALREADY_JOINED", refused.get("errorCode"));
+
+        // 别的 detailMessage 不经这里下发，答复与今天相同。
+        org.mockito.Mockito.doThrow(new com.chengyinhub.common.exception.ServiceException(
+                "你已有该票种的有效报名", 409).setDetailMessage("CANCELLATION_PROVIDER_CLOSE_UNKNOWN"))
+                .when(waitlist).join(41L, 71L, 81L);
+        AjaxResult other = controller.joinWaitlist(request);
+        assertEquals(409, other.get("code"));
+        assertEquals("你已有该票种的有效报名", other.get("msg"));
+        assertEquals(false, other.containsKey("errorCode"));
+    }
+
     @Test
     void seriesListAndDetailAreScopedToAuthenticatedMemberAndClub() {
         IClubEventOpsService ops = mock(IClubEventOpsService.class);

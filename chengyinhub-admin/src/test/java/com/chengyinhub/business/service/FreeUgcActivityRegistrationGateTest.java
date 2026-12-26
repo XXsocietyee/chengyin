@@ -100,6 +100,11 @@ class FreeUgcActivityRegistrationGateTest {
         activity.setMemberId(42L);
         assertEquals("请先加入俱乐部再报名", register().getMessage());
         assertEquals("请先加入俱乐部再报名", quoteRejected().getMessage());
+        // refusal codes 1226 PR 1(3.7):只加机器码,ServiceException 的 403 与文案不变。
+        RuntimeException outsider = quoteRejected();
+        assertEquals(Integer.valueOf(403), ((com.chengyinhub.common.exception.ServiceException) outsider).getCode());
+        assertEquals(com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.CLUB_MEMBERSHIP_REQUIRED,
+                com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.refusalCodeOf(outsider));
         com.chengyinhub.business.domain.CmsRegistration order = new com.chengyinhub.business.domain.CmsRegistration();
         order.setOwnerType(2L);
         order.setOwnerId(ACTIVITY);
@@ -221,6 +226,9 @@ class FreeUgcActivityRegistrationGateTest {
         givenTopic(0, 1, CommercialTopicPolicy.Evaluation.ugc());
         ticket.setSignupDeadline(new Date(System.currentTimeMillis() - 60_000L));
         assertEquals("票种报名已截止", register().getMessage());
+        // refusal codes 1226 PR 1(3.6):只加机器码，文案不变。
+        assertEquals(com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.SIGNUP_CLOSED,
+                com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.refusalCodeOf(register()));
     }
 
     /** W3f 口径统一:立项待审(PENDING_REVIEW)已进入商业流程,不是可报名的免费态,必须回合同二闸。 */

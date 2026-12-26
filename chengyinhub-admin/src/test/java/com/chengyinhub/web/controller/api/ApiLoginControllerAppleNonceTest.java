@@ -129,6 +129,36 @@ class ApiLoginControllerAppleNonceTest {
         assertTrue(controller.captured.isEmpty());
     }
 
+    /** refusal codes 1226 PR 1(2.10 2.11 2.16):Apple 登录的拒绝带机器码,code 与 msg 不变。 */
+    @Test
+    void appleRefusalsCarryMachineCodesWithUnchangedCodeAndMessage() {
+        IUmsMemberService members = mock(IUmsMemberService.class);
+        ReflectionTestUtils.setField(controller, "umsMemberService", members);
+        UmsMember frozen = new UmsMember();
+        frozen.setId(42L);
+        frozen.setStatus(2L);
+        frozen.setDelFlag(0);
+        when(members.selectUmsMemberList(any(UmsMember.class))).thenReturn(Collections.singletonList(frozen));
+        AjaxResult frozenResult = controller.loginApple("identity", null, null);
+        assertEquals(500, frozenResult.get(AjaxResult.CODE_TAG));
+        assertEquals("账号已被冻结", frozenResult.get(AjaxResult.MSG_TAG));
+        assertEquals("ACCOUNT_FROZEN", frozenResult.get("errorCode"));
+
+        frozen.setStatus(1L);
+        frozen.setDelFlag(2);
+        AjaxResult deletedResult = controller.loginApple("identity", null, null);
+        assertEquals(500, deletedResult.get(AjaxResult.CODE_TAG));
+        assertEquals("账号已删除", deletedResult.get(AjaxResult.MSG_TAG));
+        assertEquals("ACCOUNT_DELETED", deletedResult.get("errorCode"));
+        verify(loginService, never()).loginByMember(any(), anyString(), anyString(), any());
+
+        when(config.selectConfigByKey("apple.clientId")).thenReturn("");
+        AjaxResult unconfigured = controller.loginApple("identity", null, null);
+        assertEquals(500, unconfigured.get(AjaxResult.CODE_TAG));
+        assertEquals("Apple登录未配置", unconfigured.get(AjaxResult.MSG_TAG));
+        assertEquals("APPLE_SIGN_IN_UNAVAILABLE", unconfigured.get("errorCode"));
+    }
+
     @SuppressWarnings("unchecked")
     private static String rawNonce(AjaxResult result) {
         return ((Map<String, String>) result.get("data")).get("rawNonce");

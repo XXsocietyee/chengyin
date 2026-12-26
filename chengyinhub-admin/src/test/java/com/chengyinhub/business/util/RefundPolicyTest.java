@@ -63,6 +63,26 @@ class RefundPolicyTest {
         assertEquals("场次已开始，不可退款", v.reason);
     }
 
+    /** refusal codes 1226 PR 1(3.20):规则上不可退的原因带 REFUND_WINDOW_CLOSED,文案不变;转人工的句子不带。 */
+    @Test
+    void ruleRefusalsCarryRefundWindowClosedButManualReviewDoesNot() {
+        Verdict started = RefundPolicy.evaluate(2L, 2, 0, null, null, null, past, now);
+        assertEquals("场次已开始，不可退款", started.reason);
+        assertEquals(RefundPolicy.REFUND_WINDOW_CLOSED, RefundPolicy.refusalCodeOf(started.reason));
+        Verdict verified = RefundPolicy.verifiedVerdict(null, 1);
+        assertEquals("已核销报名不可退款", verified.reason);
+        assertEquals(RefundPolicy.REFUND_WINDOW_CLOSED, RefundPolicy.refusalCodeOf(verified.reason));
+        for (String windowReason : new String[]{RefundPolicy.SNAPSHOT_WINDOW_REFUSAL,
+                RefundPolicy.TOPIC_VALIDITY_REFUSAL, RefundPolicy.ASSEMBLY_REFUSAL}) {
+            assertEquals(RefundPolicy.REFUND_WINDOW_CLOSED, RefundPolicy.refusalCodeOf(windowReason), windowReason);
+        }
+        assertEquals("已错过退款截止时间，不可退款", RefundPolicy.SNAPSHOT_WINDOW_REFUSAL);
+
+        assertNull(RefundPolicy.refusalCodeOf(RefundPolicy.verifiedVerdict(PurchaseKind.EXPLORE_PASS, 1).reason));
+        assertNull(RefundPolicy.refusalCodeOf(RefundPolicy.evaluate(1L, 2, 0, 1, null, null, null, now).reason));
+        assertNull(RefundPolicy.refusalCodeOf(null));
+    }
+
     @Test
     void freeSessionCanReleaseCapacityWithin24HoursButNotAtStartOrAfterVerification() {
         Date start = new Date(2000000000000L);

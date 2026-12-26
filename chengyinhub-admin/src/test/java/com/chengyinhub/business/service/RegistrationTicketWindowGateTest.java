@@ -13,6 +13,7 @@ import java.sql.Timestamp;
 import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -81,6 +82,11 @@ class RegistrationTicketWindowGateTest {
 
         assertTrue(ex.getCause() instanceof ServiceException, "建单闸要返回 ServiceException,便于把文案带给用户");
         assertTrue(ex.getCause().getMessage().contains("该场次已开始"), ex.getCause().getMessage());
+        // refusal codes 1226 PR 1(3.5):只加机器码，文案与无数字码的 ServiceException 不变。
+        assertEquals("该场次已开始，不能再报名", ex.getCause().getMessage());
+        assertEquals(null, ((ServiceException) ex.getCause()).getCode());
+        assertEquals(com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.SIGNUP_CLOSED,
+                com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.refusalCodeOf(ex.getCause()));
     }
 
     /** ★9-25 裁决的关键变化:开场后、散场前( endTime 仍在未来)这一段以前能买,现在必须拒。 */

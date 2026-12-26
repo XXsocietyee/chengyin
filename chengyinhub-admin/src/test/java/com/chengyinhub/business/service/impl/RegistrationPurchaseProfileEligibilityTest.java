@@ -87,6 +87,8 @@ class RegistrationPurchaseProfileEligibilityTest {
                         () -> checkout.createOrReplay(MEMBER, request));
                 assertEquals(400, rejected.getCode());
                 assertEquals("请先绑定手机号，再购买", rejected.getMessage());
+                assertEquals(RegistrationOrderCreateGateImpl.PHONE_REQUIRED, rejected.getErrorCode(),
+                        "refusal codes 1226 PR 1(3.10):只加机器码");
             }
         }
         verifyNoInteractions(creation, payment);
@@ -98,7 +100,12 @@ class RegistrationPurchaseProfileEligibilityTest {
         when(participants.selectOwnedAddressList(MEMBER)).thenReturn(List.of());
         for (String name : new String[]{"报名人", "显示昵称", "城瘾用户"}) {
             request.setRealName(name);
-            assertThrows(RegistrationCheckoutException.class, () -> checkout.createOrReplay(MEMBER, request));
+            RegistrationCheckoutException rejected = assertThrows(RegistrationCheckoutException.class,
+                    () -> checkout.createOrReplay(MEMBER, request));
+            // refusal codes 1226 PR 1(3.11):只加机器码，数字码与文案不变。
+            assertEquals(400, rejected.getCode());
+            assertEquals("请先补全参与人姓名，再购买", rejected.getMessage());
+            assertEquals(RegistrationOrderCreateGateImpl.PARTICIPANT_NAME_REQUIRED, rejected.getErrorCode());
         }
         verifyNoInteractions(creation, payment);
     }

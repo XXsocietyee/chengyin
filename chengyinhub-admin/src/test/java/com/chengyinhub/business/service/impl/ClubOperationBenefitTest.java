@@ -36,6 +36,33 @@ import static org.mockito.Mockito.when;
  */
 class ClubOperationBenefitTest {
 
+    /** refusal codes 1226 PR 1(3.8):会员保留名额的拒绝仍是同一句普通 RuntimeException,只多出可认的机器码。 */
+    @Test
+    void reservedSpotsRefusalKeepsTypeAndTextAndCarriesMachineCode() throws Exception {
+        Class<?> benefitType = Class.forName(CmsRegistrationServiceImpl.class.getName() + "$ClubOperationBenefit");
+        java.lang.reflect.Constructor<?> ctor = benefitType.getDeclaredConstructor(
+                boolean.class, boolean.class, int.class, BigDecimal.class);
+        ctor.setAccessible(true);
+        Object outsiderWithReservedQuota = ctor.newInstance(false, true, 2, null);
+        OmsTicket ticket = new OmsTicket();
+        ticket.setRemainingInventory(2L);
+        java.lang.reflect.Method check = CmsRegistrationServiceImpl.class.getDeclaredMethod(
+                "assertClubReservationAvailable", benefitType, OmsTicket.class, int.class);
+        check.setAccessible(true);
+
+        java.lang.reflect.InvocationTargetException thrown = assertThrows(
+                java.lang.reflect.InvocationTargetException.class,
+                () -> check.invoke(new CmsRegistrationServiceImpl(), outsiderWithReservedQuota, ticket, 1));
+
+        Throwable refusal = thrown.getCause();
+        assertEquals(RuntimeException.class, refusal.getClass());
+        assertEquals("剩余名额已为俱乐部会员保留", refusal.getMessage());
+        assertEquals(CmsRegistrationServiceImpl.SPOTS_RESERVED_FOR_MEMBERS,
+                CmsRegistrationServiceImpl.refusalCodeOf(refusal));
+        // 同一句话换成别的异常类型不认码:只认本类抛出的那一种。
+        assertEquals(null, CmsRegistrationServiceImpl.refusalCodeOf(new IllegalStateException(refusal.getMessage())));
+    }
+
     private static final Long MEMBER_ID = 88L;
     private static final Long CLUB_ID = 300L;
     private static final Long ACTIVITY_ID = 200L;

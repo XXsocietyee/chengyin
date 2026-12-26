@@ -134,7 +134,13 @@ class RegistrationCancelPayingOrderTest {
         paying();
         Map<String, String> success = facts("SUCCESS");
         when(gateway.queryOrderStatus(NO)).thenReturn(success);
-        assertThrows(RegistrationCheckoutException.class, () -> checkout.cancelUnpaid(MEMBER, REG, "u"));
+        RegistrationCheckoutException paid = assertThrows(RegistrationCheckoutException.class,
+                () -> checkout.cancelUnpaid(MEMBER, REG, "u"));
+        // refusal codes 1226 PR 1(3.19):只加机器码，数字码与文案不变。
+        assertEquals(409, paid.getCode());
+        assertEquals("订单已支付，如需取消请在订单详情申请", paid.getMessage());
+        assertEquals(com.chengyinhub.business.service.impl.RegistrationCheckoutServiceImpl.ORDER_ALREADY_PAID,
+                paid.getErrorCode());
         verify(registrations).handleWechatPayCallback(success);
         verify(gateway, never()).closePaymentAttempt(anyString(), anyString());
         verify(registrations, never()).settleClosedPayingOne(any(), anyString(), anyString(), anyString(), anyInt());

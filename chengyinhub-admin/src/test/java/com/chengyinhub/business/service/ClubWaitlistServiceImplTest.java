@@ -378,6 +378,53 @@ class ClubWaitlistServiceImplTest {
         ServiceException used = assertThrows(ServiceException.class,
                 () -> service.claimForOrder(MEMBER, request(61L, offeredRaw, ACTIVITY, TICKET), NOW));
         assertEquals("候补名额已被使用", used.getMessage());
+
+        // refusal codes 1226 PR 1(3.13):两句都带同一机器码，数字码与文案不变。
+        assertEquals(Integer.valueOf(403), invalid.getCode());
+        assertEquals(ClubWaitlistServiceImpl.WAITLIST_OFFER_EXPIRED, ClubWaitlistServiceImpl.refusalCodeOf(invalid));
+        assertEquals(Integer.valueOf(409), used.getCode());
+        assertEquals(ClubWaitlistServiceImpl.WAITLIST_OFFER_EXPIRED, ClubWaitlistServiceImpl.refusalCodeOf(used));
+    }
+
+    /** refusal codes 1226 PR 1(3.14-3.16):候补加入的拒绝带机器码，数字码与文案与今天相同。 */
+    @Test
+    void joinRefusalsCarryMachineCodesWithUnchangedCodeAndMessage() {
+        when(mapper.isActiveParticipant(CLUB, MEMBER)).thenReturn(0);
+        ServiceException outsider = assertThrows(ServiceException.class, () -> service.join(MEMBER, ACTIVITY, TICKET));
+        assertEquals(Integer.valueOf(403), outsider.getCode());
+        assertEquals("仅俱乐部正常成员可候补", outsider.getMessage());
+        assertEquals(com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl.CLUB_MEMBERSHIP_REQUIRED,
+                ClubWaitlistServiceImpl.refusalCodeOf(outsider));
+
+        when(mapper.isActiveParticipant(CLUB, MEMBER)).thenReturn(1);
+        when(ticketMapper.selectOmsTicketByIdForUpdate(TICKET)).thenReturn(ticket(1L));
+        ServiceException open = assertThrows(ServiceException.class, () -> service.join(MEMBER, ACTIVITY, TICKET));
+        assertEquals(Integer.valueOf(409), open.getCode());
+        assertEquals("当前仍有名额，请直接报名", open.getMessage());
+        assertEquals(ClubWaitlistServiceImpl.WAITLIST_SPOTS_OPEN, ClubWaitlistServiceImpl.refusalCodeOf(open));
+
+        when(ticketMapper.selectOmsTicketByIdForUpdate(TICKET)).thenReturn(ticket(0L));
+        when(mapper.selectActiveWaitlist(MEMBER, ACTIVITY, TICKET))
+                .thenReturn(entry(61L, ClubWaitlistEntry.WAITING, 0, null));
+        ServiceException queued = assertThrows(ServiceException.class, () -> service.join(MEMBER, ACTIVITY, TICKET));
+        assertEquals(Integer.valueOf(409), queued.getCode());
+        assertEquals("你已在该票种候补队列中", queued.getMessage());
+        assertEquals(ClubWaitlistServiceImpl.WAITLIST_ALREADY_JOINED, ClubWaitlistServiceImpl.refusalCodeOf(queued));
+
+        when(mapper.selectActiveWaitlist(MEMBER, ACTIVITY, TICKET)).thenReturn(null);
+        when(mapper.insertWaitlist(any())).thenThrow(new org.springframework.dao.DuplicateKeyException("uk"));
+        ServiceException raced = assertThrows(ServiceException.class, () -> service.join(MEMBER, ACTIVITY, TICKET));
+        assertEquals(Integer.valueOf(409), raced.getCode());
+        assertEquals("你已在该票种候补队列中", raced.getMessage());
+        assertEquals(ClubWaitlistServiceImpl.WAITLIST_ALREADY_JOINED, ClubWaitlistServiceImpl.refusalCodeOf(raced));
+
+        // 没有新码的拒绝保持今天的样子;别的服务放在 detailMessage 的码不被认成候补码。
+        when(mapper.countActiveRegistration(MEMBER, ACTIVITY, TICKET)).thenReturn(1);
+        ServiceException registered = assertThrows(ServiceException.class, () -> service.join(MEMBER, ACTIVITY, TICKET));
+        assertEquals("你已有该票种的有效报名", registered.getMessage());
+        assertEquals(null, ClubWaitlistServiceImpl.refusalCodeOf(registered));
+        assertEquals(null, ClubWaitlistServiceImpl.refusalCodeOf(
+                new ServiceException("x", 409).setDetailMessage("CANCELLATION_PROVIDER_CLOSE_UNKNOWN")));
     }
 
     @Test

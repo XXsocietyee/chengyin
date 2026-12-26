@@ -62,6 +62,7 @@ import com.chengyinhub.framework.config.ServerConfig;
 import com.chengyinhub.system.service.ISysBannerService;
 import com.chengyinhub.framework.web.service.AppLoginService;
 import com.chengyinhub.framework.web.service.AppTokenService;
+import com.chengyinhub.framework.web.service.PasswordSignInError;
 import com.chengyinhub.framework.web.service.SmsVerificationService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.domain.UmsMember;
@@ -82,6 +83,13 @@ import jakarta.servlet.http.HttpServletRequest;
 public class ApiLoginController extends BaseController {
 
     private static final String WECHAT_SERVICE_UNAVAILABLE = "微信服务暂时不可用，请稍后重试";
+
+    /**
+     * refusal codes 1226 PR 1:手机号、Apple、原生微信登录的拒绝补机器码,code 与 msg 不变。
+     * 冻结/删除/验证码沿用密码登录已对外的同名码(PasswordSignInError)。
+     */
+    private static final String ERROR_CODE = "errorCode";
+    static final String APPLE_SIGN_IN_UNAVAILABLE = "APPLE_SIGN_IN_UNAVAILABLE";
 
     /**
      * 新用户默认头像:默认留空,由小程序前端兜底显示本地默认图(/images/d_profile.png),
@@ -675,7 +683,7 @@ public class ApiLoginController extends BaseController {
         }
 
         if (!checkMscode(phone, code, request)) {
-            return error("验证码错误或已过期");
+            return error("验证码错误或已过期").put(ERROR_CODE, PasswordSignInError.SMS_CODE_INCORRECT.name());
         }
 
         UmsMember umsMember = new UmsMember();
@@ -685,10 +693,10 @@ public class ApiLoginController extends BaseController {
         if (list.size() > 0) {
             UmsMember member = list.get(0);
             if (member.getStatus() != null && member.getStatus() == 2) {
-                return AjaxResult.error("账号已被冻结");
+                return AjaxResult.error("账号已被冻结").put(ERROR_CODE, PasswordSignInError.ACCOUNT_FROZEN.name());
             }
             if (member.getDelFlag() != null && member.getDelFlag() == 2) {
-                return AjaxResult.error("账号已删除");
+                return AjaxResult.error("账号已删除").put(ERROR_CODE, PasswordSignInError.ACCOUNT_DELETED.name());
             }
 
             // 生成令牌
@@ -881,10 +889,10 @@ public class ApiLoginController extends BaseController {
 
         if (member != null) {
             if (member.getStatus() != null && member.getStatus() == 2) {
-                return AjaxResult.error("账号已被冻结");
+                return AjaxResult.error("账号已被冻结").put(ERROR_CODE, PasswordSignInError.ACCOUNT_FROZEN.name());
             }
             if (member.getDelFlag() != null && member.getDelFlag() == 2) {
-                return AjaxResult.error("账号已删除");
+                return AjaxResult.error("账号已删除").put(ERROR_CODE, PasswordSignInError.ACCOUNT_DELETED.name());
             }
             // 回填可能新拿到的 unionId(老账号补绑)
             if (StringUtils.isNotEmpty(unionid) && StringUtils.isEmpty(member.getUnionId())) {
@@ -1012,7 +1020,7 @@ public class ApiLoginController extends BaseController {
 
         String clientId = Convert.toStr(configService.selectConfigByKey("apple.clientId"));
         if (StringUtils.isEmpty(clientId)) {
-            return error("Apple登录未配置");
+            return error("Apple登录未配置").put(ERROR_CODE, APPLE_SIGN_IN_UNAVAILABLE);
         }
 
         // 校验 identityToken(验签 + iss/aud/exp)
@@ -1046,10 +1054,10 @@ public class ApiLoginController extends BaseController {
         if (list.size() > 0) {
             UmsMember member = list.get(0);
             if (member.getStatus() != null && member.getStatus() == 2) {
-                return AjaxResult.error("账号已被冻结");
+                return AjaxResult.error("账号已被冻结").put(ERROR_CODE, PasswordSignInError.ACCOUNT_FROZEN.name());
             }
             if (member.getDelFlag() != null && member.getDelFlag() == 2) {
-                return AjaxResult.error("账号已删除");
+                return AjaxResult.error("账号已删除").put(ERROR_CODE, PasswordSignInError.ACCOUNT_DELETED.name());
             }
             String token = appLoginService.loginByMember(member, "apple", appleId, null);
             captureAppleTokenAsync(member.getId(), appleId, authorizationCode);

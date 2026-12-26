@@ -35,6 +35,20 @@ import java.util.function.Supplier;
 @Service
 public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitlistOrderBridge {
     private static final Logger logger = LoggerFactory.getLogger(ClubWaitlistServiceImpl.class);
+
+    /** 候补拒绝的机器码(refusal codes 1226 PR 1):放在 ServiceException 的 detailMessage,只加在 errorCode 上。 */
+    public static final String WAITLIST_OFFER_EXPIRED = "WAITLIST_OFFER_EXPIRED";
+    public static final String WAITLIST_ALREADY_JOINED = "WAITLIST_ALREADY_JOINED";
+    public static final String WAITLIST_SPOTS_OPEN = "WAITLIST_SPOTS_OPEN";
+    private static final java.util.Set<String> REFUSAL_CODES = java.util.Set.of(WAITLIST_OFFER_EXPIRED,
+            WAITLIST_ALREADY_JOINED, WAITLIST_SPOTS_OPEN, CmsRegistrationServiceImpl.CLUB_MEMBERSHIP_REQUIRED);
+
+    /** 本服务拒绝所带的机器码;别的 detailMessage 一律不认，返回 null。 */
+    public static String refusalCodeOf(Throwable failure) {
+        if (!(failure instanceof ServiceException refusal)) return null;
+        String code = refusal.getDetailMessage();
+        return code != null && REFUSAL_CODES.contains(code) ? code : null;
+    }
     private final ClubEventOpsMapper mapper;
     private final long[] maintenanceCursors = new long[4];
     private final OmsTicketMapper ticketMapper;
@@ -75,7 +89,8 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         if (Boolean.TRUE.equals(policy.getHostReservationRequired())) throw conflict("该场次请先申请主持预约");
         participationGuard.requireAllowed(policy.getClubId(), memberId);
         if (mapper.isActiveParticipant(policy.getClubId(), memberId) != 1) {
-            throw forbidden("仅俱乐部正常成员可候补");
+            throw forbidden("仅俱乐部正常成员可候补")
+                    .setDetailMessage(CmsRegistrationServiceImpl.CLUB_MEMBERSHIP_REQUIRED);
         }
         if (capabilityService != null && capabilityService.hasCapability(memberId, MemberCapability.CAP_MERCHANT)) {
             throw forbidden(RegistrationOrderCreateGateImpl.MERCHANT_CLUB_SIGNUP_MESSAGE);
@@ -92,12 +107,12 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         }
         long remaining = ticket.getRemainingInventory() == null ? -1L : ticket.getRemainingInventory();
         if (remaining < 0) throw conflict("票库存状态未知");
-        if (remaining > 0) throw conflict("当前仍有名额，请直接报名");
+        if (remaining > 0) throw conflict("当前仍有名额，请直接报名").setDetailMessage(WAITLIST_SPOTS_OPEN);
         if (mapper.countActiveRegistration(memberId, activityId, ticketId) > 0) {
             throw conflict("你已有该票种的有效报名");
         }
         if (mapper.selectActiveWaitlist(memberId, activityId, ticketId) != null) {
-            throw conflict("你已在该票种候补队列中");
+            throw conflict("你已在该票种候补队列中").setDetailMessage(WAITLIST_ALREADY_JOINED);
         }
         ClubWaitlistEntry entry = new ClubWaitlistEntry();
         entry.setClubId(policy.getClubId());
@@ -110,7 +125,7 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         try {
             if (mapper.insertWaitlist(entry) != 1 || entry.getId() == null) throw conflict("候补加入失败");
         } catch (DuplicateKeyException duplicate) {
-            throw conflict("你已在该票种候补队列中");
+            throw conflict("你已在该票种候补队列中").setDetailMessage(WAITLIST_ALREADY_JOINED);
         }
         return entry;
     }
@@ -633,7 +648,7 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         ClubWaitlistEntry entry = validateOffered(memberId, request, now, true);
         if (mapper.claimOfferCas(entry.getId(), entry.getVersion(), memberId,
                 entry.getActivityId(), entry.getTicketId(), now) != 1) {
-            throw conflict("候补名额已被使用");
+            throw conflict("候补名额已被使用").setDetailMessage(WAITLIST_OFFER_EXPIRED);
         }
         return toClaim(entry);
     }
@@ -658,7 +673,7 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
                 || !memberId.equals(entry.getMemberId()) || !request.getOwnerId().equals(entry.getActivityId())
                 || !request.getTicketId().equals(entry.getTicketId()) || entry.getOfferExpiresAt() == null
                 || !entry.getOfferExpiresAt().after(now) || !tokenCodec.matches(entry, rawToken)) {
-            throw forbidden("候补名额无效、已过期或不属于当前报名");
+            throw forbidden("候补名额无效、已过期或不属于当前报名").setDetailMessage(WAITLIST_OFFER_EXPIRED);
         }
         if (!forUpdate) policy = requirePolicyForQuote(entry.getActivityId());
         if (!entry.getClubId().equals(policy.getClubId())) throw forbidden("候补俱乐部范围不一致");

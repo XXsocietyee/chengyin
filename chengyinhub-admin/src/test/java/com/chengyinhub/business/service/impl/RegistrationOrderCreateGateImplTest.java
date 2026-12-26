@@ -318,6 +318,7 @@ class RegistrationOrderCreateGateImplTest {
                 () -> gate().validate(7L, topicRequest(100L)));
         assertEquals(423, ex.getCode());
         assertEquals("商家暂停营业，暂不可报名", ex.getMessage());
+        assertEquals("MERCHANT_PAUSED", ex.getErrorCode(), "refusal codes 1226 PR 1(3.12):只加机器码");
         // 闭店拒单发生在任何报价/支付判断之前 —— 不得到下游再做无谓查询。
         verify(topicService, never()).selectCmsTopicById(any());
         verify(wechatPayService, never()).isReady();
@@ -366,6 +367,8 @@ class RegistrationOrderCreateGateImplTest {
         RegistrationCheckoutException ex = assertThrows(RegistrationCheckoutException.class,
                 () -> gate().validate(7L, activityRequest("CLIENT-STALE")));
         assertEquals(409, ex.getCode());
+        assertEquals("价格已更新，请重新确认", ex.getMessage());
+        assertEquals(RegistrationOrderCreateGateImpl.PRICE_CHANGED, ex.getErrorCode(), "refusal codes 1226 PR 1(3.3)");
         verify(wechatPayService, never()).isReady();
     }
 

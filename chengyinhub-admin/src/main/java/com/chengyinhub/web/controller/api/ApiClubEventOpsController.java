@@ -168,7 +168,11 @@ public class ApiClubEventOpsController extends BaseController {
         try {
             return success(waitlistService.join(principal, request.getActivityId(), request.getTicketId()));
         } catch (ServiceException e) {
-            return serviceError(e);
+            // refusal codes 1226 PR 1:候补拒绝补机器码;code 与 msg 与今天相同，已有 errorCode 的不覆盖。
+            AjaxResult refused = serviceError(e);
+            String errorCode = com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl.refusalCodeOf(e);
+            if (errorCode != null && !refused.containsKey("errorCode")) refused.put("errorCode", errorCode);
+            return refused;
         }
     }
 

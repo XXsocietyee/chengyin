@@ -76,6 +76,30 @@ import static com.chengyinhub.common.constant.CmsConstants.QUOTE_SIGN_SALT;
 @Service
 public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IRegistrationCreationTransaction {
 
+    /**
+     * 报名拒绝的机器码(refusal codes 1226 PR 1):只加在 errorCode 上，数字码、文案和异常类型都不变。
+     * ServiceException 的拒绝把码放在 detailMessage;普通 RuntimeException 的拒绝按本类同一常量句子认码。
+     */
+    public static final String SIGNUP_CLOSED = "SIGNUP_CLOSED";
+    public static final String CLUB_MEMBERSHIP_REQUIRED = "CLUB_MEMBERSHIP_REQUIRED";
+    public static final String SPOTS_RESERVED_FOR_MEMBERS = "SPOTS_RESERVED_FOR_MEMBERS";
+    static final String SPOTS_RESERVED_MESSAGE = "剩余名额已为俱乐部会员保留";
+    static final String TICKET_SIGNUP_CLOSED_MESSAGE = "票种报名已截止";
+    private static final java.util.Set<String> REFUSAL_CODES =
+            java.util.Set.of(SIGNUP_CLOSED, CLUB_MEMBERSHIP_REQUIRED, SPOTS_RESERVED_FOR_MEMBERS);
+
+    /** 本类报名拒绝所带的机器码;认不出的异常返回 null。 */
+    public static String refusalCodeOf(Throwable failure) {
+        if (failure instanceof ServiceException refusal) {
+            String code = refusal.getDetailMessage();
+            return code != null && REFUSAL_CODES.contains(code) ? code : null;
+        }
+        if (failure == null || failure.getClass() != RuntimeException.class) return null;
+        if (SPOTS_RESERVED_MESSAGE.equals(failure.getMessage())) return SPOTS_RESERVED_FOR_MEMBERS;
+        if (TICKET_SIGNUP_CLOSED_MESSAGE.equals(failure.getMessage())) return SIGNUP_CLOSED;
+        return null;
+    }
+
     /** D1:积分汇率与单笔上限的唯一真源(sys_config,缺省 = 原 CmsConstants 常量);手工 new 的实例走缺省值。 */
     @Autowired
     private com.chengyinhub.business.service.support.PointsValuePolicy pointsValuePolicy =
@@ -754,7 +778,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                     : omsTicketMapper.deductInventory(ticket.getId(), (long) qty);
             if (inventoryUpdated == 0) {
                 if (clubBenefit.shouldKeepReservation()) {
-                    throw new RuntimeException("剩余名额已为俱乐部会员保留");
+                    throw new RuntimeException(SPOTS_RESERVED_MESSAGE);
                 }
                 throw new RuntimeException("库存不足,请重试");
             }
@@ -1982,7 +2006,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         long remaining = ticket.getRemainingInventory() == null ? 0L : ticket.getRemainingInventory();
         if (remaining - qty < benefit.memberReservedQuota) {
-            throw new RuntimeException("剩余名额已为俱乐部会员保留");
+            throw new RuntimeException(SPOTS_RESERVED_MESSAGE);
         }
     }
 
@@ -2099,7 +2123,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 && !(memberId != null && memberId > 0 && memberId.equals(activity.getMemberId()))
                 && (memberId == null || memberId <= 0
                     || clubMemberMapper.selectByClubAndMember(activity.getClubId(), memberId) == null)) {
-            throw new ServiceException("请先加入俱乐部再报名", HttpStatus.FORBIDDEN);
+            throw new ServiceException("请先加入俱乐部再报名", HttpStatus.FORBIDDEN)
+                    .setDetailMessage(CLUB_MEMBERSHIP_REQUIRED);
         }
 
         // AUDIT-G1-1:父主题被驳回/作者下架/违规下架/仍待审时,其场次不再接新单(已有订单不动)。
@@ -2805,7 +2830,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         assertFreeTopicOnShelf(topic);
         if (ticket != null && ticket.getSignupDeadline() != null && !now.before(ticket.getSignupDeadline())) {
-            throw new RuntimeException("票种报名已截止");
+            throw new RuntimeException(TICKET_SIGNUP_CLOSED_MESSAGE);
         }
         // W3f 资损竞态:免费判定与计价是两次无锁读,中间改价会让收费票走免费分支绕过开售审。
         // 复核真正计价的这张票:免费分支只放行 0 元票,任何收费都回到「刷新后重下」。
@@ -3011,13 +3036,13 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                     throw new ServiceException("自助玩法开放期已结束，不能再领票");
                 }
                 if (ticket.getSignupDeadline() != null && !now.before(ticket.getSignupDeadline())) {
-                    throw new ServiceException("票种报名已截止");
+                    throw new ServiceException(TICKET_SIGNUP_CLOSED_MESSAGE).setDetailMessage(SIGNUP_CLOSED);
                 }
                 return ticket;
             }
             Date sessionStart = ticket.getStartTime() != null ? ticket.getStartTime() : ticket.getEndTime();
             if (sessionStart != null && !sessionStart.after(new Date())) {
-                throw new ServiceException("该场次已开始，不能再报名");
+                throw new ServiceException("该场次已开始，不能再报名").setDetailMessage(SIGNUP_CLOSED);
             }
         }
 

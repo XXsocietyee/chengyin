@@ -34,6 +34,9 @@ import java.util.Map;
 @Service
 public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutService {
 
+    /** 取消未付单时发现已付成功(refusal codes 1226 PR 1):只加在 errorCode 上，数字码与文案不变。 */
+    public static final String ORDER_ALREADY_PAID = "ORDER_ALREADY_PAID";
+
     @Autowired
     private ICmsRegistrationService registrationService;
     @Autowired
@@ -312,7 +315,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
         }
         if ("SUCCESS".equalsIgnoreCase(state)) {
             registrationService.handleWechatPayCallback(facts);
-            throw new RegistrationCheckoutException(409, "订单已支付，如需取消请在订单详情申请");
+            throw new RegistrationCheckoutException(409, "订单已支付，如需取消请在订单详情申请", ORDER_ALREADY_PAID);
         }
         if ("USERPAYING".equalsIgnoreCase(state)) {
             throw new RegistrationCheckoutException(409, "订单正在支付中，请完成支付或稍后再取消");

@@ -23,7 +23,22 @@ import java.util.Date;
  */
 public final class RefundPolicy {
 
+    /** 规则上不可退的机器码(refusal codes 1226 PR 1):只加在 errorCode 上，文案不变。转人工的那几句不带此码。 */
+    public static final String REFUND_WINDOW_CLOSED = "REFUND_WINDOW_CLOSED";
+    static final String VERIFIED_REFUSAL = "已核销报名不可退款";
+    static final String SNAPSHOT_WINDOW_REFUSAL = "已错过退款截止时间，不可退款";
+    static final String SESSION_STARTED_REFUSAL = "场次已开始，不可退款";
+    static final String TOPIC_VALIDITY_REFUSAL = "已错过主题有效期，不可退款";
+    static final String ASSEMBLY_REFUSAL = "已错过集合时间，不可退款";
+    private static final java.util.Set<String> WINDOW_CLOSED_REASONS = java.util.Set.of(VERIFIED_REFUSAL,
+            SNAPSHOT_WINDOW_REFUSAL, SESSION_STARTED_REFUSAL, TOPIC_VALIDITY_REFUSAL, ASSEMBLY_REFUSAL);
+
     private RefundPolicy() {
+    }
+
+    /** 本类给出的「规则上不可退」原因对应的机器码;其他句子返回 null。 */
+    public static String refusalCodeOf(String reason) {
+        return reason != null && WINDOW_CLOSED_REASONS.contains(reason) ? REFUND_WINDOW_CLOSED : null;
     }
 
     /** 场次票(ownerType=2)的退款窗口:集合时间前 24 小时(5.9 统一口径,唯一一处定义)。 */
@@ -207,7 +222,7 @@ public final class RefundPolicy {
         if (purchaseKind != null && purchaseKind == PurchaseKind.EXPLORE_PASS) {
             return new Verdict(false, "已核销订单需人工核实，请联系客服", null, true);
         }
-        return new Verdict(false, "已核销报名不可退款", null);
+        return new Verdict(false, VERIFIED_REFUSAL, null);
     }
 
     /**
@@ -413,15 +428,15 @@ public final class RefundPolicy {
      */
     private static String refusalReason(Long ownerType, Integer ticketMode, boolean fromSnapshot) {
         if (fromSnapshot) {
-            return "已错过退款截止时间，不可退款";
+            return SNAPSHOT_WINDOW_REFUSAL;
         }
         if (ownerType != null && ownerType == 2L) {
-            return "场次已开始，不可退款";
+            return SESSION_STARTED_REFUSAL;
         }
         if (ticketMode != null && ticketMode == 2) {
-            return "已错过主题有效期，不可退款";
+            return TOPIC_VALIDITY_REFUSAL;
         }
-        return "已错过集合时间，不可退款";
+        return ASSEMBLY_REFUSAL;
     }
 
     /**
