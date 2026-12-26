@@ -200,3 +200,68 @@ test('320 和 390 宽的书页裁好后，已走站位和地图出处都在画�
     }
   }
 })
+
+test('护照补验：两种跳过标记先于站名和坐标过滤，保留相邻实走段', async (t) => {
+  const w = setup(t), p = page()
+  const hidden = { get name() { throw Error('读了隐藏站名') }, get lat() { throw Error('读了隐藏站位') } }
+  const omit = (flags) => Object.assign(Object.create(hidden), { done: true }, flags)
+  p.data.nodes[1] = omit({ completionMode: 'SKIPPED' })
+  p.data.nodes[3] = omit({ skipped: true })
+  p.data.nodes[4].completionMode = 'REVEALED'
+  p.data.nodes[5] = omit({ done: false })
+  const r = await w.render(p)
+  assert.deepEqual(r.words.filter((s) => /^\d+$/.test(s)), ['1', '2', '3'])
+  assert.equal(r.maps.length, 1); assert.equal(r.lines.length, 0)
+  p.data.nodes[5] = S.nodes()[5]
+  const full = await w.render(p)
+  assert.equal(full.spots.length, 4); assert.equal(full.lines.length, 8)
+  p.data.nodes = [omit({ completionMode: 'skipped' }), omit({ skipped: true })]
+  assert.equal(await w.cardOf(p), '')
+})
+
+test('护照补验：无坐标的跳站也不画跨站线', async (t) => {
+  const w = setup(t), p = page()
+  p.data.nodes = [{ done: true, name: '甲' }, { done: true, completionMode: 'SKIPPED' }, { done: true, name: '乙' }]
+  const r = await w.render(p)
+  assert.equal(r.spots.length, 2); assert.equal(r.lines.length, 0)
+  assert.deepEqual(r.words.filter((s) => /^\d+$/.test(s)), ['1', '2'])
+})
+
+test('护照补验：四皮肤同址站保留原锚点，错开编号，不增轨迹', async (t) => {
+  const w = setup(t)
+  for (const look of ['paper', 'cyber', 'stardust', 'survival']) {
+    const p = page(look), [a, b] = p.data.nodes
+    p._flyLayout = null
+    p.data.nodes = [a, b]
+    const ref = await w.render(p)
+    p.data.nodes = [a, b, { ...a, doneAt: 3 }, { ...a, doneAt: 4 }, { ...a, done: false }]
+    const r = await w.render(p)
+    assert.deepEqual(r.spots.slice(0, 2), ref.spots)
+    assert.equal(r.spots.length, 4)
+    const pins = w.log.filter(([k, s]) => k === 'fillText' && /^\d+$/.test(s))
+    assert.deepEqual(pins.map((p) => p[1]), ['1', '2', '3', '4'])
+    pins.forEach(([, , x, y], i) => {
+      assert.ok(Math.abs(x - r.spots[i].x * 400) < .01 && Math.abs(y - r.spots[i].y * 440) < .01)
+      assert.ok(x >= 43 && x <= 357 && y >= 57 && y <= 379)
+      for (const [, , u, v] of pins.slice(0, i)) assert.ok(Math.max(Math.abs(u - x), Math.abs(v - y)) >= 28, look)
+    })
+    assert.equal(r.lines.length, 2 * ref.lines.length)
+  }
+})
+
+test('护照补验：清单回到同址时只移站牌，弯折和终点仍在原位', async (t) => {
+  const w = setup(t), p = page(), { path, stopPts } = p._flyLayout
+  const [a, , b] = p.data.nodes
+  b.lat = a.lat; b.lng = a.lng
+  p.data.nodes.slice(3).forEach((n) => { n.done = false })
+  const end = stopPts[2].k
+  path[end] = { ...path[0] }
+  Object.assign(stopPts[2], { x: path[0].x, y: path[0].y })
+  const r = await w.render(p), [, , x, y, width, height] = r.maps[0]
+  assert.notDeepEqual(r.spots[0], r.spots[2])
+  assert.equal(r.lines.length, end)
+  r.lines.forEach(([, u, v], i) => {
+    assert.ok(Math.abs(u - x - path[i + 1].x * width / 1000) < .01)
+    assert.ok(Math.abs(v - y - path[i + 1].y * height / 1800) < .01)
+  })
+})

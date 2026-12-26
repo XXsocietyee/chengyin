@@ -16,7 +16,7 @@ function mark(im, url) { if (im && kept.has(url)) im.spots = kept.get(url); retu
 function visited(nodes) {
   const road = []
   nodes.forEach((n, i) => {
-    if (!n || (n.done !== true && n.done !== 1) || n.skipped) return
+    if (!n || (n.done !== true && n.done !== 1) || n.skipped || /^SKIPPED$/i.test(n.completionMode)) return
     const lat = Number(n.lat != null ? n.lat : n.latitude), lng = Number(n.lng != null ? n.lng : n.longitude)
     const ll = lat && lng && Math.abs(lat) <= 85.051129 && Math.abs(lng) <= 180 ? [lng, lat] : null
     road.push({ i, name: String(n.name || ''), ll, doneAt: Number(n.doneAt) || 0 })
@@ -81,8 +81,30 @@ function project(geo, stops) {
   return { spots: at.map(point), lines: lines.map((line) => line.map(point)), box: W && [dx, dy, W * k, H * k] }
 }
 
-function drawGeo(x, dpr, theme, stops, geo, bg) {
-  const { spots, lines, box } = project(geo, stops), { look, bg: base, ink } = theme
+// 同址首牌留在锚点，后续编号就近找空位。预留其它站的锚点，路线一直用原投影。
+function badges(anchors) {
+  const spots = []
+  // 同一像素才挪牌。小牌宽含描边至多 27，按 30 排，邻近大牌留 35。
+  const gap = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+  for (const a of anchors) {
+    if (!spots.some((p) => gap(p, a) < 1)) { spots.push(a); continue }
+    let best = null, distance = Infinity
+    for (let x = a.x % 30; x <= CARD.w - 44; x += 30) {
+      if (x < 44) continue
+      for (let y = a.y % 30; y <= CARD.h - CARD.pad.bottom; y += 30) {
+        const q = { x, y }, d = Math.hypot(x - a.x, y - a.y)
+        if (y < CARD.pad.top || d >= distance || spots.some((p) => gap(p, q) < 28)) continue
+        if (anchors.some((p) => gap(p, q) < (gap(p, a) < 1 ? 28 : 35))) continue
+        best = q; distance = d
+      }
+    }
+    spots.push(best || a)
+  }
+  return spots
+}
+
+function drawGeo(x, dpr, theme, stops, { spots: anchors, lines, box }, bg) {
+  const spots = badges(anchors), { look, bg: base, ink } = theme
   const accent = readable(theme.acc, [base], 4.5)
   x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0)
   if (bg) {
@@ -94,19 +116,12 @@ function drawGeo(x, dpr, theme, stops, geo, bg) {
     x.strokeStyle = base; x.lineWidth = 8; x.stroke()
     x.strokeStyle = accent; x.lineWidth = 4; x.stroke()
   })
+  x.textBaseline = 'middle'
   const labels = []
+  const small = anchors.map((a, i) => anchors.some((p, j) => i !== j && Math.hypot(p.x - a.x, p.y - a.y) < 38))
   spots.forEach(({ x: a, y: b }, i) => {
-    const s = stops[i], near = spots.some((p, j) => i !== j && Math.hypot(p.x - a, p.y - b) < 38)
-    const r = near ? 10 : 16
-    x.beginPath()
-    if (look === 'paper') x.rect(a - r, b - r, r * 2, r * 2)
-    else if (look === 'survival') round(x, a - r - 2, b - r * .8, r * 2 + 4, r * 1.6, 3)
-    else if (look === 'cyber') hexagon(x, r + 2, a, b)
-    else x.arc(a, b, r, 0, Math.PI * 2)
-    x.fillStyle = base; x.fill(); x.lineWidth = 3; x.strokeStyle = accent; x.stroke()
-    x.font = 'bold ' + r + 'px ' + SANS; x.textAlign = 'center'; x.textBaseline = 'middle'
-    x.fillStyle = accent; x.fillText(String(s.num), a, b)
-    if (!s.name || near) return
+    const s = stops[i]
+    if (!s.name || small[i]) return
     const name = [...s.name].length > 7 ? [...s.name].slice(0, 6).join('') + '…' : s.name
     x.font = 'bold 14px ' + SANS
     const width = x.measureText(name).width
@@ -117,6 +132,18 @@ function drawGeo(x, dpr, theme, stops, geo, bg) {
       x.textAlign = 'left'; x.strokeStyle = alpha(base, .94); x.lineWidth = 5; x.strokeText(name, l, b)
       x.fillStyle = ink; x.fillText(name, l, b); break
     }
+  })
+  spots.forEach(({ x: a, y: b }, i) => {
+    const s = stops[i]
+    const r = small[i] ? 10 : 16
+    x.beginPath()
+    if (look === 'paper') x.rect(a - r, b - r, r * 2, r * 2)
+    else if (look === 'survival') round(x, a - r - 2, b - r * .8, r * 2 + 4, r * 1.6, 3)
+    else if (look === 'cyber') hexagon(x, r + 2, a, b)
+    else x.arc(a, b, r, 0, Math.PI * 2)
+    x.fillStyle = base; x.fill(); x.lineWidth = 3; x.strokeStyle = accent; x.stroke()
+    x.font = 'bold ' + r + 'px ' + SANS; x.textAlign = 'center'
+    x.fillStyle = accent; x.fillText(String(s.num), a, b)
   })
   if (bg) {
     // 主图会按最下面的站裁切，出处也放在这条安全边以内。
@@ -202,10 +229,13 @@ async function cardOf(page, q = page.data.dice || {}) {
     }
     if (!live()) return ''
     const x = cv.getContext('2d')
-    // 有坐标时只借四套底纹，不让 route-still 另排站、另连线。
+    // 抽象图默认连起所有站。站序有断点时只借它排位，不补线。
+    const split = !geo && road.some((s, i) => i && s.i !== road[i - 1].i + 1)
     const flat = still.drawRoute(x, { ...CARD, dpr, look: theme.look, pal: theme.pal, bg: geo ? null : bg,
-      stops: geo ? [] : road.map((s) => ({ name: s.name, state: 'done' })) })
-    const spots = geo ? drawGeo(x, dpr, theme, stops, geo, bg) : flat.spots
+      stops: geo || split ? [] : road.map((s) => ({ name: s.name, state: 'done' })) })
+    let spots = flat.spots
+    if (geo) spots = drawGeo(x, dpr, theme, stops, project(geo, stops), bg)
+    else if (split) spots = drawGeo(x, dpr, theme, road, { spots: still.place(road.length, w, h, CARD.pad).at, lines: [] }, null)
     const url = await new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
     if (!url || !live() || JSON.stringify(visited(page.data.nodes || [])) !== JSON.stringify(road)) return ''
     kept.set(url, spots.map((p) => ({ x: p.x / w, y: p.y / h, r: PIN / w })))
