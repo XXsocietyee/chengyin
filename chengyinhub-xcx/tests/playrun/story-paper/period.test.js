@@ -85,3 +85,23 @@ test('真实故事页：章门、页内章名与下一章显示一致，地图�
   assert.equal(p._dicePage().way().way.title, name)
   assert.equal(next.way.title, title)
 })
+
+test('第二章章门简介：先取原首句，再只对掷骰显示去句号', async t => {
+  const w = await open()
+  t.after(() => w.close())
+  const p = w.page
+  for (const [on, carol, description, expected] of [
+    [true, false, '雨停了 3.14。下一句。', '雨停了 3.14'],
+    [true, false, '“Wait.” Dr. Lee.', '“Wait” Dr. Lee'],
+    [false, false, '雨停了。', '雨停了。'],
+    [true, true, '雨停了。', '雨停了。'],
+  ]) {
+    const card = { id: 702, title: '窗边', description }
+    p.setData({ 'dice.on': on, carol, reducedMotion: true, chapterCards: [{ id: 701 }, card], chapter: p._chapterFromCard(card) })
+    p.showChapterGate()
+    assert.equal(p.data.chapterGate.info.number, '02')
+    assert.equal(p.data.chapterGate.info.desc, expected)
+    assert.equal(p.data.chapter.description, description)
+    assert.equal(p.data.chapterCards[1].description, description)
+  }
+})

@@ -4957,6 +4957,7 @@ Page({
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
     const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: storyPrint.title(chapter.name, this.data), desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' }); flip.endInfo = null;   // E2 书页式章首;routes16 五轮:上一章完成屏由 _chapterEndFirst 单独先放,门里不再带
+    if (storyPrint.enabled(this.data)) flip.info.desc = storyPrint.text(flip.info.desc);
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
     this.setData({ chapterGate: Object.assign({ show: true, held, first: this.data.dice.on && this.data.order === 'gate' && index <= 0, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
       total: Math.max(cards.length, 1), title: storyPrint.title(chapter.name, this.data), subtitle: '', look: this._gateLook() }, flip) }, () => this._gateStatusBar()); this._chapterShown(false);   // r17-L04 开场门计时 / l-icons:圆点章节号 / 章节印的颜色跟外观
