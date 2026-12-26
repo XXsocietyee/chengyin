@@ -418,6 +418,17 @@ public class ClubCustomerVO {
         public void setCanRefund(boolean canRefund) { this.canRefund = canRefund; }
         public int getRailStep() { return railStep; }
         public void setRailStep(int v) { this.railStep = v; }
+
+        /** 这单下单时复制的当地时区(cms_registration.timezone);当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+        private String timezone;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getTimezone() { return timezone; }
+        public void setTimezone(String timezone) { this.timezone = timezone; }
+        /** 场次开始(sessionTimeText 那个时刻)的 UTC 文本;只在 timezone 已知时有。 */
+        private String startAtUtc;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getStartAtUtc() { return startAtUtc; }
+        public void setStartAtUtc(String v) { this.startAtUtc = v; }
     }
 
     /** 核销详情的原始行,整形前的样子。 */

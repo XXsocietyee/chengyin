@@ -25,4 +25,12 @@ public class PlayTeamSessionVO {
     public void setStartDate(Date startDate) { this.startDate = startDate; }
     public String getPlaceName() { return placeName; }
     public void setPlaceName(String placeName) { this.placeName = placeName; }
+
+    /** 场次当地时区(活动列,否则系列,否则已发布路线冻结的值);当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+    private String timezone;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getStartAtUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate); }
 }
