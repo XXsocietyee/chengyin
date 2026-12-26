@@ -215,7 +215,7 @@ Page({
     this._picOn(h);
     this.rebuildTicketList();
     this._fromBook = true;
-    if (this._glass) this._glass.home(this.data.currentSwiperTicket);
+    if (this._glass && this._glass.home) this._glass.home(this.data.currentSwiperTicket);
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket], mine = this._hand;
     if (mine && t && t.wKey === mine.wKey) {   // 从现在起屏上就是这一张,等真的来了再换
       mine.show = { route, id: exactRegistrationId(t.id), img: t.wImg || '', type: row.type || '' };
@@ -1148,7 +1148,7 @@ Page({
   /* 护照回来的:画布是在屏外画的那一格,挪上屏以后没人动就一直停在那儿(真机上要划一下才出来)。挪上来再画一格 */
   _drawOnScreen() {
     if (!this._fromBook) return;
-    setTimeout(() => { if (!this._unloaded && this._glass) this._glass.kick(); }, 32);
+    setTimeout(() => { const g = this._glass; if (!this._unloaded && g && g.kick) g.kick(); }, 32);
   },
   _glassFail() {
     this._glassFailed = true;
