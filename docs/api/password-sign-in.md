@@ -66,7 +66,9 @@
 |---|---|
 | `PASSWORD_SIGN_IN_DISABLED` | 功能未开放 |
 | `PASSWORD_PHONE_REQUIRED` | 会员没有绑定可收短信的手机号 |
-| `SMS_NOT_SENT` | 没发出去；`msg` 是短信服务的原话（如「发送过于频繁，请稍后再试」） |
+| `SMS_RATE_LIMITED` | 短信服务拒绝：发送太勤；`msg` 是短信服务的原话（2026-12-26 起） |
+| `SMS_DAILY_LIMIT` | 短信服务拒绝：本号今日次数已达上限；`msg` 是短信服务的原话（2026-12-26 起） |
+| `SMS_NOT_SENT` | 其余没发出去的原因；`msg` 是短信服务的原话 |
 
 频率与次数限制和 `/api/sms/send` 共用。验证码 5 分钟有效。
 
