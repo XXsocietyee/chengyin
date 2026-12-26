@@ -163,6 +163,38 @@ class AppMediaAssetServiceTest {
         verify(mapper,times(2)).machineDecide(eq(12L),eq(0),anyString(),nullable(String.class),anyBoolean());
     }
 
+    // 1226 #5:媒体下架卡与其他下架同构(title/sub/result),旧顶层 bizType/bizId/reason/followUp 不变。
+    @Test void mediaTakedownCardTellsWhatWasTakenDownWhyAndWhatToDo() throws Exception {
+        Map<String,Object> row=new LinkedHashMap<>();row.put("id",12L);row.put("memberId",9L);
+        row.put("version",0);row.put("mediaType","AUDIO");row.put("reviewState","HOLD");row.put("safetyRejected",0);
+        when(mapper.selectForUpdate(12L)).thenReturn(row);
+        when(mapper.machineDecide(eq(12L),eq(0),eq("REJECTED"),anyString(),eq(true))).thenReturn(1);
+        com.chengyinhub.business.service.IImService im=mock(com.chengyinhub.business.service.IImService.class);
+        ObjectProvider<com.chengyinhub.business.service.IImService> noticeProvider=mock(ObjectProvider.class);
+        when(noticeProvider.getObject()).thenReturn(im);
+        when(im.enqueueSystemNotification(anyLong(),anyInt(),anyString(),anyString(),anyString())).thenReturn(99L);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"notices",noticeProvider);
+        assertTrue(service.applyMachineResult(12L,true,"risk"));
+        org.mockito.ArgumentCaptor<String> extra=org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(im).enqueueSystemNotification(eq(9L),eq(com.chengyinhub.business.domain.ImMessage.MSG_CARD),eq("内容已下架"),
+                extra.capture(),eq("media-safety:12:0"));
+        com.fasterxml.jackson.databind.JsonNode card=new com.fasterxml.jackson.databind.ObjectMapper().readTree(extra.getValue());
+        assertEquals("MEDIA_ASSET",card.path("bizType").asText());
+        assertEquals(12L,card.path("bizId").asLong());
+        assertEquals("媒体未通过内容安全检测",card.path("reason").asText());
+        assertEquals("请更换媒体后重新上传；如有异议请联系客服",card.path("followUp").asText());
+        assertEquals("内容已下架",card.path("title").asText());
+        assertEquals("你上传的音频已被下架。原因：媒体未通过内容安全检测",card.path("sub").asText());
+        assertEquals("MEDIA_ASSET",card.path("result").path("bizType").asText());
+        assertEquals(12L,card.path("result").path("bizId").asLong());
+        assertEquals("你上传的音频已被下架",card.path("result").path("outcome").asText());
+        assertEquals("媒体未通过内容安全检测",card.path("result").path("reason").asText());
+        assertEquals("请更换媒体后重新上传；如有异议请联系客服",card.path("result").path("followUp").asText());
+        assertFalse(card.has("cardType"),"仍是通用系统卡");
+        assertFalse(card.has("action"),"媒体下架卡不新增去向");
+        assertFalse(extra.getValue().contains("objectKey")||extra.getValue().contains("/profile/"),"不写文件地址");
+    }
+
     @Test void unsupportedVideoAndModelNeverClaimMachineCapability() {
         for(String type:java.util.List.of("VIDEO","MODEL3D")) {
             when(mapper.select(12L)).thenReturn(Map.of("mediaType",type));

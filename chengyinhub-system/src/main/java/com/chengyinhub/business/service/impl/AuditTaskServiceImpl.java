@@ -1193,8 +1193,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                         ? "本次举报不成立，既有处理不变" : "你举报的内容未发现违规"))
                 : appeal ? (upheld ? "你的申诉未通过，原处理维持" : "你的申诉成立，内容已恢复")
                 : (upheld ? "你提交的" + reviewedItem + "未通过审核" : "你提交的" + reviewedItem + "已通过审核");
-        if (isGuardType(task.getBizType())) outcome = upheld ? "守卫申诉未通过，原到达判定维持"
-                : "守卫申诉成立；仍有效原局可重新现场核验，仍须通过原定位与风控条件，不补记完成或奖励";
+        // 1226 #11:同样的事实换成玩家能读懂的话，不多承诺：成立只是可回现场重新确认，不补记完成、不补发奖励。
+        if (isGuardType(task.getBizType())) outcome = upheld ? "守卫申诉未通过，原来的到达结果不变"
+                : "守卫申诉已通过。如果原来那一局还有效，你可以回到现场重新确认到达，"
+                        + "定位和检查条件与原来一样；这次不会补记完成，也不会补发奖励";
         String reason = request.getReasonText() == null || request.getReasonText().isEmpty()
                 ? outcome : request.getReasonText();
         // 驳回/举报成立通知带上固定清单原因的中文标签(见 AuditReasonCodes)，自由文本照旧附后。
