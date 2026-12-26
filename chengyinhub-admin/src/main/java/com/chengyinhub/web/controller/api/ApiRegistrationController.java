@@ -582,10 +582,25 @@ public class ApiRegistrationController extends BaseController {
             result.put(AjaxResult.DATA_TAG, data);
         }
         if (!result.containsKey(ErrorEnvelope.ERROR_CODE_TAG) && !(failure instanceof PaymentPreorderException)) {
-            result.put(ErrorEnvelope.ERROR_CODE_TAG, ErrorCode.REGISTRATION_SAVED_UNCONFIRMED.name());
-            result.put(ErrorEnvelope.RETRYABLE_TAG, Boolean.TRUE);
+            if (finalRefusal(failure)) {
+                // 终局拒绝:同一请求再发也是同一个 4xx,不能叫客户端重试;机器码照落库前的拒绝由信封按 code 补
+                result.put(ErrorEnvelope.RETRYABLE_TAG, Boolean.FALSE);
+            } else {
+                result.put(ErrorEnvelope.ERROR_CODE_TAG, ErrorCode.REGISTRATION_SAVED_UNCONFIRMED.name());
+                result.put(ErrorEnvelope.RETRYABLE_TAG, Boolean.TRUE);
+            }
         }
         return result;
+    }
+
+    /**
+     * 单已落库后的终局拒绝:只认报名收尾的业务异常类型 + 它的 4xx 答复码(不看文案)。
+     * 408 超时、429 限流是「稍后再来」,不算终局;5xx 与其他异常类型(答复码都是 500)照旧可重试。
+     */
+    static boolean finalRefusal(Exception failure) {
+        if (!(failure instanceof RegistrationCheckoutException checkout)) return false;
+        int code = checkout.getCode();
+        return code >= 400 && code < 500 && code != 408 && code != 429;
     }
 
     private AjaxResult cancellationFeedback(Long registrationId) {

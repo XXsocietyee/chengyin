@@ -138,6 +138,59 @@ class ApiPaymentReadinessControllerTest {
         assertEquals(533L, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("registrationId"));
     }
 
+    /** 单已落库、重放时资料复核终局拒绝(400):带 registrationId,但不标「待确认可重试」,机器码同落库前的拒绝。 */
+    @Test
+    void finalRefusalAfterSaveKeepsRegistrationIdButIsNotRetryable() {
+        IRegistrationOrderService orders = mock(IRegistrationOrderService.class);
+        RegistrationRequest request = request();
+        request.setRealName("测试用户");
+        when(orders.createOrReplay(7L, request))
+                .thenReturn(new RegistrationOrderResult(Collections.singletonList(savedRow(new BigDecimal("19.90"))), true));
+        RegistrationCheckoutServiceImpl checkout = realCheckout(mock(ICmsRegistrationService.class), orders,
+                mock(WechatPaymentOperations.class));
+        IRegistrationOrderCreateGate gate = mock(IRegistrationOrderCreateGate.class);
+        org.mockito.Mockito.doThrow(new RegistrationCheckoutException(400, "请先绑定手机号，再购买"))
+                .when(gate).validatePurchaseProfile(eq(7L), any());
+        ReflectionTestUtils.setField(checkout, "registrationOrderCreateGate", gate);
+
+        AjaxResult result = ErrorEnvelope.decorate(controller(checkout).createRegistration(request));
+
+        assertEquals(400, result.get(AjaxResult.CODE_TAG));
+        assertEquals("请先绑定手机号，再购买", result.get(AjaxResult.MSG_TAG));
+        assertEquals(533L, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("registrationId"));
+        assertEquals(Boolean.FALSE, result.get(ErrorEnvelope.RETRYABLE_TAG));
+        assertEquals("VALIDATION_FAILED", result.get(ErrorEnvelope.ERROR_CODE_TAG));
+    }
+
+    /** 终局与否只看异常类型与答复码:报名收尾业务异常的 4xx(408/429 除外)不可重试,其余照旧可重试。 */
+    @Test
+    void savedOrderRetryableFollowsExceptionTypeAndCodeNotText() {
+        Object[][] cases = {
+                {new RegistrationCheckoutException(400, "同一句"), false},
+                {new RegistrationCheckoutException(403, "同一句"), false},
+                {new RegistrationCheckoutException(404, "同一句"), false},
+                {new RegistrationCheckoutException(409, "同一句"), false},
+                {new RegistrationCheckoutException(422, "同一句"), false},
+                {new RegistrationCheckoutException(408, "同一句"), true},
+                {new RegistrationCheckoutException(429, "同一句"), true},
+                {new RegistrationCheckoutException(500, "同一句"), true},
+                {new RegistrationCheckoutException(503, "同一句"), true},
+                {new com.chengyinhub.common.exception.ServiceException("同一句", 400), true},
+                {new IllegalStateException("同一句"), true},
+        };
+        for (Object[] c : cases) {
+            RuntimeException failure = com.chengyinhub.business.service.RegistrationSavedBeforeFailure
+                    .attach((RuntimeException) c[0], 533L);
+            int code = failure instanceof RegistrationCheckoutException e ? e.getCode() : 500;
+            AjaxResult result = ApiRegistrationController.savedOrderAnswer(new AjaxResult(code, "同一句"), failure);
+            String label = failure.getClass().getSimpleName() + " " + code;
+            assertEquals(533L, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("registrationId"), label);
+            assertEquals(c[1], result.get(ErrorEnvelope.RETRYABLE_TAG), label);
+            assertEquals((Boolean) c[1] ? "REGISTRATION_SAVED_UNCONFIRMED" : null,
+                    result.get(ErrorEnvelope.ERROR_CODE_TAG), label);
+        }
+    }
+
     /** QA-533:落库前的拒绝答复与今天相同,不带单号也不带新机器码。 */
     @Test
     void refusalBeforeSaveKeepsTodaysAnswer() {
