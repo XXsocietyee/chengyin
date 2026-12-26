@@ -2561,7 +2561,13 @@ page { background: var(--cy-color-bg-page); }
 .chfull__edges.is-off { opacity: 0; }
 .play--reduced-motion .chfull__edges { transition: none; }
 .chfull__edge { position: absolute; left: 0; right: 0; height: calc(var(--edge) + 34px); pointer-events: none; }
-.chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
+/* Skyline 不靠 mask 裁字。只裁顶栏下的阅读面，滚动区和飞字仍用整屏坐标，倒下时还原整面。 */
+.look--cyber .chfull.is-trim .fx-story__hd { background: none; } /* 城市用自己的素底，不再叠旧顶栏黑带 */
+.chfull.is-trim .chfull__stage { --clip-top: calc(var(--rt) + 12px); --clip-offset: calc(0px - var(--clip-top)); top: var(--clip-top); overflow: hidden; }
+.chfull.is-trim .chfull__scroll { position: absolute; left: 0; right: 0; top: var(--clip-offset); height: calc(100% + var(--clip-top)); }
+.chfull.is-trim .chfull__stage .dice-veil, .chfull.is-trim .plift, .chfull.is-trim .pcurl--t { top: var(--clip-offset); }
+/* 34px 全在控件下方。先柔和接到底色，最深处才让正文露出，避免明亮天空下出现硬横线。 */
+.chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 0), rgba(var(--lk-bg-rgb), 1) 12px, rgba(var(--lk-bg-rgb), 0)); margin-top: var(--edge); height: 34px; }
 .chfull__edge--bottom { bottom: 0; background-image: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
