@@ -125,6 +125,32 @@ public final class ClubEventZone {
         return DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(instant.getTime() / 1000L));
     }
 
+    /**
+     * Map 行里的时刻值转 UTC 文本:Date(含 Timestamp)按时刻;LocalDateTime(JDBC 直出)按存储口径的中国时间。
+     * 其它类型或 null 返回 null。
+     */
+    public static String isoUtcOf(Object value) {
+        if (value instanceof Date) return isoUtc((Date) value);
+        if (value instanceof java.time.LocalDateTime) {
+            return isoUtc(Date.from(((java.time.LocalDateTime) value).atZone(CHINA).toInstant()));
+        }
+        if (value instanceof Instant) return isoUtc(Date.from((Instant) value));
+        return null;
+    }
+
+    /**
+     * 给 Map 形状的答案补可选读字段:时区已知时放 timezone,并把 pairs(本地时刻键, UTC 键 …)里有值的时刻
+     * 另给 …Utc;时区未知时什么也不放,原有键与值一字不动。
+     */
+    public static void putEventTimes(Map<String, Object> row, String zoneId, String... pairs) {
+        if (row == null || zoneId == null) return;
+        row.put("timezone", zoneId);
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            String utc = isoUtcOf(row.get(pairs[i]));
+            if (utc != null) row.put(pairs[i + 1], utc);
+        }
+    }
+
     public static ServiceException invalid() {
         return reject(INVALID, "时区无效:请传 IANA 地区名,如 America/Los_Angeles(不接受 +08:00 这类偏移)");
     }

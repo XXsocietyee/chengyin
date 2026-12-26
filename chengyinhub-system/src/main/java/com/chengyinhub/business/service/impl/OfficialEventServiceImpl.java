@@ -49,6 +49,11 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
     private IOfficialEventV2Service officialEventV2Service;
     @Autowired
     private IAuditTaskService auditTaskService;
+    /** 时区来源:引用主题的已发布路线冻结值。两者任一未装配时新字段不出,原答案不变。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.OfficialEventV2Mapper zoneBindingMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
 
     @Override
     public List<Map<String, Object>> listPublic(String city, Long memberId) {
@@ -59,6 +64,7 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         List<Long> v1Ids = new ArrayList<>();
         for (OfficialEvent e : list) if (!isV2(e) && e.getId() != null) v1Ids.add(e.getId());
         Map<Long, int[]> stats = new java.util.HashMap<>();
+        Map<Long, List<Long>> v1Topics = new java.util.HashMap<>();
         java.util.Set<Long> signed = new java.util.HashSet<>();
         if (!v1Ids.isEmpty()) {
             List<Map<String, Object>> rows = signupMapper.selectStatsByEvents(v1Ids);
@@ -80,9 +86,11 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
             if (memberId != null && memberId > 0) {
                 m.put("signed", signed.contains(e.getId()));
             }
+            v1Topics.put(e.getId(), v1TopicIds(e));
             out.add(m);
         }
         out.addAll(officialEventV2Service.listPublic(city, memberId));
+        attachEventTimes(out, v1Topics);
         return out;
     }
 
@@ -90,7 +98,11 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
     public Map<String, Object> detail(Long id, Long memberId) {
         OfficialEvent e = eventMapper.selectOfficialEventById(id);
         if (e == null) return null;
-        if (isV2(e)) return officialEventV2Service.detail(id, memberId);
+        if (isV2(e)) {
+            Map<String, Object> v2 = officialEventV2Service.detail(id, memberId);
+            if (v2 != null) attachEventTimes(java.util.Collections.singletonList(v2), java.util.Collections.emptyMap());
+            return v2;
+        }
         int status = e.getStatus() == null ? OfficialEvent.ST_DRAFT : e.getStatus();
         if (status == OfficialEvent.ST_DRAFT || status == OfficialEvent.ST_OFFLINE) return null;
         Map<String, Object> m = baseVo(e);
@@ -110,6 +122,7 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
                 m.put("myProgress", s.getProgress());
             }
         }
+        attachEventTimes(java.util.Collections.singletonList(m), java.util.Collections.singletonMap(e.getId(), v1TopicIds(e)));
         return m;
     }
 
@@ -170,6 +183,7 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         List<EventSignup> mine = signupMapper.selectByMember(memberId);
         List<Map<String, Object>> out = new ArrayList<>();
         if (mine == null) return out;
+        Map<Long, List<Long>> v1Topics = new java.util.HashMap<>();
         for (EventSignup s : mine) {
             OfficialEvent e = eventMapper.selectOfficialEventById(s.getEventId());
             if (e == null) continue;
@@ -178,9 +192,11 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
             m.put("mySignupStatus", s.getStatus());
             m.put("myProgress", s.getProgress());
             m.put("rewardClaimed", s.getRewardClaimed());
+            v1Topics.put(e.getId(), v1TopicIds(e));
             out.add(m);
         }
         out.addAll(officialEventV2Service.myEvents(memberId));
+        attachEventTimes(out, v1Topics);
         return out;
     }
 
@@ -189,6 +205,7 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         List<OfficialEvent> list = eventMapper.selectPublicList(city);
         List<Map<String, Object>> out = new ArrayList<>();
         if (list == null) return out;
+        Map<Long, List<Long>> v1Topics = new java.util.HashMap<>();
         for (OfficialEvent e : list) {
             if (isV2(e)) continue;
             if (!isRoamBound(e)) continue;
@@ -200,9 +217,11 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
             if (memberId != null && memberId > 0) {
                 m.put("signed", signupMapper.selectByEventAndMember(e.getId(), memberId) != null);
             }
+            v1Topics.put(e.getId(), v1TopicIds(e));
             out.add(m);
         }
         out.addAll(officialEventV2Service.activeForRoam(city, memberId));
+        attachEventTimes(out, v1Topics);
         return out;
     }
 
@@ -475,6 +494,85 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         m.put("activityEnd", e.getActivityEnd());
         m.put("settleTime", e.getSettleTime());
         return m;
+    }
+
+    /**
+     * 官方活动没有自己的时区列:时区取它引用的主题的已发布路线冻结时区(V2 = ACTIVE 的 THEME 引用绑定,
+     * V1 = content_json.topic_ids)。所有引用主题都已声明且是同一个时区才给,否则不放(不猜)。
+     * 已知时补 timezone,并把 activityStart / activityEnd / signupStart 的同一时刻另给 startAtUtc / endAtUtc / signupStartUtc;
+     * 原有键一字不动。整页:引用绑定一次查询,主题时区一次查询。
+     */
+    private void attachEventTimes(List<Map<String, Object>> rows, Map<Long, List<Long>> v1Topics) {
+        if (zoneResolver == null || rows == null || rows.isEmpty()) return;
+        Map<Long, List<Long>> topicsByEvent = new java.util.HashMap<>();
+        List<Long> v2Ids = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Long id = row == null ? null : idOf(row.get("id"));
+            if (id == null) continue;
+            List<Long> v1 = v1Topics == null ? null : v1Topics.get(id);
+            if (v1 != null && !v1.isEmpty()) topicsByEvent.put(id, new ArrayList<>(v1));
+            else if (v1 == null) v2Ids.add(id);
+        }
+        if (!v2Ids.isEmpty() && zoneBindingMapper != null) {
+            List<Map<String, Object>> refs;
+            try {
+                refs = zoneBindingMapper.selectActiveThemeRefsByEvents(v2Ids);
+            } catch (RuntimeException unreadable) {
+                log.warn("官方活动主题引用读取失败,时区按未声明处理 count={}: {}", v2Ids.size(), unreadable.toString());
+                refs = null;
+            }
+            if (refs != null) for (Map<String, Object> ref : refs) {
+                Long eventId = ref == null ? null : idOf(ref.get("eventId"));
+                Long topicId = ref == null ? null : idOf(ref.get("topicId"));
+                if (eventId != null && topicId != null) topicsByEvent.computeIfAbsent(eventId, k -> new ArrayList<>()).add(topicId);
+            }
+        }
+        if (topicsByEvent.isEmpty()) return;
+        java.util.Set<Long> allTopics = new java.util.LinkedHashSet<>();
+        for (List<Long> ids : topicsByEvent.values()) allTopics.addAll(ids);
+        Map<Long, String> routeZones = zoneResolver.routeZoneIdsOf(allTopics);
+        for (Map<String, Object> row : rows) {
+            Long id = row == null ? null : idOf(row.get("id"));
+            List<Long> topics = id == null ? null : topicsByEvent.get(id);
+            if (topics == null) continue;
+            List<String> zones = new ArrayList<>();
+            for (Long topicId : topics) zones.add(routeZones.get(topicId));
+            com.chengyinhub.business.service.support.ClubEventZone.putEventTimes(row,
+                    com.chengyinhub.business.service.support.ClubEventTimezoneResolver.agreed(zones),
+                    "activityStart", "startAtUtc", "activityEnd", "endAtUtc", "signupStart", "signupStartUtc");
+        }
+    }
+
+    /** V1 content_json.topic_ids(正整数);没有或不可解析 = 空。 */
+    private List<Long> v1TopicIds(OfficialEvent e) {
+        List<Long> ids = new ArrayList<>();
+        JSONObject c = parse(e == null ? null : e.getContentJson());
+        JSONArray arr;
+        try {
+            arr = c == null ? null : c.getJSONArray("topic_ids");
+        } catch (RuntimeException notArray) {
+            return ids;
+        }
+        if (arr == null) return ids;
+        for (Object value : arr) {
+            Long id = idOf(value);
+            if (id != null) ids.add(id);
+        }
+        return ids;
+    }
+
+    private static Long idOf(Object v) {
+        if (v instanceof Number) {
+            long id = ((Number) v).longValue();
+            return id > 0 ? id : null;
+        }
+        if (v == null) return null;
+        try {
+            long id = Long.parseLong(String.valueOf(v).trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException notId) {
+            return null;
+        }
     }
 
     /** 是否绑定"点亮城市"漫游玩法:content_json.roam==true 或 play_type=="roam"。无 schema 改动。 */

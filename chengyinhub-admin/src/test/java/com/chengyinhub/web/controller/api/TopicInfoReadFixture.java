@@ -267,8 +267,41 @@ final class TopicInfoReadFixture implements AutoCloseable {
         with(ledger, "offerMapper", MerchantChapterOfferMapper.class);
         with(ledger, "entitlementMapper", RegistrationEntitlementMapper.class);
         set(controller, "perkLedgerService", ledger);
+        if (zoneResolver != null) set(controller, "clubEventZoneResolver", zoneResolver);
         statements.clear();
         return controller.topicInfo(String.valueOf(topic.getId()));
+    }
+
+    /** 只给时区用例:装上后 topicInfo 走真实的场次时区批量读(生产 mapper XML);不装 = 与 golden 录制时相同。 */
+    com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
+
+    com.chengyinhub.business.service.support.ClubEventTimezoneResolver realZoneResolver() {
+        CmsActivityMapper real = session.getMapper(CmsActivityMapper.class);
+        // H2 按 DATABASE_TO_LOWER 把列别名转成小写;MySQL 保留别名原样。这里只把键名还原成生产别名,SQL 仍是生产 XML、照样计数。
+        CmsActivityMapper aliases = (CmsActivityMapper) java.lang.reflect.Proxy.newProxyInstance(
+                CmsActivityMapper.class.getClassLoader(), new Class<?>[]{CmsActivityMapper.class}, (proxy, method, args) -> {
+                    Object out;
+                    try {
+                        out = method.invoke(real, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    if (!"selectClubEventZonesByIds".equals(method.getName()) || out == null) return out;
+                    java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
+                    for (Object row : (java.util.List<?>) out) {
+                        Map<String, Object> fixed = new java.util.LinkedHashMap<>();
+                        for (Map.Entry<?, ?> e : ((Map<?, ?>) row).entrySet()) {
+                            String key = String.valueOf(e.getKey());
+                            for (String alias : new String[]{"activityId", "eventTimezone", "seriesTimezone"}) {
+                                if (alias.equalsIgnoreCase(key)) key = alias;
+                            }
+                            fixed.put(key, e.getValue());
+                        }
+                        rows.add(fixed);
+                    }
+                    return rows;
+                });
+        return new com.chengyinhub.business.service.support.ClubEventTimezoneResolver(aliases);
     }
 
     int statementCount() {

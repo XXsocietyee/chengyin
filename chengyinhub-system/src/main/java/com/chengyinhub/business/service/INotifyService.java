@@ -29,8 +29,17 @@ public interface INotifyService {
     boolean notifyBeforeStart(Long memberId, String topicName, String whenText);
 
     /** Original ticket × recipient, immutable start time; UNKNOWN is read-only and never authorizes resend. */
+    default com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery notifyBeforeStart(
+            Long ticketId, Long memberId, String topicName, java.util.Date startsAt) {
+        return notifyBeforeStart(ticketId, memberId, topicName, startsAt, null);
+    }
+
+    /**
+     * 同上;zone = 订单(否则路线 / 活动)的当地时区,null 或中国时间 = 与今天逐字相同。
+     * 只影响首次冻结的文字,已冻结的原意图不重新渲染。
+     */
     com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery notifyBeforeStart(
-            Long ticketId, Long memberId, String topicName, java.util.Date startsAt);
+            Long ticketId, Long memberId, String topicName, java.util.Date startsAt, java.time.ZoneId zone);
 
 
     /** 合作被邀约 → 通知受邀方 */

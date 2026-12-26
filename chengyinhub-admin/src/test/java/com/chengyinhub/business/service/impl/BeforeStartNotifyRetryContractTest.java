@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -84,14 +85,14 @@ public class BeforeStartNotifyRetryContractTest {
         NotifyServiceImpl real=new NotifyServiceImpl();
         CommittedOfficialNoticeService owner=mock(CommittedOfficialNoticeService.class);
         org.mockito.Mockito.doThrow(new NoClassDefFoundError("provider response unavailable"))
-                .when(owner).beforeStart(anyLong(),anyLong(),anyString(),any(Date.class));
+                .when(owner).beforeStart(anyLong(),anyLong(),anyString(),any(Date.class),isNull());
         ReflectionTestUtils.setField(real,"committedNotices",owner);
         TeamGroupServiceImpl service=newService(cache,real,ticket(7L),100L,101L);
         BeforeStartNotifyResult result=service.notifyBeforeStartBatch();
         assertEquals(0,result.getDelivered());assertEquals(2,result.getFailed());
         assertTrue(cache.keys.isEmpty(),"UNKNOWN不能被写成已送达");
-        verify(owner).beforeStart(eq(7L),eq(100L),anyString(),any(Date.class));
-        verify(owner).beforeStart(eq(7L),eq(101L),anyString(),any(Date.class));
+        verify(owner).beforeStart(eq(7L),eq(100L),anyString(),any(Date.class),isNull());
+        verify(owner).beforeStart(eq(7L),eq(101L),anyString(),any(Date.class),isNull());
     }
 
     private static OmsTicket ticket(long id) {
@@ -102,15 +103,15 @@ public class BeforeStartNotifyRetryContractTest {
     @Test
     public void 网络未知不写去重键且下一轮只能唤醒同一持久身份() {
         FakeCache cache=new FakeCache();INotifyService notices=mock(INotifyService.class);
-        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(17L,"UNKNOWN",false));
         OmsTicket ticket=ticket(7L);TeamGroupServiceImpl service=newService(cache,notices,ticket,100L,101L);
         BeforeStartNotifyResult first=service.notifyBeforeStartBatch(),second=service.notifyBeforeStartBatch();
         assertEquals(0,first.getDelivered());assertEquals(2,first.getScanned());assertEquals(2,first.getFailed());
         assertEquals(0,second.getDelivered());assertEquals(2,second.getFailed());assertEquals(0,second.getSkipped());
         assertTrue(cache.keys.isEmpty(),"Redis没有权限把UNKNOWN改作成功或另一次尝试");
-        verify(notices,times(2)).notifyBeforeStart(7L,100L,ticket.getName(),ticket.getStartTime());
-        verify(notices,times(2)).notifyBeforeStart(7L,101L,ticket.getName(),ticket.getStartTime());
+        verify(notices,times(2)).notifyBeforeStart(7L,100L,ticket.getName(),ticket.getStartTime(),null);
+        verify(notices,times(2)).notifyBeforeStart(7L,101L,ticket.getName(),ticket.getStartTime(),null);
         // These are wake calls, not provider sends. Single external attempt is asserted with actual MySQL owner.
         org.mockito.Mockito.verify(notices,org.mockito.Mockito.never()).notifyBeforeStart(anyLong(),anyString(),anyString());
     }
@@ -118,40 +119,40 @@ public class BeforeStartNotifyRetryContractTest {
     @Test
     public void 已送达人只读原回执未知人不能因下一轮恢复而重发() {
         FakeCache cache=new FakeCache();INotifyService notices=mock(INotifyService.class);
-        when(notices.notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(17L,"ACCEPTED",true),new Delivery(17L,"ACCEPTED",false));
-        when(notices.notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(18L,"UNKNOWN",false));
         TeamGroupServiceImpl service=newService(cache,notices,ticket(7L),100L,101L);
         BeforeStartNotifyResult first=service.notifyBeforeStartBatch(),second=service.notifyBeforeStartBatch();
         assertEquals(1,first.getDelivered());assertEquals(1,first.getFailed());
         assertEquals(0,second.getDelivered());assertEquals(1,second.getSkipped());assertEquals(1,second.getFailed());
         assertTrue(cache.keys.isEmpty(),"新回执永久保留在DB而非2日缓存");
-        verify(notices,times(2)).notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class));
-        verify(notices,times(2)).notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class));
+        verify(notices,times(2)).notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class),isNull());
+        verify(notices,times(2)).notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class),isNull());
     }
 
     @Test
     public void 原票乘收件人分别透传而不是整票一次() {
         FakeCache cache=new FakeCache();INotifyService notices=mock(INotifyService.class);
-        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(17L,"ACCEPTED",true));
         TeamGroupServiceImpl service=newService(cache,notices,ticket(7L),100L,101L);
         assertEquals(2,service.notifyBeforeStartBatch().getDelivered());
-        verify(notices).notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class));
-        verify(notices).notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class));
+        verify(notices).notifyBeforeStart(eq(7L),eq(100L),anyString(),any(Date.class),isNull());
+        verify(notices).notifyBeforeStart(eq(7L),eq(101L),anyString(),any(Date.class),isNull());
         assertFalse(cache.keys.contains("team:beforenotify:7"));assertEquals(0,cache.keys.size());
     }
 
     @Test
     public void 原计划毫秒值透传到冻结Owner而不是改用当前时间() {
         FakeCache cache=new FakeCache();INotifyService notices=mock(INotifyService.class);
-        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(17L,"ACCEPTED",true));
         OmsTicket ticket=ticket(7L);long originalStart=ticket.getStartTime().getTime();
         TeamGroupServiceImpl service=newService(cache,notices,ticket,100L);service.notifyBeforeStartBatch();
         ArgumentCaptor<Date> planned=ArgumentCaptor.forClass(Date.class);
-        verify(notices).notifyBeforeStart(eq(7L),eq(100L),eq(ticket.getName()),planned.capture());
+        verify(notices).notifyBeforeStart(eq(7L),eq(100L),eq(ticket.getName()),planned.capture(),isNull());
         assertEquals(originalStart,planned.getValue().getTime());
         assertTrue(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(planned.getValue()).matches("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}"));
     }
@@ -159,7 +160,7 @@ public class BeforeStartNotifyRetryContractTest {
     @Test
     public void 明确尚未准备微信输入可在就绪后首次发送而非把未知重发() {
         FakeCache cache=new FakeCache();INotifyService notices=mock(INotifyService.class);
-        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class)))
+        when(notices.notifyBeforeStart(anyLong(),anyLong(),anyString(),any(Date.class),isNull()))
                 .thenReturn(new Delivery(null,"NOT_READY",false),new Delivery(17L,"ACCEPTED",true));
         TeamGroupServiceImpl service=newService(cache,notices,ticket(7L),100L);
         assertEquals(1,service.notifyBeforeStartBatch().getFailed());
