@@ -1,5 +1,5 @@
 'use strict'
-// 进浏览器量：平纸上五色的字 ≥ 7:1、写完换回整段时一个字都不挪、写到一半前面干后面空。
+// 进浏览器量：平纸上五色的字 ≥ 7:1、写完换回整段时一个字都不挪、写到一半前面清晰后面空。
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const { chromium } = require('playwright'), K = require('./page.js')
 let br; test.before(async () => { br = await chromium.launch() }); test.after(() => br.close())
@@ -25,12 +25,27 @@ test('平纸五色：写好的字、还湿着的字，最难读的那一小块�
 })
 for (const [look, w] of [['paper', 390], ['paper', 320], ['stardust', 390], ['survival', 430], ['cyber', 360]]) test(look + ' ' + w + '：一格一格的和写完的整段，每个字在同一处', async () => {
   const d = await dataOf(look, 'default'), p = await K.sheet(br, { dpr: 1, w }); assert.equal(d.laid[0].ink, look)
-  const where = () => p.evaluate(() => [...document.querySelectorAll('.chfull__para.is-ink')].map((e) => { const o = [], tw = document.createTreeWalker(e, 4); for (let n; (n = tw.nextNode());) { if (n.parentElement.closest('.ik__w,.tfx__sr')) continue; for (let i = 0; i < n.length; i++) { if (!n.data[i].trim()) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getBoundingClientRect(); o.push([n.data[i], Math.round(b.left), Math.round(b.top)]) } } return o }))
+  const where = () => p.evaluate(() => [...document.querySelectorAll('.chfull__para.is-ink')].map((e) => { const o = [], tw = document.createTreeWalker(e, 4); for (let n; (n = tw.nextNode());) { if (n.parentElement.closest('.tfx__sr')) continue; for (let i = 0; i < n.length; i++) { if (!n.data[i].trim()) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getBoundingClientRect(); o.push([n.data[i], Math.round(b.left), Math.round(b.top)]) } } return o }))
   await K.put(p, K.wet(d, true)); const a = await where(); await K.put(p, Object.assign({}, d, { chapterParas: d.laid.map((x) => Object.assign({}, x, { in: true, chars: null })) })); const b = await where()
   assert.ok(a.length >= 3); a.forEach((l, i) => { assert.equal(l.map((q) => q[0]).join(''), b[i].map((q) => q[0]).join('')); l.forEach((q, k) => assert.ok(Math.abs(q[1] - b[i][k][1]) <= 1 && Math.abs(q[2] - b[i][k][2]) <= 1, `${w} 第 ${i} 段第 ${k} 个字「${q[0]}」挪了 ${q} → ${b[i][k]}`)) }); await p.context().close()
 })
-test('纸本：先空着，写到一半前面湿后面空，停稳是全的', async () => {
-  const p = await K.sheet(br, { dpr: 1 }); await K.put(p, K.wet(await dataOf('paper', 'default'))); const see = () => p.evaluate(() => { const o = (e) => Number(getComputedStyle(e).opacity); return [...document.querySelector('.is-ink').querySelectorAll('.ik__c')].map((c) => [o(c), o(c.querySelector('.ik__w'))]) })
-  assert.ok((await see()).every((q) => q[0] === 0)); await K.at(p, 1500); const m = await see(), n = m.filter((q) => q[0] > .9).length; assert.ok(n > 10 && n < m.length - 10, '一下全出来了：' + n + '/' + m.length); assert.ok(m[0][1] < .05 && m[n - 1][1] > .5, '前面没干或后面没湿'); assert.equal(m[m.length - 1][0], 0)
-  await K.at(p, 20000); assert.ok((await see()).every((q) => q[0] === 1 && q[1] === 0)); await p.context().close()
+test('纸本：每格只画一次，逐字延迟不变，停稳是全的', async () => {
+  const p = await K.sheet(br, { dpr: 1 }), d = await dataOf('paper', 'default')
+  await K.put(p, K.wet(d))
+  const see = () => p.evaluate(() => [...document.querySelector('.is-ink').querySelectorAll('.ik__c')].map(c => ({
+    opacity: Number(getComputedStyle(c).opacity), text: c.textContent, count: c.childElementCount,
+  })))
+  const start = await see()
+  assert.deepEqual(start.map(c => c.text), d.laid[0].chars.map(c => c.ch))
+  assert.ok(start.every(c => c.opacity === 0 && c.count === 1))
+  await K.at(p, 1500)
+  const m = await see(), n = m.filter(c => c.opacity > .9).length
+  assert.ok(n > 10 && n < m.length - 10, '一下全出来了：' + n + '/' + m.length)
+  m.forEach((c, i) => {
+    const elapsed = 1500 - d.laid[0].chars[i].t
+    assert.ok(Math.abs(c.opacity - Math.min(1, Math.max(0, elapsed / 90))) < .01, '出字时刻不符：' + i)
+  })
+  await K.at(p, 20000)
+  assert.ok((await see()).every(c => c.opacity === 1 && c.count === 1))
+  await p.context().close()
 })
