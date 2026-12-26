@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -130,7 +131,7 @@ class PlayNodeAddressLockTest {
         listQuery(routes).applyRouteOrderLocks(listRead(linearRun(), null, PlayMode.LINEAR_ORIENTEERING, true, views));
         assertEquals(List.of(stop(2, false, false), stop(3, false, true)), views, "判据抛错:列表照常下发,字段维持原口径");
 
-        when(routes.stationAccess(7L, 21L, 0L)).thenReturn(null);
+        doReturn(null).when(routes).stationAccess(7L, 21L, 0L);
         listQuery(routes).applyRouteOrderLocks(listRead(linearRun(), null, PlayMode.LINEAR_ORIENTEERING, true, views));
         assertEquals(List.of(stop(2, false, false), stop(3, false, true)), views, "不适用的局(无本局、已结束、主题局、分支局)");
     }
