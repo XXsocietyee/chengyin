@@ -28,7 +28,8 @@ test('手机忙的时候：宠物走过来拨，骰子还在往后滚，也一�
   assert.ok(near > 2.05, '碰到宠物了 ' + near);
 });
 test('8、20、29 秒到：落定用的时间和 2 秒到的差不多', async t => {
-  const rows = []; for (const o of [KINDS.立体, KINDS.放图]) { const ms = []; for (const w of [2000, 8000, 20000, 29000]) { const { x, P } = await wait(table([7], 2), Object.assign({ look: 'paper' }, o), w), t0 = x.clock.now(); await x.until('sum'); ms.push(x.clock.now() - t0); assert.equal(x.sent.length, 1); assert.equal(x.s.flow.cur.n, 7); assert.ok(P.length); x.free(); } rows.push(ms.join(' ')); assert.ok(Math.max(...ms) < 3600, ms.join()); } t.diagnostic(rows.join('；'));
+  const was = [Date.now, Math.random], rows = []; let s = 7919; Date.now = () => 0; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };   // 停表、种子写死：挑哪条路不看机器快慢
+  try { for (const o of [KINDS.立体, KINDS.放图]) { const ms = []; for (const w of [2000, 8000, 20000, 29000]) { const { x, P } = await wait(table([7], 2), Object.assign({ look: 'paper' }, o), w), t0 = x.clock.now(); await x.until('sum'); ms.push(x.clock.now() - t0); assert.equal(x.sent.length, 1); assert.equal(x.s.flow.cur.n, 7); assert.ok(P.length); x.free(); } rows.push(ms.join(' ')); assert.ok(Math.max(...ms) < 3600, ms.join()); } } finally { [Date.now, Math.random] = was; } t.diagnostic(rows.join('；'));
 });
 test('宠物一直盯着；三四秒换一样，不说话；滚过 3 秒，碰地带它缩的那一下放轻', async () => {
   const { x, P } = await wait(table([13], 3), { look: 'stardust', by: 'gl' }, BIG), L = x.pet.log, acts = L.filter(q => q[0] === 'act' && q[1] !== 'idle'), hops = L.filter(q => q[0] === 'raise').length; assert.ok(P.length);
