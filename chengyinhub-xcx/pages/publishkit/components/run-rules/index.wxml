@@ -176,7 +176,7 @@
 </cy-sheet>
 <view wx:if="{{preview}}" class="rr-preview">
   <run-pet-mode show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" data="{{preview.data}}" run="{{preview.run}}" bind:act="onPetAct" bind:done="onPetDone" />
-  <view class="rr-exit rr-c" bindtap="onPetDone" aria-role="button" aria-label="退出试玩"><text>退出试玩</text></view>
+  <view class="rr-exit rr-c" bindtap="onPetDone" aria-role="button" aria-label="退出试玩" hover-class="cy-pressed" hover-stay-time="80"><text>退出试玩</text></view>
 </view>
 </view>
 </root-portal>
