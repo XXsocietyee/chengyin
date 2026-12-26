@@ -369,7 +369,12 @@ const PAGE = {
     else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
   },
   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop, from}
-  heal: (s) => { if (s.scene === 'story' && s.run.zero.length) go(s, 'ball'); }, // 背包里那一行：作者写了「这一段不弹球」也能进
+  heal(s) { // 背包里那一行：作者写了「这一段不弹球」也能进
+    if (!s.run.zero.length || s.back) return;
+    if (s.scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
+    else if (s.scene !== 'story') return;
+    go(s, 'ball');
+  },
 };
 
 const PRESS = {
