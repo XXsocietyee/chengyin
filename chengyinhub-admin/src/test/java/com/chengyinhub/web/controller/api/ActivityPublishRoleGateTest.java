@@ -521,7 +521,7 @@ class ActivityPublishRoleGateTest
         others.setMemberId(88L);
         others.setDelFlag(0);
         others.setStatus(0L);
-        when(cmsActivityService.selectCmsActivityById(9L)).thenReturn(others);
+        org.mockito.Mockito.doReturn(others).when(cmsActivityService).selectCmsActivityById(9L);
         CmsActivityPublishRequest request = merchantRequest();
         request.setId(9L);
         AjaxResult refused = controller.update(request);
