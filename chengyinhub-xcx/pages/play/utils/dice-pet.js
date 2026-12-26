@@ -213,58 +213,36 @@ function create(page, put, soon) {
   }
   soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate() }, () => {})
 
-  // 只认本次问话期间按局取回的个人背包。面板会在骰子更新时重排旧数据，不能据此认领。
-  let receipt, receiptOwner, waiting, request = 0, version = -1, revision = 0
+  // 只保留本次问话可出示的摘要。退出只退订，背包操作仍由背包确认。
+  let receipt, waiting, unsubscribe, revision = 0, owner, generation, topic, activity
   function askSession() {
     if (dead || scene !== 'pet' || !run || run.enabled !== true || !run.leg || run.leg.play !== 'ask' ||
-        !page._playOwner || !page._isPlayAccountCurrent() || !page._routeState) return ''
+        !page._playOwner || owner !== page._playOwner || generation !== (page._playLoginContext || {}).generation ||
+        topic !== String(page.data.topicId) ||
+        activity !== String(page.data.activityId || 0) || !page._isPlayAccountCurrent() || !page._routeState) return ''
     const session = id(run.sessionId)
     return session === id(page._routeState.sessionId || page._serverRunKey) ? session : ''
   }
   function currentBag() {
-    return receipt && receiptOwner === page._playOwner && receipt === page._themeRaw && !page._themePending && !page.data.themeBagUnknown &&
-      receipt.version >= run.stateVersion && receipt.version >= page._routeState.version
+    return receipt && page._routeState && receipt.version >= run.stateVersion && receipt.version >= page._routeState.version
   }
-  function askRequest(session) {
-    const seq = ++request, owner = page._playOwner, start = run.stateVersion
-    const current = () => seq === request && owner === page._playOwner && session === askSession() && start === run.stateVersion
-    // 重读期间只留可核对的标识，操作、换局或失败都不能恢复旧追问。
-    waiting = currentBag() ? visibleItems().map(q => q.key) : null
-    if (receipt) revision++
-    receipt = null
-    locate()
-    function accept(view) {
-      const previous = page._themeRaw
-      if (!current() || page._themePending || session !== id(view.sessionId) ||
-          (previous && session === id(previous.sessionId) && view.version < previous.version) ||
-          !Number.isSafeInteger(view.version) || view.version < version || view.version < run.stateVersion ||
-          view.version < page._routeState.version || view.scope === 'TEAM') return false
-      version = view.version
-      waiting = null
-      if (view.status === 'ACTIVE' && view.inventoryEnabled === true && Array.isArray(view.contents) &&
-          (view.scope == null || view.scope === 'PLAYER')) {
-        receiptOwner = owner
-        receipt = view
-      }
-      return true
-    }
-    function finish() {
-      if (seq !== request || !waiting) return
-      waiting = null
-      if (!dead) locate()
-    }
-    return { current, accept, finish }
+  function stopItems() {
+    if (unsubscribe) unsubscribe()
+    unsubscribe = receipt = waiting = null
   }
   function syncItems() {
-    if (page.refreshThemeBackpack && !page._themePending) page.refreshThemeBackpack()
+    if (!page._watchBagItems || !page.refreshThemeBackpack) return
+    if (!unsubscribe) unsubscribe = page._watchBagItems((items, reading) => {
+      waiting = reading && currentBag() ? visibleItems().map(q => q.key) : null
+      if (receipt) revision++
+      receipt = items
+      locate()
+    })
+    page.refreshThemeBackpack()
   }
   function visibleItems() {
     if (!currentBag()) return []
-    const rows = page.data.themeBag.items
-    return receipt.contents.filter(x => x.kind === 'ITEM' && !x.pending && typeof x.id === 'string' &&
-      /^[a-z][a-z0-9_]{0,31}$/.test(x.id) && typeof x.name === 'string' && x.name.trim() &&
-      Number.isSafeInteger(x.quantity) && x.quantity > 0 &&
-      rows.some(b => b.kind === 'ITEM' && b.id === x.id && b.name === x.name && b.quantity === x.quantity))
+    return receipt.items
       .map(({ id, name, quantity }, i, all) => ({
         i: 'theme:' + id + ':' + revision, key: JSON.stringify([id, name, quantity, receipt.version]),
         t: name + ' · 主题' + (all.some((x, j) => j !== i && x.name === name) ? i + 1 : ''),
@@ -284,6 +262,7 @@ function create(page, put, soon) {
       got: !!got[run.sessionId + '-' + stop] || (run.deeds || []).includes(stop), done: (run.deeds || []).includes(stop) } : null
     // 旧小游戏可沿用上次距离，新增出示和追问必须有当前站的距离。
     const session = askSession()
+    if (!session) receipt = waiting = null
     let offer = null
     if (session && at && at.canShow && id(at.id) && run.road && id(at.id) === id(run.road.nodeId)) {
       const theme = visibleItems()
@@ -342,9 +321,7 @@ function create(page, put, soon) {
       put({ ...(K && petBar(K.ink.bar(d().look, d().pal), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
-      request++
-      waiting = null
-      receipt = null
+      stopItems()
       topBar(false); put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
       if (owe) later(() => { if (scene === 'story' && voice() === 'off') sound().resume() }, 300)
@@ -397,15 +374,22 @@ function create(page, put, soon) {
   }
   return {
     view: told, hush: g.hush, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
-    askSession, askRequest,
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       const before = askSession(), previous = run && run.stateVersion
-      if (!next || !run || next.sessionId !== run.sessionId) { version = -1; revision = 0; receipt = null; waiting = null; request++ }
+      if (!next || !run || next.sessionId !== run.sessionId) {
+        stopItems()
+        revision = 0
+        owner = page._playOwner
+        generation = (page._playLoginContext || {}).generation
+        topic = String(page.data.topicId)
+        activity = String(page.data.activityId || 0)
+      }
       run = next; key = k
       dress(); locate(); paper()
       const session = askSession()
-      if (session && (before !== session || previous !== run.stateVersion && !currentBag())) syncItems()
+      if (!session) stopItems()
+      else if (before !== session || previous !== run.stateVersion && !currentBag()) syncItems()
       if (scene === 'story') keep()
       if (moved && Date.now() - cheered > 5000) g.done()
     },
@@ -414,7 +398,7 @@ function create(page, put, soon) {
     page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
-    free() { dead = true; if (page._petLight != null) topBar(false); g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
+    free() { dead = true; stopItems(); if (page._petLight != null) topBar(false); g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
   }
 }
 
