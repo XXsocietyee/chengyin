@@ -198,13 +198,15 @@ class ActivityPublishRoleGateTest
         when(roleService.resolveRole(member)).thenReturn(IRoleService.ROLE_CLUB);
         IClubEventOpsService clubEventOpsService = mock(IClubEventOpsService.class);
         when(clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "天气原因"))
-                .thenReturn(new ActivityCancelResult(1, 0, 0));
+                .thenReturn(new ActivityCancelResult(1, 0, 0, 0));
         org.springframework.test.util.ReflectionTestUtils.setField(controller, "submissionSafety", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.UgcSubmissionSafety.class));
         ReflectionTestUtils.setField(controller, "clubEventOpsService", clubEventOpsService);
 
         AjaxResult result = controller.activityCancel("9", "天气原因", null);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        // 唯一一笔是免费单:不说「已为 1 笔订单全额退款」
+        assertEquals("活动已取消", result.get(AjaxResult.MSG_TAG));
         verify(clubEventOpsService).cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "天气原因");
         // 只读一次未完成取消的原因,不碰退款核心
         verify(teamGroupService).unfinishedActivityCancelReason(9L, MEMBER_ID);

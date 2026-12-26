@@ -553,6 +553,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         int refunded = topicSales.getRefundedOrders();
         int manual = topicSales.getManualOrders();
         int closed = topicSales.getClosedPendingOrders();
+        // 真付款笔数:任一场次是按旧回执重放的(不知道)就整体不知道,文案不报笔数
+        Integer paidRefunded = topicSales.getPaidRefundedOrders();
         // ③ 逐场取消该主题下的场次(含承办方的场次:主题都取消了,承办场次不能继续卖)。
         //    授权已在主题层判过,这里以场次自己的归属人为 owner 走同一个退款核心。
         //    整个方法一个事务:任一场失败全部回滚,而微信退款只在提交后派发 —— 不会出现退了一半的钱。
@@ -570,11 +572,13 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             refunded += r.getRefundedOrders();
             manual += r.getManualOrders();
             closed += r.getClosedPendingOrders();
+            paidRefunded = paidRefunded == null || r.getPaidRefundedOrders() == null
+                    ? null : paidRefunded + r.getPaidRefundedOrders();
         }
         logger.info("主办方取消主题完成 topicId={} hostMemberId={} actorMemberId={} 自动退款={}单 "
                 + "关闭待支付={}单 待人工处置={}单", topicId, hostMemberId, actorMemberId, refunded, closed, manual);
         return cancellationReceipts().complete(request,
-                new com.chengyinhub.business.domain.dto.ActivityCancelResult(refunded, manual, closed));
+                new com.chengyinhub.business.domain.dto.ActivityCancelResult(refunded, manual, closed, paidRefunded));
     }
 
     @Override
@@ -793,6 +797,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 .filter(row -> Integer.valueOf(2).equals(row.getPaymentStatus())).toList();
 
         int refundedOrders = 0;
+        // 其中真退回了钱或积分的订单数:只给主办方回执文案用,免费单退「0 元」不能说成全额退款
+        int paidRefundedOrders = 0;
         java.util.Set<String> handledOrders = new java.util.HashSet<>();
         java.util.Set<String> manualOrders = new java.util.LinkedHashSet<>();
         Set<Long> paidRegistrationIds = new HashSet<>();
@@ -861,6 +867,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                     throw new ServiceException("订单核销状态已变化，请刷新后重试", HttpStatus.CONFLICT);
                 }
                 refundedOrders++;
+                if (returnsMoneyOrPoints(orderSnapshot.paidRows)) {
+                    paidRefundedOrders++;
+                }
             }
         }
 
@@ -910,7 +919,20 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 ownerType, activityId, actorMemberId, refundedOrders, closedPendingOrders,
                 manualOrders.size(), manualOrders);
         return new com.chengyinhub.business.domain.dto.ActivityCancelResult(
-                refundedOrders, manualOrders.size(), closedPendingOrders);
+                refundedOrders, manualOrders.size(), closedPendingOrders, paidRefundedOrders);
+    }
+
+    /** 这单里有没有真付过钱或积分:现金快照、应付额、所用积分任一大于 0。只读快照,不参与退款判定。 */
+    private static boolean returnsMoneyOrPoints(List<CmsRegistration> paidRows) {
+        for (CmsRegistration row : paidRows) {
+            if (row == null) continue;
+            if ((row.getWechatPaymentAmount() != null && row.getWechatPaymentAmount().signum() > 0)
+                    || (row.getPayableAmount() != null && row.getPayableAmount().signum() > 0)
+                    || (row.getPointUsed() != null && row.getPointUsed() > 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

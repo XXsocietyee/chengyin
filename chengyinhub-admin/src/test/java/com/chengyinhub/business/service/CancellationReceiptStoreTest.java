@@ -48,6 +48,22 @@ class CancellationReceiptStoreTest {
         assertThrows(ServiceException.class,() -> store.current(original));
     }
 
+    /** 真付款笔数只随本次结果回给入口:回执字节与不带它时一模一样,重放旧回执得到「不知道」。 */
+    @Test void paidCountTravelsWithTheLiveResultButNeverIntoTheStoredReceipt() {
+        transaction(() -> store.begin(original,false));
+        ActivityCancelResult live=transaction(() -> store.complete(original,new ActivityCancelResult(3,1,2,1)));
+        String withPaid=transaction(() -> activities.selectCancellationReceiptForUpdate(11L));
+        assertEquals(1,live.getPaidRefundedOrders());assertEquals(3,live.getRefundedOrders());
+
+        wire();
+        transaction(() -> store.begin(original,false));
+        transaction(() -> store.complete(original,new ActivityCancelResult(3,1,2)));
+        assertEquals(transaction(() -> activities.selectCancellationReceiptForUpdate(11L)),withPaid);
+        assertFalse(withPaid.contains("paid"));
+        ActivityCancelResult replay=transaction(() -> store.current(original).activity());
+        assertNull(replay.getPaidRefundedOrders());assertEquals(3,replay.getRefundedOrders());
+    }
+
     @Test void sameAggregateDifferentActorOwnerScopeRequestOrReasonCannotReadOrChangeOriginal() {
         transaction(() -> store.begin(original,false));
         String bytes=transaction(() -> activities.selectCancellationReceiptForUpdate(11L));

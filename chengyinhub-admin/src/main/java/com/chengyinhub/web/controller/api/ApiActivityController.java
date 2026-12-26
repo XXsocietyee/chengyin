@@ -617,16 +617,9 @@ public class ApiActivityController extends BaseController {
                 res = clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(memberId, cid,
                         unfinishedCancelReasonOr(publicReason, cid, memberId));
             }
-            // ⚠️ else 分支不能写「无已付款报名」—— 全部单都含已核销票被跳过时 refundedOrders=0,
-            // 那句话是假的:明明有已付款报名,只是一笔都没自动退。
-            StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
-                    ? ("活动已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
-                    : "活动已取消(无可自动退款的已付款报名)");
-            if (res.getManualOrders() > 0) {
-                msg.append(";另有 ").append(res.getManualOrders())
-                        .append(" 笔订单含已核销的票,无法自动退款,平台将人工跟进处理");
-            }
-            return AjaxResult.success(msg.toString());
+            // ⚠️ 不能写「无已付款报名」—— 全部单都含已核销票被跳过时 refundedOrders=0,那句话是假的。
+            // 退款句只数真退了钱或积分的订单,免费单不算「全额退款」;见 ActivityCancelResult.hostMessage。
+            return AjaxResult.success(res.hostMessage("活动"));
         } catch (ServiceException se) {
             // 业务异常:文案本就是写给主办方看的,原样回显
             return AjaxResult.error(se.getMessage());

@@ -443,9 +443,12 @@ class ActivityCancelTest {
                 reg(2L, "R002", "68.00", null, 0)));
         TeamGroupServiceImpl s = service(liveActivity(), paid);
 
-        int n = s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用").getRefundedOrders();
+        ActivityCancelResult result = s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用");
+        int n = result.getRefundedOrders();
 
         assertEquals(2, n, "两位已付款用户都该被退款");
+        assertEquals(2, result.getPaidRefundedOrders());
+        assertEquals("活动已取消,已为 2 笔订单全额退款(原路退回,预计1-3个工作日)", result.hostMessage("活动"));
         verify(refundPayoutService, times(2)).payoutAfterReview(999L);
     }
 
@@ -741,6 +744,10 @@ class ActivityCancelTest {
 
             assertEquals(1, result.getRefundedOrders());
             assertEquals(0, result.getManualOrders());
+            // 免费单(1、2 张)没退回任何钱或积分,回执文案不说全额退款;第 3 种付过积分和现金
+            assertEquals(rows == 3 ? 1 : 0, result.getPaidRefundedOrders());
+            assertEquals(rows == 3 ? "活动已取消,已为 1 笔订单全额退款(原路退回,预计1-3个工作日)" : "活动已取消",
+                    result.hostMessage("活动"));
             verify(ticketMapper, times(rows)).restoreInventory(TICKET_ID, 1L);
             verify(refundService, never()).saveRefund(any(RefundApplication.class));
             verify(refundPayoutService, never()).payoutAfterReview(anyLong());
@@ -761,6 +768,9 @@ class ActivityCancelTest {
             assertEquals(result.getRefundedOrders(),replay.getRefundedOrders());
             assertEquals(result.getManualOrders(),replay.getManualOrders());
             assertEquals(result.getClosedPendingOrders(),replay.getClosedPendingOrders());
+            // 回执里没有真付款笔数:重放不报笔数,只说已付款的已退,对免费单也为真
+            org.junit.jupiter.api.Assertions.assertNull(replay.getPaidRefundedOrders());
+            assertEquals("活动已取消，已付款的订单已全额退款(原路退回，预计1-3个工作日)", replay.hostMessage("活动"));
             verify(ticketMapper, times(rows)).restoreInventory(TICKET_ID, 1L);
             verify(activityMapper).updateCmsActivity(any(CmsActivity.class));
             verify(refundService, never()).saveRefund(any(RefundApplication.class));
