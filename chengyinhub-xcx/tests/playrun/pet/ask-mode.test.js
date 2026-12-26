@@ -1,13 +1,13 @@
-// node --test test/ask.test.js。只挂真实组件，用合成局状态和仓库的假时钟。
+// node --test tests/playrun/pet/ask-mode.test.js。只挂真实组件，用合成局状态和仓库的假时钟。
 const test = require('node:test');
 const A = require('node:assert/strict');
-const root = require('path').resolve(__dirname, '../../../../..');
-const { createEnv } = require('../../../../../tests/playrun/pet/lib/host.js');
-const { LEG, IDS } = require('../../../../../tests/playrun/pet/lib/player.js');
-const games = require('../games/index.js');
-const { askChoices } = require('../../../../play/utils/dice-pet.js');
-const { nameOf } = require('../../panel-items/index.js');
-const text = require('../../../../../tests/playrun/pet/lib/wxml.js').text;
+const root = require('path').resolve(__dirname, '../../..');
+const { createEnv } = require('./lib/host.js');
+const { LEG, IDS } = require('./lib/player.js');
+const games = require('../../../pages/playrun/components/run-pet-mode/games/index.js');
+const { askChoices } = require('../../../pages/play/utils/dice-pet.js');
+const { nameOf } = require('../../../pages/playrun/components/panel-items/index.js');
+const text = require('./lib/wxml.js').text;
 const tea = { id: 'tea', stop: 1, name: '热茶', in: 'bag', stat: 'sta', d: 2 };
 const ask = { open: '你好', more: '下次见', items: [
   { q: '甲', say: '一' }, { q: '不完整' },

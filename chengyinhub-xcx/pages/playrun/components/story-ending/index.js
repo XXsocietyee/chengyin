@@ -67,14 +67,14 @@ Component({
     /** 排版：两屏各自算好，写成行内样式。 */
     _lay() {
       const p = this.properties, m = this._m, s = this._screen = screenOf(), look = lookOf(p.look);
-      const c = this._tone = skin.tone(look, p.pal), out = { skin: look, lost: m.version === 'regret', solo: null, last: null };
+      const c = this._tone = skin.tone(look, p.pal), lost = m.version === 'regret';
       const height = 'height:' + px(s.H), paper = look === 'paper';
-      out.root = `${height};--se-ink:${c.ink};--cta:${c.ink};--cta-ink:${c.bg};--cta-down:${mix(c.ink, c.bg, 0.2)}` + (paper ? wetInk(c.ink) : '');
-      const solo = !!m.said && p.part !== 'last';
-      if (solo) {
-        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, out.lost, draw.ruler(m.font || PEN, look));
+      const root = `${height};--se-ink:${c.ink};--cta:${c.ink};--cta-ink:${c.bg};--cta-down:${mix(c.ink, c.bg, 0.2)}` + (paper ? wetInk(c.ink) : '');
+      let solo = null, last = null;
+      if (m.said && p.part !== 'last') {
+        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, lost, draw.ruler(m.font || PEN, look));
         const edge = 'linear-gradient(transparent ' + px(box.top + 67) + ',#000 ' + px(box.top + 101) + ')'; /* ds-ok 遮罩只看深浅 */
-        out.solo = { fade: height + ';-webkit-mask-image:' + edge + ';mask-image:' + edge, text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: height + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
+        solo = { fade: height + ';-webkit-mask-image:' + edge + ';mask-image:' + edge, text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: height + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
       const { lines, version, die } = m, fit = model.last({ ...s, lines, version, die, look });
       const text = fit.head.join(''), l = p.part !== 'solo' && fit;
@@ -86,14 +86,14 @@ Component({
         const show = plan(look, l.paras.map((q) => ({ rows: q.rows, text: q.text + (q.die ? die.total : '') })));
         reveal = show.ms;
         if (die && l.paras.length) this._die = l.paras[l.paras.length - 1].die;
-        out.last = {
+        last = {
           box: height, body: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.y),
           paras: l.paras.map((q, i) => this._para(q, i, show.paras[i], l.ls, paper)),
         };
       }
       const { ms: write, stop } = this._ink || {};
-      this._tl = flow.timeline({ soon: !!(p.page || {}).soon, solo, write, stop, reveal, reduced: p.reduced });
-      this.setData(out);
+      this._tl = flow.timeline({ soon: !!(p.page || {}).soon, solo: !!solo, write, stop, reveal, reduced: p.reduced });
+      this.setData({ skin: look, lost, solo, last, root });
     },
     /** 一句话：断好的几行。星尘按行出，其余三套按字出。 */
     _para(q, i, how, ls, pen) {
