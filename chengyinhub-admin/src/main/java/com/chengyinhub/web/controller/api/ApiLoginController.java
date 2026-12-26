@@ -388,6 +388,25 @@ public class ApiLoginController extends BaseController {
         if (member != null && StringUtils.isNotEmpty(member.getRole())) {
             view.put("role", member.getRole());
         }
+        putMemberProfile(view, member);
+    }
+
+    /**
+     * 会话 AppUser 登录时不带昵称/头像（AppLoginService 只放 id），这里用同一次读到的本人 ums_member 行补上，
+     * 口径同 /api/user/info 本人分支：只认 status=1 且 del_flag=0 的会员，头像为当前对外展示的那张；
+     * 行缺失、会员不可用或字段为空时保持会话原值。只写进本次响应，不回写会话，不打日志。
+     */
+    static void putMemberProfile(java.util.Map<String, Object> view, UmsMember member) {
+        if (member == null || !Long.valueOf(1L).equals(member.getStatus())
+                || !Integer.valueOf(0).equals(member.getDelFlag())) {
+            return;
+        }
+        if (StringUtils.isNotBlank(member.getNickname())) {
+            view.put("nickName", member.getNickname());
+        }
+        if (StringUtils.isNotBlank(member.getAvatar())) {
+            view.put("avatar", member.getAvatar());
+        }
     }
 
     /** 会话对象只按白名单输出，口令/盐/查询参数等内部字段不进响应（与 Codex 90883a923e 字段集一致）。 */

@@ -343,7 +343,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if(shared!=null)gameSessionRuntimeService.assertSharedGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,sharedInstance(shared),shared.path("authorityEpoch").asInt());
             else if(personalGameplay)topicRouteRuntimeService.assertGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,topicRouteRuntimeService.gameplayInstance(memberId,topicId,input.activityId,nodeId));
             // 第十一轮 h5:非通用主题里站点自己的结果反馈按普通站点判过/没过;要动通用局的结果(检定、预测、分支、数值)发布时已编成通用局。
-            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("Outcome settlement requires a frozen theme play-through");
+            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("这一关要在主题路线开局后才能玩");
         }
         // 时段只限制新尝试；恢复已有会话仍按原 deadline 过期，不能被作者的新时段挡住。
         requireWithinTimeWindow(config.get("timeWindow"));
@@ -3769,6 +3769,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("degraded", st.path("degraded").asBoolean(false));
             putText(value, "lastUrl", st);
             if (recordPhotoMode(cfg) || st.path("textConfirmed").asBoolean(false)) value.put("textConfirmed", st.path("textConfirmed").asBoolean(false));
+            // 已确认「不拍照继续」:告诉端上本服务端认「拍照站由到达收尾」(photoSkippedAtStation);旧服务端没有这个键。
+            // 只在 validationMethod=2 的普通拍照站有意义,站点类型由端上自己判。
+            if (st.path("passed").asBoolean(false) && st.path("textConfirmed").asBoolean(false)) value.put("finishByArrive", true);
             putText(value, "lastReason", st);
             value.put("lastConfidence", st.path("lastConfidence").asInt(0));
             // C1:只有视觉模型当场真判 PASS 才算「照片已核验」;降级与次数用尽兜底放行不算。
@@ -4209,6 +4212,18 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             return true;
         }
         return enabled(config.get("scan")) && state.path("scan").path("scanned").asBoolean();
+    }
+
+    @Override
+    public boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        if (memberId == null || memberId <= 0L || topicId == null || nodeId == null) return false;
+        GameRuntimeSession session = existingSession(memberId, activityId == null ? 0L : activityId, topicId, nodeId);
+        if (session == null) return false;
+        JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        ObjectNode state = objectState(session.getStateJson());
+        JsonNode photo = state.path("photoCheck");
+        return enabled(config.get("photoCheck")) && photo.path("passed").asBoolean(false)
+                && photo.path("textConfirmed").asBoolean(false) && readyForBase(session, config, state);
     }
 
     @Override

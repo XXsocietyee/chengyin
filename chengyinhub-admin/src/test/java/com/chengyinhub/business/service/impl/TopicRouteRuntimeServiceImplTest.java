@@ -1982,6 +1982,72 @@ class TopicRouteRuntimeServiceImplTest {
     }
 
     /**
+     * QA-451 主题路线:拍照站「不拍照继续」由到达收尾后,进度行与路线推进参数和交照片完全相同
+     * (outcome=COMPLETED、触发 CHOICE、服务端进度回执),见 ApiPlayGpsGeofenceValidationTest。
+     * 这里用真主题引擎、按发布冻结的主题配置走完两站拍照站:没完成第一站时第二站锁着;
+     * 第一站收尾后第二站打开;同一动作重放不再写;最后一站收尾后本局正常结束并落到冻结的结局。
+     */
+    @Test
+    void themedLinearRunOpensTheNextPhotoStopAndReachesTheFrozenEndingAfterArrivalFinishes() throws Exception {
+        useLinearJourneyTopic();
+        CmsTopic topic = topicMapper.selectCmsTopicById(10L);
+        topic.setJourneyRulesJson(GenericRouteRuntimeServiceTest.rules());
+        topic.setThemeRuntimeConfigJson("{\"schemaVersion\":1,\"hpName\":\"体力\",\"endings\":["
+                + "{\"id\":\"walked\",\"title\":\"走完了\",\"fallback\":true,\"success\":true}]}");
+        CmsTopicNode one = node(1L, 1L); one.setTemplateId(901L);
+        CmsTopicNode two = node(2L, 2L); two.setTemplateId(901L);
+        when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Arrays.asList(one, two));
+        when(nodeMapper.selectCmsTopicNodeById(1L)).thenReturn(one);
+        when(nodeMapper.selectCmsTopicNodeById(2L)).thenReturn(two);
+        CmsMemberTemplate photo = new CmsMemberTemplate(); photo.setId(901L); photo.setValidationMethod(2);
+        when(templateMapper.selectCmsMemberTemplateById(901L)).thenReturn(photo);
+        when(templateMapper.selectCmsMemberTemplateByIds(any(List.class))).thenReturn(Collections.singletonList(photo));
+        topic.setPublishedRouteGraphJson(runtime.freezePublication(topic, null));
+        // 发布后草稿删掉主题与结局:进行中的局只认冻结的那份。
+        topic.setJourneyRulesJson(null); topic.setThemeRuntimeConfigJson(null); topic.setPublishedThemeRuntimeConfigJson(null);
+        when(routeMapper.updateStateCas(any(TopicRouteSession.class))).thenReturn(1);
+        java.util.List<PlayerNodeProgress> facts = new java.util.ArrayList<>();
+        when(progressMapper.selectPlayerNodeProgressList(any(PlayerNodeProgress.class))).thenAnswer(inv -> {
+            PlayerNodeProgress probe = inv.getArgument(0);
+            java.util.List<PlayerNodeProgress> rows = new java.util.ArrayList<>();
+            for (PlayerNodeProgress fact : facts)
+                if (probe.getNodeId() == null || probe.getNodeId().equals(fact.getNodeId())) rows.add(fact);
+            return rows;
+        });
+
+        TopicRouteState opened = runtime.state(7L, 10L, 0L);
+        assertEquals(TopicRouteState.LINEAR, opened.getRouteMode());
+        assertEquals(1L, opened.getCurrentNodeId());
+        assertEquals("走完了", json.readTree(stored[0].getConfigSnapshotJson())
+                .path("themeConfig").path("endings").path(0).path("title").asText(), "结局按发布冻结");
+        assertFalse(runtime.canPlay(7L, 10L, 0L, 2L), "第一站没收尾,第二站锁着");
+        assertThrows(IllegalStateException.class, () -> runtime.advance(7L, 10L, 0L, 0, "skip-early", "CHOICE",
+                new NodeOutcome(2L, "COMPLETED", "player-node-progress:702")), "锁着的站没有完成事实,不能推进");
+
+        PlayerNodeProgress first = new PlayerNodeProgress(); first.setNodeId(1L); first.setStatus(1); facts.add(first);
+        TopicRouteState afterFirst = runtime.advance(7L, 10L, 0L, 0, "skip-photo-1", "CHOICE",
+                new NodeOutcome(1L, "COMPLETED", "player-node-progress:701"));
+        assertEquals(2L, afterFirst.getCurrentNodeId(), "下一站打开");
+        assertEquals(TopicRouteState.PLAYABLE, afterFirst.getNodeStates().get(2L));
+        assertTrue(runtime.canPlay(7L, 10L, 0L, 2L));
+        assertEquals(Integer.valueOf(TopicRouteSession.STATUS_RUNNING), stored[0].getStatus());
+        TopicRouteState replayed = runtime.advance(7L, 10L, 0L, 0, "skip-photo-1", "CHOICE",
+                new NodeOutcome(1L, "COMPLETED", "player-node-progress:701"));
+        assertEquals(json.valueToTree(afterFirst), json.valueToTree(replayed), "同一请求原样回执");
+        verify(routeMapper, times(1)).updateStateCas(any(TopicRouteSession.class));
+
+        PlayerNodeProgress last = new PlayerNodeProgress(); last.setNodeId(2L); last.setStatus(1); facts.add(last);
+        runtime.advance(7L, 10L, 0L, 1, "skip-photo-2", "CHOICE",
+                new NodeOutcome(2L, "COMPLETED", "player-node-progress:702"));
+        assertEquals(Integer.valueOf(TopicRouteSession.STATUS_COMPLETED), stored[0].getStatus(), "最后一站收尾,本局正常结束");
+        JsonNode result = json.readTree(stored[0].getStateJson()).path("themeRuntime").path("result");
+        assertEquals("COMPLETED", result.path("reason").asText());
+        assertTrue(result.path("success").asBoolean());
+        assertEquals("walked", result.path("endingId").asText(), "落到冻结的结局");
+        verify(routeMapper, times(2)).updateStateCas(any(TopicRouteSession.class));
+    }
+
+    /**
      * R19-INT 收口 a:只配 roleViews 的线性主题也必须建局 —— 双人视角分半要用本局 activityId
      * 定队伍,不建局时 /api/play/encounter 直接报「这一局还没开始」,本人那一半永远拿不到。
      * 冻结快照里 roleViews 必须在,到店后才读得到这一半。
