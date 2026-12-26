@@ -28,7 +28,8 @@ SUPERSEDED = json.loads((rehearsal.SUPERSEDED_PACK_DIR / "release-migration-pack
 PRE_DEPLOY_REQUIRED = {"20261202_promo_code", "20261203_support_ticket", "20261213_newcomer_promo_code", "20261217_member_hero_bg",
                        "20261222_apple_pass", "20261222_apple_pass_notification_shape", "20261222_member_age_band",
                        "20261126_club_post_hide_lane", "content_i18n_preset_tables_20261222", "20261210_external_game",
-                       "20261222_club_event_timezone", "20261226_registration_timezone"}
+                       "20261222_club_event_timezone", "20261226_registration_timezone",
+                       "20261222_play_crew", "20261219_im_dm_gate_group_extras"}
 WRITE_WORDS = re.compile(r"\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|"
                          r"SET|PREPARE|EXECUTE|CALL|LOCK|HANDLER|LOAD|START|BEGIN|COMMIT|ROLLBACK|USE)\b",
                          re.IGNORECASE)

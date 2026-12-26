@@ -1208,12 +1208,12 @@
       "dependsOn": [
         "20260820_play_team_core"
       ],
-      "phase": "PRE_DEPLOY",
+      "phase": "PRE_DEPLOY_REQUIRED",
       "changes": "New table play_crew (free private teams of up to 4 for 'play together') and the switch row feature.flag.playTogether = 'false' (only if the row is missing).",
       "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS; the switch row only when missing (play_presence_choice inserts the same row the same way). Ends with a structure read-back.",
       "lockRisk": "None: new table and one sys_config row.",
       "oldCode": "Not affected: fa8a9d00 never reads play_crew or feature.flag.playTogether.",
-      "newCode": "Behind feature.flag.playTogether (off). Account deletion and account linking check that the table exists first.",
+      "newCode": "NEEDED BEFORE the new code: GET /api/play/crew/status and leaving a team work with the switch off on purpose (PlayCrewService.status → PlayCrewMapper.currentTeam joins play_crew), and the chat permission check for owner_type 91 teams reads it. Creating and joining stay behind feature.flag.playTogether (off). Account deletion checks that the table exists first.",
       "undo": "With the switch off: DROP TABLE play_crew and delete the switch row (only after play_presence_choice is also dropped). play_team rows with owner_type 91 can stay.",
       "verifySelectOnly": [
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_crew'; -- expect 1",
@@ -1437,12 +1437,12 @@
       "dependsOn": [
         "im"
       ],
-      "phase": "PRE_DEPLOY",
+      "phase": "PRE_DEPLOY_REQUIRED",
       "changes": "New tables im_dm_request, im_message_revision, im_message_pin, im_group_setting (message requests; group edit, recall, pin and slow mode) and the read index idx_im_message_conv_sender on im_message. It does not create the switch row feature.flag.imMessageRequests (no row = off).",
       "idempotencyGuard": "Yes for a clean state: CREATE TABLE IF NOT EXISTS and an information_schema guard for the index. A same-named table with an older shape is skipped silently: check b11 and this line say CONFLICT; then do not run it.",
       "lockRisk": "Medium: the index is built on im_message (online, but it reads the whole table; size in part [c]). Quiet time, short lock_wait_timeout.",
       "oldCode": "Not affected: fa8a9d00 never reads the new tables; the index changes no result.",
-      "newCode": "Behind feature.flag.imMessageRequests and feature.flag.imGroupExtras (both off: no row or 'false' = off, same behaviour as before).",
+      "newCode": "NEEDED BEFORE the new code: /api/im/messages with after_change_id (sent by the new mini-program once the answer carries dmRequest, which the new server always sends) reads im_message_revision in ImServiceImpl.putChanges with no switch. Requests, edit, recall, pin and slow mode stay behind feature.flag.imMessageRequests and feature.flag.imGroupExtras (both off).",
       "undo": "After the code is rolled back, in this order: drop the index, then im_group_setting, im_message_pin, im_message_revision (holds the text before edits and recalls: export first if the retention decision says so), im_dm_request.",
       "verifySelectOnly": [
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('im_dm_request', 'im_message_revision', 'im_message_pin', 'im_group_setting'); -- expect 4",

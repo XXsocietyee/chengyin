@@ -1344,8 +1344,8 @@ SELECT t.id AS play_id,
 WHERE l.line_no <= 201
 ORDER BY FIELD(l.completes, 'NEVER', 'TEAM_TASK', 'IN_STORE_TICKET'), l.line_no;
 
--- b11 two message tables of a later script (chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql, not in this
---    package yet; it comes with the next refresh). It creates im_message_revision and im_message_pin with CREATE TABLE IF NOT
+-- b11 two message tables of chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql (in this package since the
+--    12-26 refresh; its line in part [a] says CONFLICT in the same case). It creates im_message_revision and im_message_pin with CREATE TABLE IF NOT
 --    EXISTS: a table of the same name with another structure is skipped without an error, and editing, recalling and pinning
 --    messages fail later. Read from information_schema only, so a missing table gives ABSENT and no error.
 --      ABSENT           no such table: the script creates it.
@@ -1399,6 +1399,92 @@ SELECT /*+ MAX_EXECUTION_TIME(10000) */ 'b12_event_types' AS event_type_check,
        IF(COUNT(IF(c.parent_id = 0 AND c.status = 1, 1, NULL)) = 0, 'NONE_CANNOT_PUBLISH', 'OK') AS event_type_state
 FROM sys_category c
 WHERE c.type = 2;
+
+-- b13 media ownership count (#994 + #1000 go live together). Plays (with their chapters and stops) and templates that hold a
+--     registered App picture (media-asset:<id> in app_media_asset, owner_type APP) whose registered owner is another account
+--     than the owner of the play or template. Counts only. It is an upper bound: shop staff, library albums and source
+--     templates that the publishing check accepts are not taken out. Up to 20 references per field are read.
+--     #1007 (the same check for clubs, shops, profiles, posts and comments) is not merged yet, so those are not counted here.
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ 'b13_media_ownership' AS media_ownership_check,
+       COUNT(DISTINCT IF(r.kind = 'PLAY', r.row_id, NULL)) AS plays_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'MEMBER_TEMPLATE', r.row_id, NULL)) AS member_templates_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'LIBRARY_TEMPLATE', r.row_id, NULL)) AS library_templates_with_other_owner_picture,
+       COUNT(DISTINCT r.kind, r.row_id, a.id) AS references_counted
+FROM (
+  SELECT s.kind, s.row_id, s.owner_id, REGEXP_SUBSTR(s.txt, 'media-asset:[0-9]+', 1, n.n) AS ref
+  FROM (
+    SELECT 'PLAY' AS kind, t.id AS row_id, t.member_id AS owner_id,
+           CONCAT_WS(' ', t.img_url, t.img_arr, t.finish_medal_img, t.game_module_config_json, t.theme_runtime_config_json,
+                     t.journey_story_json) AS txt
+    FROM cms_topic t WHERE t.del_flag = 0
+    UNION ALL
+    SELECT 'PLAY', t.id, t.member_id, CONCAT_WS(' ', c.img_arr, c.blocks, c.audio_url, c.video_url, c.video_poster_url)
+    FROM cms_topic_chapter c JOIN cms_topic t ON t.id = c.topic_id WHERE t.del_flag = 0
+    UNION ALL
+    SELECT 'PLAY', t.id, t.member_id, nd.img_url
+    FROM cms_topic_node nd JOIN cms_topic t ON t.id = nd.topic_id WHERE t.del_flag = 0
+    UNION ALL
+    SELECT 'MEMBER_TEMPLATE', m.id, m.member_id,
+           CONCAT_WS(' ', m.img_url, m.medal_img, m.story_img, m.audio_url, m.question_img, m.question_audio,
+                     m.question_option_media_json, m.advanced_config_json, m.story_json)
+    FROM cms_member_template m
+    UNION ALL
+    SELECT 'LIBRARY_TEMPLATE', l.id, l.member_id,
+           CONCAT_WS(' ', l.img_url, l.story_img, l.audio_url, l.question_img, l.question_audio,
+                     l.question_option_media_json, l.advanced_config_json, l.story_json)
+    FROM cms_template_library l
+  ) s
+  JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19 UNION ALL SELECT 20) n
+  WHERE s.txt LIKE '%media-asset:%'
+) r
+JOIN app_media_asset a ON a.id = CAST(SUBSTRING(r.ref, 13) AS UNSIGNED) AND a.owner_type = 'APP' AND a.member_id <> r.owner_id
+WHERE r.ref IS NOT NULL;
+
+-- b14 covers stored under the old package paths. The new App answers show these as an empty picture.
+SELECT /*+ MAX_EXECUTION_TIME(30000) */ 'b14_old_cover_paths' AS cover_check,
+       (SELECT COUNT(*) FROM cms_topic WHERE del_flag = 0
+          AND (img_url LIKE '%/prod-api/profile/covers/topic-templates/%' OR img_url LIKE '%/covers/merchant-games/%')) AS plays,
+       (SELECT COUNT(*) FROM cms_member_template
+          WHERE img_url LIKE '%/prod-api/profile/covers/topic-templates/%' OR img_url LIKE '%/covers/merchant-games/%') AS member_templates,
+       (SELECT COUNT(*) FROM cms_template_library
+          WHERE img_url LIKE '%/prod-api/profile/covers/topic-templates/%' OR img_url LIKE '%/covers/merchant-games/%') AS library_templates;
+
+-- b15 manual refund cases in state MANUAL_REFUND_RECORDED whose covered orders also have another approved refund
+--     (refund_application status 1 that is not the case's own 'manual-case:<id>:' refund). Staff finish these first.
+SELECT /*+ MAX_EXECUTION_TIME(30000) */ 'b15_manual_refund_recorded' AS refund_check,
+       COUNT(*) AS recorded_cases, IFNULL(SUM(x.other_refund), 0) AS recorded_with_other_approved_refund
+FROM (SELECT c.id,
+             EXISTS (SELECT 1 FROM refund_application ra
+                     WHERE ra.source_type = 'registration' AND ra.del_flag = 0 AND ra.status = 1
+                       AND (ra.idempotency_key IS NULL OR ra.idempotency_key NOT LIKE CONCAT('manual-case:', c.id, ':%'))
+                       AND (JSON_CONTAINS(c.verified_registration_ids_json, CAST(ra.source_id AS JSON))
+                            OR JSON_CONTAINS(c.unverified_registration_ids_json, CAST(ra.source_id AS JSON)))) AS other_refund
+      FROM activity_cancel_manual_refund_case c WHERE c.status = 'MANUAL_REFUND_RECORDED') x;
+
+-- b16 club announcements that are due but not sent (the outbox clubEventOpsTask works through). Its first run sends every
+--     one of them, however old. Counts and dates only.
+SELECT /*+ MAX_EXECUTION_TIME(30000) */ 'b16_club_notices_due' AS notice_check,
+       COUNT(*) AS due_not_sent, COUNT(DISTINCT d.campaign_id) AS campaigns, MIN(o.next_attempt_at) AS oldest_due,
+       IFNULL(SUM(o.next_attempt_at < NOW() - INTERVAL 7 DAY), 0) AS due_more_than_7_days_ago
+FROM club_event_notification_outbox o JOIN club_event_notification_delivery d ON d.id = o.delivery_id
+WHERE o.status = 'PENDING' AND o.next_attempt_at <= NOW() AND d.status IN ('PENDING', 'FAILED') AND d.attempt_count < 5;
+
+-- b17 the three jobs paused by migration_merchant_z_quartz_jobs_pause_repair_20260826.sql (status '1' = paused, '0' = on).
+--     Switching each on is its own owner decision; this file only reads them.
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ n.target AS paused_job, COUNT(j.job_id) AS job_rows,
+       GROUP_CONCAT(j.status ORDER BY j.job_id) AS status_0_on_1_paused, MAX(j.cron_expression) AS cron,
+       (SELECT MAX(l.create_time) FROM sys_job_log l WHERE l.invoke_target = n.target) AS last_logged_run
+FROM (SELECT 'clubEventOpsTask.run()' AS target UNION ALL SELECT 'clubPostMediaReviewTask.run()'
+      UNION ALL SELECT 'merchantCrmDeliveryRecoveryTask.run()') n
+LEFT JOIN sys_job j ON j.invoke_target = n.target
+GROUP BY n.target ORDER BY n.target;
+
+-- b18 privacy consents by version (counts only). Before v2.2 is published this shows only the current version;
+--     after it, App consents show v2.2 and mini-program consents keep v2.1.
+SELECT /*+ MAX_EXECUTION_TIME(30000) */ 'b18_privacy_consents' AS consent_check, doc_version, event_type, COUNT(*) AS consent_rows,
+       MAX(occurred_at) AS last_seen
+FROM consent_record WHERE doc_type = 'privacy_policy'
+GROUP BY doc_version, event_type ORDER BY doc_version, event_type;
 
 -- [c] size of the tables the scripts ALTER or index (table_rows is an estimate)
 SELECT /*+ MAX_EXECUTION_TIME(10000) */ table_name, table_rows, ROUND(data_length / 1024 / 1024, 1) AS data_mb,
