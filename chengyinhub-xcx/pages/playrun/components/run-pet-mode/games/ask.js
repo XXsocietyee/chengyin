@@ -10,9 +10,10 @@ function menu(s, list) {
   return list.length ? [{ i: 'bag', t: '出示' }] : [];
 }
 // 只核对这次出示用到的内容。失效时撤掉待答和反问，换一轮防止旧点击落到主问题上。
-const source = q => JSON.stringify(q.name ? [q.i, q.name, q.stat, q.d] : [q.i, q.say, q.t]);
-function refresh(s, list) {
-  if (list.some(q => source(q) === s.source)) return s;
+function refresh(s, list, waiting) {
+  const q = list.find(q => q.key === s.source);
+  if (q) return s.back ? { ...s, back: q.back } : s;
+  if (s.back && waiting && waiting.includes(s.source)) return { ...s, back: [], next: s.next + 1 };
   const next = { ...s, source: null, back: null, tm: [], st: 'you', next: s.next + 1 };
   K.later(next, 0, 'said');
   return next;
@@ -50,7 +51,7 @@ module.exports = Object.assign(K.define('ask', {
     if (local) {
       s.bag = i === 'bag';
       if (!q.say) return;
-      s.source = source(q);
+      s.source = q.key;
     } else if (!q.say) return K.end(s, true);
     const hit = !local && !s.back;
     const back = s.back ? [] : valid(q.back, 't');
@@ -58,7 +59,7 @@ module.exports = Object.assign(K.define('ask', {
     if (hit) s.left.splice(i, 1);
     s.back = null;
     if (!s.log.length && s.open) log(s, 0, s.open);
-    s.tm = []; log(s, 1, local && q.name ? '出示「' + q.name + '」' : q.t); s.st = 'think'; K.buzz(s, 'press');
+    s.tm = []; log(s, 1, q.t); s.st = 'think'; K.buzz(s, 'press');
     K.later(s, 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
   },
   step() {},

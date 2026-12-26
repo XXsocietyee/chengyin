@@ -373,7 +373,10 @@ function methods(req) {
         // Older themes have no inventory configuration. Retain life HUD from journey rules.
         if (this.data.themeBackpackOpen && !(this._bagRun && !this._themeView)) this.setData({ themeBagError: res.msg || '背包暂未加载，点击重试' });
         return false;
-      }).finally(() => { if (this._themeLoading === loading) { this._themeLoading = null; this._themeAsk = null; } });
+      }).finally(() => {
+        if (ask) ask.finish();
+        if (this._themeLoading === loading) { this._themeLoading = null; this._themeAsk = null; }
+      });
       this._themeLoading = loading;
       return loading;
     },
