@@ -115,7 +115,7 @@ class AppMediaOwnershipCheckTest {
     @AfterEach
     void noScopeLeftOpen() {
         // A closed scope leaves the thread strict again: a stranger's picture is refused without any stored content.
-        reset(libraries);
+        reset(libraries, templates);
         assertForeign("媒体", () -> guard.requireMedia(OWNER, FOREIGN, false));
     }
 
@@ -491,6 +491,84 @@ class AppMediaOwnershipCheckTest {
         verify(libraries, times(1)).selectLiveAlbumCandidates(eq(FOREIGN), eq(FOREIGN_KEY), anyInt());
         verify(libraries, times(1)).selectLiveAlbumCandidates(eq(SECOND_FOREIGN), any(), anyInt());
         verify(libraries, times(2)).selectLiveAlbumCandidates(any(), any(), anyInt());
+    }
+
+    // ===== Album pictures of templates the play's owner already holds =====
+
+    private static CmsMemberTemplate held(long id, long member, int delFlag, String advancedConfigJson) {
+        CmsMemberTemplate row = new CmsMemberTemplate(); row.setId(id); row.setMemberId(member); row.setDelFlag(delFlag);
+        row.setAdvancedConfigJson(advancedConfigJson);
+        return row;
+    }
+
+    private void heldTemplates(CmsMemberTemplate... rows) {
+        when(templates.selectOwnAlbumCandidates(any(), any(), any(), anyInt())).thenReturn(List.of(rows));
+    }
+
+    @Test
+    void albumOfATemplateTheOwnerHoldsPassesInAPlay() {
+        CmsMemberTemplate workshopInstall = held(60L, OWNER, 0, album(FOREIGN)); workshopInstall.setOriginalTemplateId(0L);
+        CmsMemberTemplate adoptedSourceOffline = held(61L, OWNER, 0, album(FOREIGN_SIGNED)); adoptedSourceOffline.setOriginalTemplateId(5L);
+        CmsMemberTemplate draft = held(62L, OWNER, 0, album(OWN, FOREIGN)); draft.setDraftStatus(0); draft.setStatus(0L);
+        CmsMemberTemplate staffTemplate = held(63L, STAFF, 0, album(FOREIGN)); // shop staff's template, like rule b
+        when(topics.selectCmsTopicById(TOPIC_ID)).thenReturn(topic(OWN, null, null));
+        for (CmsMemberTemplate row : new CmsMemberTemplate[]{workshopInstall, adoptedSourceOffline, draft, staffTemplate}) {
+            reset(templates);
+            heldTemplates(row);
+            for (boolean publish : new boolean[]{false, true}) {
+                for (Long topicId : new Long[]{null, TOPIC_ID}) {
+                    try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(topicId)) {
+                        guard.requireChapter(OWNER, dream(FOREIGN), publish);
+                        assertEquals(FOREIGN, guard.requireMedia(OWNER, FOREIGN_SIGNED, publish));
+                    }
+                }
+            }
+        }
+        // The holders asked for are the owner and the shop's owner and active staff, never a former staff member.
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<java.util.Collection<Long>> holders = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(templates, atLeastOnce()).selectOwnAlbumCandidates(holders.capture(), eq(FOREIGN), eq(FOREIGN_KEY), anyInt());
+        assertEquals(java.util.Set.of(OWNER, STAFF), new java.util.HashSet<>(holders.getValue()));
+    }
+
+    @Test
+    void albumOfAnotherMembersOrADeletedTemplateOrAnotherFieldIsRefused() {
+        String otherField = "{\"A\":{\"img\":\"" + FOREIGN + "\"},\"album\":{\"images\":[{\"url\":\"" + OWN + "\"}]}}";
+        CmsMemberTemplate[][] cases = {
+                {held(70L, 77L, 0, album(FOREIGN))},           // another member's template
+                {held(71L, FORMER_STAFF, 0, album(FOREIGN))},  // a former staff member's template
+                {held(72L, OWNER, 2, album(FOREIGN))},         // deleted
+                {held(73L, OWNER, 0, otherField)},             // the picture only in another field of the config
+                {held(74L, OWNER, 0, album("media-asset:120"))}, // an id that merely shares a prefix
+                {},
+        };
+        for (CmsMemberTemplate[] rows : cases) {
+            reset(templates);
+            heldTemplates(rows);
+            for (boolean publish : new boolean[]{false, true}) {
+                assertForeign("imageUrl", () -> guard.requireChapter(OWNER, dream(FOREIGN), publish));
+                assertForeign("媒体", () -> guard.requireMedia(OWNER, FOREIGN, publish));
+            }
+        }
+        // Template content does not get this rule.
+        reset(templates);
+        heldTemplates(held(75L, OWNER, 0, album(FOREIGN)));
+        assertForeign("imageUrl", () -> guard.requireTemplate(OWNER, template(null, FOREIGN), false));
+    }
+
+    @Test
+    void ownTemplateLookupOnlyBeforeARefusalAndOncePerAssetAndSave() {
+        heldTemplates(held(60L, OWNER, 0, album(FOREIGN)));
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(null)) {
+            for (int i = 0; i < 3; i++) {
+                guard.requireChapter(OWNER, dream(FOREIGN), false);
+                guard.requireChapter(OWNER, dream(OWN), false);
+                assertForeign("imageUrl", () -> guard.requireChapter(OWNER, dream(SECOND_FOREIGN), false));
+            }
+        }
+        verify(templates, times(1)).selectOwnAlbumCandidates(any(), eq(FOREIGN), any(), anyInt());
+        verify(templates, times(1)).selectOwnAlbumCandidates(any(), eq(SECOND_FOREIGN), any(), anyInt());
+        verify(templates, times(2)).selectOwnAlbumCandidates(any(), any(), any(), anyInt());
     }
 
     @Test

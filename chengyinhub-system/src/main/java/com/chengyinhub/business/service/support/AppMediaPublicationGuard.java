@@ -396,7 +396,7 @@ public class AppMediaPublicationGuard {
         private final StoredReferences stored;
         private final Map<Long, Set<Long>> shopMembers = new HashMap<>();
         private final Map<Long, Map<String, Object>> assets = new HashMap<>();
-        private final Map<Long, Boolean> publicAlbum = new HashMap<>();
+        private final Map<String, Boolean> albumPictures = new HashMap<>();
         private boolean closed;
 
         private MediaScope(boolean submitted, StoredReferences stored) {
@@ -461,8 +461,9 @@ public class AppMediaPublicationGuard {
             Set<Long> shop = scope == null ? shopMembers(owner) : scope.shopMembers.computeIfAbsent(owner, this::shopMembers);
             if (shop.contains(number.longValue())) return;
         }
-        // The play editor copies a public album template's pictures into a chapter album block before any adoption.
-        if (play && publicAlbumPicture(id, objectKey, scope)) return;
+        // The play editor copies a template's album pictures into a chapter album block: a public library template
+        // before any adoption, or a template the owner (or the owner's shop) already holds.
+        if (play && albumPicture(owner, id, objectKey, scope)) return;
         String label = field == null || field.isBlank() ? "媒体" : field;
         throw new ServiceException(label + "：" + FOREIGN_MEDIA, 403);
     }
@@ -471,21 +472,44 @@ public class AppMediaPublicationGuard {
 
     /**
      * Whether the asset is one of the album pictures (advancedConfigJson album.images[].url) of a live, approved public
-     * library template, the rows the public template list shows. SQL only preselects rows; the parsed JSON decides,
-     * by asset. Asked only before a refusal, once per asset and save.
+     * library template (the rows the public template list shows) or of a template the owner holds. SQL only preselects
+     * rows; the parsed JSON decides, by asset. Asked only before a refusal, once per asset and save.
      */
-    private boolean publicAlbumPicture(long id, Object objectKey, MediaScope scope) {
-        if (libraries == null) return false;
-        if (scope != null && scope.publicAlbum.containsKey(id)) return scope.publicAlbum.get(id);
+    private boolean albumPicture(Long owner, long id, Object objectKey, MediaScope scope) {
+        String cacheKey = owner + ":" + id;
+        if (scope != null && scope.albumPictures.containsKey(cacheKey)) return scope.albumPictures.get(cacheKey);
         String key = objectKey == null || objectKey.toString().isBlank() ? null : objectKey.toString();
-        boolean found = false;
+        boolean found = publicAlbumPicture(id, key) || ownAlbumPicture(owner, id, key, scope);
+        if (scope != null) scope.albumPictures.put(cacheKey, found);
+        return found;
+    }
+
+    private boolean publicAlbumPicture(long id, String key) {
+        if (libraries == null) return false;
         java.util.List<CmsTemplateLibrary> rows = libraries.selectLiveAlbumCandidates("media-asset:" + id, key, PUBLIC_ALBUM_CANDIDATES);
         if (rows != null) for (CmsTemplateLibrary row : rows) {
             if (row != null && Integer.valueOf(0).equals(row.getDelFlag()) && Long.valueOf(1L).equals(row.getStatus())
-                    && albumHasAsset(row.getAdvancedConfigJson(), id, key)) { found = true; break; }
+                    && albumHasAsset(row.getAdvancedConfigJson(), id, key)) return true;
         }
-        if (scope != null) scope.publicAlbum.put(id, found);
-        return found;
+        return false;
+    }
+
+    /**
+     * Whether the asset is an album picture of a not-deleted member template (drafts, workshop installs and adopted
+     * copies included) held by the content owner, or by the owner or active staff of the owner's shop. Such a template
+     * only holds the picture if its own save accepted it.
+     */
+    private boolean ownAlbumPicture(Long owner, long id, String key, MediaScope scope) {
+        if (templates == null) return false;
+        Set<Long> holders = new java.util.TreeSet<>();
+        holders.add(owner);
+        holders.addAll(scope == null ? shopMembers(owner) : scope.shopMembers.computeIfAbsent(owner, this::shopMembers));
+        java.util.List<CmsMemberTemplate> rows = templates.selectOwnAlbumCandidates(holders, "media-asset:" + id, key, PUBLIC_ALBUM_CANDIDATES);
+        if (rows != null) for (CmsMemberTemplate row : rows) {
+            if (row != null && Integer.valueOf(0).equals(row.getDelFlag()) && row.getMemberId() != null
+                    && holders.contains(row.getMemberId()) && albumHasAsset(row.getAdvancedConfigJson(), id, key)) return true;
+        }
+        return false;
     }
 
     private boolean albumHasAsset(String advancedConfigJson, long id, String objectKey) {
