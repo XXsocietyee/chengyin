@@ -1055,4 +1055,70 @@ class ActivityCancelTest {
                 "已取消的活动不得重复取消 —— 否则会对已退款的报名重复走退款链路");
         verify(refundPayoutService, never()).payoutAfterReview(anyLong());
     }
+
+    // ---------- 主办方取消撞上人工退款工单(一单一退 #987):只换主办方看到的话 ----------
+
+    /** 已撤销核销的订单回到未核销(verification_status=0),退款核心因人工退款工单拒绝。 */
+    private TeamGroupServiceImpl serviceWhereManualCaseOwnsTheOrder() {
+        CmsRegistration revokedCheckIn = reg(1L, "R001", "68.00", null, 0);
+        TeamGroupServiceImpl s = service(liveActivity(), new ArrayList<>(Arrays.asList(revokedCheckIn)));
+        when(refundService.saveRefund(any(RefundApplication.class)))
+                .thenThrow(new ServiceException(RefundServiceImpl.MANUAL_CASE_OWNS_REFUND, 409));
+        return s;
+    }
+
+    @Test
+    void hostCancelBlockedByOpenManualRefundCaseTellsHostToContactPlatform() {
+        TeamGroupServiceImpl s = serviceWhereManualCaseOwnsTheOrder();
+
+        ServiceException e = assertThrows(ServiceException.class,
+                () -> s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用"));
+
+        assertEquals("有一笔订单正在由平台处理退款，请先联系平台。活动还没有取消", e.getMessage());
+        assertEquals(Integer.valueOf(409), e.getCode());
+        assertEquals(false, e.getMessage().matches(".*[\\u4e00-\\u9fff],[\\u4e00-\\u9fff].*"));
+    }
+
+    @Test
+    void hostCancelBlockedByOpenManualRefundCaseChangesNoStateNoRefundNoReceipt() {
+        TeamGroupServiceImpl s = serviceWhereManualCaseOwnsTheOrder();
+
+        assertThrows(ServiceException.class,
+                () -> s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用"));
+
+        verify(activityMapper, never()).updateCmsActivity(any(CmsActivity.class));
+        verify(refundService, never()).reviewRefund(any(), any());
+        verify(refundPayoutService, never()).payoutAfterReview(anyLong());
+        verify(manualRefundCaseService, never()).recordCase(any(ActivityCancelManualRefundCase.class));
+        verify(imService, never()).sendSystem(anyLong(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void merchantHostAndTopicWordingUseTheSameHostSentence() {
+        assertEquals("有一笔订单正在由平台处理退款，请先联系平台。主题还没有取消",
+                TeamGroupServiceImpl.hostManualRefundCaseMessage(1L));
+        assertEquals("有一笔订单正在由平台处理退款，请先联系平台。活动还没有取消",
+                TeamGroupServiceImpl.hostManualRefundCaseMessage(2L));
+    }
+
+    /** 平台工作人员那条路(后台建单/审核)的话一字不改。 */
+    @Test
+    void staffRefundSentenceIsUnchanged() {
+        assertEquals("该订单已转人工退款工单处理，不能再通过其他方式退款，请在人工退款工单中处理",
+                RefundServiceImpl.MANUAL_CASE_OWNS_REFUND);
+    }
+
+    /** 退款核心别的拒绝原样透给主办方,不被这次换话吞掉。 */
+    @Test
+    void otherRefundRefusalsPassThroughUnchanged() {
+        TeamGroupServiceImpl s = service(liveActivity(),
+                new ArrayList<>(Arrays.asList(reg(1L, "R001", "68.00", null, 0))));
+        when(refundService.saveRefund(any(RefundApplication.class)))
+                .thenThrow(new ServiceException("退款金额超出可退范围", 409));
+
+        ServiceException e = assertThrows(ServiceException.class,
+                () -> s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用"));
+
+        assertEquals("退款金额超出可退范围", e.getMessage());
+    }
 }
