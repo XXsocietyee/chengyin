@@ -777,6 +777,12 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         return recipients;
     }
 
+    /** 主办方取消时撞上人工退款工单:说清是平台在处理、请联系平台、这次没有取消成。 */
+    static String hostManualRefundCaseMessage(Long ownerType) {
+        String what = Long.valueOf(1L).equals(ownerType) ? "主题" : "活动";
+        return "有一笔订单正在由平台处理退款，请先联系平台。" + what + "还没有取消";
+    }
+
     /**
      * [FIX-WEATHER] 主办方取消时「卖出去的票」这一侧:PAYING 定性 → 已付款整单全额退 → 待支付关单回补。
      * 场次取消(ownerType=2)与主题级票(ownerType=1)共用这一份,退款仍全走 refundResolvingOrder。
@@ -870,8 +876,19 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 }
                 // 退款核心先锁全组，再在同事务取代未派发旧申请；不能先将旧申请驳回。
                 // 上面已在锁内判过「无已核销」,不该走到转人工分支;真走到了说明快照与锁内事实不一致
-                if (!refundResolvingOrder(orderSnapshot.payer, orderSnapshot.payer.getTicketName(),
-                        "主办方取消活动,全额退款", actorMemberId, true)) {
+                boolean refunded;
+                try {
+                    refunded = refundResolvingOrder(orderSnapshot.payer, orderSnapshot.payer.getTicketName(),
+                            "主办方取消活动,全额退款", actorMemberId, true);
+                } catch (ServiceException refusal) {
+                    // 一单一退(#987):人工退款工单接管的订单,退款核心拒绝时那句是写给平台工作人员的。
+                    // 主办方看到的换成自己的话;只换文案,异常照样整次回滚,钱、状态、回执都不动。
+                    if (RefundServiceImpl.MANUAL_CASE_OWNS_REFUND.equals(refusal.getMessage())) {
+                        throw new ServiceException(hostManualRefundCaseMessage(ownerType), HttpStatus.CONFLICT);
+                    }
+                    throw refusal;
+                }
+                if (!refunded) {
                     throw new ServiceException("订单核销状态已变化，请刷新后重试", HttpStatus.CONFLICT);
                 }
                 refundedOrders++;
