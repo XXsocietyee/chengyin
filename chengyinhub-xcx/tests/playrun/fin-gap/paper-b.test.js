@@ -1,2 +1,2 @@
 'use strict'
-require('./cases.js')('paper', 2, 4)
+require('./cases.js')('paper', 2, 3)

@@ -24,7 +24,8 @@ test('没开掷骰：节点、样式、字一个不多一个不少，不取分�
   const n = fetched.length, w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter()
   assert.equal(fetched.length, n); assert.deepEqual(w.log.filter((l) => l.includes('/check/run/')), []); assert.deepEqual(w.page.data.dice, { on: false }); assert.equal(w.page._dicePet, undefined)
   // 把所有认 dice 的写法从模板里抹掉，就是没加这些以前的模板；两份画出来要一样
-  const clean = page.replace(/ && !dice\.on/g, '').replace(/dice\.sum \|\| /g, '').replace(/\{\{!dice\.way\}\}/g, '{{true}}').replace(/ (bindtouchstart|bindtouchend)="\{\{dice[^"]*"/g, '').replace(/\{\{((?!\}\})[\s\S])*?\}\}/g, (m) => (/\bdice\./.test(m) && !/dice\.(mid|end|side|more|echo|ready|lock)\b/.test(m) ? (/^\{\{!?dice/.test(m) || /\? /.test(m) ? '' : m) : m)).replace(/wx:if=""/g, 'wx:if="{{false}}"')
+  // 章名那一处是三元：没开掷骰走的就是 chapter.name，抹回原来的写法
+  const clean = page.replace(/!dice\.on \|\| carol \|\| dice\.storyTitle == null \? chapter\.name : dice\.storyTitle/g, 'chapter.name').replace(/ && !dice\.on/g, '').replace(/dice\.sum \|\| /g, '').replace(/\{\{!dice\.way\}\}/g, '{{true}}').replace(/ (bindtouchstart|bindtouchend)="\{\{dice[^"]*"/g, '').replace(/\{\{((?!\}\})[\s\S])*?\}\}/g, (m) => (/\bdice\./.test(m) && !/dice\.(mid|end|side|more|echo|ready|lock)\b/.test(m) ? (/^\{\{!?dice/.test(m) || /\? /.test(m) ? '' : m) : m)).replace(/wx:if=""/g, 'wx:if="{{false}}"')
   assert.ok(clean.length < page.length - 900)
   const d = { ...w.page.data, lookOn: true, lookClass: 'look--cyber', companionInfo: { name: '伴', idle: 'a.png' }, storyMap: false, sky: false, kitReady: true, walkPill: { voice: 'v', on: 1, min: true } }
   const a = drawn(page, d), b = drawn(clean, d); assert.deepEqual(a, b); assert.ok(a.length > 40); assert.deepEqual(a.filter((s) => /dice-|onDice/.test(s)), [])
