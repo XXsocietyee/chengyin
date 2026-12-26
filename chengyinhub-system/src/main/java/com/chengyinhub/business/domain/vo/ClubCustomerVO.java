@@ -367,6 +367,10 @@ public class ClubCustomerVO {
         private int railStep;
         /** 这条报名单的 id,前端清退退款要拿它去调 /api/registration/cancel-by-owner。 */
         private Long registrationId;
+        /** 这单所属场次(cms_activity.id),给「本场带队」「通知本场成员」定位用;主题级报名没有场次,为 null。 */
+        private Long activityId;
+        public Long getActivityId() { return activityId; }
+        public void setActivityId(Long activityId) { this.activityId = activityId; }
         /**
          * ★ 权限声明不是摆设:清退退款 owner-only,且只对「已付款未核销」的单成立。
          * 管理员或已核销/已退款的单回包写 true 就是给了一个必定被服务端拒的假按钮。
@@ -418,7 +422,7 @@ public class ClubCustomerVO {
 
     /** 核销详情的原始行,整形前的样子。 */
     public static class RawCheckinRow {
-        /** 场次(cms_activity.id);主题级报名为 null。只用于本场号码权限判定,不下发。 */
+        /** 场次(cms_activity.id);主题级报名为 null。用于本场号码权限判定,核销详情以 activityId 下发。 */
         private Long sessionId;
         public Long getSessionId() { return sessionId; }
         public void setSessionId(Long sessionId) { this.sessionId = sessionId; }
