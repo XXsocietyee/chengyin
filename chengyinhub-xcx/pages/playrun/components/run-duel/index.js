@@ -148,7 +148,7 @@ Component({
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
       if ('big' in q) {
-        const g = q.big, was = this.data.big, k = g && !(/ off/.test(g.cls) && was && !was.src) && this._pics ? this._pics[/^win/.test(g.cls) ? 'win' : 'lose'] : null, b = g && dressed(g, k) /* 出来的时候是什么就一直是什么，退下去的时候不换 */, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
+        const g = q.big, was = this.data.big, k = g && !(/ off/.test(g.cls) && was && !was.src) && this._pics ? this._pics[/^win/.test(g.cls) ? 'win' : 'lose'] : null, b = g && dressed(g, k) /* 出来的时候是什么就一直是什么，退下去的时候不换 */, up = !!b && !b.still && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
         this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
       }
       const v = this._v; if ('moreAt' in q) this.setData({ moreAt: q.moreAt });

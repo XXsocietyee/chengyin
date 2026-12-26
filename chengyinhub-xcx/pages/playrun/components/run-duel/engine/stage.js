@@ -112,7 +112,24 @@ function createStage(o) {
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
     win: {
-      play: q => { pet.lead(true); ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, under: lamp.tint, feel: n => { if (!gone) o.feel(n); }, lens: l => { lensAt = l; ui.lens(l); }, org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
+      play: q => {
+        pet.lead(true); ui.calm(); shared = false; if (past) past.free();
+        // 首帧可能在 playWin 返回前就交接。等实例和输赢大字就绪，后续帧仍当场交接。
+        let w, requested = false;
+        const hand = () => { if (!off && win === w) flow.handoff(); };
+        const onHand = () => {
+          if (requested) return;
+          requested = true;
+          if (w) hand();
+        };
+        w = win = past = parts.playWin(Object.assign({
+          scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, under: lamp.tint,
+          feel: n => { if (!gone) o.feel(n); }, lens: l => { lensAt = l; ui.lens(l); },
+          org: [0, -130], onHand   // -130：run-ground 的砖缝从那儿数起
+        }, q));
+        if (requested) Promise.resolve().then(hand);
+        w.promise.then(() => { if (!off && win === w) flow.won(); });
+      },
       /* 慢慢收灯；画面一直留到收完 */
       skip: () => win && win.skip(), leave: () => { const w = win; win = null; if (w) { w.leave(); dark = clock.now() + 340; } theirs = false; },   // 收灯 300 毫秒，灯还亮着画布不能收
       /* 灯还亮着，宠物和骰子的亮先还给我：问要不要重掷那一段，它走近、骰子慢慢暗下去 */
