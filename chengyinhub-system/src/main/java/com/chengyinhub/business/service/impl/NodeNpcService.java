@@ -78,6 +78,18 @@ public class NodeNpcService {
      * 把外呼圈进事务只会让一条行锁陪着等网络,换不来任何一致性。
      */
     public NpcProfile save(Long ownerMemberId, Long nodeId, NpcProfile draft, String openid) {
+        return save(ownerMemberId, null, ownerMemberId, nodeId, draft, openid);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /**
+     * 同 {@link #save(Long, Long, NpcProfile, String)},带上实际操作人与店铺:上传的形象图须是操作人本人、店主或
+     * 本店在职店员上传,或本节点 NPC 已存的这张图原样带回;别人新上传的图拒绝(403)。预设形象不受影响。
+     */
+    public NpcProfile save(Long actorMemberId, Long merchantId, Long ownerMemberId, Long nodeId, NpcProfile draft,
+                           String openid) {
         chapterMerchantNodeService.requireOwnLiveNode(ownerMemberId, nodeId);
         if (draft == null) throw new IllegalStateException("参数有误");
 
@@ -97,6 +109,11 @@ public class NodeNpcService {
         if (secMsg != null) throw new IllegalStateException(secMsg);
 
         NpcProfile existing = npcProfileMapper.selectNodeNpcByNodeId(nodeId);
+        if (mediaOwnership != null && !NpcAvatar.isPreset(avatar)) {
+            mediaOwnership.require(actorMemberId, avatar,
+                    merchantId == null ? null : mediaOwnership.shopTeam(merchantId, ownerMemberId),
+                    existing == null ? null : existing.getAvatar());
+        }
         NpcProfile saved;
         if (existing == null) {
             NpcProfile insert = new NpcProfile();

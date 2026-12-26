@@ -32,6 +32,19 @@ public class CreatorCenterServiceImpl implements ICreatorCenterService {
     /** Round5B-6:创作者申请的昵称/简介过文本机审,头像只收本站登记媒体(申请后仍有平台人审)。 */
     @Autowired private com.chengyinhub.business.service.support.UgcSubmissionSafety submissionSafety;
 
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaReferenceGuard mediaReferences;
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /** 创作者头像的媒体归属:本人上传,或这条申请已存的头像原样带回;别人新上传的图拒绝。官方与系统图不受影响。 */
+    private void requireOwnAvatar(Long memberId, String avatarUrl, CreatorProfile stored) {
+        if (mediaOwnership == null || mediaReferences == null || StringUtils.isBlank(avatarUrl)) return;
+        String checked = mediaReferences.requireAttachment(memberId, avatarUrl, false);
+        mediaOwnership.require(memberId, checked, null, stored == null ? null : stored.getAvatarUrl());
+    }
+
     @Autowired
     private CreatorMetricDailyMapper creatorMetricDailyMapper;
 
@@ -105,6 +118,7 @@ public class CreatorCenterServiceImpl implements ICreatorCenterService {
             if (!Integer.valueOf(2).equals(existing.getApplyStatus())) {
                 return 0;
             }
+            requireOwnAvatar(memberId, request.getAvatarUrl(), existing);
             CreatorProfile resubmit = new CreatorProfile();
             resubmit.setId(existing.getId());
             resubmit.setMemberId(memberId);
@@ -114,6 +128,7 @@ public class CreatorCenterServiceImpl implements ICreatorCenterService {
             resubmit.setUpdateTime(DateUtils.getNowDate());
             return creatorProfileMapper.resubmitRejectedCreatorProfile(resubmit);
         }
+        requireOwnAvatar(memberId, request.getAvatarUrl(), null);
         CreatorProfile profile = new CreatorProfile();
         profile.setMemberId(memberId);
         profile.setCreatorName(request.getCreatorName());

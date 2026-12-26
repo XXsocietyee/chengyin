@@ -284,8 +284,8 @@ public class ApiChapterMerchantNodeController extends BaseController {
         try {
             MerchantAccessContext access = merchantAccessService.require(
                     memberId, MerchantPermission.PROJECT_MANAGE);
-            return success(nodeNpcService.save(access.getOwnerMemberId(), body.getNodeId(),
-                    body.toDraft(), merchantOpenid(access.getOwnerMemberId())));
+            return success(nodeNpcService.save(memberId, access.getMerchantId(), access.getOwnerMemberId(),
+                    body.getNodeId(), body.toDraft(), merchantOpenid(access.getOwnerMemberId())));
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode(), e.getMessage());
         } catch (IllegalStateException e) {
