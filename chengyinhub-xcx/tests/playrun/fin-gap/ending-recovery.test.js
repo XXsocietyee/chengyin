@@ -329,3 +329,35 @@ test('路线图挂载与超时不逐帧轮询，重复布钟、切后台不多�
   c._ring(); t.mock.timers.tick(15000)
   assert.deepEqual(calls[1], { type: 'tick', key: 'over' })
 })
+
+for (const [wait, warm, expectTimeout] of [
+  [false, false, true],
+  [false, true, false],
+  [true, false, false],
+  [true, true, false],
+]) {
+  test(`挂载超时 wait=${wait} warm=${warm}`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const c = component(path.resolve(__dirname, '../../../pages/playrun/components/run-stage/index'), {})
+    const calls = []
+    c._go = (event) => calls.push(event)
+    c._s = { run: { phase: 'DONE' }, visit: 1 }
+    c._bells = {}
+    const part = { name: 'run-passport', data: {} }
+    c._v = { parts: [part], timers: [] }
+    c._ring()
+    t.mock.timers.tick(1000)
+    part.data = { wait, warm }
+    c._ring()
+    t.mock.timers.tick(13999)
+    assert.deepEqual(calls, [])
+    t.mock.timers.tick(1)
+    const expected = expectTimeout ? [{ type: 'broken', part: part.name }] : []
+    assert.deepEqual(calls, expected)
+    c._quiet()
+    c._ring()
+    t.mock.timers.tick(15000)
+    assert.deepEqual(calls, expected.concat(expected))
+    c._quiet()
+  })
+}

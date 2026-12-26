@@ -277,7 +277,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter(({ data }) => !data.wait && !data.warm).map(({ name }) => ({ key: `mount:${this._s.visit}:${name}`, ms: name === 'run-passport' ? BOOK : name === 'run-map' ? MAP : MOUNT, part: name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map(({ name }) => ({ key: `mount:${this._s.visit}:${name}`, ms: name === 'run-passport' ? BOOK : name === 'run-map' ? MAP : MOUNT, part: name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach(({ key, ms, part, do: action }) => {
