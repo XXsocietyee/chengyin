@@ -81,4 +81,4 @@ function layout(o) {
   return Object.assign(best, { x, w, cx, rules, rz, rlh, kw, fold, chip, y0, view, max: Math.max(0, best.sum - view), body: y0 + best.headH, top: o.top });
 }
 
-module.exports = { layout, SIDE, PAD, GAP, FOOT, CHIPS };
+module.exports = { layout, SIDE, PAD, GAP, FOOT };

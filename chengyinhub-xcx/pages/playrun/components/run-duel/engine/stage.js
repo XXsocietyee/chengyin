@@ -112,7 +112,24 @@ function createStage(o) {
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
     win: {
-      play: q => { pet.lead(true); ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, under: lamp.tint, feel: n => { if (!gone) o.feel(n); }, lens: l => { lensAt = l; ui.lens(l); }, org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
+      play: q => {
+        pet.lead(true); ui.calm(); shared = false; if (past) past.free();
+        // 首帧可能在 playWin 返回前就交接。等实例和输赢大字就绪，后续帧仍当场交接。
+        let w, requested = false;
+        const hand = () => { if (!off && win === w) flow.handoff(); };
+        const onHand = () => {
+          if (requested) return;
+          requested = true;
+          if (w) hand();
+        };
+        w = win = past = parts.playWin(Object.assign({
+          scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, under: lamp.tint,
+          feel: n => { if (!gone) o.feel(n); }, lens: l => { lensAt = l; ui.lens(l); },
+          org: [0, -130], onHand   // -130：run-ground 的砖缝从那儿数起
+        }, q));
+        if (requested) Promise.resolve().then(hand);
+        w.promise.then(() => { if (!off && win === w) flow.won(); });
+      },
       /* 慢慢收灯；画面一直留到收完 */
       skip: () => win && win.skip(), leave: () => { const w = win; win = null; if (w) { w.leave(); dark = clock.now() + 340; } theirs = false; },   // 收灯 300 毫秒，灯还亮着画布不能收
       /* 灯还亮着，宠物和骰子的亮先还给我：问要不要重掷那一段，它走近、骰子慢慢暗下去 */
@@ -149,8 +166,8 @@ function createStage(o) {
   let hist = [], moved = 0, mark = 40, charge = 0, wave = null;   // wave：正在摇手机，骰子是它拎着的，手指这时候不算
   const drag = p => { const dx = p.x - finger.x, dy = p.y - finger.y, m = Math.hypot(dx, dy); finger = p; if (!flow.held) return false; die.spin(dx, dy); moved += m; charge = Math.min(1.1, charge + m / 620); if (moved > mark) { mark = moved + 46; o.feel('shake'); jolt(0.18); } return true; };
   const hand = {
-    down(p) { if (wave) return false; if (flow.st === 'ask' && flow.more && mine(p)) { finger = p; burnHold = true; flow.again(true); return true; } if (flow.st === 'wait') { if (!flow.held && mine(p)) { take(p); return true; } far = !flow.held && under(p) ? p : null; return false; } if (flow.st === 'net') { o.feel('tick'); if (flow.asking !== 'accept' && die.body && die.body.kick) die.body.kick(0.5); return true; } return flow.tap(); },
-    move(p) {if (far) { if (far.y - p.y > LIFT && !finger && flow.st === 'wait') { const f = far; far = null; take(f); } else return false; } 
+    down(p) { if (wave) { far = shaker.loose ? p : null; return false; }   /* 只晃了一两下：往上划还算数 */ if (flow.st === 'ask' && flow.more && mine(p)) { finger = p; burnHold = true; flow.again(true); return true; } if (flow.st === 'wait') { if (!flow.held && mine(p)) { take(p); return true; } far = !flow.held && under(p) ? p : null; return false; } if (flow.st === 'net') { o.feel('tick'); if (flow.asking !== 'accept' && die.body && die.body.kick) die.body.kick(0.5); return true; } return flow.tap(); },
+    move(p) {if (far) { if (far.y - p.y > LIFT && (!finger || wave) && flow.st === 'wait') { const f = far; far = wave = null; if (flow.held) hist = [[(finger = f).x, f.y, clock.now()]]; else take(f); } else return false; }
       if (!finger || wave || !drag(p)) return;
       hist.push([p.x, p.y, clock.now()]); if (hist.length > 6) hist.shift();
     },

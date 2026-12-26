@@ -22,11 +22,12 @@ async function raw(cvs, alpha, rest) {
   return { data, w, h };
 }
 
+const noder = require('./noder.js');
 function stage(o) {
   const gl = o.gl, W = Math.round(o.w * o.dpr), H = Math.round(o.h * o.dpr), bin = [], keep = (k, x) => { bin.push([k, x]); return x; };
-  if (!gl.getExtension('OES_standard_derivatives')) throw new Error('paper: 这台手机的画布不给算边缘');
+  const fit = noder(gl);
   const an = gl.getExtension('EXT_texture_filter_anisotropic');
-  const sh = (t, s) => { const x = keep('Shader', gl.createShader(t)); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+  const sh = (t, s) => { const x = keep('Shader', gl.createShader(t)); gl.shaderSource(x, fit(s)); gl.compileShader(x); return x; };
   const program = (v, f) => {
     const pr = keep('Program', gl.createProgram()), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f), U = {};
     gl.attachShader(pr, a); gl.attachShader(pr, b); ['aP', 'aV', 'aC'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr);

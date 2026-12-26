@@ -10,8 +10,8 @@ test('聊天：圆角 20，连着说隔 4、换人隔 10，一段最后一句收
   assert.match(x, /is-turn/); assert.match(x, /is-end/); assert.match(x, /rm__in bub bub--\{\{look\}\} bub--pick/)
 })
 test('故事页只在最底下淡一小条；垫多高还按宠物算', () => {
-  const x = read('play/index.wxml')
-  assert.match(x, /--rb:' \+ \(dice\.scene === 'story' \? 0 : dice\.edge\.bottom\)/); assert.match(x, /low="\{\{dice\.scene === 'story'\}\}"/); assert.match(x, /dice\.edge\.bottom \+ 44/)
+  const x = read('play/index.wxml'), edges = read('play/story-edges.wxml')
+  assert.match(x, /--rb:' \+ \(dice\.scene === 'story' \? 0 : dice\.edge\.bottom\)/); assert.match(x, /<include src="story-edges\.wxml" \/>/); assert.match(edges, /--edge:\{\{side === 'bottom' && dice\.scene === 'story' \? 0 : dice\.edge\[side\]\}\}px/); assert.match(read('play/index.wxss'), /\.chfull__edge \{[^}]*height: calc\(var\(--edge\) \+ 34px\)/); assert.match(x, /dice\.edge\.bottom \+ 44/)
 })
 test('星尘：掷骰还是月面，宠物模式是星空', () => {
   assert.equal(theme('stardust', 'default', 'duel').kind, 'pic'); assert.equal(theme('stardust', 'default', 'arrive', true).kind, 'space'); assert.equal(theme('paper', 'default', 'free', true).kind, 'pic')

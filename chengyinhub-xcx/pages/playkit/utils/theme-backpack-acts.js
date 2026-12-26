@@ -2,6 +2,28 @@
 // 点了才用,所以放在这个分包;故事页那份 pages/play/utils/theme-backpack.js 只留看的部分和同名的桩(play-lazy.js clickMixin),第一次点时取过来。
 const DICE_WAIT_MS = 9000;   // 总控 8 秒没等到就自己提示,这边随后松开按钮
 
+/* 背包面板记住打开时是哪一局(账号、登录代次、主题、活动、局号、掷骰局号);点的时候对不上就不做,并关掉面板。圣诞颂歌不管。 */
+function panelKey(p) {
+  const route = String((p._routeState || {}).sessionId || p._serverRunKey || (p.data.themeBag || {}).sessionId || '');
+  const run = String((((p._bagRun || {}).run) || {}).sessionId || '');
+  return { who: JSON.stringify([p._playOwner, (p._playLoginContext || {}).generation, String(p.data.topicId), String(p.data.activityId || 0)]),
+    route: route || run, run: run || route };
+}
+/** 面板开合时调:开着且还没记(或记的时候还没有局号)才记;子面板盖住不算关 */
+function markPanel(p, shown) {
+  if (!p.data.themeBackpackOpen) p._panelKey = null;
+  else if (shown && !(p._panelKey && p._panelKey.route)) p._panelKey = panelKey(p);
+}
+function stalePanel(p) {
+  const then = p.data.themeBackpackOpen && !p.data.carol && p._panelKey;
+  if (!then) return false;
+  const now = panelKey(p);
+  if (then.who === now.who && (!then.route || (then.route === now.route && then.run === now.run))) return false;
+  p._panelKey = null;
+  p.setData({ themeBackpackOpen: false, themeItemDetail: null, themeCostChoice: null, themeQuestChoice: null, themeRewardPreview: null, themePendingClaim: null });
+  return true;
+}
+
 function methods({ req, toast, tap, gameplay, rewards, coop }) {
   const api = {
     /** 用掉、丢掉、装进背包都问服务器,数等新的一局状态回来再变 */
@@ -208,7 +230,14 @@ function methods({ req, toast, tap, gameplay, rewards, coop }) {
       });
     },
   };
+  // 面板和子面板上点得到的动作,先认局
+  for (const name of ['onThemeBagAction', 'retryThemeBagAction', 'onThemeGameplayAction', 'onThemeCancelGameplayAction', 'selectThemeCostOption',
+    'confirmThemeCostChoice', 'selectThemeQuestChoice', 'selectThemeParticipant', 'changeThemeRewardDiscard', 'rereadThemeRewardPreview',
+    'confirmThemeRewardPreview', 'openThemePendingClaim', 'changeThemeOwnedDiscard', 'confirmThemePendingClaim']) {
+    const act = api[name];
+    api[name] = function (...args) { return stalePanel(this) ? Promise.resolve(false) : act.apply(this, args); };
+  }
   return api;
 }
 
-module.exports = { methods };
+module.exports = { methods, markPanel, stalePanel };

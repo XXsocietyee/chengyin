@@ -1,7 +1,7 @@
 // 四套材料：轮廓、盘面、针、卡面。照网页 proto/run/src/next.js、next.css 逐项搬；街道格子按总负责的意思去掉了，只留材料底。
 // 卡面用离屏画布画一次成图，走动的时候只挪图，不重画。
 const { row } = require('../../skins/row.js');
-const D0 = 46, M = 12;   // 罗盘直径；图四边多留的一圈（撕边、灯管的光在这里）
+const D0 = 60, M = 12;   // 罗盘直径；图四边多留的一圈（撕边、灯管的光在这里）
 const RAD = { stardust: 26, survival: 9, cyber: 14, paper: 3 };
 /* 玩法卡那一套颜色 [底, 字, 按钮, 按钮字]，同 pages/play/flow.wxss 的 --gk-card / ink / hi / on */
 const GK = {

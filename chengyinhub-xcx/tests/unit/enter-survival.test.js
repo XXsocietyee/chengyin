@@ -79,7 +79,7 @@ test('等骰子：一直往前走，满 8 秒不再走、雨接着下，等完�
 });
 
 test('减弱动态、没开掷骰、手机给不了：都给回 null，什么也不建', async () => {
-  for (const [f, more] of [[fake(), { reduced: true }], [fake(), { diceOn: false }], [fake({ deriv: false }), {}], [fake({ units: 8 }), {}]]) {
+  for (const [f, more] of [[fake(), { reduced: true }], [fake(), { diceOn: false }], [fake({ units: 8 }), {}]]) {
     for (const k of ['front', 'cover', 'back']) assert.equal(await S[k](opts(f, more)), null);
     assert.equal(f.live.size, 0);
   }
@@ -172,6 +172,6 @@ test('不碰 wx、不引别的分包', () => {
   fs.readdirSync(DIR).filter((n) => /^(survival.*|pet-cells)\.js$/.test(n)).forEach((n) => {
     const s = fs.readFileSync(path.join(DIR, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(s, /\bwx\s*\./, n);
-    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cells\.js$)/, n));
+    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cells\.js$|noder\.js$)/, n));
   });
 });

@@ -266,4 +266,4 @@ function createOpen(o) {
   };
 }
 
-module.exports = { createOpen, leadSize, clueSize, balance };
+module.exports = { createOpen, leadSize, balance };

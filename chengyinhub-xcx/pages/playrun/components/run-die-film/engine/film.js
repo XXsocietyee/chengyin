@@ -4,7 +4,7 @@
    没有图：代码画的那颗站着等，点数一到直接出结果。 */
 const {clamp, ease, FC, NUMF, INR} = require('../../run-die/engine/geom');
 const {field, launch, PLAN} = require('../../run-die/engine/roll');
-const {crowd, avoid, reel, warm, nudge, arc} = require('../../run-die/engine/hand');
+const {avoid, reel, warm, nudge, arc} = require('../../run-die/engine/hand');
 const {hand: nearer} = require('../../run-die/engine/die');
 const {sink} = require('../../run-die/engine/body');
 const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix, BLACK} = require('../../../skins/color.js');

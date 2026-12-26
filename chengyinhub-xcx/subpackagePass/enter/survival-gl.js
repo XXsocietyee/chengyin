@@ -1,5 +1,5 @@
 /* 末世进场共用的几样：曲线、着色器、贴图。造出来的都记在 G.trash 里，离开时一次收掉 */
-const Cells = require('./pet-cells.js');
+const Cells = require('./pet-cells.js'), noder = require('./noder.js');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, u) => a + (b - a) * u, IO = u => u * u * (3 - 2 * u);
 const E = {lin: u => u, in2: u => u * u, out2: u => 1 - (1 - u) * (1 - u), out3: u => 1 - Math.pow(1 - u, 3), io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2};
 const sg = (t, a, b, e) => (e || E.lin)(clamp((t - a) / Math.max(1e-6, b - a), 0, 1));
@@ -7,8 +7,8 @@ const P = 1000;   // 纸离眼睛多远，页面像素
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function prog(G, vs, fs, at, name) {
-  const {gl} = G, p = gl.createProgram(), sh = [];
-  for (const [t, s] of [[gl.VERTEX_SHADER, 'precision highp float;' + vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); sh.push(x); }
+  const {gl} = G, p = gl.createProgram(), sh = [], fit = noder(gl);
+  for (const [t, s] of [[gl.VERTEX_SHADER, 'precision highp float;' + vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, fit(s)); gl.compileShader(x); gl.attachShader(p, x); sh.push(x); }
   at.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const m = sh.map(x => gl.getShaderInfoLog(x)).join(' ') + gl.getProgramInfoLog(p); sh.forEach(x => gl.deleteShader(x)); gl.deleteProgram(p); throw new Error('末世进场 ' + name + '：' + m); }
   sh.forEach(x => gl.deleteShader(x)); G.trash.push(() => gl.deleteProgram(p));
