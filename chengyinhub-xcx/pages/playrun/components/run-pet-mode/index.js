@@ -371,7 +371,7 @@ Component({
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = this.dieK = 0; this.petKey = ''; this.pr0 = this.pr;
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
-      if (l.play === 'ask') { this.askSession = (this.data.run || {}).sessionId; this.round = this.askSession + ':' + ++askRound; }
+      this.syncAsk(true);
       this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (this.gs && this.g.view(this.gs).die) this.dieIn(); }); this.draw(0);   // 点下去这一下就换好，不等下一帧
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
@@ -393,7 +393,7 @@ Component({
         const pet = this.petId(), turn = this.round + ':' + this.gs.next;
         put('log', v.log.map(q => ({ ...q, t: petLine(q.t, pet) })));
         const choices = this.gs.bag ? [] : v.options.map((t, i) => ({ i, t: petLine(t, pet), fin: !!v.fin, turn }));
-        for (const { i, t } of this.g.menu(this.gs, this.askRun())) choices.push({ i, t, turn });
+        for (const { i, label, t } of this.g.menu(this.gs, this.askList)) choices.push({ i, t: label || t, turn });
         put('options', choices);
         put('pick', h ? 'is-hint' + (h.still ? ' is-rest' : '') : '');
       }
@@ -436,22 +436,28 @@ Component({
       this.fireFeel('win'); this.tell('hop', 2);
       this.tip((q.in === 'wait' ? '待领取：' : '拿到') + (a.length > 6 ? a.slice(0, 5).join('') + '…' : q.name));
     },
-    askRun() {
-      const { run, data } = this.data, offer = data && data.offer;
-      if (!run || offer === null) return null;
-      if (run.sessionId && (!offer || offer.session !== String(run.sessionId) || offer.stop !== this.gs.leg.stop)) return null;
-      return { items: run.items, side: run.side, clue: run.clue, theme: run.sessionId && offer ? offer.items : [] };
-    },
-    syncAsk() {
-      if (!this.gs || this.gs.id !== 'ask') return;
-      if (this.askSession !== (this.data.run || {}).sessionId) { this.wish = null; this.quit(); }
-      else if (this.gs.source) this.gs = this.g.refresh(this.gs, this.askRun());
+    // run 先于故事页投影到达时，旧行也必须仍在当前背包里。
+    syncAsk(start) {
+      const s = this.gs;
+      if (!s || s.id !== 'ask') return;
+      const { run, data } = this.data, offer = data && data.offer, session = run && run.sessionId;
+      if (start) { this.askSession = session; this.round = session + ':' + ++askRound; }
+      else if (this.askSession !== session) { this.wish = null; return this.quit(); }
+      const same = offer && session && offer.session === String(session) && offer.stop === s.leg.stop;
+      this.askList = !same ? [] : offer.items.filter(q => {
+        if (q.i === 'clue') return q.say === run.clue;
+        if (q.i === 'side') return run.side && run.side.done === true && q.say === run.side.gift;
+        if (!q.label) return offer.themeVersion >= run.stateVersion;
+        return Array.isArray(run.items) && run.items.some(x => x && x.in === 'bag' && !x.pending &&
+          q.key === JSON.stringify([x.stop, x.from, x.id, x.name, x.stat, x.d]));
+      });
+      if (s.source) this.gs = this.g.refresh(s, this.askList, same && offer.waiting);
     },
     tapOption(e) {
       const g = this.gs, { i, turn } = e.currentTarget.dataset, { run } = this.data;
       if (!g || g.id !== 'ask' || g.st !== 'you' || turn && turn !== this.round + ':' + g.next) return;
       this.fireFeel('press');
-      this.feed('pick', { i, run: this.askRun() });
+      this.feed('pick', { i, list: this.askList });
       // 只有真正消费了一条主问题才上报。出示、追问、收起和结束都不算。
       const stop = g.leg.stop;
       if (this.gs.left.length < g.left.length && Number.isInteger(stop) && stop > 0) {

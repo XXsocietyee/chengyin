@@ -41,6 +41,17 @@ function style(look, p, H, hz, f) {
     '-webkit-mask-image': m, 'mask-image': m
   };
 }
+// 只淡阅读面。Skyline 的滚动容器不认渐变遮罩，外层 view 用一张随实测高度伸缩的透明度图。
+function fade(h) {
+  var top = 34 - 12, bottom = 34;
+  if (!(h > top + bottom)) return '';
+  var svg = "%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 390 " + h + "' preserveAspectRatio='none'%3E"
+    + "%3ClinearGradient id='f' x2='0' y2='1'%3E"
+    + "%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='" + (top / h) + "'/%3E"
+    + "%3Cstop offset='" + (1 - bottom / h) + "'/%3E%3Cstop offset='1' stop-opacity='0'/%3E"
+    + "%3C/linearGradient%3E%3Cpath fill='url(%23f)' d='M0 0H390V" + h + "H0Z'/%3E%3C/svg%3E";
+  return '--read-mask:url("data:image/svg+xml,' + svg + '");--edge-strength:.06;--edge-inset:58rpx;';
+}
 function down(v) {
   return v && v.indexOf('down') === 0;
 }
@@ -64,4 +75,4 @@ function fall(nv, ov, owner, ins) {
   };
   owner.requestAnimationFrame(tick);
 }
-module.exports = { down: down, fall: fall, angle: angle, ink: ink, style: style };
+module.exports = { fade: fade, down: down, fall: fall, angle: angle, ink: ink, style: style };

@@ -375,9 +375,10 @@ Component({
     async _share(job, type) {
       if (!job || job.open || this.data.busy) return;
       // 临时图可能已被清理。只在用户再次操作时检查，不自动重试相册写入。
-      if (job.pic && wx.getFileSystemManager) {
-        const fs = wx.getFileSystemManager();
-        if (fs && fs.accessSync) {
+      if (job.pic && typeof wx !== 'undefined' && wx && typeof wx.getFileSystemManager === 'function') {
+        let fs;
+        try { fs = wx.getFileSystemManager(); } catch (e) { /* 无法检查时沿用缓存 */ }
+        if (fs && typeof fs.accessSync === 'function') {
           try { fs.accessSync(job.pic); } catch (e) { job.pic = ''; }
         }
       }

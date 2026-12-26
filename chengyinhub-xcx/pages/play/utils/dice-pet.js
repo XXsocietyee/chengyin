@@ -2,6 +2,8 @@
 // 角落里的宠物：故事页什么时候叫它做什么（网页 proto/run/site/pet.js:28-51、174-182）。它自己怎么动在 run-pet 里。
 // 只有 dice.on 时由 dice-run.js 建。guide 是纯逻辑，钟和宠物都从外面给，能在 node 里测。
 const { meters } = require('./play-topbar.js')
+const { canAutoArrive } = require('./play-accuracy.js')
+const { isStaleFix } = require('./play-location-once.js')
 const { id } = require('./orient-score-view.js')
 const { petBar, lum } = require('./dice-bar.js')
 
@@ -84,7 +86,8 @@ function distance(d, loc) {
   if (!n || d.allDone || ch.ending || (n.chapterId != null && ch.id != null && String(n.chapterId) !== String(ch.id))) return null
   const here = d.flowCompass.state === 'here', lat = +n.lat, lng = +n.lng
   if (!loc || !lat || !lng) return { id: n.nodeId, m: null, here }
-  return { id: n.nodeId, m: Math.round(meters({ lat: +loc.latitude, lng: +loc.longitude }, { lat, lng })), here }
+  const raw = meters({ lat: +loc.latitude, lng: +loc.longitude }, { lat, lng })
+  return { id: n.nodeId, m: Math.round(raw), here, canShow: canAutoArrive(loc.accuracy) && !isStaleFix(loc) && raw <= 20 }
 }
 
 // 头像从待机图第 17 格裁脸：脸框左上角 x y、边长，按一格 340×360 算。阿蓬的数照网页 pet.css:10；另外四只对着 dice/pet-art 的待机图量的
@@ -93,6 +96,35 @@ const FACE = { peng: [93, 88, 160], douya: [102, 86, 135], gudu: [103, 142, 134]
 function faceStyle(pet, url, look) {
   const [x, y, s] = FACE[pet], p = (n) => (n * 100).toFixed(2) + '%'
   return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`   // ds-ok 头像的底，网页写死的 #e9d9b8
+}
+
+// 在故事页合并已知内容。只给问话区选项和核对用的字段，不传物品原文、未领内容或发奖配置。
+function askChoices(run, theme, nameOf) {
+  const text = v => typeof v === 'string' && v.trim()
+  const bag = Array.isArray(run.items) ? run.items.filter(x => x && x.in === 'bag' && !x.pending &&
+    text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : []
+  const choices = bag.map(x => {
+    const same = bag.filter(b => b.name === x.name)
+    const here = same.filter(b => b.stop === x.stop)
+    let t = same.length > 1 ? x.name + ' · ' + x.stop : x.name
+    if (here.length > 1 && (x.from || here.filter(b => !b.from).length > 1)) {
+      const origin = here.filter(b => b.from === x.from).length === 1 && { ask: '问话', part: '零件', touch: '触摸' }[x.from]
+      t += ' · ' + (origin || here.indexOf(x) + 1)
+    }
+    const part = x.from === 'part', stat = nameOf(x.stat), at = '第' + x.stop + '站'
+    const use = part ? at + '用的零件。' : stat && x.d > 0 ? stat + ' +' + x.d : '留作纪念吧。'
+    return { i: [x.stop, x.from, x.id].join(':'), label: t, t: '出示「' + x.name + '」',
+      key: JSON.stringify([x.stop, x.from, x.id, x.name, x.stat, x.d]),
+      say: '还记得这件东西吗？', back: [
+        { t: '哪儿来的？', say: at + (part ? '挖到的。' : x.from === 'ask' ? '聊着聊着拿到的。' : x.from === 'touch' ? '摸到的。' : '拿到的。') },
+        { t: part ? '在哪儿用？' : stat ? '能补什么？' : '能用掉吗？', say: use }
+      ] }
+  })
+  choices.push(...theme)
+  const { clue, side } = run
+  if (text(clue)) choices.push({ i: 'clue', key: 'clue:' + clue, t: '线索说了什么？', say: clue })
+  if (side && side.done === true && text(side.gift)) choices.push({ i: 'side', key: 'side:' + side.gift, t: '支线留下了什么？', say: side.gift })
+  return choices
 }
 
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
@@ -115,7 +147,7 @@ function create(page, put, soon) {
   function watch(mine) {
     if (mine !== turn) return
     const offer = (d().page.petMode || {}).offer
-    if (offer && (offer.session !== askSession() || offer.items.length && !currentBag())) locate()
+    if (offer && (!page._loc || isStaleFix(page._loc) || offer.session !== askSession() || offer.themeVersion != null && !currentBag())) locate()
     const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
     if (c && c.freeze) c.freeze(on)
     heard()
@@ -182,7 +214,7 @@ function create(page, put, soon) {
   soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate() }, () => {})
 
   // 只认本次问话期间按局取回的个人背包。面板会在骰子更新时重排旧数据，不能据此认领。
-  let receipt, receiptOwner, request = 0, version = -1
+  let receipt, receiptOwner, waiting, request = 0, version = -1, revision = 0
   function askSession() {
     if (dead || scene !== 'pet' || !run || run.enabled !== true || !run.leg || run.leg.play !== 'ask' ||
         !page._playOwner || !page._isPlayAccountCurrent() || !page._routeState) return ''
@@ -196,6 +228,9 @@ function create(page, put, soon) {
   function askRequest(session) {
     const seq = ++request, owner = page._playOwner, start = run.stateVersion
     const current = () => seq === request && owner === page._playOwner && session === askSession() && start === run.stateVersion
+    // 重读期间只留可核对的标识，操作、换局或失败都不能恢复旧追问。
+    waiting = currentBag() ? visibleItems().map(q => q.key) : null
+    if (receipt) revision++
     receipt = null
     locate()
     function accept(view) {
@@ -205,6 +240,7 @@ function create(page, put, soon) {
           !Number.isSafeInteger(view.version) || view.version < version || view.version < run.stateVersion ||
           view.version < page._routeState.version || view.scope === 'TEAM') return false
       version = view.version
+      waiting = null
       if (view.status === 'ACTIVE' && view.inventoryEnabled === true && Array.isArray(view.contents) &&
           (view.scope == null || view.scope === 'PLAYER')) {
         receiptOwner = owner
@@ -212,7 +248,12 @@ function create(page, put, soon) {
       }
       return true
     }
-    return { current, accept }
+    function finish() {
+      if (seq !== request || !waiting) return
+      waiting = null
+      if (!dead) locate()
+    }
+    return { current, accept, finish }
   }
   function syncItems() {
     if (page.refreshThemeBackpack && !page._themePending) page.refreshThemeBackpack()
@@ -225,7 +266,8 @@ function create(page, put, soon) {
       Number.isSafeInteger(x.quantity) && x.quantity > 0 &&
       rows.some(b => b.kind === 'ITEM' && b.id === x.id && b.name === x.name && b.quantity === x.quantity))
       .map(({ id, name, quantity }, i, all) => ({
-        i: 'theme:' + id + ':' + quantity, t: name + ' · 主题' + (all.some((x, j) => j !== i && x.name === name) ? i + 1 : ''),
+        i: 'theme:' + id + ':' + revision, key: JSON.stringify([id, name, quantity, receipt.version]),
+        t: name + ' · 主题' + (all.some((x, j) => j !== i && x.name === name) ? i + 1 : ''),
         say: '还记得这件东西吗？', back: [{ t: '还有几件？', say: '背包里还有 ' + quantity + ' 件。' }]
       }))
   }
@@ -242,8 +284,12 @@ function create(page, put, soon) {
       got: !!got[run.sessionId + '-' + stop] || (run.deeds || []).includes(stop), done: (run.deeds || []).includes(stop) } : null
     // 旧小游戏可沿用上次距离，新增出示和追问必须有当前站的距离。
     const session = askSession()
-    const offer = session && at && id(at.id) && run.road && id(at.id) === id(run.road.nodeId) && Number.isFinite(at.m) && at.m <= 20
-      ? { session, stop, items: visibleItems() } : null
+    let offer = null
+    if (session && at && at.canShow && id(at.id) && run.road && id(at.id) === id(run.road.nodeId)) {
+      const theme = visibleItems()
+      offer = { session, stop, waiting, themeVersion: theme.length ? receipt.version : null,
+        items: askChoices(run, theme, page._diceKit.panelItems.nameOf) }
+    }
     setPage({ petMode: { ...d().page.petMode, bar: true, leg, offer } })
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
@@ -297,6 +343,7 @@ function create(page, put, soon) {
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
       request++
+      waiting = null
       receipt = null
       topBar(false); put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
@@ -354,7 +401,7 @@ function create(page, put, soon) {
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       const before = askSession(), previous = run && run.stateVersion
-      if (!next || !run || next.sessionId !== run.sessionId) { version = -1; receipt = null; request++ }
+      if (!next || !run || next.sessionId !== run.sessionId) { version = -1; revision = 0; receipt = null; waiting = null; request++ }
       run = next; key = k
       dress(); locate(); paper()
       const session = askSession()
@@ -371,4 +418,4 @@ function create(page, put, soon) {
   }
 }
 
-module.exports = { create, guide, distance, faceStyle, propPic, FACE, LEFT }
+module.exports = { create, guide, distance, faceStyle, propPic, askChoices, FACE, LEFT }

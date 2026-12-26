@@ -5,6 +5,8 @@ const root = require('path').resolve(__dirname, '../../../../..');
 const { createEnv } = require('../../../../../tests/playrun/pet/lib/host.js');
 const { LEG, IDS } = require('../../../../../tests/playrun/pet/lib/player.js');
 const games = require('../games/index.js');
+const { askChoices } = require('../../../../play/utils/dice-pet.js');
+const { nameOf } = require('../../panel-items/index.js');
 const text = require('../../../../../tests/playrun/pet/lib/wxml.js').text;
 const tea = { id: 'tea', stop: 1, name: '热茶', in: 'bag', stat: 'sta', d: 2 };
 const ask = { open: '你好', more: '下次见', items: [
@@ -15,9 +17,15 @@ const ask = { open: '你好', more: '下次见', items: [
 async function open(items = [], play = 'ask', look = 'paper', config = ask) {
   const env = createEnv({ root, size: { w: 320, h: 568 } });
   const data = { seed: 9, anchor: 'A', leg: { ...LEG(play), stop: 3, arrived: true, got: true, ask: config } };
-  const inst = env.make('pages/playrun/components/run-pet-mode/index', {
-    show: true, look, pet: 'peng', run: { items }, data
+  const sessionId = '9';
+  const props = run => ({
+    run: { sessionId, ...run },
+    data: { ...data, offer: { session: sessionId, stop: data.leg.stop, items: askChoices(run, [], nameOf) } }
   });
+  const inst = env.make('pages/playrun/components/run-pet-mode/index', {
+    show: true, look, pet: 'peng', ...props({ items })
+  });
+  const update = run => inst.props(props(run));
   const wait = ms => env.clock.wait(ms);
   const find = c => inst.find(n => String(n.at.class).split(' ').includes('rm__' + c));
   const tap = n => { A.ok(n, play + ' 缺少按钮'); inst.tap(n); };
@@ -27,7 +35,7 @@ async function open(items = [], play = 'ask', look = 'paper', config = ask) {
   await wait(1800);
   tap(find('part')[0]);
   A.equal(s.gs.id, play);
-  return { inst, s, data, wait, find, tap, pick, options, events, clean() {
+  return { inst, s, data, update, wait, find, tap, pick, options, events, clean() {
     A.deepEqual(env.errors, []);
     A.equal(env.clock.count(), 0);
   } };
@@ -64,12 +72,12 @@ test('背包更新、同名物品、晚到旧点击和切站隔离', async () =>
   const x = await open([null, { ...tea, in: 'wait' }, { ...tea, name: '' }], 'ask', 'cyber');
   A.deepEqual(x.options(), ['甲', '乙']);
   const part = { id: 'key', name: tea.name, stop: 3, in: 'bag', from: 'part' };
-  x.inst.props({ run: { items: [tea, part] } });
+  x.update({ items: [tea, part] });
   await x.wait(80);
   x.pick('出示');
   A.deepEqual(x.options(), ['收起', '热茶 · 1', '热茶 · 3']);
   const stale = x.find('opt')[1];
-  x.inst.props({ run: { items: [part] } });
+  x.update({ items: [part] });
   x.tap(stale);
   A.deepEqual(x.options(), ['收起', '热茶']);
   x.pick('热茶');
@@ -87,9 +95,43 @@ test('背包更新、同名物品、晚到旧点击和切站隔离', async () =>
   x.clean();
 });
 
+test('同站同名同编号，问话赠品和普通物品可分别辨认、出示', async () => {
+  const x = await open([tea, { ...tea, from: 'ask' }]);
+  x.pick('出示');
+  A.deepEqual(x.options(), ['收起', '热茶 · 1', '热茶 · 1 · 问话']);
+  for (const [label, origin] of [['热茶 · 1 · 问话', '第1站聊着聊着拿到的。'], ['热茶 · 1', '第1站拿到的。']]) {
+    x.pick(label);
+    await x.wait(500);
+    x.pick('哪儿来的？');
+    await x.wait(500);
+    A.equal(x.s.data.log.at(-1).t, origin);
+    x.pick('出示');
+  }
+  A.deepEqual(x.events('act'), []);
+  x.s.back();
+  x.clean();
+});
+
+test('新局状态先到，旧出示列表不能保留待领物品、撤回的线索或支线', async () => {
+  const x = await open();
+  x.update({ items: [tea], clue: '合成线索', side: { done: true, gift: '合成赠品' } });
+  await x.wait(80);
+  x.pick('出示');
+  const old = x.find('opt').slice(1);
+  A.equal(old.length, 3);
+  x.inst.props({ run: { sessionId: '9', items: [{ ...tea, pending: true }], side: { done: false, gift: '合成赠品' } } });
+  old.forEach(x.tap);
+  await x.wait(500);
+  A.deepEqual(x.options(), ['收起']);
+  A.doesNotMatch(x.inst.text(), /合成线索|合成赠品|热茶/);
+  A.deepEqual(x.events('act'), []);
+  x.s.back();
+  x.clean();
+});
+
 test('仍在包里就能继续追问；失效时撤下待答，迟到的按钮不触发主问话', async () => {
   const x = await open([tea]);
-  const update = run => x.inst.props({ run });
+  const { update } = x;
   x.pick('出示');
   x.pick(tea.name);
   await x.wait(500);
@@ -128,11 +170,11 @@ test('仍在包里就能继续追问；失效时撤下待答，迟到的按钮�
 test('已完成支线和线索的回显也只认仍可见的内容', async () => {
   const x = await open();
   for (const name of ['线索说了什么？', '支线留下了什么？']) {
-    x.inst.props({ run: { clue: '旧线索', side: { done: true, gift: '旧支线' } } });
+    x.update({ clue: '旧线索', side: { done: true, gift: '旧支线' } });
     await x.wait(80);
     x.pick('出示');
     x.pick(name);
-    x.inst.props({ run: { clue: '新线索', side: { done: false, gift: '旧支线' } } });
+    x.update({ clue: '新线索', side: { done: false, gift: '旧支线' } });
     await x.wait(600);
     A.doesNotMatch(x.inst.text(), /旧线索|旧支线|新线索/);
     A.deepEqual(x.options(), ['甲', '乙', '出示']);
@@ -149,7 +191,7 @@ test('原始序号、两条反问分支、待领取转入包、尾句和正常�
     const main = x.find('opt')[1];
     x.tap(main);
     x.tap(main);
-    x.inst.props({ run: { items: [item] } });
+    x.update({ items: [item] });
     A.match(x.s.data.toast, /待领取/);
     await x.wait(500);
     A.deepEqual(x.options(), ['晴', '雨']);
@@ -157,7 +199,7 @@ test('原始序号、两条反问分支、待领取转入包、尾句和正常�
     await x.wait(500);
     A.equal(x.s.data.log.at(-1).t, reply);
     A.deepEqual(x.options(), ['甲']);
-    x.inst.props({ run: { items: [{ ...item, in: 'bag' }] } });
+    x.update({ items: [{ ...item, in: 'bag' }] });
     await x.wait(80);
     x.pick('出示');
     x.pick('铃铛');
@@ -183,7 +225,7 @@ test('原始序号、两条反问分支、待领取转入包、尾句和正常�
 
 test('未获得的线索不提示，只有选中已见线索才回显，无上报且可继续主问话', async () => {
   const x = await open();
-  const props = async run => { x.inst.props({ run }); await x.wait(80); };
+  const props = async run => { x.update(run); await x.wait(80); };
   await props({ hasClue: true, side: { done: false, gift: '不可见' }, answers: [{ text: '不可见' }] });
   A.deepEqual(x.options(), ['甲', '乙']);
   const visible = { clue: '纸上的记号', side: { done: true, gift: '门边的字' } };

@@ -52,7 +52,7 @@ function enter(p) {
 }
 function position(p, latitude) {
   p.setData({ nextNode: { ...p.data.nextNode, lat: 1, lng: 1 }, 'flowCompass.state': 'far' })
-  p._loc = latitude ? { latitude, longitude: 1 } : null
+  p._loc = latitude ? { latitude, longitude: 1, accuracy: 5 } : null
   p._dicePet.locate()
 }
 
@@ -166,6 +166,107 @@ test('距离未知保留旧问话，到站才可出示同名同号的两种物�
   await w.until(() => !c.gs.back && !find('bag'), '撤回')
   tap(c, old)
   assert.deepEqual(c.gs.left, [0, 1])
+  assert.equal(w.op('ask'), 0)
+})
+
+test('旧问话仍可用，出示要求有效精度和未取整的站内距离', async t => {
+  const { MAX_ACCURACY_M } = require('../../../pages/play/utils/play-accuracy.js')
+  const { p, c, find, w } = await mixed(t, 1)
+  const seen = []
+  for (const [accuracy, metres] of [[undefined, 0], [-1, 0], [999, 0], [MAX_ACCURACY_M + 1, 0], [5, 20.3], [MAX_ACCURACY_M, 19.9]]) {
+    p._loc = { latitude: 1 + metres / 6371000 * 180 / Math.PI, longitude: 1, accuracy }
+    p._dicePet.locate()
+    await sleep(80)
+    assert.ok(find(0))
+    seen.push(!!find('bag'))
+  }
+  assert.deepEqual(seen, [false, false, false, false, false, true])
+  const { STALE_FIX_MS } = require('../../../pages/play/utils/play-location-once.js')
+  p._loc.capturedAt = Date.now() - STALE_FIX_MS - 1
+  await sleep(250)
+  assert.ok(!find('bag'))
+  position(p, 1)
+  await w.until(() => find('bag'), '新读数可出示')
+  p._loc = null
+  await sleep(250)
+  assert.ok(!find('bag'))
+  assert.equal(w.op('ask'), 0)
+})
+
+async function presentTheme(x) {
+  const { c, w, theme, find } = x
+  tap(c, find('bag'))
+  await w.until(() => theme().length === 1, '主题物品')
+  tap(c, theme()[0])
+  await w.until(() => c.gs.back && find(0), '数量追问')
+  return find(0)
+}
+
+test('同局同版本持有不变，开关背包后恢复追问，旧点击作废', async t => {
+  const x = await mixed(t, 1)
+  const { p, w, c, view, find, reply } = x
+  const old = await presentTheme(x)
+  let release
+  reply(() => new Promise(resolve => { release = resolve }))
+  tap(p, buttons(top, p.data).find(n => n.at['data-do'] === 'bag'))
+  await w.until(() => p.data.themeBackpackOpen && release, '打开背包')
+  const pending = p._themeLoading
+  p.closeThemeBackpack()
+  await w.until(() => !c.data.ice && !c.data.options.some(q => q.t === W.text(old)), '确认前收起追问')
+  tap(c, old)
+  release({ ...view, contents: view.contents.map(x => ({ ...x })) })
+  assert.equal(await pending, true)
+  await sleep(100)
+  assert.equal(W.text(find(0)), W.text(old))
+  tap(c, old)
+  assert.equal(c.gs.st, 'you')
+  const fresh = find(0)
+  tap(c, fresh)
+  tap(c, fresh)
+  await w.until(() => c.data.log.some(q => q.t.includes('2 件')), '恢复后可点')
+  assert.deepEqual(c.gs.left, [0, 1])
+  assert.equal(w.op('ask'), 0)
+})
+
+test('相同回执不会复活刷新前的出示按钮，快速开关后仍能用新按钮追问', async t => {
+  const x = await mixed(t, 1)
+  const { w, p, c, find, theme } = x
+  tap(c, find('bag'))
+  const item = theme()[0]
+  const openBag = () => tap(p, buttons(top, p.data).find(n => n.at['data-do'] === 'bag'))
+  openBag()
+  await p._themeLoading
+  p.closeThemeBackpack()
+  await w.until(() => !c.data.ice && theme().length, '刷新后回到列表')
+  tap(c, item)
+  assert.equal(c.gs.st, 'you')
+  tap(c, theme()[0])
+  await w.until(() => c.gs.back && find(0), '可追问')
+  const old = find(0)
+  openBag()
+  await p._themeLoading
+  p.closeThemeBackpack()
+  await w.until(() => !c.data.ice && find(0) && find(0).at['data-turn'] !== old.at['data-turn'], '回执先于关包')
+  assert.equal(W.text(find(0)), W.text(old))
+  tap(c, old)
+  assert.equal(c.gs.st, 'you')
+  assert.equal(w.op('ask'), 0)
+})
+
+test('版本改变、数量减少或刷新失败后，旧状态重来不能恢复追问', async t => {
+  const x = await mixed(t, 1)
+  const { p, w, c, view, item, find, reply } = x
+  for (const result of [{ ...view, contents: [{ ...item, quantity: 1 }] }, null, { ...view, version: view.version + 1 }]) {
+    const old = await presentTheme(x)
+    reply(() => result)
+    await p.refreshThemeBackpack()
+    reply(() => view)
+    await p.refreshThemeBackpack()
+    await w.until(() => find('bag'), '失效后恢复主问题')
+    tap(c, old)
+    assert.equal(c.gs.back, null)
+    assert.deepEqual(c.gs.left, [0, 1])
+  }
   assert.equal(w.op('ask'), 0)
 })
 
