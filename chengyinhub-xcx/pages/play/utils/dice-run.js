@@ -653,6 +653,7 @@ function methods(req, tools) {
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
   onDiceMapPin(e) { this._mapPin(e) }, onDiceMapBlank() { this._mapBlank() },
   onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() }, onNextTap(e) { this._seatTap(e) }, onNextDown(e) { this._seatTap(e, 'down') },
+  onDiceLead(e) { this._leadAct(e) },
   onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },

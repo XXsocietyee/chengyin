@@ -61,7 +61,7 @@ const methods = {
     }).then((map) => put(map || ''), () => put('')).then(() => { if (cv) cv.width = cv.height = 0 })
   },
   /** 去这里：微信地图上看位置、带路。看地图：整条路线 */
-  onDiceLead(e) {
+  _leadAct(e) {
     const { type, payload } = e.detail, n = (this.data.nodes || []).find((q) => same(q.nodeId, (payload || {}).id))
     if (!n || !placed(n)) return
     if (type === 'stop-how') wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.addressHidden ? '' : n.address || '', scale: 17 })

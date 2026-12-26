@@ -35,7 +35,7 @@ test('没开掷骰、只读回看都不放', () => {
 })
 test('去这里开微信地图的那一站，看地图开整条路线', () => {
   const got = []; global.wx = { openLocation: (o) => got.push(o) }
-  const p = page([N(1, 1)]); p.onDiceLead({ detail: { type: 'stop-how', payload: { id: '1' } } }); p.onDiceLead({ detail: { type: 'stop-map', payload: { id: '1' } } })
+  const p = page([N(1, 1)]); p._leadAct({ detail: { type: 'stop-how', payload: { id: '1' } } }); p._leadAct({ detail: { type: 'stop-map', payload: { id: '1' } } })
   A.equal(got.length, 1); A.equal(got[0].name, '站1'); A.equal(got[0].address, '路1'); A.equal(p.opened, 1)
 })
 test('图画不出来：卡照样出来，不留空格', async (t) => {
