@@ -171,6 +171,7 @@ Page({
     this._refreshOnShow = false;
     const handed = this.takeHand() || !!this._hand && Date.now() - this._hand.at < HAND_MS && !ownerChanged;
     if (!handed) this._hand = null;
+    else this._drawOnScreen();
     if (this._pin && this._pin.key === '_seat') this._seat = { owner: this._walletOwner, list: [], read: false };
     const current = !handed && !this._pin && (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (current && !this._focusId && !ownerChanged) this._focusId = exactRegistrationId(current.id);
@@ -213,6 +214,8 @@ Page({
     this._nudged = true;   // 刚落稳的票不再往旁边探一下,下次进来再探
     this._picOn(h);
     this.rebuildTicketList();
+    this._fromBook = true;
+    if (this._glass) this._glass.home(this.data.currentSwiperTicket);
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket], mine = this._hand;
     if (mine && t && t.wKey === mine.wKey) {   // 从现在起屏上就是这一张,等真的来了再换
       mine.show = { route, id: exactRegistrationId(t.id), img: t.wImg || '', type: row.type || '' };
@@ -311,7 +314,7 @@ Page({
 
   onHide() {
     if (this._glass) this._glass.interrupt();
-    this._hidden = true; this._hand = null;
+    this._hidden = true; this._hand = null; this._fromBook = false;
     this._stopCover();
     if (!this._pin) this._won = null;
     if (this._handTimer) clearTimeout(this._handTimer);
@@ -1135,12 +1138,17 @@ Page({
       if ((this._glass.pending > 0 || this._glass.drawn === false) && ms < (this.data.imgOn[cur.wKey] ? 3000 : 600)) { setTimeout(wait, 60); return; }
       this._glassRevealing = false;
       if (this.data.walletState === 'ready') {
-        this.setData({ glassOn: true, glassAway: !!this.data.flipped, glassWait: !this.data.flipped }); this._enterArm();
+        this.setData({ glassOn: true, glassAway: !!this.data.flipped, glassWait: !this.data.flipped }, () => this._drawOnScreen()); this._enterArm();
         if (this._glassWaitTimer) clearTimeout(this._glassWaitTimer);
         this._glassWaitTimer = setTimeout(() => { if (!this._unloaded && this.data.glassOn) this.setData({ glassWait: false }); }, 160);   // 画布盖上来那一下底下还垫着
       }
     };
     wait();
+  },
+  /* 护照回来的:画布是在屏外画的那一格,挪上屏以后没人动就一直停在那儿(真机上要划一下才出来)。挪上来再画一格 */
+  _drawOnScreen() {
+    if (!this._fromBook) return;
+    setTimeout(() => { if (!this._unloaded && this._glass) this._glass.kick(); }, 32);
   },
   _glassFail() {
     this._glassFailed = true;

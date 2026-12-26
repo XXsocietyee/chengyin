@@ -21,6 +21,7 @@ const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
 const { normalizeRunStartMode, skippedOnly } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
+const withCover = require('./row-cover.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, lead = require('./dice-lead.js').methods, leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
@@ -163,7 +164,7 @@ function methods(req, tools) {
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
-      this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })
+      this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true).then(withCover), put: (ticket) => this._diceBook({ ticket }) })
       if (this._diceRecord) this._diceWallet.ready()   // 直接就是护照：票要先给，晚了那张票是一块灰板
       if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }

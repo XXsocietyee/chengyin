@@ -93,7 +93,7 @@ Component({
   data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, lifted: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, asked: '', blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
-'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
+'show, data'(show) { if (this._job && this._key === this._sign() && !this._moved(this._job)) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: {
     attached() { this._ready = true; if (this.data.show) this._open(); },
@@ -102,6 +102,9 @@ Component({
   pageLifetimes: { hide() { this.setData({ away: true }); this._rest(); }, show() { this.setData({ away: false }); this._wake(); }, resize() { if (this.data.on) this._open(true); } },
   methods: {
     _sign() { const { show, data } = this.data; const { at, trips } = data || {}, seen = (data || {}).seen || !!(trips && trips[0] && trips[0].open); return show ? JSON.stringify(seen ? [seen, (trips || []).map((t) => ({ ...t, card: null }))] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
+    // 底下备着、还没露面的时候各站变了（走过的站晚一步才记上）：这本按旧的备的，重备。演起来以后不动
+    _walk() { return JSON.stringify(((this.data.data || {}).trips || []).map((t) => t.stops)); },
+    _moved(job) { return !job.gone && !job.seen && !(this.data.data || {}).hush && job.walked !== this._walk(); },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
       const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [] } : null), card: routeCard(t.card, t.id, t.open, t.stops.length, t.route) })); // 路线卡后来才补进来，记在自己这份里
@@ -115,6 +118,7 @@ Component({
       job.from = flatPen(1, 1);   // 图都由它建：手机上 WebGL 画布建的图，二维画布画出来是空的
       job.still = !!this.data.reduced;
       job.was = was;
+      job.walked = this._walk();
       job.gone = wait ? 0 : Date.now();
       this._job = job;
       this._key = this._sign();
