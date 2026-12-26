@@ -101,7 +101,7 @@ class E05_17Test {
         when(sessions.selectMemberTopicSessions(71L, 73L)).thenReturn(java.util.Arrays.asList(run, anotherActivity));
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.resolve(71L, 73L, null, 101L));
-        assertEquals("存在多个场次，请指定 activityId", error.getMessage());
+        assertEquals("你在这个主题有多个场次，请先选择场次", error.getMessage());
         verify(sessions, never()).selectCurrentByOwner(anyLong(), anyLong(), anyLong());
     }
 

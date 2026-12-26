@@ -361,6 +361,25 @@ class ClubWaitlistServiceImplTest {
     }
 
     @Test
+    void memberFacingOfferRefusalsUsePlainWords() {
+        ClubWaitlistEntry expired = entry(61L, ClubWaitlistEntry.OFFERED, 1, new Date(NOW.getTime() - 1L));
+        String raw = tokenCodec.token(expired);
+        expired.setOfferTokenHash(tokenCodec.hash(raw));
+        when(mapper.selectWaitlistById(61L)).thenReturn(expired);
+        ServiceException invalid = assertThrows(ServiceException.class, () -> service.validateForQuote(
+                MEMBER, request(61L, raw, ACTIVITY, TICKET), NOW));
+        assertEquals("候补名额无效、已过期或不属于当前报名", invalid.getMessage());
+
+        ClubWaitlistEntry offered = entry(61L, ClubWaitlistEntry.OFFERED, 1, new Date(NOW.getTime() + 60_000L));
+        offered.setOfferTokenHash(tokenCodec.hash(raw));
+        when(mapper.selectWaitlistByIdForUpdate(61L)).thenReturn(offered);
+        when(mapper.claimOfferCas(61L, 1, MEMBER, ACTIVITY, TICKET, NOW)).thenReturn(0);
+        ServiceException used = assertThrows(ServiceException.class,
+                () -> service.claimForOrder(MEMBER, request(61L, raw, ACTIVITY, TICKET), NOW));
+        assertEquals("候补名额已被使用", used.getMessage());
+    }
+
+    @Test
     void crossActivityTokenFailsClosedBeforeClaimCas() {
         Date expires = new Date(NOW.getTime() + 20 * 60_000L);
         ClubWaitlistEntry offered = entry(61L, ClubWaitlistEntry.OFFERED, 1, expires);

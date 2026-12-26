@@ -213,7 +213,7 @@ class ApiPlayEncounterControllerTest {
         when(routeSessionMapper.selectMemberTopicSessions(MEMBER, TOPIC)).thenReturn(Arrays.asList(session, session));
         AjaxResult response = controller.encounter(TOPIC, null, NODE);
         assertEquals(500, response.get("code"));
-        assertEquals("存在多个场次，请指定 activityId", response.get("msg"));
+        assertEquals("你在这个主题有多个场次，请先选择场次", response.get("msg"));
         verify(nodeService, never()).selectCmsTopicNodeById(any());
     }
 
