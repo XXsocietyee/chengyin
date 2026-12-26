@@ -5,6 +5,13 @@ const assert = require('node:assert/strict');
 const core = require('../_share/core.js');
 const factory = require('../_share/app.js');
 
+const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1', maxTouchPoints: 5 };
+const IPAD = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15', maxTouchPoints: 5 };
+const MAC = { userAgent: IPAD.userAgent, maxTouchPoints: 0 };
+const ANDROID = { userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36', maxTouchPoints: 5 };
+const WECHAT_IOS = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.60 NetType/WIFI Language/zh_CN', maxTouchPoints: 5 };
+const WECHAT_ANDROID = { userAgent: ANDROID.userAgent + ' MicroMessenger/8.0.60', maxTouchPoints: 5 };
+
 class Node {
   constructor(tag) { this.tagName = tag; this.children = []; this.attrs = {}; this.className = ''; this._text = ''; this.listeners = {}; this.parentNode = null; }
   get firstChild() { return this.children[0] || null; }
@@ -23,14 +30,14 @@ class Node {
   all(pred, out = []) { if (pred(this)) out.push(this); this.children.forEach((c) => c.all(pred, out)); return out; }
 }
 
-function page(pathname, search, fetch, config = {}, languages = ['zh-CN']) {
+function page(pathname, search, fetch, config = {}, languages = ['zh-CN'], device = IPHONE) {
   const main = new Node('main');
   const brand = new Node('p');
   const documentElement = new Node('html');
   const doc = { title: '', documentElement, createElement: (t) => new Node(t), getElementById: (id) => ({ main, brand }[id]) };
   const calls = [];
   const win = {
-    navigator: { languages }, location: { pathname, search },
+    navigator: Object.assign({ languages }, device), location: { pathname, search },
     fetch: async (url, init) => { calls.push({ url, init }); return fetch(url, init); }
   };
   const cfg = Object.assign({ apiBase: '/prod-api/', imageHosts: ['chengyin-oss.oss-cn-shanghai.aliyuncs.com'], appLinkBase: 'chein://mp/', appStoreUrl: '', miniProgramCodeUrl: '', requestTimeoutMs: 50 }, config);
@@ -112,4 +119,25 @@ test('加载中：aria-busy 与状态文字', async () => {
   assert.ok(s.main.textContent.includes('正在加载'));
   release(reply(200, { code: 200, data: { name: 'x' } }));
   await done;
+});
+
+test('打开按钮只在 iPhone / iPad 浏览器出现；iPhone 微信内给一句指引；Android 与电脑都没有', async () => {
+  const HINT = '点右上角 ···，选择在浏览器中打开';
+  const cases = [['iPhone', IPHONE, 1, false], ['iPad', IPAD, 1, false], ['iPhone 微信', WECHAT_IOS, 0, true],
+    ['Android 微信', WECHAT_ANDROID, 0, false], ['Android', ANDROID, 0, false], ['电脑', MAC, 0, false], ['未知', {}, 0, false]];
+  for (const [name, device, buttons, hint] of cases) {
+    const s = page('/pages/topic/index/index', '?id=5', async () => reply(200, { code: 200, data: { name: '外滩夜游' } }), {}, ['zh-CN'], device);
+    await s.app.start();
+    assert.equal(tags(s.main, 'a').filter((n) => n.attrs.href.startsWith('chein:')).length, buttons, name);
+    assert.equal(s.main.textContent.includes(HINT), hint, name);
+  }
+});
+
+test('微信内仍显示获取 App；英文指引', async () => {
+  const s = page('/pages/topic/index/index', '?id=5', async () => reply(200, { code: 200, data: { name: 'Night walk' } }), { appStoreUrl: 'https://apps.apple.com/app/id1' }, ['en-US'], WECHAT_IOS);
+  await s.app.start();
+  assert.ok(s.main.textContent.includes('Tap ··· at the top right and open in your browser'));
+  const a = tags(s.main, 'a');
+  assert.deepEqual(a.map((n) => n.textContent), ['Get the Chein app']);
+  assert.equal(a[0].className, 'cta primary');
 });

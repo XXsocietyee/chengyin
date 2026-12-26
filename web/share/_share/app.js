@@ -26,13 +26,16 @@
 
   function actions(view) {
     var box = el('div', 'actions');
-    var open = view ? core.appLink(view, config) : '';
+    var link = view ? core.appLink(view, config) : '';
+    var way = link ? core.openWay(win.navigator) : 'none';
+    var open = way === 'app' ? link : '';
     var store = core.storeLink(config);
     if (open) {
       var a = el('a', 'cta primary', t.open);
       a.setAttribute('href', open);
       box.appendChild(a);
     }
+    if (way === 'browser') box.appendChild(el('p', 'hint', t.inBrowser));
     if (store) {
       var b = el('a', open ? 'cta secondary' : 'cta primary', t.get);
       b.setAttribute('href', store);

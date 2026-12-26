@@ -96,6 +96,7 @@ body {
 .primary { background: var(--pri); color: var(--on-pri); }
 .secondary { background: var(--sec); color: var(--ink); }
 .notice .cta { margin-top: var(--top); width: 100%; }
+.hint { margin: 0; color: var(--ink2); }
 .mini { margin: 8px 0 0; display: grid; justify-items: center; gap: 8px; color: var(--ink2); font-size: 15px; }
 .mini-code { width: 160px; height: 160px; border-radius: 12px; background: #FFFFFF; }
 .status { margin: var(--gap) 0 0; color: var(--ink2); }

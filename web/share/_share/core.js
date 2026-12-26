@@ -155,7 +155,7 @@
 
   /**
    * 活动时间：服务端同时给了 IANA 时区和带时区标记的开始时刻时，按活动自己的时区写，并带时区缩写；
-   * 否则用服务端给的本地时间串原样（去掉秒），不做换算。都没有返回 ''。
+   * 否则用服务端给的本地时间串原样（去掉秒），不做换算；该串是中国时间（localIsChina）时英文页注明。都没有返回 ''。
    */
   function eventTime(input, lang) {
     var zone = input && input.timezone;
@@ -175,7 +175,8 @@
     var local = localText(input && input.startLocal);
     if (!local) return '';
     var endLocal = localText(input && input.endLocal);
-    return endLocal && endLocal !== local ? local + ' – ' + endLocal : local;
+    var plain = endLocal && endLocal !== local ? local + ' – ' + endLocal : local;
+    return lang === 'en' && input.localIsChina ? plain + ' (China time)' : plain;
   }
 
   function localText(value) {
@@ -287,7 +288,7 @@
       view.name = str(d, 'name');
       view.summary = str(d, 'description');
       view.cover = safeImage(str(d, 'imgUrl'), hosts);
-      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate') };
+      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate'), localIsChina: true };
       view.place = str(d, 'addressName');
       return true;
     },
@@ -309,7 +310,7 @@
       view.name = str(d, 'name');
       view.summary = str(d, 'description');
       view.cover = safeImage(str(d, 'imgUrl'), hosts);
-      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate') };
+      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate'), localIsChina: true };
       view.place = str(d, 'addressName') || str(d, 'address');
       return true;
     },
@@ -330,12 +331,12 @@
   var COPY = {
     zh: {
       brand: '城瘾', line: '城瘾 · 城市游玩', loading: '正在加载', missing: '这个内容现在无法查看。',
-      offline: '没有加载出来，请检查网络后重试。', retry: '重试', open: '在城瘾中打开', get: '获取城瘾 App',
+      offline: '没有加载出来，请检查网络后重试。', retry: '重试', open: '在城瘾中打开', inBrowser: '点右上角 ···，选择在浏览器中打开', get: '获取城瘾 App',
       mini: '微信小程序', miniAlt: '城瘾微信小程序码', time: '时间', place: '地点', cover: '封面', title: '城瘾'
     },
     en: {
       brand: 'Chein', line: 'Chein · city play', loading: 'Loading', missing: 'This is not available right now.',
-      offline: 'This did not load. Check your connection and try again.', retry: 'Try again', open: 'Open in Chein',
+      offline: 'This did not load. Check your connection and try again.', retry: 'Try again', open: 'Open in Chein', inBrowser: 'Tap ··· at the top right and open in your browser',
       get: 'Get the Chein app', mini: 'WeChat mini program', miniAlt: 'Chein WeChat mini program code',
       time: 'Time', place: 'Place', cover: 'Cover', title: 'Chein'
     }
@@ -354,6 +355,18 @@
     var scheme = typeof config.appLinkBase === 'string' ? config.appLinkBase : '';
     if (!/^chein:\/\/mp\/$/.test(scheme) || !view || !parseId(String(view.id))) return '';
     return scheme + view.path.slice(1) + '?id=' + view.id;
+  }
+
+  /**
+   * 「在城瘾中打开」在这台设备上怎么走：
+   * 'app' = iPhone / iPad 的浏览器，显示按钮；'browser' = iPhone / iPad 的微信内（拦截自定义协议），显示一句指引；
+   * 'none' = Android、电脑等没有城瘾 App 的设备，两样都不显示。iPadOS 自报 Macintosh，用触点数区分。
+   */
+  function openWay(nav) {
+    var ua = nav && typeof nav.userAgent === 'string' ? nav.userAgent : '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nav.maxTouchPoints) > 1);
+    if (!ios) return 'none';
+    return /MicroMessenger/i.test(ua) ? 'browser' : 'app';
   }
 
   /** 获取 App：只认 https://apps.apple.com/ 地址；空或别的都不显示按钮。 */
@@ -376,6 +389,6 @@
     DETAIL: DETAIL, LANDING_EXACT: LANDING_EXACT, LANDING_PREFIX: LANDING_PREFIX, ENDPOINTS: ENDPOINTS, COPY: COPY,
     parseId: parseId, readId: readId, route: route, claims: claims, plainText: plainText, clip: clip,
     safeImage: safeImage, eventTime: eventTime, request: request, load: load, project: project,
-    pickLang: pickLang, appLink: appLink, storeLink: storeLink, miniCode: miniCode
+    pickLang: pickLang, appLink: appLink, openWay: openWay, storeLink: storeLink, miniCode: miniCode
   };
 });

@@ -168,7 +168,7 @@ include snippets/chein-share-headers.conf;
 | # | 做什么 | 怎么查 | 怎么撤 |
 |---|---|---|---|
 | 1 | 在服务器上 `nginx -T > /root/nginx-before-<日期>.txt` 留底，并备份站点配置文件 | 文件存在、非空；在导出里搜第 3 节每条路径，确认现站没有在用（尤其 `/app/`、`/e/`、`/t/`、`/g/`、`/share`、`/_share/`） | 无需撤 |
-| 2 | 填 `config.js`：`appStoreUrl`（App Store 地址）、`miniProgramCodeUrl`（如放小程序码图片） | `node --test web/share/tests/*.test.js` 全绿 | 还原文件 |
+| 2 | 填 `config.js`，**两项至少填一项才能上线**（都空时没装 App 的人没有下一步；App Store 上架前用小程序码）：`appStoreUrl`（App Store 地址）、`miniProgramCodeUrl`（如放小程序码图片） | `node --test web/share/tests/*.test.js` 全绿；`config.js` 里两项不都为空 | 还原文件 |
 | 3 | 把第 1 节列出的 5 个文件上传到 `<SHARE_ROOT>`（保持 `_share/` 目录结构） | `ls -l <SHARE_ROOT> <SHARE_ROOT>/_share` | 删除 `<SHARE_ROOT>` |
 | 4 | 生成 App 链接文件：`APPLE_TEAM_ID=<Team ID> python3 web/share/tools/build_aasa.py --out <SHARE_ROOT>/.well-known/apple-app-site-association`（Team ID 以 Apple Developer 里 App ID Prefix 为准） | 脚本打印「已写入」；`python3 -m json.tool <文件>` 通过；`grep -c __APPLE_TEAM_ID__ <文件>` 为 0 | 删除该文件 |
 | 5 | 按第 3 节加 `map`、两个 snippet 和各 `location`；`nginx -t && nginx -s reload` | `nginx -t` 通过；再 `nginx -T` 与第 1 步留底对比，只多出第 3 节内容 | 用第 1 步备份覆盖配置，`nginx -t && nginx -s reload` |

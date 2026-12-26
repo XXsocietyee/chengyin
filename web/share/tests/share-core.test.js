@@ -139,6 +139,9 @@ test('时间：没有时区或 UTC 字段时，用服务端本地串原样，不
   assert.equal(core.eventTime({ startLocal: '2027-01-16 10:00:00', endLocal: '2027-01-16 12:00:00' }, 'zh'), '2027-01-16 10:00 – 2027-01-16 12:00');
   assert.equal(core.eventTime({ timezone: 'Mars/Base', startUtc: '2027-01-16T18:00:00Z', startLocal: '2027-01-16 10:00:00' }, 'en'), '2027-01-16 10:00');
   assert.equal(core.eventTime({ timezone: 'America/Los_Angeles', startUtc: '2027-01-16 18:00:00' }, 'en'), '');
+  const china = { startLocal: '2027-01-16 10:00:00', localIsChina: true };
+  assert.equal(core.eventTime(china, 'en'), '2027-01-16 10:00 (China time)');
+  assert.equal(core.eventTime(china, 'zh'), '2027-01-16 10:00');
   assert.equal(core.eventTime({}, 'en'), '');
   assert.equal(core.eventTime(null, 'en'), '');
 });
