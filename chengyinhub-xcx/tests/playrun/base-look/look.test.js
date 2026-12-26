@@ -42,7 +42,7 @@ test('只有开了掷骰的才换样子，第一章也算：开关从页面的�
 test('开了掷骰的深纸：返回、背包、更多都是米白底墨色图标（>= 4.5:1），掷骰时返回不被改回深底；没开的不变', async () => {
   const css = read('pages/play/index.wxss'), sky = require(path.join(X, 'pages/play/utils/story-sky.js')), B = require(path.join(X, 'pages/play/utils/dice-bar.js')), c = LC.colorsFor({ style: 'PAPER', palette: 'DEFAULT', dice: true })
   assert.match(css, /\n\.play\.look-dice\.look--paper\.look-palette--default \.chfull\.is-proto \.fx-story__act \{ background: var\(--lk-ink\); color: var\(--lk-bg\); \}/)
-  assert.match(css, /\n\.rd-back\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/)
+  assert.match(css, /\n\.rd-back\.look-dice\.look--paper\.look-palette--default, [^{]*\{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/)
   assert.ok(ratio(c.ink, c.bg) >= 4.5)
   const off = 'look--paper look-palette--default', icon = sky.icoVars(off + ' look-dice'); assert.equal(icon.split('%23' + c.bg.slice(1)).length, 4, 'Skyline 的背包、返回也是墨色'); assert.ok(sky.icoVars(off).includes('%23EEE6D2'), '没开掷骰')
   for (const p of ['blue', 'red', 'yellow', 'white']) assert.equal(sky.icoVars('look--paper look-palette--' + p + ' look-dice'), sky.icoVars('look--paper look-palette--' + p))
@@ -75,4 +75,9 @@ test('大地图底下那张卡跟下一站那张同一身料子；没开掷骰�
   assert.match(html, /class="story-map__card" style="\{\{dice\.card\}\}"/); assert.match(html, /dice\.walked && allDone \? '结局' : dice\.walked \|\| dice\.near\.text/)
   for (const [k, was] of [['--nc-card', '#111111'], ['--nk', '#FFFFFF'], ['--nh', '#FFFFFF'], ['--no', '#000000'], ['--nr', '38rpx']]) assert.ok(css.includes(`var(${k}, ${was})`), k)
   for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const k of ['--nc-card', '--nk', '--nh', '--no']) assert.match(L.vars(L.tint(look, 'default')), new RegExp(k + ':#[0-9a-fA-F]{6}'))
+})
+
+test('开了掷骰的深纸：面板开着时接替的那颗返回钮（.rd-low）同 .rd-back，不是米白底配浅色图标', () => {
+  const css = read('pages/play/index.wxss')
+  assert.match(css, /\n\.rd-back\.look-dice\.look--paper\.look-palette--default, \.rd-low\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/)
 })
