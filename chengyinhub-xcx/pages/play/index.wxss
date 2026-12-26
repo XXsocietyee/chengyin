@@ -2533,7 +2533,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .pw-glass { display: none; } /* 网页末世没有这层玻璃 */
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: var(--lk-ink); color: var(--lk-bg); } /* 深纸上的圆钮：米白底、墨色图标，同旁边的进度胶囊 */
-.rd-back.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
+.rd-back.look-dice.look--paper.look-palette--default, .rd-low.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
 .play.look-dice .chfull.is-proto .chfull__pad:first-child { height: 476rpx; } /* 章名从弹出来的下一站卡、小地图的收起按钮下面开始 */
 .chfull.is-proto.is-bar .chprior__h, .chfull.is-proto.is-bar .chh { padding-top: 112rpx; } /* 掷骰 · 活动倒计时在：章首再让过那一条 */
 .play.look-dice .chfull.is-proto .fx-story__t.theme-chapter-nav { left: 162rpx; } /* 罗盘 60px，章名让开 */

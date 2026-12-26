@@ -147,3 +147,4 @@
 /* 三套材质的字：画好的一张，对着那行字的正中。先在看不见的地方取好，出来那一下不空 */
 .dz__art { position: absolute; left: 50%; }
 .dz__pre { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.dz--wait .dz__cv, .dz--wait .dz__dot, .dz--wait .dz__arrow, .dz--wait .dz__bub { opacity: 0; pointer-events: none; }
