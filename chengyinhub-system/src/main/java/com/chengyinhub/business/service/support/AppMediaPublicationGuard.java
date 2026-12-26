@@ -115,13 +115,10 @@ public class AppMediaPublicationGuard {
         }
     }
 
-    private void requirePublicationReferences(String value) {
-        if (value == null || value.isBlank()) return;
-        if (value.trim().startsWith("[")) {
-            try {
-                for (JsonNode item : json.readTree(value)) references.requirePublicationDeclaration(item.asText());
-            } catch (IOException invalid) { throw new ServiceException("媒体配置格式不正确", 422); }
-        } else for (String item : value.split("[;,]")) references.requirePublicationDeclaration(item.trim());
+    /** A published multi-media list must still be a valid JSON list when it is written as one. */
+    private void requireMediaListJson(String value) {
+        if (value == null || !value.trim().startsWith("[")) return;
+        try { json.readTree(value); } catch (IOException invalid) { throw new ServiceException("媒体配置格式不正确", 422); }
     }
 
     /**
@@ -169,7 +166,7 @@ public class AppMediaPublicationGuard {
             else if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field))
                 safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, field);
             else safe = requireMedia(owner, value, publish, inherited, field);
-            if (publish && AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) requirePublicationReferences(safe);
+            if (publish && AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) requireMediaListJson(safe);
             properties.setPropertyValue(field, safe);
         }
     }
@@ -185,9 +182,7 @@ public class AppMediaPublicationGuard {
         if (com.chengyinhub.business.support.NpcAvatar.isPreset(reference)) return reference;
         if ((reference.startsWith("/images/") || reference.startsWith("/assets/"))
                 && !reference.contains("..") && !reference.contains("%")) return reference;
-        String safe = references.requireAttachment(actor(owner), reference, publish, field);
-        if (publish) references.requirePublicationDeclaration(safe);
-        return safe;
+        return references.requireAttachment(actor(owner), reference, publish, field);
     }
 
     private String requireNamedAttachments(Long owner, String referencesText, boolean publish, String field) {
