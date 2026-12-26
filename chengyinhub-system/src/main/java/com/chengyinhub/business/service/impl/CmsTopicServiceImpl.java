@@ -3222,6 +3222,8 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         }
         // 结构重建会物理删掉章节/节点/票 —— 只要钱在场(已付/待付)就一律不许动
         assertTopicDeletable(topicId);
+        // 场次上有人持票(未结束场次)也不许重建:站点 id 与核销码会全换
+        assertNoLiveEventSignupsBeforeRebuild(topicId);
         // 整体替换的入场闸:本次没带的子集合若库里现有行,拒收并点名缺什么(见方法注释)
         assertRebuildPayloadComplete(topicId, dto);
         assertCollaboratorIdShape(dto.getCollaboratorIds());
@@ -3993,18 +3995,28 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                     + "「钱收了、主题没了」。未支付的单会在支付窗口过期后由系统自动关单(约 30 分钟),"
                     + "届时即可删除主题");
         }
-        // 场次一侧(owner_type=2,cms_activity.topic_id):重建会换掉站点 id 与核销码,删除会让场次票悬空,
-        // 同一口径(0/1/2)一条查询数完未删除场次上的报名。3 已取消、4 已退款不计。
-        int eventLive = cmsRegistrationMapper.countLiveTopicEventRegistrations(topicId);
-        if (eventLive > 0) {
-            throw new RuntimeException(eventLiveSignupsMessage(eventLive));
+    }
+
+    /**
+     * 整体重建前的场次一侧闸:重建会换掉站点 id 与核销码,该主题<b>未结束</b>场次上有人持票就拒。
+     *
+     * <p>只数未删除、未取消({@code cancel_time} 为空)、未结束的场次。「已结束」与主办方取消同一口径
+     * ({@code TeamGroupServiceImpl.topicSessionsToCancel}):有结束时间且不晚于此刻;没有结束时间按未结束算,
+     * 主办方取消仍可处理它。已结束场次的报名再也结不清、取消不了,算进来作者就永远改不了路线。
+     * 支付状态同主题自身闸:0 待支付(支付窗口过了但任务未关单的也算)、1 支付中、2 已支付(含 0 元免费已确认)。
+     * 删除主题不走这里,保持原样。
+     */
+    private void assertNoLiveEventSignupsBeforeRebuild(Long topicId) {
+        int live = cmsRegistrationMapper.countLiveTopicEventRegistrations(topicId, new Date());
+        if (live > 0) {
+            throw new RuntimeException(eventLiveSignupsMessage(live));
         }
     }
 
-    /** 场次仍有在世报名时给作者看的话:说清能做什么(先结清或取消场次)。 */
+    /** 未结束场次仍有报名时给作者看的话:只说改路线和站点,并说清能做什么。 */
     static String eventLiveSignupsMessage(int count) {
-        return "该主题的场次还有 " + count + " 笔报名（已付款、免费已确认或待支付），"
-                + "现在不能删除主题或重建路线和站点。请先结清这些场次报名或取消场次，再来操作";
+        return "该主题未结束的场次还有 " + count + " 笔报名（已付款、免费已确认或待支付），"
+                + "现在不能修改路线和站点。请先结清这些场次报名或取消场次，再来修改";
     }
 
     private int countTopicRegistrationsByPaymentStatus(Long topicId, Integer paymentStatus) {

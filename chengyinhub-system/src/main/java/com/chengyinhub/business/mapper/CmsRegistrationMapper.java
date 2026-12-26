@@ -285,11 +285,11 @@ public interface CmsRegistrationMapper
     public int countActiveSelfPlayPasses(@Param("topicId") Long topicId);
 
     /**
-     * 主题删除/重建闸的场次一侧：该主题下未删除场次（cms_activity.topic_id，owner_type=2）上
-     * 支付状态为待支付(0)、支付中(1)、已支付(2，含 0 元免费已确认)的报名笔数。
+     * 主题整体重建闸的场次一侧：该主题下未删除、未取消、未结束(结束时间为空或晚于 now)的场次
+     * （cms_activity.topic_id，owner_type=2）上支付状态为待支付(0)、支付中(1)、已支付(2，含 0 元免费已确认)的报名笔数。
      * 已关单/已取消(3)与已退款(4)不计，与主题自身报名同一口径。
      */
-    public int countLiveTopicEventRegistrations(@Param("topicId") Long topicId);
+    public int countLiveTopicEventRegistrations(@Param("topicId") Long topicId, @Param("now") java.util.Date now);
 
     /**
      * 该会员在该主题上仍"在世"的自玩通行证：已支付且未过有效期，或待支付且付款窗口未过。
