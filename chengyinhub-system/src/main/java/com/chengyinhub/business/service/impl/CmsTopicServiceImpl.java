@@ -2564,7 +2564,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     public Long createTopic(TopicCreateDTO dto, Long memberId, String username) {
         ChapterFlowCompiler.assertNoBlockPayload(dto == null ? null : dto.getChapters(),
                 "旧版保存接口不接受章节 blocks，请使用 /api/topic/v2/create");
-        return createTopicInternal(dto, memberId, username, false).getTopicId();
+        // 素材归属:新建没有已存引用;一次保存共用一份核对上下文(门店与公开相册只查一次)。
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope media = mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(null)) {
+            return createTopicInternal(dto, memberId, username, false).getTopicId();
+        }
     }
 
     @Override
@@ -2577,7 +2580,9 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Transactional(rollbackFor = Exception.class)
     public TopicBundleSubmitResultVO createTopicV2WithReview(
             TopicCreateDTO dto, Long memberId, String username) {
-        return createTopicInternal(dto, memberId, username, true);
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope media = mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(null)) {
+            return createTopicInternal(dto, memberId, username, true);
+        }
     }
 
     /**

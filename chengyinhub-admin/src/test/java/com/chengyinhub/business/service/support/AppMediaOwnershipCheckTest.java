@@ -24,6 +24,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /** Media ownership check for plays and templates (AppMediaPublicationGuard); requireAttachment itself is unchanged. */
@@ -113,6 +115,7 @@ class AppMediaOwnershipCheckTest {
     @AfterEach
     void noScopeLeftOpen() {
         // A closed scope leaves the thread strict again: a stranger's picture is refused without any stored content.
+        reset(libraries);
         assertForeign("媒体", () -> guard.requireMedia(OWNER, FOREIGN, false));
     }
 
@@ -400,6 +403,94 @@ class AppMediaOwnershipCheckTest {
         try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(TOPIC_ID)) {
             guard.requireTopic(OWNER, topic(null, null, "{\"tip\":\"" + FOREIGN + "\"}"), false);
         }
+    }
+
+    // ===== Public album template pictures copied into a play's chapter album block =====
+
+    private static CmsTemplateLibrary library(long id, long status, int delFlag, String advancedConfigJson) {
+        CmsTemplateLibrary row = new CmsTemplateLibrary(); row.setId(id); row.setStatus(status); row.setDelFlag(delFlag);
+        row.setMemberId(STRANGER); row.setAdvancedConfigJson(advancedConfigJson);
+        return row;
+    }
+
+    private static String album(String... urls) {
+        StringBuilder images = new StringBuilder();
+        for (int i = 0; i < urls.length; i++) images.append(i == 0 ? "" : ",").append("{\"url\":\"").append(urls[i]).append("\",\"line\":\"配文\"}");
+        return "{\"schemaVersion\":1,\"album\":{\"enabled\":true,\"images\":[" + images + "]}}";
+    }
+
+    private static CmsTopicChapter dream(String image) {
+        CmsTopicChapter chapter = new CmsTopicChapter(); chapter.setTopicId(TOPIC_ID);
+        chapter.setBlocksJson("[{\"type\":\"dream\",\"title\":\"相册\",\"images\":[{\"url\":\"" + image + "\",\"line\":\"配文\"}]}]");
+        return chapter;
+    }
+
+    private void publicAlbums(CmsTemplateLibrary... rows) {
+        when(libraries.selectLiveAlbumCandidates(any(), any(), anyInt())).thenReturn(List.of(rows));
+    }
+
+    @Test
+    void publicAlbumTemplatePicturePassesInANewAndAnExistingPlayForDraftAndPublish() {
+        publicAlbums(library(40L, 1L, 0, album(OWN, FOREIGN)));
+        when(topics.selectCmsTopicById(TOPIC_ID)).thenReturn(topic(OWN, null, null));
+        for (boolean publish : new boolean[]{false, true}) {
+            for (Long topicId : new Long[]{null, TOPIC_ID}) {
+                try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(topicId)) {
+                    CmsTopicChapter chapter = dream(FOREIGN);
+                    guard.requireChapter(OWNER, chapter, publish);
+                    assertTrue(chapter.getBlocksJson().contains(FOREIGN));
+                    // The chapter DTO path checks block images one by one.
+                    assertEquals(FOREIGN, guard.requireMedia(OWNER, FOREIGN_SIGNED, publish));
+                }
+            }
+        }
+        // The template's album lists the picture by address: compared by asset.
+        reset(libraries);
+        publicAlbums(library(41L, 1L, 0, album(FOREIGN_SIGNED)));
+        guard.requireChapter(OWNER, dream(FOREIGN), true);
+    }
+
+    @Test
+    void publicAlbumRuleNeedsALiveApprovedLibraryTemplateAndTheAlbumPosition() {
+        String other = "{\"A\":{\"img\":\"" + FOREIGN + "\"},\"cover\":\"" + FOREIGN + "\",\"album\":{\"images\":[{\"url\":\"" + OWN + "\"}]}}";
+        CmsTemplateLibrary[][] cases = {
+                {library(42L, 1L, 2, album(FOREIGN))},  // deleted
+                {library(43L, 0L, 0, album(FOREIGN))},  // not approved / offline
+                {library(44L, 2L, 0, album(FOREIGN))},  // rejected
+                {},                                      // private or member-only templates are never in the library
+                {library(45L, 1L, 0, other)},           // the picture only in another field of the config
+                {library(46L, 1L, 0, album("media-asset:120", "media-asset:1"))}, // ids that merely share a prefix
+                {library(47L, 1L, 0, "{\"album\":{\"images\":\"" + FOREIGN + "\"}}")}, // not an image list
+        };
+        for (CmsTemplateLibrary[] rows : cases) {
+            reset(libraries);
+            publicAlbums(rows);
+            for (boolean publish : new boolean[]{false, true}) {
+                assertForeign("imageUrl", () -> guard.requireChapter(OWNER, dream(FOREIGN), publish));
+                assertForeign("媒体", () -> guard.requireMedia(OWNER, FOREIGN, publish));
+            }
+        }
+        // Templates and non-play content do not get this rule.
+        reset(libraries);
+        publicAlbums(library(48L, 1L, 0, album(FOREIGN)));
+        assertForeign("imageUrl", () -> guard.requireTemplate(OWNER, template(null, FOREIGN), false));
+        assertForeign("imgUrl", () -> guard.requireTemplate(OWNER, template(FOREIGN, null), true));
+    }
+
+    @Test
+    void publicAlbumLookupOnlyBeforeARefusalAndOncePerAssetAndSave() {
+        publicAlbums(library(40L, 1L, 0, album(FOREIGN)));
+        try (AppMediaPublicationGuard.MediaScope scope = guard.openTopic(null)) {
+            for (int i = 0; i < 3; i++) {
+                guard.requireChapter(OWNER, dream(FOREIGN), false);
+                guard.requireChapter(OWNER, dream(OWN), false);
+                guard.requireChapter(OWNER, dream(STAFF_MEDIA), false);
+                assertForeign("imageUrl", () -> guard.requireChapter(OWNER, dream(SECOND_FOREIGN), false));
+            }
+        }
+        verify(libraries, times(1)).selectLiveAlbumCandidates(eq(FOREIGN), eq(FOREIGN_KEY), anyInt());
+        verify(libraries, times(1)).selectLiveAlbumCandidates(eq(SECOND_FOREIGN), any(), anyInt());
+        verify(libraries, times(2)).selectLiveAlbumCandidates(any(), any(), anyInt());
     }
 
     @Test

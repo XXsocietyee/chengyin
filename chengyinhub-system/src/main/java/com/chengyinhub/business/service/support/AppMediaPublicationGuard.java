@@ -53,22 +53,22 @@ public class AppMediaPublicationGuard {
     private static final String[] NODE_MEDIA_FIELDS = {"imgUrl"};
 
     public void requireTemplate(Long owner, Object template, boolean publish) {
-        requireFields(owner, template, publish, adoptedSourceMedia(template), TEMPLATE_MEDIA_FIELDS);
+        requireFields(owner, template, publish, adoptedSourceMedia(template), false, TEMPLATE_MEDIA_FIELDS);
     }
 
     public void requireTopic(Long owner, CmsTopic topic, boolean publish) {
-        requireFields(owner, topic, publish, Set.of(), TOPIC_MEDIA_FIELDS);
+        requireFields(owner, topic, publish, Set.of(), true, TOPIC_MEDIA_FIELDS);
     }
 
     public void requireChapter(Long owner, Object chapter, boolean publish) {
-        requireFields(owner, chapter, publish, Set.of(), CHAPTER_MEDIA_FIELDS);
+        requireFields(owner, chapter, publish, Set.of(), true, CHAPTER_MEDIA_FIELDS);
         BeanWrapper fields = new BeanWrapperImpl(chapter);
         if (fields.isReadableProperty("videoUrl")) references.requireMediaType((String) fields.getPropertyValue("videoUrl"), "VIDEO");
         if (fields.isReadableProperty("videoPosterUrl")) references.requireMediaType((String) fields.getPropertyValue("videoPosterUrl"), "IMAGE");
     }
 
     public void requireNode(Long owner, Object node, boolean publish) {
-        requireFields(owner, node, publish, Set.of(), NODE_MEDIA_FIELDS);
+        requireFields(owner, node, publish, Set.of(), true, NODE_MEDIA_FIELDS);
     }
 
     /** Content already submitted counts as stored: review and publication of a saved play keep today's rules. */
@@ -177,7 +177,7 @@ public class AppMediaPublicationGuard {
         for (JsonNode child : value) collectTree(child, inherited);
     }
 
-    private void requireFields(Long owner, Object bean, boolean publish, Set<String> inherited, String... fields) {
+    private void requireFields(Long owner, Object bean, boolean publish, Set<String> inherited, boolean play, String... fields) {
         if (bean == null) throw new ServiceException("媒体所属内容不存在", 422);
         BeanWrapper properties = new BeanWrapperImpl(bean);
         for (String field : fields) {
@@ -185,20 +185,21 @@ public class AppMediaPublicationGuard {
             String value = (String) properties.getPropertyValue(field);
             if (value == null || value.trim().isEmpty()) continue;
             String safe;
-            if (isJsonMediaField(field)) safe = requireJson(owner, value, publish, inherited, field);
+            if (isJsonMediaField(field)) safe = requireJson(owner, value, publish, inherited, play, field);
             else if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field))
-                safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, inherited, field);
-            else safe = requireMedia(owner, value, publish, inherited, field);
+                safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, inherited, play, field);
+            else safe = requireMedia(owner, value, publish, inherited, play, field);
             if (publish && AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) requireMediaListJson(safe);
             properties.setPropertyValue(field, safe);
         }
     }
 
+    /** Play media outside a row (chapter blocks, cast): the play rules apply. */
     public String requireMedia(Long owner, String reference, boolean publish) {
-        return requireMedia(owner, reference, publish, Set.of(), null);
+        return requireMedia(owner, reference, publish, Set.of(), true, null);
     }
 
-    private String requireMedia(Long owner, String reference, boolean publish, Set<String> inherited, String field) {
+    private String requireMedia(Long owner, String reference, boolean publish, Set<String> inherited, boolean play, String field) {
         if (reference == null || reference.trim().isEmpty()) return reference;
         if (inheritedAsIs(reference, inherited)) return reference;
         if (AppMediaSchema.isBundledMerchantGameAudio(reference)) return reference;
@@ -206,14 +207,14 @@ public class AppMediaPublicationGuard {
         if ((reference.startsWith("/images/") || reference.startsWith("/assets/"))
                 && !reference.contains("..") && !reference.contains("%")) return reference;
         String safe = references.requireAttachment(actor(owner), reference, publish, field);
-        requireOwned(owner, safe, inherited, field);
+        requireOwned(owner, safe, inherited, play, field);
         return safe;
     }
 
-    private String requireNamedAttachments(Long owner, String referencesText, boolean publish, Set<String> inherited, String field) {
+    private String requireNamedAttachments(Long owner, String referencesText, boolean publish, Set<String> inherited, boolean play, String field) {
         try {
             String safe = references.requireAttachments(actor(owner), referencesText, publish);
-            for (String item : listItems(safe)) requireOwned(owner, item, inherited, field);
+            for (String item : listItems(safe)) requireOwned(owner, item, inherited, play, field);
             return safe;
         } catch (ServiceException rejected) {
             String label = field == null || field.isBlank() ? "媒体" : field;
@@ -233,15 +234,16 @@ public class AppMediaPublicationGuard {
         return owner != null && owner > 0 ? owner : com.chengyinhub.common.utils.SecurityUtils.getUserId();
     }
 
+    /** Play JSON outside a row (runtime and cast configs): the play rules apply. */
     public String requireJson(Long owner, String value, boolean publish) {
-        return requireJson(owner, value, publish, Set.of(), null);
+        return requireJson(owner, value, publish, Set.of(), true, null);
     }
 
-    private String requireJson(Long owner, String value, boolean publish, Set<String> inherited, String field) {
+    private String requireJson(Long owner, String value, boolean publish, Set<String> inherited, boolean play, String field) {
         if (value == null || value.trim().isEmpty()) return value;
         try {
             JsonNode tree = json.readTree(value);
-            JsonNode safe = requireTree(owner, tree, "", publish, inherited);
+            JsonNode safe = requireTree(owner, tree, "", publish, inherited, play);
             return safe.equals(tree) ? value : json.writeValueAsString(safe);
         } catch (IOException invalid) {
             String label = field == null || field.isBlank() ? "媒体" : field;
@@ -249,10 +251,10 @@ public class AppMediaPublicationGuard {
         }
     }
 
-    private JsonNode requireTree(Long owner, JsonNode value, String path, boolean publish, Set<String> inherited) {
+    private JsonNode requireTree(Long owner, JsonNode value, String path, boolean publish, Set<String> inherited, boolean play) {
         return walkMedia(value, path, new JsonMedia() {
             @Override public String media(String text, String field) {
-                return requireMedia(owner, text, publish, inherited, field);
+                return requireMedia(owner, text, publish, inherited, play, field);
             }
             @Override public void text(String text) {
                 // F-L5C-16: no URL review channel exists, so an external link cannot become public (fail-closed).
@@ -394,6 +396,7 @@ public class AppMediaPublicationGuard {
         private final StoredReferences stored;
         private final Map<Long, Set<Long>> shopMembers = new HashMap<>();
         private final Map<Long, Map<String, Object>> assets = new HashMap<>();
+        private final Map<Long, Boolean> publicAlbum = new HashMap<>();
         private boolean closed;
 
         private MediaScope(boolean submitted, StoredReferences stored) {
@@ -434,7 +437,7 @@ public class AppMediaPublicationGuard {
      * to a source template, or already be stored in the same content. Admin and system actors without a member owner,
      * official and bundled media and assets not owned by an app account keep today's rules.
      */
-    private void requireOwned(Long owner, String safe, Set<String> inherited, String field) {
+    private void requireOwned(Long owner, String safe, Set<String> inherited, boolean play, String field) {
         if (owner == null || owner <= 0 || safe == null) return;
         String value = safe.trim();
         if (!value.matches(MEDIA_ASSET)) return;
@@ -458,8 +461,44 @@ public class AppMediaPublicationGuard {
             Set<Long> shop = scope == null ? shopMembers(owner) : scope.shopMembers.computeIfAbsent(owner, this::shopMembers);
             if (shop.contains(number.longValue())) return;
         }
+        // The play editor copies a public album template's pictures into a chapter album block before any adoption.
+        if (play && publicAlbumPicture(id, objectKey, scope)) return;
         String label = field == null || field.isBlank() ? "媒体" : field;
         throw new ServiceException(label + "：" + FOREIGN_MEDIA, 403);
+    }
+
+    private static final int PUBLIC_ALBUM_CANDIDATES = 20;
+
+    /**
+     * Whether the asset is one of the album pictures (advancedConfigJson album.images[].url) of a live, approved public
+     * library template, the rows the public template list shows. SQL only preselects rows; the parsed JSON decides,
+     * by asset. Asked only before a refusal, once per asset and save.
+     */
+    private boolean publicAlbumPicture(long id, Object objectKey, MediaScope scope) {
+        if (libraries == null) return false;
+        if (scope != null && scope.publicAlbum.containsKey(id)) return scope.publicAlbum.get(id);
+        String key = objectKey == null || objectKey.toString().isBlank() ? null : objectKey.toString();
+        boolean found = false;
+        java.util.List<CmsTemplateLibrary> rows = libraries.selectLiveAlbumCandidates("media-asset:" + id, key, PUBLIC_ALBUM_CANDIDATES);
+        if (rows != null) for (CmsTemplateLibrary row : rows) {
+            if (row != null && Integer.valueOf(0).equals(row.getDelFlag()) && Long.valueOf(1L).equals(row.getStatus())
+                    && albumHasAsset(row.getAdvancedConfigJson(), id, key)) { found = true; break; }
+        }
+        if (scope != null) scope.publicAlbum.put(id, found);
+        return found;
+    }
+
+    private boolean albumHasAsset(String advancedConfigJson, long id, String objectKey) {
+        if (advancedConfigJson == null || advancedConfigJson.isBlank()) return false;
+        JsonNode images;
+        try { images = json.readTree(advancedConfigJson).path("album").path("images"); } catch (IOException invalid) { return false; }
+        if (!images.isArray()) return false;
+        StoredReferences album = new StoredReferences();
+        for (JsonNode image : images) {
+            JsonNode url = image.path("url");
+            if (url.isTextual()) album.add(url.textValue());
+        }
+        return album.contains(id, objectKey);
     }
 
     /** Owner and active staff of the shop the owner runs or works for; empty when the owner has no shop. */
