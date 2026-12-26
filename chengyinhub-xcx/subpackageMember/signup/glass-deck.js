@@ -300,6 +300,8 @@ class GlassDeck {
     this.drag = null; this.nudge = null; this.snap = null; this.velocity = 0;
     this.scroll = this.target = this.prevScroll = i; this.index = i;
   }
+  /* 护照交回来的:直接停在这一张正中间,上一回没收完的进场、左探、拖动都不算 */
+  home(i) { this.enter = null; this.nudgeAt = 0; this.nudgeWait = false; this.jump(i); this.kick(); }
   freeRes(r) {
     const gl = this.gl;
     r.dead = true;
