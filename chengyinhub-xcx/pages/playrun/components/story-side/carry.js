@@ -24,4 +24,10 @@ function carry(from, to, p) {
 const seen = (from, view) => ok(from) && from.y > 60 && from.y < ((view && view.h) || 812) - 44;
 const css = (r) => 'translate(' + r.x.toFixed(1) + 'px,' + r.y.toFixed(1) + 'px) scale(' + r.k.toFixed(4) + ')';
 
-module.exports = { carry, seen, css, ease, MS };
+// 章底和新标题使用同一套窗口尺寸。新接口缺哪一项才补哪一项。
+function win(key) {
+  const read = get => get && (get.call(wx) || {})['window' + key];
+  return read(wx.getWindowInfo) || read(wx.getSystemInfoSync);
+}
+
+module.exports = { win, carry, seen, css, ease, MS };

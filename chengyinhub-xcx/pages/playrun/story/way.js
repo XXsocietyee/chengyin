@@ -1,6 +1,6 @@
 // 一章的尽头：下一章的名字、自己进下一章、名字走到下一页标题的位置；还有站没走到就点结局时说哪一站。
 // 只在开了掷骰的主题里：分包到了，dice-run.js 把这里的方法挂到页面上。规则和时间照网页 proto/run/src/echo.js、run.js。
-const { seen, MS } = require('../components/story-side/carry.js');
+const { win, seen, MS } = require('../components/story-side/carry.js');
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 const COVER = 120;
@@ -73,7 +73,7 @@ function methods({ trail, resume, toast, land }) {
       }
       const was = String(d.chapter.id), scope = this._runSessionScope(), s = resume.read(scope), next = this._chapterTrailNext;
       const gap = trail.gapBefore(d.chapterCards, next.id, Object.assign(this._wayRead(), { [was]: true }), d.nodes), id = String((gap || next).id);
-      const win = wx.getWindowInfo(), fly = !d.reducedMotion && seen(from, { h: win.windowHeight }) ? { k: w.k, title: w.title, from, to: null } : null;
+      const fly = !d.reducedMotion && seen(from, { h: win('Height') }) ? { k: w.k, title: w.title, from, to: null } : null;
       // 名字自己走过去就是转场：散字、骑行、第几章完成、章节门、章首入场都当作放过了，不叠在一起
       resume.patch(scope, { gates: (s.gates || []).concat(id), ends: (s.ends || []).concat(id), fx: Object.assign({}, s.fx, { ['dissolve:' + was]: 1, ['enter:' + id]: 1 }) });
       this._legOrd = null;
@@ -94,7 +94,7 @@ function methods({ trail, resume, toast, land }) {
         if (told || this._playDisposed) return;
         told = true; clearTimeout(this._wayQ);
         if (!r || !r.height || !last || Math.abs(last.top - r.top) > 0.5) { again(r && r.height ? r : null); return; }
-        if (r.top < 0 || r.top > wx.getWindowInfo().windowHeight) {   // 没滚到：退回原来的滚法，再等它落定
+        if (r.top < 0 || r.top > win('Height')) {   // 没滚到：退回原来的滚法，再等它落定
           if (!this._waySlow && land) { this._waySlow = true; land.call(this); }
           again(null); return;
         }
