@@ -1107,12 +1107,31 @@ public class ApiActivityController extends BaseController {
             } else if (substantiveSpotCheck) {
                 flagForSpotCheck(cid, publisher.ownerMemberId(), "SUBSTANTIVE_EDIT", request, true);
             }
-            return success("活动已更新");
+            AjaxResult updated = success("活动已更新");
+            // 2026-12-26 审计#33:这次编辑后活动在待审(被退回审核或仍在审)时加 reviewPending: true,
+            // App 据此显示「已提交审核」而不是「活动已更新」。code/msg 不变,仍在架的不带这一项。
+            if (awaitingReviewAfterEdit(cid)) {
+                updated.put("reviewPending", true);
+            }
+            return updated;
         } catch (ServiceException se) {
             return error(se.getMessage());
         } catch (Exception e) {
             logger.error("更新活动失败: activityId={}, memberId={}", cid, memberId, e);
             return error("系统繁忙，请稍后重试");
+        }
+    }
+
+    /**
+     * 编辑提交后复读一次活动状态:status=0 即待审(已下架等审核)。复读失败只少带这个标记,不把已成功的保存报成失败。
+     */
+    private boolean awaitingReviewAfterEdit(Long activityId) {
+        try {
+            CmsActivity after = cmsActivityService.selectCmsActivityById(activityId);
+            return after != null && Long.valueOf(0L).equals(after.getStatus());
+        } catch (RuntimeException e) {
+            logger.warn("活动编辑后复读审核状态失败,回包不带 reviewPending: activityId={}", activityId, e);
+            return false;
         }
     }
 

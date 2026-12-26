@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -484,6 +485,76 @@ class ActivityPublishRoleGateTest
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(cmsActivityService).updateActivityByOwner(any(), eq(MERCHANT_OWNER_ID), anyString(), anyBoolean());
         verify(cmsActivityService, never()).updateActivityByOwner(any(), eq(MEMBER_ID), anyString(), anyBoolean());
+    }
+
+    /** 审计#33:编辑把活动退回待审时回包加 reviewPending: true;code/msg 不变。 */
+    @Test
+    void updateThatSendsTheActivityBackToReviewSaysReviewPending()
+    {
+        AjaxResult result = updateWithStatusAfter(0L);
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals("活动已更新", result.get(AjaxResult.MSG_TAG));
+        assertEquals(Boolean.TRUE, result.get("reviewPending"));
+    }
+
+    @Test
+    void updateThatKeepsTheActivityLiveKeepsTheOldAnswer()
+    {
+        AjaxResult result = updateWithStatusAfter(1L);
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals("活动已更新", result.get(AjaxResult.MSG_TAG));
+        assertFalse(result.containsKey("reviewPending"));
+    }
+
+    @Test
+    void reviewPendingNeverAppearsOnARefusedOrUnreadableUpdate()
+    {
+        AjaxResult unreadable = updateWithStatusAfter(null);   // 复读失败:保存已成功,只是不带标记
+        assertEquals(200, unreadable.get(AjaxResult.CODE_TAG));
+        assertFalse(unreadable.containsKey("reviewPending"));
+
+        grantMerchantProjectManage();
+        CmsActivity others = new CmsActivity();
+        others.setId(9L);
+        others.setMemberId(88L);
+        others.setDelFlag(0);
+        others.setStatus(0L);
+        org.mockito.Mockito.doReturn(others).when(cmsActivityService).selectCmsActivityById(9L);
+        CmsActivityPublishRequest request = merchantRequest();
+        request.setId(9L);
+        AjaxResult refused = controller.update(request);
+        assertEquals(500, refused.get(AjaxResult.CODE_TAG));
+        assertFalse(refused.containsKey("reviewPending"));
+    }
+
+    /** statusAfter=null:保存后的复读抛异常。 */
+    private AjaxResult updateWithStatusAfter(Long statusAfter)
+    {
+        grantMerchantProjectManage();
+        CmsActivity exist = new CmsActivity();
+        exist.setId(9L);
+        exist.setMemberId(MERCHANT_OWNER_ID);
+        exist.setDelFlag(0);
+        exist.setStatus(1L);
+        CmsActivity after = new CmsActivity();
+        after.setId(9L);
+        after.setMemberId(MERCHANT_OWNER_ID);
+        after.setDelFlag(0);
+        after.setStatus(statusAfter);
+        java.util.concurrent.atomic.AtomicBoolean saved = new java.util.concurrent.atomic.AtomicBoolean();
+        when(cmsActivityService.selectCmsActivityById(9L)).thenAnswer(inv -> {
+            if (!saved.get()) return exist;
+            if (statusAfter == null) throw new IllegalStateException("读库失败");
+            return after;
+        });
+        when(cmsActivityService.updateActivityByOwner(any(), eq(MERCHANT_OWNER_ID), anyString(), anyBoolean()))
+                .thenAnswer(inv -> { saved.set(true); return 1; });
+
+        CmsActivityPublishRequest request = merchantRequest();
+        request.setId(9L);
+        return controller.update(request);
     }
 
     /** 归属仍要真校验:商家 scope 改别人的活动 = 越权,拒。 */
