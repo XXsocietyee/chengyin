@@ -18,7 +18,7 @@ public final class TopicRouteSessionScope {
         if (activityId == null) {
             List<TopicRouteSession> matches = mapper.selectMemberTopicSessions(memberId, topicId);
             if (matches == null || matches.isEmpty()) return null;
-            if (matches.size() != 1) throw new IllegalArgumentException("存在多个场次，请指定 activityId");
+            if (matches.size() != 1) throw new IllegalArgumentException("你在这个主题有多个场次，请先选择场次");
             session = matches.get(0);
         } else {
             session = mapper.selectByOwner(activityId, topicId, memberId, "default");

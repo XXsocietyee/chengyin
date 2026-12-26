@@ -88,7 +88,7 @@ class TopicRouteCompletionCoordinatorTest {
                 "client-action", null, "player-node-progress:99", null, null));
 
         assertNull(error.getCode());
-        assertEquals("路线完成请求缺少 routeActionId 或 expectedRouteVersion", error.getMessage());
+        assertEquals("缺少路线进度信息，请刷新后再提交", error.getMessage());
     }
 
     /** 线性旅程局(sessionId 非空)与分支一样推进本局状态,effects/requires 才落得下去。 */
