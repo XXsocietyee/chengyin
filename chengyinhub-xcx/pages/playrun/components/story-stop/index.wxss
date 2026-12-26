@@ -15,7 +15,8 @@
 .st__r { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 23rpx; }
 .st__go { height: 69rpx; padding: 0 31rpx; border-radius: 35rpx; font-size: 26rpx; line-height: 69rpx; font-weight: 700; background: var(--st-go, var(--pr-ink)); color: var(--st-go-ink, var(--pr-bg)); } /* ds-ok 原型 36px 高 */
 .st__how { position: relative; height: 69rpx; padding: 0 12rpx; font-size: 26rpx; line-height: 69rpx; font-weight: 600; text-decoration: underline; text-underline-offset: 6rpx; color: var(--pr-mute); } /* ds-ok 原型 .nx__how */
-.st__how.is-press { opacity: .6; }
+.st__r--done { visibility: hidden; } /* 去过了：两颗按钮收起，高矮不变 */
+.st__go.is-press, .st__how.is-press { opacity: .6; }
 .st__map.is-press { opacity: .85; }
 .st__obj { position: absolute; right: 23rpx; top: 50%; width: 162rpx; height: 162rpx; margin-top: -81rpx; pointer-events: none; } /* ds-ok 原型 84px */
 .st__pad { height: calc(440rpx + env(safe-area-inset-bottom)); } /* 同故事页 .chfull__pad：卡下面留的那一截 */
