@@ -316,7 +316,8 @@ class GlassDeck {
   }
   /* 没取到:隔 1、3、8 秒自己再取,取到淡进来。不算在 pending 里,不拖着别的票 */
   againImg(src, r, n) {
-    if (n >= IMG_AGAIN.length || typeof setTimeout !== 'function') return;
+    if (n >= IMG_AGAIN.length) { r.exhausted = true; return; }
+    if (typeof setTimeout !== 'function') return;
     setTimeout(() => {
       if (r.dead || this.dead) return;
       this.o.loadImage(src, img => {
@@ -325,6 +326,17 @@ class GlassDeck {
         this.attachImage(r, img); r.from = this.o.now(); this.kick();
       });
     }, IMG_AGAIN[n]);
+  }
+  retryCover(card, finish) {
+    const c = this.cards[this.index], r = this.imgs[card.wImg];
+    if (this.dead || !c || c.key !== card.wKey || c.img !== card.wImg || !r || !r.exhausted || r.hasImg || r.dead) return;
+    this.o.loadImage(c.img, img => {
+      if (!finish() || this.dead || r.dead || r.hasImg) return;
+      if (!img || !(img.width > 0)) return; // 仍算耗尽，下一次断网恢复再补
+      r.exhausted = false;
+      this.attachImage(r, img); r.from = this.o.now(); this.kick();
+    });
+    return true;
   }
   attachImage(r, img) {
     const gl = this.gl, cw = this.card.w, ch = this.card.h;
