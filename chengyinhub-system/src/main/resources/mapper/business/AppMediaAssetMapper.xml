@@ -73,6 +73,10 @@
   select object_key from app_media_asset where id in
   <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
  </select>
+ <select id="selectOwnersByIds" resultType="java.util.HashMap" useCache="false">
+  select id,member_id as memberId,object_key as objectKey,owner_type as ownerType from app_media_asset where id in
+  <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+ </select>
  <update id="sealForErasure">
   update app_media_asset set review_state='UNAVAILABLE',update_time=now()
   where id=#{id} and member_id=#{memberId} and owner_type='APP' and review_state in ('APPROVED','UNAVAILABLE')
