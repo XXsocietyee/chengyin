@@ -88,6 +88,10 @@ public interface UmsMemberMapper
      */
     public int bindWxOpenIdIfBlank(@Param("id") Long id, @Param("wxOpenId") String wxOpenId);
 
+    /** 昵称与姓名都还等于 expected 时才改成 nickname;返回 1=已改,0=已被改过或会员不在。 */
+    public int renameIfStillDefault(@Param("id") Long id, @Param("nickname") String nickname,
+                                    @Param("expected") String expected);
+
     /** 只给正常会员补空的 unionid / 手机号，不覆盖已有值。 */
     int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
 

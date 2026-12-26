@@ -108,6 +108,9 @@ public class ApiLoginController extends BaseController {
     private ISysConfigService configService;
 
     @Autowired
+    private com.chengyinhub.business.service.INicknameSuggestionService nicknameSuggestionService;
+
+    @Autowired
     private IUmsMemberPointsDetailService umsMemberPointsDetailService;
 
     @Autowired
@@ -981,6 +984,72 @@ public class ApiLoginController extends BaseController {
         });
     }
 
+    /** 建号默认昵称;Apple 首登带来的名字查不过、查不了时就保留它。 */
+    static final String DEFAULT_NICKNAME = "城瘾用户";
+
+    /**
+     * 2026-12-26 审计#18:App 首次 Sign in with Apple 时带 givenName / familyName(Apple 只在首次授权给)。
+     * 拼成一个名字:含汉字按「姓+名」不留空格,否则「名 姓」;去首尾空白,按昵称上限截断。都没有返回 null。
+     */
+    static String appleDisplayName(String givenName, String familyName) {
+        String given = givenName == null ? "" : givenName.trim();
+        String family = familyName == null ? "" : familyName.trim();
+        if (given.isEmpty() && family.isEmpty()) return null;
+        String joined;
+        if (given.isEmpty() || family.isEmpty()) {
+            joined = given.isEmpty() ? family : given;
+        } else if ((given + family).codePoints().anyMatch(cp ->
+                Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN)) {
+            joined = family + given;
+        } else {
+            joined = given + " " + family;
+        }
+        int limit = com.chengyinhub.business.service.impl.NicknameSuggestionServiceImpl.MAX_LENGTH;
+        if (joined.codePointCount(0, joined.length()) > limit) {
+            joined = joined.substring(0, joined.offsetByCodePoints(0, limit)).trim();
+        }
+        return joined.isEmpty() ? null : joined;
+    }
+
+    /**
+     * 新账号换名放到登录回包之后异步做:文本检测可能要走外部通道,不能让登录多等或因此失败。
+     * 独立方法便于单测同步执行。
+     */
+    protected void applyAppleNameAsync(Long memberId, String candidate) {
+        if (memberId == null || candidate == null) {
+            return;
+        }
+        AsyncManager.me().execute(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                applyAppleName(memberId, candidate);
+            }
+        });
+    }
+
+    /**
+     * 与改昵称同一套检查:昵称规则与占用(nicknameSuggestionService.check)、违禁词 + 文本检测(checkText)。
+     * 任一项拒绝、查不了或抛异常都保留默认名;只在名字仍是默认值时才写,用户期间自己改过就不动。
+     *
+     * @return true = 已换上新名字
+     */
+    boolean applyAppleName(Long memberId, String candidate) {
+        try {
+            com.chengyinhub.business.domain.vo.NicknameCheckVO rule = nicknameSuggestionService.check(candidate, memberId);
+            if (rule == null || !rule.isAvailable() || StringUtils.isEmpty(rule.getNickname())) {
+                return false;
+            }
+            String name = rule.getNickname();
+            if (wxContentSecurityService.checkText(name, null) != null) {
+                return false;
+            }
+            return umsMemberService.renameIfStillDefault(memberId, name, DEFAULT_NICKNAME) == 1;
+        } catch (RuntimeException e) {
+            logger.warn("Apple 首登名字未采用,保留默认昵称,memberId={}", memberId, e);
+            return false;
+        }
+    }
+
     @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
             limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/apple")
@@ -988,9 +1057,12 @@ public class ApiLoginController extends BaseController {
     @Parameters({
             @Parameter(name = "identityToken", description = "Apple 登录回传的 identityToken(JWT)"),
             @Parameter(name = "rawNonce", description = "/api/login/apple/nonce 下发的 rawNonce;request.nonce 须为其 sha256 hex"),
-            @Parameter(name = "authorizationCode", description = "Apple 回传的 authorizationCode(可选,用于换 refresh_token 以便注销时撤销)")
+            @Parameter(name = "authorizationCode", description = "Apple 回传的 authorizationCode(可选,用于换 refresh_token 以便注销时撤销)"),
+            @Parameter(name = "givenName", description = "Apple 首次授权给的名(可选,只用于新建账号)"),
+            @Parameter(name = "familyName", description = "Apple 首次授权给的姓(可选,只用于新建账号)")
     })
-    public AjaxResult loginApple(String identityToken, String rawNonce, String authorizationCode) {
+    public AjaxResult loginApple(String identityToken, String rawNonce, String authorizationCode,
+                                 String givenName, String familyName) {
         if (StringUtils.isEmpty(identityToken)) {
             return error("参数有误");
         }
@@ -1046,8 +1118,8 @@ public class ApiLoginController extends BaseController {
 
         // 新建用户(参照 logincode 新建分支);email 不当 phone,仅写 mark 备注
         UmsMember umsMember = new UmsMember();
-        umsMember.setNickname("城瘾用户");
-        umsMember.setName("城瘾用户");
+        umsMember.setNickname(DEFAULT_NICKNAME);
+        umsMember.setName(DEFAULT_NICKNAME);
         umsMember.setUserType(1L); //用户类型：1普通会员 2商户会员
         umsMember.setRole("player"); //RBAC 角色：注册默认玩家
         umsMember.setPhone("");
@@ -1073,7 +1145,14 @@ public class ApiLoginController extends BaseController {
         ajax.put("data", LoginResponseVO.from(umsMember));
 
         grantRegisterPoints(umsMember.getId(), umsMember.getPoint());
+        // 只有新建账号才用 App 带来的名字;回包照旧是默认名,换名在后台过检查后落库。
+        applyAppleNameAsync(umsMember.getId(), appleDisplayName(givenName, familyName));
         return ajax;
+    }
+
+    /** 不带名字的旧调用口径(单测与旧客户端同义);新建账号保持默认昵称。 */
+    AjaxResult loginApple(String identityToken, String rawNonce, String authorizationCode) {
+        return loginApple(identityToken, rawNonce, authorizationCode, null, null);
     }
 
     /**

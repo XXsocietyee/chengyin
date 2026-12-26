@@ -43,6 +43,11 @@ class ApiLoginControllerAppleNonceTest {
     private final AppLoginService loginService = mock(AppLoginService.class);
     private final Set<String> keys = new HashSet<>();
     private final TestController controller = new TestController();
+    private final IUmsMemberService members = mock(IUmsMemberService.class);
+    private final com.chengyinhub.business.service.INicknameSuggestionService nicknames =
+            mock(com.chengyinhub.business.service.INicknameSuggestionService.class);
+    private final com.chengyinhub.business.service.IWxContentSecurityService textCheck =
+            mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
 
     @BeforeEach
     void setUp() {
@@ -63,7 +68,6 @@ class ApiLoginControllerAppleNonceTest {
         member.setStatus(1L);
         member.setDelFlag(0);
         member.setRole("player");
-        IUmsMemberService members = mock(IUmsMemberService.class);
         when(members.selectUmsMemberList(any(UmsMember.class))).thenReturn(Collections.singletonList(member));
         when(loginService.loginByMember(any(UmsMember.class), eq("apple"), eq("apple-sub"), any())).thenReturn("jwt");
 
@@ -72,6 +76,91 @@ class ApiLoginControllerAppleNonceTest {
         ReflectionTestUtils.setField(controller, "appLoginService", loginService);
         ReflectionTestUtils.setField(controller, "appleLoginNonceService", nonces);
         ReflectionTestUtils.setField(controller, "appleTokenService", mock(AppleTokenService.class));
+        ReflectionTestUtils.setField(controller, "nicknameSuggestionService", nicknames);
+        ReflectionTestUtils.setField(controller, "wxContentSecurityService", textCheck);
+        ReflectionTestUtils.setField(controller, "cmsPointsSettingService",
+                mock(com.chengyinhub.business.service.ICmsPointsSettingService.class));
+    }
+
+    // ---------------------------------------------------------------- 审计#18:Apple 首登名字
+
+    @Test
+    void newAccountAnswersAsBeforeAndHandsTheAppleNameToTheBackgroundStep() {
+        when(config.selectConfigByKey(AppleLoginNonceService.CONFIG_KEY)).thenReturn("shadow");
+        when(members.selectUmsMemberList(any(UmsMember.class))).thenReturn(Collections.emptyList());
+        when(members.insertUmsMember(any(UmsMember.class))).thenAnswer(inv -> {
+            inv.getArgument(0, UmsMember.class).setId(77L);
+            return 1;
+        });
+        when(loginService.loginByMember(any(UmsMember.class), eq("apple"), eq("apple-sub"), any())).thenReturn("jwt");
+
+        AjaxResult result = controller.loginApple("identity", null, null, "  三 ", "张");
+
+        assertEquals("jwt", result.get("token"));
+        assertEquals("城瘾用户", ((com.chengyinhub.business.domain.vo.LoginResponseVO) result.get("data")).getNickname(),
+                "回包照旧是默认名,换名不拖慢登录");
+        assertEquals(List.of("77:张三"), controller.renamed);
+    }
+
+    @Test
+    void newAccountWithoutNameKeepsTheDefaultAndExistingAccountNeverTakesTheName() {
+        when(config.selectConfigByKey(AppleLoginNonceService.CONFIG_KEY)).thenReturn("shadow");
+
+        controller.loginApple("identity", null, null, "Ada", "Lovelace");   // 42 号是已有账号
+        assertTrue(controller.renamed.isEmpty(), "已有账号的名字绝不覆盖");
+
+        when(members.selectUmsMemberList(any(UmsMember.class))).thenReturn(Collections.emptyList());
+        when(members.insertUmsMember(any(UmsMember.class))).thenAnswer(inv -> {
+            inv.getArgument(0, UmsMember.class).setId(78L);
+            return 1;
+        });
+        controller.loginApple("identity", null, null, " ", null);
+        controller.loginApple("identity", null, null);
+        assertTrue(controller.renamed.isEmpty(), "没带名字就不起后台换名");
+        verify(members, never()).renameIfStillDefault(any(), anyString(), anyString());
+    }
+
+    @Test
+    void appleDisplayNameJoinsTrimsAndCapsAtTheNicknameLimit() {
+        assertEquals("张三", ApiLoginController.appleDisplayName(" 三 ", " 张 "));
+        assertEquals("Ada Lovelace", ApiLoginController.appleDisplayName("Ada", "Lovelace"));
+        assertEquals("Ada", ApiLoginController.appleDisplayName("Ada", "  "));
+        assertEquals(null, ApiLoginController.appleDisplayName(" ", null));
+        String longName = ApiLoginController.appleDisplayName("A".repeat(40), "B");
+        assertEquals(com.chengyinhub.business.service.impl.NicknameSuggestionServiceImpl.MAX_LENGTH, longName.length());
+    }
+
+    @Test
+    void backgroundStepRenamesOnlyWhenEveryNicknameCheckPasses() {
+        when(nicknames.check("张三", 77L)).thenReturn(nickname("张三", true));
+        when(textCheck.checkText("张三", null)).thenReturn(null);
+        when(members.renameIfStillDefault(77L, "张三", "城瘾用户")).thenReturn(1);
+
+        assertTrue(controller.applyAppleName(77L, "张三"));
+        verify(members).renameIfStillDefault(77L, "张三", "城瘾用户");
+    }
+
+    @Test
+    void backgroundStepKeepsTheDefaultWhenACheckRefusesOrCannotAnswer() {
+        when(nicknames.check("占用名", 77L)).thenReturn(nickname("占用名", false));
+        assertEquals(false, controller.applyAppleName(77L, "占用名"));
+
+        when(nicknames.check("违禁名", 77L)).thenReturn(nickname("违禁名", true));
+        when(textCheck.checkText("违禁名", null)).thenReturn("内容含有违规信息");
+        assertEquals(false, controller.applyAppleName(77L, "违禁名"));
+
+        when(nicknames.check("查不了", 77L)).thenReturn(nickname("查不了", true));
+        when(textCheck.checkText("查不了", null)).thenThrow(new IllegalStateException("检测通道不可用"));
+        assertEquals(false, controller.applyAppleName(77L, "查不了"));
+
+        verify(members, never()).renameIfStillDefault(any(), anyString(), anyString());
+    }
+
+    private static com.chengyinhub.business.domain.vo.NicknameCheckVO nickname(String value, boolean available) {
+        com.chengyinhub.business.domain.vo.NicknameCheckVO vo = new com.chengyinhub.business.domain.vo.NicknameCheckVO();
+        vo.setNickname(value);
+        vo.setAvailable(available);
+        return vo;
     }
 
     @Test
@@ -143,6 +232,14 @@ class ApiLoginControllerAppleNonceTest {
     private static class TestController extends ApiLoginController {
         String claimNonce;
         final List<String> captured = new ArrayList<>();
+        final List<String> renamed = new ArrayList<>();
+
+        @Override
+        protected void applyAppleNameAsync(Long memberId, String candidate) {
+            if (candidate != null) {
+                renamed.add(memberId + ":" + candidate);
+            }
+        }
 
         @Override
         protected Claims verifyAppleIdentityToken(String identityToken, String clientId) {

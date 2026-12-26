@@ -97,6 +97,13 @@ public interface IUmsMemberService
     public int updateUmsMember(UmsMember umsMember);
 
     /**
+     * 新建账号换上首登带来的名字:昵称与姓名都还等于 expected(建号默认值)时才写,不覆盖用户自己改过的名字。
+     *
+     * @return 1=已改;0=名字已不是默认值或会员不在
+     */
+    public int renameIfStillDefault(Long id, String nickname, String expected);
+
+    /**
      * 批量删除用户
      * 
      * @param ids 需要删除的用户主键集合

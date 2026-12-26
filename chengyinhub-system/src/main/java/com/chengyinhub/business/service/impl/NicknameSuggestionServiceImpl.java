@@ -13,7 +13,8 @@ public class NicknameSuggestionServiceImpl implements INicknameSuggestionService
     public static final String ERROR_NICKNAME_INVALID = "NICKNAME_INVALID";
     public static final String ERROR_NICKNAME_TAKEN = "NICKNAME_TAKEN";
     public static final String ERROR_NICKNAME_EXHAUSTED = "NICKNAME_SUFFIX_EXHAUSTED";
-    private static final int MAX_LENGTH = 24;
+    /** 昵称最多字数(按码点计);Apple 首登带来的名字也按这个上限截断。 */
+    public static final int MAX_LENGTH = 24;
     private static final int SUFFIX_WIDTH = 4;
     private static final int SUFFIX_SPACE = 36 * 36 * 36 * 36;
     private static final int MAX_ATTEMPTS = 128;
