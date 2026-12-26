@@ -74,6 +74,7 @@ abstract class AccountFootprintErasureScenarios {
         DELETED.put("club_calendar_feed", "member_id");
         DELETED.put("play_presence_choice", "member_id"); // 一起玩:是否让别人看到我的回答
         DELETED.put("play_invite", "sender_member_id"); // 一起玩邀请:发出的;收到的见 seedEverything / assertCleared
+        DELETED.put("club_badge_request_receipt", "actor_member_id"); // 俱乐部徽章原操作凭证:本人发起的;别人颁给本人的见 seedEverything
 
         SCRUBBED.put("orient_task_attempt", List.of("pic_url", "report_coord_sys", "wgs84_lng", "wgs84_lat", "distance_m"));
         SCRUBBED.put("game_task_submission", List.of("evidence_json"));
@@ -99,6 +100,7 @@ abstract class AccountFootprintErasureScenarios {
         VALUES.put("npc_asr_intent", Map.of("state", "RECEIVED")); // ck_npc_asr_state
         VALUES.put("club_event_rsvp", Map.of("response", "GOING", "source", "APP")); // chk_club_event_rsvp_*
         VALUES.put("club_event_photo", Map.of("state", "VISIBLE"));
+        VALUES.put("club_badge_request_receipt", Map.of("operation", "CREATE", "state", "NOT_APPLIED")); // chk_club_badge_request_*
     }
 
     final AtomicLong sequence = new AtomicLong(10_000);
@@ -490,6 +492,9 @@ abstract class AccountFootprintErasureScenarios {
         progress(id, ACTIVITY, 700L, 11L);
         progress(id, 0L, 704L, 12L);
         insert("play_invite", values("receiver_member_id", id)); // 收到的一起玩邀请,发起人是别人
+        // 别人颁给本人的徽章凭证:属于发起人,只记本人会员号;留着,否则发起人回读会把已颁发误关成 NOT_APPLIED
+        insert("club_badge_request_receipt", values("actor_member_id", MERCHANT, "operation", "GRANT", "state", "GRANTED",
+                "receiver_member_id", id, "badge_id", 3, "badge_code", "CLUB3_FIXTURE", "applied_at", new Date()));
         if (hasTable("play_crew_open")) { // 本人当队长的免费队的公开行;H2 不支持清理用的多表 DELETE,只在真 MySQL 上建这张表
             long crew = insert("play_team", values("owner_type", 91, "owner_id", -id, "leader_member_id", id, "status", 1));
             insert("play_crew_open", values("team_id", crew, "is_open", 1));
@@ -519,6 +524,7 @@ abstract class AccountFootprintErasureScenarios {
                 List.of("trigger_lat", "trigger_lng", "photo_url", "submitted_answer"));
         assertEquals(1, count("roam_poi_reward_log", "member_id", id), "只留发过券的那条");
         assertEquals(0, count("play_invite", "receiver_member_id", id), "收到的一起玩邀请也整行删除");
+        assertEquals(1, count("club_badge_request_receipt", "receiver_member_id", id), "别人发起的颁发凭证保留");
         if (hasTable("play_crew_open")) {
             assertEquals(0, crewOpenRows(id), "本人当队长的免费队不再公开");
             assertEquals(1, db.queryForObject("select count(*) from play_team where owner_type=91 and leader_member_id=?",
@@ -628,6 +634,8 @@ abstract class AccountFootprintErasureScenarios {
             tables.put(table, "member_id");
         }
         tables.put("cms_registration_seat_invitation", "invitee_member_id");
+        rows.put("club_badge_request_receipt.receiver", db.queryForList(
+                "select * from club_badge_request_receipt where receiver_member_id=?", member).toString());
         tables.put("ums_member", "id");
         tables.forEach((table, column) -> rows.put(table, db.queryForList(
                 "select * from " + table + " where " + column + "=?", member).toString()));

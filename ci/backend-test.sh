@@ -224,6 +224,9 @@ MYBATIS_ITS=(
   # 12-22 俱乐部活动时区:迁移只加一列且可重复;不传时区的行逐字同今天;洛杉矶系列跨夏令时落库仍是同一时刻的中国时间;
   #   「这场活动的时区」(活动列→系列)与月历的洛杉矶月界走真 SQL。
   ClubEventTimezoneMySqlIT
+  # 12-26 俱乐部徽章原操作结果(backend-1226 B12):带头创建/颁发与凭证同事务、回读关号(NOT_APPLIED)、
+  #   两连接上回读等写事务的唯一键锁、写回滚后关号、关号在先写零徽章;不带头原接口不变、表缺失照常。
+  ClubBadgeOriginalReceiptMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
