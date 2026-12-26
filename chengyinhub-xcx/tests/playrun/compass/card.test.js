@@ -19,7 +19,7 @@ function film(p, frames) {
 }
 test('长出来：0.1 秒内动了，停稳以后不再要下一帧；到头正好是卡的大小', () => {
   const z = { w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }, at = (mode) => M.goal({ mode, x: 16, y: 100, w: 358, h: 88, seat: null }), f = film({ goes: [{ z, to: at('dial'), P: null, turn: 40, swing: false }, { z, to: at('open'), P: M.OPEN, turn: 40, push: 260 }] }, 400)
-  assert.ok(f.at[6] > 50, '100 毫秒还没动'); assert.ok(f.n < 200, '停不下来'); assert.equal(f.st.on, false); assert.equal(f.css['.nc'].width, '358.00px'); assert.equal(f.css['.nc'].transform, 'translate(16.00px,152.00px)'); assert.ok(f.css['.nc__a'].opacity > 0.999)
+  assert.ok(f.at[6] > 50, '100 毫秒还没动'); assert.ok(f.n < 200, '停不下来'); assert.equal(f.st.on, false); assert.equal(f.css['.nc'].width, '358.00px'); assert.equal(f.css['.nc'].transform, 'translate(16.00px,166.00px)'); assert.ok(f.css['.nc__a'].opacity > 0.999)
 })
 test('减弱动态：直接到位，不带弹簧', () => { const c = card({}, true); c.setData({ data: Object.assign({}, NEXT, { mode: 'open' }) }); assert.equal(c.data.go.P, null); assert.equal(c.data.go.swing, false); const d = card(); d.setData({ data: Object.assign({}, NEXT, { mode: 'open' }) }); assert.deepEqual(d.data.go.P, M.OPEN) })
 test('没定位：针不转；换了状态、没换地方不重走', () => { const c = card({ s: 'noloc', needle: null, min: 0 }); assert.equal(c.data.go.turn, null); const n = c.data.go.n; c.setData({ data: Object.assign({}, NEXT, { s: 'noloc', needle: null, min: 0, going: 'wait' }) }); assert.equal(c.data.go.n, n); assert.equal(c.data.m.going, 'wait') })
@@ -53,10 +53,10 @@ test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', a
 
 test('Skyline：终点直接写在节点上，不靠共享变量；展开、落下、收回宽高都到位，路上交给样式过渡', () => {
   const z = { w: 375, h: 108, ds: 60, pad: 13, rad: 9, two: true, thin: false }, to = (mode, seat) => M.goal({ mode, x: 0, y: 0, w: 375, h: 108, seat })
-  const dial = M.pose(to('dial'), z, '', false); assert.match(dial.box, /translate\(0\.00px,0\.00px\);width:46\.00px;height:46\.00px;transition:none/); assert.match(dial.full, /^opacity:0;/); assert.match(dial.disc, /^opacity:1;/); assert.match(dial.mid, /^opacity:0;/)
-  const open = M.pose(to('open'), z, 'open', true); assert.match(open.box, /translate\(0\.00px,52\.00px\);width:375\.00px;height:108\.00px;transition:transform 300ms .*width 320ms .*height 300ms/); assert.match(open.full, /^opacity:1;/); assert.match(open.acts, /^opacity:1;/); assert.match(open.words, /^opacity:1;/)
+  const dial = M.pose(to('dial'), z, '', false); assert.match(dial.box, /translate\(0\.00px,0\.00px\);width:60\.00px;height:60\.00px;transition:none/); assert.match(dial.full, /^opacity:0;/); assert.match(dial.disc, /^opacity:1;/); assert.match(dial.mid, /^opacity:0;/)
+  const open = M.pose(to('open'), z, 'open', true); assert.match(open.box, /translate\(0\.00px,66\.00px\);width:375\.00px;height:108\.00px;transition:transform 300ms .*width 320ms .*height 300ms/); assert.match(open.full, /^opacity:1;/); assert.match(open.acts, /^opacity:1;/); assert.match(open.words, /^opacity:1;/)
   const end = M.pose(to('end', { x: 0, y: 469 }), z, 'end', true); assert.match(end.box, /translate\(0\.00px,469\.00px\);width:375\.00px;height:108\.00px/); assert.match(end.mid, /^opacity:1;/)
-  assert.match(M.pose(to('dial'), z, 'dial', true).box, /width:46\.00px;height:46\.00px;transition:transform/); assert.match(M.pin(90, false), /rotate\(90\.00deg\);transition:none/)
+  assert.match(M.pose(to('dial'), z, 'dial', true).box, /width:60\.00px;height:60\.00px;transition:transform/); assert.match(M.pin(90, false), /rotate\(90\.00deg\);transition:none/)
   const dir = require('node:path').dirname(require.resolve('../../../pages/playrun/components/story-next/index.wxml')), read = (n) => require('node:fs').readFileSync(dir + '/' + n, 'utf8')
   assert.match(read('index.wxml'), /class="nc-roll" style="left:\{\{m\.ox\}\}px;top:\{\{m\.oy\}\}px"/); assert.ok(!/applyAnimatedStyle|worklet/.test(read('index.js') + read('move.js')))
 })

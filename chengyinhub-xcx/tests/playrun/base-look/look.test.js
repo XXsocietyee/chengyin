@@ -76,3 +76,8 @@ test('大地图底下那张卡跟下一站那张同一身料子；没开掷骰�
   for (const [k, was] of [['--nc-card', '#111111'], ['--nk', '#FFFFFF'], ['--nh', '#FFFFFF'], ['--no', '#000000'], ['--nr', '38rpx']]) assert.ok(css.includes(`var(${k}, ${was})`), k)
   for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const k of ['--nc-card', '--nk', '--nh', '--no']) assert.match(L.vars(L.tint(look, 'default')), new RegExp(k + ':#[0-9a-fA-F]{6}'))
 })
+
+test('开了掷骰的深纸：面板开着时接替的那颗返回钮（.rd-low）同 .rd-back，不是米白底配浅色图标', () => {
+  const css = read('pages/play/index.wxss')
+  assert.match(css, /\n\.rd-low\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/)
+})
