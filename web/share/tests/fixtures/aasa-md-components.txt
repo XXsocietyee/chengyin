@@ -1,0 +1,41 @@
+# docs/release/AASA.md 的 components（chein-app ui/u3-final-1226 @ 508726d9c），每行一条：路径［ ?查询键］。
+/app/*
+/door
+/team/join
+/pages/team/join/index
+/pages/index/index ?inviter
+/pages/index/index ?scene
+/badge
+/merchant/team
+/merchant/public-home/member/*
+/merchant/public-home/*
+/catalog
+/catalog/list
+/catalog/filters
+/catalog/info
+/pages/activity/detail/index
+/pages/club/detail/index
+/pages/topic/index/index
+/pages/templatedetail/templatedetail
+/pages/square/detail/index
+/subpackageRoam/poi-detail/index
+/subpackageRoam/session/index
+/pages/activity/list/index
+/pages/userinfo/userinfo
+/pages/templatedetail/topic-detail/index
+/subpackageRoam/official-route/index
+/pages/play/index
+/pages/activity/official-detail/index
+/subpackageA/pages/infomationdetail/infomationdetail
+/subpackageA/pages/video-bounty/index
+/subpackageMember/market/passes/index
+/subpackageMember/market/pass/index
+/subpackageMember/market/gift/index
+/subpackageMember/market/membership/index
+/subpackageMember/market/library/index
+/subpackagePass/reveal/index
+/subpackageJourney/pages/landing/index
+/subpackageJourney/pages/seats/index
+/subpackageJourney/pages/promo/index
+/subpackageJourney/pages/report/index
+/subpackageJourney/pages/settle/index
