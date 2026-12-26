@@ -2355,6 +2355,18 @@ public class ApiTopicController extends BaseController {
         }
     }
 
+    /** 已发布路线冻结的时区;没有发布修订 / 没有冻结时区 / 读失败 → null(不猜,不读草稿)。 */
+    private String publishedRouteZone(Long topicId) {
+        if (cmsTopicMapper == null) return null;
+        try {
+            return com.chengyinhub.business.service.support.TopicContentGeography.publishedTimezone(
+                    cmsTopicMapper.selectLatestContentRevisionHeader(topicId));
+        } catch (RuntimeException unreadable) {
+            logger.warn("路线时区读取失败,按未声明处理 topicId={}: {}", topicId, unreadable.toString());
+            return null;
+        }
+    }
+
     @PostMapping("/info-to-user")
     @Parameters({
             @Parameter(name = "id", description = "主题id"),
@@ -2401,6 +2413,8 @@ public class ApiTopicController extends BaseController {
                                 com.chengyinhub.business.service.support.CastConfigSupport.parse(storedCast), java.util.Collections.<Long>emptySet()));
                 // 主题外观 look_json:通用列清单不查这一列,同 castConfig 单独读;原样下发,路线地图据此取底图与配色。
                 topicInfoVO.setLookJson(cmsTopicMapper.selectLookJsonById(topicId));
+                // 路线当地时区:只认已发布版本冻结的值(最新发布修订的 manifest),草稿改了不影响这里。
+                topicInfoVO.setTimezone(publishedRouteZone(topicId));
             }
             // R22-SEC S1:主题级剧情配置整段不下发 —— journey_story_json 含结局条件(when)、
             // optionalClues 与 relationKey,属于剧透;阶段结算 / 结局 / 尾声由 /api/play/journey 下的接口
@@ -2600,8 +2614,10 @@ public class ApiTopicController extends BaseController {
                 for (OmsTicket ticket : listOmsTicket) ticketIds.add(ticket.getId());
                 Map<Long, Integer> registrationCounts = viewRegistrationService.countRegistrationsByTicketIds(ticketIds, 2);
                 for (OmsTicket ticket : listOmsTicket) {
+                    // 路线的票同活动页的票:带路线时区与 UTC 时刻,时间字段仍是中国时间文本。
                     publicTickets.add(PublicTicketVO.fromWithoutRegistrationIdentities(
-                            ticket, registrationCounts.getOrDefault(ticket.getId(), 0)));
+                            ticket, registrationCounts.getOrDefault(ticket.getId(), 0))
+                            .withEventTimezone(topicInfoVO.getTimezone()));
                 }
                 if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(cmsTopic.getProductType())) {
                     omsTicketService.applyActivityShellRemaining(topicId, publicTickets);
