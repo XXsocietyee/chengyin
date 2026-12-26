@@ -3838,7 +3838,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return topic == null ? null : topic.getName();
     }
 
-    /** 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间(北京时间)；都没有就不写。 */
+    /**
+     * 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间；都没有就不写。
+     * 订单下单时复制了当地时区(cms_registration.timezone)就按 ClubEventZone.label 写当地时刻 + 时区缩写;
+     * 没有时区(或与中国时间同规则)时逐字与原来相同(北京时间、无后缀)。
+     */
     private String signupNoticeWhen(CmsRegistration paid) {
         if (paid.getParticipateDate() != null && !paid.getParticipateDate().trim().isEmpty()) {
             return paid.getParticipateDate().trim();
@@ -3846,8 +3850,19 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (!Long.valueOf(2L).equals(paid.getOwnerType()) || paid.getOwnerId() == null) return null;
         CmsActivity activity = cmsActivityMapper.selectCmsActivityById(paid.getOwnerId());
         if (activity == null || activity.getStartDate() == null) return null;
-        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-                .format(activity.getStartDate().toInstant().atZone(java.time.ZoneId.of("Asia/Shanghai")));
+        return com.chengyinhub.business.service.support.ClubEventZone.label(activity.getStartDate(),
+                signupNoticeZone(paid), "yyyy-MM-dd HH:mm");
+    }
+
+    /** 订单复制的当地时区;没有、不合法或读不到都按没有(北京时间),报名通知不因此挡住付款事务。 */
+    private java.time.ZoneId signupNoticeZone(CmsRegistration paid) {
+        try {
+            if (paid.getTimezone() == null) attachTimezones(java.util.Collections.singletonList(paid));
+            return com.chengyinhub.business.service.support.ClubEventZone.stored(paid.getTimezone());
+        } catch (RuntimeException unreadable) {
+            logger.warn("报名通知读取订单时区失败,按北京时间 registrationId={}", paid.getId());
+            return null;
+        }
     }
 
     /**

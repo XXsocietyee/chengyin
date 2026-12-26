@@ -123,6 +123,33 @@ class PlayNodeAddressLockTest {
         assertFalse(views.get(5).containsKey("lockReason"));
     }
 
+    /** 早先判据给这行写过锁定原因、路线判据放行时:locked=false 的行不能还带着旧原因。 */
+    @Test
+    void unlockedStopDropsTheOlderLockReason() {
+        ITopicRouteRuntimeService routes = mock(ITopicRouteRuntimeService.class);
+        Map<Long, Boolean> access = new LinkedHashMap<>();
+        access.put(2L, true); access.put(3L, false); access.put(5L, false);
+        when(routes.stationAccess(7L, 21L, 0L)).thenReturn(access);
+        Map<String, Object> opened = stop(2, false, true);
+        opened.put("lockReason", "需先完成前置站");
+        Map<String, Object> stillLocked = stop(3, false, true);
+        stillLocked.put("lockReason", "需先完成前置站");
+        Map<String, Object> done = stop(5, true, true);
+        done.put("lockReason", "需先完成前置站");
+        Map<String, Object> untouched = stop(6, false, true);
+        untouched.put("lockReason", "需先完成前置站");
+        List<Map<String, Object>> views = new ArrayList<>(List.of(opened, stillLocked, done, untouched));
+        listQuery(routes).applyRouteOrderLocks(listRead(linearRun(), null, PlayMode.LINEAR_ORIENTEERING, true, views));
+
+        assertEquals(false, opened.get("locked"));
+        assertFalse(opened.containsKey("lockReason"));
+        assertEquals(true, stillLocked.get("locked"));
+        assertEquals(PlayNodeAccessService.ROUTE_ORDER_LOCKED, stillLocked.get("lockReason"));
+        assertEquals(false, done.get("locked"));
+        assertFalse(done.containsKey("lockReason"));
+        assertEquals("需先完成前置站", untouched.get("lockReason"), "判据没给结论的站维持原口径");
+    }
+
     @Test
     void ruleFailureOrNoAnswerKeepsTodaysFields() {
         ITopicRouteRuntimeService routes = mock(ITopicRouteRuntimeService.class);

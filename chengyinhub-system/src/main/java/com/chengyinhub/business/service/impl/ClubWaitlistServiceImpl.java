@@ -644,12 +644,12 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         Long offerId = request.getWaitlistOfferId();
         String rawToken = request.getWaitlistOfferToken();
         if (offerId == null || offerId <= 0 || rawToken == null || rawToken.length() > 256 || now == null) {
-            throw badRequest("候补 offer 与 token 必须成对提交");
+            throw badRequest("候补名额信息不完整，请从候补通知重新进入");
         }
         if (!Integer.valueOf(2).equals(request.getOwnerType()) || request.getOwnerId() == null
                 || request.getTicketId() == null
                 || request.getTickets() != null && !request.getTickets().isEmpty()) {
-            throw badRequest("候补 offer 仅支持同活动同票种单票报名");
+            throw badRequest("候补名额只能用于同一场活动的同一种票");
         }
         ClubEventSeries policy = forUpdate ? requirePolicy(request.getOwnerId(), true) : null;
         ClubWaitlistEntry entry = forUpdate

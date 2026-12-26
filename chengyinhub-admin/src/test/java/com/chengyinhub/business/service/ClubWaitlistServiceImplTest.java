@@ -624,6 +624,25 @@ class ClubWaitlistServiceImplTest {
         verify(ticketMapper).restoreInventory(TICKET, 1L);
     }
 
+    /** 玩家看得到的两句拒绝写成白话,不出现 offer / token。 */
+    @Test
+    void malformedOfferRequestsAreRefusedInPlainChinese() {
+        RegistrationRequest missingToken = request(61L, null, ACTIVITY, TICKET);
+        RegistrationRequest multiTicket = request(61L, "raw", ACTIVITY, TICKET);
+        multiTicket.setOwnerType(1);
+
+        ServiceException incomplete = assertThrows(ServiceException.class,
+                () -> service.validateForQuote(MEMBER, missingToken, NOW));
+        ServiceException wrongTicket = assertThrows(ServiceException.class,
+                () -> service.claimForOrder(MEMBER, multiTicket, NOW));
+
+        assertEquals("候补名额信息不完整，请从候补通知重新进入", incomplete.getMessage());
+        assertEquals("候补名额只能用于同一场活动的同一种票", wrongTicket.getMessage());
+        assertEquals(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, incomplete.getCode());
+        assertEquals(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, wrongTicket.getCode());
+        verify(mapper, never()).claimOfferCas(anyLong(), anyInt(), anyLong(), anyLong(), anyLong(), any());
+    }
+
     @Test
     void offeredMemberWhoLeftClubCannotQuoteOrClaimCachedOffer() {
         Date expires = new Date(NOW.getTime() + 20 * 60_000L);

@@ -110,6 +110,29 @@ class RegistrationSignupIntentTest {
         verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
                 "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 19:00\"}", "registration-signup:99");
     }
+    // 订单带当地时区:副标题按 ClubEventZone.label 写当地时刻 + 缩写;没有时区、读失败都逐字同北京时间。
+    @Test void sessionSignupCardUsesTheOrdersOwnTimeZoneWhenItHasOne() {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(java.util.Date.from(java.time.Instant.parse("2026-12-30T11:00:00Z")));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        CmsTopic named = new CmsTopic(); named.setId(88L); named.setName("城市夜行");
+        when(topics.selectCmsTopicById(88L)).thenReturn(named);
+        CmsRegistration zone = new CmsRegistration(); zone.setId(99L); zone.setTimezone("America/Los_Angeles");
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of(zone));
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 03:00 PST\"}", "registration-signup:99");
+
+        releaseFixtureSynchronization(); paid.setTimezone(null);
+        when(registrations.selectRegistrationTimezones(any())).thenThrow(new IllegalStateException("read failed"));
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 19:00\"}", "registration-signup:99");
+    }
     @Test void historyWithoutOriginalIntentNeverCreatesOrSendsSignup() {
         begin(); register(List.of(99L), 9L, false); commitCallbacks();
         verify(intents).findIntentId("registration-signup:99");

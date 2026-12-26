@@ -244,6 +244,38 @@ class ActivityCancelTest {
         org.junit.jupiter.api.Assertions.assertTrue(extra.getValue().contains("\"activityId\":200"));
     }
 
+    /** 取消通知:付过钱或积分的人照旧提退款;免费单、待支付单的人通知里不提退款。 */
+    @Test
+    void cancellationNoticeMentionsRefundOnlyToMembersWhoPaid() {
+        TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());
+        CmsRegistration cash = reg(1L, "R1", "68.00", null, 0);
+        CmsRegistration points = reg(2L, "R2", "0", null, 0);
+        points.setPointUsed(100L);
+        CmsRegistration free = reg(3L, "R3", "0", null, 0);
+        CmsRegistration freeAndPaid = reg(4L, "R4", "0", null, 0);
+        CmsRegistration paidOfSame = reg(5L, "R5", "20.00", null, 1);
+        sameMemberAs(paidOfSame, freeAndPaid);
+        CmsRegistration waiting = pending(6L);
+        notificationSnapshot(Arrays.asList(cash, points, free, freeAndPaid, paidOfSame, waiting));
+        when(regMapper.claimPointsReturn(anyLong(), anyString(), any(Date.class))).thenReturn(1);
+        UmsMemberMapper members = (UmsMemberMapper) ReflectionTestUtils.getField(s, "umsMemberMapper");
+        when(members.addPoints(anyLong(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(1);
+
+        s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "天气原因");
+
+        String paidText = "场次取消通知\n“外滩夜行”已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。";
+        String freeText = "场次取消通知\n“外滩夜行”已取消。请在「我的票夹」查看订单状态；未完成权益请联系主办方处理。";
+        for (CmsRegistration paid : List.of(cash, points, freeAndPaid)) {
+            verify(imService).sendSystem(org.mockito.ArgumentMatchers.eq(paid.getMemberId()), any(),
+                    org.mockito.ArgumentMatchers.eq(paidText), anyString());
+        }
+        for (CmsRegistration unpaid : List.of(free, waiting)) {
+            verify(imService).sendSystem(org.mockito.ArgumentMatchers.eq(unpaid.getMemberId()), any(),
+                    org.mockito.ArgumentMatchers.eq(freeText), anyString());
+        }
+        verify(imService, times(5)).sendSystem(anyLong(), any(), anyString(), anyString());
+    }
+
     @Test
     void closingPendingOrderRestoresNewcomerCodeButPaidOrderDoesNot() {
         TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());
@@ -443,9 +475,12 @@ class ActivityCancelTest {
                 reg(2L, "R002", "68.00", null, 0)));
         TeamGroupServiceImpl s = service(liveActivity(), paid);
 
-        int n = s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用").getRefundedOrders();
+        ActivityCancelResult result = s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "场地临时不可用");
+        int n = result.getRefundedOrders();
 
         assertEquals(2, n, "两位已付款用户都该被退款");
+        assertEquals(2, result.getPaidRefundedOrders());
+        assertEquals("活动已取消,已为 2 笔订单全额退款(原路退回,预计1-3个工作日)", result.hostMessage("活动"));
         verify(refundPayoutService, times(2)).payoutAfterReview(999L);
     }
 
@@ -741,6 +776,10 @@ class ActivityCancelTest {
 
             assertEquals(1, result.getRefundedOrders());
             assertEquals(0, result.getManualOrders());
+            // 免费单(1、2 张)没退回任何钱或积分,回执文案不说全额退款;第 3 种付过积分和现金
+            assertEquals(rows == 3 ? 1 : 0, result.getPaidRefundedOrders());
+            assertEquals(rows == 3 ? "活动已取消,已为 1 笔订单全额退款(原路退回,预计1-3个工作日)" : "活动已取消",
+                    result.hostMessage("活动"));
             verify(ticketMapper, times(rows)).restoreInventory(TICKET_ID, 1L);
             verify(refundService, never()).saveRefund(any(RefundApplication.class));
             verify(refundPayoutService, never()).payoutAfterReview(anyLong());
@@ -761,6 +800,9 @@ class ActivityCancelTest {
             assertEquals(result.getRefundedOrders(),replay.getRefundedOrders());
             assertEquals(result.getManualOrders(),replay.getManualOrders());
             assertEquals(result.getClosedPendingOrders(),replay.getClosedPendingOrders());
+            // 回执里没有真付款笔数:重放不报笔数,只说已付款的已退,对免费单也为真
+            org.junit.jupiter.api.Assertions.assertNull(replay.getPaidRefundedOrders());
+            assertEquals("活动已取消，已付款的订单已全额退款(原路退回，预计1-3个工作日)", replay.hostMessage("活动"));
             verify(ticketMapper, times(rows)).restoreInventory(TICKET_ID, 1L);
             verify(activityMapper).updateCmsActivity(any(CmsActivity.class));
             verify(refundService, never()).saveRefund(any(RefundApplication.class));

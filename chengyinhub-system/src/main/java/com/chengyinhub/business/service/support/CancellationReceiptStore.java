@@ -207,7 +207,10 @@ public final class CancellationReceiptStore {
     public ActivityCancelResult complete(Request request, ActivityCancelResult result) {
         require(result != null, "原取消结果缺失");
         Map<String,Object> payload = counts(result);
-        return finish(request,"ACTIVITY",payload).activity();
+        ActivityCancelResult stored = finish(request,"ACTIVITY",payload).activity();
+        // 真付款笔数只随本次结果回给入口拼文案,不写进回执(回执与哈希保持原样,旧回执照常重放)。
+        return new ActivityCancelResult(stored.getRefundedOrders(),stored.getManualOrders(),
+                stored.getClosedPendingOrders(),result.getPaidRefundedOrders());
     }
 
     public ClubEventCancellationResult complete(Request request, ClubEventCancellationResult result) {

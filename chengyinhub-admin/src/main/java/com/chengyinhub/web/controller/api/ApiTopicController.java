@@ -1447,18 +1447,13 @@ public class ApiTopicController extends BaseController {
             com.chengyinhub.business.domain.dto.ActivityCancelResult res =
                     cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason)
                             :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason,cancellationEpoch);
-            StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
-                    ? ("主题已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
-                    : "主题已取消(无可自动退款的已付款订单)");
-            if (res.getManualOrders() > 0) {
-                msg.append(";另有 ").append(res.getManualOrders())
-                        .append(" 笔订单含已核销的票,无法自动退款,平台将人工跟进处理");
-            }
+            // 退款句只数真退了钱或积分的订单,免费单不算「全额退款」;refundedOrders 等计数原样回给客户端。
+            String msg = res.hostMessage("主题");
             Map<String,Object> original=new HashMap<>();original.put("refundedOrders",res.getRefundedOrders());
             original.put("manualOrders",res.getManualOrders());original.put("closedPendingOrders",res.getClosedPendingOrders());
             original.put("cancellationEpoch",cancellationEpoch==null?0L:cancellationEpoch);
             original.put("cancellationState","DONE");
-            return AjaxResult.success(msg.toString(),original);
+            return AjaxResult.success(msg,original);
         } catch (ServiceException se) {
             return AjaxResult.error(se.getMessage());
         } catch (Exception e) {

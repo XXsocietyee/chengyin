@@ -54,6 +54,25 @@ class ApiTopicHostCancelTest
         verify(refundCore).cancelTopicByHost(42L, ME, ME, "台风停运");
     }
 
+    /** 免费单不进「N 笔订单全额退款」;一笔真付款都没有只说主题已取消;按旧回执重放不报笔数。 */
+    @Test
+    void cancelTextCountsOnlyOrdersThatReallyGotMoneyOrPointsBack()
+    {
+        when(refundCore.cancelTopicByHost(42L, ME, ME, "台风停运")).thenReturn(
+                new ActivityCancelResult(3, 0, 0, 1), new ActivityCancelResult(3, 0, 0, 0),
+                new ActivityCancelResult(2, 1, 0, 0), new ActivityCancelResult(3, 0, 0));
+
+        assertEquals("主题已取消,已为 1 笔订单全额退款(原路退回,预计1-3个工作日)",
+                controller.topicCancel("42", "台风停运", null).get(AjaxResult.MSG_TAG));
+        AjaxResult free = controller.topicCancel("42", "台风停运", null);
+        assertEquals("主题已取消", free.get(AjaxResult.MSG_TAG));
+        assertEquals(3, ((Map<?, ?>) free.get(AjaxResult.DATA_TAG)).get("refundedOrders"));
+        assertEquals("主题已取消;另有 1 笔订单含已核销的票,无法自动退款,平台将人工跟进处理",
+                controller.topicCancel("42", "台风停运", null).get(AjaxResult.MSG_TAG));
+        assertEquals("主题已取消，已付款的订单已全额退款(原路退回，预计1-3个工作日)",
+                controller.topicCancel("42", "台风停运", null).get(AjaxResult.MSG_TAG));
+    }
+
     @Test
     void merchantStaffCancelsOnBehalfOfOwner()
     {
