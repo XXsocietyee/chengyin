@@ -27,11 +27,12 @@ CARRIED_OVER = ["20261126_club_post_hide_lane", "20261127_prefab_life_worldclass
 SUPERSEDED = json.loads((rehearsal.SUPERSEDED_PACK_DIR / "release-migration-pack.json").read_text(encoding="utf-8"))
 PRE_DEPLOY_REQUIRED = {"20261202_promo_code", "20261203_support_ticket", "20261213_newcomer_promo_code", "20261217_member_hero_bg",
                        "20261222_apple_pass", "20261222_apple_pass_notification_shape", "20261222_member_age_band",
-                       "20261126_club_post_hide_lane", "content_i18n_preset_tables_20261222", "20261210_external_game"}
+                       "20261126_club_post_hide_lane", "content_i18n_preset_tables_20261222", "20261210_external_game",
+                       "20261222_club_event_timezone", "20261226_registration_timezone"}
 WRITE_WORDS = re.compile(r"\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|"
                          r"SET|PREPARE|EXECUTE|CALL|LOCK|HANDLER|LOAD|START|BEGIN|COMMIT|ROLLBACK|USE)\b",
                          re.IGNORECASE)
-# b11 对照的后续脚本（不在本包，下次刷新时并入）及其所在的 master 提交。
+# b11 对照的脚本（12-26 刷新起已在本包，发布集第 270 位）及其建表语句首次出现的 master 提交。
 IM_SCRIPT = "chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql"
 IM_SCRIPT_COMMIT = "50b02d44c80ef56a52ed502236840a11b594599e"
 QUOTED = re.compile(r"'(?:[^'\\]|\\.|'')*'")

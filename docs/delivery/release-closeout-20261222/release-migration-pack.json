@@ -3,10 +3,10 @@
   "kind": "release-migration-pack",
   "releaseCloseout": "release-closeout-20261222",
   "generatedFor": {
-    "masterCommit": "c519e9dfbbd7a8ac1aa41676cdf852c7a4347d65",
-    "sourceTree": "f87a45fe056e2f3b67057ed7439cf56891340150",
-    "migrationTree": "dbcf845011f99c62dc001f3becc444e9584b9396",
-    "dependencySha256": "fb310fb71b653f6c48d0cb9ddcaa473e3e89816432cb176ece769c861477dd8a",
+    "masterCommit": "0f44fd1b71db8cf05f5c8abc11db63f45afc1c04",
+    "sourceTree": "c176dffa4ad0e783b22de6b372d82bd4a934fb56",
+    "migrationTree": "093b82aca5a5efdef8b131ca5b6f27891218f4f4",
+    "dependencySha256": "2b182992bee83ceb51235669d52a943fe75a66760762ba12cdc12e7db71e3933",
     "date": "2026-12-22"
   },
   "baseline": {
@@ -84,7 +84,7 @@
   "ordering": {
     "strategy": "explicit-dependencies-then-path-bytewise",
     "source": "ci/migration-dependencies.json via ci/migration_ledger.py",
-    "orderField": "order = 该迁移在源提交全量 717 个迁移拓扑序中的位置；发布集内按 step 顺序执行"
+    "orderField": "order = 该迁移在源提交全量 725 个迁移拓扑序中的位置；发布集内按 step 顺序执行"
   },
   "phases": {
     "PRE_DEPLOY_REQUIRED": "新代码在开关关闭时也会读写该表/列（报 SQL 错误），必须先于新代码落库",
@@ -147,7 +147,7 @@
         "written OK from the owner",
         "then the same file with @owner_approved = 1 in one mysql session at a quiet time; run it again with 0: all leftover_rows 0"
       ],
-      "sha256": "81abc1abb734fd73c8104d60414b4d352b8dbb049d171c351cf67d6478e71496"
+      "sha256": "a181ea0ff5ec4aa1738e535c347da45eb30d138aff51d8d72258b17d19853ae9"
     },
     {
       "switch": "sys_job dataRetentionCleanupTask.run() status '0'",
@@ -1125,13 +1125,37 @@
       ]
     },
     {
-      "step": 31,
+      "migrationId": "20261222_club_event_timezone",
+      "path": "chengyinhub-admin/sql/migration_20261222_club_event_timezone.sql",
+      "sha256": "5f8aa2a4b7168b3d738c2b310453e25c4a4f89f4bb5de8b46df5a3fa9b2f1303",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 143,
+      "dependsOn": [],
+      "phase": "PRE_DEPLOY_REQUIRED",
+      "changes": "cms_activity gets the nullable column timezone VARCHAR(64) (the event's own local time zone name). No existing row is changed.",
+      "idempotencyGuard": "Yes: information_schema guard, the ALTER runs only when the column is missing.",
+      "lockRisk": "Low if INSTANT applies (nullable column at the end); otherwise an online rebuild of cms_activity. Needs a short exclusive metadata lock: run at a quiet time with a short lock_wait_timeout.",
+      "oldCode": "Not affected: fa8a9d00 names its columns and never reads or writes timezone.",
+      "newCode": "NEEDED BEFORE the new code: the club month calendar (/api/club/calendar/sessions, no switch) selects a.timezone directly (ClubCalendarMapper.selectClubSessionsInRange). Other reads go through ClubEventTimezoneResolver, which treats a missing column as 'no time zone'. Writes only happen with feature.flag.clubEventTimezone on.",
+      "undo": "After the code is rolled back: ALTER TABLE cms_activity DROP COLUMN timezone; loses the saved event time zones (none are written while the switch is off).",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_activity' AND column_name = 'timezone' AND column_type = 'varchar(64)' AND is_nullable = 'YES'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 31
+    },
+    {
+      "step": 32,
       "migrationId": "20261222_member_age_band",
       "path": "chengyinhub-admin/sql/migration_20261222_member_age_band.sql",
       "sha256": "4da229c3827bcafbc9ead3d298a259dfa47375ac10cc46ac0bc11aa0eef08db6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 143,
+      "order": 144,
       "dependsOn": [
         "20261217_member_hero_bg"
       ],
@@ -1151,13 +1175,13 @@
       ]
     },
     {
-      "step": 32,
+      "step": 33,
       "migrationId": "20261222_member_login_password",
       "path": "chengyinhub-admin/sql/migration_20261222_member_login_password.sql",
       "sha256": "f5b3f0808ff0b3b7f678a2fbda05f1dad47a9f1c708fe2f3100a69bcbb0c189f",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 144,
+      "order": 145,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "New table member_login_password (member-chosen password hash for phone + password sign-in).",
@@ -1175,13 +1199,117 @@
       ]
     },
     {
-      "step": 33,
+      "migrationId": "20261222_play_crew",
+      "path": "chengyinhub-admin/sql/migration_20261222_play_crew.sql",
+      "sha256": "0e966c72bfa962dba334c03bb09b8f4a7df3de1e229d85033ee6516e46d8f72a",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 146,
+      "dependsOn": [
+        "20260820_play_team_core"
+      ],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table play_crew (free private teams of up to 4 for 'play together') and the switch row feature.flag.playTogether = 'false' (only if the row is missing).",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS; the switch row only when missing (play_presence_choice inserts the same row the same way). Ends with a structure read-back.",
+      "lockRisk": "None: new table and one sys_config row.",
+      "oldCode": "Not affected: fa8a9d00 never reads play_crew or feature.flag.playTogether.",
+      "newCode": "Behind feature.flag.playTogether (off). Account deletion and account linking check that the table exists first.",
+      "undo": "With the switch off: DROP TABLE play_crew and delete the switch row (only after play_presence_choice is also dropped). play_team rows with owner_type 91 can stay.",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_crew'; -- expect 1",
+        "SELECT config_value FROM sys_config WHERE config_key = 'feature.flag.playTogether'; -- expect false"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 34
+    },
+    {
+      "migrationId": "20261222_play_open_team",
+      "path": "chengyinhub-admin/sql/migration_20261222_play_open_team.sql",
+      "sha256": "dd7e73a77a95f6c4d5e7fbf9bb9931b1e9f7971c86fe1acbcf086ac11e366b7a",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 147,
+      "dependsOn": [
+        "20261222_play_crew"
+      ],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table play_crew_open (which game a free team belongs to, and whether it is listed as open).",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS, then a structure read-back.",
+      "lockRisk": "None: new table.",
+      "oldCode": "Not affected.",
+      "newCode": "Behind feature.flag.playTogether (off). Account deletion skips it when the table is missing.",
+      "undo": "With the switch off and the code rolled back: DROP TABLE play_crew_open (teams stay; they only leave the open list).",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_crew_open'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 35
+    },
+    {
+      "migrationId": "20261222_play_presence_choice",
+      "path": "chengyinhub-admin/sql/migration_20261222_play_presence_choice.sql",
+      "sha256": "343e2d0e01b7fde31c5f0c3260f633f39116d8a189ed17099e7622cabb7d2d43",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 148,
+      "dependsOn": [],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table play_presence_choice (per player and game: may others see that I am playing; no places stored) and the same switch row feature.flag.playTogether = 'false' if missing.",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS; the switch row only when missing, an existing value is never changed.",
+      "lockRisk": "None: new table and at most one sys_config row.",
+      "oldCode": "Not affected.",
+      "newCode": "Behind feature.flag.playTogether (off: /api/play/presence answers 404). Account deletion skips it when the table is missing.",
+      "undo": "After the code is rolled back: DROP TABLE play_presence_choice (loses the players' answers). Keep the switch row while play_crew exists.",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_presence_choice'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 36
+    },
+    {
+      "migrationId": "20261222_play_invite",
+      "path": "chengyinhub-admin/sql/migration_20261222_play_invite.sql",
+      "sha256": "195729d13345fda1dd5dd05718e940e542e15ae34e332497b39a06fd642dbaef",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 149,
+      "dependsOn": [
+        "20261222_play_crew",
+        "20261222_play_presence_choice"
+      ],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table play_invite (play-together invitations, valid 10 minutes, old rows removed after 48 hours by the writing code).",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS, then a structure read-back.",
+      "lockRisk": "None: new table.",
+      "oldCode": "Not affected.",
+      "newCode": "Behind feature.flag.playTogether (off). Account deletion and account linking check that the table exists first.",
+      "undo": "With the switch off and the code rolled back: DROP TABLE play_invite (teams and chats are elsewhere).",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_invite'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 37
+    },
+    {
+      "step": 38,
       "migrationId": "20261222_read_path_indexes",
       "path": "chengyinhub-admin/sql/migration_20261222_read_path_indexes.sql",
       "sha256": "06e1b941893aacd2aa0fd9f5ae9356eb0ab039f81c8a90f4558add921850071c",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 145,
+      "order": 150,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "11 plain secondary indexes for frequent reads (member phone, comments, scans, coupons, likes, order number, ...).",
@@ -1199,13 +1327,61 @@
       ]
     },
     {
-      "step": 34,
+      "migrationId": "20261226_club_badge_request_receipt",
+      "path": "chengyinhub-admin/sql/migration_20261226_club_badge_request_receipt.sql",
+      "sha256": "1b99e71d561329115eee39ce188e45d07b270f27a06d91d95b7e5ac1bf57a208",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 151,
+      "dependsOn": [],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table club_badge_request_receipt (request number, source digest and result of a club badge create or grant, so the App can read the original result after a lost answer). No backfill.",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS. If a table of the same name with another shape exists, the file skips it silently: the check says CONFLICT.",
+      "lockRisk": "None: new table.",
+      "oldCode": "Not affected.",
+      "newCode": "Used only when a client sends a request number with a badge create or grant (the new iPhone app); requests without one take the old path. Run it before the new code, so the new app never meets a server without the table. Account deletion skips it when missing.",
+      "undo": "After the code is rolled back: DROP TABLE club_badge_request_receipt (badges themselves stay; only the replay of old request numbers is lost).",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'club_badge_request_receipt'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 39
+    },
+    {
+      "migrationId": "20261226_registration_timezone",
+      "path": "chengyinhub-admin/sql/migration_20261226_registration_timezone.sql",
+      "sha256": "5a911657f6a0ce0d4aaa9b6ffc04f7dfcb8f3b293dbaa83dfb929100058eaeeb",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 152,
+      "dependsOn": [],
+      "phase": "PRE_DEPLOY_REQUIRED",
+      "changes": "cms_registration gets the nullable column timezone VARCHAR(64) (local time zone copied once when the order is made). No existing row is changed, no default.",
+      "idempotencyGuard": "Yes: information_schema guard, the ALTER runs only when the column is missing.",
+      "lockRisk": "Low if INSTANT applies; otherwise an online rebuild of cms_registration (an order table: size in part [c]). Needs a short exclusive metadata lock: quiet time, short lock_wait_timeout.",
+      "oldCode": "Not affected: fa8a9d00 names its columns and never reads or writes timezone.",
+      "newCode": "NEEDED BEFORE the new code: 'my orders' list and order detail call CmsRegistrationServiceImpl.attachTimezones → CmsRegistrationMapper.selectRegistrationTimezones on every request, with no switch and no fallback; a new order for a route with a published time zone also inserts the column.",
+      "undo": "After the code is rolled back: ALTER TABLE cms_registration DROP COLUMN timezone; loses the copied time zones of orders made since (times stay correct, only the local-time labels go).",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_registration' AND column_name = 'timezone' AND column_type = 'varchar(64)' AND is_nullable = 'YES'; -- expect 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 40
+    },
+    {
+      "step": 41,
       "migrationId": "20261126_club_post_hide_lane",
       "path": "chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql",
       "sha256": "d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 197,
+      "order": 204,
       "dependsOn": [
         "club_post"
       ],
@@ -1230,7 +1406,7 @@
       "sha256": "08ebb7eef590bf3cb0e0b7ebd49d0bfe58aa51ff6bbc1cf82de8236f51f73759",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 214,
+      "order": 221,
       "dependsOn": [
         "compliance_agreement_docs_20260711",
         "compliance_consent_deregister_20260711"
@@ -1249,16 +1425,43 @@
       "expectedAfterApply": [
         "APPLIED"
       ],
-      "step": 35
+      "step": 42
     },
     {
-      "step": 36,
+      "migrationId": "20261219_im_dm_gate_group_extras",
+      "path": "chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql",
+      "sha256": "30d7a4c593c93b41c5c70b4a70bb12e196588de5c5b78ecf5fc5fbd08d68e2d3",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 270,
+      "dependsOn": [
+        "im"
+      ],
+      "phase": "PRE_DEPLOY",
+      "changes": "New tables im_dm_request, im_message_revision, im_message_pin, im_group_setting (message requests; group edit, recall, pin and slow mode) and the read index idx_im_message_conv_sender on im_message. It does not create the switch row feature.flag.imMessageRequests (no row = off).",
+      "idempotencyGuard": "Yes for a clean state: CREATE TABLE IF NOT EXISTS and an information_schema guard for the index. A same-named table with an older shape is skipped silently: check b11 and this line say CONFLICT; then do not run it.",
+      "lockRisk": "Medium: the index is built on im_message (online, but it reads the whole table; size in part [c]). Quiet time, short lock_wait_timeout.",
+      "oldCode": "Not affected: fa8a9d00 never reads the new tables; the index changes no result.",
+      "newCode": "Behind feature.flag.imMessageRequests and feature.flag.imGroupExtras (both off: no row or 'false' = off, same behaviour as before).",
+      "undo": "After the code is rolled back, in this order: drop the index, then im_group_setting, im_message_pin, im_message_revision (holds the text before edits and recalls: export first if the retention decision says so), im_dm_request.",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('im_dm_request', 'im_message_revision', 'im_message_pin', 'im_group_setting'); -- expect 4",
+        "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'im_message' AND index_name = 'idx_im_message_conv_sender'; -- expect 3 (three columns)"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 43
+    },
+    {
+      "step": 44,
       "migrationId": "content_i18n_20261209",
       "path": "chengyinhub-admin/sql/migration_content_i18n_20261209.sql",
       "sha256": "ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 386,
+      "order": 394,
       "dependsOn": [
         "p3_phase_b_player_world_creator"
       ],
@@ -1279,13 +1482,13 @@
       "rerunPolicy": "DO_NOT_RUN"
     },
     {
-      "step": 37,
+      "step": 45,
       "migrationId": "content_i18n_preset_tables_20261222",
       "path": "chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql",
       "sha256": "4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 444,
+      "order": 452,
       "dependsOn": [
         "p3_phase_b_player_world_creator",
         "preset_route"
@@ -1306,13 +1509,13 @@
       ]
     },
     {
-      "step": 38,
+      "step": 46,
       "migrationId": "20261222_k1_club_directory_roster_indexes",
       "path": "chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql",
       "sha256": "73e5f41fc9fb0056dc8db7cefd6091cce91ffec123eada343de805a78f954b88",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 478,
+      "order": 486,
       "dependsOn": [
         "club"
       ],
@@ -1334,13 +1537,13 @@
       "directRerun": "REJECTED_NO_CHANGE"
     },
     {
-      "step": 39,
+      "step": 47,
       "migrationId": "20261219_club_loop_checkin",
       "path": "chengyinhub-admin/sql/migration_20261219_club_loop_checkin.sql",
       "sha256": "37ffd94bd460f82c55e62bfa01fe6bad2382cc56d0a1a7fd9c72a2c286f84b26",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 484,
+      "order": 492,
       "dependsOn": [
         "club_lead",
         "club_role_assignment_20260823",
@@ -1364,13 +1567,13 @@
       ]
     },
     {
-      "step": 40,
+      "step": 48,
       "migrationId": "20261210_external_game",
       "path": "chengyinhub-admin/sql/migration_20261210_external_game.sql",
       "sha256": "593da9d6ce852ca5eba45e431e2a543265e843952ec55f2eaad6c7f4eb663ad6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 597,
+      "order": 605,
       "dependsOn": [
         "20261101_author_write_receipt",
         "topic_source_menu_20260722"
@@ -1391,13 +1594,13 @@
       ]
     },
     {
-      "step": 41,
+      "step": 49,
       "migrationId": "20261222_account_link",
       "path": "chengyinhub-admin/sql/migration_20261222_account_link.sql",
       "sha256": "e1ba2a8f151f502e1684db77daa983f84d24f583e1ec6378644cc34c6b5db621",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 672,
+      "order": 680,
       "dependsOn": [
         "account_deregister_20260711",
         "app_open_id",
@@ -1420,13 +1623,13 @@
       ]
     },
     {
-      "step": 42,
+      "step": 50,
       "migrationId": "20261127_prefab_life_worldclass",
       "path": "chengyinhub-admin/sql/migration_20261127_prefab_life_worldclass.sql",
       "sha256": "7b179c57b699ed4e72056600df88f636ec857323b45a15dcb332472b9bf3a9b6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 697,
+      "order": 705,
       "dependsOn": [
         "20261101_prefab_life_template_copy",
         "20261101_prefab_life_template_state_keys",
@@ -1486,13 +1689,13 @@
       ]
     },
     {
-      "step": 43,
+      "step": 51,
       "migrationId": "xmas_tree_line_20261214",
       "path": "chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql",
       "sha256": "8c42aa9a824ea8a38462bb50f8689839ab783cd66f2ec9939655f51d117cfb3c",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 700,
+      "order": 708,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "New table xmas_tree_line (one line left 'under each tree' for the next stranger, with review status).",
@@ -1510,13 +1713,13 @@
       ]
     },
     {
-      "step": 44,
+      "step": 52,
       "migrationId": "20261201_whole_yuan_prices",
       "path": "chengyinhub-admin/sql/migration_20261201_whole_yuan_prices.sql",
       "sha256": "c3a67f124ce4357d22a78f24afe90889f7c58d0493c561ad7c3bd7aee08ac006",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 713,
+      "order": 721,
       "dependsOn": [
         "20261124b_seat_products_open_ended"
       ],

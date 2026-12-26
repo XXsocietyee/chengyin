@@ -452,7 +452,16 @@ FROM (SELECT
       AND table_name = 'platform_pass_apple_notification') AS cols,
     (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'platform_pass_apple_notification_r6a') AS kept) x29
 UNION ALL
-SELECT 143 AS exec_order, '20261222_member_age_band' AS migration_id,
+SELECT 143 AS exec_order, '20261222_club_event_timezone' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'BLOCKED_PREREQ' WHEN col = 0 THEN 'NEEDED' WHEN shaped = 1 THEN 'APPLIED' ELSE 'CONFLICT' END AS status,
+  CONCAT('cms_activity.timezone VARCHAR(64) NULL (table=', tbl, ' column=', col, ' shape=', shaped, ')') AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'cms_activity') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_activity' AND column_name = 'timezone') AS col,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_activity' AND column_name = 'timezone'
+      AND column_type = 'varchar(64)' AND is_nullable = 'YES' AND column_default IS NULL) AS shaped) x45
+UNION ALL
+SELECT 144 AS exec_order, '20261222_member_age_band' AS migration_id,
   CASE WHEN cols = 0 THEN 'NEEDED' WHEN cols = 2 AND shaped = 2 THEN 'APPLIED' WHEN shaped = cols THEN 'PARTIAL' ELSE 'CONFLICT' END AS status,
   CONCAT('ums_member.age_band/adult_from columns=', cols, '/2 shape=', shaped, '/2 (goes after hero_bg from 20261217_member_hero_bg)') AS detail
 FROM (SELECT
@@ -461,7 +470,7 @@ FROM (SELECT
     (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ums_member' AND is_nullable = 'YES'
       AND ((column_name = 'age_band' AND column_type = 'varchar(16)') OR (column_name = 'adult_from' AND data_type = 'date'))) AS shaped) x30
 UNION ALL
-SELECT 144 AS exec_order, '20261222_member_login_password' AS migration_id,
+SELECT 145 AS exec_order, '20261222_member_login_password' AS migration_id,
   CASE WHEN tbl = 0 THEN 'NEEDED' WHEN shaped = 4 AND pk = 'member_id' THEN 'APPLIED' ELSE 'CONFLICT' END AS status,
   CONCAT('member_login_password table=', tbl, ' columns=', shaped, '/4 primary key=', IFNULL(pk, '-')) AS detail
 FROM (SELECT
@@ -473,7 +482,73 @@ FROM (SELECT
     (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
       AND table_name = 'member_login_password' AND index_name = 'PRIMARY') AS pk) x31
 UNION ALL
-SELECT 145 AS exec_order, '20261222_read_path_indexes' AS migration_id,
+SELECT 146 AS exec_order, '20261222_play_crew' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'NEEDED' WHEN cfg > 1 THEN 'CONFLICT'
+       WHEN cols <> 4 OR allc <> 4 OR IFNULL(uk_create, '') <> 'create_key' OR IFNULL(uk_join, '') <> 'join_code' THEN 'CONFLICT'
+       WHEN cfg = 0 THEN 'PARTIAL' ELSE 'APPLIED' END AS status,
+  CONCAT('play_crew table=', tbl, ' columns=', cols, '/4 (all=', allc, ') uk_create=', IFNULL(uk_create, '-'), ' uk_join=', IFNULL(uk_join, '-'),
+         ' switch feature.flag.playTogether rows=', cfg, ' (the switch row is shared with play_presence_choice)') AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_crew') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_crew'
+      AND column_name IN ('team_id','create_key','join_code','created_at')) AS cols,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_crew') AS allc,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_crew' AND index_name = 'uk_play_crew_create' AND non_unique = 0) AS uk_create,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_crew' AND index_name = 'uk_play_crew_join' AND non_unique = 0) AS uk_join,
+    (SELECT COUNT(*) FROM sys_config WHERE config_key = 'feature.flag.playTogether') AS cfg) x47
+UNION ALL
+SELECT 147 AS exec_order, '20261222_play_open_team' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'NEEDED'
+       WHEN cols = 6 AND allc = 6 AND pk = 'team_id' AND lst = 'scope_kind,scope_id,scope_city,is_open,team_id' THEN 'APPLIED'
+       ELSE 'CONFLICT' END AS status,
+  CONCAT('play_crew_open table=', tbl, ' columns=', cols, '/6 (all=', allc, ') primary key=', IFNULL(pk, '-'), ' list index=', IFNULL(lst, '-')) AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_crew_open') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_crew_open'
+      AND column_name IN ('team_id','scope_kind','scope_id','scope_city','is_open','updated_ms')) AS cols,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_crew_open') AS allc,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_crew_open' AND index_name = 'PRIMARY') AS pk,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_crew_open' AND index_name = 'idx_play_crew_open_list') AS lst) x48
+UNION ALL
+SELECT 148 AS exec_order, '20261222_play_presence_choice' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'NEEDED' WHEN cfg > 1 THEN 'CONFLICT'
+       WHEN cols <> 6 OR allc <> 6 OR IFNULL(uk, '') <> 'member_id,scope_kind,scope_id' THEN 'CONFLICT'
+       WHEN cfg = 0 THEN 'PARTIAL' ELSE 'APPLIED' END AS status,
+  CONCAT('play_presence_choice table=', tbl, ' columns=', cols, '/6 (all=', allc, ') uk=', IFNULL(uk, '-'),
+         ' switch feature.flag.playTogether rows=', cfg) AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_presence_choice') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_presence_choice'
+      AND column_name IN ('id','member_id','scope_kind','scope_id','visible','update_time')) AS cols,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_presence_choice') AS allc,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_presence_choice' AND index_name = 'uk_play_presence_choice' AND non_unique = 0) AS uk,
+    (SELECT COUNT(*) FROM sys_config WHERE config_key = 'feature.flag.playTogether') AS cfg) x49
+UNION ALL
+SELECT 149 AS exec_order, '20261222_play_invite' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'NEEDED'
+       WHEN cols = 15 AND allc = 15 AND uk_ref = 'invite_ref' AND uk_req = 'request_key'
+            AND recv = 'receiver_member_id,sender_member_id,expires_ms' THEN 'APPLIED'
+       ELSE 'CONFLICT' END AS status,
+  CONCAT('play_invite table=', tbl, ' columns=', cols, '/15 (all=', allc, ') uk_ref=', IFNULL(uk_ref, '-'), ' uk_request=', IFNULL(uk_req, '-'),
+         ' receiver index=', IFNULL(recv, '-')) AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'play_invite') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_invite'
+      AND column_name IN ('id','invite_ref','request_key','sender_member_id','receiver_member_id','scope_kind','scope_id','scope_city','title','state','team_id','created_ms','expires_ms','declined_ms','closed_ms')) AS cols,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'play_invite') AS allc,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_invite' AND index_name = 'uk_play_invite_ref' AND non_unique = 0) AS uk_ref,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_invite' AND index_name = 'uk_play_invite_request' AND non_unique = 0) AS uk_req,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'play_invite' AND index_name = 'idx_play_invite_receiver') AS recv) x50
+UNION ALL
+SELECT 150 AS exec_order, '20261222_read_path_indexes' AS migration_id,
   CASE WHEN tbls <> 10 THEN 'BLOCKED_PREREQ' WHEN named > shaped THEN 'CONFLICT' WHEN shaped = 0 THEN 'NEEDED'
        WHEN shaped = 11 THEN 'APPLIED' ELSE 'PARTIAL' END AS status,
   CONCAT('tables=', tbls, '/10 indexes with the expected shape=', shaped, '/11 indexes with these names=', named) AS detail
@@ -502,7 +577,29 @@ FROM (SELECT
         ('sms_coupon_history','idx_coupon_history_member','member_id'), ('cms_activity_like','idx_activity_like_member','member_id'),
         ('oms_order','idx_oms_order_sn','order_sn'))) AS shaped) x32
 UNION ALL
-SELECT 197 AS exec_order, '20261126_club_post_hide_lane' AS migration_id,
+SELECT 151 AS exec_order, '20261226_club_badge_request_receipt' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'NEEDED'
+       WHEN cols = 13 AND allc = 13 AND uk = 'actor_member_id,request_id' THEN 'APPLIED'
+       ELSE 'CONFLICT' END AS status,
+  CONCAT('club_badge_request_receipt table=', tbl, ' columns=', cols, '/13 (all=', allc, ') uk=', IFNULL(uk, '-')) AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'club_badge_request_receipt') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'club_badge_request_receipt'
+      AND column_name IN ('id','actor_member_id','request_id','club_id','operation','source_sha256','state','badge_id','badge_code','receiver_member_id','applied_at','create_time','update_time')) AS cols,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'club_badge_request_receipt') AS allc,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'club_badge_request_receipt' AND index_name = 'uk_club_badge_request' AND non_unique = 0) AS uk) x51
+UNION ALL
+SELECT 152 AS exec_order, '20261226_registration_timezone' AS migration_id,
+  CASE WHEN tbl = 0 THEN 'BLOCKED_PREREQ' WHEN col = 0 THEN 'NEEDED' WHEN shaped = 1 THEN 'APPLIED' ELSE 'CONFLICT' END AS status,
+  CONCAT('cms_registration.timezone VARCHAR(64) NULL (table=', tbl, ' column=', col, ' shape=', shaped, ')') AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'cms_registration') AS tbl,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_registration' AND column_name = 'timezone') AS col,
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cms_registration' AND column_name = 'timezone'
+      AND column_type = 'varchar(64)' AND is_nullable = 'YES' AND column_default IS NULL) AS shaped) x46
+UNION ALL
+SELECT 204 AS exec_order, '20261126_club_post_hide_lane' AS migration_id,
   CASE WHEN base_table = 0 THEN 'BLOCKED_PREREQ' WHEN col = 0 THEN 'NEEDED' WHEN shaped = 1 THEN 'APPLIED'
        ELSE 'CONFLICT' END AS status,
   CONCAT('club_post.hide_lane VARCHAR(16) NULL', ' (table=', base_table, ' column=', col, ' shape=', shaped, ')') AS detail
@@ -514,12 +611,49 @@ FROM (SELECT
       WHERE table_schema = DATABASE() AND table_name = 'club_post' AND column_name = 'hide_lane'
         AND column_type = 'varchar(16)' AND is_nullable = 'YES' AND column_default IS NULL) AS shaped) x33
 UNION ALL
-SELECT 214 AS exec_order, '20261219_usage_records' AS migration_id,
+SELECT 221 AS exec_order, '20261219_usage_records' AS migration_id,
   CASE WHEN cfg = 0 THEN 'NEEDED' WHEN cfg = 1 THEN 'APPLIED' ELSE 'CONFLICT' END AS status,
   CONCAT('switch feature.flag.usageRecords rows=', cfg) AS detail
 FROM (SELECT (SELECT COUNT(*) FROM sys_config WHERE config_key = 'feature.flag.usageRecords') AS cfg) x44
 UNION ALL
-SELECT 386 AS exec_order, 'content_i18n_20261209' AS migration_id,
+SELECT 270 AS exec_order, '20261219_im_dm_gate_group_extras' AS migration_id,
+  CASE WHEN tbls = 0 AND sender_idx IS NULL THEN 'NEEDED'
+       WHEN tbls > shaped THEN 'CONFLICT'
+       WHEN sender_idx IS NOT NULL AND sender_idx <> 'conversation_id,sender_id,id' THEN 'CONFLICT'
+       WHEN tbls = 4 AND sender_idx IS NOT NULL THEN 'APPLIED'
+       ELSE 'PARTIAL' END AS status,
+  CONCAT('im tables present=', tbls, '/4 in the new structure=', shaped, ' (see b11 for revision/pin details) im_message index=',
+         IFNULL(sender_idx, '-')) AS detail
+FROM (SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('im_dm_request','im_message_revision','im_message_pin','im_group_setting')) AS tbls,
+    (SELECT
+      ((SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_dm_request'
+          AND c.column_name IN ('id','conversation_id','requester_id','recipient_id','status','first_message_id','decided_by','decision_source','decided_at','create_time','update_time')) = 11
+       AND (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_dm_request'
+          AND c.column_name NOT IN ('id','conversation_id','requester_id','recipient_id','status','first_message_id','decided_by','decision_source','decided_at','create_time','update_time') AND c.is_nullable = 'NO' AND c.column_default IS NULL
+          AND c.extra NOT LIKE '%auto_increment%') = 0)
+      +
+      ((SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_message_revision'
+          AND c.column_name IN ('id','message_id','conversation_id','actor_member_id','action','actor_role','previous_content','previous_extra_json','new_content','create_time')) = 10
+       AND (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_message_revision'
+          AND c.column_name NOT IN ('id','message_id','conversation_id','actor_member_id','action','actor_role','previous_content','previous_extra_json','new_content','create_time') AND c.is_nullable = 'NO' AND c.column_default IS NULL
+          AND c.extra NOT LIKE '%auto_increment%') = 0)
+      +
+      ((SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_message_pin'
+          AND c.column_name IN ('id','conversation_id','message_id','pinned_by','create_time')) = 5
+       AND (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_message_pin'
+          AND c.column_name NOT IN ('id','conversation_id','message_id','pinned_by','create_time') AND c.is_nullable = 'NO' AND c.column_default IS NULL
+          AND c.extra NOT LIKE '%auto_increment%') = 0)
+      +
+      ((SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_group_setting'
+          AND c.column_name IN ('conversation_id','slow_mode_seconds','update_by','create_time','update_time')) = 5
+       AND (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = DATABASE() AND c.table_name = 'im_group_setting'
+          AND c.column_name NOT IN ('conversation_id','slow_mode_seconds','update_by','create_time','update_time') AND c.is_nullable = 'NO' AND c.column_default IS NULL
+          AND c.extra NOT LIKE '%auto_increment%') = 0)) AS shaped,
+    (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
+      AND table_name = 'im_message' AND index_name = 'idx_im_message_conv_sender') AS sender_idx) x52
+UNION ALL
+SELECT 394 AS exec_order, 'content_i18n_20261209' AS migration_id,
   'DO_NOT_RUN' AS status,
   CONCAT('never run; replaced by content_i18n_preset_tables_20261222. i18n on the 5 tables it can reach=', reach,
          '/5 (if >0 it was run before, which is harmless) wrong-name cms_preset_* tables present=', wrong_tables, ' (should be 0)') AS detail
@@ -529,7 +663,7 @@ FROM (SELECT
     (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
       AND table_name IN ('cms_preset_route', 'cms_preset_route_node', 'cms_preset_theme_style')) AS wrong_tables) x34
 UNION ALL
-SELECT 444 AS exec_order, 'content_i18n_preset_tables_20261222' AS migration_id,
+SELECT 452 AS exec_order, 'content_i18n_preset_tables_20261222' AS migration_id,
   CASE WHEN tbls <> 8 THEN 'BLOCKED_PREREQ' WHEN named > shaped THEN 'CONFLICT' WHEN shaped = 0 THEN 'NEEDED'
        WHEN shaped = 8 THEN 'APPLIED' ELSE 'PARTIAL' END AS status,
   CONCAT('tables=', tbls, '/8 i18n JSON NULL=', shaped, '/8 i18n of any type=', named) AS detail
@@ -545,7 +679,7 @@ FROM (SELECT
       AND table_name IN ('cms_topic','cms_topic_chapter','cms_topic_node','cms_member_template','growth_badge',
                          'preset_route','preset_route_node','preset_theme_style')) AS shaped) x35
 UNION ALL
-SELECT 478 AS exec_order, '20261222_k1_club_directory_roster_indexes' AS migration_id,
+SELECT 486 AS exec_order, '20261222_k1_club_directory_roster_indexes' AS migration_id,
   CASE WHEN dir IS NULL AND roster IS NULL THEN 'NEEDED'
        WHEN dir = 'del_flag,status,create_time' AND roster = 'club_id,status,del_flag,join_time' THEN 'APPLIED'
        ELSE 'CONFLICT' END AS status,
@@ -557,7 +691,7 @@ FROM (SELECT
     (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
       AND table_name = 'club_member' AND index_name = 'idx_club_member_roster') AS roster) x36
 UNION ALL
-SELECT 484 AS exec_order, '20261219_club_loop_checkin' AS migration_id,
+SELECT 492 AS exec_order, '20261219_club_loop_checkin' AS migration_id,
   CASE WHEN cols = 0 AND idx = 0 AND badges = 0 THEN 'NEEDED'
        WHEN cols > shaped OR badges > 7 THEN 'CONFLICT'
        WHEN shaped = 4 AND idx = 5 AND badges = 7 THEN 'APPLIED'
@@ -583,7 +717,7 @@ FROM (SELECT
     (SELECT COUNT(*) FROM growth_badge WHERE status = '0' AND badge_code IN ('CLUB_INPERSON_BRONZE','CLUB_INPERSON_SILVER','CLUB_INPERSON_GOLD',
       'CLUB_INPERSON_PLATINUM','CLUB_LEADER_BRONZE','CLUB_LEADER_SILVER','CLUB_LEADER_GOLD')) AS badges_on) x37
 UNION ALL
-SELECT 597 AS exec_order, '20261210_external_game' AS migration_id,
+SELECT 605 AS exec_order, '20261210_external_game' AS migration_id,
   CASE WHEN tbls = 0 AND menu = 0 AND parent = 1 THEN 'NEEDED'
        WHEN menu = 0 AND parent <> 1 THEN 'BLOCKED_PREREQ'
        WHEN menu > 1 THEN 'CONFLICT'
@@ -598,7 +732,7 @@ FROM (SELECT
     (SELECT COUNT(*) FROM sys_menu WHERE menu_type = 'C' AND component = 'business/topic/index' AND route_name = 'OfficialTopic') AS parent,
     (SELECT COUNT(*) FROM sys_role_menu rm JOIN sys_menu m ON m.menu_id = rm.menu_id WHERE m.perms = 'business:externalGame:review') AS grants) x38
 UNION ALL
-SELECT 672 AS exec_order, '20261222_account_link' AS migration_id,
+SELECT 680 AS exec_order, '20261222_account_link' AS migration_id,
   CASE WHEN tbl = 0 AND phone_idx IS NULL THEN 'NEEDED'
        WHEN phone_idx IS NOT NULL AND phone_idx <> 'phone:1' THEN 'CONFLICT'
        WHEN tbl = 1 AND (cols <> 5 OR uk <> 'retired_member_id') THEN 'CONFLICT'
@@ -615,7 +749,7 @@ FROM (SELECT
     (SELECT CONCAT(GROUP_CONCAT(column_name ORDER BY seq_in_index), ':', MIN(non_unique)) FROM information_schema.statistics
       WHERE table_schema = DATABASE() AND table_name = 'ums_member' AND index_name = 'idx_ums_member_phone') AS phone_idx) x39
 UNION ALL
-SELECT 697 AS exec_order, '20261127_prefab_life_worldclass' AS migration_id,
+SELECT 705 AS exec_order, '20261127_prefab_life_worldclass' AS migration_id,
   CASE WHEN targets = 0 THEN 'APPLIED' WHEN ready = 1 THEN 'APPLIED'
        WHEN targets <> 1 OR nodes <> 5 OR node_sorts <> 5 OR node_templates <> 5 OR chapters <> 4 OR chapter_sorts <> 4
          THEN 'BLOCKED_PREREQ'
@@ -754,7 +888,7 @@ FROM (SELECT
     )
     ) AS ready) x40
 UNION ALL
-SELECT 700 AS exec_order, 'xmas_tree_line_20261214' AS migration_id,
+SELECT 708 AS exec_order, 'xmas_tree_line_20261214' AS migration_id,
   CASE WHEN tbl = 0 THEN 'NEEDED' WHEN cols = 9 AND uk = 'route_session_id,node_id' THEN 'APPLIED' ELSE 'CONFLICT' END AS status,
   CONCAT('xmas_tree_line table=', tbl, ' columns=', cols, '/9 uk=', IFNULL(uk, '-')) AS detail
 FROM (SELECT
@@ -764,7 +898,7 @@ FROM (SELECT
     (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE()
       AND table_name = 'xmas_tree_line' AND index_name = 'uk_xmas_tree_line_run_stop' AND non_unique = 0) AS uk) x41
 UNION ALL
-SELECT 713 AS exec_order, '20261201_whole_yuan_prices' AS migration_id,
+SELECT 721 AS exec_order, '20261201_whole_yuan_prices' AS migration_id,
   CASE WHEN stale_topics > 0 THEN 'NEEDED' WHEN stale_seats > 0 THEN 'PARTIAL' ELSE 'APPLIED' END AS status,
   CONCAT('范围内 29.90 自玩主题=', stale_topics, ' 待重算整元多人票=', stale_seats) AS detail
 FROM (SELECT

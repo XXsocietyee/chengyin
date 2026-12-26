@@ -479,6 +479,18 @@ RELEASE_NEGATIVE_CONTROLS = [
     ("20261219_usage_records", "INSERT INTO sys_config(config_name, config_key, config_value, config_type) "
      "VALUES ('dup', 'feature.flag.usageRecords', 'false', 'N')", "CONFLICT"),
     ("20261219_usage_records", "DELETE FROM sys_config WHERE config_key = 'feature.flag.usageRecords'", "NEEDED"),
+    # 12-26 第二次刷新（合入一起玩、俱乐部 / 订单时区、徽章回执、IM 私信闸与群扩展）
+    ("20261222_club_event_timezone", "ALTER TABLE cms_activity MODIFY timezone VARCHAR(32) NULL", "CONFLICT"),
+    ("20261226_registration_timezone", "ALTER TABLE cms_registration DROP COLUMN timezone", "NEEDED"),
+    ("20261222_play_open_team", "ALTER TABLE play_crew_open DROP INDEX idx_play_crew_open_list", "CONFLICT"),
+    ("20261222_play_invite", "ALTER TABLE play_invite DROP INDEX idx_play_invite_receiver", "CONFLICT"),
+    ("20261222_play_crew", "DELETE FROM sys_config WHERE config_key = 'feature.flag.playTogether'", "PARTIAL"),
+    ("20261222_play_presence_choice", "DROP TABLE play_presence_choice", "NEEDED"),
+    ("20261222_play_crew", "ALTER TABLE play_crew DROP INDEX uk_play_crew_join", "CONFLICT"),
+    ("20261226_club_badge_request_receipt", "ALTER TABLE club_badge_request_receipt DROP INDEX uk_club_badge_request, "
+     "ADD UNIQUE KEY uk_club_badge_request (request_id)", "CONFLICT"),
+    ("20261219_im_dm_gate_group_extras", "ALTER TABLE im_message DROP INDEX idx_im_message_conv_sender", "PARTIAL"),
+    ("20261219_im_dm_gate_group_extras", "ALTER TABLE im_message_pin ADD COLUMN sort_no INT NOT NULL", "CONFLICT"),
 ]
 
 # 基线阶段负控（10-29 包；对应迁移已随 fa8a9d00 落在基线里）：用 10-29 预检判。
@@ -1576,7 +1588,8 @@ def main():
         readback = {}
         for key, sql in (
                 ("switchesOff", "SELECT config_key, config_value FROM sys_config WHERE config_key IN ('feature.flag.appDiagnostics', "
-                 "'feature.flag.supportTickets', 'feature.flag.usageRecords', 'account.media.erasure.enabled', "
+                 "'feature.flag.playTogether', 'feature.flag.supportTickets', 'feature.flag.usageRecords', "
+                 "'account.media.erasure.enabled', "
                  "'apple.login.nonce.mode') ORDER BY config_key"),
                 ("medalRowsOff", "SELECT COUNT(*), SUM(status = '1') FROM growth_badge WHERE badge_code LIKE 'CLUB\\_INPERSON\\_%' "
                  "OR badge_code LIKE 'CLUB\\_LEADER\\_%'"),
@@ -1595,7 +1608,8 @@ def main():
             readback[key] = [[str(v) if v is not None else None for v in row] for row in cur.fetchall()]
         expected_readback = {
             "switchesOff": [["account.media.erasure.enabled", "false"], ["apple.login.nonce.mode", "shadow"],
-                            ["feature.flag.appDiagnostics", "false"], ["feature.flag.supportTickets", "false"],
+                            ["feature.flag.appDiagnostics", "false"], ["feature.flag.playTogether", "false"],
+                            ["feature.flag.supportTickets", "false"],
                             ["feature.flag.usageRecords", "false"]],
             "medalRowsOff": [["7", "7"]], "erasureJob": [["0", "47 23 * * * ?"]], "xmasLottery": [["17"]],
             "xmasSecondShanghai": [["4", "6", "1"]], "applePassCheck": [["1"]], "i18nColumns": [["8"]],
