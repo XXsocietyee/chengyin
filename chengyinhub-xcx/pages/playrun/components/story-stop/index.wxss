@@ -27,7 +27,7 @@
 
 /* 章首那张（业主 12-26）：底是实色，图和字之间没有接缝；两颗按钮都靠左，右下角的宠物挡不住；下面和正文隔开 */
 .st--lead { --st-card: #1C1B1B; --st-ink: #F4F1EA; --st-sub: #BDB8AE; margin: 46rpx 27rpx 58rpx; } /* ds-ok */
-.st--lead .st__fog { height: 44%; background: linear-gradient(transparent, var(--st-card) 88%); }
+.st--lead .st__fog { bottom: -4rpx; height: 44%; background: linear-gradient(transparent, var(--st-card) 88%); }
 .st--lead .st__r { justify-content: flex-start; }
 .st--lead .st__how { margin-left: 27rpx; color: var(--st-ink); }
 .st--survival.st--lead { --st-card: #161E28; --st-ink: #F2F5F4; --st-sub: #C3CCD2; } /* ds-ok */

@@ -45,7 +45,7 @@ test('真页面，没开掷骰：dice 一个字段都不多，罗盘还是原来
   assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
 })
 test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', async (t) => {
-  const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.lat = 31.2 + i / 500; n.lng = 121.4; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page; await w.enter()
+  const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.lat = 31.2 + i / 500; n.lng = 121.4; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page; p._leadLay = () => {} /* 章首的卡写着这一站时罗盘不自己弹（compass/next）；这里看没有那张卡的 */; await w.enter()
   await w.tap('run-duel'); await w.until(() => w.run.start, '掷出'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points')
   await w.until(() => p.data.order === 'read' && p.data.dice.next, '卡挂上', 9000); assert.equal(p.data.dice.next.s, 'noloc'); assert.equal(p.data.dice.seatH, 108)
   await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 9000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
