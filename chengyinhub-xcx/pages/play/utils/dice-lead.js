@@ -9,11 +9,12 @@ const { placed } = next
 const WAIT = 3000      // 图最多等这么久，画不出来就不放图
 const SIDE = 27, TALL = 288   // rpx，同 story-stop 的左右边和图高
 
-/** 这一章第一个还没去、要走过去的站 */
+/** 每一章都要有（业主 12-26）：这一章第一个要走过去的站；没有坐标的看地址；整章都在家做，就写后面第一个要走过去的 */
 function pick(d) {
   const ch = d.chapter || {}, all = d.nodes || []
   if (d.isPreview || d.isMock || d.allDone || ch.id == null || ch.ending || ch.opening) return null
-  return all.find((n) => same(n.chapterId, ch.id) && !n.done && !n.locked && !skippedOnly(n) && n.name && placed(n)) || null
+  const open = all.filter((n) => !n.done && !n.locked && !skippedOnly(n) && n.name), mine = open.filter((n) => same(n.chapterId, ch.id)), last = all.map((n) => same(n.chapterId, ch.id)).lastIndexOf(true)
+  return mine.find(placed) || mine.find((n) => n.address && !n.addressHidden) || (last < 0 ? null : open.find((n) => placed(n) && all.indexOf(n) > last)) || null
 }
 /** 从哪走过来：前面最后一个有坐标的站 */
 function from(d, n) {
@@ -28,7 +29,7 @@ function minutes(d, n, loc) {
 }
 function view(d, n, loc, old) {
   const min = n.done ? 0 : minutes(d, n, loc)
-  return Object.assign({ map: '', room: true, hold: true }, old, { id: String(n.nodeId), lead: true, done: !!n.done, name: String(n.name), addr: n.addressHidden ? '' : String(n.address || ''), k: n.done ? '去过了' : min ? '走过去 ' + min + ' 分钟' : '这一章去' })
+  return Object.assign({ map: '', room: placed(n), hold: placed(n) }, old, { nav: placed(n), id: String(n.nodeId), lead: true, done: !!n.done, name: String(n.name), addr: n.addressHidden ? '' : String(n.address || ''), k: n.done ? '去过了' : min ? '走过去 ' + min + ' 分钟' : '这一章去' })
 }
 
 const methods = {
@@ -39,7 +40,7 @@ const methods = {
     if (fresh) leads[ch] = view(d, fresh, this._loc)
     Object.keys(leads).forEach((k) => { const n = (d.nodes || []).find((q) => same(q.nodeId, leads[k].id)); if (n) leads[k] = view(d, n, this._loc, leads[k]) })
     this._diceSet({ leads })
-    if (fresh) this._leadPaint(String(ch), fresh)
+    if (fresh && placed(fresh)) this._leadPaint(String(ch), fresh)
   },
   /** 路线小图：上一站到这一站，用主题自己的底和线，只画一次 */
   _leadPaint(ch, n) {

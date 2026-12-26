@@ -4,7 +4,7 @@
     <view class="st__k">{{m.k}}</view>
     <view class="st__t">{{m.name}}</view>
     <view wx:if="{{m.addr}}" class="st__a">{{m.addr}}</view>
-    <view wx:if="{{m.lead}}" class="st__r {{m.done ? 'st__r--done' : ''}}"><view class="st__go" catchtap="how" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="去这里：{{m.name}}">去这里</view><view class="st__how" catchtap="map" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="看地图：{{m.name}}">看地图</view></view>
+    <view wx:if="{{m.lead}}" class="st__r {{m.done ? 'st__r--done' : ''}}"><view wx:if="{{m.nav}}" class="st__go" catchtap="how" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="去这里：{{m.name}}">去这里</view><view class="st__how" style="{{m.nav ? '' : 'margin-left:-12rpx'}}" catchtap="map" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="看地图：{{m.name}}">看地图</view></view>
     <view wx:else class="st__r"><view class="st__go">我已到达</view><view wx:if="{{m.where}}" class="st__how" catchtap="how" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="怎么走：{{m.name}}">怎么走</view></view>
     <image wx:if="{{m.obj}}" class="st__obj" src="{{m.obj}}" mode="aspectFit" aria-label="{{m.what}}" />
   </view>

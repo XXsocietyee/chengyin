@@ -50,3 +50,10 @@ test('页面里：章首和前几章各一处，都接了动作；这一章只�
   A.equal(s.split('bind:act="onDiceLead"').length, 3); A.match(s, /dice\.leads\[c\.id\] && !c\.fold/)
   A.equal(s.split('!(dice.leads[chapter.id] &&').length, 3)
 })
+test('每一章都有：没坐标的写地址、不画图、没有「去这里」；整章在家做的写后面第一站', () => {
+  const p = page([N(1, 1, { lat: null, lng: null }), N(2, 2)]); p._leadLay(); const v = p.data.dice.leads[1]
+  A.deepEqual([v.id, v.addr, v.nav, v.room, v.hold], ['1', '路1', false, false, false]); A.deepEqual(p.painted, [])
+  const q = page([N(1, 1, { lat: null, lng: null, address: '' }), N(2, 2), N(3, 2)]); q._leadLay(); A.equal(q.data.dice.leads[1].name, '站2'); A.equal(q.data.dice.leads[1].nav, true)
+  const r = page([N(1, 1, { done: true }), N(2, 2)]); r.data.chapter = { id: 2 }; r._leadLay(); A.equal(r.data.dice.leads[2].name, '站2')
+  const s = page([N(1, 1, { lat: null, lng: null, address: '' }), N(2, 2, { locked: true })]); s._leadLay(); A.equal(s.data.dice.leads[1], undefined, '锁着的站名不露')
+})
