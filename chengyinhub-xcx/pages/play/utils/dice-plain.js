@@ -4,6 +4,8 @@
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
 const E = require('./evidence-cards.js')
 const tap = require('./tap.js')
+const storyContinuous = require('./story-continuous.js')
+const { id } = require('./orient-score-view.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 // 掷、再掷、认了：等 35 秒。断网也不马上放弃，隔 2、4、8 秒重读，确实没掷才原样补发（同 core/run-api.js 的 stay）
@@ -41,6 +43,23 @@ function verdict(body) {
 }
 function missingEnd(run) {
   return run.enabled && run.phase === 'DONE' && (!run.sessionId || !run.end || run.end.final !== true || !run.ending || !Array.isArray(run.ending.lines))
+}
+// 读超时后原请求仍会回话。新请求已经换局，就在交给总控或按钮版之前拦住旧局。
+function readState(page, job) {
+  const n = page._diceReadN = (page._diceReadN || 0) + 1
+  return job.then((r) => {
+    if (verdict(r) !== 'ok') return r
+    const last = page._diceReadOk, { sessionId, phase } = r.data
+    if (!last || n > last.n) page._diceReadOk = { n, sessionId, phase }
+    else if (last.sessionId !== sessionId && (last.phase === 'DONE' || phase === 'DONE')) return { obsolete: true }
+    return r
+  })
+}
+// 重读时骰子可能已换局，站点还没更新。结局的已读标记归实际讲述的那一局。
+function taleScope(page) {
+  const scope = page._runSessionScope(), run = (page._runPanels || {}).run
+  const session = id(run && run.sessionId)
+  return session && id(scope.routeSessionId) ? { ...scope, routeSessionId: session } : scope
 }
 function isStale(a, b) {
   if (!b || !b.enabled || !a.enabled) return false
@@ -191,7 +210,8 @@ function methods(req, tools) {
     const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
     let timer
     const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), ms || SLOW) })
-    const job = req(url, method, body, undefined, true).then((r) => {
+    const request = req(url, method, body, undefined, true)
+    const job = (url === STATE ? readState(this, request) : request).then((r) => {
       const v = verdict(r)
       // 和 run-stage 一样：缺少已定的结尾，不能进入通关，也不把刚交过的动作再交一次。
       const next = r && r.data
@@ -293,13 +313,19 @@ function methods(req, tools) {
     const p = this._plain
     const current = () => p === this._plain && p.told && p.run.sessionId === run.sessionId && p.run.phase === 'DONE'
       && !this._playDisposed && !this._diceEnded && (!this._isPlayAccountCurrent || this._isPlayAccountCurrent())
+    if (current() && storyContinuous.seen(taleScope(this), 'dice-tale')) return this._diceFinish()
     this._diceEndingChapter().then((ch) => {
       if (!current()) return
-      this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => { if (current()) this._diceFinish() }, current)
+      this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => {
+        if (!current()) return
+        this._diceTell('ending-bottom')
+        if (p.missing) { p.told = false; return }
+        this._diceFinish()
+      }, current)
     })
   },
   }
   return m
 }
 
-module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }
+module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, readState, taleScope, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }

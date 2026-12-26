@@ -18,7 +18,7 @@ const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟�
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
-const { normalizeRunStartMode } = require('./run-start-mode.js')
+const { normalizeRunStartMode, skippedOnly } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
@@ -222,7 +222,9 @@ function methods(req, tools) {
   },
   _diceRead(url, method, data) {
     const at = url === plain.STATE ? diceAt(this._routeState) : ''
-    return req(url, method, data, undefined, true).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
+    const job = req(url, method, data, undefined, true)
+    if (url !== plain.STATE) return job
+    return plain.readState(this, job).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
@@ -256,7 +258,7 @@ function methods(req, tools) {
   },
   _diceTell(name, payload) {
     if (name === 'tale-laid' && this.data.dice.hush && this._diceEnding) { this._diceEnding.laid = true; return }
-    if (name === 'ending-bottom' && !(this._diceEnding || {}).skipped) storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 断网先跳过的，重进还能读
+    if (name === 'ending-bottom' && !(this._diceEnding || {}).skipped) storyContinuous.markSeen(plain.taleScope(this), 'dice-tale')   // 断网先跳过的，重进还能读
     if (this._diceStage) this._diceStage.tell(name, payload)
   },
   _dicePage() {
@@ -284,8 +286,11 @@ function methods(req, tools) {
         if (step) return this._afterDone(step)
         // 快速收下时，站点进度可能晚于最后一掷的预取快照。
         const { play } = (this.data.dice.page || {}).passport || {}
-        if ((!play || !play.nodes.some((n) => n.done && Number(n.latitude) && Number(n.longitude))) &&
-          (this.data.nodes || []).some((n) => n.done && Number(n.lat) && Number(n.lng))) this._diceBook()
+        if ((this.data.nodes || []).some((n, i) => {
+          if (!n.done || skippedOnly(n) || !Number(n.lat) || !Number(n.lng)) return false
+          const old = play && play.nodes[i]
+          return !old || !old.done || skippedOnly(old) || old.latitude !== n.lat || old.longitude !== n.lng
+        })) this._diceBook()
         this._afterFrom('map')
       },
       home: (said, cb) => this._sideHome(said, cb),

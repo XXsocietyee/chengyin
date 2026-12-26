@@ -361,3 +361,180 @@ for (const [wait, warm, expectTimeout] of [
     c._quiet()
   })
 }
+
+// 走故事页自己的请求、存档和组件回调。只接管合成局的状态与章节响应。
+async function reenter(t, options = {}, previous) {
+  const { open, H } = require('../story-page/kit.js')
+  const ends = [], states = [], run = { ...sample, sessionId: options.sessionId || '101' }
+  const saved = previous && { user: previous.user, store: previous.kept() }
+  if (previous) previous.close()
+  // 通用桩把所有局固定在同一存档，这里保留页面按局号取存档的逻辑。
+  const make = H.makePage
+  const factory = t.mock.method(H, 'makePage', (config, route) => {
+    const p = make(config, route)
+    p._runSessionScope = config._runSessionScope
+    p._boundPlayOwner = () => p._playMember()
+    return p
+  })
+  const w = await open({
+    ...saved, done: new Set([1, 2, 3, 4, 5, 6, 7, 8]), say() {},
+    pack: options.plain ? (id) => id.endsWith('/entry.js') ? Promise.reject(new Error('offline')) : undefined : undefined,
+    body(d) {
+      d.routeState.sessionId = run.sessionId
+      if (options.skip) {
+        Object.assign(d.nodes[0], options.skip, { latitude: 0.01, longitude: 0.01 })
+        Object.assign(d.nodes[7], { latitude: 0.02, longitude: 0.02 })
+      }
+    },
+    serve(r) {
+      if (r.url === plain.STATE) {
+        if (options.hold) states.push(r)
+        else r.success({ code: 200, data: run })
+        return true
+      }
+      if (r.url === '/api/play/journey/ending') { ends.push(r); return true }
+    },
+  })
+  factory.mock.restore()
+  t.after(() => { if (!w.page._playDisposed) w.close() })
+  if (options.skip) w.done.delete(8)
+  await w.enter()
+  await w.until(() => ends.length || w.scene === 'ending' || w.page.finishes, '重进结局')
+  return Object.assign(w, { ends, states })
+}
+
+for (const retry of [false, true]) test('断网' + (retry ? '重试后读到一半' : '先跳过') + '退出，同局只补未读', async (t) => {
+  const a = await reenter(t)
+  a.ends[0].fail({ errMsg: 'request:fail' })
+  await a.until(() => a.asks.length, '断网可选')
+  a.asks[0].success({ confirm: retry, cancel: !retry })
+  a.asks[0].success({ confirm: !retry, cancel: retry })
+  a.ends[0].success(ok)
+  if (retry) {
+    await a.until(() => a.ends.length === 2, '只重试一次')
+    assert.ok(!a.page.data.chapter.ending)
+    a.ends[1].success(ok)
+    await a.until(() => a.page.data.chapter.ending, '重试读到结局')
+  } else {
+    await a.until(() => a.scene === 'ending', '先跳过')
+    a.stage.c.onAct({ detail: { type: 'memento' } })
+    await a.until(() => a.scene === 'passport', '无坐标直接去护照')
+  }
+  assert.equal(a.ends.length, retry ? 2 : 1)
+  const b = await reenter(t, {}, a)
+  assert.equal(b.ends.length, 1)
+  b.ends[0].success(ok); b.ends[0].success(ok)
+  await b.until(() => b.page.data.chapter.ending, '恢复后再读')
+  b.page.onStoryDone(); b.page.onStoryDone()
+  await b.until(() => b.scene === 'ending', '到最后一屏')
+  const c = await reenter(t, {}, b)
+  assert.equal(c.scene, 'ending')
+  assert.equal(c.ends.length, 0)
+  for (const w of [a, b, c]) {
+    assert.equal(w.page.finishes, 0)
+    assert.ok(!w.log.some((l) => l.startsWith('POST /api/play/check/run/')))
+  }
+})
+
+test('按钮版断网跳过不记已读，读完重进不再取章', async (t) => {
+  const opts = { plain: true }
+  const a = await reenter(t, opts)
+  a.ends[0].fail({ errMsg: 'request:fail' })
+  await a.until(() => a.asks.length, '断网可选')
+  a.asks[0].success({ cancel: true })
+  await a.until(() => a.page.data.chapter.ending, '先读收尾')
+  a.page.onStoryDone()
+  await a.until(() => a.page.finishes, '正常收尾')
+  const b = await reenter(t, opts, a)
+  assert.equal(b.ends.length, 1)
+  b.ends[0].success(ok)
+  await b.until(() => b.page.data.chapter.ending, '补读')
+  b.page.onStoryDone(); b.page.onStoryDone()
+  await b.until(() => b.page.finishes, '读完收尾')
+  const c = await reenter(t, opts, b)
+  assert.equal(c.ends.length, 0)
+  assert.deepEqual([a, b, c].map((w) => w.page.finishes), [1, 1, 1])
+})
+
+async function lateSession(t, fallback, together) {
+  const options = { plain: fallback }
+  const w = await reenter(t, options)
+  const current = () => fallback ? w.page._plain.run : w.run
+  options.hold = true
+  w.page._diceStopped()
+  await w.until(() => w.states.length, '旧局在途')
+  if (!fallback) await w.until(() => w.stage.c._s.notice?.do === 'reread', '等待超时')
+  // 两次请求之间发生动作，真实请求队列不再把两次读取合成一次。
+  require('../../../pages/play/utils/net-lane.js').act()()
+  if (fallback) w.page._diceStopped()
+  else w.stage.c.onPress({ currentTarget: { dataset: { on: 'notice', do: 'reread' } } })
+  await w.until(() => w.states.length === 2, '重读')
+  w.states[1].success({ code: 200, data: { ...sample, sessionId: '102' } })
+  if (!together) await w.until(() => w.ends.length === 2, '换局取章')
+  w.states[0].success({ code: 200, data: { ...sample, sessionId: '101' } })
+  w.ends[0].success(ok)
+  await flush()
+  await w.until(() => w.ends.length >= 2, '新局取章')
+  assert.equal(current().sessionId, '102')
+  assert.ok(!w.page.data.chapter.ending)
+  w.ends[1].success(ok)
+  await w.until(() => w.page.data.chapter.ending, '新局章节')
+  assert.equal(w.ends.length, 2)
+  assert.equal(w.page.finishes, 0)
+  w.page.onStoryDone()
+  await w.until(() => fallback ? w.page.finishes : w.scene === 'ending', '新局读完')
+  const again = await reenter(t, { plain: fallback, sessionId: '102' }, w)
+  assert.equal(again.ends.length, 0, '新局已读')
+  const old = await reenter(t, { plain: fallback }, again)
+  assert.equal(old.ends.length, 1, '新局读完不能把旧局标成已读')
+}
+
+for (const [fallback, together] of [[false, false], [true, false], [false, true], [true, true]]) {
+  const name = (fallback ? '按钮版' : '总控') + '重读接到新局，旧状态和旧章节晚到不能切回'
+  test(name + (together ? '（连续回调）' : ''), (t) => lateSession(t, fallback, together))
+}
+
+test('按钮版章末晚于残缺回执，重读确认后才收尾一次', async (t) => {
+  const options = { plain: true }
+  const w = await reenter(t, options)
+  options.hold = true
+  const run = { ...sample, sessionId: '101' }
+  w.page._diceStopped()
+  await w.until(() => w.states.length, '重读在途')
+  w.states[0].success({ code: 200, data: { ...run, ending: null } })
+  await w.until(() => w.page._plain.missing, '回执残缺')
+  w.ends[0].success(ok)
+  await w.until(() => w.page.data.chapter.ending, '章节晚到')
+  w.page.onStoryDone()
+  assert.equal(w.page.finishes, 0)
+  w.page._plainDo({ op: 'read' })
+  await w.until(() => w.states.length === 2, '重试')
+  w.states[1].success({ code: 200, data: run })
+  w.states[1].success({ code: 200, data: run })
+  await w.until(() => w.page.finishes, '恢复收尾')
+  assert.equal(w.page.finishes, 1)
+  assert.equal(w.ends.length, 1)
+})
+
+for (const skip of [{ completionMode: 'SKIPPED' }, { skipped: true }]) test('快速收下用新增到站，旧快照仅有跳过站 ' + Object.keys(skip)[0], async (t) => {
+  const w = await reenter(t, { skip })
+  const { page, stage } = w
+  w.ends[0].success(ok)
+  await w.until(() => page.data.chapter.ending, '读章')
+  page.onStoryDone()
+  await w.until(() => w.scene === 'ending', '最后一屏')
+  const stops = () => page.data.dice.page.passport.play.nodes.filter((n) => n.done && n.latitude)
+  assert.equal(stops().length, 1)
+  w.done.add(8)
+  page.loadData()
+  await w.until(() => page.data.nodes[7].done, '新增到站')
+  // 旧版布尔标记可能只在页内节点上，投影里没有。
+  if (skip.skipped) page.data.nodes[0].skipped = true
+  assert.equal(stops().length, 1)
+  for (let i = 0; i < 2; i++) stage.c.onAct({ detail: { type: 'memento' } })
+  assert.ok(stops().some((n) => n.latitude === 0.02))
+  for (let i = 0; i < 2; i++) stage.c.onDone({ currentTarget: { dataset: { part: 'run-map' } }, detail: {} })
+  await w.until(() => w.scene === 'passport', '地图交接')
+  assert.deepEqual(w.log.filter((l) => /^(page (tale|map)-done|view passport)/.test(l)).map((l) => l.split('/')[0]), ['page tale-done', 'page map-done', 'view passport'])
+  assert.equal(page.finishes, 0)
+})
