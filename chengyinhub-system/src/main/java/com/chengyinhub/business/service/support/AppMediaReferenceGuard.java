@@ -235,12 +235,6 @@ public class AppMediaReferenceGuard {
         return reference != null && !reference.trim().isEmpty() && registered(resolve(reference));
     }
 
-    /** Only content publication uses this additional declaration gate; review and ownership stay separate. */
-    public void requirePublicationDeclaration(String reference) {
-        Map<String,Object> row=reference==null?null:resolve(reference);
-        if(registered(row))AppMediaProvenance.requirePublication(row);
-    }
-
     public com.chengyinhub.business.domain.vo.PublicationProblem publicationProblem(String reference) {
         Map<String, Object> row = reference == null ? null : resolve(reference);
         return registered(row) ? AppMediaProvenance.publicationProblem(row) : null;

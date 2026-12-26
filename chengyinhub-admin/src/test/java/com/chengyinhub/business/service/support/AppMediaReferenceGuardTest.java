@@ -195,7 +195,6 @@ class AppMediaReferenceGuardTest {
         for (String reference : new String[]{key, "https://www.chengyinhub.com/prod-api" + key}) {
             assertEquals(key, guard.requireAttachment(11L, reference, true));
             assertNull(guard.publicationProblem(reference));
-            assertDoesNotThrow(() -> guard.requirePublicationDeclaration(reference));
             assertEquals("https://public/profile/upload/2024/05/01/banner_20240501120000A001.png",
                     guard.visibleUrl(reference, null));
         }
@@ -328,16 +327,14 @@ class AppMediaReferenceGuardTest {
         assertThrows(ServiceException.class, () -> guard.requireAttachments(11L, "[\"media-asset:7\"", true));
     }
 
-    @Test void publicationProjectionKeepsLegacyWarningsAndPropagatesUnknownInfrastructure() {
+    @Test void publicationProjectionWarnsForLegacyAndNewUploadsAndPropagatesUnknownInfrastructure() {
         var row = new java.util.HashMap<String,Object>(Map.of("id",7L,"memberId",11L,"ownerType","APP","reviewState","APPROVED"));
         when(mapper.select(7L)).thenReturn(row);
         assertEquals("warn", guard.publicationProblem("media-asset:7").getLevel());
-        assertDoesNotThrow(() -> guard.requirePublicationDeclaration("media-asset:7"));
         row.put("sourceType", "unknown");
-        assertEquals("error", guard.publicationProblem("media-asset:7").getLevel());
-        ServiceException failure = assertThrows(ServiceException.class, () -> guard.requirePublicationDeclaration("media-asset:7"));
-        assertEquals(AppMediaProvenance.LICENSE_MISSING,
-                com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(failure).getIssues().get(0).getCode());
+        assertEquals("warn", guard.publicationProblem("media-asset:7").getLevel());
+        assertEquals(AppMediaProvenance.LICENSE_MISSING, guard.publicationProblem("media-asset:7").getCode());
+        assertEquals("media-asset:7", guard.missingLicenseReference("media-asset:7"));
         IllegalStateException unavailable = new IllegalStateException("媒体读取不可用");
         when(mapper.select(7L)).thenThrow(unavailable);
         assertSame(unavailable, assertThrows(IllegalStateException.class, () -> guard.publicationProblem("media-asset:7")));
