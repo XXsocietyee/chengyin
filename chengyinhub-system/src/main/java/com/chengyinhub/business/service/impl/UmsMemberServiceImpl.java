@@ -383,16 +383,6 @@ public class UmsMemberServiceImpl implements IUmsMemberService
         }
     }
 
-    @Override
-    public int renameIfStillDefault(Long id, String nickname, String expected)
-    {
-        if (id == null || StringUtils.isEmpty(nickname) || StringUtils.isEmpty(expected))
-        {
-            return 0;
-        }
-        return umsMemberMapper.renameIfStillDefault(id, nickname, expected);
-    }
-
     /**
      * 修改用户
      * 
