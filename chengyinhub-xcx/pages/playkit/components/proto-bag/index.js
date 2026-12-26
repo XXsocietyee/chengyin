@@ -85,6 +85,7 @@ if (typeof Component === 'function') Component({
   },
   data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', diceCls: '', inkA: '', inkB: '', badge: null },
   observers: {
+    gridItems() { this._gridReady = true; },   // 首次排格后，空列表也以格子为准
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
       const b = carol ? Object.assign({}, bag, { items: carolSlots(carol, city), capacity: carol.cap, used: carol.used }) : (bag || {});
@@ -158,7 +159,10 @@ if (typeof Component === 'function') Component({
     onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
     openItem(e) {
-      const items = toList(this.data.gridItems);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
+      const { carol, tab, gridItems, bag } = this.data;
+      if (!carol && tab !== 'items') return;
+      let items = toList(gridItems);
+      if (!carol && !this._gridReady && !items.length) items = toList(bag && bag.items);
       const item = items.find((it) => it.id === e.currentTarget.dataset.id);
       if (!item) return;
       this._morph(1);
