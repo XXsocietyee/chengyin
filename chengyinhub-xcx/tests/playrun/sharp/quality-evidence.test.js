@@ -23,12 +23,16 @@ function boot(device = {}, step, day = 'today') {
     else assert.deepEqual({ ...snapshot }, { scale, top, lowered, tight })
     assert.equal(calls.length, count)
   }
-  return { api, calls, check }
+  return { api, calls, check, wx }
 }
 
 test('读快照不初始化、不触发微信调用，修改返回值不影响下一次', () => {
   const { api, calls, check } = boot({ pixelRatio: 3 })
-  check(null)
+  const fresh = api.qualityEvidence()
+  assert.deepEqual({ ...fresh }, { fresh: true })
+  fresh.fresh = false
+  assert.deepEqual({ ...api.qualityEvidence() }, { fresh: true })
+  assert.deepEqual(calls, [])
   assert.equal(api.moveScale(390, 2000), 4096 / 2000)
   const first = api.qualityEvidence()
   first.lowered = true
@@ -36,6 +40,65 @@ test('读快照不初始化、不触发微信调用，修改返回值不影响�
   check(3, 3)
   assert.notEqual(first, api.qualityEvidence())
   assert.deepEqual(calls, ['window', 'device', 'cy_canvas_step'])
+})
+
+test('首次读设备之前忘掉或收到告警，均不能再报全新', () => {
+  for (const actions of [['forget'], ['tight'], ['tight', 'forget']]) {
+    const { api, calls, check } = boot({ pixelRatio: 3 })
+    for (const action of actions) {
+      api[action]()
+      check(null)
+    }
+    assert.deepEqual(calls, [])
+    api.stillScale()
+    const low = actions.at(-1) === 'tight'
+    check(low ? 2 : 3, 3, low, actions.includes('tight'))
+    api.forget()
+    check(null)
+  }
+})
+
+test('初始化中重入读快照始终未知，像素比抛错后也不能报全新', () => {
+  for (const fail of [false, true]) {
+    const seen = []
+    const { api, calls, check } = boot({
+      get pixelRatio() {
+        seen.push(api.qualityEvidence())
+        if (fail) throw Error('不可用')
+        return 3
+      },
+      get memorySize() {
+        seen.push(api.qualityEvidence())
+        return 8192
+      }
+    })
+    assert.equal(api.moveScale(), fail ? 2 : 3)
+    assert.deepEqual(seen, [null, null])
+    assert.deepEqual(calls, ['window', 'device', 'cy_canvas_step'])
+    if (fail) check(null)
+    else check(3, 3)
+    api.forget()
+    check(null)
+  }
+})
+
+test('设备或存储在初始化中抛错：按原规则画，但不能签收', () => {
+  for (const [fail, scale] of [['window', 2], ['device', 2.4], ['cy_canvas_step', 3], ['cy_canvas_day', 2.4]]) {
+    const { api, check, wx } = boot({ pixelRatio: 3 }, 2)
+    const seen = []
+    const query = (key, value) => {
+      seen.push([key, api.qualityEvidence()])
+      if (key === fail) throw Error('读取失败')
+      return value
+    }
+    wx.getWindowInfo = () => query('window', { pixelRatio: 3 })
+    wx.getDeviceInfo = () => query('device', { memorySize: 8192 })
+    wx.getStorageSync = key => query(key, key === 'cy_canvas_step' ? 2 : 'today')
+    assert.equal(api.moveScale(), scale)
+    assert.ok(seen.some(([key]) => key === fail))
+    assert.ok(seen.every(([, snapshot]) => snapshot === null))
+    check(null)
+  }
 })
 
 test('初始只计实际落档：同日保留、隔日试升、低内存、设备本身的上限', () => {

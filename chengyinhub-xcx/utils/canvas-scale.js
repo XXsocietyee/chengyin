@@ -9,6 +9,7 @@ const COUNT = 45;       // 数这么多格下一次结论
 let phone = null, step = 0, low = false, up = false;   // up：这次是从高一档试起的，还没量出跟不跟得上
 // 只记本进程实际生效的共享档位，不含各画布的尺寸限制。回升、forget 都不抹掉历史。
 let lowered = false, warned = false, unknown = false;
+let fresh = true;   // 只表示模块还没用过，不是档位，也不证明冷启动。
 
 function recordStep() {
   if (!phone || !phone.top) return;
@@ -17,6 +18,7 @@ function recordStep() {
 }
 
 function qualityEvidence() {
+  if (fresh) return { fresh: true };
   if (!phone || !phone.top || unknown) return null;
   return { scale: Math.min(phone.top, STEPS[step]), top: phone.top, lowered, tight: warned };
 }
@@ -26,15 +28,16 @@ const put = (k, v) => { try { wx.setStorageSync(k, v); } catch (e) { /* 下次�
 
 function read() {
   if (phone) return phone;
+  fresh = false;
   phone = { dpr: 2, old: false }; step = 0; up = false;
   let dpr;
   try { dpr = wx.getWindowInfo().pixelRatio; phone.dpr = Number(dpr) || 2; } catch (e) { /* 用 2 */ }
-  try { const m = Number(wx.getDeviceInfo().memorySize); phone.old = m > 0 && m < 3600; } catch (e) { /* 当新手机 */ }
-  try { const s = Number(wx.getStorageSync(KEY)); if (s >= 1 && s <= STEPS.length) step = s - 1; } catch (e) { /* 从头量 */ }
+  try { const m = Number(wx.getDeviceInfo().memorySize); phone.old = m > 0 && m < 3600; } catch (e) { unknown = true; /* 当新手机 */ }
+  try { const s = Number(wx.getStorageSync(KEY)); if (s >= 1 && s <= STEPS.length) step = s - 1; } catch (e) { unknown = true; /* 从头量 */ }
   if (phone.old || low) step = 2;
   else {
     // 降过的不是一辈子：过了那天，进小程序从高一档试，跟得上记回去、下次再往上；跟不上当天不再试
-    try { if (step && wx.getStorageSync(DAY) !== today()) { step -= 1; up = true; } } catch (e) { /* 照存的那档 */ }
+    try { if (step && wx.getStorageSync(DAY) !== today()) { step -= 1; up = true; } } catch (e) { unknown = true; /* 照存的那档 */ }
   }
   // 渲染仍可用原来的兜底值，但它不能证明设备的最高档。
   if (Number.isFinite(dpr) && dpr > 0) phone.top = Math.min(dpr, STEPS[0]);
@@ -75,8 +78,8 @@ function pace(onStep) {
   };
 }
 /** 手机说内存紧（play-memory.js 听着）：在动的画到 2 倍，到关掉为止 */
-const tight = () => { low = true; up = false; step = 2; warned = true; recordStep(); };
+const tight = () => { fresh = false; low = true; up = false; step = 2; warned = true; recordStep(); };
 /** 只给测试：忘掉这台手机 */
-const forget = () => { phone = null; low = false; };
+const forget = () => { fresh = false; phone = null; low = false; };
 
 module.exports = { stillScale, texScale, moveScale, pace, tight, forget, MAX_SIDE, qualityEvidence };
