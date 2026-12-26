@@ -12,8 +12,8 @@
   // 有游客接口的详情页。endpoint 与证明见 docs/delivery/share-pages/RELEASE.md「游客接口」。
   var DETAIL = {
     '/pages/topic/index/index': 'topic',
-    '/pages/club/detail/index': 'club',
     '/pages/square/detail/index': 'post',
+    '/pages/activity/detail/index': 'activity',
     '/pages/activity/official-detail/index': 'official'
   };
 
@@ -21,7 +21,8 @@
   var LANDING_EXACT = [
     '/door', '/team/join', '/pages/team/join/index', '/pages/index/index', '/badge', '/merchant/team',
     '/catalog', '/catalog/list', '/catalog/filters', '/catalog/info',
-    '/pages/activity/detail/index',
+    // 俱乐部详情接口对游客不校验 status=1（见 RELEASE.md「没有游客接口的页面」），先给落地页。
+    '/pages/club/detail/index',
     '/pages/templatedetail/templatedetail', '/subpackageRoam/poi-detail/index', '/subpackageRoam/session/index',
     '/pages/activity/list/index', '/pages/userinfo/userinfo', '/pages/templatedetail/topic-detail/index',
     '/subpackageRoam/official-route/index', '/pages/play/index',
@@ -60,7 +61,7 @@
   }
 
   /**
-   * 路径 → { kind, id }。kind 为 topic/club/post/official 且 id 有效时才会请求；
+   * 路径 → { kind, id }。kind 为 topic/post/activity/official 且 id 有效时才会请求；
    * 其余（未知路径、缺 id、坏 id）都是 { kind: 'landing' }。
    */
   function route(pathname, search) {
@@ -190,10 +191,16 @@
    * 证明（为何是游客接口、为何不出私有/未审内容）写在 RELEASE.md，并在这里逐条点名。
    */
   var ENDPOINTS = {
+    // ApiTopicController#topicInfo：@Anonymous，游客 memberId=0 只过公开闸（CmsTopicMapper.xml status=1 and user_status=1）。
+    // 评价预览最少 1 条（resolveTopicCommentLimit），页面不读。
     topic: function (id) { return { method: 'POST', path: 'api/topic/info-to-user', form: { id: String(id), commentLimit: '1' } }; },
-    club: function (id) { return { method: 'POST', path: 'api/club/detail', form: { id: String(id) } }; },
-    post: function (id) { return { method: 'POST', path: 'api/creativesquare/info', form: { id: String(id) } }; },
-    official: function (id) { return { method: 'GET', path: 'api/official/events/' + id } }
+    // ApiCommunityPostController#detail：@Anonymous，visibilityPolicy 只给 PUBLISHED + PUBLIC；媒体只给 review_state=PASS。
+    // 旧的 POST /api/creativesquare/info 已停用（410）。
+    post: function (id) { return { method: 'GET', path: 'api/v1/community/posts/' + id }; },
+    // ApiActivityController#activityInfo：@Anonymous，ActivityGuestProjection（status=1 且 publishStatus=1，去名单/评价）。
+    activity: function (id) { return { method: 'POST', path: 'api/activity/info', form: { id: String(id) } }; },
+    // ApiOfficialEventController#detail：SecurityConfig 只放行 GET；草稿(0)、下架(9) 不出；游客无本人态。
+    official: function (id) { return { method: 'GET', path: 'api/official/events/' + id }; }
   };
 
   function request(kind, id, config) {
@@ -262,33 +269,58 @@
     return view.name ? view : null;
   }
 
+  function firstImage(media, hosts) {
+    if (!Array.isArray(media)) return null;
+    for (var i = 0; i < media.length; i++) {
+      var m = media[i];
+      if (m && m.media_type === 'IMAGE') {
+        var url = safeImage(str(m, 'derived_object_key'), hosts);
+        if (url) return url;
+      }
+    }
+    return null;
+  }
+
   var PROJECT = {
+    // TopicInfoVO：name / description / imgUrl / addressName；startDate 为中国时间文本，timezone + startAtUtc 为同一时刻。
     topic: function (view, d, hosts) {
       view.name = str(d, 'name');
       view.summary = str(d, 'description');
-      view.cover = safeImage(str(d, 'cover'), hosts);
+      view.cover = safeImage(str(d, 'imgUrl'), hosts);
+      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate') };
+      view.place = str(d, 'addressName');
       return true;
     },
-    club: function (view, d, hosts) {
-      view.name = str(d, 'name');
-      view.summary = str(d, 'description');
-      view.cover = safeImage(str(d, 'cover'), hosts);
-      return true;
-    },
+    // data = { post: { title, body, ... }, media: [{ media_type, derived_object_key（短时签名地址） }] }。作者信息不上屏。
     post: function (view, d, hosts) {
-      var text = plainText(str(d, 'content'));
-      view.name = clip(text, 30);
-      view.summary = Array.from(text).length > 30 ? clip(text, 80) : '';
-      view.cover = safeImage(str(d, 'images'), hosts);
+      var post = d.post && typeof d.post === 'object' ? d.post : null;
+      if (!post) return false;
+      var title = plainText(str(post, 'title'));
+      var body = plainText(str(post, 'body'));
+      view.name = clip(title || body, 30);
+      view.summary = title ? clip(body, 80) : (Array.from(body).length > 30 ? clip(body, 80) : '');
+      view.cover = firstImage(d.media, hosts);
       view.noindex = true;
       return true;
     },
+    // ActivityInfoVO。俱乐部活动对非成员只回 { gate: true, ... }：按不可看处理，不显示门卡里的名字。
+    activity: function (view, d, hosts) {
+      if (d.gate) return false;
+      view.name = str(d, 'name');
+      view.summary = str(d, 'description');
+      view.cover = safeImage(str(d, 'imgUrl'), hosts);
+      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startDate'), endLocal: str(d, 'endDate') };
+      view.place = str(d, 'addressName') || str(d, 'address');
+      return true;
+    },
+    // OfficialEventServiceImpl.baseVo / OfficialEventV2ServiceImpl.eventBase：title / subtitle / coverImg / city / activityStart。
+    // 官方活动不下发时区：与小程序 official-detail 的 chinaParts 一致按中国时间写。
     official: function (view, d, hosts) {
       view.name = str(d, 'title');
-      view.summary = str(d, 'summary');
-      view.cover = safeImage(str(d, 'cover'), hosts);
-      view.when = { timezone: str(d, 'timezone'), startUtc: d.startAtUtc, endUtc: d.endAtUtc, startLocal: str(d, 'startTime'), endLocal: str(d, 'endTime') };
-      view.place = str(d, 'address');
+      view.summary = str(d, 'subtitle');
+      view.cover = safeImage(str(d, 'coverImg'), hosts);
+      view.when = { timezone: 'Asia/Shanghai', startUtc: d.activityStart, endUtc: d.activityEnd };
+      view.place = str(d, 'city');
       return true;
     }
   };

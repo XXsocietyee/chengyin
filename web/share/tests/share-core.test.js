@@ -24,12 +24,12 @@ test('id 查询：恰好一个 id；重复、缺失、编码都算无效', () =>
 
 test('路由：详情路径带好 id 才请求，其余都是落地页', () => {
   assert.deepEqual(core.route('/pages/topic/index/index', '?id=5'), { kind: 'topic', id: 5, path: '/pages/topic/index/index' });
-  assert.equal(core.route('/pages/club/detail/index', '?id=3&postId=9').kind, 'club');
   assert.equal(core.route('/pages/square/detail/index', '?id=8').kind, 'post');
+  assert.equal(core.route('/pages/activity/detail/index', '?id=4').kind, 'activity');
   assert.equal(core.route('/pages/activity/official-detail/index', '?id=2').kind, 'official');
   for (const [path, search] of [
     ['/pages/topic/index/index', ''], ['/pages/topic/index/index', '?id=0'], ['/pages/topic/index/index', '?id=1&id=1'],
-    ['/pages/topic/index/index/', '?id=1'], ['/PAGES/topic/index/index', '?id=1'], ['/pages/activity/detail/index', '?id=1'],
+    ['/pages/topic/index/index/', '?id=1'], ['/PAGES/topic/index/index', '?id=1'], ['/pages/club/detail/index', '?id=1&postId=9'],
     ['/subpackageMember/market/passes/index', ''], ['/door', '?inviter=7'], ['/unknown', '?id=1'], ['', ''], [undefined, undefined]
   ]) assert.equal(core.route(path, search).kind, 'landing', String(path) + search);
 });
@@ -53,8 +53,12 @@ test('请求：只带 id，不带邀请值；相对 API 地址；不带凭据、
   assert.equal(r.init.referrerPolicy, 'no-referrer');
   assert.equal(r.init.redirect, 'error');
   assert.equal(r.init.mode, 'same-origin');
-  assert.equal(core.request('club', 3, CONFIG).init.body, 'id=3');
-  assert.equal(core.request('post', 8, CONFIG).init.body, 'id=8');
+  assert.equal(core.request('activity', 4, CONFIG).url, '/prod-api/api/activity/info');
+  assert.equal(core.request('activity', 4, CONFIG).init.body, 'id=4');
+  const p = core.request('post', 8, CONFIG);
+  assert.equal(p.url, '/prod-api/api/v1/community/posts/8');
+  assert.equal(p.init.method, 'GET');
+  assert.equal(p.init.body, undefined);
   const o = core.request('official', 2, CONFIG);
   assert.equal(o.url, '/prod-api/api/official/events/2');
   assert.equal(o.init.method, 'GET');
@@ -80,10 +84,10 @@ function reply(status, body, badJson) {
 function ok(data) { return { code: 200, msg: '操作成功', data }; }
 
 test('状态：可看、不可看、网络失败、超时', async () => {
-  const info = core.route('/pages/club/detail/index', '?id=3');
+  const info = core.route('/pages/activity/detail/index', '?id=3');
   const run = (fetch) => core.load(info, { config: CONFIG, fetch });
-  assert.equal((await run(async () => reply(200, ok({ name: '梧桐摄影漫步社' })))).state, 'ready');
-  for (const body of [ok(null), ok({}), ok({ name: '   ' }), ok([]), { code: 500, msg: '只对成员开放' }, { code: 401 }, null, 'x']) {
+  assert.equal((await run(async () => reply(200, ok({ name: '梧桐摄影漫步' })))).state, 'ready');
+  for (const body of [{ code: 200, msg: '操作成功' }, ok(null), ok({}), ok({ name: '   ' }), ok([]), ok({ gate: true, activityName: '内部场', clubName: '某俱乐部' }), { code: 500, msg: '活动不存在' }, { code: 404 }, { code: 401 }, null, 'x']) {
     assert.equal((await run(async () => reply(200, body))).state, 'missing', JSON.stringify(body));
   }
   for (const status of [400, 401, 403, 404]) assert.equal((await run(async () => reply(status, {}))).state, 'missing');
@@ -95,8 +99,8 @@ test('状态：可看、不可看、网络失败、超时', async () => {
 });
 
 test('不可看时不带服务端原话', async () => {
-  const info = core.route('/pages/club/detail/index', '?id=3');
-  const result = await core.load(info, { config: CONFIG, fetch: async () => reply(200, { code: 500, msg: '该俱乐部只对成员开放 SQLException' }) });
+  const info = core.route('/pages/activity/detail/index', '?id=3');
+  const result = await core.load(info, { config: CONFIG, fetch: async () => reply(200, { code: 500, msg: '活动不存在 SQLException' }) });
   assert.deepEqual(result, { state: 'missing' });
 });
 
@@ -179,4 +183,54 @@ test('源码里没有 innerHTML、eval、console、cookie、storage、第三方�
       assert.ok(!bad.test(src), `${name} 含 ${bad}`);
     }
   }
+});
+
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
+
+test('投影：主题', () => {
+  const v = core.project(core.route('/pages/topic/index/index', '?id=5'), ok({
+    name: '<b>外滩</b>夜游', description: '沿江走一圈', imgUrl: OSS + 't.jpg', addressName: '外滩',
+    timezone: 'Asia/Shanghai', startAtUtc: '2027-01-16T11:00:00Z', startDate: '2027-01-16 19:00:00',
+    umsMember: { id: 9, nickname: '发布者' }, commentList: [{ memberNickname: '评价者', contents: '好' }]
+  }), CONFIG);
+  assert.equal(v.name, '外滩 夜游');
+  assert.equal(v.cover, OSS + 't.jpg');
+  assert.equal(v.place, '外滩');
+  assert.ok(core.eventTime(v.when, 'zh').includes('19:00'));
+  assert.ok(!JSON.stringify(v).includes('发布者') && !JSON.stringify(v).includes('评价者'));
+});
+
+test('投影：洛杉矶活动', () => {
+  const v = core.project(core.route('/pages/activity/detail/index', '?id=4'), ok({
+    name: 'Griffith 夜跑', description: '', imgUrl: 'https://evil.example/x.jpg', address: 'Griffith Park',
+    timezone: 'America/Los_Angeles', startDate: '2027-01-17 02:00:00', endDate: '2027-01-17 04:00:00',
+    startAtUtc: '2027-01-16T18:00:00Z', endAtUtc: '2027-01-16T20:00:00Z', memberId: 12, collaboratorsList: [{ nickname: '协作者' }]
+  }), CONFIG);
+  assert.equal(v.cover, null);
+  assert.equal(v.place, 'Griffith Park');
+  assert.equal(core.eventTime(v.when, 'en'), 'Sat, Jan 16, 2027 10:00–12:00 PST');
+  assert.ok(!JSON.stringify(v).includes('协作者'));
+});
+
+test('投影：动态只取已审图片，不带作者', () => {
+  const v = core.project(core.route('/pages/square/detail/index', '?id=8'), ok({
+    post: { title: '', body: '今天在武康路走了一下午，梧桐叶子全黄了，适合慢慢逛，转角那家咖啡也不错。', authorNickname: '作者', authorAvatar: OSS + 'a.jpg' },
+    media: [{ media_type: 'VIDEO', derived_object_key: OSS + 'v.mp4' }, { media_type: 'IMAGE', derived_object_key: OSS + 'p.jpg?Expires=1&Signature=x' }]
+  }), CONFIG);
+  assert.equal(v.name, '今天在武康路走了一下午，梧桐叶子全黄了，适合慢慢逛，转角那…');
+  assert.equal(v.cover, OSS + 'p.jpg?Expires=1&Signature=x');
+  assert.ok(v.noindex);
+  assert.ok(!JSON.stringify(v).includes('作者'));
+  assert.equal(core.project(core.route('/pages/square/detail/index', '?id=8'), ok({ media: [] }), CONFIG), null);
+  assert.equal(core.project(core.route('/pages/square/detail/index', '?id=8'), { code: 404, msg: '社区广场尚未对当前账号开放' }, CONFIG), null);
+});
+
+test('投影：官方活动按中国时间写', () => {
+  const v = core.project(core.route('/pages/activity/official-detail/index', '?id=2'), ok({
+    title: '点亮城市', subtitle: '一周内走完十个据点', coverImg: OSS + 'o.jpg', city: '上海',
+    activityStart: '2027-01-16T02:00:00.000+00:00', activityEnd: 1784944800000, participants: 120
+  }), CONFIG);
+  assert.equal(v.place, '上海');
+  assert.ok(core.eventTime(v.when, 'zh').startsWith('2027年1月16日 周六 10:00'), core.eventTime(v.when, 'zh'));
+  assert.ok(!JSON.stringify(v).includes('120'));
 });
