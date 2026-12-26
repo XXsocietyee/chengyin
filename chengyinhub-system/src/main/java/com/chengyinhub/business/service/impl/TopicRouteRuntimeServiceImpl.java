@@ -741,8 +741,22 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 }
                 return false;
             }
+        }
+        return stationAllowed(mode, journeySession, requested, nodes, completed, routeState, node -> nodeBlockConfig(node));
+    }
+
+    /**
+     * 本站能不能玩的路线顺序判据(非主题局):开局章、本站 requires、本局冻结站序与前置站,老局退回 NodeAccessPolicy。
+     * canPlay(到达/作答等写入口)与站点列表 {@link #stationAccess} 共用这一条,不另抄一份。
+     * liveBlock:本局快照里没有冻结块时按实时模板取本站玩法配置(canPlay 逐站查,列表一次批量取)。
+     */
+    private boolean stationAllowed(String mode, TopicRouteSession journeySession, CmsTopicNode requested,
+            List<CmsTopicNode> nodes, Set<Long> completed, TopicRouteState routeState,
+            java.util.function.Function<CmsTopicNode, JsonNode> liveBlock) {
+        Long nodeId = requested.getId();
+        if (journeySession != null) {
             if (!openingAllows(journeySession, nodeId)) return false;
-            JsonNode blockConfig = nodeBlockConfig(journeySession, requested);
+            JsonNode blockConfig = nodeBlockConfig(journeySession, requested, liveBlock);
             JsonNode requires = blockConfig == null ? null : blockConfig.get("requires");
             if (requires != null && requires.isArray() && requires.size() > 0
                     && !engine.conditionsPass(requires, readEngineState(journeySession.getStateJson()))) {
@@ -763,6 +777,57 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             }
         }
         return accessPolicy.evaluate(mode, requested, nodes, completed, routeState).isAllowed();
+    }
+
+    private static final org.slf4j.Logger STATION_ACCESS_LOG = org.slf4j.LoggerFactory.getLogger(TopicRouteRuntimeServiceImpl.class);
+
+    /**
+     * 站点列表只读(QA-454):本人进行中的非主题线性局里,每个在架站点按 {@link #stationAllowed}(canPlay 同一条判据)
+     * 放不放行。不建局、不写库、不加锁读;没有本人局、局已结束、主题局(通用个人局)、分支局返回 null,列表维持原口径。
+     * 共享局 canPlay 一律放行,由调用方按回包里的 gameSessionId 先排除。某一站判据抛错时该站不进结果。
+     * 查询数与站数无关:范围/本局/节点/完成事实各取一次,缺冻结块时模板一次批量取。
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Boolean> stationAccess(Long memberId, Long topicId, Long activityId) {
+        Scope scope = currentScope(memberId, topicId, activityId, false);
+        TopicRouteSession session = currentSession(memberId, topicId, scope.activityId);
+        if (session == null || genericPlayer(session)
+                || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())) return null;
+        // 已有本局时 routeMode(scope) 就是 sessionRouteMode(本局)。
+        String mode = sessionRouteMode(session);
+        if (!TopicRouteState.LINEAR.equals(mode)) return null;
+        // canPlay 的完成事实按 playInstance 取,非共享局即本局实例;直接用本局实例,不再走一遍共享局读。
+        if (session.getPlayInstanceId() != null) scope.originalPlayInstance = session.getPlayInstanceId();
+        List<CmsTopicNode> nodes = nodes(topicId);
+        Set<Long> completed = completed(scope);
+        Map<Long, CmsMemberTemplate> templates = new java.util.HashMap<>();
+        boolean[] templatesRead = {false};
+        // 与 nodeBlockConfig(node) 同一解析,只是整条路线的模板一次取齐。
+        java.util.function.Function<CmsTopicNode, JsonNode> liveBlock = node -> {
+            if (templateMapper == null || node == null || node.getTemplateId() == null || node.getTemplateId() <= 0L) return null;
+            if (!templatesRead[0]) {
+                templatesRead[0] = true;
+                List<Long> ids = new ArrayList<>();
+                for (CmsTopicNode n : nodes)
+                    if (n.getTemplateId() != null && n.getTemplateId() > 0L && !ids.contains(n.getTemplateId())) ids.add(n.getTemplateId());
+                List<CmsMemberTemplate> rows = templateMapper.selectCmsMemberTemplateByIds(ids);
+                if (rows != null) for (CmsMemberTemplate row : rows) if (row != null && row.getId() != null) templates.put(row.getId(), row);
+            }
+            return templateBlock(templates.get(node.getTemplateId()));
+        };
+        Map<Long, Boolean> access = new LinkedHashMap<>();
+        for (CmsTopicNode node : nodes) {
+            if (node == null || node.getId() == null) continue;
+            try {
+                // routeState 只给分支局用(NodeAccessPolicy 的线性分支不读它),这里传 null 省掉一次视图重建。
+                access.put(node.getId(), stationAllowed(mode, session, node, nodes, completed, null, liveBlock));
+            } catch (RuntimeException unavailable) {
+                STATION_ACCESS_LOG.warn("站点准入只读判定失败，本站维持原口径 topic={} node={} failureType={}",
+                        topicId, node.getId(), unavailable.getClass().getSimpleName());
+            }
+        }
+        return access;
     }
 
     @Override
@@ -1815,6 +1880,11 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     /** 本局适用的节点块配置:优先读建局冻结块;老局快照没有该键时回退实时模板配置。 */
     private JsonNode nodeBlockConfig(TopicRouteSession session, CmsTopicNode node) {
+        return nodeBlockConfig(session, node, live -> nodeBlockConfig(live));
+    }
+
+    private JsonNode nodeBlockConfig(TopicRouteSession session, CmsTopicNode node,
+            java.util.function.Function<CmsTopicNode, JsonNode> liveBlock) {
         JsonNode snapshot = null;
         if (session != null && session.getConfigSnapshotJson() != null) {
             try { snapshot = JSON.readTree(session.getConfigSnapshotJson()); }
@@ -1829,7 +1899,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         JsonNode frozen = NodeJourneySnapshot.block(
                 session == null ? null : session.getConfigSnapshotJson(),
                 node == null ? null : node.getId());
-        return frozen == null ? nodeBlockConfig(node) : frozen;
+        return frozen == null ? liveBlock.apply(node) : frozen;
     }
 
     /** 节点绑定的玩法模板 advancedConfigJson;没有绑定 / 模板没配置时返回 null。 */
@@ -1838,7 +1908,11 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 || node.getTemplateId() == null || node.getTemplateId() <= 0L) {
             return null;
         }
-        CmsMemberTemplate template = templateMapper.selectCmsMemberTemplateById(node.getTemplateId());
+        return templateBlock(templateMapper.selectCmsMemberTemplateById(node.getTemplateId()));
+    }
+
+    /** 模板 advancedConfigJson 解析成玩法配置;没有模板 / 没配置时返回 null。 */
+    private static JsonNode templateBlock(CmsMemberTemplate template) {
         if (template == null || template.getAdvancedConfigJson() == null
                 || template.getAdvancedConfigJson().trim().isEmpty()) {
             return null;
