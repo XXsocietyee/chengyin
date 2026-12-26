@@ -51,7 +51,11 @@ function area(f, qh, kind, dice) {
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: f.wholeTop, bottom: f.bottom, dpr: f.dpr });
 /** 多选、证据表要交的按钮占着最下面，题组件让到它上面 */
-const under = (a, f, q) => (q && (q.multi || q.kind === 'table') ? Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - 14) }) : a);
+function under(a, f, q) {
+  if (q && q.form && q.kind === 'order') a.top += OWN.order;
+  if (q && (q.form || q.multi || q.kind === 'table')) a.bottom = Math.min(a.bottom, f.goTop - 14);
+  return a;
+}
 const base = (f, qh) => Math.ceil(f.qTop + Math.min(qh, f.qMax) - 0.01);        // 题面底边，网页是往上取整的
 const msgTop = (f, qh) => base(f, qh) + 10;
 const LINE = 21.75;

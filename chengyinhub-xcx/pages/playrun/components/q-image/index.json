@@ -1,5 +1,6 @@
 {
   "component": true,
   "styleIsolation": "isolated",
-  "usingComponents": {}
+  "usingComponents": { "q-fields": "/pages/play/components/q-fields/index" },
+  "componentPlaceholder": { "q-fields": "view" }
 }

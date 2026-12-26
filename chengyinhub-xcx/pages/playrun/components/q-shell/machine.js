@@ -30,7 +30,7 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 /** 同一道题的记号。只取不会随作答变的东西：揭开的格、少掉的候选字、下一步剧情都不算换题 */
 function keyOf(kit, data, stop) {
   const k = kit || {}, d = data || {}, ids = (v) => (v || []).map((x) => x.id).join(',');
-  const head = [k.type, k.mode, k.nodeId, k.sessionId, stop].map((x) => (x == null ? '' : String(x)));
+  const head = [k.type, k.mode, d.form || k.nodeId, k.sessionId, stop].map((x) => (x == null ? '' : String(x)));
   if (d.kind === 'story') return head.concat(d.name).join('|');
   return head.concat(d.q, d.slots ? d.slots.length : '', ids(d.options), ids(d.items), ids(d.left), ids(d.right), ids(d.bins)).join('|');
 }
@@ -38,21 +38,21 @@ function keyOf(kit, data, stop) {
 function Machine(opt) {
   const o = opt || {};
   let ph = 'closed', now = 0, key = '', kit = null, data = null, look = o.look || 'stardust', reduced = !!o.reduced, x = {};                          // x：页面给的 {kit, run, stop, node, checkFail, checkWait, hints, name}
-  let raw = null;                    // 上一次看到的服务器回执
-  let rec = null;                    // 给题组件的回执，seq / fail 只增不减
-  let sent = null;                   // 在路上的那一次 {answer, action, detail, at}；at 为 null = 冷却没过，还没发
-  let queue = [];                    // 连线：排队的那几对
-  let last = null;                   // 没交上的那一次。逐项判的可能服务器已经判过，要先原样再发
-  let held = null;                   // 上一次还没着落、玩家又做了新的：先放着
+  let raw;   // 上一次看到的服务器回执
+  let rec;   // 给题组件的回执，seq / fail 只增不减
+  let sent;   // 在路上的那一次 {answer, action, detail, at}；at 为 null = 冷却没过，还没发
+  let queue;   // 连线：排队的那几对
+  let last;   // 没交上的那一次。逐项判的可能服务器已经判过，要先原样再发
+  let held;   // 上一次还没着落、玩家又做了新的：先放着
   const sending = Wait(), leaving = Wait(), asking = Wait();   // 交出去的那一次；按了「继续」等整份补交；点了「提示」等那句话
-  let want = false;                  // 按过「继续」，还走不了：回来了自己走
-  let fin = null;                    // 逐项判全对以后的整份补交 {detail, action, at, n, next, ok}
-  let wrongs = 0, hinted = false, missed = false;
-  let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, loose = false, step = null, tried = null, told = false, old = false;   // old：进来时就已经做完的
+  let want;   // 按过「继续」，还走不了：回来了自己走
+  let fin;   // 逐项判全对以后的整份补交 {detail, action, at, n, next, ok}
+  let wrongs, hinted, missed;
+  let msg, bad, reply, out, hold, phAt = 0, coolUntil = 0, instant, loose, step, tried, told, old;   // old：进来时就已经做完的
   let fx = [];
   const cool = {};                   // 题 → 冷却到几点；关掉再开也算数
   const memo = {};                   // 题 → {limit, end 限时到几点, rest 几点才能重新来过, whole 退回整份交, ended}；关掉再开也算数
-  let mem = {}, timeUp = false, over = false, overAt = 0, retryAt = 0;   // over：收了，读那句话
+  let mem = {}, timeUp, over, overAt = 0, retryAt;   // over：收了，读那句话
 
   const emit = (t, x) => fx.push(Object.assign({ t }, x));
   const go = (p) => { ph = p; phAt = now; };
@@ -64,6 +64,7 @@ function Machine(opt) {
     sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; tried = null; told = false; old = false; raw = null; rec = null; timeUp = false; over = false; retryAt = 0;
   }
 
+  reset();
   const ext = () => ({ run: mem.whole ? null : x.run, stop: x.stop, node: x.node, hints: x.hints, name: x.name, stem: x.stem, tried, fail: num(x.checkFail) });
   const ask = (k) => C.question(k, look, ext());
   /** 逐项判的题：一路没错的话该判几次。多出来的就是错过的 */

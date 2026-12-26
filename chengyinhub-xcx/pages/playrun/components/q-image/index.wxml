@@ -1,4 +1,5 @@
-<view wx:if="{{show && data}}" class="qi">
+<q-fields wx:if="{{show && data.form}}" class="fields" bind:field="onField" data="{{data}}" keep="{{keep}}" area="{{area}}" phase="{{phase}}" receipt="{{receipt}}" />
+<view wx:elif="{{show && data}}" class="qi">
   <canvas wx:if="{{gl}}" type="webgl" class="qi__cv qi__cv--gl" style="{{cv}}" />
   <canvas wx:else type="2d" class="qi__cv qi__cv--2d" style="{{cv}}" />
   <view class="qi__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />

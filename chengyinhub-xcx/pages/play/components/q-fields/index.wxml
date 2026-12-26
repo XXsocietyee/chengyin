@@ -1,0 +1,25 @@
+<scroll-view wx:if="{{area}}" scroll-y enhanced bounces="{{false}}" type="list" class="fields__list" style="top:{{area.top}}px;height:{{area.bottom-area.top}}px">
+  <view wx:if="{{data.kind === 'spell'}}" class="fields__write">
+    <view wx:if="{{cells.length}}" class="fields__cells">
+      <view wx:for="{{cells}}" wx:key="i" class="fields__cell {{item.edit ? 'is-slot' : ''}}" aria-label="{{item.ch || '空格'}}">{{item.ch}}</view>
+    </view>
+    <input class="fields__input" type="text" value="{{text}}" disabled="{{phase !== 'play'}}" maxlength="{{cells.length ? -1 : 140}}" cursor-spacing="80" confirm-type="done" placeholder="{{cells.length ? '依次填入空格' : '输入答案'}}" aria-label="{{cells.length ? '依次填入空格' : '输入答案'}}" bindinput="onInput" />
+    <view wx:if="{{over}}" class="fields__error" aria-live="polite">输入的字数超过了空格数</view>
+  </view>
+  <block wx:else>
+    <view wx:for="{{rows}}" wx:key="id" class="fields__row {{item.selected ? 'is-picked' : ''}}">
+      <view wx:if="{{data.kind === 'order'}}" class="fields__position">{{index+1}}</view>
+      <view class="fields__content" data-i="{{index}}" bindtap="onPick" aria-role="{{data.kind === 'image' ? 'button' : 'text'}}" aria-disabled="{{phase !== 'play'}}" aria-label="{{(index+1) + '，' + (item.label || item.alt) + (item.selected ? '，已选' : '')}}">
+        <image wx:if="{{item.img}}" class="fields__photo" mode="aspectFit" src="{{item.img}}" webp data-id="{{item.id}}" binderror="onError" aria-label="{{item.alt}}" />
+        <view wx:if="{{item.label || !item.img}}" class="fields__label">{{item.label || item.alt}}</view>
+        <view wx:if="{{data.kind === 'image'}}" class="fields__mark {{data.multi ? '' : 'is-round'}}">{{item.selected ? '✓' : ''}}</view>
+      </view>
+      <view wx:if="{{item.img}}" class="fields__button" aria-role="button" aria-label="{{'查看大图，' + item.alt}}" data-url="{{item.img}}" bindtap="onZoom">放大</view>
+      <block wx:if="{{data.kind === 'order'}}">
+        <view class="fields__button fields__arrow {{index === 0 ? 'is-off' : ''}}" aria-role="button" aria-label="{{'上移，' + (item.label || item.alt)}}" aria-disabled="{{index === 0 || phase !== 'play'}}" data-i="{{index}}" data-by="-1" bindtap="onMove">↑</view>
+        <view class="fields__button fields__arrow {{index+1 === rows.length ? 'is-off' : ''}}" aria-role="button" aria-label="{{'下移，' + (item.label || item.alt)}}" aria-disabled="{{index+1 === rows.length || phase !== 'play'}}" data-i="{{index}}" data-by="1" bindtap="onMove">↓</view>
+      </block>
+    </view>
+    <view class="fields__live" aria-live="polite">{{live}}</view>
+  </block>
+</scroll-view>

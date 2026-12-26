@@ -71,7 +71,8 @@ Component({
   pageLifetimes: { hide() { this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { this._f = null; this.sync(); } },
   methods: {
     /* ---------- 页面 → 状态机 ---------- */
-    sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样
+    sync() { this._sync(); const x = this._more; if (x) { this._more = null; this.setData(x); } },
+    _advance(name, ...args) { this._m[name](...args, this._clk.now()); this._flush(); },
     _sync() {
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
@@ -130,7 +131,7 @@ Component({
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : v.kind === 'match' && this._kid() && this._kid().seat ? this._kid().seat() : null) : {};
       put('squeeze', note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 });
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, re: !!on && !!this._re && busy, want: v.want, ask: v.ask, breath: !!on && (busy && v.wait || v.wantSlow || v.askSlow), plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over || v.ph === 'read' ? r : '', over: v.over && !BARE(v.kind) });
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, re: !!on && !!this._re && busy, want: v.want, ask: v.ask, breath: !!on && (busy && v.wait || v.wantSlow || v.askSlow), plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, ready: v.ready, time: v.secs == null ? '' : (f.w < 360 && this.properties.data.kit.referenceUrl ? v.secs + 's' : `限时 ${v.secs}s`), redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over || v.ph === 'read' ? r : '', over: v.over && !BARE(v.kind) });
       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter' && !this._entry && !(this.properties.data || {}).petOff);       // 同屏最多两块画布：进场那块收掉，宠物再出来
       if (v.data) { const z = L.stem(v.data.q, v.data.body, f), w = f.w - f.side * 2; put('stem', Object.assign(z, { q: L.tail(v.data.q, w, z.fs) })); }
@@ -146,18 +147,22 @@ Component({
     },
     // 只发变了的。题组件要的几样同一次发，不拆开：先收到「判对」后收到回执，它会照旧的回执演。其余的合成一帧画
     _send(n, done) {
-      const d = this.data, or = (k) => (k in n ? n[k] : d[k]), has = (...ks) => ks.some((k) => k in n), L = [];
-      if (has('f', 'vars')) L.push((cb) => this.setData({ f: or('f'), vars: or('vars') }, cb));
-      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
-      else if (has('phase', 'receipt')) L.push((cb) => this.setData({ phase: or('phase'), receipt: or('receipt') }, cb));
-      if (has('squeeze')) L.push((cb) => this.setData({ squeeze: n.squeeze }, cb));
-      if (has('st')) L.push((cb) => this.setData({ st: n.st }, cb));
-      if (has('stem')) L.push((cb) => this.setData({ stem: n.stem }, cb));
-      if (has('reply')) L.push((cb) => this.setData({ reply: n.reply }, cb));
-      if (has('img', 'view')) L.push((cb) => this.setData({ img: or('img'), view: or('view') }, cb));
-      if (has('tip')) L.push((cb) => this.setData({ tip: n.tip }, cb));
-      if (!L.length || !d.dice || has('leaving', 'entering', 'inky', 'bare', 'pets', 'won', 'wonce', 'shut', 'go', 'goWait')) L.push((cb) => this.setData({ leaving: or('leaving'), entering: or('entering'), inky: or('inky'), bare: or('bare'), pets: or('pets'), won: or('won'), wonce: or('wonce'), shut: or('shut'), go: or('go'), goWait: or('goWait') }, cb));
-      const all = () => L.forEach((f, i) => f(i === L.length - 1 ? done : undefined));
+      const groups = [], changed = keys => keys.some(k => k in n);
+      const add = (keys, force) => {
+        if (force || changed(keys)) groups.push(keys);
+      };
+      add(['f', 'vars']);
+      const kid = ['on', 'thin', 'kind', 'keep', 'dice', 'q'], result = ['phase', 'receipt'];
+      add(changed(kid) ? kid.concat(result) : result);
+      for (const key of ['squeeze', 'st', 'stem', 'reply']) add([key]);
+      add(['img', 'view']);
+      add(['tip']);
+      add(['leaving', 'entering', 'inky', 'bare', 'pets', 'won', 'wonce', 'shut', 'go', 'goWait'], !groups.length || !this.data.dice);
+      const all = () => groups.forEach((keys, i) => {
+        const patch = {};
+        keys.forEach(k => { patch[k] = k in n ? n[k] : this.data[k]; });
+        this.setData(patch, i === groups.length - 1 ? done : undefined);
+      });
       if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 手指这会儿是不是正在动
@@ -211,7 +216,7 @@ Component({
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
     _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
-    _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
+    _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => this._advance('tick')); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
     _drop() { Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
@@ -225,7 +230,7 @@ Component({
       return { clk, draw: (t) => { ctx.setTransform(k, 0, 0, k, 0, 0); return draw(t); }, free() { clk.free(); freeCanvas(c.canvas); } };
     },
     _enter() {
-      const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
+      const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => this._advance('entered');
       if (!from.length) { done(); return; }
       this._later('in', IN_MS, () => { if (this._ph !== 'enter' || this._back) return; if (this._entry) this._entry(); done(); });
       pickCanvas(this, '.qs__entry').then((c) => {
@@ -258,7 +263,7 @@ Component({
       });
     },
     // 字都回到原位：同一拍请故事把正文放出来，外壳拆掉
-    _gone() { if (!this._back) return; this._back = false; this.fireAct('gone'); this._m.close(this._clk.now()); this._flush(); },
+    _gone() { if (!this._back) return; this._back = false; this.fireAct('gone'); this._advance('close'); },
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
@@ -331,7 +336,14 @@ Component({
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
       else if (x.t === 'pet' && x.m === 'bad') { this._bad = x; if (this._hurt) this._badNow(); } else if (x.t === 'pet') { this._bad = this._hold = null; this._hurt = false; this._pet(x); }
     },
-    _kid() { return this.selectComponent('.qs__kid'); },
+    _kid() {
+      const kid = this.selectComponent('.qs__kid');
+      return kid && this.data.q && this.data.q.form ? kid.selectComponent('.fields') : kid;
+    },
+    onReference() {
+      const current = this.data.data.kit.referenceUrl;
+      if (current) wx.previewImage({ current, urls: [current] });
+    },
     // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
     _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
     // 判错的消息可能比东西坏掉早很多（排序捋第一下就问了）。各题的 wait.bad 从坏掉那一刻数；没报坏掉的，从演完数
@@ -368,11 +380,11 @@ Component({
     },
 
     /* ---------- 题组件和手 ---------- */
-    _busy(on) { if (on && !this._held) { const q = this._kid(); this._moves = q && q.moves; this._movedAt = 0; } this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
+    _busy(on) { if (on && !this._held) { const q = this._kid(); this._moves = q && q.moves; this._movedAt = 0; } this._held = !!on; this._poke(); this._advance('busy', on); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._hurt = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = false; this._poke(); this._advance('answer', d.answer || d); },
+    onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._advance('step', e.detail); },
+    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._advance('settle', e.detail); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
       const k = (e.detail || {}).name, kind = this._m.view().kind; this._feltAt = Date.now();
       if (k === 'touch' && this._owe) { this._owe = false; if (!e.detail.pass) return; }   // 落下那一刻外壳替它震过了；竹简落下本来不发，压过第一句那下照震
@@ -387,17 +399,17 @@ Component({
     },
     /* 手在回复上：是要看、要滑，不收它。这里不能用 catch，手机上会把里面的滑动一起吃掉 */
     onSay() { this._onSay = true; },
-    onTouch() { if (this._onSay) { this._onSay = false; return; } this._press(this._kid()); this._poke(); this._m.touch(this._clk.now()); this._flush(); },
-    onHint() { if (this._m.view().ask) this._nod(); this._poke(); this._m.hint(this._clk.now()); this._flush(); },
+    onTouch() { if (this._onSay) { this._onSay = false; return; } this._press(this._kid()); this._poke(); this._advance('touch'); },
+    onHint() { if (this._m.view().ask) this._nod(); this._poke(); this._advance('hint'); },
     // 竹简、排序没交上时手已经收回去：按一下它们自己的读屏按钮，从头演一遍，发出来的还是原来那份（状态机会比对）。按了没动静就由外壳直接再交
     onRetry() {
       if (this.data.dice) { if (this._offs.again || this.data.st.re) { this._nod(); return; } this._re = true; }
       const v = this._m.view(), q = this._kid(), f = v.again && q && AGAIN[v.kind]; let ok = false;
-      const send = () => { if (this._m.view().ph === 'off') { this._m.retry(this._clk.now()); this._flush(); } };
+      const send = () => { if (this._m.view().ph === 'off') { this._advance('retry'); } };
       if (f) ok = f(q, v.again); if (ok) this._later('again', 600, send); else send();
     },
     onRoll(e) { const d = e.detail || {}, v = this.data.view, end = d.scrollTop + v.max >= d.scrollHeight - 2; if (v.more && end !== !!v.end) this.setData({ 'view.end': end }); },
-    onAgain() { this._m.again(this._clk.now()); this._flush(); },
+    onAgain() { this._advance('again'); },
     // 多选、证据表：选好了题组件报 ready {on, label}，这里出按钮；按了叫它的 submit()
     onReady(e) { 
       const d = e.detail || {}, go = d.on ? d.label || '提交' : '';
@@ -408,7 +420,7 @@ Component({
       if (this.data.goWait) { this._nod(); return; }
       const q = this._kid(); this._poke(); this._going = true; if (q && q.submit) q.submit(); this._going = false; if (this._goNext != null) this._flush();
     },
-    onNext() { if (this.data.st.want) this._nod(); this._m.next(this._clk.now()); this._flush(); },
+    onNext() { if (this.data.st.want) this._nod(); this._advance('next'); },
     onClose() { this.fireAct('close'); },
     // 底下没地方说话时，那条线索放在「提示」旁边，七秒后自己走。照原型 kinds/order/pet.js 的 .od-tip
     _tip(on) { this._off('tip'); if (!on) { if (this.data.tip) this.setData({ tip: '' }); return; } this.setData({ tip: SAY.hint[0], tipPx: 14 * readBig(), tipIn: false }, () => this._later('tip', 30, () => { this.setData({ tipIn: true }); this._later('tip', 7000, () => this.setData({ tip: '' })); })); },

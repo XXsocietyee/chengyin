@@ -1,8 +1,9 @@
 @import "../../skins/bubble.wxss";
-.qs{position:absolute;left:0;top:0;right:0;bottom:0;z-index:28;overflow:hidden;color:var(--pr-ink)}
-.qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
+.qs,.qs__veil,.qs__kid,.qs__lid{position:absolute;left:0;top:0;right:0;bottom:0}
+.qs{z-index:28;overflow:hidden;color:var(--pr-ink)}
+.qs__veil{background:var(--qs-veil);transition:opacity .4s}
 .qs__veil.is-thin{opacity:0;transition:none}
-.qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;transition:transform .25s}
+.qs__kid{z-index:1;transition:transform .25s}
 .qs.is-push .qs__kid{transform:translateY(var(--qs-push)) scale(var(--qs-zoom));transform-origin:50% var(--qs-from)}
 .qs__q{position:absolute;z-index:2;box-sizing:border-box;pointer-events:none;transition:opacity .3s .2s} /* 题面不收手势，从上面划过去照样算；只有放不下的长题面能滚 */
 .qs__q.is-roll{pointer-events:auto}
@@ -14,7 +15,7 @@
 .qs__say.is-bad{opacity:1;font-weight:500}
 .qs__say.is-plate{margin:0 -12px;padding:2px 12px;width:auto;box-sizing:border-box;border-radius:10px;background:var(--pr-popc);opacity:1}
 .qs__say.is-long{padding:10px 12px;border-radius:14px;pointer-events:auto}
-.qs__lid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1}
+.qs__lid{z-index:1}
 .qs__wait{display:flex;align-items:center;height:22px}
 .qs__dot{width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--qs-k);opacity:.3;transition:opacity .3s,transform .3s}
 .qs__dot.is-on{opacity:1;transform:scale(1.25)}
@@ -33,10 +34,10 @@
 .qs__disc.is-cut{border-radius:0;background:linear-gradient(45deg,transparent 10.5%,rgba(25,240,255,.1) 10.5%,rgba(25,240,255,.1) 89.5%,transparent 89.5%)} /* ds-ok 城市的切角方块，值照原型 .cb；Skyline 没有 clip-path，用渐变切 */
 .qs__disc.is-clear{background:transparent}
 .qs__chev{width:9px;height:9px;margin-left:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
-.qs__hint{position:absolute;left:62px;height:44px;margin-top:-1px;padding:0 10px;font-size:14px;font-weight:500;line-height:44px;z-index:4;transition:opacity .3s .2s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
-.qs__time{position:absolute;height:44px;margin-top:-1px;font-size:14px;font-weight:500;line-height:44px;z-index:4;pointer-events:none;transition:opacity .3s .2s} /* ds-ok 和「提示」同一档，跟主题走 --pr-* */
+.qs__hint,.qs__time{position:absolute;height:44px;margin-top:-1px;font-size:14px;font-weight:500;line-height:44px;z-index:4;transition:opacity .3s .2s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+.qs__hint{left:62px;padding:0 10px}
+.qs__time{pointer-events:none}
 .qs__img{position:absolute;transform-origin:0 0;transition:transform .7s var(--cy-ease-run-back);z-index:2}
-.qs__img.is-lost{opacity:0;transition:opacity .25s}
 .qs__pic{display:block;width:100%;height:100%;transition:opacity .2s}
 .qs__pic.is-snap{transition:none}
 .qs__pic.is-hold{opacity:.01} /* 已经在屏上解码，只是看不见 */

@@ -7,7 +7,7 @@
 const KINDS = ['spell', 'order', 'match', 'image', 'sorting', 'story', 'choice', 'choice-dot', 'table'];
 const DOT_LOOKS = ['stardust', 'survival'];   // 圆形句号；纸本、城市是竹简卷轴（业主 12-23，发布者不能选）
 const FIXED = ['SEPARATOR', 'PREFILLED'];
-const STEPS = { match: 'match', sorting: 'sorting', order: 'order', spell: 'spell' };   // 会逐项判的四种
+const STEPS = ['match', 'sorting', 'order', 'spell'];   // 会逐项判的四种
 
 /** 页面按路径更新时数组会变成 {0:…}，进来先归一 */
 function toList(v) {
@@ -20,20 +20,28 @@ const str = (v) => (v == null ? '' : String(v));
 /** 这个 kit 用哪种题；'' = 新题不接，照旧走现有组件 */
 function kindOf(kit, look) {
   const k = kit || {};
-  if (k.referenceUrl) return '';                                   // 「看不清？查看资料图」新画面还没有，先用现有画面
+  // 新输入要按局恢复。没有局号的旧调用（含支线）不接管这些变体。
+  const live = !!k.sessionId;
+  if (k.referenceUrl && !live) return '';
   if (k.type === 'qa') {
-    if (k.mode === 'type') return k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? 'spell' : '';
-    if (k.mode !== 'pick' || k.audioUrl || k.imageUrl) return '';
+    if (k.audioUrl || k.imageUrl) return '';
+    if (k.mode === 'type') {
+      const pool = k.letterPool;
+      return (pool ? toList(pool.chars).length && pool.answerLength > 0 : live) ? 'spell' : '';
+    }
+    if (k.mode !== 'pick') return '';
     if (tableOf(k)) return 'table';   // 表和选项对不上、又是多选的，照旧当普通选项
     const o = toList(k.options);
-    if (o.length < 2) return '';
-    const pics = o.filter((x) => x && x.img).length;
-    if (pics === o.length) return o.length <= 4 ? 'image' : '';   // 现在只摆得下四张
-    if (pics) return '';
-    return DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice';
+    if (o.length < 2 || o.some(x => !x)) return '';
+    const pics = o.filter(x => x.img).length;
+    if (pics) return live || (pics === o.length && pics <= 4) ? 'image' : '';
+    return DOT_LOOKS.includes(look) ? 'choice-dot' : 'choice';
   }
-  if (k.type === 'hangman') return k.inputMode === 'pool' && toList(k.pool).length && toList(k.slots).length ? 'spell' : '';
-  if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
+  if (k.type === 'hangman') {
+    const input = k.inputMode === 'keyboard' ? live : k.inputMode === 'pool' && toList(k.pool).length;
+    return input && toList(k.slots).length ? 'spell' : '';
+  }
+  if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && o.every(x => x && (live || !x.img)) ? 'order' : ''; }
   if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
   if (k.type === 'branch') return !k.ended && toList(k.options).length ? 'story' : '';   // 走到只剩一个选项的段也要接
@@ -80,22 +88,31 @@ function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
   const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
-  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: [k.lead, two ? k.prompt : ''].map(str).filter(Boolean).join('\n'), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: [k.lead, two ? k.prompt : ''].map(str).filter(Boolean).join('\n'), hints: toList(e.hints), name: str(e.name), step: STEPS.includes(kind) && !!slot(e) };
+  const shape = fields => Object.assign(base, fields);
+  const keyboard = kind === 'spell' && (k.type === 'qa' ? !k.letterPool : k.inputMode === 'keyboard');
+  const options = toList(k.options);
+  if (keyboard || (kind === 'order' && toList(k.items).some(x => x.img)) ||
+      (kind === 'image' && (options.length > 4 || options.some(x => !x.img)))) {
+    base.form = JSON.stringify([k.sessionId, k.nodeId || e.node, k.type]);
+    if (keyboard) base.step = false;   // 自由输入没有逐项判合同
+  }
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
+    if (qa && keyboard) return shape({ from: k.type });
     const slots = qa ? Array.from({ length: k.letterPool.answerLength }, (_, i) => ({ i, kind: 'BLANK', ch: '' }))
       : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch), stub: s.stub || null }));
-    const cells = slots.filter((s) => FIXED.indexOf(s.kind) < 0), text = Array.from(str(done.text)), picks = {};
+    const cells = slots.filter((s) => !FIXED.includes(s.kind)), text = Array.from(str(done.text)), picks = {};
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
-    return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
+    return shape({ from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, hasWord: k.hasWord === true && !(e.run && e.run.v && !e.run.enabled), first: k.first || null, done: { order: toList(done.order).slice() } });
-  if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: Object.assign({ placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) }, done.rounds == null ? {} : { rounds: done.rounds }) });
-  if (kind === 'story') return Object.assign(base, { q: str(k.title || e.stem), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
+  if (kind === 'order') return shape({ items: rows(k.items, base.form && 'label'), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, hasWord: k.hasWord === true && !(e.run && e.run.v && !e.run.enabled), first: k.first || null, done: { order: toList(done.order).slice() } });
+  if (kind === 'match') return shape({ left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
+  if (kind === 'sorting') return shape({ bins: rows(k.bins), items: rows(k.items), done: Object.assign({ placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) }, done.rounds == null ? {} : { rounds: done.rounds }) });
+  if (kind === 'story') return shape({ q: str(k.title || e.stem), body: str(k.body), stepId: str(k.stepId), options: rows(k.options, 't') });
   if (kind === 'table') Object.assign(base, tableOf(k), { memo: JSON.stringify([str(k.sessionId), str(k.nodeId || e.node)]) });   // memo：划掉的行按这一局这一站记
-  return Object.assign(base, { judge: k.judge !== false, multi: many(k), options: opts(k.options) });
+  return shape({ judge: k.judge !== false, multi: many(k), options: rows(k.options, 't') });
 }
 // hasWord：没开掷骰的主题（run 回来了、enabled 是 false）照旧按没有大词画，要放开就去掉后半句
 /** 多选。judge:false 的题服务器只收一项（optionIds 会被拒），照旧组件当单选 */
@@ -106,8 +123,13 @@ function tableOf(k) {
   if (k.multi || columns.length < 2 || rs.length < 2 || rs.length !== o.length || rs.some((x, i) => !x || str(x.id) !== str(o[i] && o[i].id))) return null;
   return { columns, rows: rs.map((x) => ({ id: str(x.id), cells: columns.map((_, i) => str(toList(x.cells)[i])) })), rules: toList(k.rules).map((x) => ({ k: str(x && x.k), t: str(x && x.t) })) };
 }
-function rows(v) { return toList(v).map((x) => ({ id: str(x && x.id), label: str(x && x.label) })); }
-function opts(v) { return toList(v).map((x) => { const o = { id: str(x && x.id), label: str(x && x.t) }; if (x && x.img) { o.img = x.img; o.alt = str(x.alt); } return o; }); }
+function rows(v, field) {
+  return toList(v).map(x => {
+    const o = { id: str(x && x.id), label: str(x && x[field || 'label']) };
+    if (field && x && x.img) { o.img = x.img; o.alt = str(x.alt); }
+    return o;
+  });
+}
 
 /** 玩家的作答 → 要发的东西；没做完、不合规矩回 null。answer 的样子见 API.md */
 function submit(data, answer) {
@@ -135,12 +157,12 @@ function finish(data, judge) {
   const j = judge || {};
   if (!data || !data.step || j.result !== 'solved' || j.kind !== data.kind) return null;
   const done = j.done || {}, t = Array.from(str(done.text)), picks = {};
-  if (data.kind === 'spell') data.slots.forEach((s, n) => { if (FIXED.indexOf(s.kind) < 0) picks[s.i] = t[n]; });
+  if (data.kind === 'spell') data.slots.forEach((s, n) => { if (!FIXED.includes(s.kind)) picks[s.i] = t[n]; });
   return whole(data, { pairs: toList(done.pairs), placement: done.placement, order: toList(done.order), picks });
 }
 /** 选字：整个词，连同本来就写好的字和间隔，一格一个 */
 function letters(d, picks) {
-  const p = picks || {}, t = d.slots.map((s) => (FIXED.indexOf(s.kind) < 0 && p[s.i] != null ? p[s.i] : s.ch));
+  const p = picks || {}, t = d.slots.map((s) => (!FIXED.includes(s.kind) && p[s.i] != null ? p[s.i] : s.ch));
   return t.length && t.every(Boolean) ? t : null;
 }
 function whole(d, a) {
@@ -156,8 +178,9 @@ function whole(d, a) {
       return o ? kit('choose', { index: a.index, optionId: o.id }) : null;
     }
     case 'spell': {
-      const picks = a.picks || {}, open = d.slots.filter((s) => FIXED.indexOf(s.kind) < 0), t = letters(d, picks);
-      if (!open.length || !t) return null;
+      if (d.form && d.from === 'qa') return typeof a.input === 'string' && a.input.trim() ? kit('submit', { mode: 'type', input: a.input }) : null;
+      const picks = a.picks || {}, open = d.slots.filter((s) => !FIXED.includes(s.kind)), t = letters(d, picks);
+      if (!open.length || (d.form ? open.some(s => !picks[s.i]) : !t)) return null;
       if (d.from === 'qa') return kit('submit', { mode: 'type', input: t.join('') });
       const slots = {};
       open.forEach((s) => { if (picks[s.i] != null) slots[String(s.i)] = picks[s.i]; });

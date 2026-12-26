@@ -172,7 +172,7 @@ function methods(req) {
     if (state.readyForBase && passed(kit) && !this.data.isPreview) { if (this.data.chapterFull && this.data.dice.on) { this._quizRest(key); return wait } return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state }
     if (!this._quizC && passed(kit) && this.data.dice.on && this.data.chapterFull && !this.data.isPreview) { this._quizFetch(); this._quizRest(key); return wait }
     if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
-    if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
+    if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return this._quizPlain(state)
     const left = Math.max(this._quizLeft(kit), (this._quizFly || 0) - Date.now())
     if (left > 0) { const a = (this._quizAuto || {})[this._quizNode()]; if (a && !a.aimed) { a.aimed = true; this._quizAim(true) } this._quizSoon(left); return wait }
     const d = this.data.dice, stage = !!(d && d.on && this._dice && this._dice.ready())

@@ -108,9 +108,10 @@ Component({
     },
     _send(q) {
       const all = () => {
-        if ('box' in q) this.setData({ box: q.box }); if ('canvas' in q) this.setData({ canvas: q.canvas }); if ('tray' in q) this.setData({ tray: q.tray });
-        if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) { const g = q.ghost && this.hand && !sky.ok(this) ? this.hand : ''; if (g !== this.data.grip) this.setData({ grip: g }); this.setData({ ghost: q.ghost }, () => { if (this.live && this.hand && this.data.ghost && sky.ok(this)) sky.bind(this); }); }
-        if ('locked' in q) this.setData({ locked: q.locked }); if ('pad' in q) this.setData({ pad: q.pad }); if ('said' in q) this.setData({ said: q.said });
+        const send = key => { if (key in q) this.setData({ [key]: q[key] }); };
+        ['box', 'canvas', 'tray', 'tiles', 'gaps'].forEach(send);
+        if ('ghost' in q) { const g = q.ghost && this.hand && !sky.ok(this) ? this.hand : ''; if (g !== this.data.grip) this.setData({ grip: g }); this.setData({ ghost: q.ghost }, () => { if (this.live && this.hand && this.data.ghost && sky.ok(this)) sky.bind(this); }); }
+        ['locked', 'pad', 'said'].forEach(send);
       };
       if (this.groupSetData) this.groupSetData(all); else all();
     },

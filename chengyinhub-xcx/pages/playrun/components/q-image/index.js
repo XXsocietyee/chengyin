@@ -44,10 +44,12 @@ Component({
     show() { if (this.r) this.r.kick(); },
   },
   methods: edge({
+    // 原生表单共用一处跨包声明，缺包时由题壳的挂载检查退回原玩法。
+    onField(e) { this.triggerEvent(e.detail.name, e.detail.value); },
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
-      if (!show || !q || !a || !a.w) { this.close(); return; }
+      if (!show || !q || q.form || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.multi, q.options]);
       const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
