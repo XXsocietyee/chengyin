@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 public interface ITopicRouteRuntimeService {
+    /** 路线顺序未到本站时 /arrive 等入口给玩家的原话;站点列表的 lockReason 用同一句。 */
+    String ROUTE_ORDER_LOCKED = "该地点尚未解锁";
     default JsonNode trustedGuidedRouteEffects(JsonNode frozen,Long nodeId,JsonNode verifiedAnswers) { throw new UnsupportedOperationException(); }
     default boolean verifyGuidedRouteAnswer(JsonNode frozen, Long nodeId, JsonNode answers) { throw new UnsupportedOperationException(); }
     default boolean pendingCompassCheck(Long memberId,Long topicId,Long activityId,Long nodeId) { return false; }

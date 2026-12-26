@@ -775,7 +775,7 @@ public class PlayNodeQueryApplication {
             boolean done = Boolean.TRUE.equals(view.get("done")) || read.completedNodeIds.contains(nodeId);
             boolean locked = !done && !Boolean.TRUE.equals(access.get(nodeId));
             view.put("locked", locked);
-            if (locked) view.put("lockReason", com.chengyinhub.business.service.support.PlayNodeAccessService.ROUTE_ORDER_LOCKED);
+            if (locked) view.put("lockReason", ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED);
         }
     }
 

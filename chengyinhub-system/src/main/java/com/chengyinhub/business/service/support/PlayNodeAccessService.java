@@ -60,8 +60,8 @@ public class PlayNodeAccessService {
     }
     /** 活动/本场已结束。 */
     public static final String SESSION_ENDED = "SESSION_ENDED";
-    /** 路线顺序未到本站时 /arrive 等入口给玩家的原话;站点列表的 lockReason 用同一句。 */
-    public static final String ROUTE_ORDER_LOCKED = "该地点尚未解锁";
+    /** 路线顺序未到本站时 /arrive 等入口给玩家的原话(与站点列表 lockReason 同一常量)。 */
+    public static final String ROUTE_ORDER_LOCKED = ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED;
     public record Context(Long activityId, Long topicId, boolean selfPlay, boolean nightWarning, boolean continuing,
                           Long registrationId, Integer purchaseKind, Failure failure) {}
 
