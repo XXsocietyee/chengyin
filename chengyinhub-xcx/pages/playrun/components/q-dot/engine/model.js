@@ -426,7 +426,10 @@ function Dot(o) {
   if (k0 && !(r0 && r0.all)) {
     const L = g.o.filter((q) => k0.bad.indexOf(q.id) >= 0);
     if (L.length < g.o.length) L.forEach((q) => { q.dead = true; q.p0 = [CX, g.H, 0, 10]; });
-    if (g.many) g.o.forEach((q) => { if (!q.dead && k0.on.indexOf(q.id) >= 0) { q.on = true; q.lit = 1; } });
+    if (g.many) {
+      live().forEach((q) => { q.on = k0.on.includes(q.id); q.lit = +q.on; });
+      g.many.tell();
+    }
   }
   if (!g.lay) { g.lay = arrange(''); emit('tone', 0); if (o.reduced) { g.ph = 'play'; g.lt = -9; } }
 
