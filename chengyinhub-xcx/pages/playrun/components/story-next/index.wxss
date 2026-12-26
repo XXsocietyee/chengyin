@@ -94,12 +94,11 @@
 .nc--survival .nc__n { text-shadow: 0 1px 0 rgba(0,0,0,.6); } /* ds-ok 夜里的字影 */
 .nc--survival .nc__b { border-radius: 6px; }
 .nc--survival .nc__go { box-shadow: inset 0 1px 0 rgba(255,232,205,.65), inset 0 -2px 0 rgba(90,36,0,.45); } /* ds-ok */
-/* 切角：手机上没有 clip-path，用两道渐变各切一角 */
-.nc--cyber .nc__b { border-radius: 0; background: none; }
-.nc--cyber .nc__go { background: linear-gradient(225deg, transparent 7.07px, var(--nh) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--nh) 7.07px) bottom / 100% 50% no-repeat; }
-.nc--cyber .nc__me { background: linear-gradient(225deg, transparent 7.07px, var(--me) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--me) 7.07px) bottom / 100% 50% no-repeat; }
-.nc--cyber.is-back .nc__me { background: linear-gradient(225deg, transparent 7.07px, var(--nh) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--nh) 7.07px) bottom / 100% 50% no-repeat; }
-.nc--cyber.is-back .nc__go { background: linear-gradient(225deg, transparent 7.07px, var(--me) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--me) 7.07px) bottom / 100% 50% no-repeat; }
+/* Skyline 每层只放一张背景。沿按压缩放的中心分开画两个切角。 */
+.nc--cyber .nc__go, .nc--cyber.is-back .nc__me { --nc-fill: var(--nh); }
+.nc--cyber .nc__me, .nc--cyber.is-back .nc__go { --nc-fill: var(--me); }
+.nc--cyber .nc__b { border-radius: 0; z-index: 0; background: linear-gradient(45deg, transparent 7.07px, var(--nc-fill) 7.07px) bottom / 100% 50% no-repeat; }
+.nc--cyber .nc__b::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; z-index: -1; pointer-events: none; background: linear-gradient(225deg, transparent 7.07px, var(--nc-fill) 7.07px); }
 
 /* 减弱动态：直接换，不弹 */
 .is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc__b { transition: none; }
