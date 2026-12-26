@@ -291,7 +291,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             if (teamMapper.rejectPending(teamId, targetMemberId, new Date()) == 0) {
                 throw new TeamRejection("APPLY_NOT_PENDING", "申请已处理或已失效");
             }
-            notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "入队申请未通过");
+            notifyService.notifyTeamStatus(targetMemberId, teamId, displayTitle(team), "入队申请未通过");
             return;
         }
         // 申请后 24h 内可能已退票或被队长拉黑:同意时重验,与 apply 同口径。
@@ -311,7 +311,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         }
         expirePendingIfFull(teamId);
         imService.getOrCreateTeamGroup(teamId, targetMemberId);
-        notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "入队申请已通过");
+        notifyService.notifyTeamStatus(targetMemberId, teamId, displayTitle(team), "入队申请已通过");
     }
 
     @Override
@@ -341,7 +341,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
                     || teamMapper.updateMemberRole(teamId, next.getMemberId(), 0, 1) == 0) {
                 throw new TeamRejection("LEADER_HANDOVER_FAILED", "队长移交失败，请重试");
             }
-            notifyService.notifyTeamStatus(next.getMemberId(), displayTitle(team), "你已成为队长");
+            notifyService.notifyTeamStatus(next.getMemberId(), teamId, displayTitle(team), "你已成为队长");
         }
         if (teamMapper.markMemberStatus(teamId, memberId,
                 PlayTeamMember.STATUS_JOINED, PlayTeamMember.STATUS_QUIT) == 0
@@ -364,7 +364,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             throw new TeamRejection("TEAM_STATE_CHANGED", "队伍状态已变化，请刷新后重试");
         }
         imService.leaveTeamGroup(teamId, targetMemberId);
-        notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "你已被移出队伍");
+        // 已被移出的人打不开队伍页，卡片不带 teamId。
+        notifyService.notifyTeamStatus(targetMemberId, null, displayTitle(team), "你已被移出队伍");
     }
 
     @Override
@@ -382,7 +383,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             for (PlayTeamMember member : members) {
                 if (member != null && member.getMemberId() != null
                         && !leaderMemberId.equals(member.getMemberId())) {
-                    notifyService.notifyTeamStatus(member.getMemberId(), displayTitle(team), "队伍已解散");
+                    // 队伍已解散，页面打不开，卡片不带 teamId。
+                    notifyService.notifyTeamStatus(member.getMemberId(), null, displayTitle(team), "队伍已解散");
                 }
             }
         }
@@ -500,7 +502,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
                 throw new TeamRejection("APPLY_STATE_CHANGED", "申请状态已变化，请刷新后重试");
             }
         }
-        notifyService.notifyTeamStatus(team.getLeaderMemberId(), displayTitle(team), "收到新的入队申请");
+        notifyService.notifyTeamStatus(team.getLeaderMemberId(), teamId, displayTitle(team), "收到新的入队申请");
         return expireAt;
     }
 

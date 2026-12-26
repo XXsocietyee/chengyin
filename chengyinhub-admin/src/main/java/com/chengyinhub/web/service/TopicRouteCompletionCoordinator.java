@@ -38,7 +38,7 @@ public class TopicRouteCompletionCoordinator {
             if (state != null && !TopicRouteState.BRANCH_GRAPH.equals(state.getRouteMode())
                     && state.getSessionId() == null) return state;
             if (StringUtils.isBlank(routeActionId) || expectedVersion == null) {
-                throw new IllegalArgumentException("路线完成请求缺少 routeActionId 或 expectedRouteVersion");
+                throw new IllegalArgumentException("缺少路线进度信息，请刷新后再提交");
             }
             if (!isTrustedProgressReceipt(serverReceiptId)) {
                 throw new IllegalStateException("服务端节点完成回执不存在或不可信");

@@ -1,6 +1,7 @@
 package com.chengyinhub.business.domain.vo;
 
 import com.chengyinhub.business.domain.Club;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.math.BigDecimal;
 
@@ -29,7 +30,12 @@ public class PublicClubVO {
     private Boolean isJoined;
     private Boolean isOwner;
     private Integer joinPolicy;
-    /** 俱乐部公开可见 0/1。真闸在 /api/club/list 与 /api/club/detail 上,这里只供主理人渲染开关。 */
+    /**
+     * 俱乐部公开可见 0/1。真闸在 /api/club/list 与 /api/club/detail 上,这里只供主理人渲染开关。
+     * ★ from() 不抄这一项:只有 detail 认出查看者是主理人/管理员时才 setPublicVisible;
+     *   其余查看者(游客、普通成员、目录列表)保持 null,NON_NULL 让这个键不出现,与加字段前的回包一致。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private Integer publicVisible;
     /** 允许成员发帖 0/1。前端据此决定发帖框出不出;真闸在 /api/club/post/create 上。 */
     private Integer memberPostAllowed;
@@ -121,6 +127,9 @@ public class PublicClubVO {
     public Boolean getIsJoined() { return isJoined; }
     public Boolean getIsOwner() { return isOwner; }
     public Integer getJoinPolicy() { return joinPolicy; }
+    public Integer getPublicVisible() { return publicVisible; }
+    /** 只给主理人/管理员的详情回包用;列读到 null 按 1(可见),与读侧闸 canViewClub 同口径。 */
+    public void setPublicVisible(Integer publicVisible) { this.publicVisible = publicVisible; }
     public Integer getMemberPostAllowed() { return memberPostAllowed; }
     public String getWelcomeNote() { return welcomeNote; }
     public Integer getMerchantUndertakeOpen() { return merchantUndertakeOpen; }

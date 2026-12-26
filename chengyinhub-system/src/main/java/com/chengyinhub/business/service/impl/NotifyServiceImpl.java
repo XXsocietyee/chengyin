@@ -145,8 +145,9 @@ public class NotifyServiceImpl implements INotifyService {
     }
 
     @Override
-    public boolean notifyTeamStatus(Long memberId, String teamTitle, String statusText) {
+    public boolean notifyTeamStatus(Long memberId, Long teamId, String teamTitle, String statusText) {
         return fanout(NotifyMessage.of(NotifyEvent.TEAM_STATUS, memberId)
+                .with("teamId", teamId == null ? null : String.valueOf(teamId))
                 .with("teamTitle", teamTitle).with("statusText", statusText));
     }
 

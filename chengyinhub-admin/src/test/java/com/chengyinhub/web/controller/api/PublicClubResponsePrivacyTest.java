@@ -134,6 +134,54 @@ class PublicClubResponsePrivacyTest {
         assertTrue(json.contains("13800138000"), "主理人自己的受权端点仍应返回原始联系电话");
     }
 
+    /** 审计#6:「公开可见」开关值只给主理人与在册管理员;游客、普通成员、目录列表的回包不出现这个键。 */
+    @Test
+    void publicVisibleIsSentOnlyToOwnerAndAdmins() throws Exception {
+        sensitiveClub.setPublicVisible(0);
+        when(clubService.selectClubById(42L)).thenReturn(sensitiveClub);
+        Club request = new Club(); request.setId(42L);
+
+        doReturn(998877L).when(controller).getAppUserId();
+        PublicClubVO owner = (PublicClubVO) controller.detail(request).get("data");
+        assertEquals(Integer.valueOf(0), owner.getPublicVisible());
+        assertTrue(new ObjectMapper().writeValueAsString(owner).contains("\"publicVisible\":0"));
+
+        ClubMember admin = new ClubMember();
+        admin.setStatus(1);
+        admin.setRole(1);
+        doReturn(201L).when(controller).getAppUserId();
+        when(memberService.selectMembershipRecord(42L, 201L)).thenReturn(admin);
+        sensitiveClub.setPublicVisible(null);   // 旧行缺值:按可见,与读侧闸同口径
+        PublicClubVO adminView = (PublicClubVO) controller.detail(request).get("data");
+        assertEquals(Integer.valueOf(1), adminView.getPublicVisible());
+
+        sensitiveClub.setPublicVisible(0);
+        ClubMember plain = new ClubMember();
+        plain.setStatus(1);
+        plain.setRole(0);
+        doReturn(202L).when(controller).getAppUserId();
+        when(memberService.selectMembershipRecord(42L, 202L)).thenReturn(plain);
+        PublicClubVO memberView = (PublicClubVO) controller.detail(request).get("data");
+        assertEquals(null, memberView.getPublicVisible());
+        assertFalse(new ObjectMapper().writeValueAsString(memberView).contains("publicVisible"));
+    }
+
+    @Test
+    void visitorDetailAndDirectoryListKeepAnswerWithoutPublicVisible() throws Exception {
+        sensitiveClub.setPublicVisible(1);
+        when(clubService.selectClubById(42L)).thenReturn(sensitiveClub);
+        when(clubService.selectClubList(any())).thenReturn(Collections.singletonList(sensitiveClub));
+        Club request = new Club(); request.setId(42L);
+
+        String visitor = new ObjectMapper().writeValueAsString(controller.detail(request));
+        assertFalse(visitor.contains("publicVisible"), "游客详情回包保持原样");
+        assertTrue(visitor.contains("公开夜跑团"));
+
+        doReturn(998877L).when(controller).getAppUserId();
+        String list = new ObjectMapper().writeValueAsString(controller.list(new Club()));
+        assertFalse(list.contains("publicVisible"), "目录列表即使主理人自己看也不带开关值");
+    }
+
     private void assertPublicJsonIsSafe(String json) {
         assertFalse(json.contains("13800138000"), "公开响应不得包含主理人电话");
         assertFalse(json.contains("详细住址"), "公开响应不得包含申请地点");

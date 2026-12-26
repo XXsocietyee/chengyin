@@ -79,7 +79,8 @@ class RegistrationSignupIntentTest {
     }
     @Test void freshWinnerUsesOriginalFirstIdAndOneCardOnlyAfterCommit() {
         begin(); register(List.of(99L, 98L), 9L, true);
-        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功", "{\"cardType\":\"signup\",\"topicId\":88}", "registration-signup:99");
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}", "registration-signup:99");
         verifyNoInteractions(im, wx, notices);
         commitCallbacks();
         verify(im, times(1)).deliverSystemNotification(501L);
@@ -87,6 +88,27 @@ class RegistrationSignupIntentTest {
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(99L), any());
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(98L), any());
         verify(wx).notifySignupSuccess(9L, "原活动标题");
+    }
+    // 1226 #8:signup 卡副标题写报名时的活动名，自选日期票接参与日期；没有快照时退回主题名。
+    @Test void freshSignupCardNamesTheThemeAndDateBesideTheOldKeys() {
+        paid.setActivityTitle("外滩夜行"); paid.setParticipateDate("2026-12-30");
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"外滩夜行 · 2026-12-30\"}", "registration-signup:99");
+    }
+    @Test void sessionSignupCardUsesSessionStartInChinaTime() {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(java.util.Date.from(java.time.Instant.parse("2026-12-30T11:00:00Z")));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        CmsTopic named = new CmsTopic(); named.setId(88L); named.setName("城市夜行");
+        when(topics.selectCmsTopicById(88L)).thenReturn(named);
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 19:00\"}", "registration-signup:99");
     }
     @Test void historyWithoutOriginalIntentNeverCreatesOrSendsSignup() {
         begin(); register(List.of(99L), 9L, false); commitCallbacks();
