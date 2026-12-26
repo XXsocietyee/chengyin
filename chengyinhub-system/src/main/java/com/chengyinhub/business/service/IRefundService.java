@@ -33,6 +33,9 @@ public interface IRefundService {
     /** 人工凭证复核事务内记已退事实并冲原分账；绝不再次派发退款。 */
     void recordVerifiedExploreManualRefund(com.chengyinhub.business.domain.ActivityCancelManualRefundCase verifiedCase);
 
+    /** 人工退款工单记退款前，在与其他退款方式同一把报名行锁内确认覆盖的报名没有被别的方式退过。 */
+    void requireManualCaseOrderNotRefunded(com.chengyinhub.business.domain.ActivityCancelManualRefundCase manualCase);
+
 
     // ===== §6.1 退款失败人工兜底 =====
 

@@ -67,6 +67,10 @@ public class RefundServiceImpl implements IRefundService {
     static final Long PLATFORM_ACTIVITY_INCOME_EVENT = 7L;
 
     private static final Logger logger = LoggerFactory.getLogger(RefundServiceImpl.class);
+    /** 同一订单只退一次：人工退款工单在处理或已记退款时，其他退款方式统一用这句拒绝。 */
+    static final String MANUAL_CASE_OWNS_REFUND = "该订单已转人工退款工单处理，不能再通过其他方式退款，请在人工退款工单中处理";
+    /** 反方向：订单已通过其他方式退款时，人工退款工单不能再记一笔退款。 */
+    static final String ORDER_ALREADY_REFUNDED_FOR_CASE = "该订单已通过其他方式退款，人工退款工单不能再记录退款，请按不退款结案";
 
     /** refund_application.payout_receipt_url 的列宽,见 migration_refund_manual_fallback_20260714.sql。 */
     private static final int RECEIPT_URL_MAX_LENGTH = 512;
@@ -763,6 +767,7 @@ public class RefundServiceImpl implements IRefundService {
             return;   // 入参合同由 saveRefund 统一拒
         }
         CmsRegistration payer = lockRefundRegistration(refund.getSourceId());
+        if (payer != null) rejectWhenManualRefundCaseOwnsOrder(payer.getId());
         if (marketingCashRefunds != null && marketingCashRefunds.find(refund.getSourceId()).isPresent()) {
             // Marketing lines own frozen portions; the ordinary payer-total/same-topic adapter does not apply.
             return;
@@ -831,6 +836,8 @@ public class RefundServiceImpl implements IRefundService {
         }
         if (Integer.valueOf(1).equals(request.getStatus())) {
             if (registration != null) {
+                // 批准即进入打款：同一报名行锁内再读一次人工退款工单，工单在处理或已记退款就整笔回滚、不打款。
+                rejectWhenManualRefundCaseOwnsOrder(registration.getId());
                 List<RefundApplication> history = registrationRefundHistory(registration.getId());
                 if (Integer.valueOf(4).equals(registration.getPaymentStatus())
                         && approvedRefundCash(history, refund.getId()).signum() == 0) {
@@ -1080,6 +1087,51 @@ public class RefundServiceImpl implements IRefundService {
                 cmsActivityMapper, cmsTopicMapper).registration();
     }
 
+    /**
+     * 同一订单只退一次(后台、玩家自助、取消自动退、按章或部分退款共用)：报名被人工退款工单覆盖、
+     * 且工单未结案或已记人工退款时拒绝。判据沿用核销冻结同一条 hasActiveManualRefundCaseForUpdate
+     * (payer_registration_id 与已核销/未核销报名快照)，NO_REFUND 结案不拦。
+     * 调用方须已按 RegistrationTopicFence 持有报名行锁；本句是当前读，并发建单或推进工单时读到的是提交后事实。
+     */
+    private void rejectWhenManualRefundCaseOwnsOrder(Long registrationId) {
+        if (registrationId != null && cmsRegistrationMapper.hasActiveManualRefundCaseForUpdate(registrationId)) {
+            throw new ServiceException(MANUAL_CASE_OWNS_REFUND, HttpStatus.CONFLICT);
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void requireManualCaseOrderNotRefunded(com.chengyinhub.business.domain.ActivityCancelManualRefundCase row) {
+        if (row == null || row.getId() == null || row.getPayerRegistrationId() == null) {
+            throw new ServiceException("人工退款工单缺少原支付主单，请人工核对", HttpStatus.CONFLICT);
+        }
+        CmsRegistration observed = cmsRegistrationMapper.selectCmsRegistrationById(row.getPayerRegistrationId());
+        if (observed == null) throw new ServiceException("人工退款原支付主单不存在", HttpStatus.CONFLICT);
+        // 与其他退款方式同一把锁：先主题、再场次、再整单报名行。
+        RegistrationTopicFence.lock(observed, cmsRegistrationMapper, cmsActivityMapper, cmsTopicMapper);
+        java.util.TreeSet<Long> covered = new java.util.TreeSet<>();
+        try {
+            var json = new com.fasterxml.jackson.databind.ObjectMapper();
+            for (var id : json.readTree(row.getVerifiedRegistrationIdsJson())) covered.add(id.longValue());
+            for (var id : json.readTree(row.getUnverifiedRegistrationIdsJson())) covered.add(id.longValue());
+        } catch (Exception invalid) {
+            throw new IllegalStateException("人工退款报名快照损坏", invalid);
+        }
+        String ownKey = "manual-case:" + row.getId() + ":";
+        for (Long registrationId : covered) {
+            CmsRegistration current = cmsRegistrationMapper.selectCmsRegistrationByIdForUpdate(registrationId);
+            if (current == null) throw new ServiceException("人工退款工单覆盖的报名不存在，请人工核对", HttpStatus.CONFLICT);
+            boolean refunded = !Integer.valueOf(2).equals(current.getPaymentStatus());
+            for (RefundApplication prior : registrationRefundHistory(registrationId)) {
+                if (Integer.valueOf(1).equals(prior.getStatus())
+                        && (prior.getIdempotencyKey() == null || !prior.getIdempotencyKey().startsWith(ownKey))) {
+                    refunded = true;
+                }
+            }
+            if (refunded) throw new ServiceException(ORDER_ALREADY_REFUNDED_FOR_CASE, HttpStatus.CONFLICT);
+        }
+    }
+
     static void requireSameRefundIdentity(RefundApplication expected, RefundApplication current) {
         if (!java.util.Objects.equals(expected.getId(), current.getId())
                 || !java.util.Objects.equals(expected.getSourceType(), current.getSourceType())
@@ -1102,6 +1154,7 @@ public class RefundServiceImpl implements IRefundService {
         if (registration == null) {
             throw new IllegalArgumentException("registration not found");
         }
+        rejectWhenManualRefundCaseOwnsOrder(registration.getId());
         // 退款归属与收件人只认已锁定的原报名；后台填入其他买家/owner也不能改变资金来源身份。
         // 历史字段缺失时保留缺失，不让调用方替不存在的服务端事实补一个任意身份。
         refund.setOwnerType(registration.getOwnerType());
