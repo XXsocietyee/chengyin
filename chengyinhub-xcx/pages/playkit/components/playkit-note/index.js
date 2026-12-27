@@ -38,16 +38,17 @@ Component({
   observers: {
     previous(v) { this.setData({ prevList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
     presets(v) { this.setData({ presetList: Array.from(new Set(toList(v).filter(Boolean))) }); },   // 真机 Q107c:短语本身作 wx:key(*this),去空去重   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
-    failureSeq(value) { if (value && !this.data.done) this._dupMaybe = true; },
+    failureSeq(value) { if (value && !this.data.done) { this._dupMaybe = true; releaseSubmit(this); } },
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
       if (!show) {
+        releaseSubmit(this);
         if (done) kitDraft.drop(this);
         else kitDraft.flush(this);
         this._setVerdict('');
         return;
       }
-      if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
+      if (done) { releaseSubmit(this); kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
       // 1219 R6(9914001 st10 等):交上去回 400「这一句已经留下了」= 这一站上次已经留过(服务端开局时认领了旧的那句),
       // 页面回读后 done 到了:当成留下了,摆通过那一行,说清是上次那句

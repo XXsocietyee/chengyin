@@ -236,7 +236,7 @@ Component({
         verdictKind,
         reason,
       });
-      this._setVerdict(verdictKind === 'ok' ? 'win' : (verdictKind === 'no' ? 'fail' : ''));
+      if (typeof this._setVerdict === 'function') this._setVerdict(verdictKind === 'ok' ? 'win' : (verdictKind === 'no' ? 'fail' : ''));
       if (prevVerdict && verdict && (verdict !== prevVerdict || used !== prevUsed)) this.replayMotion();
       /* FEEDBACK 1210-A:服务端判「还差一点」的那一下与判过那一下要分得开 —— 原型每个判错都是 gameApi.bad(vibrate(60) + 红波);
          原来这里只换一句红字,不震、不闪。只在这一屏亲眼看着次数涨上去时给;挂上时已有的次数(重进)不给。 */

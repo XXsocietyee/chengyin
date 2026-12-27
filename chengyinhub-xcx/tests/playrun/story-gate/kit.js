@@ -42,7 +42,7 @@ const HID = new Function('d', 'with (d) { return ' + /id="nextSeat" style="[^"]*
 /** { seat: 空位看得见、里面是哪一站的卡, go: 「去起点」老卡在, next: 章末「轻点」那一行在, old: 站点卡、老面板 } */
 function up(d) {
   const k = d.playKit || {}, see = d.chapterFull && !d.storyMap && !(d.quiz && d.quiz.veil)
-  return { seat: !!see && !!d.dice.seat && !HID(d), go: !!see && WXS.exports.head(d.chapterParas, d.paraLimit).some((x) => x.kind === 'gostart'), next: !!see && WAY(d, WXS.exports) && OUT(Object.assign({ modern: false }, d), WXS.exports) && ROW(d, WXS.exports), old: !!(d.sheet && d.sheet.show) || !!(k.kit && !k.quiz && k.show) }
+  return { seat: !!see && !!d.dice.seat && !HID(d), go: !!see && WXS.exports.head(d.chapterParas, d.paraLimit).some((x) => x.kind === 'gostart'), next: !!see && WAY(d, WXS.exports) && OUT(Object.assign({ modern: d.modern === true }, d), WXS.exports) && ROW(d, WXS.exports), old: !!(d.sheet && d.sheet.show) || !!(k.kit && !k.quiz && k.show) }
 }
 /** 退出，再进来：同一个人、同一台手机、服务器上还是那一局 */
 async function again(t, a, o) {

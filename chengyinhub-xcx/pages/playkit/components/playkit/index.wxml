@@ -183,7 +183,7 @@
   show="{{show}}" inline="{{inline}}" audio-playing="{{kit.playing}}" title="{{kit.title}}" kind="{{kit.kind}}" reply="{{kit.reply}}" session-id="{{kit.sessionId}}"
   audio-url="{{kit.audioUrl}}" seconds="{{kit.audioSeconds || 0}}" image-url="{{kit.imageUrl}}"
   overlay-url="{{kit.overlayUrl}}" overlay-scale="{{kit.overlayScale}}"
-  ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}"
+  ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}" carol="{{carol}}"
   bind:scanned="onScanned" bind:audio="onAudio" bind:close="onClose" />
 
 <!-- 2026-12-08 kitsB(lead games-r1):线上的计步段下发的是 walk。内嵌在故事流里时按原型 KIT.steps 画成那张环形卡(cy-playkit-steps);
