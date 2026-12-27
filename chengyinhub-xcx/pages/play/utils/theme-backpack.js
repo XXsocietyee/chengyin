@@ -145,6 +145,30 @@ const { id: bagId } = require('./orient-score-view.js');
 function bagOwner(p, session = bagSession(p)) {
   return JSON.stringify([p._playOwner, (p._playLoginContext || {}).generation, String(p.data.topicId), String(p.data.activityId || 0), session]);
 }
+// 视图只拿按钮代次。命令、物品和归属留在逻辑层。
+const retries = new WeakMap(), buttonEvents = new WeakMap();
+let buttonSeq = 0;
+// 只换按钮代次，保留原操作和领取选择。
+function renewButtons(p, patch) {
+  const retry = retries.get(p._gameplayPending || p._themePending);
+  if (retry && retry.epoch && p.data.themeBagUnknown) {
+    patch[retry.dice ? 'themeRetryEpoch' : 'plainRetryEpoch'] = retry.epoch = 'r' + ++buttonSeq;
+  }
+  const sheet = p.data.themePendingClaim;
+  if (sheet && patch.themePendingClaim === undefined) {
+    patch[sheet.epoch ? 'themePendingClaim.epoch' : 'themePendingClaim.plainEpoch'] = 'c' + ++buttonSeq;
+  }
+}
+function diceBag(p) {
+  return !!(p._bagRun || (p.data.dice && p.data.dice.on) || (p._bagBare && p._inventory && p._inventory.command));
+}
+function buttonOwner(p) {
+  return bagOwner(p, [bagSession(p), p.data.themeBag.sessionId, p.data.themeBag.scope]);
+}
+function claimKey(p, source) {
+  const v = p.data.themeBag;
+  return JSON.stringify([buttonOwner(p), source, v.version, v.revision, (v.pending || {})[source]]);
+}
 function bagSession(p) {
   return bagId((p._routeState || {}).sessionId || p._serverRunKey);
 }
@@ -152,7 +176,7 @@ function bagSession(p) {
 function needsInventory(p) {
   return p._itemListener || (p._bagBare && p._routeState) || (p._inventory && p._inventory.command);
 }
-function inventory(p, redraw) {
+function inventory(p, redraw, incoming) {
   const last = p._inventory, session = bagSession(p);
   if (!last && !p._bagRun && !needsInventory(p)) return null;
   const owner = bagOwner(p), live = p._bagRun;
@@ -160,16 +184,20 @@ function inventory(p, redraw) {
   // 节点刷新会暂时清空开局回传的局号，本局道具跟随已绑定的 run。
   const staleRun = live && (live.owner !== bagOwner(p, session || bagId(live.run.sessionId)) || (p._playOwner && !current));
   // 局号只是暂时没了，人和局都没换：没确认的那一条连同操作号留着，局号回来再由玩家重试。这段时间不读不写。
-  if (last && last.command && !session && !staleRun && current && last.owner === bagOwner(p, last.session)) return null;
+  const foreign = !session && incoming && last && bagId(incoming.sessionId) !== last.session;
+  const hold = last && last.command && !session && current && last.owner === bagOwner(p, last.session);
+  if (hold && !foreign && !staleRun && (!live || live.owner === last.owner)) return null;
   if (staleRun || (last && !last.current()) || (p._themeOwner && p._themeOwner !== owner)) {
     // 先撤旧投影，读失败也不能回填。新局自己带来的物品仍由本局渲染。
-    if (staleRun) p._bagRun = null;
-    p._inventory = p._themeView = p._themeRaw = p._themeOwner = null;
+    if (staleRun || hold || foreign) p._bagRun = null;
+    if (hold) last.view = last.confirmed = null;
+    else p._inventory = null;
+    p._themeView = p._themeRaw = p._themeOwner = null;
     p._themeLoading = null;
     const bare = p._bagBare = present({}, p.data.nodes);
     const patch = { themeBag: viewBag(p._bagRun ? p._bagView(bare) : bare), bagRunOn: !!p._bagRun,
       themeItemDetail: null, themePendingClaim: null, themeRewardPreview: null };
-    if (last && last.command) {
+    if (last && last.command && !hold) {
       p._themePending = null; p._themeSending = false;
       Object.assign(patch, { themeBagBusy: false, themeBagUnknown: false, themeBagError: '' });
     }
@@ -329,6 +357,10 @@ function methods(req) {
       }, fail: () => { if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpError: '设置未打开，请重试' }); } });
     },
     _applyThemeView(view, quiet) {
+      if (this._inventory && !bagSession(this) && view !== this._themeRaw) {
+        inventory(this, true, view);
+        return;
+      }
       acts.warm();   // 背包有东西了：点了才跑的那些先取好
       // 局号缺着且有没确认的命令：归属仍记原来那一局，免得局号回来时被当成换了局。
       if (bagSession(this) || !(this._inventory && this._inventory.command)) this._themeOwner = bagOwner(this);
@@ -350,8 +382,33 @@ function methods(req) {
         const rawSet = this.setData;
         this._themeBagRetain = true;
         this.setData = (patch, cb) => {
+          const closing = patch.themeBackpackOpen === false && this.data.themeBackpackOpen;
+          const dismiss = patch.themePendingClaim === null && this.data.themePendingClaim;
+          const retry = retries.get(this._gameplayPending || this._themePending);
+          if (closing || dismiss) this._bagClosed = {};
+          // 未挂载的背包没有旧按钮。等真正打开再换代，收起动画里不能提前拿到新代次。
+          if (closing && retry) retry.mounted = !!(this._panelKey || retry.mounted || this.data.themePendingClaim);
+          if (dismiss || (patch.themeBackpackOpen && !this.data.themeBackpackOpen &&
+              (this.data.themePendingClaim || (retry && retry.mounted)))) renewButtons(this, patch);
+          const sheet = patch.themePendingClaim;
+          if (sheet) {
+            sheet[diceBag(this) ? 'epoch' : 'plainEpoch'] = 'c' + ++buttonSeq;
+            this._claimKey = claimKey(this, sheet.source);
+          }
+          if (patch.themeBagUnknown) {
+            if (retry && this._panelKey) retry.mounted = true;
+            if (retry && (!retry.epoch || retry.used)) {
+              retry.used = false;
+              // 本页第一笔待重试操作用模板初值。换命令或点过后再次待确认才换代。
+              if (retry.dice) patch.themeRetryEpoch = retry.epoch = 'r' + ++buttonSeq;
+              else if (this._plainRetryShown) patch.plainRetryEpoch = retry.epoch = 'r' + ++buttonSeq;
+              else { this._plainRetryShown = true; retry.epoch = 'r0'; }
+            }
+          } else if (patch.themeBagUnknown === false && this.data.themeRetryEpoch) patch.themeRetryEpoch = '';
           const result = rawSet.call(this, patch, cb);
           if (this._themeView && this.data && this.data.themeBag) retainRaw(this.data.themeBag, this._themeView);
+          const shown = this.data.themePendingClaim;
+          if (!shown || (patch.themeBag && this._claimKey !== claimKey(this, shown.source))) this._claimKey = null;
           return result;
         };
       }
@@ -417,7 +474,15 @@ function methods(req) {
       };
       return Promise.resolve(this._syncThoughts([])).then((value) => { settled = true; release(); return value; }, (error) => { settled = true; release(); throw error; });
     },
-    _stopThemePoll() { if (this._themeTimer) clearInterval(this._themeTimer); this._themeTimer = null; },
+    _stopThemePoll() {
+      if (this._themeTimer) clearInterval(this._themeTimer);
+      this._themeTimer = null;
+      if (this._themeHidden && !this._playDisposed && this.data.themeBackpackOpen) {
+        const patch = {};
+        renewButtons(this, patch);
+        if (Object.keys(patch).length) this.setData(patch);
+      }
+    },
     refreshThemeBackpack() {
       const later = this._themeWait ? 2 : 0; this._themeWait = false;   // 进页那一次往后放(net-lane.js);别处来要就马上发
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
@@ -453,7 +518,10 @@ function methods(req) {
           bag = inventory(this);
           if (!bag) return false;
         }
-        if (owner !== bagOwner(this) || (bag && !bag.current())) return false;
+        if (owner !== bagOwner(this) || (bag && !bag.current())) {
+          if (bag && this._inventory === bag && !bagSession(this)) inventory(this, false, res.data);
+          return false;
+        }
         if (res.code == 200 && res.data) {
           if (this.data.themeBag.scope === 'TEAM' || (bag && !bag.accepts(res.data))) return false;
           if (bag) bag.view = bag.confirmed = res.data;
@@ -525,12 +593,14 @@ function methods(req) {
       if (this._gameplayPending || this._tradePending || this._planPending) { toast('请先确认上一条操作'); return Promise.resolve(false); }
       if (this._themePending && (this._themePending.operation !== operation || this._themePending.contentId !== contentId)) { toast('请先重试上一条操作'); return Promise.resolve(false); }
       const view = this.data.themeBag;
-      if (!view.sessionId || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
-      if (bag && (bagId(view.sessionId) !== bag.session || (pending && pending !== bag.command))) return Promise.resolve(false);
+      const session = view.sessionId || (bag && pending && !bag.view && pending.sessionId);
+      if (!session || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
+      if (bag && (bagId(session) !== bag.session || (pending && pending !== bag.command))) return Promise.resolve(false);
       if (bag && !pending && /^(USE|DISCARD|RECEIVE)$/.test(operation) && (!bag.view || bag.view !== this._themeRaw || !bag.accepts(bag.view))) return Promise.resolve(false);
       if (!this._themePending && rewards.ended(view) && (operation !== 'RECEIVE' || !rewards.canClaim(view, contentId))) return Promise.resolve(false);
       const command = this._themePending || Object.assign({ sessionId: view.sessionId, expectedVersion: view.version, actionId: 'bag_' + Date.now().toString(36) + Math.random().toString(36).slice(2), operation, contentId }, discardOwned === undefined ? {} : { discardOwned });
       this._themePending = command; this._themeSending = true;
+      if (!pending) retries.set(command, { owner: buttonOwner(this), dice: diceBag(this) });
       if (bag) {
         bag.command = command; bag.confirmed = null;
         this._themeLoading = null;
@@ -542,7 +612,7 @@ function methods(req) {
       return (bag ? sent.catch(() => ({ netFail: true })) : sent).then(res => {
         if (epoch !== (this._themeEpoch || 0)) return false;
         if (bag && !bag.current()) {
-          if (this._themePending === command) inventory(this);
+          if (this._themePending === command) inventory(this, false, res.data);
           if (this._themePending === command) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
           return false;
         }
@@ -573,6 +643,27 @@ function methods(req) {
         this._themeSending = false;
         if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false });
       });
+    },
+    _bagButtonValid(e, sheet) {
+      const data = e.currentTarget && e.currentTarget.dataset || {};
+      const dice = diceBag(this);
+      if (!this.data.themeBackpackOpen || this._playDisposed || this._themeHidden || (this._isPlayAccountCurrent && !this._isPlayAccountCurrent())) return false;
+      const start = buttonEvents.get(e);
+      if (start && (start.load !== this._playLoadEpoch || start.closed !== this._bagClosed || start.panel !== this._panelKey)) return false;
+      // plain 只区分入口，普通按钮也必须带渲染时的独立代次。
+      const tag = sheet ? data.claimEpoch : data.retryEpoch;
+      const epoch = dice ? tag : tag === 'plain' && data.plainEpoch;
+      if (sheet) return !!epoch && epoch === (dice ? sheet.epoch : sheet.plainEpoch) && this._claimKey === claimKey(this, sheet.source);
+      const pending = this._gameplayPending || this._themePending;
+      if (!pending) return data.retryEpoch === 'read';
+      const retry = retries.get(pending);
+      if (this._inventory) inventory(this);
+      if (!retry || retry.dice !== dice || !epoch || retry.epoch !== epoch || pending !== (this._gameplayPending || this._themePending)) return false;
+      const bound = dice && this._inventory && pending === this._inventory.command;
+      if (bound ? !this._inventory.current() : retry.owner !== buttonOwner(this)) return false;
+      if (retry.mounted === false && !this._panelKey) return false;
+      retry.used = true;
+      return true;
     },
     closeThemeCostChoice() { this.setData({ themeCostChoice: null }); },
     /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
@@ -636,7 +727,9 @@ function methods(req) {
         : Object.assign({ sessionId: view.sessionId, expectedVersion: input.expectedVersion === undefined ? view.version : input.expectedVersion,
           actionId: 'theme_' + Date.now() + Math.random().toString(36).slice(2), operation: input.operation, contentId: input.contentId },
           selections);
+      const retry = retries.get(this._gameplayPending);
       this._gameplayPending = { input, command }; this._themeSending = true;
+      retries.set(this._gameplayPending, retry || { owner: buttonOwner(this), dice: diceBag(this) });
       this.setData({ themeBagBusy: true, themeBagError: '' });
       const epoch = this._themeEpoch || 0;
       return req(team ? '/api/game/session/command' : '/api/play/theme/gameplay-action', 'POST', command, { 'content-type': 'application/json' }, true).then(res => {
@@ -710,7 +803,21 @@ function methods(req) {
       this._themeChapterCommand('CHAPTER_START', String(index)).then(ok => { if (!ok) this._themeChapterEntered = null; });
     },
   };
-  return { ...bagMethods, ...acts.methods(kit(req)) };
+  const clicks = acts.methods(kit(req));
+  const api = { ...bagMethods, ...clicks };
+  // 分包等待期间退后台或关包，原点击作废。按钮代次只读原事件。
+  for (const name of ['retryThemeBagAction', 'confirmThemePendingClaim']) {
+    api[name] = function (e) {
+      if (e && typeof e === 'object' && !buttonEvents.has(e)) {
+        if (!this.data.themeBackpackOpen || this._playDisposed || this._themeHidden) return Promise.resolve(false);
+        const retry = retries.get(this._gameplayPending || this._themePending);
+        if (retry && retry.mounted !== false) retry.mounted = true;
+        buttonEvents.set(e, { load: this._playLoadEpoch, closed: this._bagClosed, panel: this._panelKey });
+      }
+      return clicks[name].call(this, e);
+    };
+  }
+  return api;
 }
 /* 原型 itemGive → rewardCard:新进背包的物品(装下了 / 背包满了先放待领取),一件一张 */
 function gainCards(prev, next) {

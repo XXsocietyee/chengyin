@@ -64,7 +64,12 @@ function methods({ req, toast, tap, gameplay, rewards, coop }) {
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
       this.setData({ themeItemDetail: null }); return this._themeCommand(d.operation, d.id);
     },
-    retryThemeBagAction() { if (this._themeSending) return Promise.resolve(false); if (this._gameplayPending && this._gameplayPending.input.operation.startsWith('QUEST_')) return this._readThemeGameplayReceipt(); return this._gameplayPending ? this._themeGameplayCommand(this._gameplayPending.input) : this._themePending ? this._themeCommand(this._themePending.operation, this._themePending.contentId, this._themePending.discardOwned) : this.refreshThemeBackpack(); },
+    retryThemeBagAction(e) {
+      if (this._themeSending || (e && !this._bagButtonValid(e))) return Promise.resolve(false);
+      const gameplay = this._gameplayPending, pending = this._themePending;
+      if (gameplay) return gameplay.input.operation.startsWith('QUEST_') ? this._readThemeGameplayReceipt() : this._themeGameplayCommand(gameplay.input);
+      return pending ? this._themeCommand(pending.operation, pending.contentId, pending.discardOwned) : this.refreshThemeBackpack();
+    },
     onThemeGameplayAction(e) {
       const row = (this.data.themeBag.actionRows || [])[Number(e.currentTarget.dataset.index)];
       const opening = e.currentTarget.dataset.open === true || e.currentTarget.dataset.open === 'true';
@@ -220,10 +225,12 @@ function methods({ req, toast, tap, gameplay, rewards, coop }) {
       }
       this.setData({ ['themePendingClaim.owned.' + index + '.discard']: quantity, 'themePendingClaim.invalid': false, 'themePendingClaim.error': '' });
     },
-    confirmThemePendingClaim() {
+    confirmThemePendingClaim(e) {
       const sheet = this.data.themePendingClaim;
-      if (!sheet || sheet.invalid || this._themeSending) return Promise.resolve(false);
+      if (!sheet || sheet.invalid || this._themeSending || this._themePending || this._gameplayPending ||
+        (e && !this._bagButtonValid(e, sheet))) return Promise.resolve(false);
       return tap.wait(this, 'claim', this._themeCommand('RECEIVE', sheet.source, rewards.selection(sheet.owned))).then(ok => {
+        if (this.data.themePendingClaim !== sheet) return ok;
         if (ok) this.setData({ themePendingClaim: null });
         else this.setData({ 'themePendingClaim.error': this.data.themeBagError || '领取失败，请确认库存后重试' });
         return ok;

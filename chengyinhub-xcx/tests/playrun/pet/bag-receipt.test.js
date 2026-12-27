@@ -299,7 +299,8 @@ test('新局仅保留新局物品，旧读取不能恢复旧行', async t => {
 function retryButton(p) {
   const notice = rig.bagTree(p).flat(Infinity).find(a => a.title === p.data.themeBagError && a['bind:action'])
   assert.equal(notice['bind:action'], 'retryThemeBagAction')
-  return () => p[notice['bind:action']]({ detail: {} })
+  const retryEpoch = notice['data-retry-epoch']
+  return () => p[notice['bind:action']]({ currentTarget: { dataset: { retryEpoch } }, detail: {} })
 }
 
 for (const [name, change] of Object.entries(changes)) test('确认重试不跨' + name, async t => {
