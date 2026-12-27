@@ -600,7 +600,20 @@ function methods(req) {
       this._themeLoading = loading;
       return loading;
     },
-    openThemeBackpack() { if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); } this.setData({ themeBackpackOpen: true, themeBackpackTab: this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
+    openThemeBackpack() {
+      if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
+      const openCast = !this.data.carol && Number(this.data.castUnread) > 0;
+      const tab = openCast ? 'cast' : (this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items');
+      this.setData({ themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
+      return this.refreshThemeBackpack();
+    },
+    addPickupSurprise(item, opts) {
+      if (this.data.carol || (opts && (opts.isCarol || opts.carol))) return null;
+      const res = pickupSurprise(item, Object.assign({ bag: this.data.themeBag }, opts || {}));
+      if (!res) return null;
+      this.setData({ themeBag: viewBag(res.bag) });
+      return res;
+    },
     openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
     _applyThemeTeamView(player, projection) {
       this._applyThemeView(Object.assign({}, player, { scope: 'TEAM', sessionId: projection.sessionId,
@@ -871,4 +884,43 @@ function gainCards(prev, next) {
 /* 没开掷骰:只提示第一件 */
 function gainCard(prev, next) { return gainCards(prev, next)[0] || null; }
 
-module.exports = { gainCard, gainCards, present, methods, kit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };
+/* 捡到惊喜小物:随机归到玩家或阿鹏名下,并写入背包副本;圣诞颂歌保持原样不触发 */
+function pickupSurprise(item, opts) {
+  const o = opts || {};
+  if (o.isCarol || o.carol || !item || typeof item !== 'object') return null;
+  const rng = typeof o.rng === 'function' ? o.rng : Math.random;
+  const pickApeng = rng() >= 0.5;
+  const foundBy = pickApeng ? 'apeng' : 'player';
+  const apengName = String(o.apengName || '阿鹏');
+  const foundByName = pickApeng ? apengName : '你';
+  const name = String(item.name || '神秘小物');
+  const id = String(item.id != null ? item.id : 'surprise_' + name);
+  const entry = Object.assign({}, item, {
+    id,
+    kind: item.kind || 'ITEM',
+    name,
+    quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
+    initial: String(item.initial || name.slice(0, 1)),
+    effectText: item.effectText || item.content || '随身物资',
+    foundBy,
+    foundByName,
+    surpriseLine: pickApeng ? apengName + '捡到了「' + name + '」' : '你捡到了「' + name + '」',
+  });
+  const base = o.bag && typeof o.bag === 'object' ? o.bag : { items: [] };
+  const items = Array.isArray(base.items) ? base.items.slice() : [];
+  if (!items.some((x) => x && String(x.id) === id)) items.push(entry);
+  const bag = Object.assign({}, base, { items });
+  bag.counts = countsOf(bag);
+  return { item: entry, foundBy, foundByName, surpriseLine: entry.surpriseLine, bag };
+}
+
+/* 角色页签未读红点与圣诞颂歌过滤 */
+function bagTabsFor(tabs, opts) {
+  const o = opts || {};
+  const list = Array.isArray(tabs) ? tabs : [];
+  const filtered = o.isCarol || o.carol ? list.filter((t) => t && t.key !== 'cast') : list;
+  const unread = Number(o.castUnread) > 0;
+  return filtered.map((t) => (t && t.key === 'cast' ? Object.assign({}, t, { unread }) : Object.assign({}, t)));
+}
+
+module.exports = { gainCard, gainCards, pickupSurprise, bagTabsFor, present, methods, kit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', castUnread: 0, themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }, { key: 'cast', label: '角色' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };

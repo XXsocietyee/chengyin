@@ -1,0 +1,183 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const storage = {};
+global.wx = global.wx || {};
+Object.assign(global.wx, {
+  getStorageSync: (k) => storage[k],
+  setStorageSync: (k, v) => { storage[k] = v; },
+  showToast: () => {},
+});
+
+const bag = require('../../pages/play/utils/theme-backpack.js');
+const cast = require('../../pages/play/utils/cast-play.js');
+
+const ROOT = path.resolve(__dirname, '../..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+const RAW = {
+  enabled: true,
+  cast: [
+    { id: 'c_a', name: '林雾', identity: '灯塔看守', color: '#3D8BFD', glyph: '雾', avatarUrl: 'https://example.com/a.png',
+      clues: [{ text: '她怕黑', chapterId: null }] },
+    { id: 'c_b', name: '老周', identity: '夜航船夫', color: '#2FB57A' },
+  ],
+};
+const cfg = cast.normalizeCast(RAW);
+
+test('proto-bag 模板与 theme-backpack: 含第 4 页签角色、未读红点与 slot="cast"', () => {
+  const pbWxml = read('pages/playkit/components/proto-bag/index.wxml');
+  assert.match(pbWxml, /pb-tab__dot/);
+  assert.match(pbWxml, /item\.unread/);
+  assert.match(pbWxml, /slot name="cast"/);
+  assert.match(pbWxml, /tabs\[tabIndex\]\.key !== 'cast'/);
+
+  const tbWxml = read('pages/play/theme-backpack.wxml');
+  assert.match(tbWxml, /slot="cast"/);
+  assert.match(tbWxml, /cast\.cards/);
+
+  assert.deepEqual(bag.data.themeBagTabs.map((t) => t.key), ['items', 'clues', 'game', 'cast']);
+  assert.equal(bag.data.themeBagTabs[3].label, '角色');
+
+  const withUnread = bag.bagTabsFor(bag.data.themeBagTabs, { castUnread: 2 });
+  assert.equal(withUnread[3].unread, true);
+  assert.equal(bag.bagTabsFor(bag.data.themeBagTabs, { isCarol: true, castUnread: 2 }).length, 3);
+});
+
+test('openThemeBackpack: castUnread > 0 时默认打开角色页签，圣诞颂歌保持原样', () => {
+  function mkPage(extra) {
+    const p = Object.assign({
+      data: {
+        themeBag: Object.assign({}, bag.data.themeBag),
+        themeBackpackOpen: false,
+        themeBackpackTab: 'items',
+        castUnread: 0,
+        carol: false,
+        isMock: true,
+      },
+      setData(patch) { Object.assign(this.data, patch); },
+      refreshThemeBackpack() { return Promise.resolve(true); },
+    }, bag.methods(() => Promise.resolve({})), extra || {});
+    return p;
+  }
+
+  const p1 = mkPage({ data: Object.assign({}, mkPage().data, { castUnread: 1 }) });
+  p1.openThemeBackpack();
+  assert.equal(p1.data.themeBackpackTab, 'cast');
+
+  const p2 = mkPage({ data: Object.assign({}, mkPage().data, { castUnread: 0 }) });
+  p2.openThemeBackpack();
+  assert.equal(p2.data.themeBackpackTab, 'items');
+
+  const carol = mkPage({ data: Object.assign({}, mkPage().data, { castUnread: 3, carol: true }) });
+  carol.openThemeBackpack();
+  assert.equal(carol.data.themeBackpackTab, 'items');
+});
+
+test('pickupSurprise: 随机归于玩家或阿鹏并写入背包，不改原数组，圣诞颂歌跳过', () => {
+  const base = { items: [{ id: 'old', name: '车票' }], clues: [], pendingRows: [], actionRows: [], planRows: [], planMaterials: [], tradeTargets: [], tradeRows: [] };
+
+  const pPick = bag.pickupSurprise({ id: 's1', name: '旧钥匙' }, { rng: () => 0.1, bag: base });
+  assert.equal(pPick.foundBy, 'player');
+  assert.equal(pPick.foundByName, '你');
+  assert.equal(pPick.surpriseLine, '你捡到了「旧钥匙」');
+  assert.equal(pPick.bag.items.length, 2);
+  assert.equal(base.items.length, 1);
+
+  const aPick = bag.pickupSurprise({ id: 's2', name: '松果' }, { rng: () => 0.8, bag: base });
+  assert.equal(aPick.foundBy, 'apeng');
+  assert.equal(aPick.foundByName, '阿鹏');
+  assert.equal(aPick.surpriseLine, '阿鹏捡到了「松果」');
+  assert.equal(aPick.bag.items.length, 2);
+
+  const dup = bag.pickupSurprise({ id: 'old', name: '车票' }, { rng: () => 0.2, bag: base });
+  assert.equal(dup.bag.items.length, 1);
+
+  assert.equal(bag.pickupSurprise({ id: 's3', name: '铃铛' }, { isCarol: true, bag: base }), null);
+});
+
+test('rosterCards 与 cardView: 未遇见前匿名/模糊，遇见后只用已有 cast-config 字段', () => {
+  const cards = cast.rosterCards(cfg, ['c_a'], { unreadIds: ['c_a'] });
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].met, true);
+  assert.equal(cards[0].blurred, false);
+  assert.equal(cards[0].displayName, '林雾');
+  assert.equal(cards[0].displayIdentity, '灯塔看守');
+  assert.equal(cards[0].displayInitial, '雾');
+  assert.equal(cards[0].unread, true);
+
+  assert.equal(cards[1].met, false);
+  assert.equal(cards[1].blurred, true);
+  assert.equal(cards[1].displayName, '？？？');
+  assert.equal(cards[1].displayIdentity, '尚未遇见');
+  assert.equal(cards[1].displayInitial, '?');
+  assert.equal(cards[1].face.url, '');
+  assert.equal(cards[1].unread, false);
+
+  const unmetCard = cast.cardView(cfg, 'c_b', { met: false, trust: { c_b: 3 } });
+  assert.equal(unmetCard.met, false);
+  assert.equal(unmetCard.blurred, true);
+  assert.equal(unmetCard.name, '？？？');
+  assert.equal(unmetCard.clues.open.length, 0);
+
+  assert.deepEqual(cast.rosterCards(cfg, ['c_a'], { isCarol: true }), []);
+});
+
+test('chapterConversations 与 recordPlayerReply: 按章分组仅含已读前置行，仅记玩家回复无角色回复', () => {
+  const entries = [
+    { id: 'e1', chapterId: 1, chapterName: '第一章', castId: 'c_a', speakerName: '林雾', text: '别关灯。', storyLine: '雨打在窗上。', read: true },
+    { id: 'e2', chapterId: 1, chapterName: '第一章', castId: 'c_a', speakerName: '林雾', text: '你听见了吗？', storyLine: '未来未读内容', read: false },
+    { id: 'e3', chapterId: 2, chapterName: '第二章', castId: 'c_b', speakerName: '老周', text: '船快到了。', storyLine: '雾散了一些。', read: true },
+  ];
+
+  const groups = cast.chapterConversations(entries);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].chapterName, '第一章');
+  assert.equal(groups[0].items[0].precedingLine, '雨打在窗上。');
+  assert.equal(groups[0].items[1].precedingLine, '');
+  assert.equal(groups[1].chapterName, '第二章');
+  assert.equal(groups[1].items[0].precedingLine, '雾散了一些。');
+
+  const updated = cast.recordPlayerReply(entries, 'e1', '  好，我留着。  ', { at: 100 });
+  assert.equal(updated[0].playerReply, '好，我留着。');
+  assert.equal(updated[0].characterReply, undefined);
+  assert.equal(updated.length, entries.length);
+  assert.equal(entries[0].playerReply, undefined);
+
+  assert.equal(cast.recordPlayerReply(entries, 'e1', '   '), entries);
+  assert.equal(cast.recordPlayerReply(entries, 'e1', '你好', { isCarol: true }), entries);
+  assert.deepEqual(cast.chapterConversations(entries, { isCarol: true }), []);
+
+  const wxml = read('pages/play/cast-play.wxml');
+  assert.match(wxml, /casttoast/);
+  assert.match(wxml, /is-blurred/);
+  assert.match(wxml, /cast\.card\.conversations/);
+  assert.ok(!/characterReply/.test(wxml));
+});
+
+test('dialogue toast queue: FIFO 队列、去重与圣诞颂歌保护', () => {
+  let q = cast.createToastQueue();
+  assert.equal(q.active, null);
+  assert.deepEqual(q.queue, []);
+
+  q = cast.enqueueDialogueToast(q, { id: 't1', speaker: '林雾', text: '第一句' }, { at: 1 });
+  q = cast.enqueueDialogueToast(q, { id: 't1', speaker: '林雾', text: '重复' }, { at: 2 });
+  q = cast.enqueueDialogueToast(q, { id: 't2', speaker: '老周', text: '第二句' }, { at: 3 });
+  assert.equal(q.active.id, 't1');
+  assert.equal(q.queue.length, 1);
+  assert.equal(q.queue[0].id, 't2');
+
+  q = cast.enqueueDialogueToast(q, { id: 't3', speaker: '林雾', text: '跳过' }, { isCarol: true });
+  assert.equal(q.queue.length, 1);
+
+  q = cast.advanceDialogueToast(q);
+  assert.equal(q.active.id, 't2');
+  assert.equal(q.queue.length, 0);
+
+  q = cast.advanceDialogueToast(q);
+  assert.equal(q.active, null);
+  assert.equal(q.queue.length, 0);
+});

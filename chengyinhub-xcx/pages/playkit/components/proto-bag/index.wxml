@@ -49,8 +49,8 @@
   <view class="pb-row pb-heal" wx:if="{{bag.healRow}}"><view class="pb-row__c"><text class="pb-row__b">{{bag.healRow.title}}</text><text class="pb-row__s">{{bag.healRow.text}}</text></view><view class="pb-btn pb-btn--pri" style="{{inkB}}" data-operation="HEAL" bindtap="onAction" aria-role="button" aria-label="{{bag.healRow.title}}，恢复" hover-class="pb-press" hover-stay-time="80">恢复</view></view>
 
   <view class="pb-tabs" aria-role="tablist">
-    <view class="pb-ind" style="transform:translateX(calc({{tabIndex}} * (100% + 12rpx)))" aria-hidden="true"></view>
-    <view wx:for="{{tabs}}" wx:key="key" class="pb-tab {{tabIndex === index ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onTab" aria-role="tab" aria-selected="{{tabIndex === index}}" aria-label="{{item.label}}" hover-class="pb-press" hover-stay-time="80">{{item.label}}</view>
+    <view class="pb-ind" style="{{tabs[3] ? 'width:calc((100% - 52rpx) / 4);' : ''}}transform:translateX(calc({{tabIndex}} * (100% + 12rpx)))" aria-hidden="true"></view>
+    <view wx:for="{{tabs}}" wx:key="key" class="pb-tab {{tabIndex === index ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onTab" aria-role="tab" aria-selected="{{tabIndex === index}}" aria-label="{{item.label}}{{item.unread ? '，有未读' : ''}}" hover-class="pb-press" hover-stay-time="80">{{item.label}}<view wx:if="{{item.unread}}" class="pb-tab__dot" aria-hidden="true"></view></view>
   </view>
 
   <slot name="notice" />
@@ -117,10 +117,11 @@
       <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">{{dice ? '还没有' : '背包还是空的'}}</text><text wx:if="{{!dice}}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
     </view>
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
-    <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}">
+    <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' && tabs[tabIndex].key !== 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues' || tabs[tabIndex].key === 'cast'}}">
       <!-- 掷骰局(原型 .bag2__task):这一章每站一行;归零时最上面多一行恢复 -->
       <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view></view>
       <slot name="tasks" /></view>
+    <view class="pb-pane {{tabs[tabIndex].key === 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'cast'}}"><slot name="cast" /></view>
     </view>
   </view>
 </view>

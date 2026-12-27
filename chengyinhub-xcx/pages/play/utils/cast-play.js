@@ -148,12 +148,132 @@ function cardView(cfg, castId, ctx) {
   const c = findCast(cfg, castId);
   if (!c) return null;
   const c2 = ctx || {};
+  if (c2.met === false) {
+    return {
+      show: true, id: c.id, met: false, blurred: true,
+      name: '？？？', identity: '尚未遇见',
+      face: { url: '', initial: '?', color: '' },
+      voice: false, voiceKey: '',
+      trustLabel: '尚未遇见', ticks: trustTicks(0), color: '',
+      clues: { open: [], locked: 0, any: false, lockedText: '' },
+      conversations: [],
+    };
+  }
+  const conversations = Array.isArray(c2.conversations)
+    ? chapterConversations(c2.conversations.filter((x) => !x || !x.castId || str(x.castId) === c.id), c2)
+    : [];
   return {
-    show: true, id: c.id, name: c.name, identity: c.identity, face: face(c),
+    show: true, id: c.id, met: true, blurred: false,
+    name: c.name, identity: c.identity, face: face(c),
     voice: !!c2.voiceKey, voiceKey: c2.voiceKey || '',
     trustLabel: c.name + '对你', ticks: trustTicks((c2.trust || {})[c.id]), color: c.color,
     clues: clueView(c, c2.reached),
+    conversations,
   };
+}
+
+/** 背包「角色」页签卡片:未遇见前匿名/模糊,只用已有 cast-config 字段 */
+function rosterCards(cfg, metIds, opts) {
+  const o = opts || {};
+  if (!cfg || o.isCarol || o.carol) return [];
+  const metSet = metIds instanceof Set ? metIds : new Set((Array.isArray(metIds) ? metIds : []).map(str));
+  const unreadSet = o.unreadIds instanceof Set ? o.unreadIds : new Set((Array.isArray(o.unreadIds) ? o.unreadIds : []).map(str));
+  return (cfg.cast || []).map((c) => {
+    const met = metSet.has(c.id);
+    if (!met) {
+      return {
+        id: c.id, met: false, blurred: true,
+        displayName: '？？？', displayIdentity: '尚未遇见', displayInitial: '?',
+        face: { url: '', initial: '?', color: '' }, color: '', unread: false,
+      };
+    }
+    const f = face(c);
+    return {
+      id: c.id, met: true, blurred: false,
+      displayName: c.name, displayIdentity: c.identity, displayInitial: c.glyph || f.initial,
+      face: f, color: c.color, unread: unreadSet.has(c.id),
+    };
+  });
+}
+
+/** 按章节分组的历史对话:每条只带已读过的前置故事行(不泄露未读内容),只含玩家回复 */
+function chapterConversations(entries, opts) {
+  const o = opts || {};
+  if (o.isCarol || o.carol) return [];
+  const groups = [];
+  const byChapter = new Map();
+  (Array.isArray(entries) ? entries : []).forEach((e, idx) => {
+    if (!isObj(e)) return;
+    const chId = str(e.chapterId || '_');
+    let group = byChapter.get(chId);
+    if (!group) {
+      group = { chapterId: chId, chapterName: str(e.chapterName).trim() || '本段故事', items: [] };
+      byChapter.set(chId, group);
+      groups.push(group);
+    }
+    const precedingLine = e.read !== false ? str(e.storyLine).trim() : '';
+    const playerReply = str(e.playerReply).trim();
+    group.items.push({
+      id: str(e.id || chId + ':' + idx),
+      castId: str(e.castId),
+      speakerName: str(e.speakerName).trim(),
+      text: str(e.text).trim(),
+      precedingLine,
+      playerReply,
+    });
+  });
+  return groups;
+}
+
+/** 记录玩家回复:按业主决定 #3,只保存玩家的一句,不生成/追加任何角色回复 */
+function recordPlayerReply(entries, entryId, replyText, opts) {
+  const o = opts || {};
+  const list = Array.isArray(entries) ? entries : [];
+  if (o.isCarol || o.carol) return list;
+  const text = str(replyText).trim();
+  const targetId = str(entryId);
+  if (!text || !targetId) return list;
+  let changed = false;
+  const next = list.map((e) => {
+    if (!isObj(e) || str(e.id) !== targetId) return e;
+    changed = true;
+    const updated = Object.assign({}, e, { playerReply: text });
+    if (o.at !== undefined) updated.repliedAt = o.at;
+    delete updated.characterReply;
+    return updated;
+  });
+  return changed ? next : list;
+}
+
+/** 顶部对话提示队列(FIFO,按 id 去重) */
+function createToastQueue() {
+  return { active: null, queue: [] };
+}
+
+function enqueueDialogueToast(state, item, opts) {
+  const o = opts || {};
+  const cur = isObj(state) ? { active: state.active || null, queue: Array.isArray(state.queue) ? state.queue.slice() : [] } : createToastQueue();
+  if (o.isCarol || o.carol || !isObj(item)) return cur;
+  const text = str(item.text).trim();
+  if (!text) return cur;
+  const entry = {
+    id: str(item.id || Date.now() + ':' + cur.queue.length),
+    castId: str(item.castId),
+    speaker: str(item.speaker).trim(),
+    text,
+    createdAt: o.at !== undefined ? o.at : Date.now(),
+  };
+  if ((cur.active && cur.active.id === entry.id) || cur.queue.some((q) => q && q.id === entry.id)) return cur;
+  if (!cur.active) return { active: entry, queue: cur.queue };
+  cur.queue.push(entry);
+  return cur;
+}
+
+function advanceDialogueToast(state) {
+  const cur = isObj(state) ? (Array.isArray(state.queue) ? state.queue.slice() : []) : [];
+  if (!cur.length) return createToastQueue();
+  const active = cur.shift();
+  return { active, queue: cur };
 }
 
 /** E1 人物表(原型 stop.js cast = listSheet('人物表', '这条线上的人', lrow(首字, 名字, 一句))):角色一行一位;
@@ -238,7 +358,7 @@ function castHints(d) {
 
 /* ---------------- 页面挂钩(pages/play/index.js) ---------------- */
 const data = {
-  cast: { on: false, footer: '', start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
+  cast: { on: false, footer: '', cards: [], toast: createToastQueue(), start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
     bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null },
 };
 
@@ -585,6 +705,37 @@ function methods(req) {
         cyToast('网络不太好，请再试一次');
       });
     },
+    /** 按角色 ID 打开角色卡(背包「角色」页签) */
+    openCastCardById(e) {
+      const id = str(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id);
+      if (!id || !this._cast || this.data.carol) return;
+      const mine = this._castMine();
+      const metIds = Array.isArray(mine.metIds) ? mine.metIds : [];
+      const met = metIds.indexOf(id) >= 0;
+      const cards = this.data.chapterCards || [];
+      const at = cards.findIndex((c) => String(c.id) === String((this.data.chapter || {}).id));
+      const reached = (at >= 0 ? cards.slice(0, at + 1) : cards.filter((c) => String(c.id) === String((this.data.chapter || {}).id))).map((c) => c.id);
+      const card = cardView(this._cast, id, { met, trust: mine.trust, reached, conversations: mine.conversations });
+      if (!card) return;
+      this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion, out: false }) });
+    },
+    /** 业主决定 #3:只记录玩家回复,不产生角色回复 */
+    saveCastPlayerReply(e) {
+      if (this.data.carol || !this._cast) return false;
+      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+      const entryId = str(ds.id || (e && e.id));
+      const text = str((e && e.detail && e.detail.value) || ds.text || (e && e.text)).trim();
+      if (!entryId || !text) return false;
+      const mine = this._castMine();
+      const next = recordPlayerReply(mine.conversations, entryId, text);
+      if (next === mine.conversations) return false;
+      this._castWrite({ conversations: next });
+      const shown = this.data.cast && this.data.cast.card;
+      if (shown && shown.show) {
+        this.setData({ 'cast.card.conversations': chapterConversations(next.filter((x) => !x || !x.castId || str(x.castId) === shown.id)) });
+      }
+      return true;
+    },
     /** 结局读口回包(/api/play/journey/ending):服务端信任 → 完成页「他们怎么看你」 */
     _castEnding(d) {
       if (!this._cast || !d) return;
@@ -599,6 +750,7 @@ function methods(req) {
 
 module.exports = {
   CAST_COLORS, normalizeCast, profileOf, needsStart, playerName, castVars, lineItem,
-  applyTrust, choiceItem, pickedItem, trustTicks, clueView, cardView, playbill, routeCastRow,
-  leadingCast, endingView, footerText, fmtDur, voiceHidden, castParas, castHints, remember, cached, rememberText, data, methods,
+  applyTrust, choiceItem, pickedItem, trustTicks, clueView, cardView, rosterCards,
+  chapterConversations, recordPlayerReply, createToastQueue, enqueueDialogueToast, advanceDialogueToast,
+  playbill, routeCastRow, leadingCast, endingView, footerText, fmtDur, voiceHidden, castParas, castHints, remember, cached, rememberText, data, methods,
 };
