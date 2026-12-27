@@ -851,6 +851,10 @@ public class XmasCardClaimApplication {
     public AjaxResult issueTreeGift(long memberId, Long routeSessionId) {
         Mine mine = shMine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
+        Boolean drawClosed = drawClosedFor(mine.run.getTopicId());   // null = 参数读不出来
+        if (!Boolean.FALSE.equals(drawClosed) && treeGiftRun(memberId) == null) {   // 已登记过的人照旧
+            return AjaxResult.error(drawClosed == null ? "抽奖登记暂时没成功，请稍后再试" : "这条路线不参加抽奖");
+        }
         if (!Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(mine.run.getStatus())) {
             return AjaxResult.error("走完全程后才能参加千元抽奖");
         }
@@ -879,6 +883,34 @@ public class XmasCardClaimApplication {
         data.put("treesTotal", SH_TREE_COUNT);
         data.put("entered", true);
         return AjaxResult.success(data);
+    }
+
+    static final String DRAW_CLOSED_TOPICS_KEY = "xmas.draw.closedTopicIds";
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(XmasCardClaimApplication.class);
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService configService;
+
+    /** 参数 xmas.draw.closedTopicIds 里的主题不接受新的抽奖登记;每次请求现读。true/false;null = 读参数出错。 */
+    private Boolean drawClosedFor(Long topicId) {
+        String value;
+        try {
+            value = configService == null ? null : configService.selectConfigByKey(DRAW_CLOSED_TOPICS_KEY);
+        } catch (RuntimeException e) {
+            log.warn("{} could not be read: {}", DRAW_CLOSED_TOPICS_KEY, e.getClass().getSimpleName());
+            return null;
+        }
+        if (value == null || value.isBlank()) return false;
+        boolean closed = false;
+        int ignored = 0;
+        for (String part : value.split("[,，]")) {
+            String id = part.strip();
+            if (id.isEmpty()) continue;
+            long parsed = id.matches("[0-9]{1,18}") ? Long.parseLong(id) : 0L;
+            if (parsed <= 0) ignored++;
+            else if (topicId != null && parsed == topicId) closed = true;
+        }
+        if (ignored > 0) log.warn("{}: {} entries ignored, not a positive whole number", DRAW_CLOSED_TOPICS_KEY, ignored);
+        return closed;
     }
 
     /** 这位会员占住千元礼品名额的那一局;还没人占就由 runId 占。返回 null = 写入失败。 */
