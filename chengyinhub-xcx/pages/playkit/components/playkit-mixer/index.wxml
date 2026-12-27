@@ -26,7 +26,7 @@
 
     <view wx:if="{{art}}" class="dice-hero tapes {{spinning ? 'rolling' : ''}}">
       <view wx:for="{{rows}}" wx:key="id" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
-        data-id="{{item.id}}" bindtap="onPick" hover-class="pressed" hover-start-time="0" aria-role="button"
+        data-id="{{item.id}}" bindtap="onArtPick" hover-class="pressed" hover-start-time="0" aria-role="button"
         aria-label="{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
         <view class="wheels"><view class="wheel"></view><view class="wheel"></view></view>
         <text>{{item.label}}</text><view class="signal"></view>

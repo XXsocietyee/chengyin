@@ -61,6 +61,7 @@ Component({
     // ⚠️ 默认值只在**没传**这个属性时生效。分发器一律传 kit.title,商家没填就是 ''
     // —— 那会把这一行顶掉,而不是回落到默认。所以回落放在 titleText 上。
     title: { type: String, value: '' },
+    carol: { type: Boolean, value: false },
     kind: { type: String, value: '文字' },
     reply: { type: String, value: '' },
     audioUrl: { type: String, value: '' },
@@ -132,7 +133,7 @@ Component({
         kindKey: kindKey,
         titleText: String(this.data.title || '').trim() || TITLE,
         qrSrc: qrDataUri(String(this.data.title || '').trim() || TITLE),
-        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline、不支持基础库或相机报错均回落 wx.scanCode(z34 Q73)
+        camLive: (!this.data.carol || kindKey === '显形') && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // 定了(12-27):Skyline 一律走系统扫码;普通页四档开半屏取景;圣诞保持原样(仅显形)
         overlayW: clampScale(this.properties.overlayScale) + '%',
       });
     },

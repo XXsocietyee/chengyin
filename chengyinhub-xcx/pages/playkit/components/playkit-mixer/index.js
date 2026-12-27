@@ -125,6 +125,7 @@ Component({
 
     /* 原型:点哪一轨就是说「被静音的是它」—— 一下就交。交的形状仍是服务端要的 trackId + 亲手打开的轨
        (指认它 = 把它打开),判定在服务端。 */
+    onArtPick(e) { return this.onPick(e); },
     onPick(e) {
       if (this.data.locked || this.data.submitting || this.data.cooldownLeft > 0) return;
       const id = e.currentTarget.dataset.id;

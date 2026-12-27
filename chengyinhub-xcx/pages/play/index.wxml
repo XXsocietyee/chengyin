@@ -1865,10 +1865,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
                  bind:select="onTagSheetSelect" bind:cancel="onTagSheetCancel" />
 
 <cy-playkit-photocheck class="pk-lookhost {{lookClass}}" show="{{shotPick.show}}" title="{{shotPick.title}}" upload-direct bind:uploaded="onShotPickClose" bind:close="onShotPickClose" />
-<view wx:if="{{album.show}}" class="album" aria-role="dialog" aria-label="{{album.title || '相册'}}">
-  <cy-album-glass images="{{album.images}}" cur="{{album.cur}}" />
-  <view class="album__close" bindtap="closeAlbum" aria-role="button" aria-label="合上" hover-class="cy-pressed" hover-stay-time="80">合上</view>
-</view>
+<view wx:if="{{album.show}}" class="album" aria-role="dialog" aria-label="{{album.title || '相册'}}"><cy-album-glass images="{{album.images}}" cur="{{album.cur}}" /><view class="album__close" bindtap="closeAlbum" aria-role="button" aria-label="合上" hover-class="cy-pressed" hover-stay-time="80">合上</view></view>
 
 <view class="theme-dark"><cy-theme-records title="{{topicName}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" history-open="{{themeHistoryOpen}}" rows="{{themeHistoryRows}}" more="{{themeHistoryMore}}" busy="{{themeRecordsBusy}}" error="{{themeRecordsError}}" read-failure="{{themeRecordsReadFailure}}" card-session="{{themeCardSessionId}}" card="{{themeResultCard}}" replay-allowed="{{themeRecordsState.replayAllowed === true}}" replay-busy="{{themeReplayBusy}}" bind:closehistory="closeThemeHistory" bind:morehistory="loadMoreThemeHistory" bind:opencard="openThemeRecordCard" bind:closecard="closeThemeResultCard" bind:replay="replayThemeSession" bind:report="openThemeRunReport" bind:checkreplay="checkThemeReplay" replay-unconfirmed="{{themeReplayUnconfirmed}}" bind:retrycard="retryThemeResultCard" /></view>
 

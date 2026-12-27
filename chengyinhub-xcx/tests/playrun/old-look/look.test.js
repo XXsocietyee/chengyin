@@ -62,7 +62,7 @@ test('活动倒计时、已结束：断网那一条的样子和位置；断网�
 test('倒计时一直在：罗盘那张卡不弹出来压它，读到章底照样有「我到了」', () => {
   const { clear } = require(path.join(X, 'pages/play/utils/dice-next.js')), d = (o, s) => Object.assign({ chapterFull: true, order: 'read', dice: Object.assign({ scene: 'story' }, s) }, o)
   assert.equal(clear(d({})), true); assert.equal(clear(d({ timeBanner: '距活动结束 90 分钟' })), false); assert.equal(clear(d({ timeBanner: '距活动结束 90 分钟' }, { gate: true })), true)
-  const src = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), m = /class="fx-story__compass \{\{[^"]*? style="\{\{([^"]*)\}\}"/.exec(src), vis = (dice, timeBanner) => new Function('dice', 'timeBanner', 'advancedPlay', 'return ' + m[1])(dice, timeBanner, {})
+  const src = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), m = /class="fx-story__compass \{\{\(navMap[\s\S]*?style="\{\{([^"]*)\}\}"/.exec(src), vis = (dice, timeBanner) => new Function('dice', 'timeBanner', 'advancedPlay', 'return ' + m[1])(dice, timeBanner, {})
   assert.equal(vis({ on: true, next: { off: true } }, '距'), ''); assert.equal(vis({ on: true, next: { off: false } }, '距'), 'visibility:hidden'); assert.equal(vis({ on: true, next: { off: true } }, ''), 'visibility:hidden')
 })
 /** 组件的 JS 单独跑：不排版，只看它发什么 */

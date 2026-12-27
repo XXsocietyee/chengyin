@@ -67,6 +67,7 @@ test('拍照审核:Skyline 开卡 / 报错重试不自动挂相机,只有按快�
 })
 
 test('扫码显形:Skyline 不挂页内 <camera>(camLive 恒假 → wx.scanCode 旁路两键);WebView 照旧', () => {
-  assert.match(read(KIT + 'playkit-scan/index.js'), /camLive: kindKey === '显形' && !this\._camErr && cameraScanCodeSupported\(\) && this\.renderer !== 'skyline',/)
+  // 2026-12-27 定了:普通页四档开半屏取景,圣诞仅显形,Skyline 一律不挂页内相机
+  assert.match(read(KIT + 'playkit-scan/index.js'), /camLive: \(!this\.data\.carol \|\| kindKey === '显形'\) && !this\._camErr && cameraScanCodeSupported\(\) && this\.renderer !== 'skyline',/)
   assert.match(read(KIT + 'playkit-scan/index.wxml'), /<view class="sc__cam" wx:if="\{\{camLive && !arLive\}\}">\s*<camera /)
 })
