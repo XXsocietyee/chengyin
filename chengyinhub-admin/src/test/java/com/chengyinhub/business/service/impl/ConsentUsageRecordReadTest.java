@@ -202,4 +202,29 @@ class ConsentUsageRecordReadTest {
         draft.setContent(" ");
         assertEquals("INCOMPLETE", s.sourceDocument(r).get("availability"));
     }
+
+    /** 新版本生效后旧版本停用(每种协议只有一个生效版本),当时同意旧版本的人仍要看到原文。 */
+    @Test
+    void retiredVersionStaysReadableButDraftsAndScheduledTextsDoNot() {
+        AgreementDocument retired = new AgreementDocument();
+        retired.setStatus(0);
+        retired.setTitle("隐私政策 v2.1");
+        retired.setContent("旧版正文");
+        retired.setPublishTime(new Date(1_700_000_000_000L));
+        when(docs.byTypeAndVersion("privacy", "v2.1")).thenReturn(retired);
+        ConsentRecordServiceImpl s = service();
+        ConsentRecord r = record(12, "privacy_policy", "v2.1", "AGREE");
+
+        Map<String, Object> shown = s.sourceDocument(r);
+        assertEquals("SOURCE_AVAILABLE", shown.get("availability"));
+        assertEquals("旧版正文", shown.get("content"));
+        assertEquals(1_700_000_000_000L, shown.get("publishedAt"));
+
+        retired.setPublishTime(new Date(System.currentTimeMillis() + 86_400_000L));
+        assertEquals("UNPUBLISHED", s.sourceDocument(r).get("availability"), "排期未到的文本不外发");
+        retired.setPublishTime(null);
+        Map<String, Object> draft = s.sourceDocument(r);
+        assertEquals("UNPUBLISHED", draft.get("availability"));
+        assertFalse(draft.containsKey("content"));
+    }
 }
