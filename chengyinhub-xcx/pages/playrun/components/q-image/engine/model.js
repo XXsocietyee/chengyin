@@ -214,6 +214,7 @@ function createModel(o) {
   function move(id, p) {
     const s = st;
     if (!s || s.id !== id) return;
+    if (typeof o.multi === 'string') { s.len = Math.max(s.len, Math.hypot(p[0] - s.at[0], p[1] - s.at[1])); return; }
     const q = s.p[s.p.length - 1];
     const v = Math.hypot(p[0] - q[0], p[1] - q[1]);
     g.fin = p;
@@ -237,6 +238,7 @@ function createModel(o) {
     st = null;
     o.busy(false);
     o.kick();
+    if (typeof o.multi === 'string') { g.lens.to = 0; if (s.len < 12) choose(S.hit(g.R, s.at)); return; }
     if (s.m === 'pen') {
       const c = s.void ? null : S.loopOf(g.R, s.p, 4.95, 0.42);
       if (c && c !== -2) { st = s; shut(c); } else { fade = true; if (o.dice) half = around(s.p); }
@@ -268,6 +270,7 @@ function createModel(o) {
   // 圈合上，就是回答
   function close(P, i) {
     const Q = S.tidy(P, g.R[i]);
+    if (o.multi === 'one') rings = [];
     if (many) { rings = rings.filter((r) => r.i !== i).concat({ i, Q, u: S.along(Q) }); g.join = [Q[0][0], Q[0][1]]; wipe(); return; }
     wipe();
     ring = { Q, u: S.along(Q) };

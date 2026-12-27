@@ -79,6 +79,7 @@ function createMulti(o) {
   }
   function set(q, on) {
     if (q.on === on) return;
+    if (o.multi === 'one') g.rows.forEach(r => { r.on = false; });
     q.on = on;
     g.dust = 0.5;
     o.feel('snap');
@@ -98,6 +99,7 @@ function createMulti(o) {
   }
   function move(id, x, py) {
     if (!held || held.id !== id) return;
+    if (typeof o.multi === 'string') { if (Math.hypot(x - held.x, py - held.y) > 12) held.off = true; return; }
     const d = x - held.x;
     if (!held.drag) {
       if (Math.abs(py - held.y) > 14 && Math.abs(py - held.y) > Math.abs(d)) held.off = true;

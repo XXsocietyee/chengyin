@@ -194,7 +194,7 @@ function Play(o) {
   // ---------- 手 ----------
   const free = () => !G.dead && !G.won && !G.wait && G.phase !== 'judging' && G.phase !== 'right';
   const covered = (v) => m.cover(inGap([v]), 2) > 0.55;
-  const ready = () => m0.full() && m0.vs.every(covered);
+  const ready = () => m0.full() && (o.data.modern || m0.vs.every(covered));
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
   const touched = () => { shows.touch(); stopDemo(); shut(); m.I = 1; G.cut = false; G.idle = now(); };
@@ -208,7 +208,7 @@ function Play(o) {
     out.fire('feel', { name: 'touch' });
     G.idle = now();
     told(`${b.t}，放进第 ${m0.vs.indexOf(r.v) + 1} 个空`, sure);
-    if (sure) scrub([r.v]);
+    if (sure || o.data.modern) scrub([r.v]);
   }
   function take(v) {
     if (!free() || !v.tile) return;
@@ -271,8 +271,8 @@ function Play(o) {
     paint();
     clock.kick(loop);
   }
-  function judge(t) {
-    if (G.said || G.cut || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
+  function judge(t, confirmed) {
+    if (G.said || G.cut || !free() || G.down || !ready() || (!confirmed && t - G.idle < (cy ? 0.8 : 0.3))) return;
     G.said = true;
     G.wait = t;
     G.dim = false;
@@ -297,6 +297,7 @@ function Play(o) {
     },
     move(x, y) {
       if (!hand) return;
+      if (o.data.modern) { if (Math.hypot(x - hand.sx, y - hand.sy) > 10) hand.mv = 99; return; }
       if (hand.grab) {
         const v = hand.grab, q = L.at(m0.tiles.indexOf(v.tile)), far = Math.hypot(x - hand.sx, y - hand.sy);
         hand.px = x; hand.py = y;
@@ -351,7 +352,7 @@ function Play(o) {
     },
   };
   // 开着掷骰的：一按下就把那块字拿起来（盖在原处，看着是按下去），拖的时候由渲染层挪，不 setData。没开的照旧
-  const live = o.dice !== false && !!out.hand;
+  const live = !o.data.modern && o.dice !== false && !!out.hand;
   const tiles = {
     down(k, x, y) {
       const b = m0.tiles[k];
@@ -365,6 +366,7 @@ function Play(o) {
     move(x, y) {
       if (!tile || (tile.b.v && !steps)) return;
       const dx = x - tile.x, dy = y - tile.y;
+      if (o.data.modern) { if (Math.hypot(dx, dy) > 10) tiles.cancel(); return; }
       if (!tile.on && Math.hypot(dx, dy) > 6) { tile.on = true; out.fire('feel', { name: 'touch' }); if (!tile.up) { out.fire('busy', { on: true }); paint(); } }
       if (!tile.on) return;
       if (tile.up) out.hand(dx, dy - 26, 1.12); else ghost(tile.k, dx, dy - 26, 1.12);
@@ -546,7 +548,7 @@ function Play(o) {
     m.calm = !!G.wait;
     const a = m.step(dt, t);
     if (a) m.draw(t);
-    judge(t);
+    if (!o.data.modern) judge(t);
     return on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
   }
 
@@ -627,6 +629,7 @@ function Play(o) {
       if (rc.seq > old.seq) { G.wait = 0; m.I = 1; paint(); clock.kick(loop); }
     },
     /** 题面数据变了（提示拿走字、服务器揭开字）；换了题回 false，外面重开 */
+    submit() { if (m0.full()) { judge(now(), true); clock.kick(loop); } },
     sync(data) {
       if (!m0.same(data)) return false;
       const n = m0.tiles.length;

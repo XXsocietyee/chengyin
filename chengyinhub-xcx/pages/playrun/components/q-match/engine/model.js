@@ -64,7 +64,7 @@ function createModel(o) {
   const face = (s) => s.slot >= 0 && s.slot < N;      // 正对着左边的一行
   const line = (y) => Math.floor(y / H - g.rest);      // 手点在右边第几格
   const busyRow = (r) => !!(r && r.t && (r.ok || !r.off));
-  const fixed = (r) => busyRow(r) && (o.step || r.ok || r.sent);      // 不逐项判时，还没交的能再拿开
+  const fixed = (r) => busyRow(r) && (o.step === true || r.ok || r.sent);      // 不逐项判时，还没交的能再拿开
   const drop = (x, y, a) => { if (mat === 'stardust' && !rm) { g.dr.set([(x + g.ox) * D, (y + (o.y || 0)) * D, T - g.t0, a], (di % 8) * 4); di += 1; } };
   // 错了的那一次跟外壳说一声；一起交的，全说完才说。原型从吃不住那一刻数 0.6 秒，灯牌 0.8
   const tell = (r) => { if (!r.due) return; r.due = false; if (!R.some((q) => q.due)) o.settle({ ok: false }); };
@@ -82,11 +82,27 @@ function createModel(o) {
     s.on = r;
     nud = null;
     o.feel('touch');
+    if (o.step === 'draft') { o.moved(); o.kick(); return; }
     if (o.step || R.every((q) => q.t && !q.off)) shows.done();
     if (o.step) { r.sent = true; o.bite(r.k, s.i); } else if (R.every((q) => q.t && !q.off)) { R.forEach((q) => { q.sent = true; q.hold = false; }); o.all(R.map((q) => [q.k, q.s.i])); }
     o.kick();
   }
   // 没交上的再交一次：给外面的内容和上一次一样
+  function submit(step) {
+    if (R.some(r => !r.t || r.off || r.sent && !r.tv)) return;
+    const todo = R.filter(r => !r.sent);
+    if (!todo.length) return;
+    shows.done();
+    if (step) {
+      const r = todo[0];
+      r.sent = true;
+      o.bite(r.k, r.s.i);
+    } else {
+      R.forEach(r => { r.sent = true; });
+      o.all(R.map(r => [r.k, r.s.i]));
+    }
+    o.kick();
+  }
   function resend() {
     const w = R.filter((r) => r.hold);
     if (!w.length) return false;
@@ -113,6 +129,7 @@ function createModel(o) {
     if (r.ok || r.off) return;
     r.off = T;
     const { s } = r;
+    if (o.step === 'draft') o.moved();
     if (big && o.step) s.bad = true;   // 弹开以后这一条淡着，看得出刚才错的是哪一对；手再碰就亮回来
     if (hand && hand.s === s) hand.s = null;
     s.vx += KICK[mat];
@@ -159,6 +176,7 @@ function createModel(o) {
 
   /* ---------- 手 ---------- */
   function down(id, [px, py]) {
+    if (o.step === 'draft' && R.some(r => r.sent && !r.tv)) return false;
     if (hand || g.fin || g.end || !g.split) return false;
     const x = px - g.ox;
     const k = Math.floor(py / H);
@@ -218,6 +236,7 @@ function createModel(o) {
   }
   // 不想拖：点右边一条，再点左边一行，它自己过去碰
   function tap(i) {
+    if (o.step === 'draft' && R.some(r => r.sent && !r.tv)) return;
     const s = S[i];
     if (!s || s.done || g.fin) return;
     S.forEach((q) => { q.bad = false; });
@@ -234,6 +253,7 @@ function createModel(o) {
     o.kick();
   }
   function tapLeft(k) {
+    if (sel && o.step === 'draft' && R[k] && !fixed(R[k]) && R[k].s) free(R[k]);
     if (R[k] && R[k].hold) { resend(); return; }
     const s = sel;
     if (!s || k < 0 || k >= N || g.fin || R[k].ok || (busyRow(R[k]) && !R[k].sent)) return;
@@ -418,7 +438,7 @@ function createModel(o) {
   }
 
   const api = {
-    g, look, step, down, move, up, tap, tapLeft, receive, back, rejoin, resend, restore, kept,
+    g, look, submit, step, down, move, up, tap, tapLeft, receive, back, rejoin, resend, restore, kept,
     cancel: () => up(null, true),
     sel: () => sel,
     touched: () => hands,

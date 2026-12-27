@@ -224,7 +224,7 @@ function Model(o) {
   }
   const free = () => z.st === 'go' || z.st === 'in';
   function down(p) {
-    if (z.dn || z.left || !free()) return false;
+    if (z.dn || z.left || !free() || (z.data.modern && z.auto)) return false;
     if (z.st === 'in') z.ti -= 9;
     const r = near(p[1]);
     unlure(r);
@@ -252,13 +252,14 @@ function Model(o) {
     z.m.o.forEach((r) => { if (r !== c && r.keep) r.keep = r.s > r.lo + 1 ? r.s : 0; });
     if (c && c.long && z.mv >= 6 && c.s > c.lo + c.fs) c.keep = c.s;
     z.rest = !cancel && c && c.keep && c.s >= c.L * DONE ? c : null;   // 被系统打断的不替玩家写完，停着
-    if (!cancel && z.lost && z.cur === z.lost && z.mv < 6 && z.up - z.at < 0.3 && z.st === 'go') tap(z.cur.i);   // 手指点一下只渗一点，照网页；没交上的那句点一下就再交
+    if (!cancel && c && z.data.modern && z.mv < 6) tap(c.i);
+    else if (!cancel && z.lost && z.cur === z.lost && z.mv < 6 && z.up - z.at < 0.3 && z.st === 'go') tap(z.cur.i);   // 手指点一下只渗一点，照网页；没交上的那句点一下就再交
     wake();
   }
   /** 点按钮（读屏）：整句一口气写完，照网页；没交上的那句也是 */
   function tap(i) {
     const r = z.m && z.m.o[i];
-    if (!r || !free() || z.dn || z.left) return;
+    if (!r || !free() || z.dn || z.left || (z.data.modern && z.auto)) return;
     if (z.st === 'in') z.ti -= 9;
     unlure(r);
     shows.touch();
@@ -339,6 +340,7 @@ function Model(o) {
     if (!z.touched && !o.reduced) { z.lure = z.big ? { t: now + SHOW[0], i: 0, n: m.o.length, all: true } : { t: now + 1.4, i: 0, n: 1 }; shows.did(); }
   }
   function write(c, dt, now) {
+    if (z.data.modern && z.dn) return;
     const to = z.dn ? aim(c, z.fx, z.fy) : c.L;
     let gap = to - c.s;
     // 写到行尾，下一行自己先起个头

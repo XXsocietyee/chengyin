@@ -66,7 +66,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, mid: a.h * 0.55 - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
+          st, clock: this.clk, look, pal, dice, reduced, step: q.modern ? 'draft' : q.step, W: a.w, H: a.bottom - top, mid: a.h * 0.55 - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
           answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
           settle: (d) => this.settled(d),
           feel: (name) => { if (name === 'wrong' && this.r) this.triggerEvent('feel', { name, box: { low: this.top + this.r.low() } }); else this.fireFeel(name); },   // 「错」带上题画到多低：减弱动态的宠物这一刻就来，不等那句话
@@ -98,11 +98,13 @@ Component({
       const { left, right, done } = this.data.data;
       return done.pairs.map((p) => [left.findIndex((x) => x.id === p[0]), right.findIndex((x) => x.id === p[1])]).filter((p) => p[0] >= 0 && p[1] >= 0);
     },
+    submit() { if (this.r) this.r.m.submit(this.data.data.step); },
     names() {
       if (!this.on || !this.r) return;
       if (this.held) { this.late = true; return; }                // 手还拖着：读屏的按钮和那句话等放下再换
       const { left, right } = this.data.data;
       const { m } = this.r;
+      if (this.data.data.modern) this.triggerEvent('step', { ready: m.g.R.every(r => r.t && !r.off) });
       const b = this.r.boxes();
       const css = (x) => `left:${x.x}px;top:${this.top + x.y}px;width:${x.w}px;height:${x.h}px`;
       const has = (k) => { const s = m.g.S.find((q) => q.done && q.home === k); return s ? `，连着：${right[s.i].label}` : ''; };
@@ -129,6 +131,10 @@ Component({
       } else {
         const bad = (r.wrong || []).map((id) => left.findIndex((x) => x.id === id)).filter((k) => wait.includes(k));
         m.receive({ ok: false, rows: bad.length ? bad : wait.slice(0, 1) });
+      }
+      if (this.data.data.modern) {
+        if (r.ok && !r.all) this.submit();
+        return;
       }
       // 没交上时外壳把后面排队的也清了：还贴着在等的，重新报一次，已经在路上的它自己会认出来
       m.g.R.filter((x) => x.t && x.sent && !x.tv && !x.off && !x.hold).forEach((x) => this.triggerEvent('answer', { answer: { pairs: [[left[x.k].id, this.data.data.right[x.s.i].id]] } }));
