@@ -181,3 +181,26 @@ test('dialogue toast queue: FIFO 队列、去重与圣诞颂歌保护', () => {
   assert.equal(q.active, null);
   assert.equal(q.queue.length, 0);
 });
+
+test('pages/play 接线: 暴露对话提示/回复/角色卡/拾取惊喜钩子且 Carol 受保护', () => {
+  const playJs = read('pages/play/index.js');
+  assert.match(playJs, /\.\.\.castPlay\.methods\(req\)/);
+  assert.match(playJs, /\.\.\.themeBackpack\.methods\(req\)/);
+  assert.match(playJs, /\.\.\.castPlay\.data/);
+  assert.match(playJs, /\.\.\.themeBackpack\.data/);
+  assert.match(playJs, /enqueueDialogueToast\s*\(/);
+  assert.match(playJs, /advanceDialogueToast\s*\(/);
+  assert.match(playJs, /if\s*\(\s*this\.data\.carol\b[^)]*castPlay|enqueueDialogueToast\s*\([\s\S]{0,120}this\.data\.carol/);
+  assert.match(playJs, /advanceDialogueToast\s*\([\s\S]{0,120}this\.data\.carol/);
+
+  const playWxml = read('pages/play/index.wxml');
+  assert.match(playWxml, /<include src="cast-play\.wxml"\s*\/>/);
+  assert.match(playWxml, /wx:if="\{\{!carol && pickupSurprise && pickupSurprise\.surpriseLine\}\}"/);
+
+  const castApi = cast.methods(() => Promise.resolve({}));
+  assert.equal(typeof castApi.openCastCardById, 'function');
+  assert.equal(typeof castApi.saveCastPlayerReply, 'function');
+
+  const bagApi = bag.methods(() => Promise.resolve({}));
+  assert.equal(typeof bagApi.addPickupSurprise, 'function');
+});

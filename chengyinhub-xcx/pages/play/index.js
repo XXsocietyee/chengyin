@@ -443,6 +443,18 @@ const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
   ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req), ...castMoments.methods(req),
+  enqueueDialogueToast(item, opts) {
+    if (this.data.carol || (opts && (opts.isCarol || opts.carol)) || !this.data.cast || !this.data.cast.on) return null;
+    const next = castPlay.enqueueDialogueToast(this.data.cast.toast, item, opts);
+    this.setData({ 'cast.toast': next });
+    return next;
+  },
+  advanceDialogueToast() {
+    if (this.data.carol || !this.data.cast || !this.data.cast.on) return null;
+    const next = castPlay.advanceDialogueToast(this.data.cast.toast);
+    this.setData({ 'cast.toast': next });
+    return next;
+  },
   ...journeyCheckRecovery.methods(req), ...actionReady.methods((d) => ready.warm(d, askContext)),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
   ...r5PlayerRuntime.methods(),
@@ -1253,16 +1265,31 @@ Page({
     const sessionKey = this._sessionKey(params);
     const loadEpoch = this._playLoadEpoch;
     const sequence = this._routeReadSequence = (this._routeReadSequence || 0) + 1;
-    const isCurrent = () => this._isPlayAccountCurrent() && !this._themeHidden
+    // 开骰时换对象，同局重绘只改子字段。关骰再开、开骰再关都不能沿用原请求。
+    const activeDice = () => this.data.dice && this.data.dice.on === true && !this.data.carol ? this.data.dice : null;
+    const dice = activeDice();
+    const turn = this._bagTurn, diceRead = this._diceReadN;
+    const runId = () => String((this._routeState || {}).sessionId || this._serverRunKey ||
+      (this._inventory && this._inventory.early && this._inventory.session) || '');
+    const started = dice && runId();
+    // 同页重载可能先发后回。发出后换了局，旧读取不能切回去，也不能覆盖新局提示。
+    const sameRun = (route) => {
+      if (turn !== this._bagTurn || dice !== activeDice()) return false;
+      // 首读背包前还没有切换记录。分包失败后回到普通版，期间读过掷骰状态。
+      if (!dice) return !!this.data.carol || diceRead === this._diceReadN;
+      const now = runId();
+      return started === now || (!started && route && normalizeRouteState(route).sessionId === now);
+    };
+    const isCurrent = (route) => this._isPlayAccountCurrent() && !this._themeHidden
       && sequence === this._routeReadSequence && loadEpoch === this._playLoadEpoch
-      && sessionKey === this._sessionKey();
+      && sessionKey === this._sessionKey() && sameRun(route);
     // L01-013:回包前不锁站点、不换成「正在同步路线…」。上一份路线一直留着,新的到了再换。
     return req('/api/play/route-state', 'GET', params).then((response) => {
-      if (!isCurrent()) return false;
       if (response.code == 200 || response.code == '200') {
         const data = response.data && response.data.routeState ? response.data.routeState : response.data;
-        return !!this._applyRouteState(data || {});
+        return !!isCurrent(data) && !!this._applyRouteState(data || {});
       }
+      if (!isCurrent()) return false;
       this._showRouteRetry(response.msg || '路线状态暂未同步，请稍后重试');
       return false;
     }).catch(() => {

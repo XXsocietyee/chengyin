@@ -45,6 +45,34 @@ const verdictReceipt = {
   },
 };
 
+/** 共享结果卡透传:保留 after.reply 优先,couponIssued 严格 === true,medal 仅前三名。 */
+function outcomePropsOf(kit) {
+  if (!kit || typeof kit !== 'object') return { outcomeRules: null, couponIssued: false, medal: null };
+  const rawRules = kit.outcomeRules && typeof kit.outcomeRules === 'object' ? kit.outcomeRules : null;
+  const afterReply = kit.after && typeof kit.after === 'object' && typeof kit.after.reply === 'string'
+    ? kit.after.reply.trim()
+    : '';
+  let outcomeRules = rawRules;
+  if (afterReply) {
+    const basePass = rawRules && rawRules.pass && typeof rawRules.pass === 'object' ? rawRules.pass : {};
+    outcomeRules = Object.assign({}, rawRules || {}, {
+      pass: Object.assign({}, basePass, { reply: afterReply }),
+    });
+  }
+  const couponIssued = kit.couponIssued === true;
+  let medal = null;
+  if (kit.medal) {
+    const list = Array.isArray(kit.medal) ? kit.medal : [kit.medal];
+    const top3 = list.filter((m) => {
+      if (!m || typeof m !== 'object') return false;
+      const rank = Number(m.rank);
+      return Number.isInteger(rank) && rank >= 1 && rank <= 3 && !!(m.name || m.img);
+    }).slice(0, 3);
+    if (top3.length) medal = Array.isArray(kit.medal) ? top3 : top3[0];
+  }
+  return { outcomeRules, couponIssued, medal };
+}
+
 const LIGHT_KITS = ['estimate', 'countdown', 'stopwatch', 'diceroll', 'bingo'];
 
 const lines = {
@@ -81,6 +109,7 @@ Component({
     'modern, reduced, dice'() { this._paintKit(this.data.show && this.data.kit); },
     'show, kit, inline'(show, kit, inline) {
       verdictReceipt.watch(this, show, kit);   // 回执刚判对 / 判错而玩法自己没画时,台面补一行(utils/verdict-receipt.js)
+      this._syncOutcome(show, kit);            // 共享结果卡:outcomeRules(after.reply 优先)/ couponIssued / medal(前三) → cy-play-stage
       const light = !!(show && !inline && kit && !kit.terminal && LIGHT_KITS.indexOf(kit.type) >= 0);
       if (light === !!this._lightBar) return;
       this._lightBar = light;
@@ -236,5 +265,24 @@ Component({
 
     /* 类型白名单出口:页面/单测拿它校验后端下发的 type,别让分发器静默吞掉未知玩法 */
     _kitTypes() { return KIT_TYPES.slice(); },
+    _outcomePropsOf: outcomePropsOf,
+    _syncOutcome(show, kit) {
+      const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
+      const stage = this._pkStage || null;
+      if (stage && typeof stage.setData === 'function') {
+        stage.setData(props);
+        return props;
+      }
+      if (show && kit && typeof wx !== 'undefined' && typeof wx.nextTick === 'function' && !this._outcomeTick) {
+        this._outcomeTick = true;
+        wx.nextTick(() => {
+          this._outcomeTick = false;
+          if (this._pkStage && typeof this._pkStage.setData === 'function') {
+            this._pkStage.setData(outcomePropsOf(this.data.show ? this.data.kit : null));
+          }
+        });
+      }
+      return props;
+    },
   },
 });

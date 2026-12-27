@@ -193,3 +193,78 @@ test('playkit-scan: .sc__cam 为半屏底板取景框且含绿勾命中态，Sky
     global.wx = prevWx;
   }
 });
+
+test('playkit: 将 outcomeRules(after.reply 优先)、couponIssued、medal(前三) 同步到 play-stage', () => {
+  const vm = loadComponent('pages/playkit/components/playkit/index.js');
+  const stageData = {};
+  vm._pkStage = { setData(patch) { Object.assign(stageData, patch); } };
+
+  // after.reply 优先于 outcomeRules.pass.reply, 且不改原对象
+  const origRules = { pass: { reply: '旧话', images: ['https://a.png'] }, fail: { reply: '没过' } };
+  const kit = {
+    type: 'estimate',
+    outcomeRules: origRules,
+    after: { reply: '新回复' },
+    couponIssued: true,
+    medal: [
+      { rank: 1, name: '冠军', img: '/1.png' },
+      { rank: 2, name: '亚军', img: '/2.png' },
+      { rank: 3, name: '季军', img: '/3.png' },
+      { rank: 4, name: '第四', img: '/4.png' },
+    ],
+  };
+  vm._syncOutcome(true, kit);
+  assert.equal(origRules.pass.reply, '旧话');
+  assert.equal(stageData.outcomeRules.pass.reply, '新回复');
+  assert.deepEqual(stageData.outcomeRules.pass.images, ['https://a.png']);
+  assert.equal(stageData.outcomeRules.fail.reply, '没过');
+  assert.equal(stageData.couponIssued, true);
+  assert.deepEqual(stageData.medal.map((m) => m.rank), [1, 2, 3]);
+
+  // 非严格布尔 true 的 couponIssued 与超前三名 medal 必须被过滤
+  vm._syncOutcome(true, { type: 'estimate', couponIssued: 'true', medal: { rank: 4, name: '铁' } });
+  assert.equal(stageData.couponIssued, false);
+  assert.equal(stageData.medal, null);
+  assert.equal(stageData.outcomeRules, null);
+
+  // 关闭时清空
+  vm._syncOutcome(false, kit);
+  assert.deepEqual(stageData, { outcomeRules: null, couponIssued: false, medal: null });
+
+  const wxml = read('pages/playkit/components/playkit/index.wxml');
+  assert.match(wxml, /<cy-playkit-journey-check[\s\S]*outcome-rules="\{\{kit\.outcomeRules \|\| null\}\}"/);
+  assert.match(wxml, /<cy-playkit-journey-check[\s\S]*coupon-issued="\{\{kit\.couponIssued === true\}\}"/);
+  assert.match(wxml, /<cy-playkit-journey-check[\s\S]*medal="\{\{kit\.medal \|\| null\}\}"/);
+});
+
+test('playkit-journey-check: 失败仍可「继续」推进并同步结果卡契约到 play-stage', () => {
+  const wxml = read('pages/playkit/components/playkit-journey-check/index.wxml');
+  assert.match(wxml, /<cy-play-stage[^>]*self-result="\{\{true\}\}"/);
+  assert.match(wxml, /<cy-play-stage[^>]*outcome-rules="\{\{outcomeRules\}\}"/);
+  assert.match(wxml, /<cy-play-stage[^>]*coupon-issued="\{\{couponIssued === true\}\}"/);
+  assert.match(wxml, /<cy-play-stage[^>]*medal="\{\{medal\}\}"/);
+  assert.match(wxml, /wx:else bindtap="onClose"[^>]*>继续<\/view>/);
+
+  const vm = loadComponent('pages/playkit/components/playkit-journey-check/index.js');
+  const stageData = {};
+  vm.selectComponent = (sel) => (sel === '#cy-play-stage' ? { setData(p) { Object.assign(stageData, p); } } : null);
+  vm.data.outcomeRules = { pass: { reply: '过了' }, fail: { reply: '差一点也继续' } };
+  vm.data.couponIssued = true;
+  vm.data.medal = { rank: 1, name: '金' };
+
+  vm._syncOutcome(true, { settled: true, success: false, nat: 'FUMBLE' });
+  assert.equal(stageData.verdict, 'fail');
+  assert.deepEqual(stageData.outcomeRules, vm.data.outcomeRules);
+  assert.equal(vm._doneLine({ settled: true, success: false, nat: 'FUMBLE' }), '天然 1。失败了，但故事继续');
+
+  vm.onClose();
+  assert.ok(vm.events.some((e) => e.name === 'close'));
+
+  const stageVm = loadComponent('pages/playkit/components/play-stage/index.js');
+  const failCard = stageVm._buildOutcomeCard(stageData);
+  assert.equal(failCard.kind, 'fail');
+  assert.equal(failCard.reply, '差一点也继续');
+  assert.equal(failCard.couponIssued, false);
+  assert.equal(failCard.couponText, '');
+  assert.deepEqual(failCard.medals, []);
+});

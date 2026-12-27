@@ -117,6 +117,9 @@ Component({
     /* 2026-12-08 kitsB:故事流里那一份(pages/play/index.wxml 的 .chfull__kit 里)给 true —— 台面据此画原型 .gk--inline 卡框;
        页面底部那份整屏检定不给,照旧铺满。两份是同一个组件,自己分不出来,只能由挂的地方说。 */
     inline: { type: Boolean, value: false },
+    outcomeRules: { type: Object, value: null },
+    couponIssued: { type: Boolean, value: false },
+    medal: { type: null, value: null },
   },
   data: {
     rollVisible: true,
@@ -157,6 +160,9 @@ Component({
       if (!this._rolling || this.data.receipt) return;
       clearTimeout(this._rollReset);
       this._rollReset = setTimeout(() => { if (!this.data.receipt && !this.data.loading) { this._rolling = false; this.setData({ rolling: false }); } }, 300);
+    },
+    'show, receipt, outcomeRules, couponIssued, medal': function (show, receipt) {
+      this._syncOutcome(show, receipt);
     },
     'show, tier, receipt': function (show, tier, receipt) {
       if (!show) { const armed = !!this._settleTimer; this._clearSettleBeat(); if (armed) this.setData({ settling: false }); return; }
@@ -213,6 +219,18 @@ Component({
     _ring() {
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (stage && typeof stage.ring === 'function') stage.ring(false);
+    },
+    _syncOutcome(show, receipt) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (!stage || typeof stage.setData !== 'function') return;
+      const r = receipt || null;
+      const verdict = show && r && r.settled ? (r.success ? 'win' : 'fail') : '';
+      stage.setData({
+        verdict,
+        outcomeRules: show ? (this.data.outcomeRules || null) : null,
+        couponIssued: !!(show && this.data.couponIssued === true),
+        medal: show ? (this.data.medal || null) : null,
+      });
     },
     /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
     _flash() {
