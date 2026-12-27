@@ -5,8 +5,8 @@
 // 分发器自己不持任何状态:玩法数据的所有权在页面(它才知道要不要回服务端)。
 const KIT_TYPES = [
   'album',
-  'timewindow', 'blindtaste', 'silentorder', 'diyname',
-  'musiccorner', 'steps', 'dailysign', 'slowtask',
+  'timewindow', 'blindtaste',
+  'steps', 'dailysign',
   // 整屏那批(原型真源:模板编辑页 v2)。它们不是半屏 sheet ——
   // 「整屏就是判定区」「墙就是手机的四条边」「整屏被油盖住」压在半屏里全部不成立。
   'coinflip', 'diceroll', 'reaction', 'ballshake', 'quiethold', 'shout', 'compass', 'countdown', 'stopwatch',
@@ -197,17 +197,12 @@ Component({
     onHint() { this._emit('hint'); },   // 原型 hints.js「要个提示」:页面开提示弹层
     onTextConfirm() { this._emit('textconfirm'); },   // CG-ALL-12:只记录拍照站「不拍照，继续」   // CG-10-D-3:看过资料图,页面记一条
     onAnswer(e) { this._emit('answer', e.detail); },
-    onGiveUp(e) { this._emit('giveup', e.detail); },
-    onNameChange(e) { this._emit('namechange', e.detail); },
     onSubmit(e) { this._emit('submit', e.detail); },
     onAccuse(e) { this._emit('accuse', e.detail); },   // r17 #12 多槽指认
     onPress(e) { this._emit('press', e.detail); },   // 证言「追问」:不判定,服务端回下文
     onTeamVote(e) { this._emit('teamvote', e.detail); },   // r17 L15 全队指认
-    onToggle(e) { this._emit('toggle', e.detail); },
     onRefresh() { this._emit('refresh'); },
     onAccept(e) { this._emit('accept', e.detail); },   // 接力签:detail = { text, photoUrl }
-    onSlowStart() { this._emit('slowstart'); },
-    onSlowClaim() { this._emit('slowclaim'); },
     onClose() { this._emit('close'); },
     onRetry() { this._emit('retry'); },
     onRequestClose(e) { this._emit('requestclose', e.detail); },

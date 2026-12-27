@@ -36,9 +36,3 @@ test('对照组件:两侧按题面顺序画行,交上去的 marked 按题面顺�
   assert.deepEqual(sides.map((s) => s.label), ['世界', '上海']);
   assert.deepEqual(def.methods._markedIds(sides), ['w1938', 's1943']);
 });
-
-// 实走复核:「给这杯咖啡起个名字」交 4 个字被拒「作品名须为 1 至 12 字」—— 组件报 value,服务端读 name
-test('作品命名提交按服务端 SUBMIT_DIY_NAME 要的 name 字段', () => {
-  assert.equal(serverAction('diyname', 'submit'), 'SUBMIT_DIY_NAME');
-  assert.deepEqual(serverPayload('diyname', 'submit', { value: ' 方舟一号 ' }), { name: '方舟一号' });
-});

@@ -1264,6 +1264,53 @@
             <view class="cg-r5-row__main"><text class="cg-r5-row__title cg-r5-row__title--plain">消耗与效果</text></view>
             <text class="cg-ios-v">{{fb.reason || (fb.count + ' 项')}}</text><view class="cg-ios-fold" wx:if="{{!fb.disabled}}"><cy-icon name="chevron-right" size="28" /></view>
           </view>
+          <block wx:if="{{fb.key === 'pass' && opt.has(moduleList, 'reward') && gameKey !== 'album'}}">
+            <!-- 优惠券:从我已发布的券里选 -->
+            <view class="cg-rw-row">
+              <view class="cg-rw-line">
+                <view class="cg-rw-meta">
+                  <view class="cg-rw-name">优惠券</view>
+                </view>
+                <cy-switch checked="{{ rwCoupon }}" bindchange="onToggleCoupon" />
+              </view>
+              <cy-card class="cg-rw-cfg" wx:if="{{ rwCoupon }}">
+                <cy-reward-selector
+                  value="{{formData.couponId}}"
+                  selected-name="{{selectedCouponName}}"
+                  occasion="node"
+                  label="节点完成奖励"
+                  placeholder="选择优惠券"
+                  allow-create="{{true}}"
+                  scope="{{operationScope}}"
+                  bind:change="onRewardCouponChange" />
+              </cy-card>
+            </view>
+
+            <!-- 勋章 -->
+            <view class="cg-rw-row last">
+              <view class="cg-rw-line">
+                <view class="cg-rw-meta">
+                  <view class="cg-rw-name">勋章</view>
+                </view>
+                <cy-switch checked="{{ rwMedal }}" bindchange="onToggleMedal" />
+              </view>
+              <cy-card class="cg-rw-cfg" wx:if="{{ rwMedal }}">
+                <view class="cg-medal">
+                  <view class="cg-medal-up" bindtap="uploadMedal" aria-role="button" aria-label="{{formData.medalImg ? '更换勋章图片' : '上传勋章图片'}}" hover-class="cy-pressed" hover-stay-time="80">
+                    <image wx:if="{{ formData.medalImg }}" class="cg-medal-img" src="{{ formData.medalImg }}" mode="aspectFill" />
+                    <cy-icon wx:else name="plus" size="40" />
+                  </view>
+                  <input class="cg-cfg-input flat" value="{{ formData.medalName }}" bindinput="onMedalNameInput"
+                    placeholder="勋章名称，如 老城探秘者" placeholder-class="cg-ph" />
+                  <view class="cg-medal-clear" wx:if="{{ formData.medalImg }}" catchtap="clearMedal" aria-role="button" aria-label="清除勋章图片" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
+                </view>
+                <!-- 双样式(用户 8-07 拍板):发布者可选 二维发光 / 3D珐琅;珐琅建议透明角方图 -->
+                <view class="cg-cfg-label">勋章样式</view>
+                <cy-dropdown portal="{{false}}" range="{{medalStyleOptions}}" range-key="label" value="{{opt.idx(medalStyleOptions, formData.medalStyle)}}" bind:change="onMedalStyle"><view class="cg-pick {{opt.idx(medalStyleOptions, formData.medalStyle) < 0 ? 'empty' : ''}}">{{opt.label(medalStyleOptions, formData.medalStyle)}}<view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
+              </cy-card>
+            </view>
+            <cy-inline-error kind="error" class="cg-inline-error" wx:if="{{errors.reward}}" title="{{errors.reward}}" />
+          </block>
         </view>
       </block>
       <block wx:if="{{r5Editor.optionAfterRows.length || r5Editor.optionAfterAdds.length}}">
@@ -1511,32 +1558,11 @@
     </view>
     </block>
     </view>
-    <!-- ======= 完成奖励 ======= -->
-    <view class="cg-sec" id="sec-reward" wx:if="{{ advancedOpen && opt.has(moduleList, 'reward') && gameKey !== 'album' }}"><text class="cg-sec__t">完成奖励</text><view class="cg-sec__act" bindtap="confirmRemoveModule" data-key="reward" aria-role="button" aria-label="移除完成奖励" hover-class="cy-pressed" hover-stay-time="80">移除</view></view>
-    <cy-card class="cg-card" wx:if="{{ advancedOpen && opt.has(moduleList, 'reward') && gameKey !== 'album' }}">
-        <!-- 优惠券:从我已发布的券里选 -->
-        <view class="cg-rw-row">
-          <view class="cg-rw-line">
-            <view class="cg-rw-meta">
-              <view class="cg-rw-name">优惠券</view>
-            </view>
-            <cy-switch checked="{{ rwCoupon }}" bindchange="onToggleCoupon" />
-          </view>
-          <cy-card class="cg-rw-cfg" wx:if="{{ rwCoupon }}">
-            <cy-reward-selector
-              value="{{formData.couponId}}"
-              selected-name="{{selectedCouponName}}"
-              occasion="node"
-              label="节点完成奖励"
-              placeholder="选择优惠券"
-              allow-create="{{true}}"
-              scope="{{operationScope}}"
-              bind:change="onRewardCouponChange" />
-          </cy-card>
-        </view>
-
+    <!-- ======= 完成奖励（优惠券与勋章已移至成功反馈；此处仅保留旧模板文字反馈） ======= -->
+    <view class="cg-sec" id="sec-reward" wx:if="{{ advancedOpen && opt.has(moduleList, 'reward') && gameKey !== 'album' && rwText }}"><text class="cg-sec__t">完成奖励</text><view class="cg-sec__act" bindtap="confirmRemoveModule" data-key="reward" aria-role="button" aria-label="移除完成奖励" hover-class="cy-pressed" hover-stay-time="80">移除</view></view>
+    <cy-card class="cg-card" wx:if="{{ advancedOpen && opt.has(moduleList, 'reward') && gameKey !== 'album' && rwText }}">
         <!-- 文字反馈:2026-10-22 起不再提供(文字写在结果反馈里);旧模板已有的文字仍显示,关掉即清空 -->
-        <view class="cg-rw-row" wx:if="{{ rwText }}">
+        <view class="cg-rw-row last">
           <view class="cg-rw-line">
             <view class="cg-rw-meta">
               <view class="cg-rw-name">文字反馈</view>
@@ -1548,31 +1574,6 @@
               placeholder="例如：恭喜你解开了老城的第一个秘密！" placeholder-class="cg-ph" />
           </cy-card>
         </view>
-
-        <!-- 勋章 -->
-        <view class="cg-rw-row last">
-          <view class="cg-rw-line">
-            <view class="cg-rw-meta">
-              <view class="cg-rw-name">勋章</view>
-            </view>
-            <cy-switch checked="{{ rwMedal }}" bindchange="onToggleMedal" />
-          </view>
-          <cy-card class="cg-rw-cfg" wx:if="{{ rwMedal }}">
-            <view class="cg-medal">
-              <view class="cg-medal-up" bindtap="uploadMedal" aria-role="button" aria-label="{{formData.medalImg ? '更换勋章图片' : '上传勋章图片'}}" hover-class="cy-pressed" hover-stay-time="80">
-                <image wx:if="{{ formData.medalImg }}" class="cg-medal-img" src="{{ formData.medalImg }}" mode="aspectFill" />
-                <cy-icon wx:else name="plus" size="40" />
-              </view>
-              <input class="cg-cfg-input flat" value="{{ formData.medalName }}" bindinput="onMedalNameInput"
-                placeholder="勋章名称，如 老城探秘者" placeholder-class="cg-ph" />
-              <view class="cg-medal-clear" wx:if="{{ formData.medalImg }}" catchtap="clearMedal" aria-role="button" aria-label="清除勋章图片" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
-            </view>
-            <!-- 双样式(用户 8-07 拍板):发布者可选 二维发光 / 3D珐琅;珐琅建议透明角方图 -->
-            <view class="cg-cfg-label">勋章样式</view>
-            <cy-dropdown portal="{{false}}" range="{{medalStyleOptions}}" range-key="label" value="{{opt.idx(medalStyleOptions, formData.medalStyle)}}" bind:change="onMedalStyle"><view class="cg-pick {{opt.idx(medalStyleOptions, formData.medalStyle) < 0 ? 'empty' : ''}}">{{opt.label(medalStyleOptions, formData.medalStyle)}}<view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
-          </cy-card>
-        </view>
-        <cy-inline-error kind="error" class="cg-inline-error" wx:if="{{errors.reward}}" title="{{errors.reward}}" />
     </cy-card>
 
     <!-- 互动工具(2026-10-22 主人定稿):添加从底部弹出。语音讲解、背景音乐也在这里。2026-11-19 起收进「高级设置」 -->

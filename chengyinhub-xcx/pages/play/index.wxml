@@ -254,7 +254,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              ⚠️ 整块必须仍是一个 .chfull__para —— measureChapter 用 selectAll('.chfull__para') 按下标对齐 chapterParas。 -->
         <view wx:elif="{{item.kind === 'dream'}}" class="chfull__album" data-i="{{item.i}}" catchtap="openAlbum"
               aria-role="button" aria-label="打开相册，{{item.images.length}} 张" hover-class="cy-pressed" hover-stay-time="80">
-          <swiper class="chfull__album-strip" circular autoplay="{{!reducedMotion}}" interval="3200" duration="3200"
+          <swiper class="chfull__album-strip" circular autoplay="{{false}}" interval="3200" duration="3200"
                   easing-function="linear" display-multiple-items="2" next-margin="90rpx" disable-touch>
             <swiper-item wx:for="{{item.strip}}" wx:for-item="shot" wx:key="k">
               <view class="chfull__album-tile">
@@ -1865,7 +1865,10 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
                  bind:select="onTagSheetSelect" bind:cancel="onTagSheetCancel" />
 
 <cy-playkit-photocheck class="pk-lookhost {{lookClass}}" show="{{shotPick.show}}" title="{{shotPick.title}}" upload-direct bind:uploaded="onShotPickClose" bind:close="onShotPickClose" />
-<cy-playkit-album class="pk-lookhost {{lookClass}}" show="{{album.show}}" title="{{album.title}}" images="{{album.images}}" bind:close="closeAlbum" />
+<view wx:if="{{album.show}}" class="album" aria-role="dialog" aria-label="{{album.title || '相册'}}">
+  <cy-album-glass images="{{album.images}}" cur="{{album.cur}}" />
+  <view class="album__close" bindtap="closeAlbum" aria-role="button" aria-label="合上" hover-class="cy-pressed" hover-stay-time="80">合上</view>
+</view>
 
 <view class="theme-dark"><cy-theme-records title="{{topicName}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" history-open="{{themeHistoryOpen}}" rows="{{themeHistoryRows}}" more="{{themeHistoryMore}}" busy="{{themeRecordsBusy}}" error="{{themeRecordsError}}" read-failure="{{themeRecordsReadFailure}}" card-session="{{themeCardSessionId}}" card="{{themeResultCard}}" replay-allowed="{{themeRecordsState.replayAllowed === true}}" replay-busy="{{themeReplayBusy}}" bind:closehistory="closeThemeHistory" bind:morehistory="loadMoreThemeHistory" bind:opencard="openThemeRecordCard" bind:closecard="closeThemeResultCard" bind:replay="replayThemeSession" bind:report="openThemeRunReport" bind:checkreplay="checkThemeReplay" replay-unconfirmed="{{themeReplayUnconfirmed}}" bind:retrycard="retryThemeResultCard" /></view>
 

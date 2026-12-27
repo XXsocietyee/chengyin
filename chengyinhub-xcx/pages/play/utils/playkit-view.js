@@ -48,9 +48,7 @@ const KIT_PRIORITY = [
      present 里没有它 → 拿不到 kit → 页面按「这个节点没有玩法」处理,不渲染、不报错。
      playkit-view-contract 里有一条按段名全表跑的断言,漏一个就红。 */
   'coinFlip', 'diceRoll', 'reaction', 'ballShake', 'quietHold', 'compass', 'shout', 'countdown', 'stopwatch',
-  // slowTask 排在展示型之前、动手型之后:它需要玩家做一个决定(开始/领取),
-  // 但不像答题那样必须当场完成
-  'blindTaste', 'diyName', 'silentOrder', 'steps', 'slowTask', 'musicCorner', 'dailySign', 'timeWindow',
+  'blindTaste', 'steps', 'dailySign', 'timeWindow',
   /* bingo 是主题级的进度呈现(走到别处点亮、连线换奖),不是当场玩完的玩法 ——
      垫底:本节点还有任何没做完的段时都不该拿棋盘挡在主玩法前面。 */
   'bingo',
@@ -74,16 +72,12 @@ const TYPE_OF = {
   predict: 'predict',
   random: 'random',
   blindTaste: 'blindtaste',
-  diyName: 'diyname',
-  silentOrder: 'silentorder',
   /* 计步挑战 → walk 那一屏(琥珀点阵 LCD)。★ 原型编辑页的试玩表就是这么指的:
      PK_TAB.steps = '[data-kit="walk"]'(模板编辑页 v2 第 1324 行)。
      早先指向 'steps'(旧 Figma v5.1 那屏),于是照原型港好的 walk 屏谁也到不了。 */
   steps: 'walk',
-  musicCorner: 'musiccorner',
   dailySign: 'dailysign',
   timeWindow: 'timewindow',
-  slowTask: 'slowtask',
   coinFlip: 'coinflip',
   diceRoll: 'diceroll',
   reaction: 'reaction',
@@ -253,9 +247,7 @@ function segmentComplete(name, seg) {
   // 找东西反过来:有确定答案,必须全找齐才算过
   if (name === 'hiddenObject') return ((seg.foundIds || []).length >= (seg.total || 0));
   if (name === 'blindTaste') return !!seg.solved;
-  if (name === 'diyName') return !!String(seg.name || '').trim();
   if (name === 'steps') return !!seg.reached || seg.skipped === true;
-  if (name === 'slowTask') return !!seg.claimed;
   if (name === 'dailySign') return !!seg.claimedDate;
   /* 九宫格全亮就算这段完了 —— 它垫底且只呈现进度,没有"再做一次"的动作;
      没满九格就继续该弹,让玩家看得见自己连到哪儿了。 */
@@ -797,49 +789,6 @@ function pickPlayKit(view, now) {
     if (name === 'blindTaste') return Object.assign(base, buildBlindTaste(seg, view));
     if (name === 'steps') return Object.assign(base, buildSteps(seg));
     if (name === 'dailySign') return Object.assign(base, buildDailySign(seg, now));
-    if (name === 'diyName') {
-      return Object.assign(base, {
-        title: seg.title || '',
-        value: seg.name || '',
-        suggestions: seg.suggestions || [],
-        maxLength: seg.maxLength || 16,
-        // 服务端已存下名字 = 这一段完成:按钮改「继续」收起,不再停在一枚还能点的「提交作品」上(实走复核)
-        named: !!String(seg.name || '').trim(),
-        ctaLabel: String(seg.name || '').trim() ? '继续' : '提交作品',
-      });
-    }
-    if (name === 'silentOrder') {
-      return Object.assign(base, {
-        title: seg.title || '',
-        rule: seg.rule || '',
-        limitSeconds: seg.limitSeconds || 0,
-      });
-    }
-    if (name === 'musicCorner') {
-      return Object.assign(base, {
-        title: seg.title || '',
-        trackName: seg.trackName || '店主的歌单',
-        audioUrl: seg.audioUrl || '',
-        duration: seg.durationSeconds || 0,
-        // 稿里这句写了「爪印自动落章 +10 XP」,但音乐角明确不判定通关(2026-08-26 拍板),
-        // 所以文案不承诺奖励 —— 承诺了拿不到才是最伤的
-        hint: '坐下来，听完这一首',
-      });
-    }
-    if (name === 'slowTask') {
-      return Object.assign(base, {
-        title: seg.title || '',
-        startHint: seg.startHint || '现在开个头，剩下的交给时间。',
-        startLabel: seg.startLabel || '就这么定了',
-        // 等待期文案不含秒级倒计时:这是低压循环,精确到秒会把"慢慢来"变成"快到了"
-        waitHint: seg.waitHint || '明天这个时候，这里会多出一点东西。',
-        unlockLabel: seg.unlockLabel || '看看留下了什么',
-        unlockText: seg.unlockText || '',
-        started: !!seg.started,
-        claimed: !!seg.claimed,
-        daysLeft: seg.daysLeft > 0 ? seg.daysLeft : 0,
-      });
-    }
   /* ===== 《预制人生》四个新段(契约 §2;§2.3 的 check 已作废)===== */
   if (name === 'profile') return Object.assign(base, buildProfile(seg));
   if (name === 'photoCheck') return Object.assign(base, buildPhotoCheck(seg, view.objectCard, view.placeName));
@@ -1122,7 +1071,6 @@ function pickPlayKit(view, now) {
 /** 玩法动作 → 服务端 action 名。不在册的一律不发,避免拼出服务端不认识的动作名。 */
 const ACTION_OF = {
   'blindtaste:answer': 'SUBMIT_BLIND_TASTE',
-  'diyname:submit': 'SUBMIT_DIY_NAME',
   /* 计步:同步与落章都走 SUBMIT_STEPS —— 服务端那一条就干全套(换 code、解密微信运动、
      达标发分且只发一次)。'steps:refresh' 是旧 steps 屏的事件名,屏已换成 walk。 */
   'walk:sync': 'SUBMIT_STEPS',
@@ -1132,8 +1080,6 @@ const ACTION_OF = {
   /* 时段限定的开播提醒:玩家在前端点过订阅按钮,服务端才知道该不该给他推。
      以前这一条不在册,票面上的「已开启」只活在内存里。 */
   'timewindow:subscribe': 'SUBSCRIBE_TIME_WINDOW',
-  'slowtask:slowstart': 'START_SLOW_TASK',
-  'slowtask:slowclaim': 'CLAIM_SLOW_TASK',
 
   /* ===== 节点玩法模板那批(原型真源:模板编辑页 v2)=====
      ⚠️ 少一条不会报错,只是玩家做完那一下**什么也没发生**:
@@ -1312,8 +1258,6 @@ function serverPayload(type, action, detail) {
     /* 《预制人生》四个新段:字段名逐条对契约 §2。
        typeIn 的 elapsedMs 是客户端按设备时钟量出来的,服务端会用开表时间复核。 */
     case 'profile:submit': return { answers: d.answers || {}, avatarUrl: d.avatarUrl || '' };
-    // 作品命名:组件报 value,服务端 SUBMIT_DIY_NAME 读 name —— 原样透传时服务端读到空串,一律「作品名须为 1 至 N 字」(实走复核)
-    case 'diyname:submit': return { name: String(d.value || '').trim() };
     case 'note:submit': return { text: d.text || '' };
     case 'typein:submit': return { text: d.text || '', elapsedMs: Math.round(d.elapsedMs || 0) };
     /* 接力签:留下的那句和可选照片。现网 CLAIM_DAILY_SIGN 还不消费这两字段,多带无害;
@@ -1344,8 +1288,6 @@ function serverPayload(type, action, detail) {
     case 'walk:sync':
     case 'walk:claim':
     case 'timewindow:subscribe':
-    case 'slowtask:slowstart':
-    case 'slowtask:slowclaim':
     case 'predict:skip': return {};
     default: return {};
   }

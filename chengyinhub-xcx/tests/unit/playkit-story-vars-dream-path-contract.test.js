@@ -156,7 +156,8 @@ test('相册(通用多照片):故事流里是一条循环照片带,点开白底�
   assert.equal(page.data.album.cur, 0)
   assert.equal(page.data.album.images[0].line, '阿岚走进雾里', '字幕也过故事变量')
   const wxml = require('node:fs').readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  assert.equal((wxml.match(/<cy-playkit-album\b/g) || []).length, 1, '全屏相册只由共用组件绘制')
+  // 2026-12-27 G 读故事:改用白色玻璃相册 cy-album-glass 整屏打开,配底部「合上」
+  assert.equal((wxml.match(/<cy-album-glass\b/g) || []).length, 1, '全屏相册只由共用白色玻璃相册组件绘制')
   page.closeAlbum()
   assert.equal(page.data.album.show, false)
   page.openAlbum({ currentTarget: { dataset: { i: 0 } } })
@@ -180,11 +181,11 @@ test('缺 url 的梦帧整帧丢掉;一帧都不剩时这一块不出现在正�
   assert.deepEqual(empty.data.chapterParas.map(p => p.kind), [], '梦块空了这一块不出现，也不补系统提示句')
 })
 
-test('减动效时照片带不自动滚 —— 这不是判定,不该跟系统偏好较劲', () => {
+test('照片带不自动滚,只跟手指(2026-12-27 G 读故事)', () => {
   const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/index.wxml'), 'utf8')
   const strip = wxml.match(/<swiper class="chfull__album-strip"[^>]*>/)
   assert.ok(strip, '故事流里的相册照片带不见了')
-  assert.match(strip[0], /autoplay="\{\{!reducedMotion\}\}"/, 'autoplay 必须绑 !reducedMotion')
+  assert.match(strip[0], /autoplay="\{\{false\}\}"/, '照片带禁止自动滚动')
 })
 
 // ===== 站末分支图(契约 §3.3)=====

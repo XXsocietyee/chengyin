@@ -153,6 +153,35 @@ const BURN_MS = 1500;
 const RING_UP_OK = 570;
 const RING_UP_BAD = 210;
 
+/** 共享结果卡纯函数:从 outcomeRules.pass/fail + couponIssued + medal(仅前三名)算出展示数据;全空返回 null。 */
+function buildOutcomeCard(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const kind = src.verdict === 'win' ? 'pass' : (src.verdict === 'fail' ? 'fail' : '');
+  const rules = src.outcomeRules && typeof src.outcomeRules === 'object' ? src.outcomeRules : null;
+  const branch = kind && rules && rules[kind] && typeof rules[kind] === 'object' ? rules[kind] : null;
+  const reply = branch && typeof branch.reply === 'string' ? branch.reply.trim() : '';
+  const images = branch && Array.isArray(branch.images)
+    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3)
+    : [];
+  const hasCoupon = kind === 'pass' && src.couponIssued === true;
+  const couponText = hasCoupon ? '已放进卡包' : '';
+  let medals = [];
+  if (kind === 'pass' && src.medal) {
+    const rawList = Array.isArray(src.medal) ? src.medal : [src.medal];
+    medals = rawList.filter((m) => {
+      if (!m || typeof m !== 'object') return false;
+      const rank = Number(m.rank);
+      return Number.isInteger(rank) && rank >= 1 && rank <= 3 && !!(m.name || m.img);
+    }).slice(0, 3).map((m) => ({
+      rank: Number(m.rank),
+      name: String(m.name || '').trim(),
+      img: String(m.img || '').trim(),
+    }));
+  }
+  if (!reply && !images.length && !hasCoupon && !medals.length) return null;
+  return { kind, reply, images, couponIssued: hasCoupon, couponText, medals };
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   options: { multipleSlots: false },
@@ -181,6 +210,9 @@ Component({
     /* 结果自己画(2026-12-08 kitsB,原型 gameApi ok / bad):玩法在卡里自己摆「记号 + 一句 + 继续」和自己的时间条时给 true ——
        台面照常记判定、抛 verdict,但不再盖判定屏、不画顶上那行限时条;判负不是终点(红叉一句淡掉,可以再来),整屏点一下只在通过后才收。 */
     selfResult: { type: Boolean, value: false },
+    outcomeRules: { type: Object, value: null },
+    couponIssued: { type: Boolean, value: false },
+    medal: { type: null, value: null },
   },
   data: {
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
@@ -238,6 +270,7 @@ Component({
     rcpt: null,
     rowWin: false,
     rowFull: false,
+    outcomeCard: null,
   },
   observers: {
     show: function (show) {
@@ -276,6 +309,10 @@ Component({
       // 先让「起点」那一帧落地,再翻到 1 —— 同一帧里设的话过渡没有起点
       this._peT1 = setTimeout(() => this.setData({ peGo: 1 }), 60);
       this._peT2 = setTimeout(() => this.setData({ peOn: 0, fullIn: false }), 2800);
+    },
+    'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
+      const next = show ? buildOutcomeCard({ verdict, outcomeRules, couponIssued, medal }) : null;
+      if (JSON.stringify(next) !== JSON.stringify(this.data.outcomeCard)) this.setData({ outcomeCard: next });
     },
     'show, deadlineAt': function (show, deadlineAt) {
       if (!show) { this._stopServerDeadline(); return; }
@@ -341,6 +378,7 @@ Component({
     },
 
     _shellHeadOf: shellHeadOf,
+    _buildOutcomeCard: buildOutcomeCard,
 
     _stopServerDeadline() { if (this._serverTick) clearInterval(this._serverTick); this._serverTick = null; },
     _syncServerDeadline() {

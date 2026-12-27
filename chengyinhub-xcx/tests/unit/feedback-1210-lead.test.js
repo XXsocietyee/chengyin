@@ -112,9 +112,9 @@ test('liftSoon 等章首入场走完再量:chEnter 期间每 200ms 看一眼,落
   } finally { global.setTimeout = real; global.clearTimeout = realC; }
 });
 
-test('眉题空串也不只剩城市那颗方点:治愈音乐角 / 沉默点单 / 跨日慢任务 / 盲品 空了就用原型 KIT_LABEL(lead 12-10 cyber-empty-kicker-dot)', () => {
+test('眉题空串也不只剩城市那颗方点:盲品 空了就用原型 KIT_LABEL(lead 12-10 cyber-empty-kicker-dot)', () => {
   const K = 'pages/playkit/components/playkit-';
-  for (const [f, label] of [['musiccorner/body.wxml', '治愈音乐角'], ['silentorder/body.wxml', '沉默点单'], ['slowtask/body.wxml', '跨日慢任务'], ['blindtaste/index.wxml', '盲品']]) {
+  for (const [f, label] of [['blindtaste/index.wxml', '盲品']]) {
     assert.ok(read(K + f).includes("{{eyebrow || '" + label + "'}}"), f);
   }
   // 再没有别的眉题直接渲染一个可能为空的变量

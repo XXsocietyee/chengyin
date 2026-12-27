@@ -166,10 +166,10 @@ test('new component, generic, template, WXS and stylesheet references fail in me
   assert.deepEqual(violations('pages/test.wxml', '<!-- <include src="/parts/old.wxml"/> -->', targets), []);
 });
 
-test('seven dynamically selected interaction covers and the MIT license remain packaged', () => {
+test('dynamically selected interaction covers and the MIT license remain packaged', () => {
   const { gameTemplateCover } = require('../../utils/template-display.js');
-  const covers = { '闭眼味觉师': 'blind-taste', '沉默点单': 'silent-order', '便利店调酒师': 'diy-drink',
-    '治愈音乐角': 'music-corner', '午夜电台': 'midnight-radio', '低碳行动': 'low-carbon', '今日城市签': 'daily-city-sign' };
+  const covers = { '闭眼味觉师': 'blind-taste',
+    '午夜电台': 'midnight-radio', '低碳行动': 'low-carbon', '今日城市签': 'daily-city-sign' };
   for (const [title, name] of Object.entries(covers)) {
     const file = 'images/interaction-templates/' + name + '.svg';
     assert.equal(gameTemplateCover({ title }), '/' + file);

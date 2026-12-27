@@ -74,13 +74,19 @@ test('盲品:未答时不预选,答对后锁住并回显', () => {
   assert.equal(retry.xpLabel, '', 'xp 为 0 时不承诺奖励')
 })
 
-test('已完成机制要让位给仍待完成的慢任务', () => {
+test('已完成机制要让位给仍待完成的段', () => {
   const kit = pickPlayKit({ sessionId: 1, version: 2, playKit: {
     blindTaste: { title: '已答', solved: true, options: [] },
     steps: { goal: 6000, todaySteps: 6200, reached: true },
-    slowTask: { title: '明天再来', started: false, claimed: false, daysLeft: 1 },
+    dailySign: { lines: ['签'] },
   } }, at(12, 0))
-  assert.equal(kit.type, 'slowtask')
+  assert.equal(kit.type, 'dailysign')
+})
+
+test('已下线的四个旧段不再产出玩法 kit(旧库记录安全回退 null)', () => {
+  for (const retired of ['silentOrder', 'diyName', 'musicCorner', 'slowTask']) {
+    assert.equal(pickPlayKit({ sessionId: 1, version: 1, playKit: { [retired]: { title: 'old' } } }, at(12, 0)), null, retired)
+  }
 })
 
 test('计步:只过桥「走了多少 / 目标多少」,还差多少由 walk 屏自己算', () => {
@@ -159,23 +165,6 @@ test('城市签:刮层在留一句之前就刮开_留完回来的视图不再盖
   assert.equal(dailySignRevealState(unclaimed, claimed).revealed, true,
     '本次留完那句回来，签文早就刮开了，再盖一层等于要人刮两遍')
   assert.equal(dailySignRevealState(null, unclaimed).revealed, false)
-})
-
-test('慢任务到期进入可领取态_不得显示还有0天', () => {
-  const fs = require('node:fs')
-  const path = require('node:path')
-  const wxml = fs.readFileSync(path.resolve(__dirname,
-    '../../pages/playkit/components/playkit-slowtask/body.wxml'), 'utf8')
-  assert.match(wxml, /wx:elif="\{\{!claimed && daysLeft > 0\}\}"/)
-})
-
-test('音乐角文案不承诺奖励', () => {
-  // 稿里写「爪印自动落章 +10 XP」,但音乐角明确不判定通关 —— 承诺了拿不到最伤
-  const kit = pickPlayKit(
-    { sessionId: 1, version: 0, playKit: { musicCorner: { title: 't', durationSeconds: 206 } } }, at(12, 0))
-  assert.equal(kit.type, 'musiccorner')
-  assert.ok(kit.hint.indexOf('XP') < 0, kit.hint)
-  assert.ok(kit.hint.indexOf('落章') < 0, kit.hint)
 })
 
 test('跨夜时段的倒计时不能算成负数或一整天', () => {
@@ -281,13 +270,13 @@ test('★竞猜:押之前没有答案可给,押完之后才带揭晓三件套', 
 
 test('动作名映射:不在册的一律不发', () => {
   assert.equal(serverAction('blindtaste', 'answer'), 'SUBMIT_BLIND_TASTE')
-  assert.equal(serverAction('diyname', 'submit'), 'SUBMIT_DIY_NAME')
   // 计步换成 walk 屏之后,同步与落章都走这一条
   assert.equal(serverAction('walk', 'sync'), 'SUBMIT_STEPS')
   assert.equal(serverAction('walk', 'claim'), 'SUBMIT_STEPS')
   assert.equal(serverAction('dailysign', 'accept'), 'CLAIM_DAILY_SIGN')
 
   // 拼不出服务端认识的动作名时必须给空串,而不是拼一个它不认识的发过去
+  assert.equal(serverAction('diyname', 'submit'), '')
   assert.equal(serverAction('musiccorner', 'toggle'), '')
   assert.equal(serverAction('blindtaste', 'close'), '')
   assert.equal(serverAction('', ''), '')

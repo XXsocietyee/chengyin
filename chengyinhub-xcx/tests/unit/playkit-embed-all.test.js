@@ -11,7 +11,7 @@ const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 // 2026-12-08 kitsB: 原型 KIT.steps 是一张 .gk--inline 卡(眉标 + 环 + 结果行),计步不再是半屏 cy-sheet,改走 cy-play-stage;inline 仍由外壳传(见下一条)
-const SHEET_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
+const SHEET_KITS = ['timewindow']
 
 test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一份正文', () => {
   for (const k of SHEET_KITS) {

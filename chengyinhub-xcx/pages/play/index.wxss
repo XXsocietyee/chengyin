@@ -1649,6 +1649,7 @@ page { background: var(--cy-color-bg-page); }
    两侧沿 Y 轴向后弯;每张背后一团用它自己糊开的彩光,下面一份渐隐的倒影。只用 transition。 */
 .xd__c, .xd__p, .theme-gpill, .tb-group, .tb-meter, .pb-clue, .hud2-bar, .pov, .finsheet__map, .finish-stamp, .fx-pack__body, .fx-hero__bg, .fx-shop, .album, .fgroup, .fx-story__chr, .gp2__cd-bar, .wfx, .lbx__img { overflow: hidden; }
 .album{ position:fixed; z-index:118; background:#F4F4F6; } /* ds-ok 用户点名白底 */ /* ds-ok 白底上的深字 */
+.album__close{ position:absolute; left:50%; bottom:calc(48rpx + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:2; padding:16rpx 48rpx; border-radius:999rpx; background:rgba(17,19,24,.08); color:#111318; font-size:28rpx; } /* ds-ok 全屏相册白底上的合上按钮 */
 
 /* 2026-10-22 业主:完成页统计用字形图标(不用圆章) */
 
@@ -1807,6 +1808,9 @@ page { background: var(--cy-color-bg-page); }
    阅读面(.chfull)的背景是原型 World 烘的图(行内 background),所以天光画在单独的 .look-tint 层上(背景之上、正文之下);fx-story 仍染自身。
    选择器按四种风格逐一写:天光只给配了风格的主题(老主题不出 look-time 类),也让单色门禁按 .look--<风格> 规则豁免。 ===== */
 .look-tint{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; }
+/* 章节背景切换:只做 opacity 交叉淡入淡出(减弱动态关掉过渡) */
+.look-tint, .look-city, .pw-bg { transition: opacity var(--cy-motion-slow) ease; }
+.play--reduced-motion .look-tint, .play--reduced-motion .look-city, .play--reduced-motion .pw-bg { transition: none; }
 .look--stardust .look-time--dawn .look-tint, .look--stardust .fx-story.look-time--dawn, .look--paper .look-time--dawn .look-tint, .look--paper .fx-story.look-time--dawn, .look--survival .look-time--dawn .look-tint, .look--survival .fx-story.look-time--dawn, .look--cyber .look-time--dawn .look-tint, .look--cyber .fx-story.look-time--dawn{ background-image:linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok 清晨:冷蓝转杏 */
 .look--stardust .look-time--noon .look-tint, .look--stardust .fx-story.look-time--noon, .look--paper .look-time--noon .look-tint, .look--paper .fx-story.look-time--noon, .look--survival .look-time--noon .look-tint, .look--survival .fx-story.look-time--noon, .look--cyber .look-time--noon .look-tint, .look--cyber .fx-story.look-time--noon{ background-image:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok 正午:提亮 */
 .look--stardust .look-time--dusk .look-tint, .look--stardust .fx-story.look-time--dusk, .look--paper .look-time--dusk .look-tint, .look--paper .fx-story.look-time--dusk, .look--survival .look-time--dusk .look-tint, .look--survival .fx-story.look-time--dusk, .look--cyber .look-time--dusk .look-tint, .look--cyber .fx-story.look-time--dusk{ background-image:linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok 日落:紫转橙 */

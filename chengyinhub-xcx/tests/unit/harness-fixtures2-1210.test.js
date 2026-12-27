@@ -68,12 +68,6 @@ test('#9 pricePair: items carry name', () => {
   assert.deepEqual(kit('pricePair').items.map((x) => x.name), ['A', 'B', 'C', 'D'])
 })
 
-test('#10 slowtask: waitDays / started / claimed / daysLeft as the backend always sends', () => {
-  const s = kit('slowtask')
-  assert.deepEqual([s.started, s.claimed, s.daysLeft], [false, false, 1])
-  assert.ok(patch('slowtask', 'correct').unlockText)
-})
-
 test('#11 react / stopwatch: configs carry the validator-required goalMs / toleranceMs', () => {
   assert.equal(kit('react').goalMs, 320)
   assert.equal(kit('stopwatch').toleranceMs, 300)
@@ -118,7 +112,6 @@ test('#19 / #20 completion frames carry their content', () => {
   const r = patch('random', 'correct')
   assert.equal(r.drawn.length, 1)
   assert.equal(r.remaining, 3)
-  assert.equal(patch('diyname', 'correct').value, '梧桐信')
   assert.ok(patch('note', 'correct').mine)
 })
 

@@ -14,7 +14,7 @@ const KIT_LABELS = {
   coinFlip: '抛硬币', diceRoll: '掷骰子', album: '相册', ballShake: '弹球',
   reaction: '变色就点', countdown: '倒计时', stopwatch: '精准停表', note: '留言', profile: '角色建档', photoCheck: '拍照',
   steps: '计步挑战', quietHold: '安静挑战', compass: '罗盘指向', shout: '喊一嗓子', typeIn: '输入挑战',
-  scan: '扫码参与', bingo: '九宫格', blindTaste: '闭眼盲品', dailySign: '今日城市签', objectCard: '拍物成卡', check: 'D20', musicCorner: '音乐角',
+  scan: '扫码参与', bingo: '九宫格', blindTaste: '闭眼盲品', dailySign: '今日城市签', objectCard: '拍物成卡', check: 'D20',
 };
 const { TYPE_OF } = require('./playkit-view.js');
 const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');

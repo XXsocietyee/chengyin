@@ -19,16 +19,6 @@ function load(kit) {
   return def;
 }
 
-test('慢任务:刮开后就地一颗「继续」(原型 scratch onReveal → api.ok(…, true))', () => {
-  const body = read(KIT + 'playkit-slowtask/body.wxml');
-  assert.match(body, /<cy-scratch label="今日进度" threshold="0\.4" bind:reveal="onRevealed">/);
-  assert.equal((body.match(/wx:elif="\{\{revealed\}\}"[^>]*bindtap="onClose"/g) || []).length, 2);
-  const def = load('slowtask');
-  const inst = Object.assign({ data: Object.assign({}, def.data, { reducedMotion: true }), setData(p) { Object.assign(this.data, p); } }, def.methods);
-  inst.onRevealed();
-  assert.equal(inst.data.revealed, true);
-});
-
 test('今日城市签收下后主钮是「继续」(原型 accept → api.ok 的继续)', () => {
   assert.match(read(KIT + 'playkit-dailysign/index.wxml'), /\{\{claimed \? '继续' : '收下这张签'\}\}/);
 });

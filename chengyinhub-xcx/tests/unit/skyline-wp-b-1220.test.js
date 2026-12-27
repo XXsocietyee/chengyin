@@ -136,7 +136,6 @@ test('外观字距 token 改成无单位系数,用的地方 calc(本元素字号
   const looks = noComments(read('pages/playkit/style/gk-looks.wxss'));
   assert.doesNotMatch(looks, /-ls:\s*[-.\d]+em/);
   assert.match(read('pages/play/flow.wxss'), /--gk-k-ls: \.24;/);
-  assert.match(read('pages/playkit/components/playkit-silentorder/index.wxss'), /letter-spacing: calc\(23rpx \* var\(--gk-k-ls, \.12\)\)/);
   assert.match(read('pages/playkit/components/playkit-stopwatch/index.wxss'), /letter-spacing: calc\(var\(--cy-play-display-2xl\) \* var\(--gk-num-ls, -\.03\)\)/);
   assert.match(read('pages/playkit/components/playkit-random/index.wxss'), /letter-spacing: calc\(var\(--cy-type-sheet-title\) \* var\(--gk-rd-seal-ls, \.5\)\)/);
 });

@@ -22,9 +22,6 @@ const SEEDED = {
       { key: 'C', label: '蜜桃红茶' }, { key: 'D', label: '陈皮白茶' }],
     answerKey: 'B',
   },
-  silentOrder: { enabled: true, title: '不说一个字 让店员猜中你要什么', rule: '开口即失败。', limitSeconds: 600 },
-  diyName: { enabled: true, title: '拍好了 给它起个名字', maxLength: 16, suggestions: ['熬夜特调', '便利店之光'] },
-  musicCorner: { enabled: true, title: '坐下来 这一站只用耳朵', trackName: '店主的歌单', durationSeconds: 206 },
   timeWindow: { enabled: true, eyebrow: '午夜电台 · 时段限定', title: '还没到开播时间', openFrom: '23:00', openTo: '01:00' },
   steps: { enabled: true, eyebrow: '低碳行动 · 今日步数', goal: 6000, xp: 20 },
   dailySign: {
@@ -89,9 +86,6 @@ test('校验文案与服务端对齐，错误在本页就说清楚而不是等�
     ['blindTaste', { enabled: true, title: 't', options: [{ key: 'A', label: 'x' }], answerKey: 'A', xp: 0 }, /2 至 6 项/],
     ['timeWindow', { enabled: true, openFrom: '25:00', openTo: '01:00' }, /24 小时制/],
     ['timeWindow', { enabled: true, openFrom: '23:00', openTo: '23:00' }, /起止不能相同/],
-    ['silentOrder', { enabled: true, title: 't', limitSeconds: 30 }, /60 秒至 1 小时/],
-    ['diyName', { enabled: true, title: 't', maxLength: 100 }, /2 至 40 字/],
-    ['musicCorner', { enabled: true, title: 't', audioUrl: 'http://x.com/a.mp3', durationSeconds: 0 }, /https/],
     ['steps', { enabled: true, goal: 5 }, /100 至 100000/],
     ['dailySign', { enabled: true, poems: [] }, /1 至 60 条/],
     ['dailySign', { enabled: true, poems: [['a', 'b', 'c', 'd', 'e']] }, /1 至 4 行/],
@@ -105,17 +99,10 @@ test('校验文案与服务端对齐，错误在本页就说清楚而不是等�
 
 test('存盘前清洗:服务端把「空串」判错而不是当没填，所以空值必须删键', () => {
   const model = config.defaultConfig();
-  // 音乐角留空的曲目地址:服务端 optionalMediaUrl 见到空串会抛「必须是 https 链接」
-  model.musicCorner = { enabled: true, title: '只用耳朵', trackName: '', audioUrl: '', durationSeconds: 0 };
-  // 备选名里留空行:服务端要求每个备选都非空
-  model.diyName = { enabled: true, title: '起个名字', maxLength: 16, suggestions: ['熬夜特调', '  ', ''] };
   // 签文里留空行
   model.dailySign = { enabled: true, signer: '', sealText: '', poems: [['第一行', '', '  '], []] };
 
   const out = JSON.parse(config.serialize(model));
-  assert.ok(!('audioUrl' in out.musicCorner), '空的曲目地址必须删键，不能留空串');
-  assert.ok(!('trackName' in out.musicCorner), '空的曲目名必须删键');
-  assert.deepEqual(out.diyName.suggestions, ['熬夜特调'], '空备选必须被清掉');
   assert.deepEqual(out.dailySign.poems, [['第一行']], '空行与空签文必须被清掉');
   assert.ok(!('signer' in out.dailySign), '空落款必须删键');
 });

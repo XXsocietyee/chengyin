@@ -114,13 +114,15 @@ test('叠加图装进固定高度的框:不再是 widthFix(图越高越往下长
 // ==================== 2026-09-22 用户定调:显形档是整屏相机,上面不留玩法页的地址栏 ====================
 // 用户原话:「这个没有上面的地址输入 而且应该是全屏的 不能只有中间正方块」
 
-test('显形档的相机铺满整屏,不是中间一块方洞', () => {
+test('半屏取景框底部升起,不是中间一块方洞', () => {
+  // 2026-12-27 D 全屏玩法:扫码改为半屏底部升起取景框(52vh, 圆角 40rpx)
   const wxss = read('pages/playkit/components/playkit-scan/index.wxss')
   const rule = (wxss.match(/\.sc__cam \{[^}]*\}/) || [''])[0]
-  assert.match(rule, /position: fixed/, '要整屏就得脱离这一列的流')
-  for (const edge of ['left: 0', 'top: 0', 'right: 0', 'bottom: 0']) {
-    assert.ok(rule.includes(edge), '.sc__cam 缺 ' + edge + ' —— 四边不贴死就不是整屏')
+  assert.match(rule, /position: fixed/, '半屏取景框仍须脱离文档流')
+  for (const edge of ['left: 0', 'right: 0', 'bottom: 0']) {
+    assert.ok(rule.includes(edge), '.sc__cam 缺 ' + edge)
   }
+  assert.match(rule, /height:\s*52vh/, '扫码取景框应为半屏高 52vh')
   assert.doesNotMatch(rule, /width: 560rpx/, '560rpx 的方洞就是用户说的「只有中间正方块」')
 })
 

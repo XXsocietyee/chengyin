@@ -72,13 +72,6 @@ test('timewindow:剩余秒 → HH:MM:SS,负数归零', () => {
   assert.equal(fmt(59), '00:00:59')
 })
 
-test('silentorder:已表演时长只进位到分', () => {
-  const fmt = methodsOf('pages/playkit/components/playkit-silentorder/index.js')._formatElapsed
-  assert.equal(fmt(84), '01:24')          // 稿 46:316 的示例值
-  assert.equal(fmt(0), '00:00')
-  assert.equal(fmt(3661), '61:01', '超过一小时继续累加分钟，不悄悄回绕')
-})
-
 test('steps:千分位与封顶百分比', () => {
   const m = methodsOf('pages/playkit/components/playkit-steps/index.js')
   assert.equal(m._groupThousands(4286), '4,286')
@@ -89,14 +82,6 @@ test('steps:千分位与封顶百分比', () => {
   assert.equal(m._stepPercent(4286, 6000), 71)
   assert.equal(m._stepPercent(9000, 6000), 100, '超额不画成 150%')
   assert.equal(m._stepPercent(100, 0), 0, '目标缺失时不能除零')
-})
-
-test('musiccorner:播放进度 → 点亮波形条数', () => {
-  const lit = methodsOf('pages/playkit/components/playkit-musiccorner/index.js')._litBarCount
-  assert.equal(lit(0, 206, 17), 0)
-  assert.equal(lit(206, 206, 17), 17)
-  assert.equal(lit(103, 206, 17), 9)
-  assert.equal(lit(10, 0, 17), 0, '时长未知时不能按 0 除')
 })
 
 test('分发器契约:白名单每种玩法都真有组件、真被注册、真被分发', () => {

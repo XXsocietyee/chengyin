@@ -102,13 +102,41 @@
 /* —— 显形(OVERLAY,AR 契约 §2.2)——
    叠加层是普通 view:image/camera 都是原生同层渲染,stamp-camera 跑在生产的就是这个写法。
    只动 transform 和透明度,不写新的 @keyframes(本仓动效棘轮只减不增)。 */
-/* 显形档整屏取景(用户 2026-09-22 定调):铺满四边,不再是 560rpx 的方洞,上面也不留地址栏。 */
+/* 显形档半屏底板取景框(D · 2026-12-27):底部弹层 + 命中绿勾态;不支持或拒绝权限仍回落 wx.scanCode。 */
 .sc__cam {
   position: fixed;
-  left: 0; top: 0; right: 0; bottom: 0;
-  z-index: 1;                               /* ds-ok 在台面底色之上、台面「退出」键(12)之下 */
+  left: 0; right: 0; bottom: 0;
+  height: 52vh;
+  max-height: 760rpx;
+  min-height: 520rpx;
+  z-index: 10;                              /* ds-ok 半屏底板,在台面底色之上、台面「退出」键(12)之下 */
   overflow: hidden;
+  border-radius: 40rpx 40rpx 0 0;           /* ds-ok 底部弹层顶部圆角 */
   background: #0C0C10;                      /* ds-ok 相机没出画面前的垫色 */
+  box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, .42); /* ds-ok 底板阴影 */
+}
+.sc__cam--matched {
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  z-index: 3;
+  border-radius: 40rpx 40rpx 0 0;           /* ds-ok 与底板顶角一致 */
+  box-shadow: inset 0 0 0 4rpx rgba(52, 199, 89, .85); /* ds-ok 扫码命中绿边 */
+  pointer-events: none;
+}
+.sc__cam-match {
+  position: absolute;
+  left: 50%; top: 44%;
+  width: 96rpx; height: 96rpx;              /* ds-ok 绿色对勾徽章 */
+  border-radius: 50%;
+  background: rgba(52, 199, 89, .95);       /* ds-ok 命中态绿底 */
+  color: #FFFFFF;                           /* ds-ok 白勾 */
+  font-size: 52rpx;                         /* ds-ok */
+  font-weight: 700;
+  line-height: 96rpx;
+  text-align: center;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8rpx 28rpx rgba(52, 199, 89, .45); /* ds-ok */
 }
 .sc__cam-el {
   position: absolute;

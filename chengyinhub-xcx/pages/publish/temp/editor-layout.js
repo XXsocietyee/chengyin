@@ -77,8 +77,8 @@ function shouldPrefillRules(current, lastAuto) {
   return !!lastAuto && JSON.stringify(now.filter(Boolean)) === JSON.stringify(clean(lastAuto).filter(Boolean));
 }
 
-/* 高级设置里的错误键:定位到它们之前先展开折叠组。 */
-const ADVANCED_GROUP_ERRORS = ['reward'];
+/* 高级设置里的错误键:定位到它们之前先展开折叠组。优惠券与勋章已移至成功反馈(#sec-fb),不再属于高级设置。 */
+const ADVANCED_GROUP_ERRORS = [];
 
 /* 玩法设置的校验文字 → 落在哪个字段下面(其余仍显示在玩法设置顶部)。 */
 function advancedErrorField(message, gameSection) {

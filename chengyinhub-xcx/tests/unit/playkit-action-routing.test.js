@@ -93,15 +93,6 @@ test('#1 scan 屏点音频:pause 分支同样接上,不是只有 play', () => {
   assert.equal(page.data.playKit.kit.playing, false);
 });
 
-test('#5 silentorder 认输:giveup 收尾这一屏(裁决:沉默点单不判定通关,无需上报)', () => {
-  const page = loadPlayPage();
-  page.data.playKit = { show: true, kit: { type: 'silentorder' } };
-
-  page.onPlayKitAction({ detail: { type: 'silentorder', action: 'giveup', detail: { elapsedSeconds: 12 } } });
-
-  assert.equal(page.data.playKit.show, false, '认输后这一屏必须收起来');
-});
-
 test('#5 timewindow 到点:open 必须回服务端问一次,本地时钟不是权威', () => {
   const page = loadPlayPage();
   let refreshed = 0;

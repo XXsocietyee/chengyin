@@ -70,7 +70,7 @@ function inlineSheets() {
 /** 两档并存的半屏玩法(整屏 cy-sheet + 内嵌原位)。登记在这里:新玩法屏悄悄变成只有半屏时有人知道。 */
 // 2026-10-23 闭眼盲品按主人定稿改套 cy-play-stage(整屏),从半屏名单移出
 // 2026-12-08 kitsB: 原型 KIT.steps 是 .gk--inline 卡,计步改套 cy-play-stage,从半屏名单移出
-const DUAL_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
+const DUAL_KITS = ['timewindow']
 
 test('扫描分母正常:两端都读得到(否则下面全是空转)', () => {
   assert.ok(!/PRESENT_FULLSCREEN_ONLY/.test(fs.readFileSync(CFG, 'utf8')), '2026-10-30 起不再有只能全屏的段(锁表已删,L04-070)')
@@ -130,10 +130,9 @@ test('negative control:两档并存不算违规;去掉内嵌档就必须被抓�
 })
 
 test('negative control:段名与目录名的大小写换算必须真的对上', () => {
-  // 盲品 2026-10-23 改成整屏,负控换成仍是半屏的驼峰段名 silentOrder
-  assert.equal(dirOf('silentOrder'), 'silentorder')
-  assert.ok(shells().has(dirOf('silentOrder')), '驼峰段名换算不到组件目录 —— 判据会静默放过所有段')
-  assert.equal(shells().get(dirOf('silentOrder')), 'dual', 'silentOrder 的实际外壳读错了')
+  assert.equal(dirOf('timeWindow'), 'timewindow')
+  assert.ok(shells().has(dirOf('timeWindow')), '驼峰段名换算不到组件目录 —— 判据会静默放过所有段')
+  assert.equal(shells().get(dirOf('timeWindow')), 'dual', 'timeWindow 的实际外壳读错了')
   assert.equal(shells().get(dirOf('blindTaste')), 'stage', '盲品已经套上 cy-play-stage')
 })
 

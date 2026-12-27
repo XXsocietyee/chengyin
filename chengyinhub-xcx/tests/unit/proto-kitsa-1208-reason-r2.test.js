@@ -119,8 +119,4 @@ test('指认 / 时间轴对照 / 作品命名:内嵌卡画在玩法自己身上(
   const cp = kit('compare', 'index.wxml')
   assert.ok(cp.includes("{{inline ? 'so--in cp--card gk--inl' : ''}}"))
   assert.ok(cp.includes('<view class="gk__k">时间轴对照</view>'))
-  const dn = kit('diyname', 'body.wxml')
-  assert.ok(dn.includes("{{inline ? 'dn--card gk--inl' : ''}}"))
-  assert.ok(dn.includes('<view wx:if="{{inline}}" class="dn__cta'))
-  assert.match(kit('diyname', 'index.js'), /gkLookClass\(lookClassOfHost\(this\)\)/, '外观类来自玩家页 lookClass(look_json),不认主题 id')
 })

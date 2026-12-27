@@ -297,7 +297,6 @@ function collectStoryVars(chapters) {
           if (question) push(question.key, question.label);
         });
       }
-      if (advanced.diyName && advanced.diyName.enabled) push('name', '作品名');
       /* R14 检定不在这里列:它的结果落在作者自定义的 state 变量上(带前缀的具名键),
          而变量语法 {名字} 只收字母开头的裸键,写不出 counter.xxx —— 契约 §3.1 更正。 */
     });

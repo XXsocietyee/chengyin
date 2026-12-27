@@ -20,10 +20,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 /* 2026-10-30 业主裁决「所有玩法都内嵌」:三档表合成一档,任何玩法段默认内嵌,作者仍可显式整屏。
  * 与服务端 AdvancedGameConfigValidator.PRESENT_SECTIONS 逐字同表(PlayKitPresentConfigTest 另抄一份)。 */
 const ALL_SECTIONS = ['qa', 'branch', 'predict', 'pricePair', 'random', 'profile', 'note', 'check', 'quietHold',
-  'estimate', 'diyName', 'typeIn', 'dailySign', 'slowTask', 'musicCorner', 'timeWindow', 'diceRoll',
+  'estimate', 'typeIn', 'dailySign', 'timeWindow', 'diceRoll',
   'hangman',
   'reaction', 'ballShake', 'countdown', 'stopwatch', 'coinFlip', 'hiddenObject', 'scan', 'steps',
-  'compass', 'shout', 'blindTaste', 'silentOrder', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
+  'compass', 'shout', 'blindTaste', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
   'barter', 'mixer', 'casebook', 'testimony', 'streetSeq']
 const DICE = 'diceRoll'
 

@@ -33,7 +33,6 @@ const CLOSE_SM_LEFT = {
   'pages/play/theme-backpack.wxml': 6,     // 主题背包业务表单 cy-sheet ×6
   'pages/play/theme-plan-sheet.wxml': 1,   // 方案 cy-sheet
   'pages/play/theme-player-ops.wxml': 1,   // 节点操作 cy-sheet
-  'pages/playkit/components/playkit-slowtask/body.wxml': 1,   // 慢任务卡,cy-sheet 无外观时的叉
 }
 
 test('弹层关闭钮:不用字符 ✕ / ×,不留空 view 靠 CSS 画叉', () => {

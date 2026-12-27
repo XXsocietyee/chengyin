@@ -20,7 +20,7 @@ function setup() {
     data: { ...config.data, topicId: 2, activityId: 0, routeSessionId: '5', dice: { on: true } },
     _skyBoot() {}, _enterNote() {}, _packSkyInit() {}, _routeCopyBack() {}, _netBack() {},
     setData(x) { Object.assign(this.data, x) }, _diceSet(x) { Object.assign(this.data.dice, x) },
-    _diceBoot() {}, _probeCasebook() {}, _quizBoot(raw, body, opts) { flags.push(opts.trusted) },
+    _diceBoot() {}, _probeCasebook() {}, _quizBoot(raw, body, opts) { flags.push(opts.trusted); if (opts.trusted) this._reviewScope = { theme: {} } },
     _bindDiceHistoryReview(raw, history, opts) { bound.push(opts.trusted) } }
   function enter() {
     app.networkStatus = { subscribe(fn) { net.subscribe(fn); throw stop } }

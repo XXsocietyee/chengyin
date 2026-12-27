@@ -29,24 +29,6 @@
   selected-key="{{kit.selectedKey}}" locked="{{kit.locked}}" attempts="{{kit.attempts}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:answer="onAnswer" bind:close="onClose" />
 
-<cy-playkit-silentorder wx:elif="{{kit.type === 'silentorder'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" rule="{{kit.rule}}"
-  qr-url="{{kit.qrUrl}}" elapsed-seconds="{{kit.elapsedSeconds}}"
-  bind:giveup="onGiveUp" bind:close="onClose" />
-
-<cy-playkit-diyname wx:elif="{{kit.type === 'diyname'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" photo-url="{{kit.photoUrl}}"
-  value="{{kit.value}}" suggestions="{{kit.suggestions}}" cta-label="{{kit.ctaLabel}}" max-length="{{kit.maxLength}}"
-  submitting="{{kit.submitting}}" named="{{kit.named}}"
-  bind:namechange="onNameChange" bind:submit="onSubmit"
-  bind:close="onClose" bind:requestclose="onRequestClose" />
-
-<cy-playkit-musiccorner wx:elif="{{kit.type === 'musiccorner'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" arrived="{{kit.arrived}}" title="{{kit.title}}"
-  track-name="{{kit.trackName}}" duration="{{kit.duration}}" position="{{kit.position}}"
-  playing="{{kit.playing}}" hint="{{kit.hint}}"
-  bind:toggle="onToggle" bind:close="onClose" />
-
 <cy-playkit-steps wx:elif="{{kit.type === 'steps'}}"
   show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" steps="{{kit.steps}}" goal="{{kit.goal}}"
   co2-label="{{kit.co2Label}}" remain-label="{{kit.remainLabel}}" refreshing="{{kit.refreshing}}"
@@ -59,14 +41,6 @@
   revealed="{{kit.revealed}}" photo-url="{{kit.photoUrl}}"
   claimed="{{kit.claimed}}"
   bind:accept="onAccept" bind:close="onClose" />
-
-<cy-playkit-slowtask wx:elif="{{kit.type === 'slowtask'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}"
-  start-hint="{{kit.startHint}}" start-label="{{kit.startLabel}}"
-  wait-hint="{{kit.waitHint}}" wait-cta="{{kit.waitCta}}"
-  unlock-label="{{kit.unlockLabel}}" unlock-text="{{kit.unlockText}}"
-  started="{{kit.started}}" claimed="{{kit.claimed}}" days-left="{{kit.daysLeft}}"
-  bind:start="onSlowStart" bind:claim="onSlowClaim" bind:close="onClose" />
 
 <cy-playkit-coinflip wx:elif="{{kit.type === 'coinflip'}}"
   show="{{show}}" kicker="{{kit.kicker}}" face="{{kit.face}}"

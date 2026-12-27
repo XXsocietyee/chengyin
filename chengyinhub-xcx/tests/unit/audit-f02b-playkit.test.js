@@ -218,7 +218,7 @@ test('L02-141: coin copy is the only thing resent; the canvas coin carries no fa
   assert.ok(patches.some((p) => p.lab && p.lab.includes('跳')));
 });
 
-test('L02-177: time-window and silent-order clocks follow the wall clock across a background stay', () => {
+test('L02-177: time-window clock follows the wall clock across a background stay', () => {
   const realNow = Date.now; const realSI = global.setInterval; const realCI = global.clearInterval;
   let now = 1000000; Date.now = () => now;
   let ticks = []; global.setInterval = (fn) => { ticks.push(fn); return ticks.length; }; global.clearInterval = () => {};
@@ -231,21 +231,6 @@ test('L02-177: time-window and silent-order clocks follow the wall clock across 
     assert.equal(tw.data.clock, '00:01:00', 'a minute in the background is a minute off the countdown');
     now += 61000; ticks[ticks.length - 1]();
     assert.deepEqual(tw.triggered.map((t) => t[0]), ['open']);
-
-    ticks = [];
-    const so = mount('../../pages/playkit/components/playkit-silentorder/index.js', { elapsedSeconds: 5, show: true });
-    so.def.pageLifetimes.hide.call(so);
-    now += 30000;
-    so.def.pageLifetimes.show.call(so);
-    assert.equal(so.data.clock, '00:35');
-    so.onGiveUp();
-    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 认输先收尾(码压暗 + 一句 + 继续),点「继续」才交 giveup
-    assert.equal(so.triggered.length, 0);
-    assert.equal(so.data.ended, true);
-    so.onGiveUpDone();
-    assert.equal(so.triggered[0][1].elapsedSeconds, 35);
-    const n = ticks.length; so.def.pageLifetimes.show.call(so);
-    assert.equal(ticks.length, n, 'no restart after giving up');
   } finally { Date.now = realNow; global.setInterval = realSI; global.clearInterval = realCI; }
 });
 

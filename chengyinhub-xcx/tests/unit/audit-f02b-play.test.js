@@ -286,10 +286,10 @@ test('L02-090: theme rewards and theme gameplay share one ended() check', () => 
 test('L02-086: kit labels are keyed by segment name once; lowercase kit types resolve through TYPE_OF', () => {
   global.wx = global.wx || { getStorageSync() {}, setStorageSync() {} };
   const p = require('../../pages/play/utils/play-stage-pops.js');
-  for (const k of ['pricepair', 'coinflip', 'diceroll', 'ballshake', 'photocheck', 'quiethold', 'typein', 'musiccorner']) assert.equal(k in p.KIT_LABELS, false, k);
+  for (const k of ['pricepair', 'coinflip', 'diceroll', 'ballshake', 'photocheck', 'quiethold', 'typein']) assert.equal(k in p.KIT_LABELS, false, k);
   const label = (type) => p.kitTypeLabel({ previewKit: { type } });
-  assert.equal(label('pricepair'), '猜图'); assert.equal(label('quiethold'), '安静挑战'); assert.equal(label('musiccorner'), '音乐角');
-  assert.equal(p.kitTypeLabel({ advancedConfig: { musicCorner: { enabled: true } } }), '音乐角', 'segment key works for config too');
+  assert.equal(label('pricepair'), '猜图'); assert.equal(label('quiethold'), '安静挑战'); assert.equal(label('blindtaste'), '闭眼盲品');
+  assert.equal(p.kitTypeLabel({ advancedConfig: { blindTaste: { enabled: true } } }), '闭眼盲品', 'segment key works for config too');
   assert.equal(label('nosuch'), '');
 });
 

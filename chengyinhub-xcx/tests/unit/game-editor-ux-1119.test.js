@@ -59,7 +59,8 @@ test('1 必填项不进高级设置;组里的项报错先展开', () => {
   assert.ok(!/class="req"/.test(tail), '高级设置里不能有带星号的必填项')
   // 拍照审核的次数上限是必填,留在玩法设置里
   assert.match(editState.slice(0, advancedStart()), /次数上限（1–10） <text class="req"/)
-  assert.deepEqual(layout.ADVANCED_GROUP_ERRORS, ['reward'])
+  // 2026-12-27 D 全屏玩法:优惠券/勋章已从高级设置「完成奖励」挪进「成功反馈」,ADVANCED_GROUP_ERRORS 为空
+  assert.deepEqual(layout.ADVANCED_GROUP_ERRORS, [])
   assert.match(JS, /ADVANCED_GROUP_ERRORS\.indexOf\(key\) >= 0 && !this\.data\.advancedOpen\) this\.setData\(\{ advancedOpen: true \}\)/)
 })
 
@@ -224,8 +225,8 @@ test('1/5 真实页面:高级设置开合记在本机;完成奖励报错先展�
     p.setData = function (patch, done) { if (patch.scrollIntoView) scrolled.push(patch.scrollIntoView); return set.call(this, patch, done) }
     p.hasModule = key => key === 'reward'
     p.scrollToError('reward')
-    assert.equal(p.data.advancedOpen, true, '组里的项报错先展开')
-    assert.equal(scrolled.pop(), 'sec-reward')
+    assert.equal(p.data.advancedOpen, false, '奖励已挪进成功反馈,不再展开高级设置')
+    assert.equal(scrolled.pop(), 'sec-fb')
     p.data.advancedErrorField = 'qa.title'
     p.scrollToError('advanced')
     assert.equal(scrolled.pop(), 'fld-qa-title')

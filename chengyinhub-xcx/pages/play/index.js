@@ -8781,7 +8781,7 @@ Page({
     /* 抛硬币 / 抽卡 / 音乐角 / 相册首屏就「可继续」,但结果本身就是要看的:自动接走会 0.9 秒把抽到的卡翻走(实走 A18)。 */
     const skipped = !!this._skipPhotoNode && this._skipPhotoNode === String(active.node.nodeId); if (skipped && ready) this._skipPhotoNode = '';
     const advanceStory = !this._quizOn() && this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
-      && !['branch', 'random', 'musiccorner', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
+      && !['branch', 'random', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
     // 填了一半的草稿按「账号 + 局 + 站」存本地(建档 / 留言组件自取);试玩不存
     if (kit.type === 'profile') this._profileNodeId = String(active.node.nodeId);
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
@@ -9631,9 +9631,6 @@ Page({
         if (seconds > 0) writeKitAudio({ audioSeconds: seconds });
       });
       this._kitAudio.onEnded(() => {
-        // 只收播放态:音乐角明确**不判定通关**(2026-08-26 拍板,utils/playkit-view.js:318)。
-        // 这里原来还跟一句 _submitPlayKitAction('finished'),但 ACTION_OF 没有 musiccorner:finished,
-        // 组件也只发 toggle/close —— 那是一次谁也收不到的空提交(审查 #24)。
         audioSession.keepAwake('kitAudio', false);
         this.setData({ 'playKit.kit.playing': false });
       });

@@ -61,6 +61,20 @@
   <!-- 答错一下淡红闪(nudge);2026-11-24 业主:不要整屏抖动,轻轻闪一下红可以 -->
   <view class="st__flash" aria-hidden="true"></view>
   <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
+  <!-- 共享结果卡:只在 outcomeRules.pass/fail、已发券、或前三名勋章至少有一项非空时渲染 -->
+  <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}">
+    <view class="st__outcome-t" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
+    <view class="st__outcome-imgs" wx:if="{{outcomeCard.images.length}}">
+      <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+    </view>
+    <view class="st__outcome-coupon" wx:if="{{outcomeCard.couponIssued === true}}">{{outcomeCard.couponText}}</view>
+    <view class="st__outcome-medals" wx:if="{{outcomeCard.medals.length}}">
+      <view class="st__outcome-medal" wx:for="{{outcomeCard.medals}}" wx:key="rank">
+        <image class="st__outcome-medal-img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" />
+        <text class="st__outcome-medal-name">{{item.name || ('第 ' + item.rank + ' 名')}}</text>
+      </view>
+    </view>
+  </view>
   <cy-play-verdict show="{{verdict !== '' && !selfResult && !rowWin}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />
 </view>

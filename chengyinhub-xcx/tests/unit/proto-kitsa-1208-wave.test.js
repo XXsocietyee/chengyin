@@ -57,7 +57,7 @@ test('抖点波:交给台面画(ring(false) / nudge()),400ms 内同向只报一�
 });
 
 test('各玩法:判对判错都走 gkResult(一处触感),不再各自乱震;冷却条不再补一下轻震', () => {
-  const GAMES = ['qa', 'hangman', 'musiccorner', 'branch', 'sort', 'match', 'classify', 'barter', 'estimate', 'pricepair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'bingo', 'album'];
+  const GAMES = ['qa', 'hangman', 'branch', 'sort', 'match', 'classify', 'barter', 'estimate', 'pricepair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'bingo', 'album'];
   for (const k of GAMES) {
     const src = read('pages/playkit/components/playkit-' + k + '/index.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     assert.ok(!/motion\.haptic\(/.test(src), k + ':原型 games.js 里这个玩法除了判对 / 判错没有别的震动');

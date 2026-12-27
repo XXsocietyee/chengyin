@@ -246,3 +246,22 @@
 .st--sky .st__back::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
 /* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
 .st--sky .st__rcpt.pk-in { animation: none; }
+
+/* 共享结果卡:全空时不渲染;已放进卡包仅在 couponIssued === true 时出现;勋章仅前三名。 */
+.st__outcome {
+  position: relative;
+  z-index: 9;
+  margin: var(--cy-space-3) var(--cy-page-x) 0;
+  padding: var(--cy-space-3) var(--cy-space-4);
+  border-radius: var(--gk-r, var(--cy-radius-lg));
+  background: var(--gk-card, rgba(255, 255, 255, .08));
+  color: var(--gk-ink, var(--ink));
+}
+.st__outcome-t { font-size: var(--cy-type-body); line-height: 1.55; }
+.st__outcome-imgs { display: flex; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
+.st__outcome-img { width: 120rpx; height: 120rpx; border-radius: var(--cy-radius-sm, 12rpx); }
+.st__outcome-coupon { margin-top: var(--cy-space-2); font-size: var(--cy-type-label); font-weight: 700; color: #34C759; } /* ds-ok 发券成功绿 */
+.st__outcome-medals { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
+.st__outcome-medal { display: flex; align-items: center; gap: var(--cy-space-1); }
+.st__outcome-medal-img { width: 44rpx; height: 44rpx; border-radius: 50%; }
+.st__outcome-medal-name { font-size: var(--cy-type-label); }

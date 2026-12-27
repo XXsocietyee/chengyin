@@ -91,6 +91,7 @@ Component({
     // 「相机错过一次」是纯内部状态,走实例字段 —— setData 里养一个 wxml 不读的字段,
     // 就是死数据字段门禁(U4)点名的写法。
     camLive: false,
+    scanMatched: false,
     overlayW: '60%',
     // 显形的那一下:先以透明、略小的样子挂上,下一拍再切到位,transition 才有起点。
     // 减弱动态效果时直接给终态(见 _revealOverlay)。
@@ -111,7 +112,7 @@ Component({
     'show, sessionId': function () {
       this._scanEpoch = (this._scanEpoch || 0) + 1; this._scanning = false; this._lastCode = '';
       clearTimeout(this._sweepTimer); this._sweepTimer = null;
-      if (this.data.sweeping) this.setData({ sweeping: false });
+      if (this.data.sweeping || this.data.scanMatched) this.setData({ sweeping: false, scanMatched: false });
     },
     'show, kind, title': function (show, kind) {
       if (!show) {
@@ -121,6 +122,7 @@ Component({
         if (this.data.overIn) this.setData({ overIn: false });
         // 收起即卸相机(胶囊图标)
         if (this.renderer !== 'skyline' && this.data.camLive) this.setData({ camLive: false });
+        if (this.data.scanMatched) this.setData({ scanMatched: false });
         return;
       }
       const kindKey = normalizeKind(kind);
@@ -211,11 +213,15 @@ Component({
       const code = String((e && e.detail && e.detail.result) || '').trim();
       if (!code || code === this._lastCode) return;
       this._lastCode = code;
+      this.setData({ scanMatched: true });
       const epoch = this._scanEpoch;
       clearTimeout(this._codeTimer);
       this._codeTimer = setTimeout(() => {
         this._codeTimer = null;
-        if (epoch === this._scanEpoch && !this.data.overlayUrl && this.data.reply === '' && this._lastCode === code) this._lastCode = '';
+        if (epoch === this._scanEpoch && !this.data.overlayUrl && this.data.reply === '' && this._lastCode === code) {
+          this._lastCode = '';
+          this.setData({ scanMatched: false });
+        }
       }, 6000);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.triggerEvent('scanned', { code: code });

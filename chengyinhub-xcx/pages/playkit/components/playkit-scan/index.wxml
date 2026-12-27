@@ -80,6 +80,8 @@
                  wx:if="{{overlayUrl}}" src="{{overlayUrl}}" mode="aspectFit" style="width:{{overlayW}}" />
           <view class="sc__bub sc__over-bub {{overIn ? 'sc__over--in' : ''}} {{reducedMotion ? 'sc__over--reduced' : ''}}"
                 wx:if="{{overlayUrl && reply}}">{{reply}}</view>
+          <view class="sc__cam--matched" wx:if="{{overlayUrl || scanMatched}}" aria-hidden="true"></view>
+          <view class="sc__cam-match" wx:if="{{overlayUrl || scanMatched}}" aria-role="img" aria-label="扫码匹配成功">✓</view>
         </view>
         <view class="sc__camoff" wx:elif="{{!arLive}}">
           <view class="sc__camoff-h">{{titleText}}</view>

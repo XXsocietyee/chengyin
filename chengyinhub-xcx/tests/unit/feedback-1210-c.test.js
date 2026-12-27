@@ -209,73 +209,6 @@ test('拍物成卡:刚揭晓(fresh)判对触感 轻 + 55ms 后中;回看不震;�
 });
 
 /* ---------- 就地 api.ok 的自画卡:判对触感 + 内嵌卡 750ms 后一圈绿闪 225ms,卡不收 ---------- */
-const FLASH = 'box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out;';
-
-test('作品命名:服务端存下名字 → 判对触感(不是 medium 一下);内嵌 750ms 绿闪 225ms;卡不收(VERDICT 1210-6);重进不震不闪', () => {
-  const e = env();
-  try {
-    const def = load('diyname');
-    const obs = def.observers['named, show'];
-    const inst = mount(def, { show: true, inline: true, named: false });
-    obs.call(inst, false, true);
-    inst.data.named = true;
-    obs.call(inst, true, true);
-    e.run(60);
-    assert.deepEqual(e.buzz, ['light', 'medium']);
-    assert.ok(!('won' in inst.data), '不再收成一条');
-    e.run(750);
-    assert.equal(inst.data.flash, true);
-    e.run(225);
-    assert.equal(inst.data.flash, false);
-    // 重进(第一次见到就已 named)
-    judgeHaptic.reset(); e.buzz.length = 0;
-    const back = mount(def, { show: true, inline: true, named: true });
-    obs.call(back, true, true);
-    e.run(2000);
-    assert.deepEqual(e.buzz, []);
-    assert.equal(back.data.flash, false);
-    const wxml = read(KIT + 'playkit-diyname/body.wxml');
-    assert.doesNotMatch(wxml, /won/);
-    assert.match(wxml, /\{\{flash \? 'dn--flash' : ''\}\}/);
-    assert.match(read(KIT + 'playkit-diyname/index.wxss'), new RegExp('\\.dn--card\\.dn--flash \\{ ' + FLASH.replace(/[.()]/g, '\\$&')));
-    assert.match(read(KIT + 'playkit-diyname/index.wxss'), /\.dn--card \{ transition: box-shadow \.68s ease-out; \}/);
-  } finally { e.restore(); }
-});
-
-test('作品命名:整屏不闪,减弱动态不闪', () => {
-  const e = env();
-  try {
-    const def = load('diyname');
-    const obs = def.observers['named, show'];
-    [{ inline: false }, { inline: true, reducedMotion: true }].forEach((p) => {
-      const inst = mount(def, Object.assign({ show: true, named: false }, p));
-      obs.call(inst, false, true);
-      inst.data.named = true;
-      obs.call(inst, true, true);
-      assert.deepEqual(e.pending().filter((ms) => ms === 750), []);
-    });
-  } finally { e.restore(); }
-});
-
-test('跨日慢任务:刮开 → 判对触感 + 内嵌卡 750ms 绿闪 225ms(原型 api.ok(…, true));只一次', () => {
-  const e = env();
-  try {
-    const def = load('slowtask');
-    const inst = mount(def, { show: true, inline: true, gkLook: 'gk-look--paper gk-pal--default' });
-    inst.onRevealed();
-    inst.onRevealed();
-    e.run(60);
-    assert.deepEqual(e.buzz, ['light', 'medium']);
-    assert.equal(inst.data.revealed, true);
-    e.run(750);
-    assert.equal(inst.data.flash, true);
-    e.run(225);
-    assert.equal(inst.data.flash, false);
-    assert.match(read(KIT + 'playkit-slowtask/index.wxml'), /'gk-skin gks--card sl-card ' \+ gkLook \+ \(flash \? ' sl-card--flash' : ''\)/);
-    assert.match(read(KIT + 'playkit-slowtask/index.wxss'), new RegExp('\\.sl-card\\.sl-card--flash \\{ ' + FLASH.replace(/[.()]/g, '\\$&')));
-  } finally { e.restore(); }
-});
-
 test('今日城市签:收下 → 服务端记下(claimed)那一下判对触感;重进带 claimed 不震(业主 12-11 不套玩法卡,没有卡框绿闪)', () => {
   const e = env();
   try {
@@ -302,14 +235,6 @@ test('今日城市签:收下 → 服务端记下(claimed)那一下判对触感;�
 });
 
 /* ---------- 已经一致的(锁住,别被改回去) ---------- */
-test('沉默点单认输:码压暗 .35(.3s)+ 一句 + 继续,不判对错(原型 api.done);认输那一下 medium', () => {
-  const css = read(KIT + 'playkit-silentorder/index.wxss');
-  assert.match(css, /\.so__qr\.is-off \{ opacity: \.35; \}/);
-  assert.match(css, /transition: opacity \.3s ease;/);
-  assert.match(read(KIT + 'playkit-silentorder/body.wxml'), /你开口了，这一轮沉默点单到此为止 · 已表演 \{\{clock\}\}/);
-  assert.doesNotMatch(read(KIT + 'playkit-silentorder/index.js'), /judgeHaptic|gkResult/);
-});
-
 test('相册:翻到最后一张 600ms 后 ✓「看完了」+ 继续(原型 setTimeout 600)', () => {
   const e = env();
   try {

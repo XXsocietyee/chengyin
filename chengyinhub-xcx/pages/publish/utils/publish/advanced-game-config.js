@@ -7,8 +7,7 @@ const CORE_SECTIONS = ['timer', 'random', 'branch', 'leaderboard', 'multiplayer'
 // 时段限定 + 盲品,所以不是"一个 playkit 段带 type"的互斥形状。
 // ⚠️ 这份名单必须与服务端 AdvancedGameConfigValidator 的段名一一对应,
 //    少一个,那个玩法在本页读不出来也存不回去。
-const KIT_SECTIONS = ['timeWindow', 'blindTaste', 'silentOrder', 'diyName',
-  'musicCorner', 'steps', 'dailySign', 'slowTask'];
+const KIT_SECTIONS = ['timeWindow', 'blindTaste', 'steps', 'dailySign'];
 // 自由探索四玩法。前三个各自对应一个 validationMethod(估数 8 / 比价 9 / 找东西 10),
 // 即"这一段决定这个节点怎么算通关";竞猜没有 validationMethod —— 它的答案在玩家提交时
 // 还不存在,只能下注即通关、次日商家结算,所以它是纯附加段。
@@ -93,10 +92,10 @@ const PRESENT_VALUES = ['inline', 'fullscreen'];
 //   任何玩法段默认内嵌,作者仍可显式选整屏;不再有「只能全屏」。原来因 cy-sheet 外壳撤出内嵌的
 //   blindTaste 等,改由各 kit 的内嵌档在原位渲染(不再走 position:fixed 的半屏),见 pages/play/components/playkit-*。
 const PRESENT_INLINE_DEFAULT = ['qa', 'branch', 'predict', 'pricePair', 'random', 'profile', 'note', 'check', 'quietHold',
-  'estimate', 'diyName', 'typeIn', 'dailySign', 'slowTask', 'musicCorner', 'timeWindow', 'diceRoll',
+  'estimate', 'typeIn', 'dailySign', 'timeWindow', 'diceRoll',
   'hangman',
   'reaction', 'ballShake', 'countdown', 'stopwatch', 'coinFlip', 'hiddenObject', 'scan', 'steps',
-  'compass', 'shout', 'blindTaste', 'silentOrder', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
+  'compass', 'shout', 'blindTaste', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
   'barter', 'mixer', 'casebook', 'testimony', 'streetSeq'];
 /* 2026-10-30 起没有「只能全屏」的段,锁表与判据随之删除(L04-070):任何玩法段都能配内嵌。 */
 
@@ -480,23 +479,10 @@ function defaultConfig() {
       enabled: false, title: '', steps: '', hint: '', xp: 0, answerKey: 'A',
       options: [{ key: 'A', label: '' }, { key: 'B', label: '' }]
     },
-    silentOrder: { enabled: false, title: '', rule: '', limitSeconds: 0 },
-    diyName: { enabled: false, title: '', maxLength: 16, suggestions: [] },
-    // 音乐角**不判定通关**(2026-08-26 拍板),所以没有"听完"这类可伪造的字段。
-    musicCorner: { enabled: false, title: '', trackName: '', audioUrl: '', durationSeconds: 0 },
     // 计步只认服务端解密的微信运动步数,配置里不放任何客户端可自证的字段。
     steps: { enabled: false, eyebrow: '', goal: 6000, xp: 0 },
     // 签文池不投影给客户端:一次领一条、由服务端当天选。
     dailySign: { enabled: false, signer: '', sealText: '', poems: [] },
-    /* 跨日慢任务:与 timer 相反的两件事 —— timer 是「限时,快点」,这一段是「慢慢来,
-       明天再回来」。等待天数由服务端按**日期差**判,不是过了 24 小时,所以不放任何
-       客户端能自证的字段。三个按钮文案留空时玩家侧用组件自带的说法(见 playkit-view
-       的 slowTask 分支),这里不预填 —— 预填会把话写死进配置,以后改文案改不动。
-       ★ unlockText(隔天才该看到的那段发现)不随货架投影下发,领取之后才回给玩家。 */
-    slowTask: {
-      enabled: false, title: '', startLabel: '', waitHint: '', unlockLabel: '',
-      unlockText: '', waitDays: 1, xp: 0
-    },
 
     // ===== 自由探索四玩法 =====
     // 估数:answer 与 tolerance 都不投影给客户端(AdvancedGamePublicProjection#copyEstimate),
@@ -945,29 +931,6 @@ function normalize(model) {
       .filter(option => option.key || option.label);
   }
 
-  const so = out.silentOrder;
-  if (so && so.enabled) {
-    so.title = text(so.title);
-    so.limitSeconds = Number(so.limitSeconds) || 0;
-    dropIfBlank(so, ['rule']);
-  }
-
-  const dn = out.diyName;
-  if (dn && dn.enabled) {
-    dn.title = text(dn.title);
-    dn.maxLength = Number(dn.maxLength) || 0;
-    const suggestions = (Array.isArray(dn.suggestions) ? dn.suggestions : [])
-      .map(text).filter(item => !!item);
-    if (suggestions.length) dn.suggestions = suggestions; else delete dn.suggestions;
-  }
-
-  const mc = out.musicCorner;
-  if (mc && mc.enabled) {
-    mc.title = text(mc.title);
-    mc.durationSeconds = Number(mc.durationSeconds) || 0;
-    dropIfBlank(mc, ['trackName', 'audioUrl']);
-  }
-
   const st = out.steps;
   if (st && st.enabled) {
     st.goal = Number(st.goal) || 0;
@@ -981,18 +944,6 @@ function normalize(model) {
       .map(poem => (Array.isArray(poem) ? poem : [poem]).map(text).filter(line => !!line))
       .filter(poem => poem.length > 0);
     dropIfBlank(ds, ['signer', 'sealText']);
-  }
-
-  /* 跨日慢任务:标题与解锁内容是必填(空的一律判错,见 validateNormalized),
-     三个按钮文案是选填 —— 空串要删键,让玩家侧那句自带说法顶上。
-     数字用 Number(x) || 0:商家把输入框删空时拿到的是 ''。 */
-  const slow = out.slowTask;
-  if (slow && slow.enabled) {
-    slow.title = text(slow.title);
-    slow.unlockText = text(slow.unlockText);
-    slow.waitDays = Number(slow.waitDays) || 0;
-    slow.xp = Number(slow.xp) || 0;
-    dropIfBlank(slow, ['startLabel', 'waitHint', 'unlockLabel']);
   }
 
   // ===== 自由探索四玩法 =====
@@ -1581,50 +1532,6 @@ function validateNormalized(model, opts) {
     if (!Number.isInteger(xp) || xp < 0 || xp > 1000) return '盲品奖励分须为 0 至 1000';
   }
 
-  const silentOrder = model.silentOrder || {};
-  if (silentOrder.enabled) {
-    const title = text(silentOrder.title);
-    if (!title) return '沉默点单标题不能为空';
-    if (title.length > 64) return '沉默点单标题不能超过 64 字';
-    if (text(silentOrder.rule).length > 200) return '沉默点单规则说明不能超过 200 字';
-    const limit = Number(silentOrder.limitSeconds);
-    if (!Number.isInteger(limit) || (limit !== 0 && (limit < 60 || limit > 3600))) {
-      return '沉默点单时限须为 60 秒至 1 小时，或 0 表示不限时';
-    }
-  }
-
-  const diyName = model.diyName || {};
-  if (diyName.enabled) {
-    const title = text(diyName.title);
-    if (!title) return '作品命名标题不能为空';
-    if (title.length > 64) return '作品命名标题不能超过 64 字';
-    const maxLength = Number(diyName.maxLength);
-    if (!Number.isInteger(maxLength) || maxLength < 2 || maxLength > 40) return '作品名长度上限须为 2 至 40 字';
-    const suggestions = Array.isArray(diyName.suggestions) ? diyName.suggestions : [];
-    if (suggestions.length > 6) return '作品名备选最多 6 个';
-    for (const item of suggestions) {
-      const value = text(item);
-      if (!value || value.length > maxLength) return '作品名备选不能为空且不能超过名称长度上限';
-    }
-  }
-
-  const musicCorner = model.musicCorner || {};
-  if (musicCorner.enabled) {
-    const title = text(musicCorner.title);
-    if (!title) return '音乐角标题不能为空';
-    if (title.length > 64) return '音乐角标题不能超过 64 字';
-    if (text(musicCorner.trackName).length > 40) return '曲目名不能超过 40 字';
-    const audioUrl = text(musicCorner.audioUrl);
-    if (audioUrl) {
-      if (audioUrl.length > 512) return '曲目地址不能超过 512 字';
-      if (!isMediaUrl(audioUrl)) return '曲目地址必须是 https 链接或站内路径';
-    }
-    const duration = Number(musicCorner.durationSeconds);
-    if (!Number.isInteger(duration) || (duration !== 0 && (duration < 10 || duration > 3600))) {
-      return '曲目时长须为 10 秒至 1 小时';
-    }
-  }
-
   const steps = model.steps || {};
   if (steps.enabled) {
     const goal = Number(steps.goal);
@@ -1650,29 +1557,6 @@ function validateNormalized(model, opts) {
     }
     if (text(dailySign.signer).length > 16) return '签文落款不能超过 16 字';
     if (text(dailySign.sealText).length > 8) return '印文不能超过 8 字';
-  }
-
-  /* 跨日慢任务。边界与文案逐条对齐服务端 validateSlowTask。
-     ⚠️ waitDays 上限 7 不是随手定的:超过一周的等待不是「低压」是遗忘,
-     而回不来的任务会一直挂在未完成列表里,比没有这个任务更伤。 */
-  const slowTask = model.slowTask || {};
-  if (slowTask.enabled) {
-    const slowTitle = text(slowTask.title);
-    if (!slowTitle) return '跨日任务标题不能为空';
-    if (slowTitle.length > 64) return '跨日任务标题不能超过 64 字';
-    if (text(slowTask.startLabel).length > 24) return '开始按钮文案不能超过 24 字';
-    if (text(slowTask.waitHint).length > 60) return '等待期提示不能超过 60 字';
-    if (text(slowTask.unlockLabel).length > 24) return '解锁按钮文案不能超过 24 字';
-    // 等隔天是为了看这一句 —— 没有它,玩家白等一天,这一屏断在那儿
-    const unlockText = text(slowTask.unlockText);
-    if (!unlockText) return '跨日任务解锁内容不能为空';
-    if (unlockText.length > 200) return '解锁后揭示的内容不能超过 200 字';
-    const waitDays = Number(slowTask.waitDays);
-    if (!Number.isInteger(waitDays) || waitDays < 1 || waitDays > 7) {
-      return '跨日任务的等待天数须为 1 至 7 天';
-    }
-    const slowXp = Number(slowTask.xp);
-    if (!Number.isInteger(slowXp) || slowXp < 0 || slowXp > 1000) return '跨日任务奖励分须为 0 至 1000';
   }
 
   // ===== 自由探索四玩法。文案逐条对齐 AdvancedGameConfigValidator,

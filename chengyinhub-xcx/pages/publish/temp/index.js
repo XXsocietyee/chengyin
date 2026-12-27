@@ -2243,7 +2243,7 @@ Page({
     if (key === 'story' && this.data.storyBeats.length === 0) {
       patch.storyBeats = [{ id: 1, text: '', tag: '', imgs: [] }];
     }
-    this._setFormState(patch); const anchor = key === 'finish' ? 'sec-join' : (key === 'reward' && this.data.gameKey !== 'album' ? 'sec-reward' : ''); if (anchor) { this.setData({ scrollIntoView: '' }); this._armPageTimer('_scrollTimer', () => { this.setData({ scrollIntoView: anchor }); }, 30); } // CP-13:新模块接在长表单末尾,关掉面板后滚过去,看得见加在哪
+    this._setFormState(patch); const anchor = key === 'finish' ? 'sec-join' : (key === 'reward' && this.data.gameKey !== 'album' ? 'sec-fb' : ''); if (anchor) { this.setData({ scrollIntoView: '' }); this._armPageTimer('_scrollTimer', () => { this.setData({ scrollIntoView: anchor }); }, 30); } // CP-13:新模块接在长表单末尾,关掉面板后滚过去,看得见加在哪
   },
 
   removeModule: function (e) {
@@ -2327,7 +2327,7 @@ Page({
       finish: 'sec-game',
       // 2026-11-19:缺项红字落在字段下面,定位也停在那个字段(认不出字段时停在玩法设置顶部那条红字)
       advanced: this.data.advancedErrorField ? 'fld-' + this.data.advancedErrorField.replace('.', '-') : 'game-cfg',
-      reward: this.hasModule('reward') && this.data.gameKey !== 'album' ? 'sec-reward' : 'sec-module', // M-20:停在「完成奖励」卡上,模块被移除才退回模块区顶
+      reward: this.hasModule('reward') && this.data.gameKey !== 'album' ? 'sec-fb' : 'sec-module', // 优惠券/勋章已移入「成功反馈」
       story: 'fieldStory'
     };
     const target = selectorMap[key];

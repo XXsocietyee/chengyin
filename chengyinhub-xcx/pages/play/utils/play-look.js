@@ -15,6 +15,7 @@ const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:�
 const motionAsk = require('./motion-ask.js');
 const TYPED_MAX = 400;
 const FLY_HOLD_MS = 700;
+const BG_FADE_MS = 350;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 /** 抬手前这么久内还在滚 = 这是一次拖动 / 惯性,不是点。 */
@@ -117,7 +118,19 @@ function methods() {
       const own = cityBg.ownBgFor(this._stationImageCtx, (d.chapter || {}).id);
       const url = own || cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
       const patch = { lookCity: url, lookCityCredit: own ? '' : cityBg.CREDIT, lookCityVideo: own || this._cityVideoFailed || PF.has('bgfx') ? '' : cityBg.cityVideoFor(look) };
-      if (Object.keys(patch).some((k) => patch[k] !== d[k])) this.setData(patch);
+      const bgChanged = patch.lookCity !== d.lookCity;
+      if (Object.keys(patch).some((k) => patch[k] !== d[k])) {
+        this.setData(patch);
+        if (bgChanged) this._fadeChapterBg('.look-city');
+      }
+    },
+    /** 章节背景切换:只做 opacity 交叉淡入(减弱动态时跳过)。 */
+    _fadeChapterBg(selector) {
+      const d = this.data || {};
+      if (d.reducedMotion || typeof this.animate !== 'function' || this.renderer === 'skyline') return;
+      this.animate(selector || '.look-tint', [{ opacity: 0 }, { opacity: 1 }], BG_FADE_MS, () => {
+        if (!pageGone(this) && typeof this.clearAnimation === 'function') this.clearAnimation(selector || '.look-tint', { opacity: true }, () => {});
+      });
     },
     /** 故事地图飞入:铺好(全景)后停一拍,平移到下一站再拉近一级;平面 */
     _mapFlyIn() {
@@ -490,4 +503,4 @@ function cinHoldMs(fam, n) {
   const k = n > 90 ? 1.8 : 1;
   return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
 }
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, CHAR_FX_BUDGET, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, CHAR_FX_BUDGET, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS, BG_FADE_MS };

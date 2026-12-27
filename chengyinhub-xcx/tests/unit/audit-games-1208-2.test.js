@@ -28,8 +28,8 @@ function mount(def, props) {
   return { inst, events };
 }
 
-test('相册 / 指认 / 留言 / 作品命名的 WXML 不读 .length', () => {
-  for (const f of ['playkit-album/index.wxml', 'playkit-accusation/index.wxml', 'playkit-note/index.wxml', 'playkit-diyname/body.wxml']) {
+test('相册 / 指认 / 留言的 WXML 不读 .length', () => {
+  for (const f of ['playkit-album/index.wxml', 'playkit-accusation/index.wxml', 'playkit-note/index.wxml']) {
     assert.ok(!/\.length/.test(strip(read(KIT + f))), f + ' 里还有 .length');
   }
 });
@@ -60,19 +60,6 @@ test('留言:交上去的是去掉首尾空格的那句(原型 ta.value.trim())'
   const { inst, events } = mount(def, { show: true, text: '  慢一点走  ', done: false });
   inst.onSubmit();
   assert.deepEqual(events.filter((e) => e.name === 'submit').map((e) => e.detail), [{ text: '慢一点走' }]);
-});
-
-test('作品命名:只有空格不算起了名,按钮不亮也不交;交的是去空格后的名字', () => {
-  const def = load('diyname');
-  const blank = mount(def, { value: '   ' });
-  def.properties.value.observer.call(blank.inst, '   ');
-  assert.equal(blank.inst.data.hasName, false);
-  blank.inst.onSubmit();
-  assert.equal(blank.events.length, 0);
-  const ok = mount(def, { value: ' 夜行者 ' });
-  ok.inst.onSubmit();
-  assert.deepEqual(ok.events.filter((e) => e.name === 'submit').map((e) => e.detail), [{ value: '夜行者' }]);
-  assert.match(read(KIT + 'playkit-diyname/body.wxml'), /hasName && !submitting/);
 });
 
 test('九宫格:已点亮的格子以 {0:…} 进来也认', () => {

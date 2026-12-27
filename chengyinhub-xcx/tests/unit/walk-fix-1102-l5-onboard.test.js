@@ -136,12 +136,13 @@ test('M-09(第三轮):回到弹层时重拉玩法,新建的玩法立刻出现;�
   assert.equal(events[0][1].templateName, '新玩法')
 })
 
-test('M-20:置灰发布点出的奖励缺项滚到「完成奖励」卡,模块被移除时退回模块区', () => {
+test('M-20:置灰发布点出的奖励缺项滚到「成功反馈」卡,模块被移除时退回模块区', () => {
+  // 2026-12-27 D 全屏玩法:优惠券/勋章已移至「成功反馈」(#sec-fb)
   const { page } = loadPage('pages/publish/temp/index.js')
   page.data.moduleList = [{ key: 'reward' }]
   page.data.gameKey = 'qa'
   page.scrollToError('reward')
-  assert.equal(page.data.scrollIntoView, 'sec-reward')
+  assert.equal(page.data.scrollIntoView, 'sec-fb')
   page.data.moduleList = []
   page.scrollToError('reward')
   assert.equal(page.data.scrollIntoView, 'sec-module')
