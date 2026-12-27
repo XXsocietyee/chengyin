@@ -66,7 +66,7 @@ function blocks(rows, nodes) {
   }
   return out;
 }
-function project(data, expected, configVersion) {
+function project(data, expected, configVersion, review) {
   if (!data || !expected || data.readOnly !== true || !precise(data)
       || id(data.routeSessionId) !== expected.routeSessionId || integer(data.activityId) !== expected.activityId
       || id(data.topicId) !== expected.topicId || !id(data.configVersion)
@@ -78,6 +78,14 @@ function project(data, expected, configVersion) {
     const node = { nodeId: id(row.nodeId), done: true, history: true, readOnly: true, results: row.results.map(result).filter(Boolean) };
     if (row.chapterId != null) { if (!id(row.chapterId)) return null; node.chapterId = id(row.chapterId); }
     text(node, row, ['name', 'description', 'imgUrl', 'fragmentText', 'storyText', 'storyImg']);
+    // 原引用只给静态题壳。冻结正文、序列化和旧缓存都不携带本人凭据。
+    if (review && review.trusted === true && configVersion && data.configVersion === configVersion && node.chapterId) {
+      const facts = review.project(row);
+      for (const key of ['diceReview', 'diceAttempts']) {
+        if (facts[key] == null) continue;
+        Object.defineProperty(node, key, { get: () => review.current() ? facts[key] : undefined });
+      }
+    }
     node.story = node.storyText || '';
     nodes.push(node);
   }

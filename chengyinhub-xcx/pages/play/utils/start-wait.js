@@ -35,7 +35,7 @@ const methods = {
     const end = (ok) => { this._startCmd = ''; act.drop(this, key(id), ''); return ok }
     return job.then((ok) => { if (ok === true) end(); else this._startCmd = ''; return ok }, (e) => { this._startCmd = ''; throw e })
   },
-  _startOpened() { if (this.data.dice && this.data.dice.opening) this._diceSet({ opening: false }) },
+  _startOpened() { if (this._cardKitShown) this._cardKitShown(); if (this.data.dice && this.data.dice.opening) this._diceSet({ opening: false }) },
   _startBusy(id) { const a = (this._acts || {})[key(id)]; return !!a && !a.over },
 }
 

@@ -73,7 +73,7 @@ function methods() {
     /** 入口卡 → 整屏打开同一个玩法(同一局、同一个 kit,不另开会话) */
     expandPlayKit() {
       const pk = this.data.playKit || {};
-      if (pk.card && pk.kit) this.setData({ 'playKit.show': true });
+      if (pk.card && pk.kit) this.setData({ 'playKit.show': true }, () => { if (this._cardKitShown) this._cardKitShown(); });
     },
     /** closePlayKit 的前置:入口卡点开的整屏只收回到卡;已经可以继续就接着走故事。返回 true = 已处理 */
     _collapseKitCard() {

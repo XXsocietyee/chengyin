@@ -1,0 +1,89 @@
+/* 390 宽。卡的收高在 story-stop，题面回落与列表共用它的实测位置。 */
+.play.look-dice .chfull .st-line.dc-wide,.play.look-dice .chfull .chprior__w.dc-wide { margin:0; }
+.play.look-dice .dc-mini { width:115.38rpx; height:115.38rpx; overflow:hidden; border-radius:50%; flex:none; }
+.play.look-dice .dc {
+  --base:#121317; --rgb:18,19,23; --fg:#f4f1ea; --sub:#bdb8ae; --btn:#f4f1ea; --on:#111;
+  --r:50rpx; --a:42.31rpx; --tile:#292a30; --weight:700;
+  position:relative; height:100%; margin:0 26.92rpx; overflow:hidden; border-radius:var(--r);
+  color:var(--fg); background:var(--base); text-align:left; letter-spacing:0; line-height:1.25;
+  transition:transform .08s ease-out;
+}
+.play.look-dice .dc-paper {
+  --base:#e9dcbc; --rgb:233,220,188; --fg:#2a1a16; --sub:#5e4a3a; --btn:#9e2c1e; --on:#fff6e4;
+  --r:7.69rpx; --a:5.77rpx; --tile:#f7efd9; --weight:400;
+  font-family:"CyWenKai","Kaiti SC","STKaiti",serif;
+}
+.play.look-dice .dc-survival {
+  --base:#1a2431; --rgb:26,36,49; --fg:#f2f5f4; --sub:#c3ccd2; --btn:#f2f5f4; --on:#14202b;
+  --r:13.46rpx; --a:11.54rpx; --tile:#304151;
+}
+.play.look-dice .dc-cyber {
+  --base:#0a0c1f; --rgb:10,12,31; --fg:#f4f6ff; --sub:#a8b0cc; --btn:#f4e800; --on:#0a0a0a;
+  --r:0rpx; --a:0rpx; --tile:#202657; border:1px solid #3a47b0; box-sizing:border-box;
+}
+.play.look-dice .dc-field,.play.look-dice .dc-fade,.play.look-dice .dc-art { position:absolute; left:0; right:0; pointer-events:none; }
+.play.look-dice .dc-field { top:0; height:808rpx; }
+.play.look-dice .dc-lead .dc-field { height:831rpx; }
+.play.look-dice .dc-done .dc-field { top:-119.23rpx; }
+.play.look-dice .dc-fade {
+  bottom:0; height:288.46rpx;
+  background:linear-gradient(180deg,rgba(var(--rgb),0) 0%,rgba(var(--rgb),.04) 8%,rgba(var(--rgb),.12) 17%,rgba(var(--rgb),.28) 28%,rgba(var(--rgb),.5) 39%,rgba(var(--rgb),.72) 50%,rgba(var(--rgb),.88) 61%,rgba(var(--rgb),.96) 72%,var(--base) 84%);
+}
+.play.look-dice .dc-lead .dc-fade { height:461.54rpx; }
+.play.look-dice .dc-done .dc-fade { height:250rpx; }
+.play.look-dice .dc-place .dc-fade { height:326.92rpx; }
+.play.look-dice .dc-place.dc-done .dc-fade { height:115.38rpx; }
+.play.look-dice .dc-place .dc-top,.play.look-dice .dc-place.dc-done .dc-top { top:0; bottom:auto; height:365.38rpx; transform:rotate(180deg); }
+.play.look-dice .dc-place.dc-done .dc-top { height:288.46rpx; }
+.play.look-dice .dc-row { position:absolute; left:46.15rpx; right:38.46rpx; bottom:38.46rpx; display:flex; flex-direction:row; align-items:flex-end; }
+.play.look-dice .dc-head { top:38.46rpx; left:38.46rpx; align-items:flex-start; }
+.play.look-dice .dc-copy { flex:1; min-width:0; }
+.play.look-dice .dc-head .dc-copy { margin:0 7.69rpx; }
+.play.look-dice .dc-any.dc-done .dc-row { right:150rpx; }
+.play.look-dice .dc-title,.play.look-dice .dc-sub,.play.look-dice .dc-result,.play.look-dice .dc-chip text { display:block; overflow:hidden; word-break:break-all; }
+.play.look-dice .dc-title { max-height:134.63rpx; font-size:53.85rpx; font-weight:var(--weight); line-height:1.25; }
+.play.look-dice .dc-done .dc-title,.play.look-dice .dc-chip text { max-width:100%; white-space:nowrap; text-overflow:ellipsis; }
+.play.look-dice .dc-sub,.play.look-dice .dc-result { margin-top:7.69rpx; max-height:72.13rpx; color:var(--sub); font-size:28.85rpx; }
+.play.look-dice .dc-result { max-height:76.93rpx; font-size:30.77rpx; }
+.play.look-dice .dc-result.dc-pair { display:flex; flex-direction:row; }
+.play.look-dice .dc-value { min-width:0; flex-shrink:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.play.look-dice .dc-count { flex:none; white-space:pre; }
+.play.look-dice .dc-go,.play.look-dice .dc-arrow,.play.look-dice .dc-chip { display:flex; align-items:center; justify-content:center; border-radius:var(--a); }
+.play.look-dice .dc-go { flex:none; background:var(--btn); color:var(--on); font-size:32.69rpx; font-weight:var(--weight); height:96.15rpx; padding:0 46.15rpx; margin-left:26.92rpx; transition:transform .08s ease-out; }
+.play.look-dice .dc-press { transform:scale(.96); }
+.play.look-dice .dc-touch { transform:scale(.985); }
+.play.look-dice .dc-place .dc-action { position:absolute; left:0; right:0; bottom:0; margin:0; }
+.play.look-dice .dc-arrow { position:absolute; bottom:38.46rpx; right:38.46rpx; width:84.62rpx; height:84.62rpx; background:rgba(var(--rgb),.74); border:1px solid var(--sub); box-sizing:border-box; }
+.play.look-dice .dc-tip { width:17rpx; height:17rpx; border-top:4rpx solid var(--fg); border-right:4rpx solid var(--fg); transform:rotate(45deg); margin-right:6rpx; }
+.play.look-dice .dc-art { height:453.85rpx; top:30.77rpx; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+.play.look-dice .dc-done .dc-art { transform:scale(.6); transform-origin:50% 0%; opacity:.75; }
+.play.look-dice .dc-chip,.play.look-dice .dc-photo { background:var(--tile); font-size:33rpx; padding:17rpx 24rpx; box-sizing:border-box; width:78%; margin:8rpx 0; }
+.play.look-dice .dc-paper .dc-chip { border-bottom:3rpx solid #9e2c1e; }
+.play.look-dice .dc-cyber .dc-chip { border:2rpx solid #3a47b0; }
+.play.look-dice .dc-survival .dc-chip { border-left:8rpx solid var(--sub); }
+.play.look-dice .dc-choice .dc-chip { justify-content:flex-start; }
+.play.look-dice .dc-sort .dc-chip { transform:translateX(-26rpx) rotate(-5deg); }
+.play.look-dice .dc-sort .dc-p1,.play.look-dice .dc-sort .dc-p3 { transform:translateX(30rpx) rotate(4deg); }
+.play.look-dice .dc-photo { position:absolute; width:54%; height:75%; padding:6rpx; left:5%; top:10%; transform:rotate(-12deg); }
+.play.look-dice .dc-photo.dc-p1 { left:41%; transform:rotate(11deg); }
+.play.look-dice .dc-photo.dc-p2 { left:23%; top:16%; transform:rotate(-2deg); }
+.play.look-dice .dc-match,.play.look-dice .dc-classify,.play.look-dice .dc-branch { flex-direction:row; flex-wrap:wrap; align-content:center; }
+.play.look-dice .dc-match .dc-chip { width:36%; margin:12rpx 6%; }
+.play.look-dice .dc-lines,.play.look-dice .dc-fork { position:absolute; width:11%; height:40%; border-top:3rpx solid var(--sub); border-bottom:3rpx solid var(--sub); transform:rotate(-24deg); opacity:.6; left:44.5%; top:30%; }
+.play.look-dice .dc-fork { top:20%; left:41%; width:18%; height:28%; border:0; border-top:5rpx solid var(--sub); border-left:5rpx solid var(--sub); transform:rotate(45deg); }
+.play.look-dice .dc-branch .dc-chip { width:41%; margin:98rpx 3% 0; height:156rpx; }
+.play.look-dice .dc-branch .dc-chip text { white-space:normal; max-height:82.5rpx; }
+.play.look-dice .dc-classify .dc-chip { width:40%; margin:12rpx; transform:rotate(-6deg); }
+.play.look-dice .dc-classify .dc-p1,.play.look-dice .dc-classify .dc-p2 { transform:rotate(5deg); }
+.play.look-dice .dc-holes { display:flex; flex-direction:row; justify-content:center; width:100%; margin-top:28rpx; }
+.play.look-dice .dc-holes view { width:25%; height:92rpx; margin:0 12rpx; border-radius:var(--a); border:3rpx solid var(--sub); }
+.play.look-dice .dc-done .dc-spell { top:0; }
+.play.look-dice .dc-spell .dc-holes { position:absolute; bottom:30rpx; }
+.play.look-dice .dc-spell .dc-holes view { width:72rpx; height:76rpx; border-style:dashed; }
+.play.look-dice .dc-spell .dc-chip { position:absolute; width:88rpx; height:96rpx; font-size:42rpx; padding:0; left:9%; top:23%; transform:rotate(-14deg); }
+.play.look-dice .dc-spell .dc-p1 { left:29%; top:4%; transform:rotate(9deg); }
+.play.look-dice .dc-spell .dc-p2 { left:48%; top:17%; }
+.play.look-dice .dc-spell .dc-p3 { left:72%; top:6%; transform:rotate(18deg); }
+.play.look-dice .dc-spell .dc-p4 { left:26%; top:41%; }
+.play.look-dice .dc-spell .dc-p5 { left:55%; top:45%; transform:rotate(12deg); }
+.play.look-dice .dc-spell .dc-p6 { left:78%; top:36%; }

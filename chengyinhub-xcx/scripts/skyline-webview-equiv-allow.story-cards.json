@@ -1,0 +1,1526 @@
+[
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .chfull .st-line.dc-wide, .play.look-dice .chfull .chprior__w.dc-wide",
+  "decl": "margin: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-mini",
+  "decl": "width: 115.38rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-mini",
+  "decl": "height: 115.38rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-mini",
+  "decl": "overflow: hidden",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-mini",
+  "decl": "border-radius: 50%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-mini",
+  "decl": "flex: none",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--base: #121317",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--rgb: 18,19,23",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--fg: #f4f1ea",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--sub: #bdb8ae",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--btn: #f4f1ea",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--on: #111",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--r: 50rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--a: 42.31rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--tile: #292a30",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "--weight: 700",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "position: relative",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "height: 100%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "margin: 0 26.92rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "overflow: hidden",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "border-radius: var(--r)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "color: var(--fg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "background: var(--base)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "text-align: left",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "letter-spacing: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "line-height: 1.25",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc",
+  "decl": "transition: transform .08s ease-out",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--base: #e9dcbc",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--rgb: 233,220,188",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--fg: #2a1a16",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--sub: #5e4a3a",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--btn: #9e2c1e",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--on: #fff6e4",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--r: 7.69rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--a: 5.77rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--tile: #f7efd9",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "--weight: 400",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper",
+  "decl": "font-family: \"CyWenKai\",\"Kaiti SC\",\"STKaiti\",serif",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--base: #1a2431",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--rgb: 26,36,49",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--fg: #f2f5f4",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--sub: #c3ccd2",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--btn: #f2f5f4",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--on: #14202b",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--r: 13.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--a: 11.54rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival",
+  "decl": "--tile: #304151",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--base: #0a0c1f",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--rgb: 10,12,31",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--fg: #f4f6ff",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--sub: #a8b0cc",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--btn: #f4e800",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--on: #0a0a0a",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--r: 0rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--a: 0rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "--tile: #202657",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "border: 1px solid #3a47b0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber",
+  "decl": "box-sizing: border-box",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field, .play.look-dice .dc-fade, .play.look-dice .dc-art",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field, .play.look-dice .dc-fade, .play.look-dice .dc-art",
+  "decl": "left: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field, .play.look-dice .dc-fade, .play.look-dice .dc-art",
+  "decl": "right: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field, .play.look-dice .dc-fade, .play.look-dice .dc-art",
+  "decl": "pointer-events: none",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field",
+  "decl": "top: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-field",
+  "decl": "height: 808rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lead .dc-field",
+  "decl": "height: 831rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-field",
+  "decl": "top: -119.23rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fade",
+  "decl": "bottom: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fade",
+  "decl": "height: 288.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fade",
+  "decl": "background: linear-gradient(180deg,rgba(var(--rgb),0) 0%,rgba(var(--rgb),.04) 8%,rgba(var(--rgb),.12) 17%,rgba(var(--rgb),.28) 28%,rgba(var(--rgb),.5) 39%,rgba(var(--rgb),.72) 50%,rgba(var(--rgb),.88) 61%,rgba(var(--rgb),.96) 72%,var(--base) 84%)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lead .dc-fade",
+  "decl": "height: 461.54rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-fade",
+  "decl": "height: 250rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-fade",
+  "decl": "height: 326.92rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place.dc-done .dc-fade",
+  "decl": "height: 115.38rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-top, .play.look-dice .dc-place.dc-done .dc-top",
+  "decl": "top: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-top, .play.look-dice .dc-place.dc-done .dc-top",
+  "decl": "bottom: auto",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-top, .play.look-dice .dc-place.dc-done .dc-top",
+  "decl": "height: 365.38rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-top, .play.look-dice .dc-place.dc-done .dc-top",
+  "decl": "transform: rotate(180deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place.dc-done .dc-top",
+  "decl": "height: 288.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "left: 46.15rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "right: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "bottom: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "display: flex",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "flex-direction: row",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-row",
+  "decl": "align-items: flex-end",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-head",
+  "decl": "top: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-head",
+  "decl": "left: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-head",
+  "decl": "align-items: flex-start",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-copy",
+  "decl": "flex: 1",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-copy",
+  "decl": "min-width: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-head .dc-copy",
+  "decl": "margin: 0 7.69rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-any.dc-done .dc-row",
+  "decl": "right: 150rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title, .play.look-dice .dc-sub, .play.look-dice .dc-result, .play.look-dice .dc-chip text",
+  "decl": "display: block",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title, .play.look-dice .dc-sub, .play.look-dice .dc-result, .play.look-dice .dc-chip text",
+  "decl": "overflow: hidden",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title, .play.look-dice .dc-sub, .play.look-dice .dc-result, .play.look-dice .dc-chip text",
+  "decl": "word-break: break-all",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title",
+  "decl": "max-height: 134.63rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title",
+  "decl": "font-size: 53.85rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title",
+  "decl": "font-weight: var(--weight)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-title",
+  "decl": "line-height: 1.25",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-title, .play.look-dice .dc-chip text",
+  "decl": "max-width: 100%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-title, .play.look-dice .dc-chip text",
+  "decl": "white-space: nowrap",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-title, .play.look-dice .dc-chip text",
+  "decl": "text-overflow: ellipsis",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sub, .play.look-dice .dc-result",
+  "decl": "margin-top: 7.69rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sub, .play.look-dice .dc-result",
+  "decl": "max-height: 72.13rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sub, .play.look-dice .dc-result",
+  "decl": "color: var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sub, .play.look-dice .dc-result",
+  "decl": "font-size: 28.85rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-result",
+  "decl": "max-height: 76.93rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-result",
+  "decl": "font-size: 30.77rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-result.dc-pair",
+  "decl": "display: flex",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-result.dc-pair",
+  "decl": "flex-direction: row",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-value",
+  "decl": "min-width: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-value",
+  "decl": "flex-shrink: 1",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-value",
+  "decl": "white-space: nowrap",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-value",
+  "decl": "overflow: hidden",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-value",
+  "decl": "text-overflow: ellipsis",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-count",
+  "decl": "flex: none",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-count",
+  "decl": "white-space: pre",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go, .play.look-dice .dc-arrow, .play.look-dice .dc-chip",
+  "decl": "display: flex",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go, .play.look-dice .dc-arrow, .play.look-dice .dc-chip",
+  "decl": "align-items: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go, .play.look-dice .dc-arrow, .play.look-dice .dc-chip",
+  "decl": "justify-content: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go, .play.look-dice .dc-arrow, .play.look-dice .dc-chip",
+  "decl": "border-radius: var(--a)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "flex: none",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "background: var(--btn)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "color: var(--on)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "font-size: 32.69rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "font-weight: var(--weight)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "height: 96.15rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "padding: 0 46.15rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "margin-left: 26.92rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-go",
+  "decl": "transition: transform .08s ease-out",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-press",
+  "decl": "transform: scale(.96)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-touch",
+  "decl": "transform: scale(.985)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-action",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-action",
+  "decl": "left: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-action",
+  "decl": "right: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-action",
+  "decl": "bottom: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-place .dc-action",
+  "decl": "margin: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "bottom: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "right: 38.46rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "width: 84.62rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "height: 84.62rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "background: rgba(var(--rgb),.74)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "border: 1px solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-arrow",
+  "decl": "box-sizing: border-box",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "width: 17rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "height: 17rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "border-top: 4rpx solid var(--fg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "border-right: 4rpx solid var(--fg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "transform: rotate(45deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-tip",
+  "decl": "margin-right: 6rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "height: 453.85rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "top: 30.77rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "display: flex",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "flex-direction: column",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "justify-content: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-art",
+  "decl": "align-items: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-art",
+  "decl": "transform: scale(.6)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-art",
+  "decl": "transform-origin: 50% 0%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-art",
+  "decl": "opacity: .75",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "background: var(--tile)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "font-size: 33rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "padding: 17rpx 24rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "box-sizing: border-box",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "width: 78%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-chip, .play.look-dice .dc-photo",
+  "decl": "margin: 8rpx 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-paper .dc-chip",
+  "decl": "border-bottom: 3rpx solid #9e2c1e",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-cyber .dc-chip",
+  "decl": "border: 2rpx solid #3a47b0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-survival .dc-chip",
+  "decl": "border-left: 8rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-choice .dc-chip",
+  "decl": "justify-content: flex-start",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sort .dc-chip",
+  "decl": "transform: translateX(-26rpx) rotate(-5deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-sort .dc-p1, .play.look-dice .dc-sort .dc-p3",
+  "decl": "transform: translateX(30rpx) rotate(4deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "width: 54%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "height: 75%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "padding: 6rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "left: 5%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "top: 10%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo",
+  "decl": "transform: rotate(-12deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo.dc-p1",
+  "decl": "left: 41%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo.dc-p1",
+  "decl": "transform: rotate(11deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo.dc-p2",
+  "decl": "left: 23%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo.dc-p2",
+  "decl": "top: 16%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-photo.dc-p2",
+  "decl": "transform: rotate(-2deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-match, .play.look-dice .dc-classify, .play.look-dice .dc-branch",
+  "decl": "flex-direction: row",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-match, .play.look-dice .dc-classify, .play.look-dice .dc-branch",
+  "decl": "flex-wrap: wrap",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-match, .play.look-dice .dc-classify, .play.look-dice .dc-branch",
+  "decl": "align-content: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-match .dc-chip",
+  "decl": "width: 36%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-match .dc-chip",
+  "decl": "margin: 12rpx 6%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "width: 11%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "height: 40%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "border-top: 3rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "border-bottom: 3rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "transform: rotate(-24deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "opacity: .6",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "left: 44.5%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-lines, .play.look-dice .dc-fork",
+  "decl": "top: 30%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "top: 20%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "left: 41%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "width: 18%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "height: 28%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "border: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "border-top: 5rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "border-left: 5rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-fork",
+  "decl": "transform: rotate(45deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-branch .dc-chip",
+  "decl": "width: 41%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-branch .dc-chip",
+  "decl": "margin: 98rpx 3% 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-branch .dc-chip",
+  "decl": "height: 156rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-branch .dc-chip text",
+  "decl": "white-space: normal",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-branch .dc-chip text",
+  "decl": "max-height: 82.5rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-classify .dc-chip",
+  "decl": "width: 40%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-classify .dc-chip",
+  "decl": "margin: 12rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-classify .dc-chip",
+  "decl": "transform: rotate(-6deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-classify .dc-p1, .play.look-dice .dc-classify .dc-p2",
+  "decl": "transform: rotate(5deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes",
+  "decl": "display: flex",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes",
+  "decl": "flex-direction: row",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes",
+  "decl": "justify-content: center",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes",
+  "decl": "width: 100%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes",
+  "decl": "margin-top: 28rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes view",
+  "decl": "width: 25%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes view",
+  "decl": "height: 92rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes view",
+  "decl": "margin: 0 12rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes view",
+  "decl": "border-radius: var(--a)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-holes view",
+  "decl": "border: 3rpx solid var(--sub)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-done .dc-spell",
+  "decl": "top: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-holes",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-holes",
+  "decl": "bottom: 30rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-holes view",
+  "decl": "width: 72rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-holes view",
+  "decl": "height: 76rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-holes view",
+  "decl": "border-style: dashed",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "position: absolute",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "width: 88rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "height: 96rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "font-size: 42rpx",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "padding: 0",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "left: 9%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "top: 23%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-chip",
+  "decl": "transform: rotate(-14deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p1",
+  "decl": "left: 29%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p1",
+  "decl": "top: 4%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p1",
+  "decl": "transform: rotate(9deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p2",
+  "decl": "left: 48%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p2",
+  "decl": "top: 17%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p3",
+  "decl": "left: 72%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p3",
+  "decl": "top: 6%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p3",
+  "decl": "transform: rotate(18deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p4",
+  "decl": "left: 26%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p4",
+  "decl": "top: 41%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p5",
+  "decl": "left: 55%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p5",
+  "decl": "top: 45%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p5",
+  "decl": "transform: rotate(12deg)",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p6",
+  "decl": "left: 78%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ },
+ {
+  "file": "pages/play/dice-card.wxss",
+  "selector": ".play.look-dice .dc-spell .dc-p6",
+  "decl": "top: 36%",
+  "reason": "故事卡片共用布局，保留原有双渲染声明"
+ }
+]

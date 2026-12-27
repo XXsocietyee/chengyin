@@ -1,72 +1,326 @@
 'use strict'
-// 章首那张「这一章去哪」的卡（业主 12-26）：一翻开这一章就知道往哪走，边走边读，读完人也到了。
-// 画的是 story-stop 那张地图卡。一章只挑一次，挑中了就不换，做完、翻成前一章都还在原处，高矮不变。没开掷骰的不会走到这里。
-//   data.dice.leads  { 章号: { id, k, name, addr, map 路线小图, room 图的位置留着, hold 图没画好先不露, lead, done } }
-const next = require('./dice-next.js'), { haversine } = require('../../../utils/geo.js'), { stillScale } = require('../../../utils/canvas-scale.js')
+// 只投影已经铺进正文的站。地图沿用节点的 GCJ-02，不取定位、不补路线。
+const { placed, PACE, clear } = require('./dice-next.js')
+const { haversine } = require('../../../utils/geo.js')
 const { skippedOnly } = require('./run-start-mode.js')
+const { isStaleFix } = require('./play-location-once.js')
+const { isLowAccuracy } = require('./play-accuracy.js')
+const { id: preciseId } = require('./orient-score-view.js')
+const { qaOptions } = require('./playkit-questo.js')
+const playHistory = require('./play-history.js')
 const same = (a, b) => a != null && b != null && String(a) === String(b)
-const { placed } = next
-const WAIT = 3000      // 图最多等这么久，画不出来就不放图
-const SIDE = 27, TALL = 288   // rpx，同 story-stop 的左右边和图高
+const { isCarol } = require('../../../utils/xmas-gate.js')
+const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &&
+  !d.carol && !isCarol(d.topicId) && !d.isMock && !d.isPreview)
 
-/** 每一章都要有（业主 12-26）：这一章第一个要走过去的站；没有坐标的看地址；整章都在家做，就写后面第一个要走过去的 */
+// 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
+function paint(page, patch) {
+  if (page.data.dice.on) return page._diceSet(patch)
+  if (page._playDisposed || !active(page.data)) return
+  const diff = {}
+  for (const k of Object.keys(patch)) {
+    if (JSON.stringify(page.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k]
+  }
+  if (Object.keys(diff).length) page.setData(diff)
+}
+const find = (d, id) => (d.nodes || []).find(n => same(n.nodeId, id))
+const allowed = n => n && !n.locked && !skippedOnly(n)
+const visible = n => n && !n.addressHidden && n.address
+const list = a => Array.isArray(a) ? a : []
+const text = s => typeof s === 'string' ? s.trim() : ''
+function anywhere(d, n) {
+  const chapter = [d.chapter].concat(list(d.chapterCards)).find(c => c && same(c.id, n.chapterId))
+  const block = list((chapter || {}).blocks).find(b => b && b.type === 'node' && same(b.nodeId, n.nodeId))
+  // 与宿主 _isStoryGame 一致，缺坐标不能替代明确的随处配置。
+  return !!block && block.locationRequired === false && n.vm !== 4 && n.vm !== 5 && !n.lat && !n.lng
+}
+function point(n) {
+  return placed(n) ? { nodeId: n.nodeId, lat: Number(n.lat), lng: Number(n.lng), state: n.done ? 'completed' : 'target' } : null
+}
 function pick(d) {
-  const ch = d.chapter || {}, all = d.nodes || []
-  if (d.isPreview || d.isMock || d.allDone || ch.id == null || ch.ending || ch.opening) return null
-  const open = all.filter((n) => !n.done && !n.locked && !skippedOnly(n) && n.name), mine = open.filter((n) => same(n.chapterId, ch.id)), last = all.map((n) => same(n.chapterId, ch.id)).lastIndexOf(true)
-  return mine.find(placed) || mine.find((n) => n.address && !n.addressHidden) || (last < 0 ? null : open.find((n) => placed(n) && all.indexOf(n) > last)) || null
+  const ch = d.chapter || {}
+  if (!active(d) || d.allDone || ch.ending || ch.opening) return null
+  const mine = list(d.nodes).filter(n => same(n.chapterId, ch.id) && allowed(n) && !n.done && n.name && !anywhere(d, n))
+  if (d.nextNode) return mine.find(n => same(n.nodeId, d.nextNode.nodeId)) || null
+  return mine.find(placed) || mine.find(visible) || null
 }
-/** 从哪走过来：前面最后一个有坐标的站 */
-function from(d, n) {
-  const all = d.nodes || [], i = all.findIndex((x) => same(x.nodeId, n.nodeId))
-  return all.slice(0, Math.max(0, i)).filter((x) => placed(x) && !skippedOnly(x)).pop() || null
-}
-/** 走过去几分钟。有定位按人算，没有就按上一站算；太远的不写 */
 function minutes(d, n, loc) {
-  const was = from(d, n), at = d.gpsOk && loc && placed(loc) ? loc : was && was.done ? was : null
-  const m = at ? Math.ceil(haversine(Number(at.lat), Number(at.lng), Number(n.lat), Number(n.lng)) / next.PACE) : 0
+  if (!placed(n) || n.done) return 0
+  const now = Date.now()
+  if (d.gpsOk !== true || d.gpsLowAcc || !loc || isLowAccuracy(loc.accuracy) || !Number.isSafeInteger(loc.capturedAt) ||
+    loc.capturedAt <= 0 || loc.capturedAt > now || isStaleFix(loc, now)) return 0
+  const { latitude, longitude } = loc
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !placed({ lat: latitude, lng: longitude })) return 0
+  const m = Math.ceil(haversine(latitude, longitude, +n.lat, +n.lng) / PACE)
   return m > 60 ? 0 : m
 }
-function view(d, n, loc, old) {
-  const min = n.done ? 0 : minutes(d, n, loc)
-  return Object.assign({ map: '', room: placed(n), hold: placed(n) }, old, { nav: placed(n), id: String(n.nodeId), lead: true, done: !!n.done, name: String(n.name), addr: n.addressHidden ? '' : String(n.address || ''), k: n.done ? '去过了' : min ? '走过去 ' + min + ' 分钟' : '这一章去' })
+
+// 只取公开展示项。两列独立排版，装饰线不指向任何一对。
+function segment(c) {
+  const enabled = ['hangman', 'qa', 'sort', 'match', 'classify', 'branch'].filter(k => c[k] && c[k].enabled)
+  return enabled.length === 1 ? enabled[0] : ''
+}
+function preview(n, story, passedPick) {
+  const c = n.advancedConfig || {}, key = passedPick ? 'qa' : c.branch && c.branch.enabled ? 'branch' : segment(c)
+  const s = c[key] || {}, title = text(s.title) || text(n.name)
+  const words = text(s.prompt) || title
+  const labels = a => list(a).map(x => text(x && x.label)).filter(Boolean).sort()
+  const opts = qaOptions(list(s.options)), pics = opts.map(o => o.img).filter(Boolean)
+  let type = key || 'choice', bits = labels(s.items)
+  if (story || key === 'branch' || key === 'qa' && s.judge === false) {
+    type = 'branch'
+    bits = labels(s.options).slice(0, 2)
+    if (bits.length < 2) {
+      const chars = Array.from(words), mid = Math.ceil(chars.length / 2)
+      bits = words !== title ? [words, title] : [chars.slice(0, mid).join(''), chars.slice(mid).join('')]
+    }
+  } else if (key === 'hangman' || !key && n.vm === 1 || s.letterPool || String(s.mode).toUpperCase() === 'TYPE') {
+    type = 'spell'
+    const pool = list((s.letterPool || {}).chars).map(text).filter(Boolean)
+    bits = (pool.length ? pool : Array.from(title.replace(/\s/g, ''))).sort().slice(0, 7)
+  } else if (key === 'match') {
+    const a = labels(s.left), b = labels(s.right)
+    bits = [a[0], b[0], a[1], b[1], a[2], b[2]].map(x => x || '')
+  } else if (key === 'qa' || !key) {
+    type = pics.length ? 'image' : 'choice'
+    bits = pics.length ? pics.slice(0, 3) : labels(s.options)
+  }
+  // HangmanGameplay 公开槽位最多 40 个，其他题型不推算空位。
+  const count = key === 'hangman' && s.blankCount
+  const holes = Number.isSafeInteger(count) && count > 0 && count <= 40 ? Array.from({ length: count }, (_, i) => i) : []
+  return { type, holes, bits: bits.length ? bits.slice(0, type === 'spell' ? 7 : type === 'match' ? 6 : 4) : [words], title }
+}
+
+const kinds = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'story']
+const object = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0
+const branchOf = c => c && ((c.branch || {}).enabled || (c.qa || {}).judge === false)
+const solved = n => !skippedOnly(n) && (!n.completionMode || n.completionMode === 'SOLVED')
+
+function pickKind(kind) { return kind === 'choice' || kind === 'image' }
+
+function supports(r, c) {
+  const q = r.question, qa = c.qa && c.qa.enabled && c.qa
+  if (q.image && !pickKind(r.kind)) return false
+  if (r.kind === 'order' && list((c.sort || {}).items).some(x => x && x.img)) return false
+  if (!qa) return true
+  const mode = String(qa.mode || '').toUpperCase()
+  if (r.kind === 'spell') return mode === 'TYPE' && list((qa.letterPool || {}).chars).length > 0
+  if (!pickKind(r.kind)) return r.kind === 'story'
+  if (mode !== 'PICK' || qa.judge === false || qa.audioUrl || qa.referenceUrl) return false
+  const options = list(qa.options), images = options.filter(x => x && x.img).length
+  if (options.length && options.length < 2) return false
+  return r.kind === 'image' ? images >= 2 && images === options.length && images <= 4 : !images
+}
+
+// 只传原始成功凭据。题壳按引用复核，卡片只读摘要。
+function projection(n, config, history = false) {
+  if (!preciseId(n.nodeId) || (history ? n.history !== true || n.done !== true : n.history || n.readOnly) ||
+    n.locked || n.revealed || n.visitedByTeam || !solved(n)) return {}
+  const r = n.diceReview, out = {}, c = config || {}
+  const afterBranch = c.branch && c.branch.enabled && c.qa && c.qa.enabled && c.qa.judge !== false
+    && String(c.qa.mode).toUpperCase() === 'PICK'
+  if (n.done === true) {
+    if (!object(r) || !kinds.includes(r.kind) || !text(r.resultText) || !object(r.question) || !object(r.selection) || !supports(r, c)) return out
+    if (afterBranch && !pickKind(r.kind)) return out
+    const key = segment(c)
+    const expected = branchOf(c) && !afterBranch ? 'story' : { hangman: 'spell', sort: 'order', match: 'match', classify: 'sorting' }[key]
+    if (expected && expected !== r.kind) return out
+    if (!expected && key === 'qa' && !pickKind(r.kind) && r.kind !== 'spell') return out
+    out.diceReview = r
+  } else if (n.done !== false || r != null) return out
+  if (!Number.isSafeInteger(n.diceAttempts) || n.diceAttempts <= 0 || r && r.kind === 'story') return out
+  if (branchOf(c)) {
+    if (!afterBranch) return out
+    if (!n.done) {
+      const qa = c.qa, options = list(qa.options)
+      if (n.completionMode || c.branch.enabled !== true || qa.enabled !== true || qa.audioUrl || qa.referenceUrl || options.length < 2) return out
+      if (!options.every(x => x && !x.img && text(x.label)) && !(options.length <= 4 && options.every(x => x && text(x.img)))) return out
+    }
+  }
+  out.diceAttempts = n.diceAttempts
+  return out
+}
+
+const reviewStatus = status => status === 'ACTIVE' || status === 'COMPLETED'
+
+function current(page) {
+  const d = page.data, route = page._routeState || {}, run = (page._runPanels || {}).run
+  const pin = page._historyConfigPin
+  if (!pin || !pin.key || !preciseId(pin.version) || typeof pin.version !== 'string' || pin.loadEpoch == null || pin.loadEpoch !== page._playLoadEpoch ||
+    pin.key !== playHistory.key(playHistory.scope(page._playOwner, d.activityId, d.topicId, route.sessionId))) return false
+  const cursor = page._chapterReadCursor
+  if (cursor && (!same(cursor.id, (d.chapter || {}).id) || !same(cursor.sessionId, route.sessionId) ||
+    cursor.historyKey && !page._currentCompletedHistory())) return false
+  return !page._themeHidden && !page._playDisposed && !page._netTypeOff && reviewStatus(route.status) &&
+    !page._routeOfflineCopy && !d.routeCopy && !d.storyOffline && !d.storyExpired && !d.netOff &&
+    preciseId(route.sessionId) && same(route.sessionId, d.routeSessionId) &&
+    (!page._serverRunKey || same(route.sessionId, page._serverRunKey)) && (!run || same(route.sessionId, run.sessionId)) &&
+    page._isPlayAccountCurrent && page._isPlayAccountCurrent()
+}
+
+function cardFacts(page, n, done, frozen) {
+  if (!current(page) || !solved(n) || n.locked || n.revealed || n.visitedByTeam || n.done !== done) return {}
+  if ('configVersion' in page._routeState && page._routeState.configVersion !== page._historyConfigPin.version) return {}
+  // 点入和展示共用题壳的实时资格。中途次数独立于答对凭据。
+  if (done && (typeof page._openDiceReview !== 'function' || typeof page._canDiceReview !== 'function' ||
+    page._canDiceReview(n.nodeId) !== true)) return {}
+  if (!done && !page._reviewScope) return {}
+  const row = !n.history && !n.readOnly && list(page._routeNodeCatalog).find(x => same(x.nodeId, n.nodeId) && same(x.chapterId, n.chapterId))
+  if (row && (row.diceReview || !done)) {
+    if (row.done !== done) return {}
+    const facts = projection(row, row.advancedConfig), r = facts.diceReview
+    if (done && n.diceReview && (!r || r.kind !== n.diceReview.kind || r.resultText !== n.diceReview.resultText)) return {}
+    if (facts.diceAttempts !== n.diceAttempts) delete facts.diceAttempts
+    return facts
+  }
+  if (!done || !page._reviewScope || !frozen || !same(frozen.nodeId, n.nodeId) || !same(frozen.chapterId, n.chapterId)) return {}
+  const history = page._currentCompletedHistory && page._currentCompletedHistory()
+  return history && list(history.nodes).includes(frozen) ? projection(frozen, n.advancedConfig, true) : {}
+}
+
+function card(page, n, done, frozen) {
+  const d = page.data, skipped = skippedOnly(n)
+  const { diceReview: review, diceAttempts: tries } = cardFacts(page, n, done, frozen)
+  const remote = anywhere(d, n)
+  const config = n.advancedConfig || {}
+  const passedPick = config.qa && (review ? pickKind(review.kind) : !done && tries && branchOf(config))
+  const art = remote && !skipped ? preview(n, review && review.kind === 'story', passedPick) : {}
+  const count = tries ? '试了 ' + tries + ' 次' : ''
+  const result = review ? review.resultText : ''
+  return { card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
+    addr: !remote && !placed(n) && visible(n) || '',
+    place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,
+    fold: !!(done && same((page._quizLaid || {}).id, n.nodeId)), result: [result, count].filter(Boolean).join(' · '),
+    line: result && count ? { text: result, suffix: ' · ' + count } : null }
+}
+
+function cards(page, seat = page.data.dice && page.data.dice.seat) {
+  const d = page.data, ch = (d.chapter || {}).id, out = {}
+  if (!active(d)) return out
+  const add = (id, items) => list(items).forEach(p => {
+    if (p.kind !== 'stopdone') return
+    const row = find(d, p.nodeId)
+    const frozen = page._historyNodeById && page._historyNodeById(p.nodeId)
+    const n = row && same(row.chapterId, id) && !row.locked && (row.done || !page._chapterReadCursor && same((page._quizLaid || {}).id, row.nodeId))
+      ? row : frozen && frozen.done && (frozen.chapterId == null || same(frozen.chapterId, id)) && frozen
+    const matched = !row || same(row.chapterId, id) && row.done === true && !row.locked && solved(row)
+    if (n) out[p.nodeId] = card(page, n, true, matched && frozen && same(frozen.chapterId, id) && frozen)
+  })
+  add(ch, d.chapterParas)
+  list(d.chapterPrior).forEach(c => { if (!c.fold) add(c.id, c.items) })
+  const n = find(d, (d.nextNode || {}).nodeId)
+  if (!pending(page) && allowed(n) && !n.done && same(n.chapterId, ch) && !out[n.nodeId] && !page._chapterReadCursor && !page._chapterTrailNext) {
+    if (seat && seat.see && same(n.nodeId, seat.id) || list(d.chapterParas).some(p => p.kind === 'game' && same(p.nodeId, n.nodeId))) out[n.nodeId] = card(page, n, false)
+  }
+  return out
+}
+
+// 题壳回落先占位。确认前不让后一站接走原站的重试。
+function pending(page) {
+  const id = (page._quizLaid || {}).id
+  return id != null && !(find(page.data, id) || {}).done
+}
+
+// 断网、离页或重读时，旧目录和屏上摘要不能再给卡片授权。
+function revoke(page) {
+  if (page._clearCardMotion) page._clearCardMotion()
+  // 同版本也可能撤销。旧请求仍可读正文，不能再绑定回看。
+  page._revokedReviewLoad = page._playLoadEpoch
+  const d = page.data
+  const pin = page._historyConfigPin
+  // 冻结正文仍按原局锁版本，旧请求和旧历史的回看资格立即作废。
+  if (pin && pin.loadEpoch != null) page._historyConfigPin = { key: pin.key, version: pin.version }
+  if (!active(d)) return
+  list(page._routeNodeCatalog).forEach(n => { delete n.diceReview; delete n.diceAttempts })
+  if (!page._playDisposed && d.dice.cards) paint(page, { cards: cards(page) })
 }
 
 const methods = {
-  _leadLay() {
-    const d = this.data, x = d.dice, ch = (d.chapter || {}).id
-    if (!x || !x.on || this._playDisposed || this._chapterReadCursor) return
-    const leads = Object.assign({}, x.leads), fresh = ch != null && !leads[ch] && pick(d)
-    if (fresh) leads[ch] = view(d, fresh, this._loc)
-    Object.keys(leads).forEach((k) => { const n = (d.nodes || []).find((q) => same(q.nodeId, leads[k].id)); if (n) leads[k] = view(d, n, this._loc, leads[k]) })
-    this._diceSet({ leads })
-    if (fresh && placed(fresh)) this._leadPaint(String(ch), fresh)
+  _refreshDiceReviewCards() {
+    if (!this._playDisposed && active(this.data)) paint(this, { cards: cards(this) })
   },
-  /** 路线小图：上一站到这一站，用主题自己的底和线，只画一次 */
-  _leadPaint(ch, n) {
-    const d = this.data, W = wx.getWindowInfo().windowWidth, w = Math.round(W - SIDE * 2 * W / 750), h = Math.round(TALL * W / 750), was = from(d, n)
-    const no = (q) => d.nodes.filter((s) => placed(s) && !skippedOnly(s)).findIndex((s) => same(s.nodeId, q.nodeId)) + 1
-    let over = false, cv = null
-    const put = (map) => {
-      if (over) return
-      over = true; clearTimeout(late)
-      const all = !this._playDisposed && this.data.dice.leads, was1 = all && all[ch]
-      if (was1 && same(was1.id, n.nodeId)) this._diceSet({ leads: Object.assign({}, all, { [ch]: Object.assign({}, was1, { map, room: !!map, hold: false }) }) })
-    }, late = setTimeout(put, WAIT, '')
-    return Promise.resolve().then(() => require.async('../../playkit/utils/route-still.js')).then((still) => {
-      if (over) return ''
-      const dpr = stillScale(w, h)
-      cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) })
-      still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: d.dice.look, pal: d.dice.pal, project: true, pad: { top: 34, bottom: 62 }, stops: [was, n].filter(Boolean).map((q) => ({ name: '', no: no(q), lat: q.lat, lng: q.lng, state: q === n ? 'next' : q.done ? 'done' : 'todo' })) })
-      return new Promise((ok, bad) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.9, success: (r) => ok(r && r.tempFilePath), fail: bad }))
-    }).then((map) => put(map || ''), () => put('')).then(() => { if (cv) cv.width = cv.height = 0 })
+  _leadLay(seat) {
+    const d = this.data, ch = (d.chapter || {}).id
+    if (!active(d) || this._playDisposed) return
+    if (this._chapterReadCursor) {
+      const past = cards(this)
+      if (d.dice.leads || d.dice.cards || d.dice.seat || d.dice.mini || Object.keys(past).length) {
+        paint(this, { leads: null, cards: past, mini: null, seat: null })
+      }
+      return
+    }
+    const leads = {}, was = d.dice.leads || {}
+    const put = (id, n) => {
+      if (!allowed(n) || !same(n.chapterId, id) || anywhere(d, n) || !n.name || !(placed(n) || visible(n))) return
+      const m = same(id, ch) && !this._playLocationDeclined && minutes(d, n, this._loc)
+      leads[id] = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, addr: visible(n) || '', pin: point(n), result: m ? '走过去 ' + m + ' 分钟' : '' }
+    }
+    list(d.chapterPrior).forEach(c => {
+      put(c.id, find(d, (was[c.id] || {}).id))
+      if (!leads[c.id] && !c.fold) put(c.id, list(d.nodes).find(n => same(n.chapterId, c.id) && n.done && allowed(n) && placed(n)))
+    })
+    if (!pending(this)) put(ch, pick(d))
+    else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) seat = null
+    const patch = { leads, cards: cards(this, seat) }
+    if (seat !== undefined) patch.seat = seat
+    paint(this, patch)
+    if (this._next && this._next.track) this._next.track()
   },
-  /** 去这里：微信地图上看位置、带路。看地图：整条路线 */
   _leadAct(e) {
-    const { type, payload } = e.detail, n = (this.data.nodes || []).find((q) => same(q.nodeId, (payload || {}).id))
-    if (!n || !placed(n)) return
-    if (type === 'stop-how') wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.addressHidden ? '' : n.address || '', scale: 17 })
-    else if (type === 'stop-map') this.openStoryMap()
+    const d = this.data, { nodeid, ch } = (e.currentTarget || {}).dataset || {}
+    if (!active(d) || this._playDisposed || this._themeHidden) return
+    const n = find(d, nodeid), lead = (d.dice.leads || {})[ch]
+    if (!allowed(n) || !same(n.chapterId, ch) || !placed(n) || !lead || !same(lead.id, nodeid)) return
+    const current = (d.chapter || {}).id
+    if (!same(current, ch) || this._chapterReadCursor || !same((pick(d) || {}).nodeId, nodeid)) return
+    if (e.currentTarget.dataset.mini) {
+      if (!d.diceReview && clear(d, true) && same((d.dice.mini || {}).id, nodeid)) this.openStoryMap()
+      return
+    }
+    wx.openLocation({ latitude: +n.lat, longitude: +n.lng, name: n.name, address: visible(n) || '', scale: 17,
+      fail: () => { if (!this._playDisposed && !this._themeHidden && same((this.data.chapter || {}).id, current) && same((pick(this.data) || {}).nodeId, nodeid) && this.diegetic) this.diegetic('暂时无法打开地图') } })
+  },
+  _cardReview(id) {
+    if (this._playDisposed || this._themeHidden || !this.data.chapterFull || this.data.diceReview) return
+    const next = cards(this), m = next[id]
+    if (m && m.review) this._openDiceReview(m.id)
+    else paint(this, { cards: next })
   },
 }
-module.exports = { methods, pick, minutes }
+
+// 观察章首本身，换章后旧回调失效。只有向上滚出才把图交给顶栏。
+function track(page, put) {
+  let io, token, dead = false, above = false
+  function sync() {
+    const d = page.data
+    if (dead || page._playDisposed || page._themeHidden || !active(d)) return
+    const ch = (d.chapter || {}).id, lead = (d.dice.leads || {})[ch]
+    if (lead && lead.result && (page._playLocationDeclined || !minutes(d, lead.pin, page._loc))) {
+      page._leadLay()
+      return
+    }
+    const key = d.chapterFull && lead && lead.pin && !d.allDone && same(lead.id, (d.nextNode || {}).nodeId) ? [ch, lead.id].join('/') : ''
+    if (token !== key) {
+      if (io) io.disconnect()
+      token = key; above = false; io = null
+      if (key && page.createIntersectionObserver) {
+        const eye = io = page.createIntersectionObserver({ thresholds: [0, 0.001, 1] })
+        eye.relativeToViewport({ top: -((d.chrome || {}).contentTop || 0) }).observe('#diceLead', r => {
+          if (dead || io !== eye || !r || !r.boundingClientRect || !r.relativeRect) return
+          above = r.boundingClientRect.bottom <= r.relativeRect.top
+          sync()
+        })
+      }
+    }
+    const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
+    put({ maps, mini: maps && above && key ? lead : null })
+  }
+  const timer = page.data.dice.on ? setInterval(sync, 100) : null
+  return {
+    track: sync, edge: e => e, touch() {}, act() {},
+    locate() { if (!dead) { page._leadLay(); if (page._diceMapSync) page._diceMapSync() } },
+    free() { dead = true; clearInterval(timer); if (io) io.disconnect(); put({ mini: null, maps: false }) },
+  }
+}
+
+module.exports = { paint, track, methods, pick, minutes, active, reviewStatus, current, revoke, cards, preview, projection }

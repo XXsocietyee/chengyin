@@ -31,6 +31,7 @@ const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
 Component({
   properties: {
+    modern: Boolean,
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准

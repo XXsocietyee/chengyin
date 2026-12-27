@@ -3,8 +3,7 @@
  * r17-L21(c5 P1-6):城市定向(mode 1)的离线副本。
  *
  * 自由探索(mode 2)早有 fe-story-cache;城市定向断网(地下、老街)时重进页 / 回前台重读 /api/play/nodes 失败,
- * 整段故事变成「加载失败，请重试」。这里在 /nodes 成功后按「账号 + 场次/主题」存一份原样回包(服务端已下发给本人的东西,
- * 不多不少),断网时只读回放:正文、站点、地图照常显示;真断网时顶部是页面原有的「网络断了」条(只跟网络类型走),
+ * 整段故事变成「加载失败，请重试」。这里在 /nodes 成功后按「账号 + 场次/主题」保存只读内容，剔除在线的个人答题凭据,断网时只读回放:正文、站点、地图照常显示;真断网时顶部是页面原有的「网络断了」条(只跟网络类型走),
  * 弱网读不到时另出「加载失败，请重试」副本条。写操作(到站、交答案、开局)照旧必须联网、由服务端判定,这里不排队、
  * 不补发、不在本地判对错;断网提交的门禁 / 失败放开 / 重发幂等只有 z25 那一份(_submitPlayKitAction + advanced-game)。
  *
@@ -56,12 +55,17 @@ function prune(key, at, now) {
   return removed;
 }
 
+// 同时用于写入和旧副本读回。JSON 遍历不会改动在线原对象。
+function offlineField(key, value) {
+  return key === 'diceAttempts' || key === 'diceReview' ? undefined : value;
+}
+
 /** @returns {boolean} 是否发起了写入 */
 function save(scope, d, now) {
   const key = keyOf(scope);
   if (!key || !d || typeof d !== 'object' || Number(d.mode) === 2 || !Array.isArray(d.nodes) || !d.nodes.length) return false;
   let text = '';
-  try { text = JSON.stringify(d); } catch (e) { return false; }
+  try { text = JSON.stringify(d, offlineField); } catch (e) { return false; }
   if (text.length > MAX_BYTES) return false;
   if (lastSaved[key] === text) return false;
   lastSaved[key] = text;
@@ -84,7 +88,7 @@ function read(scope, now) {
     if (!v || typeof v !== 'object' || v.owner !== String(scope.memberId) || typeof v.data !== 'string') return null;
     const t = typeof now === 'number' ? now : Date.now();
     if (!(t - Number(v.at) < TTL_MS)) { drop(key); prune('', 0, t); return null; }
-    const d = JSON.parse(v.data);
+    const d = JSON.parse(v.data, offlineField);
     if (!(d && Array.isArray(d.nodes) && Number(d.mode) !== 2)) return null;
     Object.defineProperty(d, 'savedAt', { value: Number(v.at), enumerable: false });   // 离线条上显示「缓存更新于」用,不进 setData
     return d;

@@ -300,11 +300,37 @@ function create(page) {
   /** 停在一张走完的票上：护照要的两份数先读着，点了不用现等。一分钟里有效，故事页拿走就没了（dice-run.js 的 _diceSoonOf） */
   function peek() {
     const t = item(), app = getApp(), g = app.globalData || {}
-    if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest || (g.recordSoon && g.recordSoon.topicId === String(t.ownerId) && now() - g.recordSoon.at < SOON)) return
-    const topicId = String(t.ownerId), ask = (go) => new Promise((f) => go({ success: (r) => f(r && Number(r.code) === 200 ? r : null), miss: () => f(null) }))
-    const nodes = ask(({ success, miss }) => app.sendRequest({ url: '/api/play/nodes', method: 'GET', data: { topicId }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
+    if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest) return
+    const owner = page._walletOwner, previous = g.recordSoon
+    const mine = () => owner && owner === page._walletOwner && typeof app.getUserID === 'function' && String(app.getUserID() || '') === owner
+    if (!mine()) {
+      if (previous && previous.owner === owner) {
+        if (typeof previous.release === 'function') previous.release()
+        g.recordSoon = null
+      }
+      return
+    }
+    const topicId = String(t.ownerId), generation = String(app._loginEpoch || 0)
+    if (previous && previous.owner === owner && previous.topicId === topicId && now() - previous.at < SOON) return
+    // 进页前也可能断网。只在这份预读有效期间跟随现有网络状态，交接后由故事页接管。
+    if (previous && typeof previous.release === 'function') previous.release()
+    const record = { topicId, generation, owner, at: now() }
+    g.recordSoon = record
+    const owns = () => g.recordSoon === record && mine()
+    const live = () => owns() && String(app._loginEpoch || 0) === generation
+    // 同人重登仍可读正文，故事页按原代次拒绝回看；旧代次不再预读或交接局状态。
+    const ask = (go, valid = live) => new Promise(f => go({ success: r => f(valid() && r && Number(r.code) === 200 ? r : null), miss: () => f(null) }))
+    if (app.networkStatus && typeof app.networkStatus.subscribe === 'function') {
+      const off = app.networkStatus.subscribe(lost => { if (lost) record.generation = null })
+      if (typeof off === 'function') {
+        const timer = setTimeout(() => { record.generation = null; off(); record.release = null }, SOON)
+        record.release = () => { clearTimeout(timer); off(); record.release = null }
+      }
+    }
+    const nodes = ask(({ success, miss }) => app.sendRequest({ url: '/api/play/nodes', method: 'GET', data: { topicId }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }), owns)
     const state = (sessionId) => ask(({ success, miss }) => app.sendRequest({ url: '/api/play/check/run/state', method: 'GET', data: { topicId, sessionId, pet: current() }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
-    g.recordSoon = { topicId, owner: page._walletOwner, at: now(), nodes, state: nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId ? state(s.sessionId) : null }) }
+    record.nodes = nodes
+    record.state = nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId && live() ? state(s.sessionId) : null })
     pack('run').then(() => pack('play'))
   }
   /** 票夹此刻的样子，画成一张 */

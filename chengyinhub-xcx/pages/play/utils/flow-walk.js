@@ -304,6 +304,11 @@ function methods() {
     onDoneStopTap(e) {
       const id = e && e.currentTarget && e.currentTarget.dataset.nodeid
       const card = (this.data.chapterParas || []).concat(...(this.data.chapterPrior || []).map((c) => c.items || [])).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))   // STORY-FLOW 1211:前几章的完成卡同样只出提示
+      const d = this.data
+      if ((d.modern || d.dice && d.dice.on) && !d.carol && !d.isMock && !d.isPreview) {
+        if (card && this._cardReview && (d.dice.cards || {})[id] && d.dice.cards[id].review) this._cardReview(id)
+        return
+      }
       if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + (card.mine ? '你的答案 ' + card.mine + ' · 答案 ' + (card.ans || card.result) : card.result))
     },
     /** proto/flow-1210:「继续」之前量一次内嵌玩法块此刻的高度(判定收起之后的样子),写成它的最小高度,再往下走。
@@ -311,6 +316,7 @@ function methods() {
      *  正文没开 / 不是内嵌 / 量不到:直接往下走。量的这一下里再点一次不重复继续。 */
     _flowHoldKit(next) {
       if (this._flowHolding) return
+      if (this._cardKitLeaving) this._cardKitLeaving()
       const kit = this.data.playKit && this.data.playKit.kit
       if (!this.data.chapterFull || !kit || kit.present !== 'inline' || typeof this.createSelectorQuery !== 'function') { next(); return }
       this._flowHolding = true
