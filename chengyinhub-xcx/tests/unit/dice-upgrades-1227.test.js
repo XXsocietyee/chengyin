@@ -347,9 +347,8 @@ test('Wiring E2: _diceStuckArm / Touch / Clear manage 45s timer and call _diceSt
   }
 })
 
-test('Wiring E3: _diceTale and _diceBook share exact lastLine via _diceLastRollLine', () => {
+test('Wiring E3: _diceTale and _diceBook share exact lastLine without requiring host _diceLastRollLine', () => {
   const m = diceRun.methods(() => Promise.resolve({ code: 200, data: {} }), { toast() {} })
-  const calls = []
   const ctx = {
     data: {
       dice: { on: true, page: { ending: { authorLines: { roadWin: '作者：你赢了我' } }, passport: {} } },
@@ -365,7 +364,6 @@ test('Wiring E3: _diceTale and _diceBook share exact lastLine via _diceLastRollL
     setData(patch) {
       if (patch['dice.page.passport']) this.data.dice.page.passport = patch['dice.page.passport']
     },
-    _diceLastRollLine(run, author) { calls.push({ run, author }); return m._diceLastRollLine.call(this, run, author) },
     _diceEndingChapter: () => Promise.resolve(null),
     _diceTale: m._diceTale,
     _diceBook: m._diceBook,
@@ -377,12 +375,48 @@ test('Wiring E3: _diceTale and _diceBook share exact lastLine via _diceLastRollL
     _runElapsedSeconds: () => 0,
   }
   ctx._diceTale({ over: true })
-  assert.equal(calls.length, 1)
-  assert.equal(ctx._diceEnding.lastLine, '作者：你赢了我')
-  assert.equal(ctx.data.dice.lastLine, '作者：你赢了我')
-
   ctx._diceBook()
+  assert.equal(ctx.data.dice.lastLine, '作者：你赢了我')
   assert.equal(ctx.data.dice.page.passport.lastLine, '作者：你赢了我')
+})
+
+test('Wiring E3: 最后一句算错了结局照样出来', async () => {
+  const diceUpgrades = require('../../pages/play/utils/dice-upgrades.js')
+  const orig = diceUpgrades.lastRollLine
+  diceUpgrades.lastRollLine = () => { throw new Error('boom') }
+  try {
+    const m = diceRun.methods(() => Promise.resolve({ code: 200, data: {} }), { toast() {} })
+    const told = []
+    const ctx = {
+      data: {
+        dice: { on: true, page: { ending: {}, passport: {} } },
+        nodes: [],
+        topicId: 1,
+        activityId: 0,
+      },
+      _runPanels: { run: { sessionId: 's1', phase: 'DONE', roadRoll: 'player_win' } },
+      _diceStage: { tell() {} },
+      _diceKit: { playOf: () => ({ nodes: [] }) },
+      _runSessionScope: () => 'scope-1',
+      _diceSet(patch) { Object.assign(this.data.dice, patch) },
+      setData() {},
+      _diceEndingChapter: () => Promise.resolve(null),
+      _diceTale: m._diceTale,
+      _diceBook: m._diceBook,
+      _diceBookMore() {},
+      _diceRouteCard() {},
+      _diceTell(ev) { told.push(ev) },
+      _reviewOrderedNodes: () => [],
+      _reviewDistanceKm: () => 0,
+      _runElapsedSeconds: () => 0,
+    }
+    ctx._diceTale({ over: true })
+    ctx._diceBook()
+    await new Promise((r) => setTimeout(r, 20))
+    assert.ok(told.includes('ending-bottom'), '最后一句抛错时结局仍应走到 ending-bottom')
+  } finally {
+    diceUpgrades.lastRollLine = orig
+  }
 })
 
 test('Wiring E5: _diceShowLostScene calls _diceLostScene, caps at 5, and grants only when seen === true', () => {
@@ -406,4 +440,37 @@ test('Wiring E5: _diceShowLostScene calls _diceLostScene, caps at 5, and grants 
   assert.equal(calls.length, 2)
   assert.equal(r2.grantItem, true)
   assert.deepEqual(ctx.data.dice.lostScene.bagItem, item)
+})
+
+test('A3 stopCard: 保留玩家写过的那句话、已完成兜底和成品图(对照网页定稿 play.html:6745 / q.js:96)', () => {
+  const diceLead = require('../../pages/play/utils/dice-lead.js')
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/dice-card.wxml'), 'utf8')
+  assert.match(wxml, /<image wx:if="\{\{m\.done && m\.img\}\}" class="dc-done-img"/)
+
+  const page = {
+    data: {
+      carol: false,
+      isMock: false,
+      isPreview: false,
+      topicId: 1,
+      chapter: { id: 10 },
+      nodes: [
+        { nodeId: 1, chapterId: 10, name: '老邮局', done: true, status: 'COMPLETED' },
+        { nodeId: 2, chapterId: 10, name: '钟楼', done: true, status: 'COMPLETED' },
+      ],
+      chapterParas: [
+        { kind: 'stopdone', nodeId: 1, mine: '寄给明年的信', mineImg: 'https://x.test/done1.png', echo: { answer: '等她来' } },
+        { kind: 'stopdone', nodeId: 2 },
+      ],
+      chapterPrior: [],
+      dice: { on: true, echo: {} },
+    },
+  }
+  const built = diceLead.cards(page)
+  assert.equal(built[1].result, '等她来')
+  assert.equal(built[1].img, 'https://x.test/done1.png')
+  assert.equal(built[2].result, '已完成')
+  assert.equal(built[2].img, undefined)
 })
