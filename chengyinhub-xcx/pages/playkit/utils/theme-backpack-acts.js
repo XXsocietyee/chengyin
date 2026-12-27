@@ -24,6 +24,26 @@ function stalePanel(p) {
   return true;
 }
 
+function diceItems(page) {
+  const d = page && page.data;
+  return !!(d && d.dice && d.dice.on === true && !d.carol && !d.isPreview && !d.isMock);
+}
+
+// 面板可在局号到达前打开。物品按渲染时的路线、掷骰局和背包绑定，按钮只拿编号。
+// 重新开骰才替换 dice 对象。同局重连只更新子字段。
+const boots = new WeakMap();
+let serial = 0;
+function itemScope(p, bag = p.data.themeBag) {
+  const dice = p.data.dice;
+  if (!boots.has(dice)) boots.set(dice, ++serial);
+  const { route, run } = panelKey(p);
+  return JSON.stringify([boots.get(dice), route, run, String((bag || {}).sessionId || '')]);
+}
+
+function pendingKey(row) {
+  return JSON.stringify([row.id, row.in, row.itemId, row.name, row.quantity, row.slots, row.slotCost, row.fx, row.canClaim]);
+}
+
 function methods({ req, toast, tap, gameplay, rewards, coop }) {
   const api = {
     /** 用掉、丢掉、装进背包都问服务器,数等新的一局状态回来再变 */
@@ -52,6 +72,36 @@ function methods({ req, toast, tap, gameplay, rewards, coop }) {
     },
     onThemeBagAction(e) {
       const d = e.detail && e.detail.operation ? e.detail : e.currentTarget.dataset;   // proto-bag 组件经 bind:action 带 {operation, id}
+      const dice = diceItems(this), tagged = d.epoch != null || d.run != null;
+      if (!dice && tagged) return Promise.resolve(false);
+      if (dice && d.operation !== 'HEAL') {
+        const key = this._panelKey, bag = this.data.themeBag, claim = d.operation === 'RECEIVE';
+        if (this._themeHidden || this._playDisposed || this.data.themeBagBusy ||
+            (this._isPlayAccountCurrent && !this._isPlayAccountCurrent())) return Promise.resolve(false);
+        // 从未挂载面板的原直接调用仅处理唯一的局内持有物。关过面板的 key 为 null。
+        const direct = key === undefined && !tagged && !claim && !e.type && !e.currentTarget;
+        if (!this.data.themeBackpackOpen && !(direct && d.operation === 'USE' && this._plain &&
+            this._bagRun && this._plain.run === this._bagRun.run)) return Promise.resolve(false);
+        if (!direct && (!key || key.itemScope !== itemScope(this) || !d.epoch || typeof d.run !== 'boolean')) return Promise.resolve(false);
+        // 按原格子的来源重查。个人物品的编号也可能以 run: 开头。
+        const rows = claim ? bag.pendingRows : bag.items;
+        const matches = (rows || []).filter(i => i.id === d.id && (direct || !!i.in === d.run));
+        if (matches.length !== 1) return Promise.resolve(false);
+        const item = matches[0];
+        if (claim) {
+          if (!key.pendingTaps || key.pendingTaps.get(pendingKey(item)) !== d.epoch || !item.canClaim) return Promise.resolve(false);
+          if (rewards.ended(bag)) return d.run ? Promise.resolve(false) : this.openThemePendingClaim(d.id);
+        } else if ((direct ? !item.in : d.epoch !== key.itemEpoch) || !(d.operation === 'USE' ? item.canUse : d.operation === 'DISCARD' && item.canDiscard)) {
+          return Promise.resolve(false);
+        }
+        if (item.in) {
+          const run = this._bagRun && this._bagRun.run;
+          const held = run && run.enabled && Array.isArray(run.items) && run.items.find(i => 'run:' + i.stop + (i.from || '') === d.id);
+          if (!held || held.in !== item.in || item.in !== (claim ? 'wait' : 'bag')) return Promise.resolve(false);
+          return Promise.resolve(this._bagItem(d.operation, d.id));
+        }
+        this.setData({ themeItemDetail: null }); return this._themeCommand(d.operation, d.id);
+      }
       if (d.operation === 'USE' && d.id === 'sh-camera') {
         this.setData({ themeBackpackOpen: false, themeItemDetail: null });
         const ct = typeof this.selectComponent === 'function' ? this.selectComponent('#carolTrees') : null;
@@ -247,4 +297,4 @@ function methods({ req, toast, tap, gameplay, rewards, coop }) {
   return api;
 }
 
-module.exports = { methods, markPanel, stalePanel };
+module.exports = { methods, markPanel, stalePanel, pendingKey, itemScope, diceItems };
