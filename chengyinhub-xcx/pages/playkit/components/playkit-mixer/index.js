@@ -31,6 +31,7 @@ function badLine(label, feedback) { return String(feedback || '').trim() || ((la
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    art: String,
     hintOn: { type: Boolean, value: false },
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
@@ -71,6 +72,7 @@ Component({
       if (!show) { this._signature = ''; this._stopAudio(); clearCooldown(this); gkResult.clearTimers(this); if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       const signature = JSON.stringify(tracks || []);
       if (signature === this._signature) return;
+      if (this.data.art) this._stopAudio();
       this._signature = signature;
       this._wrong = {};
       const d = this.data;
@@ -147,11 +149,14 @@ Component({
       if (typeof wx === 'undefined' || typeof wx.createInnerAudioContext !== 'function') return null;
       const ctx = wx.createInnerAudioContext();
       ctx.obeyMuteSwitch = false;
-      ctx.onEnded(() => { if (this._ctx === ctx) this._playing = false; });
-      ctx.onStop(() => { if (this._ctx === ctx) this._playing = false; });
+      if (ctx.onPlay) ctx.onPlay(() => {
+        if (this._ctx === ctx && this.data.art && this.data.show) this.setData({ spinning: true });
+      });
+      ctx.onEnded(() => { if (this._ctx === ctx) this._quiet(); });
+      ctx.onStop(() => { if (this._ctx === ctx) this._quiet(); });
       ctx.onError(() => {
         if (this._ctx !== ctx) return;
-        this._playing = false;
+        this._quiet();
         cyToast('这段音频放不出来');
       });
       this._ctx = ctx;
@@ -165,9 +170,13 @@ Component({
       ctx.play();
       this._playing = true;   // 只是内部状态:按钮不随播放换字(原型 play() 再点重放)
     },
+    _quiet() {
+      this._playing = false;
+      if (this.data.spinning) this.setData({ spinning: false });
+    },
     _stopAudio() {
       if (this._ctx) { try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
-      this._playing = false;
+      this._quiet();
     },
     _destroyAudio() {
       const ctx = this._ctx;

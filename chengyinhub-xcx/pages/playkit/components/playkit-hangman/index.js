@@ -82,6 +82,7 @@ function initialText(slots) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
+    art: String,
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -190,6 +191,7 @@ Component({
       }
       /* 刚交过、服务端回来仍未解开:提示一句,保留已填的格子让玩家直接改(F02;服务端不给逐格对错) */
       const wrong = this._pending && !solved;
+      if (wrong && this.data.art) this.selectOwnerComponent?.()?._respond(false);
       this._pending = false;
       if (this._typed == null) { this._typed = distribute(slots, fresh ? initialText(slots) : (this.data.typedText || initialText(slots))); }
       const cells = paintCells(slots, this._typed);

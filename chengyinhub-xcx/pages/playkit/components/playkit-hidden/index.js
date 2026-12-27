@@ -55,6 +55,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    art: String,
     hintOn: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -67,9 +68,16 @@ Component({
     hint: { type: String, value: '' },  // 作者写的提示(服务端 hiddenObject.hint);第三次没点中才给
     failureSeq: { type: Number, value: 0 },
   },
-  data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
-  lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
+  data: { torch: null, rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
+  pageLifetimes: { hide() { if (this._frame) this._frame = {}; } },
+  lifetimes: { detached() { this._frame = null; gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
+    'show, imageUrl, art'() {
+      if (!this.data.art && !this._frame) return;
+      this._frame = this.data.art ? {} : null;
+      this._beamRect = null;
+      if (this.data.torch) this.setData({ torch: null });
+    },
     failureSeq: function (value) {
       if (!value || !this.data.submitting) return;
       this._dropPending();
@@ -172,11 +180,27 @@ Component({
       }, ringDropDelay(this._pendingAt, Date.now())));
     },
 
+    beam(e) {
+      const t = e.touches && e.touches[0];
+      if (!this.data.art || !this.data.imageUrl || !t || this.data.won) return;
+      const turn = this._frame;
+      const light = r => {
+        if (turn !== this._frame || !this.data.show || !r) return;
+        this._beamRect = r;
+        const p = toPercent(t.clientX, t.clientY, r);
+        if (p) this.setData({ torch: p });
+      };
+      if (e.type === 'touchstart') this.createSelectorQuery().select('.hd__frame').boundingClientRect(light).exec();
+      else light(this._beamRect);
+    },
     onTapScene(e) {
-      if (this.data.submitting || this.data.won) return;
+      const turn = this._frame;
+      const owner = turn && this.selectOwnerComponent?.();
+      const focus = owner && owner._focusKit;
+      if (this.data.submitting || this.data.won || (turn && !this.data.imageUrl)) return;
       const q = wx.createSelectorQuery().in(this);
       q.select('.hd__frame').boundingClientRect((rect) => {
-        if (this.data.submitting) return;
+        if (this.data.submitting || (!turn && this._frame) || (turn && (turn !== this._frame || !focus || owner._focusKit !== focus || !this.data.show || this.data.won))) return;
         const t = (e.touches && e.touches[0]) || e.detail || {};
         const p = toPercent(t.clientX != null ? t.clientX : t.x,
                             t.clientY != null ? t.clientY : t.y, rect);
@@ -200,6 +224,6 @@ Component({
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法
     onHint() { this.triggerEvent('hint'); },
-    onClose() { this.triggerEvent('close'); },
+    onClose() { if (this._frame) this._frame = {}; this.triggerEvent('close'); },
   },
 });

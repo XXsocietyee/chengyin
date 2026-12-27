@@ -7,6 +7,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 
 Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
+  properties: { art: String },
   data: { pips: [], idx: 0, cur: null, picking: false, note: '' },
   methods: {
     onClose() { this._close(); },
@@ -19,6 +20,7 @@ Component({
       const fresh = first || (kit.attempts || 0) !== this._seen;   // 新回执(行为里 _seen 在 _paint 之后才更新)
       let idx = kit.lastRestart && fresh ? 0 : this.data.idx;
       if (!(idx < list.length)) idx = 0;
+      if (this.data.art && (first || kit.failureSeq || (fresh && !kit.passed))) this.setData({ pin: null });
       this.setData({ pips, idx, cur: list[idx] || null, picking: !fresh && this.data.picking });
     },
     onGo(e) {
@@ -39,6 +41,7 @@ Component({
       const ev = toList(this.data.k.evidence).find((x) => x.id === e.currentTarget.dataset.id);
       if (!ev || !this.data.cur || !this._ready()) return;
       if (!ev.owned) { this.setData({ note: ev.rumor || '这件证据还没拿到' }); return; }
+      if (this.data.art) this.setData({ pin: { id: this.data.cur.id, label: ev.label } });
       this.setData({ picking: false });
       this._send('submit', { statementId: this.data.cur.id, evidenceId: ev.id });
     },

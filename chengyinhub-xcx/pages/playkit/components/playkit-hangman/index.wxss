@@ -1,3 +1,4 @@
+@import "../playkit/craft.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";

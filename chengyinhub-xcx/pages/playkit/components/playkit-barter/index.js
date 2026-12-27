@@ -34,6 +34,7 @@ function receipt(data) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
+    art: String,
     hintOn: { type: Boolean, value: false },
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
@@ -114,7 +115,12 @@ Component({
   lifetimes: { detached() { clearCooldown(this); gkResult.clearTimers(this); } },
   methods: {
     _render(order) {
-      const v = plan.view(config(this.data), order, receipt(this.data));
+      const cfg = config(this.data);
+      const v = plan.view(cfg, order, receipt(this.data));
+      if (this.data.art) v.goals.forEach((g, i) => {
+        const goal = cfg.goals[i];
+        if (!g.label) g.label = cfg.items.find(t => t.id === (goal.need || goal.keep))?.name || '';
+      });
       // 预演顺序只是组件内部状态(界面渲染的是 v),不走 setData
       this._order = order;
       this.setData({ v, goalText: (v.goals || []).map((g) => g.label).filter(Boolean).join('、') });
@@ -150,6 +156,8 @@ Component({
       this._render([]);
     },
     onSubmit() {
+      const d = this.data;
+      if (d.art && (!d.show || !this._signature || !d.v.canSubmit || (d.v.goalCount && !d.v.allMet))) return;
       if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
       this._submittedAt = Date.now();
       this.setData({ submitting: true });
