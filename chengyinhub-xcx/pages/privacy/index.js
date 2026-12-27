@@ -311,7 +311,7 @@ Page({
     if (!app.hasPendingPrivacyAuthorization()) return;
     // 用户用系统返回离开了授权闸 = 没有作出同意。按「不同意」结算,让调用方拿到确定结果,
     // 而不是永远等下去。不同意不是猜测,是这个动作唯一安全的解释。
-    app.declineUsageConsent();
+    app.declineUsageConsent(true);
     app.resolvePrivacyAuthorization({ event: 'disagree', reason: 'page_unload' });
   },
 

@@ -49,6 +49,9 @@ function hide() {
   return wasHost;
 }
 
+// 整个收掉:同层遮罩会挡住登录窗;页面之后的 hide 是空操作
+function reset() { depth = 1; return hide(); }
+
 function nav(o) { const t = setTimeout(() => { try { nativeShow(); } catch (e) {} }, 300), c = o.complete; o.complete = (r) => { clearTimeout(t); nativeHide(); c && c(r); }; return o; }
 
-module.exports = { show, hide, nav };
+module.exports = { show, hide, reset, nav };

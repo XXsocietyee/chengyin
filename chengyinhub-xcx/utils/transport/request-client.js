@@ -1,30 +1,14 @@
-// Phase 1.3 统一请求通道。
-//
-// 把原 app.js sendRequest 的全部行为收口到纯模块,行为零变;唯一增强:认证头自动注入,
-// 使页面不再手拼 'Authorization': app.getAuthorization()。认证模型采用安全默认值(见单测):
-//   - GET/POST 默认自动 Authorization;公共请求必须显式 param.auth===false。
-//   - POST 且无 param.header → urlencoded;其余方法默认 application/json。
-//   - 提供 param.header → 自动补 Authorization(除非已显式带或 param.auth===false),content-type 保留。
-//
-// 依赖注入(便于单测,生产由 app.js 用 wx/会话装配):
-//   - wxRequest(opts):      执行请求(success/fail/complete 回调),生产 = wx.request。
-//   - getBaseUrl():          默认基础 URL(globalData.siteBaseUrl)。
-//   - getAuthorization():    当前 token。
-//   - getUserID():           当前会员，重试沿用发起身份。
-//   - reLogin(cb):           单航班静默重登,cb(ok)。
-//   - showToast(msg)/hideToast()
-//   - getErrorMessage(res, fallback) / shouldAutoToast(param, body):沿用 app.js 既有纯函数。
-//   - newRequestId():         同意接口 requestId 冲突时换的新号(默认 consent-时间-随机)。
-//   - isPlayerView():         当前是否玩家视角(G-4,生产 = !roleGuard.isMerchantView());缺省 false = 不过滤。
+// Phase 1.3 统一请求通道(app.js sendRequest 的唯一实现)。认证头自动注入:
+//   - 默认带 Authorization;公共请求必须显式 param.auth===false;已显式带的不覆盖。
+//   - POST 且无 param.header → urlencoded;其余默认 application/json。
+// 依赖由 app.js 注入(单测可替换);reLogin(cb) 是单航班静默重登,isPlayerView 缺省不过滤。
 
 var sanitizeResponseMessage = require('./safe-user-message.js').sanitizeResponseMessage;
 var normalizeClientVersion = require('../client-version.js').normalizeClientVersion;
 var roleViewFilter = require('./role-view-filter.js');
 
-// #472-2(owner 2026-10-23 批准改动本 C00 文件):同意留痕接口回 409 + CONSENT_REQUEST_CONFLICT
-// = 这个 requestId 已属于另一条同意事件(例如协议重新发布后客户端重放了旧号)。这时换一个新号重发
-// **恰好一次**;第二次仍冲突就如实交给调用方,不循环。只认这一个端点 + 服务端显式错误码:
-// 别的 409(如定位同意的状态已变)换号也解决不了,照旧原样返回。
+// #472-2(owner 2026-10-23):同意留痕接口回 CONSENT_REQUEST_CONFLICT = requestId 已属于另一条同意事件,
+// 换新号重发**恰好一次**,再冲突就交给调用方。只认这一个端点 + 错误码,别的 409 原样返回。
 // 按路径比对(不是发起调用):写成正则,query 不影响判定。
 var CONSENT_ENDPOINT = /^\/api\/agreement\/consent(?:\?|$)/;
 var CONSENT_REQUEST_CONFLICT = 'CONSENT_REQUEST_CONFLICT';
@@ -54,13 +38,10 @@ function withFreshConsentRequestId(param, newRequestId) {
   return Object.assign({}, param, { data: asString ? JSON.stringify(next) : next });
 }
 
-// owner 2026-10-24(本 C00 文件为该任务获授权改动,见 PR CY-HANDOFF):「游客可浏览,写入时弹窗登录」。
-// 游客(发起时无会员、无 token)的请求被 401 拦下时**不再静默 wx.login 建号**:
-//   - 写请求 → deps.promptLogin(param)(同一个「登录后继续」弹窗);登录成功用新身份重发恰好一次,取消/失败照常 fail。
-//   - 读请求 → 不弹窗、不建号、不 toast,按 401 交给调用方的 fail(页面显示游客态/未登录态)。
-// 写/读判定:param.write 显式优先;GET 一律读;PUT/PATCH/DELETE 一律写;POST 看路径末段:
-// 含 create/join/like/report 等写动词即写(L10-128 起写动词优先于 list/detail 等读名词),
-// 逐条审过的读接口例外见 READ_EXCEPTIONS,其余按读处理 —— 不在浏览时弹登录。
+// owner 2026-10-24「游客可浏览,写入时弹窗登录」:游客请求被 401 拦下不静默建号。
+//   - 写 → deps.promptLogin(param);登录成功用新身份重发恰好一次,取消/失败照常 fail。
+//   - 读 → 不弹窗、不 toast,按 401 交给 fail。
+// 判定:param.write 优先;GET 读;PUT/PATCH/DELETE 写;POST 末段含写动词即写(L10-128),例外见 READ_EXCEPTIONS。
 var WRITE_TOKENS = ['add', 'create', 'save', 'update', 'edit', 'delete', 'remove', 'join', 'apply', 'quit',
   'signup', 'enroll', 'pay', 'checkout', 'order', 'submit', 'publish', 'like', 'unlike', 'favorite', 'bookmark',
   'follow', 'unfollow', 'action', 'report', 'comment', 'reply', 'use', 'start', 'finish', 'arrive', 'checkin',
@@ -78,11 +59,8 @@ function pathTokens(url) {
   return last.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase().split(/[-_.]+/).filter(Boolean);
 }
 
-// L10-128(业主 2026-11-24 默认项 A):先按提交类判断、再按读取类判断 —— 末段同时含写动词和读名词
-// (如 update-status、personal-receiver/bind、…/settle)一律算写,访客点了会弹登录而不是静默失败。
-// 例外只收下面这份逐条审过的读接口清单(名字里带写动词、实际只读);全仓接口由
-// tests/unit/owner-dec-f10-1124.test.js 的清单检查逐条复核。
-// 以接口路径去掉 /api 前缀记(避免被静态台账当成本文件发出的请求)
+// L10-128:末段同时含写动词和读名词的一律算写。例外只收这份逐条审过的读接口,
+// 由 tests/unit/owner-dec-f10-1124.test.js 复核。不写 /api 前缀(避免被静态台账当成本文件发出的请求)
 var READ_EXCEPTIONS = ['topic/author-edit-detail', 'topic/edit-detail',
   'activity/cancel_preview', 'topic/cancel_preview',
   'merchant/finance/public-transfer-batch-detail', 'topic/free-explore/visit-config',
@@ -116,6 +94,9 @@ function createRequestClient(deps) {
   var getSessionRevision = deps.getSessionRevision || function () { return 0; };
   var reLogin = deps.reLogin || function (cb) { cb(false); };
   var promptLogin = deps.promptLogin || function () { return Promise.resolve(false); };
+  // 会员写请求 401:续不上时先报失败(onExpiring),会话清空后弹登录窗(promptExpired)
+  var onExpiring = deps.onExpiring || function () {};
+  var promptExpired = deps.promptExpired || function () {};
   var showToast = deps.showToast || function () {};
   var hideToast = deps.hideToast || function () {};
   var getErrorMessage = deps.getErrorMessage || function (res, fb) { return fb; };
@@ -151,7 +132,7 @@ function createRequestClient(deps) {
     if (version) {
       header = Object.assign({}, header, { 'X-Mini-Program-Version': version });
     }
-    // B3:开发版/体验版沿用生产接口(owner 08-25/09-15 裁决),每个请求标出构建类型,报表据此排除非正式版流量。
+    // B3:开发版/体验版沿用生产接口,每个请求标出构建类型供报表排除。
     var buildType = '';
     try { buildType = clientBuildType(getBuildType()); } catch (unavailable) {}
     if (buildType) header = Object.assign({}, header, { 'X-Client-Env': buildType });
@@ -186,9 +167,8 @@ function createRequestClient(deps) {
     var control = requestControl(state);
     if (state.aborted || state.sessionChanged) return control;
     function ownerChanged() { return state.owner !== String(getUserID() || ''); }
-    // L10-025:同一会员的静默续登只是换新 token。快照会把会话版本也往前推,那不是新登录。
-    // 这次续登还在进行、或刚刚以同一会员结束时,在途请求照原响应收尾,不得报「登录状态已变更」。
-    // 换成别的会员、退出,或这份会话并不是本客户端这次静默续登,仍然按登录状态已变更停止。
+    // L10-025:同一会员的静默续登只是换新 token,进行中或刚结束时,在途请求照原响应收尾;
+    // 换会员、退出、或不是本客户端的这次续登,仍按登录状态已变更停止。
     function sameMemberTokenRefresh() {
       if (ownerChanged() || !state.owner || !getAuthorization()) return false;
       var renewal = ownRenewals[state.sessionRevision];
@@ -225,7 +205,7 @@ function createRequestClient(deps) {
     }
     var attempt = (state.attempt || 0) + 1;
     state.attempt = attempt;
-    // 静默重登窗口内抑制本次 wxRequest 的 complete;complete 改由最终一跳(重试成功)或重登失败分支触发一次。
+    // 静默重登窗口内抑制 complete,改由最终一跳或重登失败分支触发一次。
     var suppressComplete = false;
     var responseObserved = false;
 
@@ -236,7 +216,12 @@ function createRequestClient(deps) {
       header: header,
       success: function (res) {
         if (state.aborted || state.sessionChanged) return;
-        if (sessionChanged()) { stopForSessionChange(); return; }
+        if (sessionChanged()) {
+          stopForSessionChange();
+          var lateCode = res && res.data && res.data.code;
+          if (res && (res.statusCode == 401 || lateCode == 401 || lateCode == 2) && isWriteRequest(param, method)) promptExpired(state.owner);
+          return;
+        }
         responseObserved = true;
         if (res && res.data && typeof res.data === 'object') sanitizeResponseMessage(res.data, '操作失败');
         // G-4:玩家视角收到商家身份报错 ⇒ 清文案、打标记、不 toast。
@@ -289,6 +274,13 @@ function createRequestClient(deps) {
               ownRenewals[revisionBeforeRenewal] = { owner: state.owner, pending: true };
             }
           }
+          if (state.owner && isWriteRequest(param, method)) onExpiring(function () {
+            if (state.aborted || state.sessionChanged || state.expired) return;
+            state.expired = true;
+            if (typeof param.fail == 'function') param.fail(res.data, res.statusCode == 401 ? 401 : bodyCode);
+            typeof param.complete == 'function' && param.complete(res.data || res);
+            hideToast(); // 由登录窗说明,不叠提示
+          });
           reLogin(function (ok, result) {
             var finishedSameMember = false;
             try {
@@ -305,6 +297,7 @@ function createRequestClient(deps) {
               if (tracked && tracked.pending && tracked.owner === state.owner) delete ownRenewals[revisionBeforeRenewal];
             }
             if (state.aborted || state.sessionChanged) return;
+            if (state.expired) { promptExpired(state.owner); return; }
             // 只有自己完成的首登可把匿名请求绑定到新身份，外部换号不能冒充首登。
             if (!state.owner && ok && result && typeof result.isCurrentSession === 'function' && result.isCurrentSession()) {
               state.owner = String(getUserID() || '');
@@ -351,18 +344,11 @@ function createRequestClient(deps) {
         if (res.statusCode && res.statusCode != 200) {
           hideToast();
           if (typeof param.successStatusAbnormal == 'function') {
-            // 第二个参数是 HTTP 状态码(纯追加,既有 137 处调用点忽略它即可)。
-            // 没有它,调用方分不清「4xx 明确失败」与「5xx/408 结果未知」——
-            // 写操作把网关超时当成业务失败告诉用户,是 P0-2 明令禁止的那类假结论。
+            // 第二个参数是 HTTP 状态码:调用方靠它区分「4xx 明确失败」与「5xx/408 结果未知」(P0-2)。
             param.successStatusAbnormal(res.data, res.statusCode);
           } else if (typeof param.fail == 'function') {
-            // 没挂 successStatusAbnormal 时回落到 fail。原先这里只 toast 就 return,success 与
-            // fail 一个都不触发 —— 调用方挂在这两个回调里的「解锁提交态」永远不执行。
-            // 全仓 349 处 sendRequest 里有 137 处正是这种形态(挂了 fail/complete、没挂
-            // successStatusAbnormal),其中 baoming.js 补报价那处会把 isPaying 永久锁死:
-            // 已 setData({isPaying:true}) + showLoading,然后 handlePayment() 再也不会被调用,
-            // 用户既看不到结果也无法重试(731 行 isPaying 守卫挡住二次点击)。
-            // 回落到 fail 而不是 success:HTTP 非 200 对调用方而言就是「这次没成功」。
+            // 没挂 successStatusAbnormal 时回落到 fail:否则两个回调都不触发,
+            // 调用方的「解锁提交态」永远不执行(baoming 补报价曾因此锁死 isPaying)。
             param.fail(res.data, res.statusCode);
           } else if (!param.silentError && !roleViewSuppressed) {
             // HTTP 异常也必须经过统一错误映射，禁止把后端内部 API 路径透传到用户界面。
