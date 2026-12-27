@@ -4,6 +4,7 @@
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
 const E = require('./evidence-cards.js')
 const tap = require('./tap.js')
+const storyPrint = require('./story-print.js')
 const storyContinuous = require('./story-continuous.js')
 const { id } = require('./orient-score-view.js')
 const STATE = '/api/play/check/run/state'
@@ -171,7 +172,7 @@ function due(run) {
 }
 
 /** 一局状态 → 故事流里放哪几块。at 是跟在第几段后面，TAIL 是章末；只有一块有按钮 */
-function blocks(run, paras, chapter, spot) {
+function blocks(run, paras, chapter, spot, data) {
   if (chapter.ending) {
     const dice = [run.start, run.mid, run.end].filter(Boolean).map((d) => face(d).num)
     return run.card ? [{ k: 'card', at: TAIL, rows: [{ k: 'n', t: '点数 ' + dice.join(' · ') }, { k: 's', t: '编号 ' + run.card.serial }], btns: [] }] : []
@@ -182,7 +183,9 @@ function blocks(run, paras, chapter, spot) {
   if (now && !wait) out.push({ k: 'now', ...now, at: now.where === 'next' ? nextAt(paras) : now.where === 'mid' ? (mid < 0 ? nextAt(paras) : mid) : TAIL })
   if (mid >= 0 && run.side && run.mid && run.mid.ok) {
     const ask = !now && !run.side.done && !run.road.over ? sideAsk(run.side) : null
-    out.push({ k: 'side', at: mid, head: run.side.title, text: lines(...run.side.lines, ask && ask.body, run.side.reply, run.side.gift), btns: ask ? ask.btns : [] })
+    const rows = lines(...run.side.lines)
+    const story = data && storyPrint.enabled(data) ? rows.map(storyPrint.text) : rows
+    out.push({ k: 'side', at: mid, head: run.side.title, text: story.concat(lines(ask && ask.body, run.side.reply, run.side.gift)), btns: ask ? ask.btns : [] })
   }
   return out.map((b) => ({ num: '', word: '', head: '', text: [], rows: [], ...b }))
 }
@@ -274,7 +277,7 @@ function methods(req, tools) {
     if (!p || !p.run) return
     const ps = this.data.chapterParas || [], ch = this.data.chapter || {}
     if (p.run.canRoll === 'mid') this._diceSpot(midAt(p.run, ps, ch.id))
-    this._plainShow(blocks(p.run, ps, ch, this._diceSpot()))
+    this._plainShow(blocks(p.run, ps, ch, this._diceSpot(), this.data))
   },
   /** 有按钮要点的时候，上面那条「再试一次」才在 */
   _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }); if (this.data.order === 'dice') this._orderUp() },
