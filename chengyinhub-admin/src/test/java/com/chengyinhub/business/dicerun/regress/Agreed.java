@@ -29,24 +29,34 @@ final class Agreed {
 
     /** 扣掉以后的那段字;没有可扣的,或者这段字读进来写不回原样,就原样还回去照常比。 */
     String without(String step, String golden, String now) {
+        return withoutPair(step, golden, now)[1];
+    }
+
+    String[] withoutPair(String step, String golden, String now) {
         int a = Difference.body(golden), b = Difference.body(now);
         List<JsonNode> rules = new ArrayList<>();
         for (JsonNode r : list) {
             if ((!r.has("theme") || r.path("theme").asText().equals(theme)) && (!r.has("step") || step.matches(r.path("step").asText()))) rules.add(r);
         }
-        String out = strip(rules, "$", golden.substring(a), now.substring(b));
-        return out == null ? now : now.substring(0, b) + out;
+        String[] out = stripPair(rules, "$", golden.substring(a), now.substring(b));
+        return out == null ? new String[] { golden, now }
+                : new String[] { golden.substring(0, a) + out[0], now.substring(0, b) + out[1] };
     }
 
-    private static String strip(List<JsonNode> rules, String at, String golden, String now) {
+    private static String[] stripPair(List<JsonNode> rules, String at, String golden, String now) {
         if (golden.equals(now)) return null;
         try {
             JsonNode was = EXACT.readTree(golden), is = EXACT.readTree(now);
-            // 接口按字节写(表情写成 反斜杠 uD83D 这样),库里的按字写:哪一种写得回原样就用哪一种
-            boolean bytes = !EXACT.writeValueAsString(is).equals(now);
-            if (bytes && !text(is, true).equals(now)) return null;
-            return walk(rules, at, was, is) ? text(is, bytes) : null;
+            boolean bytesWas = !EXACT.writeValueAsString(was).equals(golden);
+            boolean bytesNow = !EXACT.writeValueAsString(is).equals(now);
+            if (bytesNow && !text(is, true).equals(now)) return null;
+            return walk(rules, at, was, is) ? new String[] { text(was, bytesWas), text(is, bytesNow) } : null;
         } catch (Exception notJson) { return null; }
+    }
+
+    private static String strip(List<JsonNode> rules, String at, String golden, String now) {
+        String[] pair = stripPair(rules, at, golden, now);
+        return pair == null ? null : pair[1];
     }
 
     private static String text(JsonNode node, boolean bytes) throws Exception {
@@ -56,33 +66,73 @@ final class Agreed {
     private static boolean walk(List<JsonNode> rules, String at, JsonNode was, JsonNode is) {
         boolean changed = false;
         if (was.isObject() && is.isObject()) {
+            ObjectNode old = (ObjectNode) was;
             ObjectNode now = (ObjectNode) is;
+            List<String> oldNames = new ArrayList<>();
+            old.fieldNames().forEachRemaining(oldNames::add);
+            for (String k : oldNames) {
+                String path = at + "." + k;
+                if (now.get(k) == null && rules.stream().anyMatch(r -> fits(r, "removed", path))) {
+                    old.remove(k);
+                    changed = true;
+                }
+            }
             List<String> names = new ArrayList<>();
             now.fieldNames().forEachRemaining(names::add);
             for (String k : names) {
                 String path = at + "." + k;
-                JsonNode x = was.get(k), y = now.get(k);
+                JsonNode x = old.get(k), y = now.get(k);
                 if (x == null) {
                     if (rules.stream().anyMatch(r -> fits(r, "added", path) && holds(r.path("only"), now) && holds(r.path("value"), y))) { now.remove(k); changed = true; }
                 } else if (y.isNull() && !x.isNull() && rules.stream().anyMatch(r -> fits(r, "cleared", path))) { now.set(k, x); changed = true;
                 } else if (y.isTextual() && x.isTextual() && y.asText().startsWith("{")) {
-                    String inner = strip(rules, path, x.asText(), y.asText());
-                    if (inner != null) { now.put(k, inner); changed = true; }
+                    String[] inner = stripPair(rules, path, x.asText(), y.asText());
+                    if (inner != null) { old.put(k, inner[0]); now.put(k, inner[1]); changed = true; }
                 } else changed |= walk(rules, path, x, y);
             }
-            if (rules.stream().anyMatch(r -> fits(r, "order", at)) && was.equals(now)) {
+            if (rules.stream().anyMatch(r -> fits(r, "order", at)) && old.equals(now)) {
                 now.removeAll();
-                now.setAll((ObjectNode) was);
+                now.setAll(old);
                 changed = true;
             }
         } else if (was.isArray() && is.isArray()) {
+            ArrayNode old = (ArrayNode) was;
             ArrayNode now = (ArrayNode) is;
-            for (int i = 0; i < Math.min(was.size(), now.size()); i++) {
+            List<Long> droppedIds = new ArrayList<>();
+            for (int i = now.size() - 1; i >= 0; i--) {
+                JsonNode row = now.get(i);
+                if (row.isObject() && rules.stream().anyMatch(r -> fits(r, "addedRow", at) && holds(r.path("only"), row) && holdsPrefix(r.path("prefix"), row))) {
+                    JsonNode id = row.get("id");
+                    if (id != null && id.isTextual() && id.asText().matches("[1-9][0-9]*")) {
+                        droppedIds.add(Long.parseLong(id.asText()));
+                    }
+                    now.remove(i);
+                    changed = true;
+                }
+            }
+            if (!droppedIds.isEmpty() && old.size() == now.size()) {
+                for (int i = 0; i < now.size(); i++) {
+                    if (old.get(i).isObject() && now.get(i).isObject()) {
+                        JsonNode oldId = old.get(i).get("id");
+                        JsonNode nowId = now.get(i).get("id");
+                        if (oldId != null && nowId != null && oldId.isTextual() && nowId.isTextual()
+                                && oldId.asText().matches("[1-9][0-9]*") && nowId.asText().matches("[1-9][0-9]*")) {
+                            long n = Long.parseLong(nowId.asText());
+                            long o = Long.parseLong(oldId.asText());
+                            long before = droppedIds.stream().filter(d -> d < n).count();
+                            if (n - before == o) {
+                                ((ObjectNode) now.get(i)).put("id", oldId.asText());
+                            }
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i < Math.min(old.size(), now.size()); i++) {
                 String path = at + "[*]";
-                if (now.get(i).isTextual() && was.get(i).isTextual() && now.get(i).asText().startsWith("{")) {
-                    String inner = strip(rules, path, was.get(i).asText(), now.get(i).asText());
-                    if (inner != null) { now.set(i, now.textNode(inner)); changed = true; }
-                } else changed |= walk(rules, path, was.get(i), now.get(i));
+                if (now.get(i).isTextual() && old.get(i).isTextual() && now.get(i).asText().startsWith("{")) {
+                    String[] inner = stripPair(rules, path, old.get(i).asText(), now.get(i).asText());
+                    if (inner != null) { old.set(i, old.textNode(inner[0])); now.set(i, now.textNode(inner[1])); changed = true; }
+                } else changed |= walk(rules, path, old.get(i), now.get(i));
             }
         }
         return changed;
@@ -94,7 +144,17 @@ final class Agreed {
     }
 
     private static boolean holds(JsonNode want, JsonNode row) {
+        if (want == null || want.isMissingNode()) return true;
+        if (!want.isObject()) return want.equals(row);
         for (Map.Entry<String, JsonNode> e : want.properties()) if (!e.getValue().equals(row.get(e.getKey()))) return false;
+        return true;
+    }
+
+    private static boolean holdsPrefix(JsonNode want, JsonNode row) {
+        for (Map.Entry<String, JsonNode> e : want.properties()) {
+            JsonNode actual = row.get(e.getKey());
+            if (actual == null || !actual.isTextual() || !actual.asText().startsWith(e.getValue().asText())) return false;
+        }
         return true;
     }
 }

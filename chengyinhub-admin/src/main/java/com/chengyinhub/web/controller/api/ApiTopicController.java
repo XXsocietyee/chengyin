@@ -1188,8 +1188,9 @@ public class ApiTopicController extends BaseController {
         data.put("themeRuntimeConfig", topic.getThemeRuntimeConfigJson());
         data.put("look", cmsTopicMapper == null ? null : cmsTopicMapper.selectLookJsonById(topic.getId()));
         // 角色(Cast)v1:对象;列为 NULL = null(功能关闭)。
-        data.put("castConfig", cmsTopicMapper == null ? null : com.chengyinhub.business.service.support.CastConfigSupport.parse(
-                cmsTopicMapper.selectCastConfigById(topic.getId())));
+        String storedCast = cmsTopicMapper == null ? null : cmsTopicMapper.selectCastConfigById(topic.getId());
+        data.put("castConfig", com.chengyinhub.business.service.support.CastConfigSupport.parse(storedCast));
+        com.chengyinhub.business.service.support.CastConfigSupport.applyChapterCast(chapters, storedCast);
         // R8-STORY 同款回显:主题级剧情配置与保存入参同名
         data.put("journeyStory", topic.getJourneyStoryJson());
         data.put("openingChapterId", com.chengyinhub.business.domain.JourneyStory.openingChapterId(topic.getJourneyStoryJson()));
@@ -2461,8 +2462,9 @@ public class ApiTopicController extends BaseController {
             topicInfoVO.setJourneyRules(com.chengyinhub.business.service.support.JourneyInitialState.publicRules(cmsTopic.getJourneyRulesJson()));
             // 角色(Cast)v1:玩家侧下发角色表;列为 NULL = null(功能关闭)。
             // 契约 E4:未解锁的线索不下发正文,只给 cast[].lockedCount(按调用者在本主题的当前局到过的章节判定)。
+            String storedCast = null;
             if (cmsTopicMapper != null) {
-                String storedCast = cmsTopicMapper.selectCastConfigById(topicId);
+                storedCast = cmsTopicMapper.selectCastConfigById(topicId);
                 topicInfoVO.setCastConfig(topicRouteRuntimeService != null
                         ? topicRouteRuntimeService.castConfigForPlayer(memberId, topicId, storedCast)
                         : com.chengyinhub.business.service.support.CastConfigSupport.playerView(
@@ -2505,6 +2507,10 @@ public class ApiTopicController extends BaseController {
                     || cmsRegistrationMapper.hasActiveTopicStoryAccess(topicId, memberId)
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
+            if (listCmsTopicChapter != null && unlockedChapterCount > 0) {
+                com.chengyinhub.business.service.support.CastConfigSupport.applyChapterCast(
+                        listCmsTopicChapter.subList(0, Math.min(unlockedChapterCount, totalChapterCount)), storedCast);
+            }
             topicInfoVO.setTotalChapterCount(totalChapterCount);
             applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);

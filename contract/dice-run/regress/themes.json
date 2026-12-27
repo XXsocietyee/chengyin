@@ -830,11 +830,6 @@
       "kit": "testimony"
      },
      {
-      "key": "diyName",
-      "name": "diyName",
-      "kit": "diyName"
-     },
-     {
       "key": "ballShake",
       "name": "ballShake",
       "kit": "ballShake"
@@ -1029,16 +1024,6 @@
       "kit": "stopwatch"
      },
      {
-      "key": "silentOrder",
-      "name": "silentOrder",
-      "kit": "silentOrder"
-     },
-     {
-      "key": "musicCorner",
-      "name": "musicCorner",
-      "kit": "musicCorner"
-     },
-     {
       "key": "timeWindow",
       "name": "timeWindow",
       "kit": "timeWindow"
@@ -1047,11 +1032,6 @@
       "key": "photoCheck",
       "name": "photoCheck",
       "kit": "photoCheck"
-     },
-     {
-      "key": "slowTask",
-      "name": "slowTask",
-      "kit": "slowTask"
      },
      {
       "key": "steps",

@@ -111,7 +111,7 @@ public class ChapterBlockDTO implements Serializable
     public void setMarks(List<TextMarkDTO> marks) { this.marks = marks; }
 
     /* 2026-11-10 l-editor(业主批准的编辑器原型):图片组 / 分支任务 / 章节开始·结束卡。 */
-    @Schema(description = "图片组版式；仅 type=gallery：1 单图 / 2 双图 / 3 三图 / 4 四图，images 张数不超过它", example = "2")
+    @Schema(description = "图片组版式；仅 type=gallery：1 至 9 格，images 张数不超过它", example = "2")
     private Integer layout;
 
     @Schema(description = "章节卡位；仅 type=cap：open 章节开始(开场白，必须是第一个块) / end 章节结束(结语，必须是最后一个块)", example = "open")
@@ -137,6 +137,9 @@ public class ChapterBlockDTO implements Serializable
     @Schema(description = "台词显示条件；仅 type=line，可缺省；形状同正文 when:{op:HAS_TAG,value}")
     private JsonNode cond;
 
+    @Schema(description = "台词下的玩家回复候选；仅 type=line，最多 3 句，每句最多 20 字")
+    private List<String> replies;
+
     /* 2026-11-25 章节旁白:正文段 / 章节卡上的一段纯人声中文配音(m4a,不混音乐;音乐由端上「背景音乐」另放)。 */
     @Schema(description = "旁白配音；仅 type=text / cap，可缺省：media-asset:N / https 地址")
     private String voice;
@@ -150,6 +153,8 @@ public class ChapterBlockDTO implements Serializable
     public void setAudioUrl(String audioUrl) { this.audioUrl = audioUrl; }
     public JsonNode getCond() { return cond; }
     public void setCond(JsonNode cond) { this.cond = cond; }
+    public List<String> getReplies() { return replies; }
+    public void setReplies(List<String> replies) { this.replies = replies; }
 
     /** 分支选项上的信任变化:选了这条,对应角色的信任 +delta(-2..2)。只由服务端在记录选择时结算。 */
     public static class TrustDeltaDTO implements Serializable

@@ -16,12 +16,17 @@ final class Difference {
             if (i >= now.size()) { out.add("少走了一步:" + golden.get(i).name()); continue; }
             OldTheme.Step a = golden.get(i), b = now.get(i);
             if (!a.name().equals(b.name())) { out.add("步子对不上:原来「" + a.name() + "」,现在「" + b.name() + "」"); return out; }
-            String text = agreed.without(a.name(), a.text(), b.text());
-            if (!a.text().equals(text)) out.add("「" + a.name() + "」" + text(a.text(), text));
+            String[] pair = agreed.withoutPair(a.name(), a.text(), b.text());
+            if (!pair[0].equals(pair[1])) out.add("「" + a.name() + "」" + text(pair[0], pair[1]));
             if (!withSql) continue;
+            List<String> wantSql = new ArrayList<>(a.sql());
             List<String> sent = new ArrayList<>(b.sql());
-            for (int q = 0; q < Math.min(sent.size(), a.sql().size()); q++) sent.set(q, agreed.without(a.name(), a.sql().get(q), sent.get(q)));
-            if (!a.sql().equals(sent)) out.add("「" + a.name() + "」" + sql(a.sql(), sent));
+            for (int q = 0; q < Math.min(sent.size(), a.sql().size()); q++) {
+                String[] sqlPair = agreed.withoutPair(a.name(), a.sql().get(q), sent.get(q));
+                wantSql.set(q, sqlPair[0]);
+                sent.set(q, sqlPair[1]);
+            }
+            if (!wantSql.equals(sent)) out.add("「" + a.name() + "」" + sql(wantSql, sent));
         }
         return out;
     }

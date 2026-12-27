@@ -5417,6 +5417,13 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                     if (opened.isEmpty() || !Long.valueOf(node).equals(state.getCurrentNodeId()) || state.getCompletedNodeIds().contains(node)
                             || !DiceQuestionCard.supported(validator.readTree(locked.getConfigSnapshotJson()), node, kit)) throw diceBadRequest();
                 } else {
+                    if (id.startsWith("s") && !opened.isEmpty() && id.matches("s[1-9][0-9]{0,8}")) {
+                        JsonNode parent = openingReceipt(locked, node, game, kit, opened);
+                        if (parent != null && version == parent.path("version").asLong(-1)
+                                && parent.path("seq").asInt() == Integer.parseInt(id.substring(1))) {
+                            return JSON.createObjectNode().put("diceAttempts", entryCounts(locked, node).getOrDefault(node, 0));
+                        }
+                    }
                     DiceRun now = openDice(locked);
                     if (locked.getStatus() != TopicRouteSession.STATUS_RUNNING || now == null || diceStopped(now)
                             || now.state.getCompletedNodeIds().contains(node)
@@ -5425,6 +5432,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 }
             } else if (!reservedEntry(locked, node, game, version, kit, id)) {
                 throw diceNotYours();
+            } else if (id.startsWith("s") && !plainCards(locked)) {
+                DiceRun now = openDice(locked);
+                if (now == null) throw diceBadRequest();
+                active = now.run;
             }
             if (!recordEntry(locked, node, id, game, kit, version, args.path("entrySeq"), active, opened, plainStep))
                 throw diceBadRequest();
@@ -5515,7 +5526,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             if (parent == null || version != parent.path("version").asLong(-1) || !id.matches("s[1-9][0-9]{0,8}")) return false;
             int seq = Integer.parseInt(id.substring(1));
             if (parent.path("seq").asInt() == seq) return true;
-            if (!verifiedWrong(session, node, kit, run, seq)) return false;
+            // 没查到或核对不上 dr:check 回执时不拦玩家：当作未核实过，照常记一次新打开（不写 seq、不给覆盖优惠）。
         } else if (id.startsWith("r") && !opened.isEmpty()) {
             if (!id.equals(opened) || !DiceQuestionCard.opening(opened) || !sameInstance(session, data)) return false;
             if (plainStep != null) data.put("start", plainStep.path("seq").asInt());
@@ -5589,6 +5600,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 String key = part.getKey();
                 if (key.matches("[1-9][0-9]{0,17}")) order.add(key);
             }
+            if (order.isEmpty()) return empty;
         }
         if (run == null) return empty;
         Map<Long, JsonNode> cards = new LinkedHashMap<>();
@@ -5607,7 +5619,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                         if (data.isObject() && sameInstance(session, data)) source = (ObjectNode) data;
                     }
                 }
-                JsonNode review = DiceQuestionCard.review(session, source, node, progress.get(node));
+                JsonNode review = DiceQuestionCard.review(session, source, node, progress == null ? null : progress.get(node));
                 if (review != null) {
                     if ("story".equals(review.path("kind").asText())) card.remove("diceAttempts");
                     card.set("diceReview", review);

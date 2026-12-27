@@ -153,7 +153,11 @@ public class OpenAiCompatibleLlmClient implements LlmClient
         {
             throw new AiProviderNotSentException();
         }
-        AiHttpAdmission.origin(completionUrl(baseUrl));
+        String url = completionUrl(baseUrl);
+        if (!admission.allows(url))
+        {
+            throw new AiProviderNotSentException();
+        }
     }
 
     static String completionUrl(String baseUrl)

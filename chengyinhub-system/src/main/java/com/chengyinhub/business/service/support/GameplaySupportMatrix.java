@@ -21,6 +21,9 @@ public final class GameplaySupportMatrix {
     private static final Set<String> PRESENTATION_SECTIONS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList("accusation", "clueTransform", "hintLadder",
                     "hintChallenge", "faceDownRitual", "corridorBeats")));
+    /** 已下线的四种旧玩法：不进能力表、不进可选目录、不下发；仅在完成判定、发布校验、引导扫描三处当作不存在跳过。 */
+    private static final Set<String> RETIRED_SECTIONS = Collections.unmodifiableSet(
+            new LinkedHashSet<>(Arrays.asList("silentOrder", "diyName", "musicCorner", "slowTask")));
     static {
         MATRIX.put("schemaVersion", 1);
         ObjectNode policies=MATRIX.putObject("zeroHpPolicies");
@@ -67,7 +70,7 @@ public final class GameplaySupportMatrix {
         add("mixer", "mixer", null, "PROOF", false, false);
         // r17 推理 kit 家族:完成证明都是服务端判定事实(SUBMIT_CASEBOOK / SUBMIT_TESTIMONY / SUBMIT_STREET_SEQ),不进归零挑战客观题组
         for (String key : Arrays.asList("casebook", "testimony", "streetSeq")) add(key, key, null, "PROOF", false, false);
-        for (String key : Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "silentOrder", "diyName", "musicCorner", "dailySign", "slowTask"))
+        for (String key : Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "dailySign"))
             add(key, key, null, "PRESENTATION", false, true);
         for(String key:Arrays.asList("qaText","qaPick","sort","match","classify","estimate","pricePair","random","blindTaste","react","shake","quiet","compass","shout","countdown","stopwatch","typeIn","check","d20","coin","dice","profile","note","dailySign","hidden","steps","qaShot","photoCheck","objectCard","album","predict","hangman","barter","mixer","casebook","testimony","streetSeq"))((ObjectNode)TYPES.get(key)).put("r5CompletionProof",true);
         MATRIX.putObject("outcomeRules").put("version",1).put("nextStepId","SETTLED_FEEDBACK").put("failParticipants","UNSUPPORTED").put("vote","TEAM_PASS_OWNER_AFTER");
@@ -136,9 +139,9 @@ public final class GameplaySupportMatrix {
         return method == 4 ? "SCAN" : method == 5 ? "GPS" : method == 1 || method == 3 ? "ANSWER" : null;
     }
 
-    /** 该段只是呈现/帮助配置,不是玩法,不参与启用法扫描也不产生完成证明。 */
+    /** 该段只是呈现/帮助配置(或已下线旧玩法),不是玩法,不参与启用法扫描也不产生完成证明。 */
     public static boolean presentation(String section) {
-        return section != null && PRESENTATION_SECTIONS.contains(section);
+        return section != null && (PRESENTATION_SECTIONS.contains(section) || RETIRED_SECTIONS.contains(section));
     }
     public static void validateNode(JsonNode theme, long nodeId, String nodeName, JsonNode config, int method) {
         validateNode(theme, nodeId, nodeName, config, method, false);
@@ -270,7 +273,7 @@ public final class GameplaySupportMatrix {
             {"shout","喊一嗓子"},{"countdown","倒计时"},{"stopwatch","精准停表"},{"photoCheck","拍照审核"},{"check","D20 检定"},{"d20","D20 加值"},
             {"typeIn","输入挑战"},{"coin","抛硬币"},{"dice","掷骰子"},{"scan","扫码"},{"album","相册"},{"branch","分支剧情"},{"GPS","定位到达"},
             {"blindTaste","闭眼盲品"},{"dailySign","今日城市签"},{"timer","计时"},{"leaderboard","排行榜"},{"multiplayer","多人协作"},{"timeWindow","限时开放"},
-            {"silentOrder","默契点单"},{"diyName","起名"},{"musicCorner","音乐角"},{"slowTask","慢任务"},{"barter","以物换物"},{"mixer","调音台"},{"casebook","卷宗"},{"testimony","证言"},{"streetSeq","街道序列"},{"none","这一站"}};
+            {"barter","以物换物"},{"mixer","调音台"},{"casebook","卷宗"},{"testimony","证言"},{"streetSeq","街道序列"},{"none","这一站"}};
         for (String[] row : labels) GAME_LABELS.put(row[0], row[1]);
         REASONS.put("尚无通用结算完成证明", "这种玩法还不能确认玩家是否完成，请换一种玩法");
         REASONS.put("没有归零挑战恢复桥", "这种玩法不能用作归零挑战");

@@ -75,7 +75,10 @@ class MerchantGameV51SeedContractTest {
     void 每一份配置都必须被认作有高级玩法() throws Exception {
         // 这条最要命:hasEnabledMechanic 为 false 时客户端 hasAdvanced 也是 false,
         // 玩家走到点直接打卡,玩法一声不响地不存在,而且零告警
+        Set<String> retired = Set.of("silent_order_witness", "diy_drink_naming", "healing_music_corner");
         for (Map.Entry<String, String> entry : configs().entrySet()) {
+            // 已下线的四种旧玩法不再被认作高级玩法(但种子校验器仍可解析，不报错)
+            if (retired.contains(entry.getKey())) continue;
             assertTrue(validator.hasEnabledMechanic(entry.getValue()),
                     entry.getKey() + " 没有被认作高级玩法 —— 玩家会走到点直接打卡");
         }

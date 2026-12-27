@@ -132,7 +132,7 @@ public class GameplaySupportMatrixTest {
         count = 0; while (modifiers.find()) { assertTrue(addons.remove(modifiers.group(1)), modifiers.group(1)); count++; }
         assertEquals(4, count);
         for (String form : java.util.Arrays.asList("blindTaste", "dailySign")) assertTrue(source.contains("{ key: '" + form + "', section: '" + form + "'"), form);
-        assertEquals(new LinkedHashSet<>(java.util.Arrays.asList("blindTaste", "silentOrder", "diyName", "musicCorner", "dailySign", "slowTask")), addons);
+        assertEquals(new LinkedHashSet<>(java.util.Arrays.asList("blindTaste", "dailySign")), addons);
         GameplaySupportMatrix.view().remove("types"); assertEquals(38, GameplaySupportMatrix.view().path("types").size());
     }
 

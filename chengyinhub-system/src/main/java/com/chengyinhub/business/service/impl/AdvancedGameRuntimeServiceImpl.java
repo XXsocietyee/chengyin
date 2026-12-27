@@ -687,9 +687,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                         completeUnit(config, state, safePayload, session, memberId);
                         break;
                     // ===== Figma 组件库 v5.1 新玩法(node 45:248)=====
-                    case "SUBMIT_DIY_NAME":
-                        submitDiyName(config, state, safePayload, memberId);
-                        break;
                     case "SUBMIT_STEPS":
                         submitSteps(config, state, safePayload, session, memberId);
                         break;
@@ -698,12 +695,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                         break;
                     case "SUBSCRIBE_TIME_WINDOW":
                         subscribeTimeWindow(config, state, safePayload);
-                        break;
-                    case "START_SLOW_TASK":
-                        startSlowTask(config, state);
-                        break;
-                    case "CLAIM_SLOW_TASK":
-                        claimSlowTask(config, state, session);
                         break;
                     case "SUBMIT_PREDICT":
                         submitPredict(config, state, safePayload, session, memberId);
@@ -2661,29 +2652,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
     // ==================== Figma v5.1 新玩法动作 ====================
 
-
-    /** DIY 作品命名。玩家自由文本且会公开展示,先过微信内容安全再落 state。 */
-    private void submitDiyName(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId) {
-        JsonNode cfg = config.get("diyName");
-        if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启作品命名");
-        String name = text(payload, "name");
-        int max = cfg.path("maxLength").asInt(16);
-        if (name.isEmpty() || name.length() > max) {
-            throw new IllegalArgumentException("作品名须为 1 至 " + max + " 字");
-        }
-        // msgSecCheck v2 的 openid 必填:传 null/空会被微信判 40003 并把所有玩家拦在门外(RUN-29)。
-        // 玩家已鉴权,理论上会员行必在;拿不到 openid 时传空,由服务 fail-close 并给不误导的文案,
-        // 返回非 null 即拦截文案,直接抛给玩家,不静默改写他起的名字
-        com.chengyinhub.business.domain.UmsMember member =
-                umsMemberMapper == null ? null : umsMemberMapper.selectUmsMemberById(memberId);
-        String blocked = wxContentSecurityService.checkText(
-                name, member == null ? null : member.getWxOpenId());
-        if (StringUtils.isNotBlank(blocked)) {
-            throw new IllegalArgumentException(blocked);
-        }
-        state.with("diyName").put("name", name);
-    }
-
     /**
      * 计步提交。真实步数只能由服务端解密微信运动数据拿到 —— 客户端传上来的任何"步数"都不采信。
      * payload 要的是 { code, encryptedData, iv }:code 是**新鲜的** wx.login 结果,
@@ -2762,45 +2730,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         node.put("claimedDate", today);
         node.put("poemIndex", index);
         node.set("lines", poems.get(index).deepCopy());
-    }
-
-    /**
-     * 开始一个跨日任务。低摩擦:不要求任何前置动作,点一下就开始 ——
-     * 稿(Focus Friend)的原话是「开始 · 25 分钟轻承诺」,门槛越低越好。
-     * 重复开始是幂等的:已经开始过就保持原来的日期,不能靠反复点重置等待期。
-     */
-    private void startSlowTask(JsonNode config, ObjectNode state) {
-        JsonNode cfg = config.get("slowTask");
-        if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启跨日任务");
-        ObjectNode node = state.with("slowTask");
-        if (!node.path("startedDate").asText("").isEmpty()) return;   // 已开始,幂等
-        node.put("startedDate", dayKey(clock.now()));
-    }
-
-    /**
-     * 领取跨日任务的解锁内容。
-     * ★ 判定用**服务端日期差**,不是「过了 24 小时」:稿说的是「隔天」,
-     *   而玩家理解的隔天是「睡一觉起来」,不是「整整 24 小时之后」。
-     *   晚上 23:00 开始、次日 8:00 来领,按小时算不够、按天算够 —— 后者才符合直觉。
-     * ★ 也不用客户端时间:那样改手机日期就能立刻解锁。
-     */
-    private void claimSlowTask(JsonNode config, ObjectNode state, GameRuntimeSession session) {
-        JsonNode cfg = config.get("slowTask");
-        if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启跨日任务");
-        ObjectNode node = state.with("slowTask");
-        String startedDate = node.path("startedDate").asText("");
-        if (startedDate.isEmpty()) throw new IllegalStateException("这个任务还没开始");
-        if (node.path("claimed").asBoolean(false)) throw new IllegalStateException("已经领过了");
-
-        int waitDays = cfg.path("waitDays").asInt(1);
-        long elapsed = daysBetween(startedDate, dayKey(clock.now()));
-        if (elapsed < waitDays) {
-            // 不报错成"失败",而是明确说还要等几天 —— 这是低压循环,催促和惩罚都不该出现
-            throw new IllegalStateException("再等 " + (waitDays - elapsed) + " 天就可以来领了");
-        }
-        node.put("claimed", true);
-        node.put("claimedDate", dayKey(clock.now()));
-        session.setScore(value(session.getScore()) + cfg.path("xp").asInt(0));
     }
 
     /** 两个 yyyy-MM-dd 之间差几天;解析不了时返回 0(判成"还没到",不白送) */
@@ -3097,9 +3026,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         return max > 0 ? max : 3;
     }
 
-    /** 本人当前有照片模型处理同意 = 拒绝同意的理由不成立;查不到同意服务时按旧口径(不拦)。 */
+    /** 与 PhotoCheckIntentService / PhotoCheckVisionService 共用同一个判定：未真正调 AI 时不要求同意。 */
+    private boolean photoAgreementRequired() {
+        return photoCheckIntentService != null && photoCheckIntentService.requiresAgreement();
+    }
+
+    /** 本人当前有照片模型处理同意 = 拒绝同意的理由不成立;不要求同意时同样视为无需拦。 */
     private boolean photoConsentGranted(Long memberId) {
-        return consentGuard != null && consentGuard.hasCurrentAgreement(memberId, "photo_model_processing", "object_photo");
+        return !photoAgreementRequired()
+                || (consentGuard != null && consentGuard.hasCurrentAgreement(memberId, "photo_model_processing", "object_photo"));
     }
 
     static boolean recordPhotoMode(JsonNode photoCheck) {
@@ -3497,36 +3432,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("blindTaste", value);
         }
-        if (enabled(config.path("silentOrder"))) {
-            JsonNode cfg = config.path("silentOrder");
-            Map<String, Object> value = new LinkedHashMap<>();
-            putText(value, "title", cfg);
-            putText(value, "rule", cfg);
-            value.put("limitSeconds", cfg.path("limitSeconds").asInt(0));
-            kit.put("silentOrder", value);
-        }
-        if (enabled(config.path("diyName"))) {
-            JsonNode cfg = config.path("diyName");
-            Map<String, Object> value = new LinkedHashMap<>();
-            putText(value, "title", cfg);
-            value.put("maxLength", cfg.path("maxLength").asInt(16));
-            List<String> suggestions = new ArrayList<>();
-            for (JsonNode item : cfg.path("suggestions")) {
-                if (item.isTextual()) suggestions.add(item.asText());
-            }
-            value.put("suggestions", suggestions);
-            value.put("name", state.path("diyName").path("name").asText(""));
-            kit.put("diyName", value);
-        }
-        if (enabled(config.path("musicCorner"))) {
-            JsonNode cfg = config.path("musicCorner");
-            Map<String, Object> value = new LinkedHashMap<>();
-            putText(value, "title", cfg);
-            putText(value, "trackName", cfg);
-            putText(value, "audioUrl", cfg);
-            value.put("durationSeconds", cfg.path("durationSeconds").asInt(0));
-            kit.put("musicCorner", value);
-        }
         if (config.path("backgroundMusic").path("audioUrl").isTextual()) {
             JsonNode cfg = config.path("backgroundMusic");
             Map<String, Object> value = new LinkedHashMap<>();
@@ -3545,27 +3450,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("reached", state.path("steps").path("reached").asBoolean(false));
             putSensorSkip(value, config, state, "steps", actorMemberId);
             kit.put("steps", value);
-        }
-        if (enabled(config.path("slowTask"))) {
-            JsonNode cfg = config.path("slowTask");
-            ObjectNode st = state.with("slowTask");
-            Map<String, Object> value = new LinkedHashMap<>();
-            putText(value, "title", cfg);
-            putText(value, "startLabel", cfg);
-            putText(value, "waitHint", cfg);
-            putText(value, "unlockLabel", cfg);
-            int waitDays = cfg.path("waitDays").asInt(1);
-            value.put("waitDays", waitDays);
-            String startedDate = st.path("startedDate").asText("");
-            boolean claimed = st.path("claimed").asBoolean(false);
-            value.put("started", !startedDate.isEmpty());
-            value.put("claimed", claimed);
-            long elapsed = startedDate.isEmpty() ? 0 : daysBetween(startedDate, dayKey(clock.now()));
-            value.put("daysLeft", startedDate.isEmpty() ? waitDays : Math.max(0, waitDays - elapsed));
-            // ★ unlockText 只在真的领了之后才下发 —— 提前给等于把"明天的发现"今天就送出去,
-            //   那这个玩法的全部意义就没了
-            if (claimed) putText(value, "unlockText", cfg);
-            kit.put("slowTask", value);
         }
         if (enabled(config.path("dailySign"))) {
             JsonNode cfg = config.path("dailySign");
@@ -4197,6 +4081,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (st.path("passed").asBoolean(false)) {
                 value.put("rewardCeiling", (verified ? RewardPolicy.FULL : RewardPolicy.XP_BADGE_ONLY).name());
             }
+            if (recordPhotoMode(cfg) || !photoAgreementRequired()) value.put("agreementRequired", false);
             kit.put("photoCheck", value);
         }
         /* 预制人生·留言:题面 + 后来的人留下的前几条(previous)+ 我自己那句(mine)。

@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.support;
 
+import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.dto.ChapterBlockDTO;
 import com.chengyinhub.business.domain.dto.ChapterDTO;
 import com.chengyinhub.common.exception.ServiceException;
@@ -9,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -274,6 +276,22 @@ public final class CastConfigSupport
             ChapterDTO chapter = chapters.get(i);
             if (chapter == null) continue;
             int no = i + 1;
+            if (chapter.getCastIds() != null)
+            {
+                if (chapter.getCastIds().size() > MAX_CAST)
+                    throw invalid("第 " + no + " 章：出场角色最多 " + MAX_CAST + " 个");
+                Set<String> seenCast = new HashSet<>();
+                for (String rawId : chapter.getCastIds())
+                {
+                    String castId = rawId == null ? "" : rawId.trim();
+                    if (!CAST_ID.matcher(castId).matches())
+                        throw invalid("第 " + no + " 章：出场角色标识无效：" + rawId);
+                    if (!seenCast.add(castId))
+                        throw invalid("第 " + no + " 章：出场角色标识重复：" + castId);
+                    if (!ids.contains(castId))
+                        throw invalid("第 " + no + " 章：出场角色不在角色表里：" + castId);
+                }
+            }
             JsonNode ending = chapter.getEnding();
             if (ending != null && ending.isObject() && ending.hasNonNull("endingFor"))
             {
@@ -342,6 +360,105 @@ public final class CastConfigSupport
             row.put("lockedCount", locked);
         }
         return out;
+    }
+
+    /**
+     * 把章节级 castOn / castIds 按保存顺序写入 cast_config.chapterCast（key 为新生成的 chapterId）。
+     * 全程无章节传这两个字段时原样返回，旧数据存储形状一字不变。
+     */
+    public static String withChapterCastByOrder(String storedCastConfig, List<ChapterDTO> chapters, List<Long> savedChapterIds)
+    {
+        if (chapters == null || savedChapterIds == null || chapters.isEmpty() || chapters.size() != savedChapterIds.size())
+            return storedCastConfig;
+        ObjectNode chapterCast = JSON.createObjectNode();
+        boolean anyProvided = false;
+        for (int i = 0; i < chapters.size(); i++)
+        {
+            ChapterDTO chapter = chapters.get(i);
+            Long id = savedChapterIds.get(i);
+            if (chapter == null || id == null || id <= 0L) continue;
+            if (chapter.isCastFieldsProvided()) anyProvided = true;
+            if (chapter.getCastOn() == null && chapter.getCastIds() == null) continue;
+            ObjectNode entry = JSON.createObjectNode();
+            if (chapter.getCastOn() != null) entry.put("castOn", chapter.getCastOn());
+            if (chapter.getCastIds() != null)
+            {
+                ArrayNode arr = entry.putArray("castIds");
+                for (String castId : chapter.getCastIds())
+                {
+                    if (castId != null && !castId.trim().isEmpty()) arr.add(castId.trim());
+                }
+            }
+            chapterCast.set(String.valueOf(id), entry);
+        }
+        if (chapterCast.isEmpty())
+        {
+            if (!anyProvided) return storedCastConfig;
+            JsonNode parsed = parse(storedCastConfig);
+            if (!(parsed instanceof ObjectNode) || !parsed.has("chapterCast")) return storedCastConfig;
+            ObjectNode root = ((ObjectNode) parsed).deepCopy();
+            root.remove("chapterCast");
+            try
+            {
+                return JSON.writeValueAsString(root);
+            }
+            catch (JsonProcessingException e)
+            {
+                throw new IllegalStateException("章节角色配置序列化失败", e);
+            }
+        }
+        JsonNode parsed = parse(storedCastConfig);
+        ObjectNode root;
+        if (parsed instanceof ObjectNode)
+        {
+            root = ((ObjectNode) parsed).deepCopy();
+        }
+        else
+        {
+            root = JSON.createObjectNode();
+            root.put("enabled", false);
+            root.put("playerName", false);
+            root.put("playerIdentity", false);
+            root.putArray("identities");
+            root.putArray("cast");
+        }
+        root.set("chapterCast", chapterCast);
+        try
+        {
+            return JSON.writeValueAsString(root);
+        }
+        catch (JsonProcessingException e)
+        {
+            throw new IllegalStateException("章节角色配置序列化失败", e);
+        }
+    }
+
+    /** 把 cast_config.chapterCast 回填到章节列表的 castOn / castIds 上；未配置时留 null。 */
+    public static void applyChapterCast(List<? extends CmsTopicChapter> chapters, String storedCastConfig)
+    {
+        if (chapters == null || chapters.isEmpty()) return;
+        JsonNode root = parse(storedCastConfig);
+        if (root == null) return;
+        JsonNode chapterCast = root.get("chapterCast");
+        if (chapterCast == null || !chapterCast.isObject()) return;
+        for (CmsTopicChapter chapter : chapters)
+        {
+            if (chapter == null || chapter.getId() == null) continue;
+            JsonNode entry = chapterCast.get(String.valueOf(chapter.getId()));
+            if (entry == null || !entry.isObject()) continue;
+            JsonNode on = entry.get("castOn");
+            if (on != null && on.isBoolean()) chapter.setCastOn(on.booleanValue());
+            JsonNode ids = entry.get("castIds");
+            if (ids != null && ids.isArray())
+            {
+                List<String> list = new ArrayList<>(ids.size());
+                for (JsonNode one : ids)
+                {
+                    if (one != null && one.isTextual()) list.add(one.asText());
+                }
+                chapter.setCastIds(list);
+            }
+        }
     }
 
     /** 线索解锁章:null / 空串 = 开局就有;否则必须是正整数章节 id(数字或数字串)。 */

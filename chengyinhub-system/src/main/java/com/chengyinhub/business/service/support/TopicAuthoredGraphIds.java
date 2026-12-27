@@ -12,11 +12,20 @@ public final class TopicAuthoredGraphIds {
     public final Map<Long, Long> oldToNew;
     public final Set<Long> newNodeIds;
     public final Map<Long, Long> chapterOldToNew;
+    public final List<Long> savedChapterIds;
     private final List<EndingChapterSnapshot> endings;
 
     public TopicAuthoredGraphIds(Long openingChapterId, List<EndingChapterSnapshot> endingChapters,
             Map<String, Long> clientToNew, Map<String, Long> createdClientToNew,
             Map<Long, Long> oldToNew, Set<Long> newNodeIds, Map<Long, Long> chapterOldToNew) {
+        this(openingChapterId, endingChapters, clientToNew, createdClientToNew, oldToNew, newNodeIds,
+                chapterOldToNew, Collections.emptyList());
+    }
+
+    public TopicAuthoredGraphIds(Long openingChapterId, List<EndingChapterSnapshot> endingChapters,
+            Map<String, Long> clientToNew, Map<String, Long> createdClientToNew,
+            Map<Long, Long> oldToNew, Set<Long> newNodeIds, Map<Long, Long> chapterOldToNew,
+            List<Long> savedChapterIds) {
         this.openingChapterId = openingChapterId;
         this.endings = Collections.unmodifiableList(new ArrayList<>(endingChapters));
         this.clientToNew = Collections.unmodifiableMap(new LinkedHashMap<>(clientToNew));
@@ -24,6 +33,7 @@ public final class TopicAuthoredGraphIds {
         this.oldToNew = Collections.unmodifiableMap(new LinkedHashMap<>(oldToNew));
         this.newNodeIds = Collections.unmodifiableSet(new LinkedHashSet<>(newNodeIds));
         this.chapterOldToNew = Collections.unmodifiableMap(new LinkedHashMap<>(chapterOldToNew));
+        this.savedChapterIds = Collections.unmodifiableList(new ArrayList<>(savedChapterIds));
     }
 
     /** Never exposes the stored mutable JSON tree to a caller. */

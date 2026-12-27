@@ -89,13 +89,9 @@ public final class AdvancedGamePublicProjection {
             // 这一层是玩家能看到什么的唯一闸门,盲品答案与签文池都卡在这里。
             copyTimeWindow(safe, config.path("timeWindow"));
             copyBlindTaste(safe, config.path("blindTaste"));
-            copySilentOrder(safe, config.path("silentOrder"));
-            copyDiyName(safe, config.path("diyName"));
-            copyMusicCorner(safe, config.path("musicCorner"));
             copyBackgroundMusic(safe, config.path("backgroundMusic"));
             copySteps(safe, config.path("steps"));
             copyDailySign(safe, config.path("dailySign"));
-            copySlowTask(safe, config.path("slowTask"));
             copyEstimate(safe, config.path("estimate"));
             copyPricePair(safe, config.path("pricePair"));
             copyHiddenObject(safe, config.path("hiddenObject"));
@@ -237,46 +233,12 @@ public final class AdvancedGamePublicProjection {
         copyExperienceMetadata(value, source, false);
     }
 
-    private static void copySilentOrder(ObjectNode target, JsonNode source) {
-        ObjectNode value = target.putObject("silentOrder");
-        boolean on = source.path("enabled").asBoolean(false);
-        value.put("enabled", on);
-        if (!on) return;
-        putIfText(value, "title", source);
-        putIfText(value, "rule", source);
-        value.put("limitSeconds", source.path("limitSeconds").asInt(0));
-    }
-
-    private static void copyDiyName(ObjectNode target, JsonNode source) {
-        ObjectNode value = target.putObject("diyName");
-        boolean on = source.path("enabled").asBoolean(false);
-        value.put("enabled", on);
-        if (!on) return;
-        putIfText(value, "title", source);
-        value.put("maxLength", source.path("maxLength").asInt(16));
-        ArrayNode suggestions = value.putArray("suggestions");
-        for (JsonNode item : source.path("suggestions")) {
-            if (item.isTextual()) suggestions.add(item.asText());
-        }
-    }
-
     private static void copyBackgroundMusic(ObjectNode target, JsonNode source) {
         if (!source.isObject() || !source.path("audioUrl").isTextual()) return;
         ObjectNode value = target.putObject("backgroundMusic");
         putIfText(value, "title", source);
         putIfText(value, "audioUrl", source);
         value.put("loop", source.path("loop").asBoolean(true));
-    }
-
-    private static void copyMusicCorner(ObjectNode target, JsonNode source) {
-        ObjectNode value = target.putObject("musicCorner");
-        boolean on = source.path("enabled").asBoolean(false);
-        value.put("enabled", on);
-        if (!on) return;
-        putIfText(value, "title", source);
-        putIfText(value, "trackName", source);
-        putIfText(value, "audioUrl", source);
-        value.put("durationSeconds", source.path("durationSeconds").asInt(0));
     }
 
     private static void copySteps(ObjectNode target, JsonNode source) {
@@ -297,20 +259,6 @@ public final class AdvancedGamePublicProjection {
         if (!on) return;
         putIfText(value, "signer", source);
         putIfText(value, "sealText", source);
-    }
-
-    /** ★ unlockText(隔天才该看到的那段发现)绝不出现在货架投影里 —— 商家在模板市场
-     *  就能看到全文是没关系的?不:模板投影同样会下发给玩家端的列表页。 */
-    private static void copySlowTask(ObjectNode target, JsonNode source) {
-        ObjectNode value = target.putObject("slowTask");
-        boolean on = source.path("enabled").asBoolean(false);
-        value.put("enabled", on);
-        if (!on) return;
-        putIfText(value, "title", source);
-        putIfText(value, "startLabel", source);
-        putIfText(value, "waitHint", source);
-        putIfText(value, "unlockLabel", source);
-        value.put("waitDays", source.path("waitDays").asInt(1));
     }
 
     /**

@@ -57,8 +57,14 @@ class ChapterEditorBlocksFlowTest {
     void rejectsMalformedGalleryBranchAndMisplacedCaps() {
         ChapterBlockDTO tooWide = gallery("g", 2, "/a.jpg", "/b.jpg", "/c.jpg");
         assertRejected("图片组张数超过版式", tooWide);
-        ChapterBlockDTO noLayout = gallery("g", 9, "/a.jpg");
-        assertRejected("版式越界", noLayout);
+        ChapterBlockDTO nineGrid = gallery("g9", 9, "/1.jpg", "/2.jpg", "/3.jpg", "/4.jpg", "/5.jpg", "/6.jpg", "/7.jpg", "/8.jpg", "/9.jpg");
+        ChapterFlowCompiler.CompiledChapter compiledNine = ChapterFlowCompiler.compileChapterFlow(
+                Collections.singletonList(chapter(nineGrid))).getChapters().get(0);
+        assertEquals("", compiledNine.getDescription(), "九宫格不进摘要");
+        ChapterBlockDTO overLayout = gallery("g", 10, "/a.jpg");
+        assertRejected("版式越界", overLayout);
+        ChapterBlockDTO zeroLayout = gallery("g", 0, "/a.jpg");
+        assertRejected("版式越界", zeroLayout);
         ChapterBlockDTO emptyGallery = gallery("g", 1);
         assertRejected("图片组没有图", emptyGallery);
 

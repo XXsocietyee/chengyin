@@ -38,5 +38,65 @@
   "step": ".*审核后台详情",
   "contract": "",
   "why": "起点就是这样:reason 只有取值方法没有字段,JDK 每次开机给的方法顺序不定,跟掷骰无关"
+ },
+ {
+  "kind": "removed",
+  "path": ".silentOrder",
+  "contract": "",
+  "why": "旧玩法 silentOrder 已下线：公开投影与 playables 不再下发"
+ },
+ {
+  "kind": "removed",
+  "path": ".diyName",
+  "contract": "",
+  "why": "旧玩法 diyName 已下线：公开投影、playables 与 vars 不再下发"
+ },
+ {
+  "kind": "removed",
+  "path": ".musicCorner",
+  "contract": "",
+  "why": "旧玩法 musicCorner 已下线：公开投影与 playables 不再下发"
+ },
+ {
+  "kind": "removed",
+  "path": ".slowTask",
+  "contract": "",
+  "why": "旧玩法 slowTask 已下线：公开投影与 playables 不再下发"
+ },
+ {
+  "kind": "added",
+  "path": ".nodes[*].diceReview",
+  "contract": "",
+  "why": "业主批准普通主题（非圣诞颂歌）也启用新卡片与完成回看 diceReview"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.routeState.configVersion",
+  "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
+  "value": "1",
+  "contract": "",
+  "why": "PlayNodeQueryApplication.DiceRouteState(L1039-1050) 在普通主题启用 diceNodeCards 时随 /nodes 回包真实下发本局 configVersion（非夹具写法）"
+ },
+ {
+  "kind": "addedRow",
+  "path": "$",
+  "step": "\\d+ 库 这一局的动作",
+  "only": {
+   "outcome_code": "CHECK_CARD"
+  },
+  "prefix": {
+   "action_id": "check:card:"
+  },
+  "contract": "",
+  "why": "业主批准普通主题（非圣诞颂歌）也启用新卡片与完成回看，落库 check:card:<nodeId>（outcome_code=CHECK_CARD）"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.playKit.photoCheck.agreementRequired",
+  "theme": "kits3",
+  "step": "\\d+ photoCheck (打开|重新打开)",
+  "value": false,
+  "contract": "",
+  "why": "未真正调用 AI 审图（总开关关或未配钥匙）时显式下发 agreementRequired:false；需要同意时不加该键"
  }
 ]

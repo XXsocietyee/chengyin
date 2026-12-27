@@ -290,15 +290,11 @@ public final class AdvancedActionJudgement {
         // musicCorner / silentOrder 按 #857 拍板不判定通关;timeWindow 的闸在 start() 已把守。
         if (enabled(config.get("blindTaste"))
                 && !state.path("blindTaste").path("solved").asBoolean(false)) return false;
-        if (enabled(config.get("diyName"))
-                && state.path("diyName").path("name").asText("").isEmpty()) return false;
         if (enabled(config.get("steps"))
                 && !state.path("steps").path("reached").asBoolean(false)
                 && !state.path("steps").path("skipped").asBoolean(false)) return false;
         if (enabled(config.get("dailySign"))
                 && state.path("dailySign").path("claimedDate").asText("").isEmpty()) return false;
-        if (enabled(config.get("slowTask"))
-                && !state.path("slowTask").path("claimed").asBoolean(false)) return false;
         // 估数看的是「收摊了」:猜中,或配了次数上限且用完(2026-11-24 起猜错可接着猜)
         if (enabled(config.get("estimate"))
                 && !state.path("estimate").path("submitted").asBoolean(false)) return false;
@@ -2170,7 +2166,8 @@ public final class AdvancedActionJudgement {
             Map.Entry<String, JsonNode> field = fields.next();
             if (!enabled(field.getValue())) continue;
             String kind = field.getKey();
-            if (Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "silentOrder", "diyName", "musicCorner", "dailySign", "slowTask", "random", "branch").contains(kind)) continue;
+            if (Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "dailySign", "random", "branch",
+                    "silentOrder", "diyName", "musicCorner", "slowTask").contains(kind)) continue;
             if (!OBJECTIVE_KITS.contains(kind)) throw new IllegalArgumentException("引导只支持客观题组");
             JsonNode answer = answers.get(kind);
             if (answer == null || !answer.isObject() || answer.has("passed")) throw new IllegalArgumentException("请提交完整题组答案，不接受客户端通过标记");

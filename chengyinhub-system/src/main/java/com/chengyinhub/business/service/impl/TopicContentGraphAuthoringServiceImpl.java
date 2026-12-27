@@ -535,6 +535,7 @@ public class TopicContentGraphAuthoringServiceImpl implements ITopicContentGraph
         private final Set<Long> newNodeIds = new LinkedHashSet<Long>();
         /** R8-STORY:章节 old→new,剧情 stages[].chapterId 重建后据此重映射。 */
         private final Map<Long, Long> chapterOldToNew = new LinkedHashMap<Long, Long>();
+        private final List<Long> savedChapterIds = new ArrayList<Long>();
 
         private void record(NodeDTO source, Long newNodeId) {
             if (newNodeId == null || newNodeId <= 0L) return;
@@ -554,13 +555,14 @@ public class TopicContentGraphAuthoringServiceImpl implements ITopicContentGraph
         }
 
         private void recordChapter(Long oldChapterId, Long newChapterId) {
+            if (newChapterId != null && newChapterId > 0L) savedChapterIds.add(newChapterId);
             if (oldChapterId == null || oldChapterId <= 0L || newChapterId == null || newChapterId <= 0L) return;
             Long old = chapterOldToNew.put(oldChapterId, newChapterId);
             if (old != null) throw new IllegalArgumentException("章节 id 重复:" + oldChapterId);
         }
         private TopicAuthoredGraphIds freeze() {
             return new TopicAuthoredGraphIds(openingChapterId, endingChapters, clientToNew,
-                    createdClientToNew, oldToNew, newNodeIds, chapterOldToNew);
+                    createdClientToNew, oldToNew, newNodeIds, chapterOldToNew, savedChapterIds);
         }
     }
 }
