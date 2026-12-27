@@ -32,6 +32,16 @@ public class ChapterDTO implements Serializable {
     public com.fasterxml.jackson.databind.JsonNode getEnding() { return ending; }
     public void setEnding(com.fasterxml.jackson.databind.JsonNode ending) { this.ending = ending; }
 
+    @Schema(description = "本章是否启用角色；仅 v2 故事流，缺省沿用主题角色总开关")
+    private Boolean castOn;
+    @Schema(description = "本章出场的角色 id 列表；缺省 = 全部角色")
+    private List<String> castIds;
+
+    public Boolean getCastOn() { return castOn; }
+    public void setCastOn(Boolean castOn) { this.castOn = castOn; }
+    public List<String> getCastIds() { return castIds; }
+    public void setCastIds(List<String> castIds) { this.castIds = castIds; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

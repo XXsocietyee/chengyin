@@ -288,10 +288,10 @@ public class AdvancedGameConfigValidator {
      */
     private static final Set<String> PRESENT_SECTIONS = setOf(
             "qa", "branch", "predict", "pricePair", "random", "profile", "note", "check", "quietHold",
-            "estimate", "diyName", "typeIn", "dailySign", "slowTask", "musicCorner", "timeWindow", "diceRoll",
+            "estimate", "typeIn", "dailySign", "timeWindow", "diceRoll",
             "hangman",
             "reaction", "ballShake", "countdown", "stopwatch", "coinFlip", "hiddenObject", "scan", "steps",
-            "compass", "shout", "blindTaste", "silentOrder", "sort", "match", "classify", "compare", "photoCheck", "album",
+            "compass", "shout", "blindTaste", "sort", "match", "classify", "compare", "photoCheck", "album",
             "barter", "mixer", "casebook", "testimony", "streetSeq");
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -361,13 +361,9 @@ public class AdvancedGameConfigValidator {
         // 挂时间窗 + 盲品,所以不做成"一个 playkit 段带 type"的互斥形状。
         validateTimeWindow(root.get("timeWindow"));
         validateBlindTaste(root.get("blindTaste"));
-        validateSilentOrder(root.get("silentOrder"));
-        validateDiyName(root.get("diyName"));
-        validateMusicCorner(root.get("musicCorner"));
         validateBackgroundMusic(root.get("backgroundMusic"));
         validateSteps(root.get("steps"));
         validateDailySign(root.get("dailySign"));
-        validateSlowTask(root.get("slowTask"));
         validateEstimate(root.get("estimate"));
         retireLegacyPricePair(root);
         validatePricePair(root.get("pricePair"));
@@ -718,9 +714,8 @@ public class AdvancedGameConfigValidator {
                     // 漏了这一行 = 配了新玩法但 hasAdvanced 仍为 false,玩家走到点直接打卡,
                     // 玩法静默不存在(migration_20260825 那批 vm=0 模板正是这个病)
                     || enabled(root.get("timeWindow")) || enabled(root.get("blindTaste"))
-                    || enabled(root.get("silentOrder")) || enabled(root.get("diyName"))
-                    || enabled(root.get("musicCorner")) || enabled(root.get("steps"))
-                    || enabled(root.get("dailySign")) || enabled(root.get("slowTask"))
+                    || enabled(root.get("steps"))
+                    || enabled(root.get("dailySign"))
                     // 三个新完成方式同理:漏了它们,配了估数的节点 hasAdvanced 仍是 false,
                     // 玩家到点直接打卡,估数题静默不存在。
                     || enabled(root.get("estimate")) || enabled(root.get("pricePair"))
@@ -1042,59 +1037,6 @@ public class AdvancedGameConfigValidator {
         validateSectionExperienceMetadata(blindTaste, "盲品");
     }
 
-    /** 沉默点单:核销仍走既有的"商家扫玩家码",这里只管展示规则与表演时限。 */
-    private void validateSilentOrder(JsonNode silentOrder) {
-        if (!enabled(silentOrder)) return;
-        requireObject(silentOrder, "沉默点单配置格式不正确");
-        requiredText(silentOrder, "title", 64, "沉默点单标题不能为空", "沉默点单标题不能超过 64 字");
-        optionalText(silentOrder, "rule", 200, "沉默点单规则说明不能超过 200 字");
-        int limit = silentOrder.path("limitSeconds").asInt(0);
-        if (limit != 0 && (limit < 60 || limit > 3600)) {
-            throw new IllegalArgumentException("沉默点单时限须为 60 秒至 1 小时,或 0 表示不限时");
-        }
-    }
-
-    /** DIY 作品命名:纯文本提交,商家审核在既有链路里,这里只管长度与备选。 */
-    private void validateDiyName(JsonNode diyName) {
-        if (!enabled(diyName)) return;
-        requireObject(diyName, "作品命名配置格式不正确");
-        requiredText(diyName, "title", 64, "作品命名标题不能为空", "作品命名标题不能超过 64 字");
-        int maxLength = diyName.path("maxLength").asInt(16);
-        if (maxLength < 2 || maxLength > 40) {
-            throw new IllegalArgumentException("作品名长度上限须为 2 至 40 字");
-        }
-        JsonNode suggestions = diyName.get("suggestions");
-        if (suggestions != null && !suggestions.isNull()) {
-            if (!suggestions.isArray() || suggestions.size() > 6) {
-                throw new IllegalArgumentException("作品名备选最多 6 个");
-            }
-            for (JsonNode item : suggestions) {
-                if (!item.isTextual() || item.asText().trim().isEmpty()
-                        || item.asText().length() > maxLength) {
-                    throw new IllegalArgumentException("作品名备选不能为空且不能超过名称长度上限");
-                }
-            }
-        }
-    }
-
-    /**
-     * 治愈音乐角:**不判定通关**(2026-08-26 用户拍板,与赛博木鱼同档)。
-     * 所以这里没有"听完"的校验字段 —— 前端上报"我听完了"本来就可以伪造,
-     * 与其做一个挡不住的判定,不如明确它只是氛围件。
-     */
-    private void validateMusicCorner(JsonNode musicCorner) {
-        if (!enabled(musicCorner)) return;
-        requireObject(musicCorner, "音乐角配置格式不正确");
-        requiredText(musicCorner, "title", 64, "音乐角标题不能为空", "音乐角标题不能超过 64 字");
-        optionalText(musicCorner, "trackName", 40, "曲目名不能超过 40 字");
-        optionalMediaUrl(musicCorner, "audioUrl", 512,
-                "曲目地址不能超过 512 字", "曲目地址必须是 https 链接或站内路径");
-        int duration = musicCorner.path("durationSeconds").asInt(0);
-        if (duration != 0 && (duration < 10 || duration > 3600)) {
-            throw new IllegalArgumentException("曲目时长须为 10 秒至 1 小时");
-        }
-    }
-
     /**
      * 背景音乐(互动工具):玩这一站时播放的一段音乐。只是氛围件,不参与判定。
      * 有这一段就算开着,**不带 enabled**:带了的话支持矩阵会把它当成第二个玩法。
@@ -1152,33 +1094,6 @@ public class AdvancedGameConfigValidator {
         }
         optionalText(dailySign, "signer", 16, "签文落款不能超过 16 字");
         optionalText(dailySign, "sealText", 8, "印文不能超过 8 字");
-    }
-
-    /**
-     * 跨日慢任务(Figma「🌙 低压游戏循环 UX」← Pokémon Sleep / Focus Friend / Waterllama)。
-     * 稿:「城瘾跨日慢任务:低摩擦开始 → 隔天解锁地点/角色发现 → 周尺度回顾规律与变化」。
-     *
-     * ★ 它和 timer 是相反的两件事,别混:
-     *   timer 是「限时,快点」;slowTask 是「慢慢来,明天再回来」。
-     *   前者制造压力,后者刻意不制造压力 —— 这一整块的名字就叫「低压游戏循环」。
-     *
-     * ★ waitDays 只允许 1–7:超过一周的等待不是低压是遗忘,玩家不会回来,
-     *   而「回不来的任务」比没有这个任务更伤(它会一直挂在未完成列表里)。
-     */
-    private void validateSlowTask(JsonNode slowTask) {
-        if (!enabled(slowTask)) return;
-        requireObject(slowTask, "跨日任务配置格式不正确");
-        requiredText(slowTask, "title", 64, "跨日任务标题不能为空", "跨日任务标题不能超过 64 字");
-        optionalText(slowTask, "startLabel", 24, "开始按钮文案不能超过 24 字");
-        optionalText(slowTask, "waitHint", 60, "等待期提示不能超过 60 字");
-        optionalText(slowTask, "unlockLabel", 24, "解锁按钮文案不能超过 24 字");
-        requiredText(slowTask, "unlockText", 200,
-                "跨日任务解锁内容不能为空", "解锁后揭示的内容不能超过 200 字");
-        int waitDays = slowTask.path("waitDays").asInt(1);
-        if (waitDays < 1 || waitDays > 7) {
-            throw new IllegalArgumentException("跨日任务的等待天数须为 1 至 7 天");
-        }
-        validateXp(slowTask, "跨日任务");
     }
 
     /**

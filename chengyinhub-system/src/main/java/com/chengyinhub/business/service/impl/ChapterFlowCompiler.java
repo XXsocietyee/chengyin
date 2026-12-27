@@ -64,9 +64,9 @@ final class ChapterFlowCompiler
     static final int MAX_REVEAL_WHO = 20;
     /** 念头 key 的格式与 JourneyRulesValidator.THOUGHT_KEY 一致;存在性这层校验不了(见下)。 */
     private static final Pattern THOUGHT_KEY = Pattern.compile("^[a-z][a-z0-9_]{0,31}$");
-    /** 图片组(2026-11-10 l-editor,编辑器原型 v2):1–4 格的一组图,整组是一个块;说明文字放 altText。 */
+    /** 图片组(2026-11-10 l-editor,编辑器原型 v2):1–9 格的一组图,整组是一个块;说明文字放 altText。 */
     private static final String TYPE_GALLERY = "gallery";
-    private static final int MAX_GALLERY_LAYOUT = 4;
+    private static final int MAX_GALLERY_LAYOUT = 9;
     /** 分支任务:一个问题 + 2 至 3 条分支,每条写去向(continue / end / chapter:N)。表现块,不进 description。 */
     private static final String TYPE_BRANCH = "branch";
     private static final int MIN_BRANCH_OPTIONS = 2;
@@ -83,6 +83,8 @@ final class ChapterFlowCompiler
     /** 台词(2026-11-19 角色 Cast v1):speaker = player 或 castConfig 里的角色 id;说话人是否存在由保存服务对照 castConfig 校验。 */
     private static final String TYPE_LINE = "line";
     static final int MAX_LINE_LENGTH = 300;
+    static final int MAX_LINE_REPLIES = 3;
+    static final int MAX_LINE_REPLY_LENGTH = 20;
     private static final int MIN_TRUST_DELTA = -2;
     private static final int MAX_TRUST_DELTA = 2;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -191,6 +193,22 @@ final class ChapterFlowCompiler
             {
                 throw invalid(chapterNumber, "故事流章节 required 必须为 1");
             }
+            if (chapter.getCastIds() != null)
+            {
+                if (chapter.getCastIds().size() > com.chengyinhub.business.service.support.CastConfigSupport.MAX_CAST)
+                {
+                    throw invalid(chapterNumber, "本章出场角色最多 " + com.chengyinhub.business.service.support.CastConfigSupport.MAX_CAST + " 个");
+                }
+                Set<String> seenCast = new HashSet<>();
+                for (String castId : chapter.getCastIds())
+                {
+                    String trimmed = castId == null ? "" : castId.trim();
+                    if (!com.chengyinhub.business.service.support.CastConfigSupport.CAST_ID.matcher(trimmed).matches())
+                        throw invalid(chapterNumber, "本章出场角色标识无效：" + castId);
+                    if (!seenCast.add(trimmed))
+                        throw invalid(chapterNumber, "本章出场角色标识重复：" + trimmed);
+                }
+            }
 
             List<NodeDTO> nodes = chapter.getNodes() == null
                     ? Collections.<NodeDTO>emptyList() : chapter.getNodes();
@@ -228,10 +246,10 @@ final class ChapterFlowCompiler
                     throw invalid(chapterNumber, "同一处的几句内心声音要挨着放:" + place);
                 }
                 previousPlace = place;
-                if ((block.getSpeaker() != null || block.getAudioUrl() != null || block.getCond() != null)
+                if ((block.getSpeaker() != null || block.getAudioUrl() != null || block.getCond() != null || block.getReplies() != null)
                         && !TYPE_LINE.equals(block.getType()))
                 {
-                    throw invalid(chapterNumber, "只有台词块可以带说话人、配音或台词条件");
+                    throw invalid(chapterNumber, "只有台词块可以带说话人、配音、台词条件或玩家回复");
                 }
                 if (block.getVoice() != null && !TYPE_TEXT.equals(block.getType()) && !TYPE_CAP.equals(block.getType()) && !TYPE_LINE.equals(block.getType()))
                 {
@@ -358,6 +376,20 @@ final class ChapterFlowCompiler
                         throw invalid(chapterNumber, "台词配音只能是 https 地址或已上传的素材");
                     com.fasterxml.jackson.databind.JsonNode cond = block.getCond();
                     if (cond != null && !cond.isNull()) validateStoryWhen(cond, chapterNumber, "台词条件");
+                    List<String> replies = block.getReplies();
+                    if (replies != null)
+                    {
+                        if (replies.size() > MAX_LINE_REPLIES)
+                            throw invalid(chapterNumber, "台词回复最多 " + MAX_LINE_REPLIES + " 句");
+                        for (String reply : replies)
+                        {
+                            if (reply == null) throw invalid(chapterNumber, "台词回复不能为 null");
+                            String trimmed = reply.trim();
+                            int replyLength = trimmed.codePointCount(0, trimmed.length());
+                            if (replyLength < 1 || replyLength > MAX_LINE_REPLY_LENGTH)
+                                throw invalid(chapterNumber, "每句台词回复要 1 至 " + MAX_LINE_REPLY_LENGTH + " 字");
+                        }
+                    }
                 }
                 else if (TYPE_CAP.equals(block.getType()))
                 {
@@ -971,6 +1003,12 @@ final class ChapterFlowCompiler
                     row.put("audioUrl", block.getAudioUrl() == null ? "" : block.getAudioUrl().trim());
                     putVoice(block, row);
                     if (block.getCond() != null && !block.getCond().isNull()) row.put("cond", block.getCond());
+                    if (block.getReplies() != null && !block.getReplies().isEmpty())
+                    {
+                        List<String> replies = new ArrayList<>(block.getReplies().size());
+                        for (String reply : block.getReplies()) replies.add(reply.trim());
+                        row.put("replies", replies);
+                    }
                 }
                 else if (TYPE_CAP.equals(block.getType()))
                 {

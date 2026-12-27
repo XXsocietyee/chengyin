@@ -40,12 +40,8 @@ class PlayKitV51ConfigContractTest {
         String[] sections = {
                 "\"timeWindow\":{\"enabled\":true,\"openFrom\":\"00:00\",\"openTo\":\"01:00\"}",
                 BLIND_TASTE,
-                "\"silentOrder\":{\"enabled\":true,\"title\":\"不说一个字\"}",
-                "\"diyName\":{\"enabled\":true,\"title\":\"给它起个名字\"}",
-                "\"musicCorner\":{\"enabled\":true,\"title\":\"只用耳朵\"}",
                 "\"steps\":{\"enabled\":true,\"goal\":6000}",
                 "\"dailySign\":{\"enabled\":true,\"poems\":[[\"这座城市今晚会把\",\"一条没走过的巷子\"]]}",
-                "\"slowTask\":{\"enabled\":true,\"title\":\"明天再来\",\"unlockText\":\"老板会在门口摆一张椅子\"}",
         };
         for (String section : sections) {
             assertTrue(validator.hasEnabledMechanic(wrap(section)),
@@ -112,14 +108,6 @@ class PlayKitV51ConfigContractTest {
                 () -> validator.validateAndNormalize(wrap("\"dailySign\":{\"enabled\":true,\"poems\":[]}")));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(
                 wrap("\"dailySign\":{\"enabled\":true,\"poems\":[[\"1\",\"2\",\"3\",\"4\",\"5\"]]}")));
-    }
-
-    @Test
-    void 负控_跨日任务缺少解锁内容必须判红() {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> validator.validateAndNormalize(wrap(
-                        "\"slowTask\":{\"enabled\":true,\"title\":\"明天再来\"}")));
-        assertTrue(e.getMessage().contains("解锁"), e.getMessage());
     }
 
     @Test

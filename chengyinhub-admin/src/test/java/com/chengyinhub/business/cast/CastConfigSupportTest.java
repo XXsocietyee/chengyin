@@ -276,4 +276,42 @@ class CastConfigSupportTest
         assertFalse(none.has("clues"));
         assertEquals(0, none.get("lockedCount").asInt());
     }
+
+    @Test
+    void 章节castOn与castIds_校验_存取回传_旧数据不变()
+    {
+        String stored = CastConfigSupport.normalize(config());
+        JsonNode cfg = CastConfigSupport.parse(stored);
+
+        com.chengyinhub.business.domain.dto.ChapterDTO ch1 = new com.chengyinhub.business.domain.dto.ChapterDTO();
+        ch1.setCastOn(true);
+        ch1.setCastIds(java.util.Collections.singletonList("c_abc123"));
+        com.chengyinhub.business.domain.dto.ChapterDTO ch2 = new com.chengyinhub.business.domain.dto.ChapterDTO();
+
+        CastConfigSupport.checkStoryRefs(java.util.Arrays.asList(ch1, ch2), cfg);
+        assertEquals(stored, CastConfigSupport.withChapterCastByOrder(
+                stored, java.util.Collections.singletonList(ch2), java.util.Collections.singletonList(102L)));
+
+        String updated = CastConfigSupport.withChapterCastByOrder(
+                stored, java.util.Arrays.asList(ch1, ch2), java.util.Arrays.asList(101L, 102L));
+        com.chengyinhub.business.domain.CmsTopicChapter out1 = new com.chengyinhub.business.domain.CmsTopicChapter();
+        out1.setId(101L);
+        com.chengyinhub.business.domain.CmsTopicChapter out2 = new com.chengyinhub.business.domain.CmsTopicChapter();
+        out2.setId(102L);
+        CastConfigSupport.applyChapterCast(java.util.Arrays.asList(out1, out2), updated);
+        assertEquals(Boolean.TRUE, out1.getCastOn());
+        assertEquals(java.util.Collections.singletonList("c_abc123"), out1.getCastIds());
+        assertNull(out2.getCastOn());
+        assertNull(out2.getCastIds());
+
+        com.chengyinhub.business.domain.dto.ChapterDTO badRef = new com.chengyinhub.business.domain.dto.ChapterDTO();
+        badRef.setCastIds(java.util.Collections.singletonList("c_missing1"));
+        assertThrows(ServiceException.class,
+                () -> CastConfigSupport.checkStoryRefs(java.util.Collections.singletonList(badRef), cfg));
+
+        com.chengyinhub.business.domain.dto.ChapterDTO dupRef = new com.chengyinhub.business.domain.dto.ChapterDTO();
+        dupRef.setCastIds(java.util.Arrays.asList("c_abc123", "c_abc123"));
+        assertThrows(ServiceException.class,
+                () -> CastConfigSupport.checkStoryRefs(java.util.Collections.singletonList(dupRef), cfg));
+    }
 }

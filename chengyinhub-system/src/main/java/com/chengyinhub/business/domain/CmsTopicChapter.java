@@ -45,6 +45,20 @@ public class CmsTopicChapter extends BaseEntity
     /** 解析后的章节内容块，供接口返回。 */
     private transient List<Object> blocks;
 
+    /** 本章是否启用角色(回传自 cms_topic.cast_config.chapterCast,不改章节表结构)。 */
+    private transient Boolean castOn;
+
+    /** 本章出场的角色 id 列表(回传自 cms_topic.cast_config.chapterCast)。 */
+    private transient List<String> castIds;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Boolean getCastOn() { return castOn; }
+    public void setCastOn(Boolean castOn) { this.castOn = castOn; }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public List<String> getCastIds() { return castIds; }
+    public void setCastIds(List<String> castIds) { this.castIds = castIds; }
+
     /** 章节剧情/谜题层氛围预设；不是全 App 皮肤。 */
     private String atmospherePreset;
 

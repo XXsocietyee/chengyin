@@ -107,6 +107,43 @@ class ChapterLineBlockFlowTest
         rejected(textWithSpeaker);
     }
 
+    @Test
+    void 台词块_replies最多3句每句20字_空则不落库() throws Exception
+    {
+        ChapterBlockDTO line = line("c_abc123", "你准备好了吗？", "");
+        line.setReplies(Arrays.asList("  准备好了  ", "再等等", String.join("", Collections.nCopies(20, "字"))));
+        JsonNode stored = JSON.readTree(compile(chapter(line))).get(1);
+        assertEquals(3, stored.get("replies").size());
+        assertEquals("准备好了", stored.get("replies").get(0).asText());
+        assertEquals("再等等", stored.get("replies").get(1).asText());
+        assertEquals(20, stored.get("replies").get(2).asText().length());
+
+        ChapterBlockDTO emptyReplies = line("player", "好", "");
+        emptyReplies.setReplies(Collections.emptyList());
+        assertTrue(!JSON.readTree(compile(chapter(emptyReplies))).get(1).has("replies"));
+
+        ChapterBlockDTO legacy = line("player", "旧台词", "");
+        assertTrue(!JSON.readTree(compile(chapter(legacy))).get(1).has("replies"));
+
+        ChapterBlockDTO four = line("c_abc123", "问", "");
+        four.setReplies(Arrays.asList("一", "二", "三", "四"));
+        rejected(four);
+
+        ChapterBlockDTO tooLong = line("c_abc123", "问", "");
+        tooLong.setReplies(Collections.singletonList(String.join("", Collections.nCopies(21, "字"))));
+        rejected(tooLong);
+
+        ChapterBlockDTO blank = line("c_abc123", "问", "");
+        blank.setReplies(Collections.singletonList("   "));
+        rejected(blank);
+
+        ChapterBlockDTO textWithReplies = new ChapterBlockDTO();
+        textWithReplies.setType("text");
+        textWithReplies.setContent("正文");
+        textWithReplies.setReplies(Collections.singletonList("不行"));
+        rejected(textWithReplies);
+    }
+
     static ChapterBlockDTO branch(ChapterBlockDTO.TrustDeltaDTO... trust)
     {
         ChapterBlockDTO block = new ChapterBlockDTO();

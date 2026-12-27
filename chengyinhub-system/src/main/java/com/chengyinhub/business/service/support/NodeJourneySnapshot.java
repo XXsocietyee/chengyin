@@ -197,8 +197,8 @@ public final class NodeJourneySnapshot {
      * 玩法静默不存在。
      */
     public static final List<String> PLAYABLE_SECTIONS = Collections.unmodifiableList(Arrays.asList(
-            "timeWindow", "blindTaste", "silentOrder", "diyName", "musicCorner", "steps", "dailySign",
-            "slowTask", "estimate", "pricePair", "hiddenObject", "predict", "coinFlip", "diceRoll",
+            "timeWindow", "blindTaste", "steps", "dailySign",
+            "estimate", "pricePair", "hiddenObject", "predict", "coinFlip", "diceRoll",
             "reaction", "ballShake", "quietHold", "shout", "countdown", "stopwatch", "random", "qa", "scan",
             // R17-INT 待办 b:排序 / 连线 / 分类(R3)与对照(R16)也必须下发。
             "sort", "match", "classify", "compare",

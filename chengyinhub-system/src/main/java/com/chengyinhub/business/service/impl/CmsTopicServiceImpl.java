@@ -2387,6 +2387,18 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (cmsTopicMapper.updateCmsTopic(patch) != 1) throw new IllegalStateException("掷骰配置保存失败");
     }
 
+    private void persistChapterCastAfterChapterRebuild(Long topicId, String castConfig,
+            List<ChapterDTO> chapters, com.chengyinhub.business.service.support.TopicAuthoredGraphIds ids) {
+        if (ids == null) return;
+        String updated = com.chengyinhub.business.service.support.CastConfigSupport.withChapterCastByOrder(
+                castConfig, chapters, ids.savedChapterIds);
+        if (java.util.Objects.equals(updated, castConfig)) return;
+        CmsTopic patch = new CmsTopic();
+        patch.setId(topicId);
+        patch.setCastConfigJson(updated);
+        if (cmsTopicMapper.updateCmsTopic(patch) != 1) throw new IllegalStateException("章节角色配置保存失败");
+    }
+
 
 
 
@@ -2959,6 +2971,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 productType, chapterFlowV2, chapterFlowV2 && (saveDraft || !simpleMode));
         contentGraphAuthoringService.remapRebuiltTemplateNodes(topicId,routeNodeMaps.oldToNew,memberId);
         contentGraphAuthoringService.persistJourneyStoryAfterChapterRebuild(topicId, topic.getJourneyStoryJson(), routeNodeMaps, username);
+        persistChapterCastAfterChapterRebuild(topicId, topic.getCastConfigJson(), dto.getChapters(), routeNodeMaps);
         remapDiceRunChapter(topicId, topic.getJourneyRulesJson(), routeNodeMaps.chapterOldToNew);
         contentGraphAuthoringService.saveRouteDefinition(topicId, dto.getRouteMode(), dto.getRouteGraphJson(), routeNodeMaps,
                 null, 1L, 1L, productType);
@@ -3446,6 +3459,9 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         contentGraphAuthoringService.persistJourneyStoryAfterChapterRebuild(topicId,
                 patch.getJourneyStoryJson() == null ? exist.getJourneyStoryJson() : patch.getJourneyStoryJson(),
                 routeNodeMaps, username);
+        persistChapterCastAfterChapterRebuild(topicId,
+                patch.getCastConfigJson() != null ? patch.getCastConfigJson() : cmsTopicMapper.selectCastConfigById(topicId),
+                dto.getChapters(), routeNodeMaps);
         remapDiceRunChapter(topicId, patch.getJourneyRulesJson(), routeNodeMaps.chapterOldToNew);
         if (runtimeRaw != null) {
             contentGraphAuthoringService.persistRebuiltRuntimeBindings(topicId, runtimeRaw, routeNodeMaps);
