@@ -246,6 +246,20 @@ function retainBag(p) {
   p.setData = (patch, cb) => {
     const dice = diceBag(p.data);
     // 同页开关切换时先断开旧请求和按钮。换局、重绘和暂缺局号都不是开关。
+    if ('carol' in patch || 'cast' in patch || 'cast.on' in patch || 'cast.cards' in patch || 'castUnread' in patch || 'topicId' in patch) {
+      if (patch.themeBagTabs === undefined) {
+        const nextCarol = patch.carol !== undefined ? patch.carol : p.data.carol;
+        const nextCast = patch.cast !== undefined ? patch.cast : (patch['cast.on'] !== undefined || patch['cast.cards'] !== undefined ? Object.assign({}, p.data.cast, patch['cast.on'] !== undefined ? { on: patch['cast.on'] } : {}, patch['cast.cards'] !== undefined ? { cards: patch['cast.cards'] } : {}) : p.data.cast);
+        const nextUnread = patch.castUnread !== undefined ? patch.castUnread : p.data.castUnread;
+        const nextTabs = bagTabsFor(p.data.themeBagTabs, { isCarol: nextCarol, cast: nextCast, castUnread: nextUnread });
+        if (!sameTabs(p.data.themeBagTabs, nextTabs)) {
+          patch.themeBagTabs = nextTabs;
+          if (!nextTabs.some((t) => t.key === 'cast') && (patch.themeBackpackTab || p.data.themeBackpackTab) === 'cast') {
+            patch.themeBackpackTab = 'items';
+          }
+        }
+      }
+    }
     if ((patch.dice || patch.carol !== undefined || patch['dice.on'] !== undefined) &&
         dice !== diceBag({ dice: patch['dice.on'] === undefined ? patch.dice || p.data.dice : { on: patch['dice.on'] },
           carol: patch.carol === undefined ? p.data.carol : patch.carol, bagRunOn: p.data.bagRunOn })) {
@@ -328,7 +342,18 @@ function methods(req) {
     },
     /** 一次来几件,一件件提示。背包得的和宠物捡的排同一队,不会两张叠着;上面盖着别的画面时由 _gainOver 挂到那一层,回 true 就是接了;给 null 是收掉。_gainBusy 说别的还在演:等它完了再出 */
     _showGains(cards) {
-      this._gains = (this._gains || []).concat(cards);
+      const incoming = Array.isArray(cards) ? cards : [];
+      const queue = [];
+      for (let i = 0; i < incoming.length; i++) {
+        const c = incoming[i];
+        if (c && !this.data.carol && (c.pickupSurprise || c.storyPickup || c.source === 'story_pickup')) {
+          const rawItem = c.item && typeof c.item === 'object' ? c.item : { id: c.id, name: c.name || String(c.t || '').replace(/^获得\s*/, ''), content: c.s || c.effectText };
+          this.addPickupSurprise(rawItem, c.opts);
+          continue;
+        }
+        queue.push(c);
+      }
+      this._gains = (this._gains || []).concat(queue);
       if (this._gainTimer || !this._gains.length) return;
       if (this._gainBusy && this._gainBusy()) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
       const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
@@ -452,7 +477,10 @@ function methods(req) {
       this._themeView = view;
       retainBag(this);
       const retry = (this._inventory && this._themePending) || (this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_'));
-      this.setData({ themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: retry && this.data.themeBagUnknown ? this.data.themeBagError : '' });
+      const nextTabs = this.bagTabsFor();
+      const viewPatch = { themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: retry && this.data.themeBagUnknown ? this.data.themeBagError : '' };
+      if (!sameTabs(this.data.themeBagTabs, nextTabs)) viewPatch.themeBagTabs = nextTabs;
+      this.setData(viewPatch);
       if (this._itemListener) {
         const bag = this._inventory, raw = this._themeRaw;
         const ok = bag && bag.confirmed === raw && bag.accepts(raw) && !this._themePending && !this.data.themeBagUnknown &&
@@ -600,18 +628,38 @@ function methods(req) {
       this._themeLoading = loading;
       return loading;
     },
+    bagTabsFor() {
+      const d = this.data || {};
+      return bagTabsFor(d.themeBagTabs, { isCarol: d.carol, cast: d.cast, castUnread: d.castUnread });
+    },
     openThemeBackpack() {
       if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
-      const openCast = !this.data.carol && Number(this.data.castUnread) > 0;
+      const tabs = this.bagTabsFor();
+      const openCast = tabs.some((t) => t.key === 'cast') && Number(this.data.castUnread) > 0;
       const tab = openCast ? 'cast' : (this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items');
-      this.setData({ themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
+      this.setData({ themeBagTabs: tabs, themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
       return this.refreshThemeBackpack();
     },
     addPickupSurprise(item, opts) {
-      if (this.data.carol || (opts && (opts.isCarol || opts.carol))) return null;
-      const res = pickupSurprise(item, Object.assign({ bag: this.data.themeBag }, opts || {}));
+      const o = opts || {};
+      if (this.data.carol || o.isCarol || o.carol || !item || typeof item !== 'object') return null;
+      const name = String(item.name || '神秘小物');
+      const id = String(item.id != null ? item.id : 'surprise_' + name).trim();
+      if (!id) return null;
+      const picked = collectPickedIds(this, o);
+      if (picked.has(id)) return null;
+      const res = pickupSurprise(item, Object.assign({ bag: this.data.themeBag, pickedIds: picked }, o));
       if (!res) return null;
-      this.setData({ themeBag: viewBag(res.bag) });
+      picked.add(id);
+      this._storyPickedIds = Array.from(picked);
+      if (this._roadPickupState && typeof this._roadPickupState === 'object') {
+        const roadIds = Array.isArray(this._roadPickupState.storyPickedIds) ? this._roadPickupState.storyPickedIds.slice() : [];
+        if (!roadIds.some((x) => String(x) === id)) roadIds.push(id);
+        this._roadPickupState = Object.assign({}, this._roadPickupState, { storyPickedIds: roadIds });
+      } else {
+        this._roadPickupState = { carrying: null, bag: [], storyPickedIds: [id], toast: '', popup: false, badgeDelta: 0 };
+      }
+      this.setData({ themeBag: viewBag(res.bag), pickupSurprise: res });
       return res;
     },
     openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
@@ -640,7 +688,9 @@ function methods(req) {
     changeThemeBackpackTab(e) {
       const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
       const from = this.data.themeBackpackTab;
-      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection((this.data.themeBagTabs || []).map((t) => t.key), from, key));
+      const tabs = this.bagTabsFor();
+      if (key === 'cast' && !tabs.some((t) => t.key === 'cast')) return;
+      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection(tabs.map((t) => t.key), from, key));
       this.setData({ themeBackpackTab: key });
     },
     // 背包物资动作：团队局走团队命令（只有 ITEM_USE/ITEM_DISCARD/ITEM_RECEIVE），个人局走主题动作
@@ -878,11 +928,50 @@ function gainCards(prev, next) {
   if (!prev || !(prev.items || prev.pendingRows)) return [];
   const had = new Set((prev.items || []).concat(prev.pendingRows || []).map(i => String(i.id)));
   const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)) && !i.part);   // 零件挖到那一下宠物模式自己弹过了
-  const card = (x, s) => { const name = x.name || '物品'; return { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() }; };
+  const card = (x, s) => {
+    const name = x.name || '物品';
+    const out = { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() };
+    if (x && (x.pickupSurprise || x.storyPickup || x.source === 'story_pickup')) {
+      out.storyPickup = true;
+      out.item = x;
+    }
+    return out;
+  };
   return fresh(next.items).map(x => card(x, (x.effectText || '随身物资') + ' · 已装进背包')).concat(fresh(next.pendingRows).map(x => card(x, '背包满了，先放在待领取')));
 }
 /* 没开掷骰:只提示第一件 */
 function gainCard(prev, next) { return gainCards(prev, next)[0] || null; }
+
+const BASE_BAG_TABS = [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }];
+
+function sameTabs(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i], y = b[i];
+    if (!x || !y || x.key !== y.key || x.label !== y.label || !!x.unread !== !!y.unread) return false;
+  }
+  return true;
+}
+
+function collectPickedIds(page, opts) {
+  const ids = new Set();
+  const add = (val) => {
+    if (val instanceof Set) val.forEach(add);
+    else if (Array.isArray(val)) val.forEach(add);
+    else if (val != null && String(val).trim() !== '') ids.add(String(val).trim());
+  };
+  if (page) {
+    add(page._storyPickedIds);
+    const road = page._roadPickupState;
+    if (road && typeof road === 'object') {
+      add(road.storyPickedIds);
+      if (road.carrying && road.carrying.id != null) add(road.carrying.id);
+      if (Array.isArray(road.bag)) road.bag.forEach((x) => { if (x && x.id != null) add(x.id); });
+    }
+  }
+  if (opts && opts.pickedIds) add(opts.pickedIds);
+  return ids;
+}
 
 /* 捡到惊喜小物:随机归到玩家或阿鹏名下,并写入背包副本;圣诞颂歌保持原样不触发 */
 function pickupSurprise(item, opts) {
@@ -894,7 +983,12 @@ function pickupSurprise(item, opts) {
   const apengName = String(o.apengName || '阿鹏');
   const foundByName = pickApeng ? apengName : '你';
   const name = String(item.name || '神秘小物');
-  const id = String(item.id != null ? item.id : 'surprise_' + name);
+  const id = String(item.id != null ? item.id : 'surprise_' + name).trim();
+  if (!id) return null;
+  if (o.pickedIds) {
+    const picked = o.pickedIds instanceof Set ? o.pickedIds : new Set(Array.isArray(o.pickedIds) ? o.pickedIds.map((x) => String(x).trim()) : []);
+    if (picked.has(id)) return null;
+  }
   const entry = Object.assign({}, item, {
     id,
     kind: item.kind || 'ITEM',
@@ -914,13 +1008,15 @@ function pickupSurprise(item, opts) {
   return { item: entry, foundBy, foundByName, surpriseLine: entry.surpriseLine, bag };
 }
 
-/* 角色页签未读红点与圣诞颂歌过滤 */
+/* 角色页签动态拼接:仅非圣诞颂歌且 cast.on 且有角色卡时才追加第 4 页签 */
 function bagTabsFor(tabs, opts) {
   const o = opts || {};
-  const list = Array.isArray(tabs) ? tabs : [];
-  const filtered = o.isCarol || o.carol ? list.filter((t) => t && t.key !== 'cast') : list;
-  const unread = Number(o.castUnread) > 0;
-  return filtered.map((t) => (t && t.key === 'cast' ? Object.assign({}, t, { unread }) : Object.assign({}, t)));
+  const source = Array.isArray(tabs) && tabs.length ? tabs : BASE_BAG_TABS;
+  const base = source.filter((t) => t && t.key !== 'cast').map((t) => Object.assign({}, t));
+  const cast = o.cast;
+  const showCast = !(o.isCarol || o.carol) && !!(cast && cast.on && Array.isArray(cast.cards) && cast.cards.length > 0);
+  if (showCast) base.push({ key: 'cast', label: '角色', unread: Number(o.castUnread) > 0 });
+  return base;
 }
 
-module.exports = { gainCard, gainCards, pickupSurprise, bagTabsFor, present, methods, kit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', castUnread: 0, themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }, { key: 'cast', label: '角色' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };
+module.exports = { gainCard, gainCards, pickupSurprise, bagTabsFor, present, methods, kit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', castUnread: 0, themeBagTabs: BASE_BAG_TABS.map((t) => Object.assign({}, t)), themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };

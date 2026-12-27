@@ -656,9 +656,18 @@ function methods(req, tools) {
   onPageFall() {},
   onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId) this._serverRunKey = no   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
     const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
-    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run); this._taleRun(e.detail.run)
+    const run = e && e.detail && e.detail.run
+    if (this._dice) { this._dice.run(run); this._quizAgain() } if (this._dicePet) this._dicePet.run(run); this._dicePanels(run); this._taleRun(run)
+    const lost = run && (run.roadRoll === 'pet_win' || (run.mid && run.mid.final && run.mid.ok === false) || (run.end && run.end.final && run.end.ok === false))
+    if (lost) {
+      const lostKey = [id(run.sessionId), run.stateVersion || 0, run.roadRoll || '', run.mid && run.mid.final ? (run.mid.ok ? '1' : '0') : '', run.end && run.end.final ? (run.end.ok ? '1' : '0') : ''].join(':')
+      if (this._lastLostKey !== lostKey) {
+        this._lastLostKey = lostKey
+        this._diceShowLostScene(run.lostScene || { lines: Array.isArray(run.lostLines) ? run.lostLines : [], item: run.lostItem || null, seen: run.lostSceneSeen === true })
+      }
+    }
     if (this.data.chapterFull && lead.active(this.data)) this._leadLay()
-    if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
+    if (this._diceWallet && (run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   /** 翻开的护照自己有返回：故事页那颗让开，屏上只有一个 */
   _diceOwnBack(scene) { const s = this._diceStage, d = (s && s.data && s.data.d) || {}, own = scene === 'book' || scene === 'passport' && !!(d['run-passport'] || {}).seen; if (own !== !!this.data.dice.ownBack) this._diceSet({ ownBack: own }) },
   onDiceView(e) {

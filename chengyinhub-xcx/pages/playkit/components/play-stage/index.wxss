@@ -266,6 +266,14 @@
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
+.st__outcome--pass {
+  border: 2rpx solid rgba(52, 199, 89, .45); /* ds-ok 发券成功绿 */
+  box-shadow: 0 8rpx 28rpx rgba(52, 199, 89, .14); /* ds-ok */
+}
+.st__outcome--fail {
+  border: 2rpx solid rgba(229, 72, 77, .45); /* ds-ok 答错淡红 */
+  box-shadow: 0 8rpx 28rpx rgba(229, 72, 77, .14); /* ds-ok */
+}
 .st__outcome--reduced,
 .pk--reduced .st__outcome {
   transition: none;

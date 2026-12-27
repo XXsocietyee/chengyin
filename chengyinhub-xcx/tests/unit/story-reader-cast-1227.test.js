@@ -39,12 +39,17 @@ test('proto-bag 模板与 theme-backpack: 含第 4 页签角色、未读红点�
   assert.match(tbWxml, /slot="cast"/);
   assert.match(tbWxml, /cast\.cards/);
 
-  assert.deepEqual(bag.data.themeBagTabs.map((t) => t.key), ['items', 'clues', 'game', 'cast']);
-  assert.equal(bag.data.themeBagTabs[3].label, '角色');
+  // 2026-12-27 第三批 #1: 默认严格保持 3 个页签(圣诞/无角色主题不变),有角色且非圣诞时才动态追加「角色」
+  assert.deepEqual(bag.data.themeBagTabs.map((t) => t.key), ['items', 'clues', 'game']);
 
-  const withUnread = bag.bagTabsFor(bag.data.themeBagTabs, { castUnread: 2 });
+  const hasCast = { on: true, cards: [{ id: 'c1', name: '阿宁' }] };
+  const withUnread = bag.bagTabsFor(bag.data.themeBagTabs, { castUnread: 2, cast: hasCast });
+  assert.equal(withUnread.length, 4);
+  assert.equal(withUnread[3].key, 'cast');
+  assert.equal(withUnread[3].label, '角色');
   assert.equal(withUnread[3].unread, true);
-  assert.equal(bag.bagTabsFor(bag.data.themeBagTabs, { isCarol: true, castUnread: 2 }).length, 3);
+  assert.equal(bag.bagTabsFor(bag.data.themeBagTabs, { isCarol: true, castUnread: 2, cast: hasCast }).length, 3);
+  assert.equal(bag.bagTabsFor(bag.data.themeBagTabs, { castUnread: 2 }).length, 3);
 });
 
 test('openThemeBackpack: castUnread > 0 时默认打开角色页签，圣诞颂歌保持原样', () => {
@@ -64,7 +69,7 @@ test('openThemeBackpack: castUnread > 0 时默认打开角色页签，圣诞颂�
     return p;
   }
 
-  const p1 = mkPage({ data: Object.assign({}, mkPage().data, { castUnread: 1 }) });
+  const p1 = mkPage({ data: Object.assign({}, mkPage().data, { castUnread: 1, cast: { on: true, cards: [{ id: 'c1', name: '阿宁' }] } }) });
   p1.openThemeBackpack();
   assert.equal(p1.data.themeBackpackTab, 'cast');
 

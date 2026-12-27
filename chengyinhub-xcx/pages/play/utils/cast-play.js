@@ -415,6 +415,22 @@ function methods(req) {
     while (list.length > CAST_KEEP) { const old = list.shift(); try { wx.removeStorageSync(old); } catch (e) { /* 下次再清 */ } }
     try { wx.setStorageSync(CAST_INDEX, list); } catch (e) { /* 索引存不上:下次再清 */ }
   };
+  const dialogueStoreKey = (page) => {
+    const sid = str((page._routeState || {}).sessionId) || 'local';
+    const topicId = str((page.data && page.data.topicId) || '');
+    const owner = typeof page._boundPlayOwner === 'function' ? str(page._boundPlayOwner()) : '';
+    if (!owner && !topicId && sid === 'local') return '';
+    return 'cast-dlg:' + (owner || 'anon') + ':' + (topicId || '0') + ':' + sid;
+  };
+  const uniqueStrs = (list) => Array.from(new Set((Array.isArray(list) ? list : []).map(str).filter(Boolean)));
+  const unreadIdsFrom = (log, unreadEntryIds) => {
+    const unreadSet = new Set(uniqueStrs(unreadEntryIds));
+    const ids = [];
+    (Array.isArray(log) ? log : []).forEach((e) => {
+      if (e && unreadSet.has(str(e.id)) && e.castId && ids.indexOf(str(e.castId)) < 0) ids.push(str(e.castId));
+    });
+    return ids;
+  };
   const api = {
     /** 角色配置缓存按「当前账号 + 主题」分。没有账号时主包键是 `:主题`,退出登录后会串到下一个人,所以这里不读不写。 */
     _castCacheOn() {
@@ -465,13 +481,62 @@ function methods(req) {
     _castSet(cfg) {
       const was = !!this._cast;
       // L02-007
-      if (cfg && this._cast && (cfg === this._cast || JSON.stringify(cfg) === JSON.stringify(this._cast))) { this._cast = cfg; return; }
+      if (cfg && this._cast && (cfg === this._cast || JSON.stringify(cfg) === JSON.stringify(this._cast))) { this._cast = cfg; this._castInit(); return; }
       this._cast = cfg || null;
       if (!cfg && !was) return;
-      this.setData({ 'cast.on': !!cfg });
+      if (cfg && !(this.data && this.data.carol)) {
+        this._castInit();
+        this.setData({ 'cast.on': true, 'cast.cards': rosterCards(cfg, this._castMetIds, { unreadIds: this._castUnreadIds }), castUnread: this._castUnreadCount });
+      } else {
+        this.setData({ 'cast.on': false, 'cast.cards': [], castUnread: 0 });
+      }
       if (this.data.chapterFull && !this.data.cast.start.show) this.openChapterFull();   // 已在读:按角色样式重铺(与刷新同一路径)
     },
     _castOn() { return !!this._cast; },
+    /** 读取本局(按 memberId, topicId, sessionId)持久化的人物遇见、未读与对话记录 */
+    _castInit() {
+      const key = dialogueStoreKey(this);
+      if (this._castDlgKey !== key || !Array.isArray(this._castDialogueLog)) {
+        let saved = null;
+        if (key) { try { saved = wx.getStorageSync(key); } catch (e) { saved = null; } }
+        const s = isObj(saved) ? saved : {};
+        this._castDlgKey = key;
+        this._castDialogueLog = Array.isArray(s.conversations) ? s.conversations.slice() : [];
+        this._castMetIds = uniqueStrs(s.metIds);
+        this._castUnreadEntryIds = uniqueStrs(s.unreadEntryIds);
+        this._castUnreadIds = s.unreadIds ? uniqueStrs(s.unreadIds) : unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
+        this._castUnreadCount = Number.isFinite(Number(s.castUnread)) ? Math.max(0, Math.trunc(Number(s.castUnread))) : this._castUnreadEntryIds.length;
+      }
+      return {
+        conversations: this._castDialogueLog,
+        metIds: this._castMetIds,
+        unreadEntryIds: this._castUnreadEntryIds,
+        unreadIds: this._castUnreadIds,
+        castUnread: this._castUnreadCount,
+      };
+    },
+    _castPersistDialogue() {
+      const key = this._castDlgKey || dialogueStoreKey(this);
+      this._castDlgKey = key;
+      const payload = {
+        metIds: uniqueStrs(this._castMetIds),
+        unreadEntryIds: uniqueStrs(this._castUnreadEntryIds),
+        unreadIds: uniqueStrs(this._castUnreadIds),
+        castUnread: Math.max(0, Math.trunc(Number(this._castUnreadCount) || 0)),
+        conversations: Array.isArray(this._castDialogueLog) ? this._castDialogueLog : [],
+      };
+      if (key) {
+        try { wx.setStorageSync(key, payload); } catch (e) { /* 存不上不影响本局阅读 */ }
+      }
+      return payload;
+    },
+    _castSyncDialogue() {
+      const p = this._castPersistDialogue();
+      const cards = (this._cast && !(this.data && this.data.carol))
+        ? rosterCards(this._cast, p.metIds, { unreadIds: p.unreadIds })
+        : [];
+      this.setData({ 'cast.cards': cards, castUnread: p.castUnread });
+    },
     /** 站点结果反馈里那句「X会记住这件事」:只认服务端回包的 trustChanged,本地不算信任 */
     _castRemember(castIds) { return this._cast ? rememberText(this._cast, castIds) : ''; },
     /** 本局在本机记下的:选过的分支、显示用信任、看过人物表。按局号分开,换一局自动换一份 */
@@ -495,7 +560,50 @@ function methods(req) {
       const base = { mood: ctx.mood, odd: ctx.odd, cond: ctx.cond || '' };
       if (b.type === 'line') {
         const item = lineItem(Object.assign({}, b, { content: ctx.vars ? applyVars(b.content, ctx.vars) : b.content }), this._cast, this._castProfile, base);
-        if (item) items.push(item);
+        if (!this._cast || (this.data && this.data.carol)) {
+          if (item) items.push(item);
+          return '';
+        }
+        if (!item) return '';
+        const chapter = (this.data && this.data.chapter) || {};
+        const chapterId = str(chapter.id || '_');
+        const chapterName = str(chapter.name).trim() || '本段故事';
+        const castId = str(item.whoId);
+        let precedingLine = '';
+        for (let k = items.length - 1; k >= 0; k -= 1) {
+          const prev = items[k];
+          if (prev && prev.kind === 'text' && str(prev.text).trim()) {
+            precedingLine = str(prev.text).trim();
+            break;
+          }
+        }
+        const entryId = str(b.key || (chapterId + ':line:' + (castId || 'p') + ':' + item.text.slice(0, 16)));
+        this._castInit();
+        const exists = this._castDialogueLog.some((e) => e && str(e.id) === entryId);
+        if (!exists) {
+          this._castDialogueLog.push({
+            id: entryId,
+            chapterId,
+            chapterName,
+            castId,
+            speakerName: str(item.who).trim(),
+            text: item.text,
+            line: item.text,
+            storyLine: precedingLine,
+            precedingLine,
+            read: true,
+          });
+          if (castId && this._castMetIds.indexOf(castId) < 0) this._castMetIds.push(castId);
+          if (!ctx.readOnly && this._castUnreadEntryIds.indexOf(entryId) < 0) {
+            this._castUnreadEntryIds.push(entryId);
+          }
+          this._castUnreadIds = unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
+          this._castUnreadCount = this._castUnreadEntryIds.length;
+          this._castSyncDialogue();
+          if (!ctx.readOnly && typeof this.enqueueDialogueToast === 'function') {
+            this.enqueueDialogueToast({ id: entryId, castId, speaker: str(item.who).trim(), text: item.text });
+          }
+        }
         return '';
       }
       if (!this._cast || ctx.readOnly) return '';   // 没开角色:分支块照旧不出(行为不变)
@@ -774,12 +882,24 @@ function methods(req) {
       const id = str(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id);
       if (!id || !this._cast || this.data.carol) return;
       const mine = this._castMine();
-      const metIds = Array.isArray(mine.metIds) ? mine.metIds : [];
+      const dlg = this._castInit();
+      const metIds = uniqueStrs([].concat(dlg.metIds || [], Array.isArray(mine.metIds) ? mine.metIds : []));
       const met = metIds.indexOf(id) >= 0;
+      const conversations = dlg.conversations.length ? dlg.conversations : (Array.isArray(mine.conversations) ? mine.conversations : []);
+      if (met && this._castUnreadEntryIds.length) {
+        const readForId = new Set(conversations.filter((x) => x && str(x.castId) === id).map((x) => str(x.id)));
+        const nextUnread = this._castUnreadEntryIds.filter((eid) => !readForId.has(eid));
+        if (nextUnread.length !== this._castUnreadEntryIds.length) {
+          this._castUnreadEntryIds = nextUnread;
+          this._castUnreadIds = unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
+          this._castUnreadCount = this._castUnreadEntryIds.length;
+          this._castSyncDialogue();
+        }
+      }
       const cards = this.data.chapterCards || [];
       const at = cards.findIndex((c) => String(c.id) === String((this.data.chapter || {}).id));
       const reached = (at >= 0 ? cards.slice(0, at + 1) : cards.filter((c) => String(c.id) === String((this.data.chapter || {}).id))).map((c) => c.id);
-      const card = cardView(this._cast, id, { met, trust: mine.trust, reached, conversations: mine.conversations });
+      const card = cardView(this._cast, id, { met, trust: mine.trust, reached, conversations });
       if (!card) return;
       this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion, out: false }) });
     },
@@ -791,8 +911,12 @@ function methods(req) {
       const text = str((e && e.detail && e.detail.value) || ds.text || (e && e.text)).trim();
       if (!entryId || !text) return false;
       const mine = this._castMine();
-      const next = recordPlayerReply(mine.conversations, entryId, text);
-      if (next === mine.conversations) return false;
+      const dlg = this._castInit();
+      const base = dlg.conversations.length ? dlg.conversations : (Array.isArray(mine.conversations) ? mine.conversations : []);
+      const next = recordPlayerReply(base, entryId, text);
+      if (next === base) return false;
+      this._castDialogueLog = next;
+      this._castPersistDialogue();
       this._castWrite({ conversations: next });
       const shown = this.data.cast && this.data.cast.card;
       if (shown && shown.show) {

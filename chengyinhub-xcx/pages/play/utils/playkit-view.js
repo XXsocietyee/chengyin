@@ -603,6 +603,27 @@ function pickPlayKit(view, now) {
   if (hintChallenge) {
     base.hintChallenge = hintChallenge;
   }
+  const outcomeRules = (seg && seg.outcomeRules && typeof seg.outcomeRules === 'object' ? seg.outcomeRules : null)
+    || (view.playKit.outcomeRules && typeof view.playKit.outcomeRules === 'object' ? view.playKit.outcomeRules : null)
+    || (view.outcomeRules && typeof view.outcomeRules === 'object' ? view.outcomeRules : null)
+    || (view.config && view.config.outcomeRules && typeof view.config.outcomeRules === 'object' ? view.config.outcomeRules : null);
+  if (outcomeRules) {
+    base.outcomeRules = outcomeRules;
+  }
+  const couponIssued = view.couponIssued === true || view.playKit.couponIssued === true || (seg && seg.couponIssued === true);
+  if (couponIssued) {
+    base.couponIssued = true;
+  }
+  const medal = (seg && seg.medal) || view.playKit.medal || view.medal || null;
+  if (medal) {
+    base.medal = medal;
+  }
+  const after = (seg && seg.after && typeof seg.after === 'object' ? seg.after : null)
+    || (view.playKit.after && typeof view.playKit.after === 'object' ? view.playKit.after : null)
+    || (view.after && typeof view.after === 'object' ? view.after : null);
+  if (after) {
+    base.after = after;
+  }
   /* r17-L19 答案来源标签(现场观察 / 知识题 / 线索推理):服务端只下发三个字面量之一,台面眉标据此加一个小标签;没有就不画 */
   const answerSource = (seg && seg.answerSource) || (view && view.playKit && view.playKit.answerSource) || (view && view.answerSource);
   if (answerSource === 'onsite' || answerSource === 'knowledge' || answerSource === 'story') base.answerSource = answerSource;
