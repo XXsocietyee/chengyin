@@ -3112,26 +3112,10 @@ page { background: var(--cy-btn-solid-bg); }
 .ed-cap__ta { min-height: 0; margin-top: var(--cy-space-1); padding: 0; background: transparent; font-size: var(--cy-font-body); }
 .ed-cap__ta-in { min-height: 0; }
 .story-editor__scroll::after { content: ''; display: block; height: 88rpx; }
-.cy-scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; background: linear-gradient(180deg, #0b1020, #161f38); }
+.cy-scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; background: #0b1020; }
+.cy-scene__cv { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .cy-scene__img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; }
 .cy-scene__credit { position: absolute; left: var(--cy-space-2); bottom: var(--cy-space-2); z-index: 1; font-size: 18rpx; line-height: 1.2; color: rgba(255, 255, 255, .72); }
-.cy-scene--stardust.cy-scene--default { background: radial-gradient(circle at 22% 30%, rgba(255,255,255,.9) 0 1.5rpx, transparent 2rpx), radial-gradient(circle at 72% 24%, rgba(255,255,255,.75) 0 1.5rpx, transparent 2rpx), radial-gradient(circle at 48% 58%, rgba(255,255,255,.55) 0 1rpx, transparent 2rpx), linear-gradient(180deg, #050814, #0f172e 65%, #182342); }
-.cy-scene--stardust.cy-scene--blue { background: radial-gradient(circle at 30% 26%, rgba(230,255,244,.85) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #081814, #12332a 68%, #1d4a3d); }
-.cy-scene--stardust.cy-scene--red { background: radial-gradient(circle at 65% 32%, rgba(255,232,232,.8) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #1b090e, #36131c 68%, #4d1b28); }
-.cy-scene--stardust.cy-scene--yellow { background: radial-gradient(circle at 38% 28%, rgba(255,246,214,.85) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #1a1407, #352910 68%, #4a3918); }
-.cy-scene--stardust.cy-scene--white { background: linear-gradient(180deg, #d7dde8, #eef1f7 70%, #f8f9fc); }
-.cy-scene--stardust.cy-scene--xmas { background: radial-gradient(circle at 28% 26%, rgba(255,255,255,.92) 0 2rpx, transparent 3rpx), radial-gradient(circle at 76% 42%, rgba(255,244,214,.85) 0 2rpx, transparent 3rpx), linear-gradient(180deg, #0e1d19, #1b362d 62%, #4a1e1d); }
-.cy-scene--paper.cy-scene--default { background: linear-gradient(180deg, #1c1a18, #24211e); }
-.cy-scene--paper.cy-scene--blue { background: linear-gradient(180deg, #d2b286, #c6a172); }
-.cy-scene--paper.cy-scene--red { background: linear-gradient(180deg, #f2ead8, #e8dcc4); }
-.cy-scene--paper.cy-scene--yellow { background: linear-gradient(180deg, #e4d0a6, #d9c090); }
-.cy-scene--paper.cy-scene--white { background: linear-gradient(180deg, #f4f0e6, #ece5d5); }
-.cy-scene--survival.cy-scene--yellow { background: linear-gradient(180deg, #2d5a9c, #4e7dbc 55%, #a6c0e2); }
-.cy-scene--survival.cy-scene--blue { background: linear-gradient(180deg, #afc4df, #7d93af 55%, #5c7390); }
-.cy-scene--survival.cy-scene--default { background: linear-gradient(180deg, #1a2233, #10172a 55%, #090d18); }
-.cy-scene--survival.cy-scene--red { background: linear-gradient(180deg, #7c98b6, #557290 55%, #3d566f); }
-.cy-scene--survival.cy-scene--white { background: linear-gradient(180deg, #bdb9ae, #c1c5c4 55%, #7b8784); }
-.cy-scene--cyber { background: #111622; }
 .sx-il--more { grid-template-columns: repeat(3, 1fr); }
 .sx-il__pic--grid9 { width: 88rpx; grid-template-columns: repeat(3, 1fr); }
 .sx-il__pic--album { position: relative; display: block; }

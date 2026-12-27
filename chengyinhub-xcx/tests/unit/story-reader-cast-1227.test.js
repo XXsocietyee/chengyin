@@ -204,3 +204,75 @@ test('pages/play 接线: 暴露对话提示/回复/角色卡/拾取惊喜钩子�
   const bagApi = bag.methods(() => Promise.resolve({}));
   assert.equal(typeof bagApi.addPickupSurprise, 'function');
 });
+
+test('G 角色档案字段映射(仅用现有 cast-config 字段)与顶部 toast 点击跳转', () => {
+  const gatedCfg = cast.normalizeCast({
+    enabled: true,
+    cast: [
+      {
+        id: 'c_g', name: '沈潮', identity: '摆渡人', color: '#3D8BFD',
+        clues: [
+          { text: '常年戴旧手套', chapterId: null },
+          { text: '不爱提旧码头', chapterId: '' },
+          { text: '船底藏着铜铃', chapterId: 12 },
+        ],
+      },
+    ],
+  });
+
+  const before = cast.cardView(gatedCfg, 'c_g', { met: true, reached: [10] });
+  assert.equal(before.occupationLabel, '摆渡人');
+  assert.deepEqual(before.bioClues, ['常年戴旧手套', '不爱提旧码头']);
+  assert.equal(before.gender, '');
+  assert.deepEqual(before.clues.open, ['常年戴旧手套', '不爱提旧码头']);
+  assert.equal(before.clues.locked, 1);
+
+  const after = cast.cardView(gatedCfg, 'c_g', { met: true, reached: [12] });
+  assert.deepEqual(after.bioClues, ['常年戴旧手套', '不爱提旧码头']);
+  assert.deepEqual(after.clues.open, ['常年戴旧手套', '不爱提旧码头', '船底藏着铜铃']);
+  assert.equal(after.clues.locked, 0);
+
+  const unmet = cast.cardView(gatedCfg, 'c_g', { met: false, reached: [12] });
+  assert.equal(unmet.occupationLabel, '');
+  assert.deepEqual(unmet.bioClues, []);
+  assert.equal(unmet.gender, '');
+
+  const wxml = read('pages/play/cast-play.wxml');
+  assert.match(wxml, /cast\.card\.occupationLabel/);
+  assert.match(wxml, /cast\.card\.bioClues/);
+  assert.match(wxml, /wx:if="\{\{cast\.card\.gender\}\}"/);
+  assert.match(wxml, /bindtap="onCastToastTap"/);
+  assert.match(wxml, /data-id="\{\{cast\.toast\.active\.castId\}\}"/);
+
+  const patches = [];
+  const page = Object.assign({
+    data: {
+      carol: false,
+      cast: { toast: { active: { id: 't1', castId: 'c_g', speaker: '沈潮', text: '快上船。' }, queue: [] } },
+      chapter: { id: 10 },
+      chapterCards: [{ id: 10 }],
+    },
+    _cast: gatedCfg,
+    _routeState: {},
+    setData(p) { patches.push(p); },
+  }, cast.methods(() => Promise.resolve({})));
+  page._castWrite({ metIds: ['c_g'] });
+
+  assert.equal(typeof page.onCastToastTap, 'function');
+  page.onCastToastTap({ currentTarget: { dataset: { id: 'c_g' } } });
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0]['cast.card'].id, 'c_g');
+  assert.equal(patches[0]['cast.card'].met, true);
+  assert.equal(patches[0]['cast.card'].occupationLabel, '摆渡人');
+  assert.deepEqual(patches[0]['cast.card'].bioClues, ['常年戴旧手套', '不爱提旧码头']);
+  assert.equal(patches[0]['cast.card'].gender, '');
+  assert.equal(patches[0]['cast.card'].clues.locked, 1);
+
+  page.onCastToastTap();
+  assert.equal(patches.length, 2);
+  assert.equal(patches[1]['cast.card'].id, 'c_g');
+
+  page.data.carol = true;
+  page.onCastToastTap({ currentTarget: { dataset: { id: 'c_g' } } });
+  assert.equal(patches.length, 2);
+});

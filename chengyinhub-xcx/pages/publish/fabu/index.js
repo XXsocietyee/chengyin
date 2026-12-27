@@ -160,9 +160,6 @@ const storyThemeLook = require('../utils/publish/theme-look.js');
 // 玩家端弹窗预览的六个阶段(编辑器原型 v2 · preview.js)
 const STORY_PV_STAGES = [['theme', '主题开始'], ['chStart', '章节开始'], ['chEnd', '章节结束'], ['gStart', '玩法开始'], ['gEnd', '玩法结束'], ['branch', '分支选择']];
 const STORY_PV_SW = { STARDUST: 'look-sw--stardust', PAPER: 'look-sw--paper', SURVIVAL: 'look-sw--survival', CYBER: 'look-sw--cyber' };
-const STORY_CITY_BG_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/city/';
-const STORY_CITY_BG_CREDIT = 'Littlest Tokyo · Glen Fox · CC BY 4.0';
-const STORY_CITY_BG_PALS = { DEFAULT: 'default', BLUE: 'blue', RED: 'red', YELLOW: 'yellow', WHITE: 'white' };
 const STORY_BRANCH_TO_BASE = [{ value: 'continue', label: '继续本章' }, { value: 'end', label: '结束本章' }];
 const publishStats = require('../utils/publish/publish-stats.js');
 const publishDate = require('../utils/publish/publish-datetime.js');
@@ -1324,11 +1321,104 @@ Page({
     const style = String(styleRaw || storyThemeLook.DEFAULT_STYLE).toUpperCase();
     const pal = String(palRaw || 'DEFAULT').toUpperCase();
     if (style === 'CYBER') {
-      const f = ((Number(frame) || 0) % 3 + 3) % 3;
-      const p = STORY_CITY_BG_PALS[pal] || 'default';
-      return { style: style.toLowerCase(), pal: p, img: STORY_CITY_BG_BASE + 'city-' + p + '-' + f + '.jpg', credit: STORY_CITY_BG_CREDIT };
+      const cityBg = this._storySceneMods && this._storySceneMods.cityBg;
+      const img = cityBg ? cityBg.cityBgFor({ style: 'CYBER', palette: pal }, frame) : '';
+      const credit = (cityBg && img) ? cityBg.CREDIT : '';
+      return { style: 'cyber', pal: pal.toLowerCase(), img, credit, useCanvas: false };
     }
-    return { style: style.toLowerCase(), pal: pal.toLowerCase(), img: '', credit: '' };
+    return { style: style.toLowerCase(), pal: pal.toLowerCase(), img: '', credit: '', useCanvas: true };
+  },
+  _loadStorySceneMod(key) {
+    if (!this._storySceneMods) this._storySceneMods = {};
+    if (this._storySceneMods[key]) return Promise.resolve(this._storySceneMods[key]);
+    if (typeof require !== 'function' || typeof require.async !== 'function') return Promise.resolve(null);
+    const req = key === 'protoWorld' ? require.async('../../play/utils/proto-world.js')
+      : key === 'cityBg' ? require.async('../../play/utils/city-bg.js')
+      : key === 'weatherLive' ? require.async('../../playkit/utils/weather-live.js')
+      : Promise.resolve(null);
+    return Promise.resolve(req).then((mod) => {
+      if (mod) this._storySceneMods[key] = mod;
+      return mod || null;
+    }).catch(() => null);
+  },
+  _cleanupStoryScene(target) {
+    if (!this._storySceneTokens) this._storySceneTokens = { main: 0, pv: 0 };
+    if (!this._storySceneWorlds) this._storySceneWorlds = {};
+    const keys = target ? [target] : ['main', 'pv'];
+    const protoWorld = this._storySceneMods && this._storySceneMods.protoWorld;
+    keys.forEach((k) => {
+      this._storySceneTokens[k] = (this._storySceneTokens[k] || 0) + 1;
+      const w = this._storySceneWorlds[k];
+      if (w && protoWorld && typeof protoWorld.free === 'function') protoWorld.free(w);
+      this._storySceneWorlds[k] = null;
+    });
+  },
+  _renderStoryScene(target) {
+    const isPv = target === 'pv';
+    const key = isPv ? 'pv' : 'main';
+    if (!this._storySceneTokens) this._storySceneTokens = { main: 0, pv: 0 };
+    if (!this._storySceneWorlds) this._storySceneWorlds = {};
+    const token = (this._storySceneTokens[key] = (this._storySceneTokens[key] || 0) + 1);
+    const alive = () => !this._unloaded && this._storySceneTokens[key] === token
+      && (isPv ? !!(this.data.storyPreviewPop && this.data.storyPreviewPop.show && !this.data.storyPreviewPop.cover)
+        : !!(this.data.storyEditor && this.data.storyEditor.show && !this.data.storyCover));
+    if (!alive()) return;
+    const raw = isPv ? this.data.storyPreviewPop.scene : this.data.storyScene;
+    const parts = String(raw || '').split('-');
+    const style = String(parts[0] || storyThemeLook.DEFAULT_STYLE).toUpperCase();
+    const pal = String(parts[1] || 'DEFAULT').toUpperCase();
+    const frame = Number(isPv ? (this.data.popChapter ? this.data.popChapterIndex : this.data.storyEditor.chapterIndex) : this.data.storyEditor.chapterIndex) || 0;
+    const viewPath = isPv ? 'storyPreviewPop.sceneView' : 'storySceneView';
+    if (style === 'CYBER') {
+      const prev = this._storySceneWorlds[key];
+      const pw = this._storySceneMods && this._storySceneMods.protoWorld;
+      if (prev && pw && typeof pw.free === 'function') pw.free(prev);
+      this._storySceneWorlds[key] = null;
+      this._loadStorySceneMod('cityBg').then((cityBg) => {
+        if (!cityBg || !alive()) return;
+        const nextView = this._storySceneView(style, pal, frame);
+        if (nextView.img) this.setData({ [viewPath]: nextView });
+      });
+      return;
+    }
+    if (!this.createSelectorQuery) return;
+    const sel = isPv ? '#storyScenePvCv' : '#storySceneCv';
+    const chapter = isPv ? (this.data.popChapter ? this.data.chapterForm : this._storyChapter()) : this._storyChapter();
+    const weather = chapter && chapter.weather ? String(chapter.weather).toLowerCase() : '';
+    this._loadStorySceneMod('protoWorld').then((protoWorld) => {
+      if (!protoWorld || !alive()) return;
+      this.createSelectorQuery().select(sel).fields({ node: true, size: true }).exec((res) => {
+        if (!alive()) return;
+        const item = res && res[0];
+        const cv = item && item.node;
+        const W = Math.max(1, Math.round((item && item.width) || 0));
+        const H = Math.max(1, Math.round((item && item.height) || 0));
+        if (!cv || !W || !H) return;
+        const dpr = Math.min(2, (wx.getSystemInfoSync && wx.getSystemInfoSync().pixelRatio) || 1);
+        cv.width = Math.round(W * dpr);
+        cv.height = Math.round(H * dpr);
+        const ctx = cv.getContext('2d');
+        if (!ctx) return;
+        if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        else ctx.scale(dpr, dpr);
+        const prev = this._storySceneWorlds[key];
+        if (prev && typeof protoWorld.free === 'function') protoWorld.free(prev);
+        const world = protoWorld.create({ style, palette: pal }, W, H, weather ? { weather } : undefined);
+        this._storySceneWorlds[key] = world;
+        protoWorld.backdrop(world, ctx);
+        if (style === 'STARDUST' && typeof protoWorld.draw === 'function') protoWorld.draw(world, ctx, Date.now(), true);
+        if (style === 'SURVIVAL' || weather) {
+          this._loadStorySceneMod('weatherLive').then((weatherLive) => {
+            if (!weatherLive || !alive()) return;
+            const wxKey = weather || (protoWorld.WEATHER_OF && protoWorld.WEATHER_OF[pal]) || 'storm';
+            const off = wx.createOffscreenCanvas ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }) : null;
+            const live = weatherLive.create(wxKey, W, H, { sky: style === 'SURVIVAL', light: wxKey === 'rain' || wxKey === 'fog', lite: true, offscreen: off });
+            weatherLive.step(live, Date.now(), { reduced: true });
+            weatherLive.draw(live, ctx);
+          });
+        }
+      });
+    });
   },
   _storyDerived(chapter, chapterIndexArg) {
     const blocks = (chapter && chapter.blocks) || [];
@@ -1419,7 +1509,7 @@ Page({
       //    confirmChapter / onMarkerTap 等 9 个控件会一起被判成 external(实测),
       //    "真实点击 vs 外部能力"的分母就废了。存量块只显示从地址派生的文件名;
       //    时长在**上传当下**探(见 insertStoryAudioAt),那条路本来就是 external。
-    }, () => this._reflowStoryTextareas(chapterIndex));
+    }, () => { this._reflowStoryTextareas(chapterIndex); this._renderStoryScene('main'); });
   },
 
   /**
@@ -1443,6 +1533,7 @@ Page({
   },
 
   closeStoryEditor() {
+    this._cleanupStoryScene();
     if (this.data.storyLineRec) this._stopCastRecording(true);
     const current = (this.data.formData.chapters || [])[this.data.storyEditor.chapterIndex];
     if ((current && current.blocks || []).some(b => b.type === 'dream' && b.title != null && !(b.images || []).length)) { // L03-137:缺 images 不抛错
@@ -2003,29 +2094,29 @@ Page({
     const look = storyThemeLook.normalizeLook(this.data.formData && this.data.formData.look);
     this._storyFocusKey = '';
     this._storyPv = { stage: STORY_PV_STAGES.some((s) => s[0] === ds.stage) ? ds.stage : 'theme', fail: false, style: look.style, palette: String((this.data.popChapter ? this.data.chapterForm : this._storyChapter() || {}).atmospherePreset || look.palette || 'DEFAULT').toUpperCase(), blockKey: ds.blockkey || '' };
-    this.setData({ storyPreviewPop: this._storyPvView(), 'storyEditor.focusBlockKey': '', storySheet: '' });
+    this.setData({ storyPreviewPop: this._storyPvView(), 'storyEditor.focusBlockKey': '', storySheet: '' }, () => this._renderStoryScene('pv'));
   },
-  closeStoryPreviewPop() { this._storyPv = null; this.setData({ storyPreviewPop: { show: false } }); },
+  closeStoryPreviewPop() { this._cleanupStoryScene('pv'); this._storyPv = null; this.setData({ storyPreviewPop: { show: false } }); },
   onStoryPreviewStage(e) {
     if (!this._storyPv) return;
     const ds = e.currentTarget.dataset;
     this._storyPv.stage = STORY_PV_STAGES.some((s) => s[0] === ds.stage) ? ds.stage : this._storyPv.stage;
     this._storyPv.fail = !!ds.fail;
-    this.setData({ storyPreviewPop: this._storyPvView() });
+    this.setData({ storyPreviewPop: this._storyPvView() }, () => this._renderStoryScene('pv'));
   },
   onStoryPreviewLook(e) {
     if (!this._storyPv) return;
     const style = storyThemeLook.styleOf(String(e.currentTarget.dataset.style || ''));
     if (!style) return;
     this._storyPv.style = style.value;
-    this.setData({ storyPreviewPop: this._storyPvView() });
+    this.setData({ storyPreviewPop: this._storyPvView() }, () => this._renderStoryScene('pv'));
   },
   onStoryPreviewPalette(e) {
     if (!this._storyPv) return;
     const pal = String(e.currentTarget.dataset.pal || '');
     if (!storyThemeLook.PALETTES.some((p) => p[0] === pal)) return;
     this._storyPv.palette = pal;
-    this.setData({ storyPreviewPop: this._storyPvView() });
+    this.setData({ storyPreviewPop: this._storyPvView() }, () => this._renderStoryScene('pv'));
   },
   _storyPvView() {
     const pv = this._storyPv;
@@ -2099,7 +2190,8 @@ Page({
     const chapters = JSON.parse(JSON.stringify(this.data.formData.chapters));
     const rest = String(chapter.imgArr || '').split(/[,;]/).filter(Boolean).slice(1);
     chapters[chapterIndex].imgArr = rest.join(',');
-    this._setChapters(chapters, { storyCover: rest[0] || '' });
+    const nextCover = rest[0] || '';
+    this._setChapters(chapters, { storyCover: nextCover }, nextCover ? undefined : () => this._renderStoryScene('main'));
   },
 
   // 键盘弹起时顶部插入栏贴到键盘上沿;收起后回到标题下方(textarea 关了 adjust-position,由这里接管)
@@ -2412,7 +2504,7 @@ Page({
       'storyEditor.focusBlockKey': '', 'storyEditor.selectedBlockKey': '',
       storySegs: derived.storySegs, storyListNo: derived.storyListNo, storyCover: derived.storyCover, storyScene: derived.storyScene, storySceneView: derived.storySceneView,
       storyCaps: derived.storyCaps, storyGalleryCells: derived.storyGalleryCells, storyBranchToLabel: derived.storyBranchToLabel,
-    });
+    }, () => this._renderStoryScene('main'));
     this._storyUndoBar('已撤销', false);
   },
 
@@ -3506,6 +3598,7 @@ Page({
 
   // 页面销毁:让在途发布回调失效,避免 setData / redirect after unload
   onHide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
+    this._cleanupStoryScene();
     this._flushDraftPersist(); // L03-003:切后台/系统弹层前把合并中的编辑落盘
     this._stopCastRecording(false); // L03-203:切后台收掉进行中的录音(已录的照常保存)
     if (this.data.structureSaving) {
@@ -3533,6 +3626,7 @@ Page({
   },
 
   onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
+    this._cleanupStoryScene();
     this._flushDraftPersist();
     this._unloaded = true; morph.cancel(this);
     this._cloudAutosaveEnabled = false;

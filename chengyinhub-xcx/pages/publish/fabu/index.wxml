@@ -479,6 +479,7 @@
         <view class="ed-cap__cover {{storyCover ? 'has-img' : ''}}" bindtap="pickStoryCover" aria-role="button" aria-label="换成自己的图" hover-class="cy-pressed" hover-stay-time="80">
           <image wx:if="{{storyCover}}" class="ed-cap__img" src="{{img.fit(storyCover, imgCtx, 'card')}}" data-raw="{{storyCover}}" binderror="onImgRenditionError" mode="aspectFill" />
           <view wx:else class="cy-scene cy-scene--{{storySceneView.style}} cy-scene--{{storySceneView.pal}}" data-scene="{{storyScene}}">
+            <canvas wx:if="{{storySceneView.useCanvas}}" type="2d" id="storySceneCv" class="cy-scene__cv"></canvas>
             <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{storySceneView.img}}" mode="aspectFill" />
             <text wx:if="{{storySceneView.credit}}" class="cy-scene__credit">{{storySceneView.credit}}</text>
           </view>
@@ -1135,6 +1136,7 @@
   <view class="pvl pvl--page play {{storyPreviewPop.lookClass}}" wx:if="{{storyPreviewPop.show}}" catchtouchmove="noop">
     <image wx:if="{{storyPreviewPop.cover}}" class="pvl__scene" src="{{img.fit(storyPreviewPop.cover, imgCtx, 'hero')}}" data-raw="{{storyPreviewPop.cover}}" binderror="onImgRenditionError" mode="aspectFill" aria-hidden="true" />
     <view wx:else class="cy-scene cy-scene--{{storyPreviewPop.sceneView.style}} cy-scene--{{storyPreviewPop.sceneView.pal}}" data-scene="{{storyPreviewPop.scene}}">
+      <canvas wx:if="{{storyPreviewPop.sceneView.useCanvas}}" type="2d" id="storyScenePvCv" class="cy-scene__cv"></canvas>
       <image wx:if="{{storyPreviewPop.sceneView.img}}" class="cy-scene__img" src="{{storyPreviewPop.sceneView.img}}" mode="aspectFill" />
       <text wx:if="{{storyPreviewPop.sceneView.credit}}" class="cy-scene__credit">{{storyPreviewPop.sceneView.credit}}</text>
     </view>

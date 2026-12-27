@@ -152,6 +152,7 @@ function cardView(cfg, castId, ctx) {
     return {
       show: true, id: c.id, met: false, blurred: true,
       name: '？？？', identity: '尚未遇见',
+      occupationLabel: '', gender: '', bioClues: [],
       face: { url: '', initial: '?', color: '' },
       voice: false, voiceKey: '',
       trustLabel: '尚未遇见', ticks: trustTicks(0), color: '',
@@ -159,12 +160,22 @@ function cardView(cfg, castId, ctx) {
       conversations: [],
     };
   }
+  const occupationLabel = str(c.identity).trim();
+  const gender = str(c.gender).trim();
+  const bioClues = Array.from(new Set(
+    (Array.isArray(c.clues) ? c.clues : [])
+      .filter((k) => k && k.text && (k.chapterId == null || k.chapterId === ''))
+      .map((k) => str(k.text).trim())
+      .filter(Boolean)
+  ));
   const conversations = Array.isArray(c2.conversations)
     ? chapterConversations(c2.conversations.filter((x) => !x || !x.castId || str(x.castId) === c.id), c2)
     : [];
   return {
     show: true, id: c.id, met: true, blurred: false,
-    name: c.name, identity: c.identity, face: face(c),
+    name: c.name, identity: c.identity,
+    occupationLabel, gender, bioClues,
+    face: face(c),
     voice: !!c2.voiceKey, voiceKey: c2.voiceKey || '',
     trustLabel: c.name + '对你', ticks: trustTicks((c2.trust || {})[c.id]), color: c.color,
     clues: clueView(c, c2.reached),
@@ -704,6 +715,14 @@ function methods(req) {
         this.setData(unbusy());
         cyToast('网络不太好，请再试一次');
       });
+    },
+    /** 点击顶部对话提示 → 直接打开对应角色档案 */
+    onCastToastTap(e) {
+      if (this.data.carol || !this._cast) return;
+      const active = this.data.cast && this.data.cast.toast && this.data.cast.toast.active;
+      const id = str((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (active && active.castId));
+      if (!id) return;
+      this.openCastCardById({ currentTarget: { dataset: { id } } });
     },
     /** 按角色 ID 打开角色卡(背包「角色」页签) */
     openCastCardById(e) {

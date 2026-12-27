@@ -36,11 +36,22 @@ test('写故事 12-27:server-draft 对 line.replies 保留并去空白', () => {
   assert.match(wxml, /class="cy-scene /)
 })
 
-test('写故事 12-27:CYBER 场景保留 CC BY 4.0 署名', () => {
+test('写故事 12-27:章节顶图复用玩家端模块(require.async),无 CSS 示意渐变', () => {
   const js = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.js'), 'utf8')
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
-  assert.match(js, /Littlest Tokyo · Glen Fox · CC BY 4\.0/)
-  assert.match(js, /_storySceneView\(/)
+  const wxss = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxss'), 'utf8')
+  // 移除 CSS 示意渐变近似
+  assert.doesNotMatch(wxss, /\.cy-scene--(stardust|paper|survival)/)
+  // 跨分包复用玩家端模块,零硬编码复制
+  assert.match(js, /require\.async\(['"]\.\.\/\.\.\/play\/utils\/proto-world\.js['"]\)/)
+  assert.match(js, /require\.async\(['"]\.\.\/\.\.\/play\/utils\/city-bg\.js['"]\)/)
+  assert.match(js, /require\.async\(['"]\.\.\/\.\.\/playkit\/utils\/weather-live\.js['"]\)/)
+  assert.doesNotMatch(js, /STORY_CITY_BG_BASE|STORY_CITY_BG_CREDIT|Littlest Tokyo · Glen Fox · CC BY 4\.0/)
+  assert.match(js, /cityBg\.cityBgFor\(/)
+  assert.match(js, /cityBg\.CREDIT/)
+  assert.match(js, /_cleanupStoryScene\(/)
+  // .cy-scene 内挂 2d canvas
+  assert.match(wxml, /<view[^>]*class="cy-scene[^>]*>[\s\S]*?<canvas[^>]*type="2d"[^>]*id="storySceneCv"/)
   assert.match(wxml, /cy-scene__credit/)
   assert.match(wxml, /cy-scene__img/)
 })
