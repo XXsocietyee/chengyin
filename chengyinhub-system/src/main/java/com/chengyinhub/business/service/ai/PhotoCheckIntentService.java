@@ -47,6 +47,11 @@ public class PhotoCheckIntentService {
         return mapper.eraseByMember(memberId);
     }
 
+    /** 与 PhotoCheckVisionService 共用同一个判定：未真正调 AI 时不再要求单独同意。 */
+    public boolean requiresAgreement() {
+        return vision != null && vision.requiresAgreement();
+    }
+
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public PhotoCheckIntentView prepare(PhotoCheckIntentCommand command) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
@@ -56,7 +61,9 @@ public class PhotoCheckIntentService {
         if (existing != null) return sameOriginal(existing, command.requestFingerprint());
 
         // All security refusals precede any intent insert, Redis use or provider invocation.
-        consent.requireCurrentAgreement(command.memberId(), "photo_model_processing", "object_photo");
+        if (requiresAgreement()) {
+            consent.requireCurrentAgreement(command.memberId(), "photo_model_processing", "object_photo");
+        }
         String canonical = media.requireAttachment(command.memberId(), command.imageReference(), true);
         if (canonical == null || !canonical.matches("media-asset:[1-9][0-9]{0,18}")) throw conflict();
         media.processingUrl(canonical, command.memberId(), "IMAGE"); // discard transient processing URL

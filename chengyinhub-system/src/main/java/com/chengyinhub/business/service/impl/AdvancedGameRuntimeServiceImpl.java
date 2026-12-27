@@ -2821,9 +2821,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         return max > 0 ? max : 3;
     }
 
-    /** 本人当前有照片模型处理同意 = 拒绝同意的理由不成立;查不到同意服务时按旧口径(不拦)。 */
+    /** 与 PhotoCheckIntentService / PhotoCheckVisionService 共用同一个判定：未真正调 AI 时不要求同意。 */
+    private boolean photoAgreementRequired() {
+        return photoCheckIntentService != null && photoCheckIntentService.requiresAgreement();
+    }
+
+    /** 本人当前有照片模型处理同意 = 拒绝同意的理由不成立;不要求同意时同样视为无需拦。 */
     private boolean photoConsentGranted(Long memberId) {
-        return consentGuard != null && consentGuard.hasCurrentAgreement(memberId, "photo_model_processing", "object_photo");
+        return !photoAgreementRequired()
+                || (consentGuard != null && consentGuard.hasCurrentAgreement(memberId, "photo_model_processing", "object_photo"));
     }
 
     static boolean recordPhotoMode(JsonNode photoCheck) {
@@ -3867,6 +3873,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (st.path("passed").asBoolean(false)) {
                 value.put("rewardCeiling", (verified ? RewardPolicy.FULL : RewardPolicy.XP_BADGE_ONLY).name());
             }
+            value.put("agreementRequired", !recordPhotoMode(cfg) && photoAgreementRequired());
             kit.put("photoCheck", value);
         }
         /* 预制人生·留言:题面 + 后来的人留下的前几条(previous)+ 我自己那句(mine)。

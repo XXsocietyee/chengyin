@@ -95,11 +95,37 @@ public class PhotoCheckVisionService
         return reviewOnce(memberId, imageReference, requirement, reservation, beforeModel);
     }
 
+    /**
+     * 只有视觉模型真的已装配、总开关开启、钥匙合法且请求地址通过准入闸时，才需要用户单独同意
+     * {@code photo_model_processing} / {@code object_photo}。未真正调 AI 时（总开关关、没配钥匙、
+     * 路线被拒或通道未装配）统一返回 false，不再拦用户要求同意。
+     */
+    public boolean requiresAgreement()
+    {
+        if (visionClient == null) return false;
+        if (visionClient instanceof OpenAiCompatibleLlmClient client)
+        {
+            try
+            {
+                client.requireReady();
+                return true;
+            }
+            catch (RuntimeException unavailable)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private PreparedReview reviewOnce(Long memberId, String imageUrl, String requirement,
             String plannedReservation, java.util.function.Consumer<InputSnapshot> beforeModel)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
-        consentGuard.requireCurrentAgreement(memberId, "photo_model_processing", "object_photo");
+        if (requiresAgreement())
+        {
+            consentGuard.requireCurrentAgreement(memberId, "photo_model_processing", "object_photo");
+        }
         String url = imageUrl == null ? "" : imageUrl.trim();
         if (url.isEmpty())
             return unavailable("照片地址为空", "NOT_SENT", "IMAGE_EMPTY");

@@ -34,6 +34,8 @@ public final class AiHttpAdmission
 
     static AiHttpAdmission closed() { return CLOSED; }
 
+    boolean allows(String endpoint) { return origins.containsKey(origin(endpoint)); }
+
     public HttpUtils.AttemptLease acquire(String endpoint)
     {
         Semaphore provider = origins.get(origin(endpoint));
