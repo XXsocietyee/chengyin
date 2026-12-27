@@ -19,7 +19,7 @@ const { createDraw, hintInk } = require('./engine/draw.js');
 const BIG = 36, MID = 32;      // 标题和选项、正文的字号，rpx，和 index.wxss 用的两个变量一样大
 const SLOW = 0.6, BEAT = 0.32;     // 交了以后这么久还没回，三个点才出；隔这么久亮下一个，秒
 const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
-const norm = (d) => ({ q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
+const norm = (d) => ({ modern: d.modern, q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
 
 Component({
   behaviors: [base],
@@ -179,7 +179,7 @@ Component({
     onPick(e) {
       const i = Number(e.currentTarget.dataset.i);
       if (this.data.sent >= 0) return;
-      if (this.data.armed !== i) { this.setData({ armed: i, live: '再点一下就定了' }); this.fireFeel('touch'); return; }
+      if (!this.q.modern && this.data.armed !== i) { this.setData({ armed: i, live: '再点一下就定了' }); this.fireFeel('touch'); return; }
       this.path.push({ text: this.q.options[i].label, fs: 0, lines: [], dwell: '', after: [] });
       this.setData({ sent: i, live: '在等结果' });
       this.fireFeel('snap');

@@ -95,6 +95,7 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
+      if (this.data.data.modern) this.triggerEvent('step', { ready: model.G.full && !model.G.asked });
       const pins = named(model.pins());
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
@@ -118,6 +119,7 @@ Component({
     },
 
     /* ---------- 手 ---------- */
+    submit() { if (this._e) this._e.model.tap(-1); },
     onDown(e) {
       if (!this._e) return false;
       const two = this._held && e.touches && e.touches.length > 1;
@@ -138,6 +140,7 @@ Component({
     onUp(e) { if (this._find(e.changedTouches)) this._lift(); },
     onCancel() { this._lift(true); },
     onTap(e) {
+      if (this.data.data.modern && e.currentTarget.dataset.i < 0) return;
       this._lift();                                               // 读屏代点时不一定有松手
       if (this._e && !(Date.now() - (this._flipped || 0) < 500)) this._e.model.tap(Number(e.currentTarget.dataset.i));   // 刚由那一下手指换过边的，不再换回去
     },

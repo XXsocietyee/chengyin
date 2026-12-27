@@ -310,6 +310,7 @@ function createOrder(o) {
     c.restore();
   }
   function tools(T) {
+    if (g.modern && !g.auto && !g.sent) return;
     const t = g.tool;
     const a = g.ph === 'in' ? cl((T - g.t - 0.35) / 0.3) : g.go ? 0 : g.ph === 'win' ? cl(1 - (T - g.wt) / 0.3) : 1;
     if (!a) return;

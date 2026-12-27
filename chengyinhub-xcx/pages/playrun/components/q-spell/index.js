@@ -115,6 +115,7 @@ Component({
       if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 没做完就关：刮开的、填上的留着，填错还没掉的不留；正在等结果的不留，服务器回来了算它的
+    submit() { if (this.play) this.play.submit(); },
     save() {
       const s = this.play && this.play.snapshot(); if (!s || s.wait) return null;
       const picks = Object.assign({}, s.picks); s.bad.forEach((i) => { delete picks[i]; });

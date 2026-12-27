@@ -62,6 +62,7 @@ function many(g, o, api) {
   };
   function toggle(q) {
     api.shows.touch();
+    if (o.data.multi === 'one') g.o.forEach(r => { if (r !== q) { r.on = false; r.lit = 0; } });
     q.on = !q.on;
     q.s.v = q.on ? 3.4 : -2.6;
     m.lost = m.lost && q.on;

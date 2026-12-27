@@ -120,7 +120,7 @@ function createModel(o) {
 
   function down(p) {
     if (g.hold) return false;
-    const onT = Math.abs(p[0] - tool.x) < lay.cw * 0.5 + 10 && p[1] > tool.y - (bare ? 46 : 70) && p[1] < tool.y + (bare ? 14 : 24);
+    const onT = !g.modern && Math.abs(p[0] - tool.x) < lay.cw * 0.5 + 10 && p[1] > tool.y - (bare ? 46 : 70) && p[1] < tool.y + (bare ? 14 : 24);
     if (!onT && g.ph === 'play') quit();
     // 交了以后松过手，还能接着捋；没看见裂缝以前条不能动
     const going = g.sent && g.ph === 'play';
@@ -279,7 +279,7 @@ function createModel(o) {
       busy = true;
       g.s.forEach((s) => { s.a = clamp((t - s.slot * 0.07) / 0.3); });
       if (t > Math.max(0.75, n * 0.07 + 0.32)) {
-        g.ph = 'show';
+        g.ph = g.modern ? 'play' : 'show';
         g.t = T;
         shows.did();
       }

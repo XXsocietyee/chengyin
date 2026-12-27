@@ -96,6 +96,7 @@ Component({
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });
+      this.game.model.g.modern = data.modern;
       this.game.model.note(this.data.note);
       this.names();
       this.place();
@@ -163,16 +164,26 @@ Component({
     },
     onDown(e) {
       if (!this.game || !this.rect || !this.game.model.down(point(e, this.rect))) return false;
+      this.start = this.game.model.g.modern && point(e, this.rect);
       this.game.kick();
       return true;
     },
     onDrag(e) {
       if (!this.game || !this.rect) return;
-      this.game.model.drag(point(e, this.rect));
+      const p = point(e, this.rect), m = this.game.model;
+      if (this.start) {
+        const dx = Math.abs(p[0] - this.start[0]), dy = Math.abs(p[1] - this.start[1]);
+        if (Math.max(dx, dy) < 6) return;
+        this.start = null;
+        if (dx >= dy) return this.onCancel();
+      }
+      m.drag(p);
     },
     onUp() {
       if (!this.game) return;
+      if (this.start) return this.onCancel();
       this.game.model.up();
+      if (this.game.model.g.modern) this.triggerEvent('step', { ready: this.game.model.g.moved });
       this.told();
       this.game.kick();
       this.place();
@@ -186,12 +197,14 @@ Component({
       this.place();
     },
     onKey(e) {
+      if (this.data.data.modern) return;
       if (!this.game) return;
       this.game.model.tap(Number(e.currentTarget.dataset.slot));
       this.names();
       this.game.kick();
     },
-    onRun() {
+    onRun() { if (!this.data.data.modern) this.submit(); },
+    submit() {
       if (!this.game) return;
       this.game.model.run();
       this.game.kick();
