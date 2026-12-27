@@ -19,14 +19,10 @@ const FOOT = 36;   // 照原型，离屏幕底边
 const BELOW = (w) => (w < 390 ? 58 : 47);   // 外壳给的 top 离题面底边多远（q-shell/layout.js）
 const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
 
-Component({
+Component(require('../q-kit/frame.js')({
   behaviors: [base],
   properties: {
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    phase: { type: String, value: 'play' },
-    receipt: { type: Object, value: null },
-    area: { type: Object, value: null },
+    dice: { type: Boolean, value: true },
   },
   data: { gl: true, cv: '', rows: [], ink: '', live: '', word: '', plain: '' },
   observers: {
@@ -216,4 +212,4 @@ Component({
     // 没有画布时点一下就选
     onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
-});
+}));

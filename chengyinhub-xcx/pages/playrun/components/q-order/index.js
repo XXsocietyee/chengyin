@@ -13,19 +13,9 @@ const { createOrder, box } = require('./draw.js');
 
 const least = (fs) => Math.min(1, Math.ceil((9 / fs) * 1000) / 1000);
 
-Component({
+Component(require('../q-kit/frame.js')({
   properties: {
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    show: { type: Boolean, value: false },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
-    pet: { type: String, value: 'peng' },
-    reduced: { type: Boolean, value: false },
-    data: { type: null, value: null },
-    phase: { type: String, value: 'play' },
-    receipt: { type: null, value: null },
-    area: { type: null, value: null },
+    dice: { type: Boolean, value: true },
     note: { type: Number, value: 0 },
   },
   data: { zone: null, keys: [], toolKey: null, over: false, live: '' },
@@ -216,4 +206,4 @@ Component({
       if (this.game) this.game.skip();
     },
   }, ['onDown', 'onDrag', 'onUp', 'onCancel'], ['onKey', 'onRun']),
-});
+}, 'order', true));

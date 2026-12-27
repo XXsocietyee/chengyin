@@ -61,16 +61,26 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  properties: { modern: Boolean },
+  properties: { modern: Boolean, still: Object },
   data: { squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
-    attached() { this._ready = true; this.sync(); this._font(); },
-    detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
+    attached() {
+      const { still, look, pal } = this.properties;
+      if (still) {
+        const { fs, lh } = L.stem(still.text, '', {});
+        const dice = !!still.dice;
+        this.setData({ dice, vars: vars(look, pal, dice), stem: { fs, lh } });
+        return;
+      }
+      this._ready = true; this.sync(); this._font();
+    },
+    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
-  pageLifetimes: { hide() { this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { this._f = null; this.sync(); } },
+  pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
   methods: {
+    closeFrame() { if (this.properties.still) this.triggerEvent('close'); },
     /* ---------- 页面 → 状态机 ---------- */
     sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样
     _sync() {
@@ -132,7 +142,7 @@ Component({
         const q = { ...(n.q || d.q), modern: true };
         if (typeof q.multi === 'boolean') q.multi = q.multi ? 'many' : 'one';
         if (same(q, d.q)) delete n.q; else n.q = q;
-        if (v.receipt.pick && q.multi === 'one') put('receipt', { ...v.receipt, picks: [v.receipt.pick] });
+        if (v.receipt && v.receipt.pick && q.multi === 'one') put('receipt', { ...v.receipt, picks: [v.receipt.pick] });
       }
       put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this._fresh !== this._key && (this.properties.data || {}).kept) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); if (v.ph === 'enter') this._bareIn = !C.toList((this.properties.data || {}).from).length; put('entering', v.ph === 'enter' || !!this._bareIn); put('inky', v.ph === 'enter' && !this._bareIn);   // 有字飞进来才挂那块整屏画布：没字的挂上又马上拆，白占内存
       if (d.modern && v.data) {
@@ -286,7 +296,7 @@ Component({
         if (ink && v.image && r.img) ink.push([at.x + r.img.x, at.x + r.img.x + at.w * r.img.k, at.y + r.img.y, at.y + r.img.y + at.h * r.img.k]);   // 写好的那张也算挡着
         const s = L.stand(f, Math.min(r.textBottom, r.textTop + max), story, ink);
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0, hold: !!this.data.dice || !!this.data.q.modern, tow: '' } : null;
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0, hold: !!this.data.dice || !!(this.data.q && this.data.q.modern), tow: '' } : null;
         this._stand = s; this._run = null; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
         // 开着掷骰的：图先叠在画布上面装，装好那一刻两样对换，中间没有空的一帧。挪动从对换那一刻起，只补刚才那一两帧，不一下跳过去
         if (img && img.hold) {

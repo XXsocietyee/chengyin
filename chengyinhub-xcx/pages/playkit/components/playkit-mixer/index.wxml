@@ -35,8 +35,8 @@
     <view wx:else class="mx">
       <!-- 真机 1219 z23:推子跟手(fader.wxs,只改这一轨的电平,不算指认);指认 = 点 M(唯一会交的一下) -->
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id">
-        <view class="mx__m {{item.muted !== (selectedId === item.id || item.state === 'yes') ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"
-              aria-role="button" aria-label="静音键：被静音的是{{item.label}}{{item.muted ? '（现在静音）' : ''}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
+        <view class="mx__m {{(selectedId === item.id || item.state === 'yes') ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"
+              aria-role="button" aria-label="静音键：被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
               bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">M</view>
         <view class="mx__fz" data-id="{{item.id}}" data-h="{{item.h}}" bindtouchstart="{{fader.start}}" catchtouchmove="{{fader.move}}" aria-role="slider" aria-label="{{item.label}}推子"><view class="mx__f"><view class="mx__k" id="mxk-{{item.id}}" style="bottom:{{item.h}}%"></view></view></view>
         <text class="mx__l">{{item.label}}</text>

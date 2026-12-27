@@ -21,14 +21,10 @@ const SLOW = 0.6, BEAT = 0.32;     // 交了以后这么久还没回，三个点
 const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
 const norm = (d) => ({ modern: d.modern, q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
 
-Component({
+Component(require('../q-kit/frame.js')({
   behaviors: [base],
   properties: {
-    phase: { type: String, value: 'play' },
-    receipt: { type: null, value: null },
-    area: { type: null, value: null },
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
-    keep: { type: Object, value: null },    // 上次写到一半就返回，save() 给的那份
+    dice: { type: Boolean, value: true },
   },
   data: { on: false, plain: false, cv: '', win: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '', into: '', dots: null },
   observers: { 'show, look, pal, dice, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
@@ -221,4 +217,4 @@ Component({
     demo() { return !!this.m && this.m.demo(); },
     skip() { if (this.m) this.m.skip(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
-});
+}, false, true));

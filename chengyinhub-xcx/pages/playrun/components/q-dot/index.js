@@ -9,19 +9,9 @@ const { Scene } = require('./engine/scene.js');
 const keyOf = (d) => `${d.q}|${d.multi ? 1 : ''}|${toList(d.options).map((x) => x.id).join()}`;
 const css = (w) => `left:${w.x.toFixed(1)}px;top:${w.y.toFixed(1)}px;font-size:${w.z.toFixed(1)}px;line-height:${w.lh.toFixed(1)}px;color:${w.col}${w.sw ? `;-webkit-text-stroke:${w.sw.toFixed(1)}px ${w.col}` : ''}`;
 
-Component({
+Component(require('../q-kit/frame.js')({
   properties: {
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    show: { type: Boolean, value: false },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
-    pet: { type: String, value: 'peng' },
-    reduced: { type: Boolean, value: false },
-    data: { type: null, value: null },
-    phase: { type: String, value: 'play' },
-    receipt: { type: null, value: null },
-    area: { type: null, value: null },
+    dice: { type: Boolean, value: true },
   },
   data: { alive: false, still: false, lines: [], keys: [], bg: '', ff: '', fw: 600 },
   observers: { 'show, look, pal, dice, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
@@ -101,4 +91,4 @@ Component({
     skip() { if (this.scene) this.scene.skip(); },
     submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
-});
+}, 'dot', true));

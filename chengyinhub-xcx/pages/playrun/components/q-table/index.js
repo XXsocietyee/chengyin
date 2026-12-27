@@ -15,14 +15,10 @@ const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
 const ROOM = 20;   // 画布上下多出一点，放影子
 
-Component({
+Component(require('../q-kit/frame.js')({
   behaviors: [base],
   properties: {
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
-    phase: { type: String, value: 'play' },
-    receipt: { type: Object, value: null },
-    area: { type: Object, value: null },
+    dice: { type: Boolean, value: true },
   },
   data: { cv: '', rows: [], rules: [], all: '', ink: '', live: '' },
   observers: {
@@ -162,4 +158,4 @@ Component({
     onRule(e) { if (this.can()) { this.m.toggle(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onAll() { if (this.can()) { this.m.restoreAll(); this.kick(); } },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
-});
+}));

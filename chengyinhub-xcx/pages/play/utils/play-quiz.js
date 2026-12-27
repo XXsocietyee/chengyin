@@ -56,11 +56,480 @@ function finished(view, kit) {
   return k && k.type === kit.type ? k : null
 }
 
+const { key: historyKey, scope: historyScope } = require('./play-history.js')
+const { id: exactId, integer } = require('./orient-score-view.js')
+const { toTimestamp } = require('../../../utils/datetime.js')
+const { onIdentityChange } = require('../../../utils/identity-sync.js')
+const { normalizeRouteState, ROUTE_MODE_BRANCH } = require('./play-route-state.js')
+const record = (o, keys) => o && Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).every(k => keys.includes(k))
+const list = a => Array.isArray(a) && a.length > 0 && Object.keys(a).length === a.length
+const text = v => typeof v === 'string' && v.trim().length > 0
+const distinct = ids => list(ids) && ids.every(text) && new Set(ids).size === ids.length
+// 仅使用已授权的选项图。沿用原题的地址解析和资源域名检查，不预取或缓存。
+function reviewImage(image) {
+  if (!text(image) || /[\\\s#]|\.\.|%(?:2e|5c)/i.test(image) || /%2f/i.test(image.split('?')[0])) return ''
+  const profile = /^\/profile\/upload\/\d{4}\/\d\d\/\d\d\/[\w-]+\.(?:png|jpe?g)$/
+  const config = require('../../../utils/config.js')
+  const local = profile.test(image)
+  if (!local) {
+    const oss = /^https:\/\/[\w.-]+\/upload\/[a-f0-9]{32}\.(?:png|jpe?g)(?:\?[\w%+&=./~-]+)?$/
+    if (!config.isTrustedAssetUrl(image)) return ''
+    if (image.startsWith(config.apiBaseUrl + '/')) {
+      if (!profile.test(image.slice(config.apiBaseUrl.length))) return ''
+    } else if (!oss.test(image) || !/\.oss-[\w-]+\.aliyuncs\.com\//.test(image)) return ''
+  }
+  try {
+    const app = typeof getApp === 'function' && getApp()
+    const resolve = app && typeof app.getImgUrl === 'function' && app.getImgUrl.bind(app)
+    if (!local && !resolve) return ''
+    return qaOptions([{ img: image }], resolve || null)[0].img === image ? image : ''
+  } catch (_) { return '' }
+}
+const fields = {
+  choice: ['options'], image: ['options'], spell: ['slots', 'candidates'], order: ['items'],
+  match: ['left', 'right'], sorting: ['bins', 'items'], story: ['step', 'options', 'steps'],
+}
+
+// 只投影屏幕上的字和位置。快照中的字符串不参与样式、事件名或更新路径。
+function finalFrame(review, look) {
+  if (!record(review, ['kind', 'resultText', 'question', 'selection'])) return
+  const { kind, resultText, question: q, selection: s } = review
+  if (!text(resultText) || !text(kind) || !Object.prototype.hasOwnProperty.call(fields, kind) || !q) return
+  const extra = kind === 'choice' && q.variant === 'table' ? ['columns', 'rows'] : []
+  if (kind === 'choice' || kind === 'image') extra.push('image')
+  if (!record(q, ['text', 'variant', ...fields[kind], ...extra]) || !text(q.text)) return
+  const type = kind === 'choice' ? (q.variant === 'table' ? 'table' : 'image' in q ? 'choice' : ['stardust', 'survival'].includes(look) ? 'choice-dot' : 'choice') : kind
+  if ('variant' in q && q.variant !== type) return
+  const used = new Set()
+  function rows(a, slot, photo) {
+    return list(a) && a.every(x => {
+      if (!record(x, photo ? ['id', 'text', 'image'] : ['id', 'text']) || !text(x.id) || used.has(x.id)) return false
+      used.add(x.id)
+      return (text(x.text) || (slot || photo) && x.text === '') && (!photo || text(x.image))
+    })
+  }
+  const find = (a, id) => a.find(x => x.id === id)
+  const subset = (a, ids) => distinct(ids) && ids.every(id => find(a, id))
+  const out = { type, text: q.text }
+  if (kind === 'choice' || kind === 'image') {
+    const photo = kind === 'image'
+    if ('image' in q) {
+      out.image = reviewImage(q.image)
+      if (!out.image) return
+    }
+    if (!rows(q.options, false, photo) || q.options.length < 2 || photo && q.options.length > 4
+      || !record(s, ['ids']) || !subset(q.options, s.ids)) return
+    out.rows = q.options.map(x => ({ id: x.id, text: x.text, on: s.ids.includes(x.id), image: photo ? reviewImage(x.image) : '' }))
+    if (photo && out.rows.some(x => !x.image)) return
+    if (type === 'table') {
+      const { columns, rows } = q
+      if (s.ids.length !== 1 || !list(columns) || columns.length < 2 || !columns.every(text)
+        || !list(rows) || rows.length !== out.rows.length) return
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]
+        if (!record(r, ['id', 'cells']) || r.id !== out.rows[i].id || !list(r.cells)
+          || r.cells.length !== columns.length || !r.cells.every(c => typeof c === 'string')) return
+        out.rows[i].cells = r.cells.slice()
+      }
+      out.columns = columns.slice()
+    }
+  } else if (kind === 'spell') {
+    if (!rows(q.slots, true) || !rows(q.candidates) || !record(s, ['picks']) || !subset(q.candidates, s.picks)
+      || q.slots.filter(x => x.text === '').length !== s.picks.length) return
+    let i = 0
+    out.rows = q.slots.map(x => {
+      const pick = x.text ? null : find(q.candidates, s.picks[i++])
+      return { id: x.id, text: x.text || pick.text, pick: pick && pick.id, on: !!pick }
+    })
+    out.pool = q.candidates.map(x => ({ id: x.id, text: x.text, on: s.picks.includes(x.id) }))
+  } else if (kind === 'order') {
+    if (!rows(q.items) || q.items.length < 2 || !record(s, ['order']) || !subset(q.items, s.order) || s.order.length !== q.items.length) return
+    out.rows = s.order.map(id => find(q.items, id))
+  } else if (kind === 'match') {
+    if (!rows(q.left) || q.left.length < 2 || !rows(q.right) || !record(s, ['pairs']) || !list(s.pairs)
+      || s.pairs.length !== q.left.length || !s.pairs.every(p => list(p) && p.length === 2)
+      || !subset(q.left, s.pairs.map(p => p[0])) || !subset(q.right, s.pairs.map(p => p[1]))) return
+    out.rows = q.left.map(x => {
+      const right = find(q.right, s.pairs.find(p => p[0] === x.id)[1])
+      return { id: x.id, text: x.text, right: right.text, rightId: right.id }
+    })
+    out.extra = q.right.filter(x => !s.pairs.some(p => p[1] === x.id))
+  } else if (kind === 'sorting') {
+    if (!rows(q.bins) || q.bins.length < 2 || !rows(q.items) || !record(s, ['placement']) || !list(s.placement)
+      || !s.placement.every(p => record(p, ['binId', 'ids']) && Array.isArray(p.ids))
+      || !subset(q.bins, s.placement.map(p => p.binId)) || s.placement.length !== q.bins.length) return
+    const ids = [].concat(...s.placement.map(p => p.ids))
+    if (!subset(q.items, ids) || ids.length !== q.items.length) return
+    if (q.bins.length === 2) out.sequence = q.items.map(x => x.id)
+    out.rows = q.bins.map(b => ({ id: b.id, text: b.text, items: s.placement.find(p => p.binId === b.id).ids.map(id => find(q.items, id)) }))
+  } else {
+    const multi = 'steps' in q, steps = multi ? q.steps : [{ step: q.step, text: q.text, options: q.options }]
+    if (!record(s, ['ids']) || !list(s.ids) || !list(steps) || steps.length !== s.ids.length
+      || !steps.every((x, i) => record(x, ['step', 'text', 'options']) && text(x.step) && text(x.text) && rows(x.options) && find(x.options, s.ids[i]))
+      || !distinct(steps.map(x => x.step))) return
+    if (multi && ('step' in q || 'options' in q)) {
+      const current = steps.find(x => x.step === q.step)
+      if (!current || JSON.stringify(q.options) !== JSON.stringify(current.options)) return
+    }
+    out.rows = steps.map((x, i) => ({ id: x.step, text: multi ? x.text : '',
+      options: x.options.map(o => ({ id: o.id, text: o.text, on: o.id === s.ids[i] })) }))
+  }
+  return out
+}
+
+// 正文保持挂载和原滚动位置。回看内容自适应高度，返回始终在滚动区外。
+// 普通主题没有骰局。只认本次在线外观与宿主解析的一致结果，不能靠默认星尘放行。
+function reviewTheme(page, response) {
+  const { dice, lookOn } = page.data, current = page._look
+  if (!dice || typeof dice.on !== 'boolean' || current?.legacy || lookOn === false || lookOn && !current) return
+  const on = dice.on
+  if (!on && (!current || lookOn !== true || page._plain || page._diceStage)) return
+  const look = on ? dice.look : str(current.style).toLowerCase()
+  const pal = on ? dice.pal : str(current.palette || 'default').toLowerCase()
+  if (!['paper', 'cyber', 'survival', 'stardust'].includes(look) || !['default', 'blue', 'white', 'yellow', 'red'].includes(pal)) return
+  if (current && (!!current.dice !== on || current.style !== look.toUpperCase()
+    || (current.palette || 'DEFAULT') !== pal.toUpperCase())) return
+  if (response) {
+    if (on ? response.diceRun?.enabled !== true : response.diceRun != null) return
+    let raw = response.look
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw) } catch (_) { return }
+    }
+    if (current || 'look' in response) {
+      const palette = raw?.palette ?? 'default'
+      if (!text(raw?.style) || raw.style.toLowerCase() !== look || !text(palette) || palette.toLowerCase() !== pal) return
+    }
+  }
+  return { look, pal, dice: on }
+}
+
+function fitFrame(f, d, theme) {
+  const win = wx.getWindowInfo()
+  const top = Number((d.chrome || {}).backMid) + (theme.dice ? Number(d.dice.row || 0) : 0)
+  const height = Math.min(win.windowHeight, (win.safeArea || {}).bottom || win.windowHeight) - top - 32
+  if (!(height > 0 && win.windowWidth > 0 && top >= 22)) return false
+  f.top = top
+  f.width = win.windowWidth
+  f.height = height
+  Object.assign(f, theme)
+  f.box = 'position:absolute;left:0;right:0;top:' + (top + 32) + 'px;height:' + height + 'px;word-break:break-all;'
+  return true
+}
+
+function reviewScope(page, topic, route, runKey, theme = reviewTheme(page)) {
+  const d = page.data, login = page._playLoginContext
+  if (!theme || page._revokedReviewLoad === page._playLoadEpoch
+    || require('../../../utils/xmas-gate.js').isCarol(topic)
+    || d.isMock || d.isPreview || d.carol || page._playDisposed || page._themeHidden || page._routeOfflineCopy
+    || d.routeCopy || d.netOff || page._netTypeOff || !exactId(page._playOwner) || !login || !text(login.generation)
+    || typeof page._isPlayAccountCurrent !== 'function' || !page._isPlayAccountCurrent()
+    || typeof page._capturePlayLoginContext !== 'function' || login.generation !== (page._capturePlayLoginContext() || {}).generation
+    || !exactId(topic) || !route || !exactId(route.sessionId) || exactId(runKey) !== exactId(route.sessionId)
+    || !['ACTIVE', 'COMPLETED'].includes(route.status) || !Number.isSafeInteger(route.version)
+    || route.version < 0 || !page._playLoadEpoch) return ''
+  return JSON.stringify([page._playOwner, login.generation, page._playLoadEpoch, str(d.activityId), str(topic),
+    str(route.sessionId), route.version, route.status, theme])
+}
+
+const reading = d => d && ['story', 'read', 'off'].includes(d.scene)
+function reviewRun(page) {
+  return page._plain ? page._plain.run : page._diceStage?.data?.run
+}
+function currentReview(page, binding = false) {
+  const d = page.data, route = page._routeState, scope = page._reviewScope
+  const run = reviewRun(page)
+  return scope && scope.key === reviewScope(page, d.topicId, route, page._serverRunKey)
+    && (!('configVersion' in route) || route.configVersion === scope.config)
+    && page._offlineReviewLoad !== page._playLoadEpoch
+    && page._historyConfigPin === scope.pin && scope.pin.loadEpoch === page._playLoadEpoch
+    && scope.pin.key === scope.historyKey && scope.pin.version === scope.config
+    && exactId(d.routeSessionId) === exactId(route.sessionId)
+    && (!scope.stage || scope.stage === (page._plain || page._diceStage))
+    && (!scope.theme.dice || (run ? run.enabled === true && exactId(run.sessionId) === exactId(route.sessionId)
+      && Number.isSafeInteger(run.stateVersion) && run.stateVersion === route.version
+      : binding && !scope.stage))
+    && !d.storyOffline && !d.storyExpired && page._playable !== false && Date.now() < scope.until
+    && (!scope.pass || scope.pass === toTimestamp(page._passExpiresAt))
+    && (!page._passExpiresAt || toTimestamp(page._passExpiresAt) >= scope.until)
+}
+function canShowReview(page) {
+  const d = page.data, quiz = d.quiz || {}, kit = d.playKit || {}
+  return d.chapterFull && !d.storyMap && (!d.dice.on || reading(d.dice)) && !d.dice.lost && !d.dice.veil && !d.dice.slip
+    && !page._quizNow && !quiz.data && !quiz.kept && !quiz.show && !quiz.fold && !quiz.lock
+    && !kit.show && !kit.quiz && !(d.advancedPlay || {}).show && !(d.chapterGate || {}).show
+}
+function eligible(n) {
+  return n && exactId(n.nodeId) && n.done === true && n.locked === false && toTimestamp(n.doneAt) > 0
+    && !n.skipped && !n.revealed && !n.exhausted && !n.expired && !n.visitedByTeam && !n.completedByTeam
+    && !n.history && !n.paused && (n.completionMode == null || n.completionMode === '' || n.completionMode === 'SOLVED')
+}
+function completedHere(route, id) {
+  const state = (route.nodeStates || {})[id]
+  return state === 'COMPLETED' || state == null && route.routeMode !== ROUTE_MODE_BRANCH
+}
+// 原引用仍可能被原地改写。只在原凭据里保留内容摘要。
+function reviewDigest(review) {
+  try { return require('../../../utils/verification-readback.js').sha256(JSON.stringify(review)) }
+  catch (_) { return '' }
+}
+function acceptsKind(n, kind) {
+  const qa = n.advancedConfig?.qa
+  if (qa?.enabled && qa.judge !== false && String(qa.mode).toUpperCase() === 'PICK') {
+    return kind === 'choice' || kind === 'image'
+  }
+  return true
+}
+function liveReviewNode(page, id) {
+  const d = page.data, route = page._routeState
+  const all = (d.nodes || []).filter(n => n && exactId(n.nodeId) === id), n = all[0]
+  if (all.length !== 1 || !eligible(n) || n.routeNodeState && n.routeNodeState !== 'COMPLETED'
+    || !completedHere(route, id)) return
+  const catalog = (page._routeNodeCatalog || []).filter(x => x && exactId(x.nodeId) === id)
+  const original = catalog[0], summary = n.diceReview
+  const proof = original && page._reviewScope.proofs.get(original.diceReview)
+  if (!proof || proof.id !== id || proof.at !== toTimestamp(n.doneAt) || !eligible(original) || original.doneAt !== n.doneAt
+    || catalog.length !== 1 || proof.chapter !== exactId(n.chapterId) || proof.chapter !== exactId(original.chapterId)
+    || !record(summary, ['kind', 'resultText']) || summary.kind !== original.diceReview.kind
+    || summary.resultText !== original.diceReview.resultText || !acceptsKind(original, summary.kind)
+    || proof.digest !== reviewDigest(original.diceReview)) return
+  return original
+}
+// 旧章只认本次在线返回并已投影的那一个对象，不能用旧章的故事覆盖本题。
+function reviewNode(page, id) {
+  const scope = page._reviewScope, live = liveReviewNode(page, id)
+  if (live) return live
+  const h = scope.history
+  if (!h || h.configVersion !== scope.config || !pinned(page, h) || h !== page._currentCompletedHistory() || h.nodes !== page._historyNodes
+    || scope.read !== page._historyReadGeneration || !completedHere(page._routeState, id)) return
+  const current = (page.data.nodes || []).filter(n => n && exactId(n.nodeId) === id)
+  const catalog = (page._routeNodeCatalog || []).filter(n => n && exactId(n.nodeId) === id)
+  const node = h.nodes.find(n => exactId(n.nodeId) === id)
+  const proof = node && scope.earned.get(node.diceReview)
+  if (!proof || proof.id !== id || proof.chapter !== exactId(node.chapterId)
+    || node.readOnly !== true || node.history !== true || node.done !== true) return
+  // 同站先选剧情再答题时，旧剧情不能替后题作证。
+  if (current.length > 1 || catalog.length > 1 || current.concat(catalog).some(n =>
+    n.diceReview || !eligible(n) || exactId(n.chapterId) !== proof.chapter || !acceptsKind(n, node.diceReview.kind))) return
+  if (proof.digest === reviewDigest(node.diceReview)) return node
+}
+
+function online(d, options) {
+  return record(options, ['trusted']) && options.trusted === true && d && typeof d === 'object'
+    && !('savedAt' in d) && !d.offlineCopy && !d.routeCopy && !d._routeOfflineCopy
+}
+
+function pinned(page, h) {
+  const pin = page._historyConfigPin
+  return pin && pin.key === historyKey(h) && pin.version === h.configVersion && !!exactId(h.configVersion)
+}
+
+function bindHistory(page, d, h, options) {
+  page._clearDiceHistoryReview()
+  const scope = page._reviewScope
+  if (!online(d, options) || !scope || !h || !Array.isArray(d.nodes) || !Array.isArray(h.nodes)
+    || !Number.isSafeInteger(page._historyReadGeneration) || !page._historyReadGeneration
+    || d.readOnly !== true || !pinned(page, h) || h.configVersion !== d.configVersion
+    || ![d.routeSessionId, d.activityId, d.topicId, d.configVersion].every(text)
+    || scope.config !== h.configVersion || d.status === 'ENDED' || d.status === 'STATUS_ENDED'
+    || h.owner !== exactId(page._playOwner) || h.routeSessionId !== exactId(d.routeSessionId)
+    || h.routeSessionId !== exactId(page._serverRunKey) || h.topicId !== exactId(d.topicId)
+    || h.topicId !== exactId(page.data.topicId) || h.activityId !== integer(d.activityId)
+    || h.activityId !== integer(page.data.activityId || 0) || page._historyNodes !== h.nodes
+    || typeof page._currentCompletedHistory !== 'function' || page._currentCompletedHistory() !== h
+    || !currentReview(page, true)) return false
+  const earned = new WeakMap()
+  let hasHistory = false
+  for (const raw of d.nodes) {
+    const id = raw && exactId(raw.nodeId)
+    if (!id || !raw.diceReview || raw.history !== true || raw.done !== true || raw.locked
+      || raw.skipped || raw.exhausted || raw.revealed || raw.completedByTeam || raw.visitedByTeam || raw.expired
+      || raw.completionMode && raw.completionMode !== 'SOLVED'
+      || d.nodes.filter(n => n && exactId(n.nodeId) === id).length !== 1
+      || !finalFrame(raw.diceReview, scope.theme.look)) continue
+    const node = h.nodes.find(n => n.nodeId === id)
+    if (node && node.diceReview === raw.diceReview && exactId(raw.chapterId) && node.chapterId === exactId(raw.chapterId)) {
+      const digest = reviewDigest(raw.diceReview)
+      if (!digest) continue
+      earned.set(node.diceReview, { id, chapter: node.chapterId, digest })
+      hasHistory = true
+    }
+  }
+  scope.history = h
+  scope.read = page._historyReadGeneration
+  scope.earned = earned
+  scope.hasHistory = hasHistory
+  if (hasHistory && typeof page._refreshDiceReviewCards === 'function') armExpiry(page, scope)
+  return true
+}
+
+// 先验原回包，映射后才核页面的场次字段。弱引用只绑定原对象与完成记录，不另存题面。
+function projectReviews(page, nodes, d, options) {
+  page._clearDiceReview()
+  if (!online(d, options) || nodes !== d.nodes || !Array.isArray(nodes)
+    || d.leadSpectator || d.registered !== true || d.playable !== true
+    || typeof page._routeStateVersionKnown !== 'function' || typeof page._acceptRouteStateProjection !== 'function'
+    || !page._routeStateVersionKnown(d.routeState) || !page._acceptRouteStateProjection(d.routeState)) return
+  const theme = reviewTheme(page, d)
+  if (!theme) return
+  const route = normalizeRouteState(d.routeState), key = reviewScope(page, d.topicId, route, d.runKey, theme)
+  const pass = d.selfPlay ? toTimestamp(d.expiresAt) : 0
+  const until = Math.min(d.selfPlay ? pass : toTimestamp(d.playUntil),
+    ...[d.expiresAt, d.playUntil].filter(v => v != null).map(toTimestamp))
+  if (!key || !Number.isSafeInteger(until) || until <= Date.now()) return
+  let input = d.routeState
+  if (typeof input === 'string') {
+    try { input = JSON.parse(input) } catch (_) { return }
+  }
+  if (!input || integer(input.version) !== String(route.version)
+    || d.activityId != null && integer(d.activityId) !== integer(page.data.activityId || 0)) return
+  const config = input.configVersion
+  const pin = page._historyConfigPin
+  const binding = historyKey(historyScope(page._playOwner, page.data.activityId, d.topicId, route.sessionId))
+  if (!text(config) || !exactId(config) || !pin || !binding || pin.key !== binding || pin.version !== config
+    || pin.loadEpoch !== page._playLoadEpoch || page._offlineReviewLoad === page._playLoadEpoch) return
+  let any = false
+  const proofs = new WeakMap()
+  for (const n of nodes) {
+    if (!eligible(n) || !completedHere(route, n.nodeId) || !Object.prototype.hasOwnProperty.call(n, 'diceReview')
+      || !finalFrame(n.diceReview, theme.look)
+      || nodes.filter(x => x && str(x.nodeId) === str(n.nodeId)).length !== 1) continue
+    const chapter = exactId(n.chapterId)
+    const digest = reviewDigest(n.diceReview)
+    if (!chapter || !digest) continue
+    proofs.set(n.diceReview, { id: exactId(n.nodeId), chapter, at: toTimestamp(n.doneAt), digest })
+    any = true
+  }
+  if (!any && nodes.some(n => n && n.diceReview)) return
+  page._reviewScope = { key, theme, proofs, until, pass, config, pin, historyKey: binding, any, off: onIdentityChange(event => {
+    if (event.scope === 'session-cleared') page._clearDiceReview()
+    else page._checkDiceReview()
+  }) }
+  if (any && typeof page._refreshDiceReviewCards === 'function') armExpiry(page, page._reviewScope)
+}
+
+function refreshCards(page) {
+  if (page._playDisposed || page._refreshingReviews || typeof page._refreshDiceReviewCards !== 'function') return
+  page._refreshingReviews = true
+  // 权限和画面已同步撤下。同一轮只重绘一次，等 onUnload 标明页面已卸载。
+  Promise.resolve().then(() => {
+    try {
+      if (!page._playDisposed) page._refreshDiceReviewCards()
+    } finally { page._refreshingReviews = false }
+  })
+}
+
+// 同一份授权只留一个回调。长于平台上限时，到段末再按原期限计算。
+function armExpiry(page, scope) {
+  if (scope.revoke) return
+  const revoke = () => {
+    if (scope !== page._reviewScope || scope.revoke !== revoke) return
+    const left = scope.until - Date.now()
+    if (left <= 0 || !currentReview(page, true)) return page._clearDiceReview()
+    scope.expiry = setTimeout(revoke, Math.min(left, 2147483647))
+  }
+  scope.revoke = revoke
+  scope.expiry = setTimeout(revoke, Math.min(scope.until - Date.now(), 2147483647))
+}
+
+function reviewReady(page) {
+  return !!page._reviewScope && currentReview(page) && canShowReview(page)
+    && !page.data.diceReview && !page.data.dice.lock && !page._reviewScope.pending
+}
+
 // 写成 const 对象再返回：台账、处理器门禁只扫 `const X = {` 的键
 function methods(req) {
   const m = {
   /* ---------- 分包 ---------- */
-  _quizBoot(nodes) { if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch() },
+  _quizBoot(nodes, response, options) {
+    projectReviews(this, nodes, response, options)
+    if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch()
+  },
+  _bindDiceHistoryReview(raw, history, options) {
+    return bindHistory(this, raw, history, options)
+  },
+  _clearDiceHistoryReview() {
+    const scope = this._reviewScope
+    if (!scope || !scope.history) return
+    const changed = scope.hasHistory
+    scope.hasHistory = false
+    scope.history = scope.earned = null
+    if (scope.fromHistory) this.onCloseDiceReview()
+    if (!scope.any) { clearTimeout(scope.expiry); scope.expiry = scope.revoke = null }
+    if (changed) refreshCards(this)
+  },
+  _clearDiceReview() {
+    const scope = this._reviewScope
+    this._reviewScope = null
+    if (scope) { scope.pending = null; clearTimeout(scope.expiry); if (scope.off) scope.off() }
+    if (this.data.diceReview) this.onCloseDiceReview()
+    if (scope && (scope.any || scope.hasHistory)) refreshCards(this)
+  },
+  _checkDiceReview() {
+    const frame = this.data.diceReview
+    const scope = this._reviewScope
+    if (!scope) return false
+    // 首包先于场景挂载。没有场次可核时不能开，已展示或已绑定的场景消失时立即撤。
+    if (scope.theme.dice && !scope.stage && !frame && !scope.pending && !reviewRun(this) && currentReview(this, true)) return false
+    if (!currentReview(this) || frame && reviewNode(this, frame.nodeId)?.diceReview !== scope.shown) {
+      this._clearDiceReview()
+      return false
+    }
+    scope.stage = this._plain || this._diceStage
+    if (frame && !canShowReview(this)) this.onCloseDiceReview()
+    return true
+  },
+  _canDiceReview(nodeId) {
+    const id = exactId(nodeId)
+    if (!id || !reviewReady(this)) return false
+    const n = reviewNode(this, id)
+    const theme = this._reviewScope.theme
+    const frame = n && finalFrame(n.diceReview, theme.look)
+    return !!frame && fitFrame(frame, this.data, theme)
+  },
+  _openDiceReview(nodeId) {
+    const d = this.data, id = exactId(nodeId)
+    if (!id || !this._checkDiceReview() || !reviewReady(this)) return false
+    const scope = this._reviewScope, n = reviewNode(this, id)
+    if (!n) return false
+    const frame = finalFrame(n.diceReview, scope.theme.look)
+    if (!frame || !fitFrame(frame, d, scope.theme)) return false
+    scope.fromHistory = n.history === true
+    frame.nodeId = id
+    // 下一拍显示前重验，期间换号、切后台、换局或开题都不能把旧画面带回来。
+    const show = () => {
+      if (scope !== this._reviewScope || scope.pending !== show) return
+      scope.pending = null
+      if (!this._checkDiceReview() || !canShowReview(this) || this.data.dice.lock) return
+      const now = reviewNode(this, id)
+      if (!now || now.diceReview !== n.diceReview) return
+      scope.shown = now.diceReview
+      armExpiry(this, scope)
+      this.setData(frame.dice ? { diceReview: frame, 'dice.lock': true } : { diceReview: frame })
+    }
+    scope.pending = show
+    wx.nextTick(show)
+    return true
+  },
+  onCloseDiceReview(event) {
+    if (event && event.detail && event.detail.hidden === true) return this._clearDiceReview()
+    const scope = this._reviewScope
+    if (!this.data.diceReview && !scope?.pending) return
+    if (scope) {
+      clearTimeout(scope.expiry)
+      scope.expiry = scope.pending = scope.revoke = scope.shown = null
+      scope.fromHistory = false
+    }
+    const closing = this.data.diceReview
+    if (closing) {
+      const d = this.data.dice
+      this.setData(Object.assign({ diceReview: null }, closing.dice && reading(d) && d.on && !d.veil && !this._quizNow ? { 'dice.lock': false } : {}))
+    }
+    if (!scope) return
+    if (!currentReview(this, true)) return this._clearDiceReview()
+    if ((scope.any || scope.hasHistory) && typeof this._refreshDiceReviewCards === 'function') armExpiry(this, scope)
+    // 回看期间旧章可能已重铺，解锁后按最新资格合并刷新。
+    if (closing && reviewReady(this)) refreshCards(this)
+  },
   /** false = 这台手机取不了分包，马上用现有面板 */
   _quizFetch() {
     if (this._quizC || this._quizP) return true
@@ -103,6 +572,7 @@ function methods(req) {
   },
   /** 开这一站：有玩法就开，只要到达的直接走到达。定位那一问在 startGame 的 _startGate，问完才开 */
   _quizGo(node, tapped) {
+    if (this._reviewScope) this.onCloseDiceReview()
     const id = str(node.nodeId), now = this.data.advancedPlay || {}
     if (!(this.data.dice || {}).on) return false
     if (now.show && now.node && str(now.node.nodeId) === id) { if (now.err) this.retryAdvancedStart(); else if (this._quizWaits()) this._quizPush(); return true }   // 快点两下
@@ -158,6 +628,7 @@ function methods(req) {
   /** playKit 的新状态从这里过一遍：接的话改成整屏、旧面板都不出；不接就原样 */
   _quizTake(state) {
     const kit = state && state.kit, q = this._quizNow
+    if (kit && this._reviewScope) this.onCloseDiceReview()
     this._quizRaw = state
     if (!kit) return state
     if (!q && kit.type === 'qa') this._quizPics(null, kit)
@@ -203,6 +674,8 @@ function methods(req) {
   _quizSoon(ms) { clearTimeout(this._quizS); this._quizS = setTimeout(() => this._quizAgain(), ms) },
   /** 等的东西到了：同一份再过一遍 */
   _quizAgain() {
+    if (this._reviewScope) this._checkDiceReview()
+    if (this.data.diceReview?.dice && !this.data.dice.lock) this.setData({ 'dice.lock': true })
     const now = this.data.playKit || {}
     if (this._playDisposed || now.quiz !== 'wait' || !now.kit || !this._quizRaw) return
     this.setData({ playKit: this._quizTake(Object.assign({}, this._quizRaw, { kit: now.kit, readyForBase: now.readyForBase })) }, () => entry.panel(this, req))
@@ -303,13 +776,14 @@ function methods(req) {
   },
   /** 骰子收起来了，题还开着：换成页面根上那一个 */
   _quizMove() {
+    this._clearDiceReview()
     const q = this._quizNow
     if (!q || !q.stop || q.done || !this._quizOn()) return
     q.shut = true
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
+  _quizFree() { this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },

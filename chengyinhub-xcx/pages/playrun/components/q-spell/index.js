@@ -10,19 +10,9 @@ const sky = require('./sky.js')(typeof wx !== 'undefined' && wx.worklet);
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
 const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0 };
 
-Component({
+Component(require('../q-kit/frame.js')({
   properties: {
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    show: { type: Boolean, value: false },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
-    pet: { type: String, value: 'peng' },
-    reduced: { type: Boolean, value: false },
-    data: { type: null, value: null },
-    phase: { type: String, value: 'play' },
-    receipt: { type: null, value: null },
-    area: { type: null, value: null },
+    dice: { type: Boolean, value: true },
     squeeze: { type: null, value: { k: 1, y: 0 } },   // 匾缩到几成、贴着哪条底边
   },
   data: { brush: '', webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '', grip: '' },
@@ -139,4 +129,4 @@ Component({
     onTileCancel() { this.hand = ''; if (this.play) this.play.tiles.cancel(); },
     onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onGap', 'onTile']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
-});
+}, 'spell', true));

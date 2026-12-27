@@ -135,7 +135,7 @@ Component({
       const base = 'crafted ' + (look ? look[1] : 'stardust') + (d.reduced ? ' still' : '');
       if (base !== f.base) { f.base = base; this.setData({ art: base }); }
       if (ok && !f.ok) this._respond(true);
-      else if (!ok && n > f.n && !k.lastCorrect) this._respond(false);
+      else if (!ok && n > f.n && !k.lastCorrect && k.type !== 'hangman') this._respond(false);
       f.ok = ok; f.n = n;
       return true;
     },

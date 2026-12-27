@@ -1,7 +1,14 @@
-<view wx:if="{{show && data}}" class="qi">
+<view wx:if="{{!frame && show && data}}" class="qi">
   <canvas wx:if="{{gl}}" type="webgl" class="qi__cv qi__cv--gl" style="{{cv}}" />
   <canvas wx:else type="2d" class="qi__cv qi__cv--2d" style="{{cv}}" />
   <view class="qi__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:for="{{rows}}" wx:key="id" class="qi__pick {{reader ? 'is-reader' : ''}}" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" />
   <view class="qi__live" aria-live="polite">{{live}}</view>
+</view>
+<view wx:if="{{frame}}" style="position:relative;height:{{print.h || 240}}px">
+  <view wx:for="{{frame.rows}}" wx:key="id" style="position:absolute;{{print.boxes ? print.boxes[index] : 'opacity:0;width:1px;height:1px'}}">
+    <image src="{{item.image}}" data-i="{{index}}" mode="aspectFill" fade-in="{{false}}" bindload="frameLoad" binderror="frameError"
+      style="width:100%;height:100%;box-sizing:border-box;{{item.on ? 'border:3px solid var(--pr-acc)' : 'opacity:.55'}}"/>
+    <text wx:if="{{item.text}}" class="qi__live">{{item.text}}</text>
+  </view>
 </view>
