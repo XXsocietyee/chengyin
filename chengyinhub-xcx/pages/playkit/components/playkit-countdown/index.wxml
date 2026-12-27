@@ -4,7 +4,7 @@
      所以主按钮仍是「开始」→ 计时中 → 到点亮出商家那句话;原型里「找到了 / 油烧完判负」那条合同服务端没有。
      2026-12-08 kitsB:到点那一下照原型 api.ok 的结果行 —— 主按钮下面绿勾 + 商家那句话 +「继续」(收起)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
   <view class="oc-sc">
   <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
     <view class="oc__k pe pe--blur">倒计时</view>

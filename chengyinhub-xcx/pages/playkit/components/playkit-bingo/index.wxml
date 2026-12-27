@@ -2,7 +2,7 @@
      眉题 + 题目 + 3×3 编号格(点亮 = 高亮色);点一格在下面一行说它怎么亮;
      连成一线 / 九格全亮(服务端记账)出绿勾一句 + 继续)。点亮发生在别的节点,这一屏只呈现。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced bg--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">

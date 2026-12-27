@@ -7,6 +7,7 @@ const { isStaleFix } = require('./play-location-once.js')
 const { isLowAccuracy } = require('./play-accuracy.js')
 const { id: preciseId } = require('./orient-score-view.js')
 const { qaOptions } = require('./playkit-questo.js')
+const { haptic } = require('../../../utils/motion.js')
 const playHistory = require('./play-history.js')
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const { isCarol } = require('../../../utils/xmas-gate.js')
@@ -45,20 +46,38 @@ function pick(d) {
   return mine.find(placed) || mine.find(visible) || null
 }
 const ARRIVE_VIBRATE = [90, 70, 90, 70, 160]
-function playArriveVibrate() {
-  if (typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return
+function clearLeadTimers(page) {
+  if (!page) return
+  if (Array.isArray(page._arriveVibrateTimers)) {
+    page._arriveVibrateTimers.forEach(id => clearTimeout(id))
+    page._arriveVibrateTimers = null
+  }
+  if (page._roadPickupFlyT) { clearTimeout(page._roadPickupFlyT); page._roadPickupFlyT = null }
+  if (page._roadPickupBannerT) { clearTimeout(page._roadPickupBannerT); page._roadPickupBannerT = null }
+}
+function playArriveVibrate(page) {
+  if (Array.isArray(page && page._arriveVibrateTimers)) {
+    page._arriveVibrateTimers.forEach(id => clearTimeout(id))
+    page._arriveVibrateTimers = null
+  }
+  const reducedMotion = !!(page && page.data && page.data.reducedMotion)
+  if (reducedMotion) return
+  const timers = []
   let at = 0
   for (let i = 0; i < ARRIVE_VIBRATE.length; i += 2) {
     const delay = at
     if (delay === 0) {
-      try { wx.vibrateShort({ type: 'medium', fail: () => {} }) } catch (e) {}
+      haptic({ type: 'medium', reducedMotion })
     } else {
-      setTimeout(() => {
-        try { wx.vibrateShort({ type: 'medium', fail: () => {} }) } catch (e) {}
+      const t = setTimeout(() => {
+        if (page && page._playDisposed) return
+        haptic({ type: 'medium', reducedMotion: !!(page && page.data && page.data.reducedMotion) })
       }, delay)
+      timers.push(t)
     }
     at += ARRIVE_VIBRATE[i] + (ARRIVE_VIBRATE[i + 1] || 0)
   }
+  if (page && timers.length) page._arriveVibrateTimers = timers
 }
 function freshDist(d, n, loc) {
   if (!placed(n) || n.done) return null
@@ -292,7 +311,7 @@ const methods = {
           leadObj.arrived = st.arrived
           leadObj.leadText = st.arrived ? '到了' : '还有 ' + prog.remainM + ' 米'
           if (st.arrived && !prevArrived) {
-            playArriveVibrate()
+            playArriveVibrate(this)
             st.leadJump = true
           }
           if (st.leadJump) leadObj.leadJump = true
@@ -392,11 +411,12 @@ function track(page, put) {
     const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
     put({ maps, mini: maps && above && key ? lead : null })
   }
-  let timer = page.data.dice.on ? setInterval(sync, 100) : null
+  let timer = null
+  if (page.data.dice.on) timer = setInterval(sync, 100)
   return {
     track: sync, edge: e => e, touch() {}, act() {},
     locate() { if (!dead) { page._leadLay(); if (page._diceMapSync) page._diceMapSync() } },
-    free() { dead = true; if (timer) { clearInterval(timer); timer = null } if (io) io.disconnect(); put({ mini: null, maps: false }) },
+    free() { dead = true; clearLeadTimers(page); if (timer) { clearInterval(timer); timer = null } if (io) io.disconnect(); put({ mini: null, maps: false }) },
   }
 }
 

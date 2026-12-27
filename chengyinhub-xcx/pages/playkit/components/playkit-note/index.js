@@ -8,6 +8,7 @@ const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
 const { toList, keyed } = require('../../utils/kit-list.js');
+const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
@@ -65,7 +66,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); } },
+  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); } },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {
@@ -92,6 +93,8 @@ Component({
         gkResult.bad(this, '写一句再留下');
         return;
       }   // 原型 api.bad('写一句再留下')
+      // 连点两下只交一次:回执到之前(或 8 秒没回)不再交
+      if (!holdSubmit(this)) return;
       // 留言提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()

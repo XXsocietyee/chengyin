@@ -211,7 +211,7 @@ Component({
        而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
     attached() { this._shake = createShakeDetector(() => this.onRoll()); },
     ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
-    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
+    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._d20Timeout); clearTimeout(this._d20DoneT); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offShake(); this._stopHold(); this._destroyD20(); this._destroyD6(); },

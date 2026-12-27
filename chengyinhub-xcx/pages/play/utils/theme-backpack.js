@@ -477,7 +477,7 @@ function methods(req) {
       this._themeView = view;
       retainBag(this);
       const retry = (this._inventory && this._themePending) || (this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_'));
-      const nextTabs = this.bagTabsFor();
+      const nextTabs = tabsForPage(this);
       const viewPatch = { themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: retry && this.data.themeBagUnknown ? this.data.themeBagError : '' };
       if (!sameTabs(this.data.themeBagTabs, nextTabs)) viewPatch.themeBagTabs = nextTabs;
       this.setData(viewPatch);
@@ -629,12 +629,11 @@ function methods(req) {
       return loading;
     },
     bagTabsFor() {
-      const d = this.data || {};
-      return bagTabsFor(d.themeBagTabs, { isCarol: d.carol, cast: d.cast, castUnread: d.castUnread });
+      return tabsForPage(this);
     },
     openThemeBackpack() {
       if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
-      const tabs = this.bagTabsFor();
+      const tabs = tabsForPage(this);
       const openCast = tabs.some((t) => t.key === 'cast') && Number(this.data.castUnread) > 0;
       const tab = openCast ? 'cast' : (this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items');
       this.setData({ themeBagTabs: tabs, themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
@@ -688,7 +687,7 @@ function methods(req) {
     changeThemeBackpackTab(e) {
       const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
       const from = this.data.themeBackpackTab;
-      const tabs = this.bagTabsFor();
+      const tabs = tabsForPage(this);
       if (key === 'cast' && !tabs.some((t) => t.key === 'cast')) return;
       if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection(tabs.map((t) => t.key), from, key));
       this.setData({ themeBackpackTab: key });
@@ -1006,6 +1005,11 @@ function pickupSurprise(item, opts) {
   const bag = Object.assign({}, base, { items });
   bag.counts = countsOf(bag);
   return { item: entry, foundBy, foundByName, surpriseLine: entry.surpriseLine, bag };
+}
+
+function tabsForPage(p) {
+  const d = (p && p.data) || {};
+  return bagTabsFor(d.themeBagTabs, { isCarol: d.carol, cast: d.cast, castUnread: d.castUnread });
 }
 
 /* 角色页签动态拼接:仅非圣诞颂歌且 cast.on 且有角色卡时才追加第 4 页签 */

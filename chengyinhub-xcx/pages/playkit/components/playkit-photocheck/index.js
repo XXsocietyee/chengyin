@@ -135,7 +135,7 @@ Component({
       this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
     },
-    detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
+    detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); clearTimeout(this._resT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -182,7 +182,7 @@ Component({
         const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
         if (stage && typeof stage.ring === 'function') stage.ring(false);
       };
-      if (this.data.washed || this.data.judging) setTimeout(fire, RESULT_MS); else fire();
+      if (this.data.washed || this.data.judging) { clearTimeout(this._resT); this._resT = setTimeout(fire, RESULT_MS); } else fire();
     },
     'photoVerified, rewardCeiling, passed': function (photoVerified, rewardCeiling, passed) {
       if (passed && this.data.sending) { if (typeof this._clearSend === 'function') this._clearSend(); this.setData({ sending: false }); }

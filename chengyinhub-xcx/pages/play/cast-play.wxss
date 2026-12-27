@@ -115,7 +115,7 @@
 /* 新线索过渡(player.html:40 1s .45s both,遵循 cast-play 约定只用过渡不用 @keyframes) */
 .ccard__bio{ font-size:36rpx; line-height:1.8; color:var(--cy-color-text-primary); }
 .ccard__bio + .ccard__bio{ margin-top:20rpx; }
-.ccard__bio.is-fresh, .ccard__clue.is-fresh{ opacity:0; transform:translateY(16px); filter:blur(6px); transition:opacity 1s ease .45s, transform 1s ease .45s, filter 1s ease .45s; }
+.ccard__bio.is-fresh, .ccard__clue.is-fresh{ opacity:0; transform:translateY(16px); filter:blur(6px); transition:opacity .35s ease .35s, transform .35s ease .35s, filter .35s ease .35s; }
 .ccard__bio.is-fresh.is-in, .ccard__clue.is-fresh.is-in{ opacity:1; transform:none; filter:none; }
 .play--reduced-motion .ccard__bio.is-fresh, .play--reduced-motion .ccard__clue.is-fresh{ opacity:1; transform:none; filter:none; transition:none; }
 

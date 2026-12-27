@@ -132,7 +132,7 @@ Component({
         kindKey: kindKey,
         titleText: String(this.data.title || '').trim() || TITLE,
         qrSrc: qrDataUri(String(this.data.title || '').trim() || TITLE),
-        camLive: !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline、不支持基础库或相机报错均回落 wx.scanCode(z34 Q73)
+        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline、不支持基础库或相机报错均回落 wx.scanCode(z34 Q73)
         overlayW: clampScale(this.properties.overlayScale) + '%',
       });
     },

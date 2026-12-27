@@ -15,9 +15,9 @@
 <wxs module="ln" src="../q-shell/ln.wxs"></wxs>
 <view wx:if="{{frame}}" class="qst__in" style="--qst-acc:{{print.acc}};--qst-ink:{{print.ink}};padding:0 {{print.r}}px 24px {{print.l}}px">
   <view wx:for="{{frame.rows}}" wx:key="id" style="padding-bottom:24px">
-    <view wx:if="{{item.text}}" class="qst__t"><view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view></view>
+    <view wx:if="{{item.text}}" class="qst__t"><block wx:if="{{dice}}"><view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view></block><block wx:else>{{item.text}}</block></view>
     <view wx:for="{{item.options}}" wx:key="id" class="qst__o {{item.on ? 'is-sent' : 'is-gone'}}" style="transition:none;margin-left:{{print.pen - print.l}}px">
-      <view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view>
+      <block wx:if="{{dice}}"><view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view></block><block wx:else>{{item.text}}</block>
     </view>
   </view>
 </view>

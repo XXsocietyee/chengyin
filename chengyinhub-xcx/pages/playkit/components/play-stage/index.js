@@ -162,7 +162,7 @@ function buildOutcomeCard(input) {
   const branch = kind && rules && rules[kind] && typeof rules[kind] === 'object' ? rules[kind] : null;
   const reply = branch && typeof branch.reply === 'string' ? branch.reply.trim() : '';
   const images = branch && Array.isArray(branch.images)
-    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3)
+    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3).map((url, k) => ({ k, url }))
     : [];
   const hasCoupon = kind === 'pass' && src.couponIssued === true;
   const couponText = hasCoupon ? '已放进卡包' : '';
@@ -386,7 +386,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearOutcomeTimer(); this._clearPalTimer(); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {

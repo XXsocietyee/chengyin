@@ -234,7 +234,6 @@ Component({
     onAccept(e) { this._emit('accept', e.detail); },   // 接力签:detail = { text, photoUrl }
     onClose() { this._emit('close'); },
     onRetry() { this._emit('retry'); },
-    onRequestClose(e) { this._emit('requestclose', e.detail); },
 
     /* 整屏那批的动作。同样收口成 kitaction —— 页面按 type + action 分派,
        不逐个往上抛同名事件(要挂十几组 bind 才接得全,漏一个就是静默失效)。 */

@@ -3,7 +3,7 @@
      原型押定之后选项不变淡、「就选它」也不撤(api.ok 只往卡尾加结果块),这里照样留着,只是不再接点按)。
      押完不当场判对错:答案事后由商家给,揭晓 / 作废由服务端回执带来,写成安静的一行。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pd {{reducedMotion ? 'gk--reduced' : ''}} {{optIn}}">
     <view class="gk__ic gk-badge gk-badge--play {{committed || revealKind ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">预测</view>

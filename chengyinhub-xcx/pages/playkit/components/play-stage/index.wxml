@@ -65,7 +65,7 @@
   <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}} {{outcomeShown ? 'st__outcome--shown' : ''}} {{reducedMotion ? 'st__outcome--reduced' : ''}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}">
     <view class="st__outcome-t" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
     <view class="st__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-      <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+      <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="k" src="{{item.url}}" mode="aspectFill" />
     </view>
     <view class="st__outcome-coupon" wx:if="{{outcomeCard.couponIssued === true}}">{{outcomeCard.couponText}}</view>
     <view class="st__outcome-medals" wx:if="{{outcomeCard.hasMedals}}">

@@ -5,7 +5,7 @@
      2026-12-08 kitsB:普通三档(文字 / 语音 / 图片)的外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full);
      回执是原型 api.ok 的 .gres:点阵勾 + 商家的回复 +「继续」(内嵌也有),750ms 后收成「眉题 + 扫码 + 回执」。显形档(ar/)原样不动。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
   <view class="{{kindKey === '显形' ? 'g-col' : 'gk'}} sc {{inline ? 'sc--embed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <!-- 显形档是整屏相机(上面不留玩法页的地址栏,用户 2026-09-22 纠正):
          标题跟着内容走 —— 取景时在底部说明条里,相机起不来时是旁路块的第一行。 -->
