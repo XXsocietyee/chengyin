@@ -36,12 +36,31 @@ const KIT_TYPES = [
   'hangman', 'accusation',
 ];
 
-const verdictReceipt = require('../../utils/verdict-receipt.js');
+const fallback = require('../../utils/verdict-receipt.js');
+// 新题面自己按回执演一次，台面只给旧题面补结果，切换时清掉上一次快照。
+const verdictReceipt = {
+  watch(host, show, kit) {
+    const drawn = host._paintKit(show && kit);
+    fallback.watch(host, show && !drawn, kit);
+  },
+};
 
 const LIGHT_KITS = ['estimate', 'countdown', 'stopwatch', 'diceroll', 'bingo'];
 
+const lines = {
+  qa: ['我再认认字', '认出来了', '点转'],
+  hangman: ['再听听翻牌声', '翻齐了', '点转'],
+  estimate: ['再调一格试试', '对上频了', '点点'],
+  hidden: ['手电借你', '照到了', '探转'],
+  mixer: ['再听一遍吧', '听出来了', '探点'],
+  barter: ['天平晃了晃', '两边平了', '沉转'],
+  testimony: ['再看眼证据', '证据对上了', '探点'],
+  streetseq: ['慢慢走', '脚步真齐', '沉转'],
+};
+
 Component({
   properties: {
+    modern: Boolean, dice: Boolean, reduced: Boolean,
     show: { type: Boolean, value: false },
     // 这一站有提示阶梯(页面 helpHere.on 算):选项题卡里出「要个提示」(原型 hints.js)
     hintOn: { type: Boolean, value: false },
@@ -59,6 +78,7 @@ Component({
   /* 浅底整屏玩法:状态栏字跟着换黑,收起换回白(2026-10-27 实测:猜数字 / 倒计时屏的时间电量白字压白底看不见)。
      页面自绘导航,这里只动前景色,和页面 _albumStatusBar 同一套写法。 */
   observers: {
+    'modern, reduced, dice'() { this._paintKit(this.data.show && this.data.kit); },
     'show, kit, inline'(show, kit, inline) {
       verdictReceipt.watch(this, show, kit);   // 回执刚判对 / 判错而玩法自己没画时,台面补一行(utils/verdict-receipt.js)
       const light = !!(show && !inline && kit && !kit.terminal && LIGHT_KITS.indexOf(kit.type) >= 0);
@@ -68,9 +88,86 @@ Component({
     },
   },
   lifetimes: {
-    detached() { if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
+    detached() { this._leaveKit(); if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
+  },
+  pageLifetimes: {
+    hide() { this._away = true; this._leaveKit(); },
+    show() { this._away = false; if (this.data.show) this._paintKit(this.data.kit); },
   },
   methods: {
+    _leaveKit() {
+      this._focusKit = null;
+      clearTimeout(this._cue); clearTimeout(this._turn); clearTimeout(this._rest);
+      if (this._speaking) { this._speaking.hush(); this._speaking = null; }
+    },
+    measureDiceHero(done) {
+      const focus = this._focusKit;
+      const child = focus && this.selectComponent('.kit-piece');
+      if (!child || !this.data.show) return done(null);
+      child.createSelectorQuery().select('.dice-hero').boundingClientRect(r => {
+        done(this._focusKit === focus && this.data.show && child === this.selectComponent('.kit-piece') &&
+          r && r.width > 0 && r.height > 0 ? r : null);
+      }).exec();
+    },
+    _paintKit(k) {
+      if (this._away) return false;
+      const d = this.data;
+      if (!d.modern && !this._focusKit && !d.art) return false;
+      if (!d.modern || !k || !lines[k.type] || k.terminal ||
+          (k.type === 'qa' && (k.mode !== 'type' || k.letterPool)) ||
+          (k.type === 'hangman' && k.inputMode !== 'keyboard')) {
+        this._leaveKit();
+        if (d.art) this.setData({ art: '' });
+        return false;
+      }
+      const page = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = page && page.data || {};
+      const id = JSON.stringify([k.type, k.sessionId, k.nodeId, host.advancedPlay?.node?.nodeId, d.dice, d.reduced]);
+      const n = k.type === 'hidden' ? k.used : k.attempts;
+      const ok = k.type === 'estimate' ? k.submitted && k.tier === 'HIT' :
+        k.type === 'hidden' ? k.total > 0 && Object.values(k.targets || {}).filter(t => t && t.found).length >= k.total : k.solved || k.passed;
+      let f = this._focusKit;
+      if (!f || f.id !== id || (f.ok && !ok) || n < f.n) {
+        this._leaveKit();
+        f = this._focusKit = { id, n, ok };
+      }
+      const look = /look--(paper|survival|cyber)/.exec(host.lookClass);
+      const base = 'crafted ' + (look ? look[1] : 'stardust') + (d.reduced ? ' still' : '');
+      if (base !== f.base) { f.base = base; this.setData({ art: base }); }
+      if (ok && !f.ok) this._respond(true);
+      else if (!ok && n > f.n && !k.lastCorrect) this._respond(false);
+      f.ok = ok; f.n = n;
+      return true;
+    },
+    _respond(ok) {
+      const f = this._focusKit;
+      if (!f) return;
+      const d = this.data, k = d.kit, retry = f.failed || f.n > 0;
+      if (!ok) f.failed = true;
+      clearTimeout(this._cue); clearTimeout(this._turn); clearTimeout(this._rest);
+      this.setData({ art: f.base + (ok ? ' lit' : ' dim') });
+      if (!ok) this._rest = setTimeout(() => this.setData({ art: f.base }), 410);
+      if (!d.dice || !this.selectOwnerComponent) return;
+      this._cue = setTimeout(() => {
+        const page = this.selectOwnerComponent(), p = page && page.data;
+        if (!p || p.dice?.on !== true || p.carol || p.isPreview || p.isMock || p.dice.scene !== 'story') return;
+        const pet = page._diceStage?.selectComponent('#pet');
+        if (!pet || pet.tucked()) return;
+        const [bad, good, move] = lines[k.type], ms = ok ? 720 : 900;
+        this._speaking = pet;
+        pet.say(ok ? retry ? '这次稳了' : good : bad, { ms: 1800 });
+        if (d.reduced || (ok && retry)) return;
+        if (ok && move.endsWith('转')) {
+          pet.act('cheer', ms, { flip: true });
+          this._turn = setTimeout(() => pet.act('cheer', ms / 2, { flip: false }), ms / 2);
+        } else if (!ok && move.startsWith('沉')) pet.squash(-2.4);
+        else {
+          const tilt = !ok && move.startsWith('探') ? .85 : .38;
+          pet.lean(tilt);
+          this._turn = setTimeout(() => pet.lean(-tilt / 2), ms / 2);
+        }
+      }, d.reduced ? 0 : ok ? 1300 : 420);
+    },
     _statusBar(light) {
       if (typeof wx.setNavigationBarColor !== 'function') return;
       wx.setNavigationBarColor({ frontColor: light ? '#000000' : '#ffffff', backgroundColor: light ? '#ffffff' : '#000000' });   /* ds-ok 微信 API 只收这两个字面色 */
@@ -79,6 +176,10 @@ Component({
        不逐个往上抛同名事件:页面要挂九组 bind 才接得全,漏一个就是静默失效。 */
     _emit(action, detail) {
       const kit = this.data.kit || {};
+      if (this.data.art && !this._focusKit) return;
+      if (this.data.art && (action === 'close' || action === 'continue')) {
+        this._leaveKit();
+      }
       if (kit.terminal && action !== 'close' && action !== 'retry') return;
       if (action === 'retry' && !(kit.terminal && kit.canRetry === true)) return;
       this.triggerEvent('kitaction', {

@@ -137,6 +137,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    art: String,
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     unit: { type: String, value: '' },

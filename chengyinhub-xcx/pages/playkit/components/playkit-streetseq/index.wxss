@@ -1,3 +1,4 @@
+@import "../playkit/craft.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "/pages/playkit/style/deduce.wxss";

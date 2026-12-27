@@ -5,7 +5,7 @@
 <wxs module="fader" src="./fader.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
     <view class="gk__t">{{title}}</view>
@@ -24,7 +24,15 @@
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!hasAudio) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark" aria-hidden="true"></view><text>播放这一段</text></view>
     </view>
 
-    <view class="mx">
+    <view wx:if="{{art}}" class="dice-hero tapes {{spinning ? 'rolling' : ''}}">
+      <view wx:for="{{rows}}" wx:key="id" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
+        data-id="{{item.id}}" bindtap="onPick" hover-class="pressed" hover-start-time="0" aria-role="button"
+        aria-label="{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
+        <view class="wheels"><view class="wheel"></view><view class="wheel"></view></view>
+        <text>{{item.label}}</text><view class="signal"></view>
+      </view>
+    </view>
+    <view wx:else class="mx">
       <!-- 真机 1219 z23:推子跟手(fader.wxs,只改这一轨的电平,不算指认);指认 = 点 M(唯一会交的一下) -->
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id">
         <view class="mx__m {{item.muted !== (selectedId === item.id || item.state === 'yes') ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"

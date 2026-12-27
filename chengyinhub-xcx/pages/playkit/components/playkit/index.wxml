@@ -125,7 +125,7 @@
   attempt-id="{{kit.attemptId}}" reward-ceiling="{{kit.rewardCeiling}}"
   bind:start="onStart" bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-qa wx:elif="{{kit.type === 'qa' && kit.mode !== 'shot'}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
+<cy-playkit-qa class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'qa' && kit.mode !== 'shot'}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
   session-id="{{kit.sessionId}}" node-id="{{kit.nodeId}}"
   show="{{show}}" mode="{{kit.mode}}" theme="{{kit.theme}}" title="{{kit.title}}"
   image-url="{{kit.imageUrl}}" image-alt="{{kit.imageAlt}}" reference-url="{{kit.referenceUrl}}" audio-url="{{kit.audioUrl}}" lead="{{kit.lead}}"
@@ -142,7 +142,7 @@
   bind:continue="onContinue"
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />
 
-<cy-playkit-hangman wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
+<cy-playkit-hangman class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
   input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   hint-on="{{hintOn}}" bind:hint="onHint"
@@ -162,7 +162,7 @@
   ended="{{kit.ended}}" writable="{{kit.writable !== false}}" step-id="{{kit.stepId}}" failure-seq="{{kit.failureSeq}}" limit-seconds="{{kit.limitSeconds}}" remember="{{kit.remember}}"
   bind:choose="onChoose" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-estimate wx:elif="{{kit.type === 'estimate'}}"
+<cy-playkit-estimate class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'estimate'}}"
   show="{{show}}" title="{{kit.title}}" unit="{{kit.unit}}"
   min="{{kit.min}}" max="{{kit.max}}"
   submitted="{{kit.submitted}}" tier="{{kit.tier}}" guess="{{kit.guess}}" answer="{{kit.answer}}" reveal="{{kit.reveal}}"
@@ -177,7 +177,7 @@
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-hidden wx:elif="{{kit.type === 'hidden'}}"
+<cy-playkit-hidden class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'hidden'}}"
   show="{{show}}" title="{{kit.title}}" image-url="{{kit.imageUrl}}"
   targets="{{kit.targets}}" total="{{kit.total}}"
   limit-seconds="{{kit.limitSeconds}}" max-tries="{{kit.maxTries}}" used="{{kit.used}}" hint="{{kit.hint}}" failure-seq="{{kit.failureSeq}}"
@@ -286,7 +286,7 @@
   feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
-<cy-playkit-barter wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
+<cy-playkit-barter class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}" start="{{kit.start}}" goals="{{kit.goals}}" offers="{{kit.offers}}" max-tries="{{kit.maxTries}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}" last-correct="{{kit.lastCorrect}}"
   last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
@@ -306,7 +306,7 @@
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
-<cy-playkit-mixer wx:elif="{{kit.type === 'mixer'}}" inline="{{inline}}"
+<cy-playkit-mixer class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'mixer'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" tracks="{{kit.tracks}}"
   audio-before="{{kit.audioBefore}}" audio-after="{{kit.audioAfter}}"
   caption-before="{{kit.captionBefore}}" caption-after="{{kit.captionAfter}}"
@@ -316,8 +316,8 @@
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-casebook wx:elif="{{kit.type === 'casebook'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:submit="onSubmit" bind:close="onClose" />
-<cy-playkit-testimony wx:elif="{{kit.type === 'testimony'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:press="onPress" bind:submit="onSubmit" bind:close="onClose" />
-<cy-playkit-streetseq wx:elif="{{kit.type === 'streetseq'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-testimony class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'testimony'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:press="onPress" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-streetseq class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'streetseq'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"
   show="{{show}}" prompt="{{kit.prompt}}" bins="{{kit.bins}}" items="{{kit.items}}"

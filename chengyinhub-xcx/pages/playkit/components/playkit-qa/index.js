@@ -126,6 +126,7 @@ const typedNow = (vm, w) => (vm._typed != null ? vm._typed : vm.data.typed || (w
 Component({
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
+    art: String,
     hintOn: { type: Boolean, value: false },   // 原型 hints.js:这一站有提示时选项下面一行「要个提示」
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -394,6 +395,7 @@ Component({
       const identity = JSON.stringify([String(this.data.sessionId || ''), String(this.data.nodeId || '')]);
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
       this._qaIdentity = identity;
+      if (fresh && this.data.art) this.setData({ lettering: null });
       if (fresh) { this._submittedText = ''; this._typed = null; }
       if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) this._markSig = null;   // 换站 / 重进:下一张列表只记底,不弹回、不震
@@ -635,6 +637,7 @@ Component({
       if (this.data.passed || this.data.finished || this.data.submitted) return;
       const typed = String(e.detail.value || '');
       this._typed = typed;
+      if (this.data.art) this.setData({ lettering: typed });
       const off = !typed.trim();
       const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
       // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图

@@ -8,6 +8,7 @@ const { toList } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
+  properties: { art: String },
   data: { dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
   methods: {
     onClose() { this._close(); },
@@ -16,8 +17,9 @@ Component({
     _paint(kit, first) {
       const heading = kit.mode !== 'tap';
       if (first) { this._fb = false; this._steps([]); }
+      else if (this.data.art && kit.passed) this.setData({ walking: true });
       else if ((kit.attempts || 0) !== this._seen) this._steps([]);
-      const sensor = heading && !this._fb && !kit.finished;
+      const sensor = heading && !this._fb && !kit.finished && !(this.data.art && kit.passed);
       this.setData({ sensor, pads: heading ? D.rose(kit.directions) : toList(kit.icons) });
       this._steps(this._st || [], kit.length);
       if (sensor) this._start(); else this._stop();
@@ -27,6 +29,10 @@ Component({
       for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push({ on: i < steps.length, k: i });   // integ/r17:wx:key 用位次 k(基线 Q107c 扫描器)
       this._st = steps;   // 已走的步只在逻辑里用;读屏进度挂在每个格子上(死数据字段门禁:只进 aria 不算渲染)
       this.setData({ dots });
+      if (this.data.art) this.setData({
+        walking: !!this.data.k.passed,
+        trail: steps.map(s => s.deg == null ? (this.data.pads.find(p => p.id === s.id) || {}).label : D.DIR_ZH[D.dirOf(s.deg, this.data.k.directions)]),
+      });
     },
     _start() {
       if (this._cb) return;
@@ -51,9 +57,17 @@ Component({
     },
     _push(step) {
       if (!this._ready()) return;
+      if (this.data.art && (!this.data.show || this._st.length >= this.data.k.length)) return;
       const steps = (this._st || []).concat([step]);
       this._steps(steps);
+      if (this.data.art) return;
       if (steps.length >= this.data.k.length) this._send('submit', D.streetPayload(steps, this.data.sensor));
+    },
+    onUndo() { if (this.data.art && this._ready()) this._steps(this._st.slice(0, -1)); },
+    onConfirm() {
+      if (!this.data.art || !this.data.show || !this._ready() || !this._st.length || this._st.length !== this.data.k.length) return;
+      this.setData({ walking: true });
+      this._send('submit', D.streetPayload(this._st, this.data.sensor));
     },
     onHold() {
       if (!this._got) return;

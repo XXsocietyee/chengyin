@@ -1,0 +1,87 @@
+/* 八种共用原台面的色板。 */
+.crafted.crafted {
+  --hi:var(--gk-hi);--ink8:var(--gk-ink);--face:var(--gk-tile);--edge:32rpx;
+  color:var(--ink8);overflow-y:auto;--gkb-tmb:3vh;
+}
+.crafted.paper {--edge:6rpx;--hi:#a03926;--face:#f2e6cf;--ink8:#3f2c22}
+.crafted.cyber {--edge:0;--hi:#ffdf47;--face:#212956;--ink8:#8cf7ed}
+.crafted.survival {--edge:8rpx;--hi:#ff903e;--face:#293746;--ink8:#fff0da}
+.crafted.stardust {--hi:#ffe6b6;--face:#302e31;--ink8:#fff5e3}
+.crafted .gk__k,.crafted .gk__ic,.crafted .bt__bag,.crafted .bt__sh,.crafted.hd .sub,.crafted .dk__tabs--tap {display:none}
+.crafted .dice-hero {
+  flex-shrink:0;position:relative;box-sizing:border-box;overflow:hidden;color:var(--ink8);
+  border-radius:var(--edge);background:var(--face);box-shadow:inset 0 2rpx 0 #ffffff38,0 14rpx 34rpx #0002;
+}
+.cyber .dice-hero {border-left:6rpx solid currentColor}
+.survival .dice-hero {background:linear-gradient(135deg,transparent 16rpx,var(--face) 16rpx) top left/100% 100%}
+.crafted .sbtn2:active,.crafted .g-btn:active,.crafted .pressed {opacity:.65;transform:scale(.97)}
+.crafted.dim .dice-hero {animation:dip .4s}
+.crafted.dim {box-shadow:inset 0 0 0 2px #d64a42}
+.crafted.lit .dice-hero {animation:lift .46s .5s both}
+.crafted.lit .dice-hero::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 31%,#fff9,transparent 69%);animation:sweep .62s both}
+.crafted.lit .dice-hero::before {content:"✦";position:absolute;top:4rpx;right:18rpx;z-index:2;color:var(--hi);text-shadow:-28rpx 12rpx currentColor,12rpx 36rpx currentColor;animation:scatter 1.1s both}
+.paper.lit .dice-hero::before {content:"◆";color:var(--hi)}
+.survival.lit .dice-hero::before {content:"✧"}
+.cyber.lit .dice-hero::before {content:"▪"}
+@keyframes scatter {from{opacity:0;transform:translateY(-18rpx)}45%{opacity:1;transform:translateY(54rpx)}65%{opacity:0}to{opacity:1;transform:translateY(0)}}
+.crafted.lit .gres .pri,.crafted.lit .qa__fb {animation:bloom .25s 1.6s both}
+.crafted.still .dice-hero,.crafted.still .dice-hero::before,.crafted.still .gres .pri,.crafted.still .qa__fb {animation:none}
+.crafted.still .dice-hero::after {display:none}
+@keyframes dip {50%{transform:translateY(8px);opacity:.62}}
+@keyframes lift {from{transform:translateY(0)}to{transform:translateY(-14rpx)}}
+@keyframes sweep {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes bloom {from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.crafted .tag {
+  margin:60rpx auto 24rpx;width:65%;min-height:42vh;padding:132rpx 40rpx 70rpx;
+  font-size:40rpx;text-align:center;line-height:72rpx;word-break:break-all;
+  background:linear-gradient(135deg,var(--gk-on) 18rpx,transparent 19rpx),linear-gradient(225deg,var(--gk-on) 18rpx,transparent 19rpx),repeating-linear-gradient(transparent 0 70rpx,#98794f55 70rpx 72rpx),var(--face);
+}
+.hole {position:absolute;left:50%;top:50rpx;transform:translateX(-50%);width:26rpx;height:26rpx;border-radius:50%;background:var(--gk-on);border:6rpx solid var(--hi)}
+.hole::before {content:"";position:absolute;left:10rpx;bottom:12rpx;height:80rpx;border-left:6rpx double currentColor}
+.crafted .cross {text-decoration:line-through}
+.seal {position:absolute;right:30rpx;bottom:20rpx;color:#c54b36;border:4rpx double;padding:0 12rpx;transform:rotate(-12deg)}
+.crafted .hm__board {padding:40rpx 12rpx;background:#181b21;border:9rpx ridge #59626e;gap:10rpx}
+.crafted .hm__board::before {content:"";position:absolute;top:6rpx;left:20%;right:20%;height:20rpx;border:solid #9194a0;border-width:0 4rpx}
+.crafted .hm__word-row {flex-wrap:wrap;justify-content:center}
+.crafted .hm__cell {background:linear-gradient(#444854 49%,#111 49% 52%,#323641 52%);color:#fff;border-radius:6rpx;box-shadow:inset 5rpx 0 #737880,inset -5rpx 0 #737880}
+.crafted .hm__cell.is-typed {animation:flip .2s;box-shadow:inset 0 -6rpx var(--hi)}
+.still .hm__cell.is-typed {animation:none}
+@keyframes flip {from{transform:scaleY(.1)}to{transform:scaleY(1)}}
+.crafted .radio {margin:9vh 0 0;padding:100rpx 16rpx 20rpx;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.radio .signal {position:absolute;top:25rpx;left:8%;right:8%}
+.signal {height:50rpx;background:linear-gradient(65deg,transparent 42%,var(--hi) 43% 51%,transparent 52%) 0 50%/28rpx 90%,linear-gradient(-65deg,transparent 42%,var(--hi) 43% 51%,transparent 52%) 14rpx 50%/28rpx 90%;opacity:.7}
+.crafted .est__r {overflow:hidden;background:var(--face);border-radius:0 0 var(--edge) var(--edge);margin-bottom:32rpx}
+.dial {position:absolute;left:-50%;width:200%;height:38rpx;background:repeating-linear-gradient(90deg,currentColor 0 2rpx,transparent 2rpx 16rpx)}
+.crafted .est__track {opacity:0}
+.crafted .est__thumb {left:50%!important;transform:translateX(-50%);width:5rpx;background:var(--hi)}
+.crafted .hd__frame {position:absolute}
+.crafted .hd__ring--ok {box-shadow:0 0 0 6rpx var(--gk-mark-ok)}
+.beam {position:absolute;width:36%;padding-top:36%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 65rpx 40rpx #080914cc,0 0 0 1600rpx #080914cc;pointer-events:none}
+.crafted .tapes {display:flex;flex-wrap:wrap;gap:16rpx;padding:18rpx;margin:26rpx 0}
+.tape {box-sizing:border-box;flex:1 0 45%;min-width:0;padding:30rpx 8rpx;text-align:center;word-break:break-all;background:#0002;border:3rpx solid transparent;border-radius:var(--edge)}
+.tape.chosen,.tape.yes {border-color:var(--hi)}
+.tape.no {opacity:.55}
+.tape .signal {margin:24rpx 10% 0;height:40rpx}
+.wheels {display:flex;justify-content:space-evenly;margin:18rpx 0 38rpx}
+.wheel {width:60rpx;height:60rpx;background:var(--face);border-radius:50%;border:10rpx dashed currentColor;box-shadow:0 0 0 8rpx #0005}
+.rolling .wheel {animation:reel 2s linear infinite}
+.still .rolling .wheel {animation:none}
+@keyframes reel {to{transform:rotate(360deg)}}
+.crafted .scale {display:flex;justify-content:space-between;padding:186rpx 18rpx 42rpx;margin:24rpx 0}
+.arm {position:absolute;top:40rpx;left:24%;right:24%;height:8rpx;background:var(--hi);transition:transform .24s}
+.still .arm {transition:none}
+.arm::before {content:"";position:absolute;top:-20rpx;left:50%;height:200rpx;border-left:7rpx solid currentColor}
+.pan {position:relative;width:44%;border-bottom:8rpx solid var(--hi);border-radius:0 0 40rpx 40rpx;text-align:center;padding-bottom:16rpx;word-break:break-all}
+.pan .load {display:block}
+.pan::before {content:"";position:absolute;bottom:100%;left:50%;height:146rpx;border-left:2rpx solid}
+.crafted .folio {padding:62rpx 26rpx 62rpx 62rpx;margin:5vh 0;background:radial-gradient(circle at 22rpx 22rpx,#0006 7rpx,transparent 8rpx) 0 0/44rpx 66rpx repeat-y,linear-gradient(90deg,transparent 45rpx,var(--hi) 45rpx 47rpx,transparent 47rpx),var(--face)}
+.folio .line {padding:28rpx 18rpx;line-height:1.65}
+.marked {box-shadow:inset 6rpx 0 var(--hi);background:#ba94432b}
+.pin {display:block;margin-top:14rpx;color:var(--hi);border-bottom:2rpx solid}
+.crafted .route {display:flex;flex-wrap:wrap;padding:76rpx 18rpx;margin:8vh 0}
+.step {flex:1 0 17%;position:relative;min-width:0;text-align:center;word-break:break-all;padding-bottom:52rpx}
+.step::before {content:"";position:absolute;bottom:10rpx;left:50%;width:16rpx;height:16rpx;border-radius:50%;border:4rpx solid;z-index:1;background:var(--face)}
+.step.walked {background:linear-gradient(currentColor,currentColor) left bottom 10rpx/100% 24rpx no-repeat;color:var(--hi)}
+.step.walked::after {content:"";position:absolute;left:0;right:0;bottom:20rpx;border-bottom:3rpx dashed var(--face)}
+.prints {position:absolute;left:16%;bottom:20rpx;border-radius:50%;width:8rpx;height:12rpx;background:var(--face);box-shadow:12rpx 10rpx var(--face);animation:bloom .2s both}
+.still .prints {animation:none}
