@@ -11,7 +11,7 @@ const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 const { isDice, lookKind, inkUrl, sheetUrl } = require('../../../../components/proto-pop/deckle.js');
-const { markPanel, stalePanel, pendingKey, itemScope, diceItems } = require('../../utils/theme-backpack-acts.js');
+const { markPanel, stalePanel } = require('../../utils/theme-backpack-acts.js');
 const { toList, svgUri, stampModel, bagSkin, lookFamily, lookPalette } = require('./stamps.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
@@ -66,34 +66,6 @@ function carolSlots(carol, city) {
   }
   return list;
 }
-// 关骰时背包可能不刷新。让原观察器收到开关变化，两处邮票仍用原路线。
-const bagNodes = nodes => nodes && nodes.diceActive === true ? nodes.list : nodes;
-let itemSerial = 0, artSerial = 0;
-// 个人物品和局内物品可能同号。格子和详情共用渲染时的来源与面板编号。
-function itemRows(rows, epoch) {
-  return toList(rows).map(item => {
-    const id = item.id, run = !!item.in;
-    const rowKey = JSON.stringify([run, id]);
-    return { ...item, id: rowKey, rowKey, tap: { id, epoch, run } };
-  });
-}
-// 待领键可能复用。只沿用上次仍在显示的同一份奖励的点击编号。
-function rewardRows(rows, epoch, taps, shown) {
-  const items = itemRows(rows, epoch);
-  if (!taps) return items;
-  const previous = new Map(taps);
-  taps.clear();
-  for (let i = 0; i < items.length; i++) {
-    const row = items[i];
-    const key = pendingKey({ ...row, id: row.tap.id });
-    row.tap.epoch = previous.get(key) || ++itemSerial;
-    taps.set(key, row.tap.epoch);
-    // 领取编号跟随奖励，图片只在原位置连续显示同一张时沿用编号。
-    const src = row.fx && (row.image || row.art), old = shown && shown[i];
-    if (src) row.artEpoch = old && old.tap.epoch === row.tap.epoch && (old.image || old.art) === src ? old.artEpoch : ++artSerial;
-  }
-  return items;
-}
 const dropKey = (v) => (v.text || '') + '|' + toList(v.badges).map((b) => b.code || b.name).join();
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
@@ -118,24 +90,16 @@ if (typeof Component === 'function') Component({
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
       const b = carol ? Object.assign({}, bag, { items: carolSlots(carol, city), capacity: carol.cap, used: carol.used }) : (bag || {});
-      const changed = (this.data.show || this._itemEpoch) && this._bindItems(hostPage(this));
-      const items = toList(b.items), gridItems = this._itemEpoch ? itemRows(items, this._itemEpoch) : items;
-      const pendingRows = this._itemEpoch ? rewardRows(b.pendingRows, this._itemEpoch, this._pendingTaps, this.data.pendingRows) : null;
+      const items = toList(b.items);
       const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push({ k: i, on: i < used });
-      const old = !changed && this.data.detail;
-      const detail = old && (this._itemEpoch ? gridItems.find(it => it.rowKey === old.rowKey) : items.find(it => it.id === old.id)) || null;
-      const stamps = this.data.dice && this.data.sheetOn && !this.data.show ? this.data.stamps : stampModel(bagNodes(nodes), lookClass, city);   // 掷骰局收起时整张还在:页面这时已经不给 nodes,留着收藏那一行,卡不塌
+      const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
+      const stamps = this.data.dice && this.data.sheetOn && !this.data.show ? this.data.stamps : stampModel(nodes, lookClass, city);   // 掷骰局收起时整张还在:页面这时已经不给 nodes,留着收藏那一行,卡不塌
       const pendingN = toList(b.pendingRows).length, got = stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
-      const sheetLook = bagSheetLook(lookClass), empties = slotModel(items, cap);
-      const { stats, counts } = {
-        stats: statModel(b.valueRows, b.names || null),
-        counts: { items: items.length, pending: pendingN, stamps: got, found: used, empty: !items.length && !pendingN && !(got && isDice(lookClass)), pips: pips.length > 0 },
-      };
-      if (pendingRows || this.data.pendingRows) this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, pendingRows, counts });
-      else this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, counts });
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,
+        counts: { items: items.length, pending: pendingN, stamps: got, found: used, empty: !items.length && !pendingN && !(got && isDice(lookClass)), pips: pips.length > 0 } });
       if (isDice(lookClass)) this._statArt(lookClass);
     },
     lookClass(v) {   // 开了掷骰才有值;不带时节点和样式同原来
@@ -195,40 +159,7 @@ if (typeof Component === 'function') Component({
     },
     onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
-    _markRun(open) {
-      const page = hostPage(this);
-      if (!page || !page.data) return;
-      markPanel(page, open);
-      if (!this._bindItems(page)) return;
-      const epoch = this._itemEpoch;
-      const bag = this.data.bag || {};
-      if (!epoch) {
-        this.setData({ gridItems: toList(bag.items), pendingRows: null, detail: null });
-        return;
-      }
-      this.setData({ gridItems: itemRows(bag.items, epoch), pendingRows: rewardRows(bag.pendingRows, epoch, this._pendingTaps), detail: null });
-    },
-    _bindItems(page) {
-      const key = !this.data.carol && diceItems(page) && page._panelKey;
-      if (!key && !this._itemEpoch) return false;
-      if (key) {
-        const scope = itemScope(page, this.data.bag);
-        if (scope !== key.itemScope) {
-          key.itemScope = scope;
-          key.itemEpoch = ++itemSerial;
-        }
-      }
-      const epoch = key ? key.itemEpoch : 0;
-      if (epoch === this._itemEpoch) return false;
-      this._itemEpoch = epoch;
-      this._pendingTaps = key ? new Map() : null;
-      if (key) key.pendingTaps = this._pendingTaps;
-      return true;
-    },
-    _currentItems() {
-      const page = hostPage(this);
-      return diceItems(page) && !this.data.carol && !page._themeHidden && !page._playDisposed && page._panelKey && page._panelKey.itemScope === itemScope(page);
-    },
+    _markRun(open) { const page = hostPage(this); if (page && page.data) markPanel(page, open); },
     /* 打开背包后换了局:这一下不算,面板关掉 */
     _stale() { const page = hostPage(this); return !!(page && page.data && stalePanel(page)); },
     openItem(e) {
@@ -237,39 +168,22 @@ if (typeof Component === 'function') Component({
       if (!carol && tab !== 'items') return;
       let items = toList(gridItems);
       if (!carol && !this._gridReady && !items.length) items = toList(bag && bag.items);
-      const ref = e.currentTarget.dataset.id;
-      if (this._itemEpoch && (!this._currentItems() || !this.data.show || !ref || ref.epoch !== this._itemEpoch)) return;
-      const item = items.find(it => this._itemEpoch ? it.tap && it.tap.id === ref.id && it.tap.run === ref.run : it.id === ref);
+      const item = items.find((it) => it.id === e.currentTarget.dataset.id);
       if (!item) return;
       this._morph(1);
-      // 进入详情会卸下待领图片，返回时同一张图也已重新加载。
-      const rows = this._itemEpoch && this.data.pendingRows;
-      if (rows && rows.some(row => row.artEpoch && (row.image || row.art))) {
-        const pendingRows = rows.map(row => row.artEpoch && (row.image || row.art) ? { ...row, artEpoch: ++artSerial } : row);
-        this.setData({ detail: item, pendingRows });
-      } else this.setData({ detail: item });
+      this.setData({ detail: item });
     },
     backToBag() { if (!this.data.detail) return; this._morph(-1); this.setData({ detail: null }); },
     onAction(e) {
       const d = e.currentTarget.dataset;
       if (this.data.busy || !d.operation) return;
       if (this._stale()) { this.setData({ detail: null }); return this.onClose(); }
-      const ref = d.id;
-      let action = { operation: d.operation, id: ref };
-      if (d.operation !== 'HEAL' && (this._itemEpoch || typeof ref === 'object')) {
-        const { show, detail, tab } = this.data;
-        if (!show || !this._itemEpoch || !ref || tab !== 'items' || !this._currentItems()) return;
-        if (d.operation === 'RECEIVE') {
-          if (detail || !this.data.pendingRows.some(row => row.tap.id === ref.id && row.tap.run === ref.run && row.tap.epoch === ref.epoch)) return;
-        } else if (ref.epoch !== this._itemEpoch || !detail || ref.id !== detail.tap.id || ref.run !== detail.tap.run) return;
-        action = { operation: d.operation, id: ref.id, epoch: ref.epoch, run: ref.run };
-      }
       if (d.operation === 'KEEP') return this.backToBag();
       if (d.operation === 'USE' && d.id === 'sh-camera') { this.setData({ detail: null }); this.triggerEvent('camera', {}); return; }   // 1.06 业主:背包里的胶片相机「使用」= 打开取景
       const carolItem = this.data.detail && this.data.detail.carol;
       if (this.data.detail) this.setData({ detail: null });
       if (carolItem) { this.triggerEvent('carol', { id: d.id }); return; }   /* 圣诞颂歌:丢弃交给 carol-pick(丢下也算找到过;钥匙没有丢弃) */
-      this.triggerEvent('action', action);
+      this.triggerEvent('action', { operation: d.operation, id: d.id });
     },
     /* 零件和加值物品的图没取到，格子和详情一起回落首字。迟到的错误不能清掉刚换的图。 */
     onRunArtError(e) {
@@ -283,21 +197,7 @@ if (typeof Component === 'function') Component({
       else this.setData({ gridItems: items });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
-    onPendingArtError(e) {
-      const ref = e.currentTarget.dataset.i;
-      if (!this._itemEpoch) {
-        if (typeof ref === 'object' || diceItems(hostPage(this))) return;
-        const i = Number(ref);
-        this.setData({ ['bag.pendingRows[' + i + '].art']: '', ['bag.pendingRows[' + i + '].image']: '' });
-        return;
-      }
-      if (!ref || !this.data.show || this.data.detail || !this._currentItems()) return;
-      const { i, epoch, src } = ref;
-      const row = Number.isInteger(i) && this.data.pendingRows && this.data.pendingRows[i];
-      if (!row || !row.tap || row.tap.epoch !== epoch || !row.artEpoch || row.artEpoch !== ref.artEpoch ||
-          !src || (row.image || row.art) !== src) return;
-      this.setData({ ['pendingRows[' + i + '].art']: '', ['pendingRows[' + i + '].image']: '' });
-    },   /* 掷骰局待领取的图没取到:回落字块 */
+    onPendingArtError(e) { this.setData({ ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].art']: '', ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].image']: '' }); },   /* 掷骰局待领取的图没取到:回落字块 */
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
     _syncSheet(open) {
       clearTimeout(this._sheetT);
@@ -332,7 +232,7 @@ if (typeof Component === 'function') Component({
         photo: node.photo || node.imgUrl || node.image || node.cover || '',
       });
       /* 背包关着时宿主只递 nodes=[](theme-backpack.wxml),号码 / 线路要按整条路线算:回落到页面上的 nodes */
-      let list = toList(bagNodes(this.data.nodes)).slice();
+      let list = toList(this.data.nodes).slice();
       if (!list.length) { const page = hostPage(this); list = toList(page && page.data && page.data.nodes).slice(); }
       const idx = list.findIndex((n) => n && (n.id === copy.id || n.nodeId === copy.id));
       if (idx >= 0) list[idx] = Object.assign({}, list[idx], copy);
@@ -412,15 +312,6 @@ if (typeof Component === 'function') Component({
       this.setData({ fly: null, flyPhase: 'drop', flyTo: '' });
       const v = this._dropHold; this._dropHold = null; if (v) this._dropIn(v);
     },
-  },
-  pageLifetimes: {
-    // 同局重连也会更新页面加载代次。只在真正隐藏时撤销本组件的物品按钮。
-    hide() {
-      const page = this._itemEpoch && hostPage(this);
-      const key = diceItems(page) && page._panelKey;
-      if (key && key.itemEpoch === this._itemEpoch) key.itemScope = null;
-    },
-    show() { if (this._attached && this.data.show && !this.data.carol && diceItems(hostPage(this))) this._markRun(true); },
   },
   lifetimes: {
     attached() {

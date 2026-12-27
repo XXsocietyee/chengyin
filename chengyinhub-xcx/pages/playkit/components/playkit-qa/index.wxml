@@ -3,7 +3,7 @@
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
-<cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
+<cy-play-stage wx:if="{{!still}}" id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
   <view class="g-col qa{{_sky ? ' k--sky' : ''}} {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
@@ -220,4 +220,39 @@
   <view class="pcw__dots"></view>
   <view class="pcw__c"><view class="pcw__spin"></view><text class="pcw__t">审核中</text></view>
   <view class="pcw__ring"></view>
+</view>
+
+<view wx:if="{{still}}" class="qa-read gk-skin {{skin}}">
+  <view class="cyb cyb--full cyb--at" style="position:absolute;top:{{still.top}}px;--cyb-ink:var(--gk-ink)" catchtap="closeFrame" aria-role="button" aria-label="返回"/>
+  <scroll-view scroll-y enhanced bounces="{{false}}" style="{{still.box}}" type="list">
+    <view class="g-col qa qa--reduced" style="padding:24px">
+      <view class="qa__q gk-t">{{still.text}}</view>
+      <view class="qa__body">
+        <view class="qa__media"><image class="qa__img" src="{{still.image}}" mode="widthFix" fade-in="{{false}}" binderror="closeFrame"/></view>
+        <scroll-view wx:if="{{still.columns}}" class="qa__grid" scroll-x>
+          <view class="qa__grid-in" style="--qa-cols:{{still.columns.length}}">
+            <view class="qa__tr qa__tr--h"><view class="qa__td" wx:for="{{still.columns}}" wx:key="index">{{item}}</view><view class="qa__pick-h"/></view>
+            <view wx:for="{{still.rows}}" wx:key="id" class="qa__tr {{item.on ? 'is-right' : ''}}">
+              <view class="qa__cells"><view class="qa__td" wx:for="{{item.cells}}" wx:key="index">{{item}}</view></view>
+              <view class="qa__radio"><view class="qa__dot"/></view>
+            </view>
+          </view>
+        </scroll-view>
+        <view wx:elif="{{still.type === 'image'}}" class="qa__opts qa__opts--pic">
+          <view wx:for="{{still.rows}}" wx:key="id" class="qa__pic {{item.on ? 'is-right' : ''}}">
+            <image class="qa__pic-img" src="{{item.image}}" mode="aspectFill" fade-in="{{false}}" binderror="closeFrame"/>
+            <view class="qa__pic-ring"/>
+            <view class="qa__pic-lb"><view class="qa__pic-k">{{letters[index]}}</view><view class="qa__pic-t">{{item.text}}</view></view>
+          </view>
+        </view>
+        <view wx:else class="qa__opts gk-opts {{gkAns}}">
+          <view wx:for="{{still.rows}}" wx:key="id" class="qa__opt gk-opt {{item.on ? 'is-right' : 'qa__opt--nr'}} {{index === 0 ? 'qa__opt--first' : ''}}">
+            <view class="gk-opt__i">{{item.on ? '✓' : ''}}</view>
+            <view class="qa__opt-k">{{letters[index]}}</view>
+            <view class="qa__opt-t gk-opt__t">{{item.text}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
 </view>

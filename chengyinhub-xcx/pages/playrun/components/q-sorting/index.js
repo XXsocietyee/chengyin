@@ -13,18 +13,9 @@ const fix = (r) => (r ? Object.assign({}, r, { wrong: r.wrong ? toList(r.wrong) 
 // 钉在上沿的箱名：每个带自己的序号，两个箱同名也认得清
 const named = (p) => p && { left: p.left.map((t, k) => ({ k, t })), right: p.right.map((t, k) => ({ k, t })) };
 
-Component({
+Component(require('../q-kit/frame.js')({
   properties: {
-    show: { type: Boolean, value: false },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
-    reduced: { type: Boolean, value: false },
-    data: { type: null, value: null },
-    phase: { type: String, value: 'play' },
-    receipt: { type: null, value: null },
-    area: { type: null, value: null },
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
+    dice: { type: Boolean, value: true },
   },
   data: { box: null, flat: false, hits: [], pins: null, ink: '', live: '' },
   observers: {
@@ -156,4 +147,4 @@ Component({
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
-});
+}, 'sorting', true));

@@ -1,5 +1,5 @@
 <wxs src="./drag.wxs" module="drag" />
-<view wx:if="{{show}}" class="qs" style="{{box}}">
+<view wx:if="{{!frame && show}}" class="qs" style="{{box}}">
   <view class="qs__b" style="transform:scale({{squeeze.k || 1}});transform-origin:50% {{squeeze.y || 0}}px" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
     <canvas wx:if="{{webgl}}" id="gl" class="qs__c" type="webgl" style="{{canvas}}" aria-hidden="true" />
     <canvas wx:else id="flat" class="qs__c" type="2d" style="{{canvas}}" aria-hidden="true" />
@@ -11,4 +11,12 @@
   <view class="qs__p" style="{{pad}}" aria-hidden="true" />
   <view wx:if="{{ghost}}" class="qs__h {{brush === 'sub' ? 'is-sub' : ''}}" style="{{ghost.style}}" aria-hidden="true">{{ghost.t}}</view>
   <view class="qs__s" aria-live="polite">{{said}}</view>
+</view>
+<view wx:if="{{frame}}">
+  <view style="display:flex;flex-wrap:wrap;justify-content:center;margin:auto;max-width:100%;width:{{print.cols}}px">
+    <view wx:for="{{frame.rows}}" wx:key="id" class="qs__k" style="{{print.tile}}position:relative;transition:none;{{item.on ? 'font-weight:700' : ''}}">{{item.text}}</view>
+  </view>
+  <view style="display:flex;flex-wrap:wrap;margin:24px auto;max-width:100%;width:{{print.w}}px">
+    <view wx:for="{{frame.pool}}" wx:key="id" class="qs__k" style="{{print.pool}}position:relative;transition:none;margin:{{print.gap / 2}}px;opacity:{{item.on ? .25 : 1}}">{{item.text}}</view>
+  </view>
 </view>

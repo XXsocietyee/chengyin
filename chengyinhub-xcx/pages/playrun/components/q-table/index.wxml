@@ -1,4 +1,4 @@
-<view wx:if="{{show && data}}" class="qt" style="{{ink}}">
+<view wx:if="{{!frame && show && data}}" class="qt" style="{{ink}}">
   <canvas type="2d" class="qt__cv" style="{{cv}}" />
   <view class="qt__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:for="{{rules}}" wx:key="i" class="qt__key" style="{{item.box}}" data-i="{{index}}" bindtap="onRule" aria-role="button" aria-label="{{item.name}}" />
@@ -7,4 +7,12 @@
   </block>
   <view wx:if="{{all}}" class="qt__all" style="{{all}}" bindtap="onAll" aria-role="button" hover-class="is-press" hover-stay-time="80">全部恢复</view>
   <view class="qt__live" aria-live="polite">{{live}}</view>
+</view>
+<view wx:if="{{frame}}" style="padding-left:{{print.left}}px;font-size:{{print.z}}px">
+  <view style="display:flex;font-size:{{print.hz}}px;font-weight:600">
+    <text wx:for="{{frame.columns}}" wx:key="index" style="width:{{print.cw[index]}}px;margin-right:9px">{{item}}</text>
+  </view>
+  <view wx:for="{{frame.rows}}" wx:key="id" style="display:flex;align-items:center;min-height:{{print.heights[index]}}px;border-bottom:1px solid var(--pr-line);{{item.on ? 'color:var(--pr-acc);font-weight:700' : ''}}">
+    <text wx:for="{{item.cells}}" wx:key="index" style="width:{{print.cw[index]}}px;margin-right:9px">{{item}}</text>
+  </view>
 </view>

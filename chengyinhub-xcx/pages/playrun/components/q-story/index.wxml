@@ -1,4 +1,4 @@
-<view wx:if="{{on}}" class="qst">
+<view wx:if="{{!frame && on}}" class="qst">
   <canvas wx:if="{{!plain}}" type="webgl" class="qst__cv" style="{{cv}}" />
   <view wx:if="{{!plain}}" class="qst__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:if="{{!plain}}" class="qst__keys"><view wx:for="{{keys}}" wx:key="i" class="qst__key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px;height:{{item.h}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.on ? '写完，' + item.t : item.t}}" /></view>
@@ -13,3 +13,11 @@
   <view class="qst__live" aria-live="polite">{{live}}</view>
 </view>
 <wxs module="ln" src="../q-shell/ln.wxs"></wxs>
+<view wx:if="{{frame}}" class="qst__in" style="--qst-acc:{{print.acc}};--qst-ink:{{print.ink}};padding:0 {{print.r}}px 24px {{print.l}}px">
+  <view wx:for="{{frame.rows}}" wx:key="id" style="padding-bottom:24px">
+    <view wx:if="{{item.text}}" class="qst__t"><view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view></view>
+    <view wx:for="{{item.options}}" wx:key="id" class="qst__o {{item.on ? 'is-sent' : 'is-gone'}}" style="transition:none;margin-left:{{print.pen - print.l}}px">
+      <view wx:for="{{ln.rows(item.text)}}" wx:key="k" class="qst__r">{{item.t}}</view>
+    </view>
+  </view>
+</view>

@@ -72,12 +72,6 @@ function endingFor(page) {
 /** 任何一条请求，服务器回了话就是通了：微信没说「连上了」，总控那条「断网了」也收 */
 function heard(r) { const c = r && !r.netFail && !r.httpFail && live && live._diceStage; if (c && c.heard) c.heard(); if (live && live._tale && r && !r.netFail && !r.httpFail) live._taleGet() }
 
-// 先按 story-side 的原规则取行，再印字。纯句号仍占一行，入口的停顿仍由原文决定。
-function sidePrint(d) {
-  const rows = d.lines.map(t => typeof t === 'string' || typeof t === 'number' ? String(t).trim() : '').filter(Boolean)
-  return { ...d, _print: rows.map((t, k) => ({ k, t: storyPrint.text(t) })) }
-}
-
 function methods(req, tools) {
   const m = {
   ...lead,   // 章首那张去哪的卡
@@ -237,10 +231,6 @@ function methods(req, tools) {
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
-    if (storyPrint.enabled(this.data)) {
-      if (patch.side && patch.side.d && Array.isArray(patch.side.d.lines)) patch = { ...patch, side: { ...patch.side, d: sidePrint(patch.side.d) } }
-      if (patch.past && patch.past.side && Array.isArray(patch.past.side.lines)) patch = { ...patch, past: { ...patch.past, side: sidePrint(patch.past.side) } }
-    }
     if (patch.edge && this._next) patch = Object.assign({}, patch, { edge: this._next.edge(patch.edge) })   // 罗盘卡展开着：正文从它下面开始
     if (patch.edge && this.data.timeBanner) patch.edge = { top: Math.max(patch.edge.top, this.data.chrome.contentTop + 252 * wx.getWindowInfo().windowWidth / 750), bottom: patch.edge.bottom }   // 活动倒计时那一条一直在：也从它下面开始
     const diff = {}

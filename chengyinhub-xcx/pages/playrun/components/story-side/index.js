@@ -61,10 +61,10 @@ Component({
       }
       const d = this.data, still = p.reduced, done = m.state === 'done';
       if (d.m && d.m.state !== 'done' && done) this.fireFeel('cheer');   // 眼前做完的才震，网页 run.js:65；重进不震
-      const {said,answer,misses,clean}=m;
+      const { said, answer, misses, clean } = m;
       const echo = done && (said.length || answer) ? { station: m.title, kind: said.length ? 'said' : 'text', said, answer, misses, clean } : null;
       this.setData({
-        m,lk,echo,cut:d.cut||m.out,ps:(p.data||{})._print||m.lines.map((t,k)=>({k,t})),
+        m, lk, echo, cut: d.cut || m.out, ps: m.lines.map((t, k) => ({ k, t })),
         acc: w || m.fly ? model.eyebrow(lk, p.pal) : '',
         take: w && w.kind === 'fin' ? this._takeAt(w.title) : null,
         on: still || (d.m ? d.on : !m.fresh),

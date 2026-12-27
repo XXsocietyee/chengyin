@@ -13,14 +13,10 @@ const SKY = 78;                                          // 镜片最高到这�
 const low = (a) => Math.min(a.bottom, a.h - 38);         // 图的底边最低到哪
 const foot = (a) => Math.min(a.h, low(a) + ROOM);         // 画布的底边：圈和水痕还要往下一点
 
-Component({
+Component(require('../q-kit/frame.js')({
   behaviors: [base],
   properties: {
-    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
-    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
-    phase: { type: String, value: 'play' },
-    receipt: { type: Object, value: null },
-    area: { type: Object, value: null },
+    dice: { type: Boolean, value: true },
   },
   data: { gl: true, cv: '', rows: [], live: '', reader: false },
   observers: {
@@ -44,6 +40,27 @@ Component({
     show() { if (this.r) this.r.kick(); },
   },
   methods: edge({
+    frameError() {
+      if (this.properties.frame && !this._goneFrame) this.triggerEvent('close');
+    },
+    frameLoad(e) {
+      const f = this.properties.frame;
+      if (!f || this._goneFrame) return;
+      const { width, height } = e.detail;
+      if (!(width > 0 && height > 0 && Number.isFinite(width / height))) return this.frameError();
+      const { ratio } = require('./engine/pics.js');
+      const { layout, inBox } = require('./engine/shape.js');
+      const { MATS, TILT } = require('./engine/model.js');
+      const ar = this._ratios || (this._ratios = Array(f.rows.length).fill(1));
+      ar[e.currentTarget.dataset.i] = ratio(e.detail);
+      const h = Math.max(240, f.height - 110);
+      const tilt = TILT[MATS[f.look]] || [];
+      const boxes = layout(ar, 0, h, f.width, true).map((r, i) => {
+        const { x, y, w, h } = inBox(r, ar[i]);
+        return `left:${x - w}px;top:${y - h}px;width:${w * 2}px;height:${h * 2}px;transform:rotate(${(tilt[i] || 0) * .4}deg)`;
+      });
+      this.setData({ print: { boxes, h } });
+    },
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
@@ -166,4 +183,4 @@ Component({
     onCancel() { if (this.r) this.r.m.cancel(); },
     onPick(e) { if (this.r) this.r.m.choose(Number(e.currentTarget.dataset.i)); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
-});
+}));

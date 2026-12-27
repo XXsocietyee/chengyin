@@ -126,6 +126,7 @@ const typedNow = (vm, w) => (vm._typed != null ? vm._typed : vm.data.typed || (w
 Component({
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
+    still: Object,
     hintOn: { type: Boolean, value: false },   // 原型 hints.js:这一站有提示时选项下面一行「要个提示」
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -370,20 +371,34 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      const f = this.data.still;
+      if (!f) return;
+      const { gkLookClass, lookClassOfHost } = require('../../utils/gk-look-host.js');
+      const skin = gkLookClass(lookClassOfHost(this)) || gkLookClass('look--' + f.look + ' look-palette--' + f.pal + ' look-dice');
+      this.setData({ skin, letters: f.rows.map((row, i) => KEYS[i] || String(i + 1)) });
+    },
     /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
     ready() {
+      if (this.data.still) return;
       const rows = optionRows(this.data.options);
       if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this._syncProps(true, rows, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
     },
     detached() {
+      if (this.data.still) return;
       clearCooldown(this);
       clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
       this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
     },
   },
+  pageLifetimes: {
+    hide() { if (this.data.still) this.triggerEvent('close', { hidden: true }); },
+  },
   methods: {
+    closeFrame() { if (this.data.still) this.triggerEvent('close'); },
     /** 属性 → 选项列表 / 按钮 / 反馈(原来写在上面那条观察器里;挂上后的自检也走这里,不写回 options 属性) */
     _syncProps(show, options, mode, multi, passed, finished) {
+      if (this.data.still) return;
       // 2026-12-07 won 收起要不要等 750ms:这一局里亲眼看着还没答对过 = 等;一打开就是答对的旧视图 = 直接收起
       if (show && !passed) this._qaSawUnpassed = true; else if (!show) this._qaSawUnpassed = false;
       if (this._qaDisposed) return;

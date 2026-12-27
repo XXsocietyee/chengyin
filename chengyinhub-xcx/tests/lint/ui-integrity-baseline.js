@@ -538,7 +538,7 @@ module.exports = {
       // 2026-11-24 业主决策 L06-170:闲置的广场 route-map 组件删除,其 4 条 U4-DYNAMIC 登记出账,合 master 后 55 → 51;u4Dynamic digest 按门禁 baselineKeyDigest 重算。
       // 2026-11-24 L06-170 合 master(#951 F03 第二轮):合并树条数按 key 数重算,digest 重算。
       // 2026-12-22 r17-L21:站点完成按下标更新 nodes 登记 1 条,64 → 65(冻结上限 65)。
-      "u4Dynamic": 70,
+      "u4Dynamic": 65,
     // 2026-09-10 附近正在漫游的人:**条数 13 → 15**,棘轮显式调大两格。
     //   新增的两条都在 pages/roam/index.js,是同一件事的两半 —— 位置心跳的上行与下行:
     //     · _reportPresence(30 s 一次上报自己):掉一次就是这一格没报上去,下一次覆盖它。
@@ -1108,7 +1108,7 @@ module.exports = {
 // 2026-11-21 startup-perf:fabu _storyCommand 改为只回传当前章 formData.chapters[i](不再整表回传章节数组),调用文本变化致 U4-DYNAMIC 等量换 key(9c06b486…→6e323db8…),条数 59 不变、不新增登记;理由同步改写,digest 按门禁 baselineKeyDigest 重算。
 // 2026-11-24 合 master(#969 F04 第二轮 58→55)与本线 L06-170(删 route-map 四条):合并树 51 条,digest 按门禁 baselineKeyDigest 重算。
 // 2026-11-24 F06b 合 master(afa6ecda,#951 F03 第二轮):两侧 U4-DYNAMIC 登记取并集(本线 L06 重锚 + master F03 新增/换 key),条数按合并树 key 数,digest 按门禁 baselineKeyDigest 在合并树重算。
-"41c462bb389868ae042823594564abc731d1780fcf8aee46d6d903bb18d25ecb",
+"8fe054f8de3506f5273bad6fd15b7eb6173ce67e61391cbdc734aebaaab52a89",
 // 2026-10-28 模板页货架改版(#652)合 master(#610):本线删 template/index 两条 + master play 1621→1624 重锚，合并树 60 条，digest 按同一算法重算。
 // 2026-10-20 R5 尾段(#327,owner 批准 12 条重锚):fabu 729→731、898→900、2524→2530、3570→3588、3951→3969、4957→4990、5215→5248、5866→5899、5876→5909、5929→5962、6270→6303、7936→8060,逐行比对 master 原行一字未改,理由与条数 58 不变;digest 按同一算法显式重算。
       // 2026-08-20 开卡包四拍动效:u5Silent 条数不变(12),只是 play/index.js 的调用点
@@ -1387,11 +1387,6 @@ module.exports = {
   //   逐条回读:仍是同一个动态 setData 调用点,受控字段与理由一字未改,digest 显式重算。
   // 2026-10-11 模板生命周期修复：既有两处登记等量换行号 217→218 / 304→331；身份清空复用静态 applyDetailPayload，不新增动态豁免。
   "u4Dynamic": {
-    "chengyinhub-xcx/pages/play/index.js#site:819a9a11ebfd06405441e9ecf0f6e7fdcb490bb3194c82dd63150ef599f8294b:1": "openChapterFull 仅在启用故事排版时展开 dice.storyTitle，故事导航和章节标题用它显示排版后的章名。",
-    "chengyinhub-xcx/pages/playrun/components/run-pet-mode/index.js#site:130e1e0cd0e1e7583505a8d189c6ef03011be4f21e86213cfb234edfff3138ed:1": "draw 用 put 收集变化的字段，问话区读取 log、options 和 pick，互动区读取 things、hint、cueOn、prog、bar、btn 和 finder。",
-    "chengyinhub-xcx/pages/playrun/components/run-pet/index.js#site:ce2dd5ee598c78c5f23bf175ae7f43c7edc5f21ce7f55464cd5b333e611efa58:1": "_show 剔除 cut 后按需更新角宠，模板用 move 和 tucked 定位及收起宠物，用 line、lines、tail 和 pre 显示气泡及入场状态。",
-    "chengyinhub-xcx/pages/playrun/components/run-stage/index.js#site:c416d45f27eddec84e7e54c0251e6faa0480aa0f51c1f490c1534de8cb866d9f:1": "_paint 仅在阶段视图变化时提交 now，模板用 d、run 和 who 绑定各阶段组件，用 kept、under 和 over 控制题面保留及遮挡。",
-    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js#site:696ef48c920c4bdef360198421b74870734cee7abd53fab04ff2bd966706a943:1": "_drop 在组件仍挂载时展开固定的 reset，模板用 at、cut、go、move、nudge 和 plain 控制结局展示，用 took 控制收下按钮的按压态。",
     // 2026-12-22 r17-L21(c5 P2-2):站点完成只发变了的站,新增 1 条 U4-DYNAMIC 登记,u4Dynamic 64 → 65(冻结上限 65 内),digest 按 baselineKeyDigest 重算。
     "chengyinhub-xcx/pages/play/index.js#site:73622d067e669baa8c36200f2a593c86226c3ef3fd60d74ed408664c578f00bd:1": "r17-L21(c5 P2-2)站点完成回执落地:...listPatch('nodes', this.data.nodes, nodesForView) 只展开成 nodes 整表或 nodes[i] 下标路径(长度不变且变化不超过一半时按下标,否则整表),顶层字段只有 nodes,WXML 由路线 / 地点卡 / 章节路线消费;同一调用其余字段为字面量",
     "chengyinhub-xcx/pages/topic/index/index.js#site:3290e3def2b5170ce62f122fbc3ec00cfd538b89567a33d13398cf2192fc0099:1": "buildRouteMap只提交utils/topic-route-preview.build(chaptersList)的固定路线视图字段(去掉主题页不展示的routeSourceText,余七个)；每章道路独立校验，缺损退节点虚线，不展开章节任意键；路线地图与JS选择消费其余六字段，routeIsRoad仅同源固定判定元数据，不声称直接渲染。owner=小程序；复核=2026-10-24",

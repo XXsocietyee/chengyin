@@ -1,3 +1,5 @@
+@import "/pages/playkit/style/cy-back.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
 @import "/pages/playkit/style/wash-circle.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
@@ -371,3 +373,18 @@
 .k--sky .lp__slots,.k--sky .lp__clear,.k--sky .lp__key.is-used{--ink:var(--gk-ink);--soft:var(--gk-tile);--sub:var(--gk-mute)} /* Q77h 字符池随纸卡 */
 .k--sky .lp__clear{align-self:center}
 .k--sky .qa__body{flex:1 0 auto}.k--sky .qa__q{flex-shrink:0} /* Q91c 判错后内容变高,Skyline 不按内容最小高把格 / 字行压扁叠在一起 */
+
+.qa-read {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  background: var(--lk-bg, var(--gk-card)); color: var(--gk-ink);
+}
+.qa-read .qa__pic, .qa-read .qa__opt, .qa-read .qa__tr, .qa-read .qa__cells,
+.qa-read .qa__pic::after, .qa-read .qa__opt::after, .qa-read .qa__tr::after {
+  animation: none; transition: none;
+}
+.qa-read .qa__grid { max-height: none; }
+.qa-read .qa__grid-in { flex-direction: column; }
+.qa-read .qa__body { flex: none; }
+.qa-read .qa__pic { display: flex; flex-direction: column; justify-content: flex-end; height: auto; padding-bottom: 0; }
+.qa-read .qa__pic-lb { position: relative; flex: none; }
+.qa-read .qa__pic-t, .qa-read .qa__opt-t { white-space: normal; overflow: visible; }
