@@ -285,7 +285,23 @@ test('主题物品减一、移除、旧响应和切局同数量均不能复用�
   const late = p._themeLoading
   const one = { ...view, version: view.version + 1, contents: [{ ...item, quantity: 1 }] }
   reply(() => one)
-  assert.equal(w.press('DISCARD', item.id), true)
+  // 同名物品按实际格子打开，等分包把这次点击交给页面。
+  const { rig } = require('../m7-bag/kit.js')
+  const host = rig.bagTree(p)[0].find(n => n[0] === 'proto-bag')[1]
+  const bag = rig.mount('pages/playkit/components/proto-bag/index.js', {})
+  bag.selectOwnerComponent = () => p
+  bag._attached = true
+  bag.setData({ show: host.show, bag: host.bag, nodes: host.nodes, tab: host.tab, busy: host.busy })
+  const { find: rows } = require('../m7-f/wxml-tree.js')
+  const [, slot] = rows(bag.tree(), 'pb-slot').find(([, a]) => a['data-id']?.id === item.id && a['data-id'].run === false)
+  bag[slot.bindtap]({ currentTarget: { dataset: { id: slot['data-id'] } } })
+  const [, button] = rows(bag.tree(), 'pb-sbtn').find(([, a]) => a['data-operation'] === 'DISCARD')
+  bag[button.bindtap]({ currentTarget: { dataset: { id: button['data-id'], operation: button['data-operation'] } } })
+  const [type, detail] = bag.events.shift()
+  const before = calls.length
+  assert.equal(type, 'action')
+  assert.equal(await p[host['bind:' + type]]({ type, detail }), true)
+  assert.equal(calls.length, before + 1)
   await w.until(() => !p.data.themeBagBusy, '丢弃回执')
   assert.equal(calls.at(-1).method, 'POST')
   release(view)

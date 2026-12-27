@@ -129,8 +129,11 @@ if (typeof Component === 'function') Component({
       const stamps = this.data.dice && this.data.sheetOn && !this.data.show ? this.data.stamps : stampModel(bagNodes(nodes), lookClass, city);   // 掷骰局收起时整张还在:页面这时已经不给 nodes,留着收藏那一行,卡不塌
       const pendingN = toList(b.pendingRows).length, got = stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
-      const sheetLook = bagSheetLook(lookClass), stats = statModel(b.valueRows, b.names || null), empties = slotModel(items, cap);
-      const counts = { items: items.length, pending: pendingN, stamps: got, found: used, empty: !items.length && !pendingN && !(got && isDice(lookClass)), pips: pips.length > 0 };
+      const sheetLook = bagSheetLook(lookClass), empties = slotModel(items, cap);
+      const { stats, counts } = {
+        stats: statModel(b.valueRows, b.names || null),
+        counts: { items: items.length, pending: pendingN, stamps: got, found: used, empty: !items.length && !pendingN && !(got && isDice(lookClass)), pips: pips.length > 0 },
+      };
       if (pendingRows || this.data.pendingRows) this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, pendingRows, counts });
       else this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, counts });
       if (isDice(lookClass)) this._statArt(lookClass);
