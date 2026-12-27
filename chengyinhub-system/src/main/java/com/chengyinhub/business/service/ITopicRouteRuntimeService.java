@@ -63,6 +63,13 @@ public interface ITopicRouteRuntimeService {
     default void recordGameplayOutcome(Long memberId,Long topicId,Long activityId,Long nodeId,String instance,String attemptId,JsonNode decision,List<String[]> choices) {throw new UnsupportedOperationException();}
     /** 有掷骰的个人局:记下玩家这一次作答,答错按题型扣生命。没有掷骰的局什么都不做。play 是判完以后的玩法状态。 */
     default void diceAnswer(Long memberId,Long topicId,Long activityId,Long nodeId,String actionId,String action,JsonNode play,Map<String,Object> payload) { }
+    /** 只投影当前个人局已登记的次数和已完成节点的本人回看。 */
+    Map<Long, JsonNode> diceCards(Long memberId, Long topicId, Long activityId, Long sessionId,
+            Map<Long, com.chengyinhub.business.domain.PlayerNodeProgress> progress);
+    /** 同一次个人局读取，配置版本与运行版本各自独立。 */
+    record DiceNodeCards(Map<Long, JsonNode> cards, Integer runtimeVersion, String configVersion) { }
+    DiceNodeCards diceNodeCards(Long memberId, Long topicId, Long activityId, Long sessionId,
+            Map<Long, com.chengyinhub.business.domain.PlayerNodeProgress> progress);
     default void recordNodeResult(Long memberId,Long topicId,Long activityId,Long nodeId,String instance,String actionId,Boolean passed,boolean mistake,int outcome,List<String[]> choices) {throw new UnsupportedOperationException();}
     default Map<String, Object> themeView(Long memberId, Long topicId, Long activityId, Long sessionId) { throw new UnsupportedOperationException(); }
     default Map<String, Object> themeAction(Long memberId, Long sessionId, Integer version, String actionId, String operation, String contentId) { throw new UnsupportedOperationException(); }

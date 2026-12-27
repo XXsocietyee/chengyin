@@ -25,6 +25,7 @@ import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayerNodeProgress;
 import com.chengyinhub.business.domain.RegistrationEntitlement;
+import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.domain.route.TopicRouteState;
 import com.chengyinhub.business.service.support.SensorChallengePolicy;
 import com.chengyinhub.business.service.ICmsMemberTemplateService;
@@ -931,6 +932,8 @@ public class PlayNodeQueryApplication {
             data.put("storyTotal", read.placeChapterIds.size());
         }
         data.put("chapters", chapters);
+        Object routeState = com.chengyinhub.business.service.support.SecondRouteOffer.isCarol(read.tId)
+                ? read.routeState : projectDiceCards(read);
         data.put("nodes", read.nodes);
         List<Map<String, Object>> corridorBeats = resolveTopicCorridorBeats(read, topicForFlow);
         if (!corridorBeats.isEmpty()) {
@@ -969,7 +972,7 @@ public class PlayNodeQueryApplication {
             }
         }
         data.put("historyNodes", historyNodes);
-        if (read.routeState != null) data.put("routeState", read.routeState);
+        if (routeState != null) data.put("routeState", routeState);
         // 主题介绍「这趟能带走什么」:主题级通关奖励(徽章 + 券)。
         // 节点级的 medalName/medalImg/couponId 已经在上面每个 node 里下发,这里只补主题这一层。
         // 三项都空就整块不下发 ⇒ 前端不渲染,不出「奖励」标题下面一片空。
@@ -1030,6 +1033,55 @@ public class PlayNodeQueryApplication {
         data.put("compatibility", com.chengyinhub.business.service.support.ContentCapabilityRequirements
                 .compatibility(read.contentSnapshot, read.capabilityDeclaration));
         return data;
+    }
+
+    // 只扩展本次 nodes 回包，其他接口仍使用原路线状态。运行版本仅用于排除跨次读取。
+    private record DiceRouteState(@com.fasterxml.jackson.annotation.JsonUnwrapped TopicRouteState state,
+                                  String configVersion) { }
+
+    private static Object nodesRouteState(TopicRouteState state, com.fasterxml.jackson.databind.JsonNode snapshot,
+                                          ITopicRouteRuntimeService.DiceNodeCards dice) {
+        if (dice == null || dice.configVersion() == null || state.getVersion() == null
+                || !state.getVersion().equals(dice.runtimeVersion()) || snapshot == null || snapshot.has("gameSessionId")
+                || state.getSessionId() == null || state.getSessionId() <= 0
+                || !snapshot.path("contentRouteSessionId").isIntegralNumber()
+                || !snapshot.path("contentRouteSessionId").canConvertToLong()
+                || snapshot.path("contentRouteSessionId").longValue() != state.getSessionId()) return state;
+        return new DiceRouteState(state, dice.configVersion());
+    }
+
+    private Object projectDiceCards(NodeProjection read) {
+        if (!read.registered || read.leadSpectator || read.timeErr != null || topicRouteRuntimeService == null
+                || answerCostSessionMapper == null || read.memberId == null || read.tId == null || read.progActId == null
+                || read.routeState == null || read.routeState.getSessionId() == null) return read.routeState;
+        ITopicRouteRuntimeService.DiceNodeCards dice = topicRouteRuntimeService.diceNodeCards(
+                read.memberId, read.tId, read.progActId, read.routeState.getSessionId(), read.progressByNode);
+        Object route = nodesRouteState(read.routeState, read.contentSnapshot, dice);
+        if (!(route instanceof DiceRouteState)) return read.routeState;
+        // 与往章一样，写入任何节点字段前复核本人当前局，不能拿主题最新发布版本代替本局版本。
+        TopicRouteSession current = answerCostSessionMapper.selectCurrentIdentityByOwner(read.progActId, read.tId, read.memberId);
+        if (current == null || !read.routeState.getSessionId().equals(current.getId())
+                || !read.memberId.equals(current.getMemberId()) || !read.tId.equals(current.getTopicId())
+                || !read.progActId.equals(current.getActivityId()) || StringUtils.isBlank(current.getPlayInstanceId())
+                || !read.routeState.getVersion().equals(current.getVersion())
+                || current.getConfigVersion() == null || current.getConfigVersion() <= 0
+                || !current.getConfigVersion().toString().equals(dice.configVersion())
+                || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(current.getStatus())
+                    && !Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(current.getStatus())) return read.routeState;
+        for (Map<String, Object> row : read.nodes) {
+            com.fasterxml.jackson.databind.JsonNode card = dice.cards().get(row.get("nodeId"));
+            if (card == null) continue;
+            if (card.has("diceReview")) {
+                PlayerNodeProgress proof = read.progressByNode.get(row.get("nodeId"));
+                if (proof == null || !current.getPlayInstanceId().equals(proof.getPlayInstanceId())) continue;
+            }
+            if (card.has("diceAttempts")) row.put("diceAttempts", card.path("diceAttempts").asInt());
+            if (!Boolean.TRUE.equals(row.get("done")) || !card.has("diceReview")) continue;
+            com.fasterxml.jackson.databind.JsonNode review = com.chengyinhub.business.service.support.DiceQuestionCard.present(
+                    card.get("diceReview"), ref -> mediaReferences == null ? null : mediaReferences.publishedPlayUrl(ref, read.memberId));
+            if (review != null) row.put("diceReview", review);
+        }
+        return route;
     }
 
     /**

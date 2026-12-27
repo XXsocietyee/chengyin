@@ -40,6 +40,7 @@ import com.chengyinhub.business.service.support.BarterGameplay;
 import com.chengyinhub.business.service.support.CloseHintSupport;
 import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunView;
+import com.chengyinhub.business.service.support.DiceQuestionCard;
 import com.chengyinhub.business.service.support.HangmanGameplay;
 import com.chengyinhub.business.service.support.LetterPoolSupport;
 import com.chengyinhub.business.service.support.PlayHelpUsagePolicy;
@@ -499,6 +500,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         Map<String, Object> commandPayload = objectMapper.convertValue(
                 objectMapper.valueToTree(payload == null ? Collections.emptyMap() : payload),
                 new TypeReference<Map<String, Object>>() {});
+        // 字块编号只作回看凭据，既不改变原命令指纹，也不进入判题、奖励和通用回执。
+        JsonNode tileIds = ("SUBMIT_QA".equals(normalizedAction) || "SUBMIT_HANGMAN".equals(normalizedAction))
+                && commandPayload.containsKey("diceTileIds") ? objectMapper.valueToTree(commandPayload.remove("diceTileIds")) : null;
+        boolean question = Set.of("SUBMIT_QA", "SUBMIT_SORT", "SUBMIT_MATCH", "SUBMIT_CLASSIFY", "SUBMIT_HANGMAN")
+                .contains(normalizedAction);
+        Object opening = question || StepCheck.ACTION.equals(normalizedAction) ? commandPayload.remove("diceOpenId") : null;
+        Object entryId = question ? commandPayload.remove("diceEntryId") : null;
+        Object entrySeq = question ? commandPayload.remove("diceEntrySeq") : null;
+        Object pendingIds = question ? commandPayload.remove("dicePendingEntryIds") : null;
         String requestFingerprint = commandFingerprint(session, memberId, expectedVersion,
                 idempotencyKey, normalizedAction, commandPayload);
         boolean zeroChallengeSession = objectState(session.getStateJson()).has("zeroChallengeInstance");
@@ -569,12 +579,27 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 session.getTopicId(), session.getActivityId(), session.getNodeId());
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
         ObjectNode state = objectState(session.getStateJson());
+        JsonNode priorLetters = "SUBMIT_HANGMAN".equals(normalizedAction) ? state.path(HangmanGameplay.STATE_KEY).deepCopy() : null;
         Map<String, Object> safePayload = commandPayload;
+        JsonNode priorStep = state.path("stepCheck");
+        int priorTry = question && entryId instanceof String retryId && retryId.startsWith("a")
+                ? DiceQuestionCard.wrongAttempt(state, DiceQuestionCard.segment(normalizedAction)) : 0;
         StepCheck.Step wrongStep = null;
         if (StepCheck.ACTION.equals(normalizedAction)) {
             if (zeroChallengeSession && session.getDeadlineAt() != null && clock.now().after(session.getDeadlineAt()))
                 throw new IllegalStateException("高级玩法已结束");
             StepCheck.Step step = StepCheck.judge(config, state, objectMapper.valueToTree(commandPayload), clock.now().getTime());
+            if (opening instanceof String opened && !zeroChallengeSession && sharedRun == null
+                    && topicRouteRuntimeService != null && "wrong".equals(priorStep.path("result").asText())
+                    && priorStep.path("kind").asText().equals(state.path("stepCheck").path("kind").asText())
+                    && Integer.valueOf(GameRuntimeSession.OWNER_PLAYER).equals(session.getOwnerType())
+                    && memberId.equals(session.getOwnerId())) {
+                ObjectNode retry = objectMapper.createObjectNode().put("_openId", opened).put("_game", session.getId())
+                        .put("_instance", session.getPlayInstanceId()).put("_entryVersion", session.getVersion())
+                        .put("seq", priorStep.path("seq").asInt()).put("kit", step.kit);
+                topicRouteRuntimeService.diceAnswer(memberId, session.getTopicId(), session.getActivityId(),
+                        session.getNodeId(), idempotencyKey, StepCheck.ACTION, retry, Collections.emptyMap());
+            }
             if (step.wrong && step.whole == null) StepCheck.say(state, AdvancedActionJudgement.stepWrongReply(config, step.kit,
                     objectMapper.<JsonNode>valueToTree(commandPayload).path("payload").path("text").asText()));
             if (step.whole == null) return keepStep(session, state, memberId, idempotencyKey, requestFingerprint);
@@ -773,7 +798,25 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         // 非旅程主题在旅程运行时里 no-op,行为零变化。
         boolean scopedTheme=topicRouteRuntimeService!=null && topicRouteRuntimeService.nodeRuntimeConfig(memberId,session.getTopicId(),session.getNodeId(),session.getActivityId())!=null;
         // 掷骰的局:答错扣生命、答对记下来。紧跟在上一行后面:没有掷骰的局查的是同一条、同一个事务里的缓存,不多查一次。
-        if (topicRouteRuntimeService != null && !zeroChallengeSession && sharedRun == null) topicRouteRuntimeService.diceAnswer(memberId, session.getTopicId(), session.getActivityId(), session.getNodeId(), idempotencyKey, normalizedAction, state, commandPayload);
+        if (topicRouteRuntimeService != null && !zeroChallengeSession && sharedRun == null) {
+            ObjectNode submission = DiceQuestionCard.submission(session, memberId, state, config, priorLetters, tileIds);
+            if (opening instanceof String opened) {
+                submission.put("_openId", opened);
+                submission.set("_priorStep", priorStep);
+                if (priorTry > 0) submission.put("_priorTry", priorTry);
+            }
+            if (entryId instanceof String id && (DiceQuestionCard.entryId(id) || "visible".equals(id))) {
+                submission.put("_entry", id).put("_entryVersion", oldVersion);
+                if (id.startsWith("r") && (entrySeq instanceof Integer || entrySeq instanceof Long)) {
+                    submission.put("_entrySeq", ((Number) entrySeq).longValue());
+                }
+                if (pendingIds instanceof List<?> ids && !ids.isEmpty() && DiceQuestionCard.entryId(id)) {
+                    submission.set("_pendingEntries", objectMapper.valueToTree(ids));
+                }
+            }
+            topicRouteRuntimeService.diceAnswer(memberId, session.getTopicId(), session.getActivityId(), session.getNodeId(),
+                    idempotencyKey, normalizedAction, submission, commandPayload);
+        }
         // 非通用主题里结果反馈判出的过/没过,按普通站点的成败事实记(没判出结果的动作不记)。
         Boolean r5Fact = gameplayDecision == null || "SKIPPED".equals(gameplayDecision.path("outcome").asText()) ? null : Boolean.valueOf("PASS".equals(gameplayDecision.path("outcome").asText()));
         if (zeroChallengeSession) {
@@ -878,6 +921,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
     @Override
     public ObjectNode checkStep(Long memberId, Long activityId, Long topicId, Long nodeId, Integer seq, String payload) {
+        return checkStep(memberId, activityId, topicId, nodeId, seq, payload, null);
+    }
+
+    @Override
+    public ObjectNode checkStep(Long memberId, Long activityId, Long topicId, Long nodeId, Integer seq, String payload, String openId) {
         if (memberId == null || topicId == null || nodeId == null || seq == null || seq < 0) throw stepRefusal("DR_BAD_REQUEST", null);
         JsonNode step = stepPayload(payload);
         long actId = activityId == null ? 0L : activityId;
@@ -886,6 +934,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (StepCheck.settled(objectState(session.getStateJson()), seq, step)) return stepView(session);
         if (stepOver(session)) throw stepRefusal("DR_ENDED", null);
         Map<String, Object> command = new LinkedHashMap<>();
+        if (openId != null) command.put("diceOpenId", openId);
         command.put("seq", seq);
         command.put("payload", objectMapper.convertValue(step, Object.class));
         try {

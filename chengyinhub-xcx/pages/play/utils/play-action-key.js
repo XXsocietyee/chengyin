@@ -36,6 +36,18 @@ function buildActionKey(sessionId, version, action, payload, memberId) {
   if (version === null || version === undefined || version === '') return '';
   var normalizedVersion = Number(version);
   if (!isFinite(normalizedVersion)) return '';
+  // 回看的字块编号不改变原作答意图，断线重投仍复用原键。
+  if (payload && (payload.diceOpenId || payload.diceEntryId || payload.dicePendingEntryIds) && ['SUBMIT_QA', 'SUBMIT_HANGMAN', 'SUBMIT_SORT', 'SUBMIT_MATCH', 'SUBMIT_CLASSIFY'].includes(normalizedAction)) {
+    payload = Object.assign({}, payload);
+    delete payload.diceEntryId;
+    delete payload.diceEntrySeq;
+    delete payload.diceOpenId;
+    delete payload.dicePendingEntryIds;
+  }
+  if ((normalizedAction === 'SUBMIT_QA' || normalizedAction === 'SUBMIT_HANGMAN') && payload && payload.diceTileIds) {
+    payload = Object.assign({}, payload);
+    delete payload.diceTileIds;
+  }
   var key = 'adv-' + session + '-v' + normalizedVersion + '-'
     + digest(normalizedAction + '|' + canonical(payload === undefined ? {} : payload)
       + (memberId ? '|m:' + String(memberId) : ''));

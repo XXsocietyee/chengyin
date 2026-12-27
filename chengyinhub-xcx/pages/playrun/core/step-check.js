@@ -51,14 +51,14 @@ function createStepCheck({ send, topicId, activityId, nodeId, slow = 8000 }) {
     return r;
   };
 
-  const step = async (payload) => {
+  const step = async (payload, openId) => {
     if (unsure) {
       const was = seq();
       const r = await read();
       if (!r.ok || seq() > was) return r; // 上一步其实到了，照它的结果来
     }
     const was = seq();
-    const r = await post(ACTIONS.check.url, 'POST', { ...common(), seq: was, payload: JSON.stringify(payload) });
+    const r = await post(ACTIONS.check.url, 'POST', { ...common(), ...(openId ? { openId } : {}), seq: was, payload: JSON.stringify(payload) });
     if (r.ok || r.v !== 'unknown') return r;
     unsure = true;
     const now = await read();
@@ -69,9 +69,9 @@ function createStepCheck({ send, topicId, activityId, nodeId, slow = 8000 }) {
     judge: () => judge,
     read: () => limit(read()),
     // 连点只发一次
-    check(payload) {
+    check(payload, openId) {
       if (!flying) {
-        flying = limit(step(payload)).finally(() => {
+        flying = limit(step(payload, openId)).finally(() => {
           flying = null;
         });
       }

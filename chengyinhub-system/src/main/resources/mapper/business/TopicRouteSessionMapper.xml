@@ -160,6 +160,23 @@
         select id,session_id,member_id,node_id,action_id,receipt_id,outcome_code,response_json,create_time
         from topic_route_action where session_id=#{sessionId} and receipt_id=#{receiptId} limit 1
     </select>
+    <select id="ownsDiceGame" resultType="boolean">
+        select exists (
+            select 1 from topic_route_session r join game_runtime_session g
+              on g.topic_id=r.topic_id and g.activity_id=r.activity_id and g.play_instance_id=r.play_instance_id
+             and g.owner_type=1 and g.owner_id=r.member_id
+            where r.id=#{sessionId} and r.member_id=#{memberId} and g.node_id=#{nodeId} and g.id=#{gameId}
+              and r.status=0 and g.status=0 and g.version=#{gameVersion}
+              and not exists (select 1 from topic_route_session newer where newer.topic_id=r.topic_id
+                  and newer.activity_id=r.activity_id and newer.member_id=r.member_id and newer.id>r.id)
+        )
+    </select>
+    <select id="diceEntryCounts" resultType="map">
+        select node_id as nodeId, count(*) as attempts from topic_route_action
+        where session_id=#{sessionId} and member_id=#{memberId} and outcome_code='DR_ENTER'
+        <if test="nodeId != null">and node_id=#{nodeId}</if>
+        group by node_id
+    </select>
     <insert id="insertAction" parameterType="com.chengyinhub.business.domain.TopicRouteAction" useGeneratedKeys="true" keyProperty="id">
         insert into topic_route_action(session_id,member_id,node_id,action_id,receipt_id,outcome_code,response_json,create_time)
         values(#{sessionId},#{memberId},#{nodeId},#{actionId},#{receiptId},#{outcomeCode},#{responseJson},#{createTime})

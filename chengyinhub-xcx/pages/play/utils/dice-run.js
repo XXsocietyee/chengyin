@@ -8,6 +8,7 @@ const world = require('./proto-world.js')
 const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
+const entry = require('./dice-question-entry.js')
 const plain = require('./dice-plain.js')
 const act = require('../../../utils/act.js')
 const { id } = require('./orient-score-view.js')
@@ -222,12 +223,16 @@ function methods(req, tools) {
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
-    try { s.start({ send: (url, method, data) => this._diceSend(url, method, data),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
+    try { s.start({ send: (url, method, data, step) => this._diceSend(url, method, data, step),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), home: !!this._diceRecord, map: (this.data.nodes || []).some((n) => Number(n.lat) && Number(n.lng)), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
   /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
-  _diceSend(url, method, data) {
+  _diceSend(url, method, data, step) {
+    if (url === '/api/play/check/run/check') {
+      if (step && 'openId' in step) { if (step.openId) data.openId = step.openId }
+      else { entry.step(this, req, data); if (step) step.openId = data.openId }
+    }
     const run = this._diceSoon
     if (run && url === plain.STATE) { this._diceSoon = null; if (run.key === sameAsk(data)) return run.job }
     return this._diceRead(url, method, data)

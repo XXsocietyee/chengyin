@@ -983,6 +983,16 @@ class JourneyFullFlowMySqlIT {
         }
 
         @Override
+        public boolean ownsDiceGame(Long sessionId, Long memberId, Long nodeId, Long gameId, long gameVersion) {
+            return real.ownsDiceGame(sessionId, memberId, nodeId, gameId, gameVersion);
+        }
+
+        @Override
+        public List<java.util.Map<String, Object>> diceEntryCounts(Long sessionId, Long memberId, Long nodeId) {
+            return real.diceEntryCounts(sessionId, memberId, nodeId);
+        }
+
+        @Override
         public int insertAction(TopicRouteAction action) {
             return real.insertAction(action);
         }
