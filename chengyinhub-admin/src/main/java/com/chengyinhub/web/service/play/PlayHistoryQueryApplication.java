@@ -35,6 +35,8 @@ import com.chengyinhub.business.domain.TopicRouteAction;
 import com.chengyinhub.business.mapper.GameRuntimeSessionMapper;
 import com.chengyinhub.business.mapper.PlayJourneyReadMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
+import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
+import com.chengyinhub.business.service.support.DiceQuestionCard;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.TopicRouteEngine;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -71,6 +73,8 @@ public class PlayHistoryQueryApplication {
     private PlayJourneyReadMapper historyReadMapper;
     @Autowired
     private GameRuntimeSessionMapper historyGameMapper;
+    @Autowired(required = false)
+    private AppMediaReferenceGuard mediaReferences;
 
     /** Original-run reading only: never call a runtime view that may sync/start/settle the run. */
     public AjaxResult history(Long memberId, Long activityId, Long topicId, Long routeSessionId)
@@ -153,6 +157,7 @@ public class PlayHistoryQueryApplication {
             if (receipt == null) receipt = json.createObjectNode();
             Long nodeId = action.getNodeId();
             String code = action.getOutcomeCode();
+            if ("DR_ENTER".equals(code) || "CHECK_DICE_WAIT".equals(code) || "CHECK_CARD".equals(code)) continue; // 进入编号不属于往章展示的结果
             if ("QUEST_START".equals(code) || "OPERATION_START".equals(code) || "QUEST_RESOLVE".equals(code)) {
                 // Gameplay actions save node_id=0 and a theme view with a nested settlement, not scalar facts.
                 if (receipt.path("sessionId").asLong() != routeSessionId
@@ -199,8 +204,47 @@ public class PlayHistoryQueryApplication {
             historyGameOutcomes(result, game, json);
             historyResults(nodes.get(game.getNodeId())).add(result);
         }
+        if (!nodes.isEmpty() && !com.chengyinhub.business.service.support.SecondRouteOffer.isCarol(topicId))
+            projectHistoryDice(session, nodes);
         data.put("chapters", chapters); data.put("nodes", new ArrayList<>(nodes.values()));
         return AjaxResult.success(data);
+    }
+
+    /** 只在原局历史已经准读的节点上追加本人答对的回看。过期提示本身不是许可。 */
+    private void projectHistoryDice(TopicRouteSession session, Map<Long, Map<String, Object>> nodes) {
+        if (topicRouteRuntimeService == null || session.getConfigVersion() == null || session.getConfigVersion() <= 0
+                || session.getVersion() == null || session.getPlayInstanceId() == null || session.getPlayInstanceId().isBlank()
+                || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())
+                    && !Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus())) return;
+        Long member = session.getMemberId(), topic = session.getTopicId(), activity = session.getActivityId();
+        if (!(activity == 0L ? playCompletionFacts.hasSelfPlayRegistration(member, topic)
+                : playCompletionFacts.isRegistered(member, activity))) return;
+        PlayerNodeProgress probe = new PlayerNodeProgress();
+        probe.setMemberId(member);
+        probe.setTopicId(topic);
+        probe.setActivityId(activity);
+        probe.setPlayInstanceId(session.getPlayInstanceId());
+        Map<Long, PlayerNodeProgress> proofs = new HashMap<>();
+        for (PlayerNodeProgress progress : playerNodeProgressService.selectPlayerNodeProgressList(probe)) {
+            if (nodes.containsKey(progress.getNodeId())) proofs.put(progress.getNodeId(), progress);
+        }
+        if (proofs.isEmpty()) return;
+        Map<Long, JsonNode> cards = topicRouteRuntimeService.diceCards(member, topic, activity, session.getId(), proofs);
+        TopicRouteSession current = historySessionMapper.selectCurrentIdentityByOwner(activity, topic, member);
+        if (current == null || !session.getId().equals(current.getId()) || !member.equals(current.getMemberId())
+                || !topic.equals(current.getTopicId()) || !activity.equals(current.getActivityId())
+                || !session.getPlayInstanceId().equals(current.getPlayInstanceId())
+                || !session.getConfigVersion().equals(current.getConfigVersion())
+                || !session.getVersion().equals(current.getVersion()) || !session.getStatus().equals(current.getStatus())) return;
+        for (Map.Entry<Long, Map<String, Object>> row : nodes.entrySet()) {
+            JsonNode card = cards.get(row.getKey());
+            if (card == null || !proofs.containsKey(row.getKey())) continue;
+            JsonNode review = DiceQuestionCard.present(card.get("diceReview"),
+                    ref -> mediaReferences == null ? null : mediaReferences.publishedPlayUrl(ref, member));
+            if (review == null) continue;
+            row.getValue().put("diceReview", review);
+            if (card.path("diceAttempts").asInt() > 0) row.getValue().put("diceAttempts", card.path("diceAttempts").asInt());
+        }
     }
 
     private static Long historyTaskNode(JsonNode snapshot, String key, boolean quest)

@@ -35,6 +35,8 @@ import com.chengyinhub.business.service.ITopicRouteRuntimeService;
 import com.chengyinhub.business.service.impl.TopicRoutePublicationCompiler.JourneyTemplateProbe;
 import com.chengyinhub.business.domain.JourneyStory;
 import com.chengyinhub.business.service.support.JourneyCheckActionId;
+import com.chengyinhub.business.service.support.DiceQuestionCard;
+import com.chengyinhub.business.service.support.SecondRouteOffer;
 import com.chengyinhub.business.service.support.DiceRunStory;
 import com.chengyinhub.business.service.support.NodeAccessPolicy;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
@@ -152,6 +154,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     private final TopicRouteSessionMapper routeMapper;
     private final CmsTopicMapper topicMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaReferenceGuard diceMedia;
     private final CmsTopicNodeMapper nodeMapper;
     private final CmsMemberTemplateMapper templateMapper;
     private final PlayerNodeProgressMapper progressMapper;
@@ -2233,7 +2237,12 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                            JsonNode play, Map<String, Object> payload) {
         TopicRouteSession session = currentSession(memberId, topicId, activityId);
         DiceRunRules rules = diceRules(session);
-        if (rules == null || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())) return;
+        if (session == null || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())
+                || SecondRouteOffer.isCarol(topicId)) return;
+        if (rules == null) {
+            if (plainCards(session)) plainAnswer(session, nodeId, action, play, payload);
+            return;
+        }
         TopicRouteEngine.State state = readEngineState(session.getStateJson());
         ObjectNode run = DiceRunEngine.state(state.getDiceRun());
         int stop = DiceRunStory.stop(run, nodeId);
@@ -2246,6 +2255,13 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (wrong && DiceRunStory.solved(run, stop)) return;
         String event = "dr:answer:" + shortHash(actionId);
         if (replayJourneyAction(session, memberId, event) != null) return;
+        // 本人交卷时已经明确携带的进入，可以和作答同事务落回执。没有编号绝不按作答反推。
+        String entryId = play == null ? "" : play.path("_entry").asText("");
+        String segment = DiceQuestionCard.segment(action);
+        boolean entered = play != null && segment != null && play.path("_game").asLong() > 0 && answer.right != null
+                && DiceQuestionCard.entryId(entryId) && play.path("_instance").asText("").equals(session.getPlayInstanceId())
+                && nodeId.equals(state.getCurrentNodeId())
+                && DiceQuestionCard.countable(validator.readTree(session.getConfigSnapshotJson()), run, nodeId, segment);
         if (wrong) {
             ObjectNode before = run.deepCopy();
             DiceRunEngine.wrong(rules, run, stop, answer.kind);
@@ -2253,10 +2269,24 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             DiceRunEngine.mark(run, before, clock.millis());
         } else {
             DiceRunStory.keep(run, stop, answer);
+            DiceQuestionCard.keep(session, run, nodeId, action, play, answer,
+                    () -> diceDot(topicId), ref -> dicePicture(ref, memberId));
         }
         Map<String, Object> receipt = new LinkedHashMap<String, Object>();
         receipt.put("stop", stop); receipt.put("kind", answer.kind); receipt.put("right", answer.right);
         commitJourneyAction(session, nodeId, event, OUTCOME_DICE_RUN, receipt, state);
+        if (entered) submittedEntry(session, nodeId, entryId, segment, play, run);
+    }
+
+    private void submittedEntry(TopicRouteSession session, Long node, String id, String kit, JsonNode play, ObjectNode run) {
+        long game = play.path("_game").asLong(), version = play.path("_entryVersion").asLong(-1);
+        String opened = play.path("_openId").asText("");
+        if (version < 0 || !opened.isEmpty() && !DiceQuestionCard.opening(opened)) return;
+        if (id.startsWith("a") && !opened.isEmpty() && (play.path("_priorTry").asInt() <= 0
+                || !id.equals("a" + version + "-" + play.path("_priorTry").asInt()))) return;
+        recordEntry(session, node, id, game, kit, version, play.path("_entrySeq"), run, opened,
+                run == null ? play.path("_priorStep") : null);
+        reserveEntries(session, node, game, kit, id, play);
     }
 
     // ==================== R9-ACTIONS 旅程运行期动作 ====================
@@ -4857,13 +4887,16 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         try {
             TopicRouteSession session = diceSession(memberId, topicId, activityId, sessionId);
             if (session == null) {
+                if ("enter".equals(op)) throw diceNotYours();
                 if (!dicePreview(memberId, topicId, activityId, null).path("enabled").asBoolean()) throw diceOff();
                 if (!"start".equals(op)) throw diceNotYours();
                 session = createDiceSession(memberId, topicId, activityId);
             }
+            if ("enter".equals(op) && plainCards(session)) return diceEnter(session, activityId, sessionId, args);
             DiceRun dice = openDice(session);
             if (dice == null || diceStopped(dice)) throw diceOff();
             requireDiceOpen(session);
+            if ("enter".equals(op)) return diceEnter(session, activityId, sessionId, args);
             ObjectNode was = dice.run.deepCopy();
             String actionId = diceStep(dice, op, args);
             if (actionId == null) return diceView(dice, null);
@@ -4884,6 +4917,23 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             session.setUpdateTime(now);
             if (routeMapper.updateDiceRunCas(session) != 1) throw diceRefusal("DR_CONFLICT", "刚刚有别的操作，再看一眼");
             session.setVersion(session.getVersion() + 1);
+            // 进入和逐项请求可能乱序。只在本次判题已提交且持有同一次打开凭据时补认。
+            if ("check".equals(op) && session.getId().equals(sessionId) && args.path("stop").asInt() > 0 && args.path("seq").asInt() > 0) {
+                String opened = args.path("openId").asText("");
+                Long node = session.getCurrentNodeId();
+                if (node != null && DiceQuestionCard.opening(opened)) {
+                    TopicRouteAction a = routeMapper.selectActionByAction(session.getId(), memberId, entryKey(node, opened, opened));
+                    if (a != null && node.equals(a.getNodeId()) && "DR_ENTER".equals(a.getOutcomeCode())) {
+                        JsonNode data = validator.readTree(a.getResponseJson());
+                        long game = data.path("game").asLong(), version = data.path("version").asLong(-1);
+                        if (DiceRunStory.stop(was, node) == args.path("stop").asInt()
+                                && routeMapper.ownsDiceGame(session.getId(), memberId, node, game, version)) {
+                            recordEntry(session, node, "s" + args.path("seq").asInt(), game, data.path("kit").asText(),
+                                    version, args.path("seq"), was, opened, null);
+                        }
+                    }
+                }
+            }
             return diceView(dice, null);
         } catch (DiceRunEngine.Refusal refused) {
             throw diceRefusal(refused.getErrorCode(), refused.getMessage());
@@ -5160,6 +5210,341 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     /** 会员选过的那只宠物,没选过是 null。替身:等 PR #558 合了换成 IUmsMemberService.selectPetById(memberId)。 */
     private String dicePetOf(Long memberId) { return null; }
+
+    private boolean diceDot(Long topicId) {
+        try {
+            String look = topicMapper.selectLookJsonById(topicId);
+            String style = look == null || look.isBlank() ? "" : JSON.readTree(look).path("style").asText();
+            return !"PAPER".equalsIgnoreCase(style) && !"CYBER".equalsIgnoreCase(style);
+        } catch (java.io.IOException | RuntimeException unavailable) {
+            throw new IllegalArgumentException(unavailable);
+        }
+    }
+
+    private boolean dicePicture(String reference, Long memberId) {
+        try {
+            String url = diceMedia == null ? null : diceMedia.publishedPlayUrl(reference, memberId);
+            return url != null && !url.isBlank();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    @Autowired
+    private com.chengyinhub.business.mapper.GameRuntimeSessionMapper questionGames;
+
+    private boolean plainCards(TopicRouteSession s) {
+        return s != null && s.getConfigVersion() != null && s.getConfigVersion() > 0
+                && !StringUtils.isBlank(s.getPlayInstanceId()) && !SecondRouteOffer.isCarol(s.getTopicId())
+                && DiceRunStory.frozen(s) == null && !diceTeam(s.getMemberId(), s.getTopicId(), s.getActivityId())
+                && !validator.readTree(s.getConfigSnapshotJson()).has("gameSessionId");
+    }
+
+    // 普通题只在原局动作表保留本人凭据，不创建掷骰状态，不改旅程版本。
+    private void plainAnswer(TopicRouteSession s, Long node, String action, JsonNode play, Map<String, Object> payload) {
+        if (play == null || !s.getPlayInstanceId().equals(play.path("_instance").asText())
+                || play.path("_game").asLong() <= 0 || DiceQuestionCard.segment(action) == null && !"CHECK_STEP".equals(action)) return;
+        TopicRouteSession locked = routeMapper.selectAccessibleByIdForUpdate(s.getId(), s.getMemberId());
+        if (locked == null || !s.getId().equals(locked.getId()) || !s.getTopicId().equals(locked.getTopicId())
+                || !s.getMemberId().equals(locked.getMemberId()) || !s.getActivityId().equals(locked.getActivityId())
+                || !s.getPlayInstanceId().equals(locked.getPlayInstanceId()) || !s.getConfigVersion().equals(locked.getConfigVersion())
+                || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(locked.getStatus())) return;
+        TopicRouteEngine.State state = readEngineState(locked.getStateJson());
+        if (!node.equals(state.getCurrentNodeId()) || state.getCompletedNodeIds().contains(node)) return;
+        long game = play.path("_game").asLong(), version = play.path("_entryVersion").asLong(-1);
+        String opened = play.path("_openId").asText("");
+        if ("CHECK_STEP".equals(action)) {
+            String kit = play.path("kit").asText();
+            JsonNode parent = openingReceipt(s, node, game, kit, opened);
+            int seq = play.path("seq").asInt();
+            if (parent == null || seq <= 0 || !parent.has("start") || parent.path("seq").asInt() == seq
+                    || version < parent.path("version").asLong() || seq - parent.path("start").asInt() != version - parent.path("version").asLong()) return;
+            String key = entryKey(node, "s" + seq, opened);
+            saveEntryReceipt(s, node, key, key, "DR_ENTER", scopedEntry(s, game, kit, version, opened));
+            return;
+        }
+        DiceRunStory.Answer answer = DiceRunStory.answer(s, node, action, play, payload);
+        if (answer == null) return;
+        String kit = DiceQuestionCard.segment(action), id = play.path("_entry").asText("");
+        if (answer.right != null && !DiceQuestionCard.supported(validator.readTree(s.getConfigSnapshotJson()), node, kit)) return;
+        if (answer.right != null && DiceQuestionCard.entryId(id) && DiceQuestionCard.opening(opened) && version >= 0) {
+            submittedEntry(s, node, id, kit, play, null);
+        }
+        if (Boolean.FALSE.equals(answer.right) || !play.has("_config")) return;
+        String key = "check:card:" + node;
+        TopicRouteAction previous = routeMapper.selectActionByAction(s.getId(), s.getMemberId(), key);
+        ObjectNode card = scopedEntry(s, game, kit, version, opened);
+        if (previous != null) {
+            if (!"CHECK_CARD".equals(previous.getOutcomeCode()) || !node.equals(previous.getNodeId())) return;
+            JsonNode prior = validator.readTree(previous.getResponseJson());
+            if (!prior.isObject() || !sameInstance(s, prior) || game != prior.path("game").asLong()) return;
+            card = (ObjectNode) prior;
+        }
+        if (!card.has("order")) card.putArray("order").add(node.toString());
+        if (answer.right == null) {
+            DiceRunStory.keep(card, 1, answer);
+            card.remove("given");
+        }
+        DiceQuestionCard.keep(s, card, node, action, play, answer, () -> diceDot(s.getTopicId()),
+                ref -> dicePicture(ref, s.getMemberId()));
+        if (!card.has("reviews") && !card.has("picks")) return;
+        if (previous == null) saveEntryReceipt(s, node, key, key, "CHECK_CARD", card);
+        else routeMapper.updateActionResponse(previous.getId(), card.toString());
+    }
+
+    /** 一次可见进入一张回执。唯一键负责并发去重，绝不改路线或玩法版本。 */
+    private ObjectNode diceEnter(TopicRouteSession session, Long activityId, Long sessionId, JsonNode args) {
+        String opened = args.path("openId").asText("");
+        if (SecondRouteOffer.isCarol(session.getTopicId()) || !opened.isEmpty() && !DiceQuestionCard.opening(opened)) throw diceBadRequest();
+        long node = args.path("nodeId").asLong(), game = args.path("gameId").asLong();
+        String id = args.path("entryId").asText(""), kit = args.path("kit").asText("");
+        if (sessionId == null || !sessionId.equals(session.getId()) || node <= 0 || game <= 0
+                || !DiceQuestionCard.entryId(id)) throw diceBadRequest();
+        if (!opened.isEmpty() && (!id.startsWith("s") && !id.startsWith("a") && !id.equals(opened)
+                || id.length() > 26)) throw diceBadRequest();
+        if (!Long.valueOf(activityId == null ? 0L : activityId).equals(session.getActivityId())
+                || !args.hasNonNull("gameVersion") || args.path("gameVersion").asLong() < 0) throw diceNotYours();
+        Long member = session.getMemberId();
+        // 完成后补认进入仍须验票，保留先验票再锁局的顺序。
+        requireDiceTicket(session);
+        TopicRouteSession locked = routeMapper.selectAccessibleByIdForUpdate(sessionId, member);
+        if (locked == null || !sessionId.equals(locked.getId()) || !member.equals(locked.getMemberId())
+                || !session.getTopicId().equals(locked.getTopicId()) || !session.getActivityId().equals(locked.getActivityId())
+                || !java.util.Objects.equals(session.getPlayInstanceId(), locked.getPlayInstanceId())
+                || !java.util.Objects.equals(session.getConfigVersion(), locked.getConfigVersion())) throw diceNotYours();
+        requireDiceOpen(locked);
+        String key = entryKey(node, id, opened);
+        long version = args.path("gameVersion").asLong();
+        TopicRouteAction saved = routeMapper.selectActionByAction(sessionId, member, key);
+        if (saved != null) {
+            TopicRouteSession current = currentSession(member, locked.getTopicId(), locked.getActivityId());
+            JsonNode receipt = validator.readTree(saved.getResponseJson());
+            if (current == null || !sessionId.equals(current.getId()) || !"DR_ENTER".equals(saved.getOutcomeCode())
+                    || !Long.valueOf(node).equals(saved.getNodeId()) || receipt.path("game").asLong() != game
+                    || !kit.equals(receipt.path("kit").asText()) || !opened.equals(receipt.path("openId").asText(""))
+                    || !opened.isEmpty() && (!sameInstance(locked, receipt) || version != receipt.path("version").asLong(-1))) throw diceNotYours();
+        } else {
+            ObjectNode active = null;
+            JsonNode plainStep = null;
+            if (routeMapper.ownsDiceGame(sessionId, member, node, game, version)) {
+                boolean plain = plainCards(locked);
+                if (plain || id.startsWith("a") && !opened.isEmpty()) {
+                    var personal = questionGames.selectAccessibleById(game, member);
+                    if (personal == null || personal.getVersion() == null || personal.getVersion() != version) throw diceNotYours();
+                    JsonNode prior = validator.readTree(personal.getStateJson());
+                    if (id.startsWith("a")) {
+                        int ordinal = DiceQuestionCard.wrongAttempt(prior, kit);
+                        if (ordinal <= 0 || !id.equals("a" + version + "-" + ordinal)) throw diceBadRequest();
+                    }
+                    if (plain) plainStep = prior.path("stepCheck");
+                }
+                if (plain) {
+                    TopicRouteEngine.State state = readEngineState(locked.getStateJson());
+                    if (opened.isEmpty() || !Long.valueOf(node).equals(state.getCurrentNodeId()) || state.getCompletedNodeIds().contains(node)
+                            || !DiceQuestionCard.supported(validator.readTree(locked.getConfigSnapshotJson()), node, kit)) throw diceBadRequest();
+                } else {
+                    DiceRun now = openDice(locked);
+                    if (locked.getStatus() != TopicRouteSession.STATUS_RUNNING || now == null || diceStopped(now)
+                            || now.state.getCompletedNodeIds().contains(node)
+                            || !DiceQuestionCard.countable(now.snapshot, now.run, now.road, node, kit)) throw diceBadRequest();
+                    active = now.run;
+                }
+            } else if (!reservedEntry(locked, node, game, version, kit, id)) {
+                throw diceNotYours();
+            }
+            if (!recordEntry(locked, node, id, game, kit, version, args.path("entrySeq"), active, opened, plainStep))
+                throw diceBadRequest();
+        }
+        return JSON.createObjectNode().put("diceAttempts", entryCounts(locked, node).getOrDefault(node, 0));
+    }
+
+    // 只在本人本题交卷成功的事务中冻结原版本待回执编号。整组不计次，每次仍须独立 enter。
+    private void reserveEntries(TopicRouteSession session, Long node, long game, String kit, String current, JsonNode play) {
+        JsonNode pending = play.path("_pendingEntries");
+        int version = play.path("_entryVersion").asInt(-1);
+        if (!pending.isArray() || version < 0 || StringUtils.isBlank(session.getPlayInstanceId())
+                || session.getConfigVersion() == null || session.getConfigVersion() <= 0) return;
+        Set<String> ids = new LinkedHashSet<>();
+        for (JsonNode value : pending) {
+            if (!value.isTextual() || !DiceQuestionCard.entryId(value.textValue())) return;
+            if (!current.equals(value.textValue())) ids.add(value.textValue());
+        }
+        if (ids.isEmpty()) return;
+        ObjectNode receipt = JSON.createObjectNode().put("game", game).put("kit", kit).put("version", version)
+                .put("instance", session.getPlayInstanceId()).put("config", session.getConfigVersion());
+        receipt.set("ids", JSON.valueToTree(ids));
+        String key = "dr:wait:" + game + ":" + version;
+        saveEntryReceipt(session, node, key, key, "CHECK_DICE_WAIT", receipt);
+    }
+
+    private boolean reservedEntry(TopicRouteSession session, long node, long game, long version, String kit, String id) {
+        TopicRouteAction wait = routeMapper.selectActionByAction(session.getId(), session.getMemberId(), "dr:wait:" + game + ":" + version);
+        if (wait == null || !"CHECK_DICE_WAIT".equals(wait.getOutcomeCode()) || !Long.valueOf(node).equals(wait.getNodeId())
+                || !session.getId().equals(wait.getSessionId()) || !session.getMemberId().equals(wait.getMemberId())) return false;
+        JsonNode receipt = validator.readTree(wait.getResponseJson());
+        if (receipt.path("game").asLong() != game || receipt.path("version").asLong(-1) != version
+                || !kit.equals(receipt.path("kit").asText()) || !receipt.path("instance").asText().equals(session.getPlayInstanceId())
+                || !Long.valueOf(receipt.path("config").asLong(-1)).equals(session.getConfigVersion())) return false;
+        TopicRouteSession current = currentSession(session.getMemberId(), session.getTopicId(), session.getActivityId());
+        if (current == null || !session.getId().equals(current.getId())) return false;
+        for (JsonNode held : receipt.path("ids")) if (id.equals(held.textValue())) return true;
+        return false;
+    }
+
+    private String entryKey(long node, String id, String opening) {
+        return (opening.isEmpty() ? "dr:enter:" : "check:enter:") + node + ":" + id
+                + (id.startsWith("s") || id.startsWith("a") ? ":" + opening : "");
+    }
+
+    // 永远按这次打开的主键找。另一端即使先看见同一个错序，也不能代它消费。
+    private JsonNode openingReceipt(TopicRouteSession s, Long node, long game, String kit, String opened) {
+        if (!DiceQuestionCard.opening(opened)) return null;
+        String key = entryKey(node, opened, opened);
+        TopicRouteAction a = routeMapper.selectActionByAction(s.getId(), s.getMemberId(), key);
+        if (a == null || !key.equals(a.getActionId()) || !s.getId().equals(a.getSessionId())
+                || !s.getMemberId().equals(a.getMemberId()) || !node.equals(a.getNodeId())
+                || !"DR_ENTER".equals(a.getOutcomeCode())) return null;
+        JsonNode data = validator.readTree(a.getResponseJson());
+        return opened.equals(data.path("openId").asText()) && game == data.path("game").asLong()
+                && kit.equals(data.path("kit").asText()) && sameInstance(s, data) ? data : null;
+    }
+
+    private boolean sameInstance(TopicRouteSession s, JsonNode data) {
+        return !StringUtils.isBlank(s.getPlayInstanceId()) && s.getPlayInstanceId().equals(data.path("instance").asText())
+                && s.getConfigVersion() != null && s.getConfigVersion() > 0 && s.getConfigVersion() == data.path("config").asLong();
+    }
+
+    private ObjectNode scopedEntry(TopicRouteSession s, long game, String kit, long version, String opened) {
+        return JSON.createObjectNode().put("game", game).put("kit", kit).put("version", version)
+                .put("instance", s.getPlayInstanceId()).put("config", s.getConfigVersion()).put("openId", opened);
+    }
+
+    private boolean verifiedWrong(TopicRouteSession session, Long node, String kit, ObjectNode run, int seq) {
+        if (run == null || seq <= 0) return false;
+        int stop = DiceRunStory.stop(run, node);
+        if (!DiceQuestionCard.wrongAt(validator.readTree(session.getConfigSnapshotJson()), run, node, kit, stop, seq)) return false;
+        String check = "dr:check:" + stop + ":" + (seq - 1);
+        TopicRouteAction a = routeMapper.selectActionByAction(session.getId(), session.getMemberId(), check);
+        return a != null && check.equals(a.getActionId()) && OUTCOME_DICE_RUN.equals(a.getOutcomeCode())
+                && session.getId().equals(a.getSessionId()) && session.getMemberId().equals(a.getMemberId())
+                && node.equals(a.getNodeId());
+    }
+
+    private boolean recordEntry(TopicRouteSession session, Long node, String id, long game, String kit,
+                                long version, JsonNode observed, ObjectNode run, String opened, JsonNode plainStep) {
+        if (!opened.isEmpty() && (!DiceQuestionCard.opening(opened) || id.length() > 26
+                || !id.startsWith("a") && !id.startsWith("s") && !id.equals(opened))) return false;
+        String key = entryKey(node, id, opened);
+        ObjectNode data = scopedEntry(session, game, kit, version, opened);
+        if (id.startsWith("s")) {
+            JsonNode parent = openingReceipt(session, node, game, kit, opened);
+            if (parent == null || version != parent.path("version").asLong(-1) || !id.matches("s[1-9][0-9]{0,8}")) return false;
+            int seq = Integer.parseInt(id.substring(1));
+            if (parent.path("seq").asInt() == seq) return true;
+            if (!verifiedWrong(session, node, kit, run, seq)) return false;
+        } else if (id.startsWith("r") && !opened.isEmpty()) {
+            if (!id.equals(opened) || !DiceQuestionCard.opening(opened) || !sameInstance(session, data)) return false;
+            if (plainStep != null) data.put("start", plainStep.path("seq").asInt());
+            if (observed.isIntegralNumber() && observed.canConvertToInt() && observed.asInt() > 0
+                    && (plainStep == null ? verifiedWrong(session, node, kit, run, observed.asInt())
+                        : plainStep.path("seq").asInt() == observed.asInt()
+                            && DiceQuestionCard.wrongStep(validator.readTree(session.getConfigSnapshotJson()), node, kit, plainStep))) {
+                data.put("seq", observed.asInt());
+            }
+        } else if (!opened.isEmpty()) {
+            JsonNode parent = openingReceipt(session, node, game, kit, opened);
+            if (parent == null || !id.matches("a" + version + "-[1-9][0-9]{0,8}") || version <= parent.path("version").asLong(-1)) return false;
+        }
+        saveEntryReceipt(session, node, key, key, "DR_ENTER", data);
+        return true;
+    }
+
+    private void saveEntryReceipt(TopicRouteSession session, Long node, String key, String receiptId, String code, ObjectNode receipt) {
+        if (routeMapper.selectActionByAction(session.getId(), session.getMemberId(), key) != null) return;
+        TopicRouteAction entry = new TopicRouteAction();
+        entry.setSessionId(session.getId());
+        entry.setMemberId(session.getMemberId());
+        entry.setNodeId(node);
+        entry.setActionId(key);
+        entry.setReceiptId(receiptId);
+        entry.setOutcomeCode(code);
+        entry.setResponseJson(receipt.toString());
+        entry.setCreateTime(new Date(clock.millis()));
+        try {
+            routeMapper.insertAction(entry);
+        } catch (DuplicateKeyException race) {
+            if (routeMapper.selectActionByAction(session.getId(), session.getMemberId(), key) == null) throw race;
+        }
+    }
+
+    private Map<Long, Integer> entryCounts(TopicRouteSession session, Long node) {
+        Map<Long, Integer> counts = new LinkedHashMap<>();
+        for (Map<String, Object> row : routeMapper.diceEntryCounts(session.getId(), session.getMemberId(), node)) {
+            counts.put(((Number) row.get("nodeId")).longValue(), ((Number) row.get("attempts")).intValue());
+        }
+        return counts;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, JsonNode> diceCards(Long memberId, Long topicId, Long activityId, Long sessionId,
+                                         Map<Long, PlayerNodeProgress> progress) {
+        return diceNodeCards(memberId, topicId, activityId, sessionId, progress).cards();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiceNodeCards diceNodeCards(Long memberId, Long topicId, Long activityId, Long sessionId,
+                                       Map<Long, PlayerNodeProgress> progress) {
+        DiceNodeCards empty = new DiceNodeCards(Collections.emptyMap(), null, null);
+        if (memberId == null || memberId <= 0 || sessionId == null) return empty;
+        TopicRouteSession session = currentSession(memberId, topicId, activityId);
+        if (session == null || !sessionId.equals(session.getId()) || !memberId.equals(session.getMemberId())
+                || !topicId.equals(session.getTopicId()) || !Long.valueOf(activityId == null ? 0L : activityId).equals(session.getActivityId())
+                || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())
+                    && !Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus())
+                || SecondRouteOffer.isCarol(topicId)) return empty;
+        boolean plain = plainCards(session);
+        if (!plain && diceRules(session) == null) return empty;
+        TopicRouteEngine.State state = readEngineState(session.getStateJson());
+        ObjectNode run = state.getDiceRun();
+        if (plain) {
+            run = JSON.createObjectNode();
+            var order = run.putArray("order");
+            for (var part : validator.readTree(session.getConfigSnapshotJson()).path("nodeConfigs").properties()) {
+                String key = part.getKey();
+                if (key.matches("[1-9][0-9]{0,17}")) order.add(key);
+            }
+        }
+        if (run == null) return empty;
+        Map<Long, JsonNode> cards = new LinkedHashMap<>();
+        Map<Long, Integer> counts = entryCounts(session, null);
+        for (JsonNode id : run.path("order")) {
+            Long node = id.asLong();
+            ObjectNode card = JSON.createObjectNode();
+            if (counts.getOrDefault(node, 0) > 0) card.put("diceAttempts", counts.get(node).intValue());
+            if (state.getCompletedNodeIds().contains(node)) {
+                ObjectNode source = run;
+                if (plain) {
+                    TopicRouteAction saved = routeMapper.selectActionByAction(sessionId, memberId, "check:card:" + node);
+                    if (saved != null && node.equals(saved.getNodeId()) && sessionId.equals(saved.getSessionId())
+                            && memberId.equals(saved.getMemberId()) && "CHECK_CARD".equals(saved.getOutcomeCode())) {
+                        JsonNode data = validator.readTree(saved.getResponseJson());
+                        if (data.isObject() && sameInstance(session, data)) source = (ObjectNode) data;
+                    }
+                }
+                JsonNode review = DiceQuestionCard.review(session, source, node, progress.get(node));
+                if (review != null) {
+                    if ("story".equals(review.path("kind").asText())) card.remove("diceAttempts");
+                    card.set("diceReview", review);
+                }
+            }
+            if (!card.isEmpty()) cards.put(node, card);
+        }
+        Long config = session.getConfigVersion();
+        return new DiceNodeCards(cards, session.getVersion(),
+                config != null && config > 0 && !StringUtils.isBlank(session.getPlayInstanceId()) ? config.toString() : null);
+    }
 
     private TopicRouteAction diceAction(DiceRun dice, String actionId, Date now) {
         TopicRouteAction action = new TopicRouteAction();

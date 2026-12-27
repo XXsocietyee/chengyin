@@ -8,6 +8,7 @@ const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
 const { qaOptions } = require('./playkit-questo.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard, compassView } = require('./flow-walk.js')
+const entry = require('./dice-question-entry.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 const cyToast = require('../../../utils/toast.js')
@@ -66,7 +67,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) })); this._quizC = c; this._quizP = null; if (this.data.chapterFull) this._quizPics((this.data.nodes || []).find((n) => n && !n.done)); this._quizAgain()
+        Object.assign(this, entry.bind(live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) }), req)); this._quizC = c; this._quizP = null; if (this.data.chapterFull) this._quizPics((this.data.nodes || []).find((n) => n && !n.done)); this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -84,7 +85,7 @@ function methods(req) {
     if (ahead) { cyToast('先完成：' + ahead); return true }
     if (this._quizAppeal(node)) return true
     this._quizAsk(node.nodeId)
-    return this._quizGo(node)
+    return this._quizGo(node, true)
   },
   /** 到站被拦、能申诉的：原来写在站点卡上的「申诉」「重新确认」，再点这一站时问 */
   _quizAppeal(node) {
@@ -101,7 +102,7 @@ function methods(req) {
     return true
   },
   /** 开这一站：有玩法就开，只要到达的直接走到达。定位那一问在 startGame 的 _startGate，问完才开 */
-  _quizGo(node) {
+  _quizGo(node, tapped) {
     const id = str(node.nodeId), now = this.data.advancedPlay || {}
     if (!(this.data.dice || {}).on) return false
     if (now.show && now.node && str(now.node.nodeId) === id) { if (now.err) this.retryAdvancedStart(); else if (this._quizWaits()) this._quizPush(); return true }   // 快点两下
@@ -114,6 +115,12 @@ function methods(req) {
     if (this.data.storyMap) this.setData({ storyMap: false })
     if (!this.data.chapterFull) this.openChapterFull()
     this.setData({ 'sheet.node': node })
+    if (node.hasTemplate && !(this._quizAuto || {})[id] && this._runSessionScope) {
+      const saved = storyResume.read(this._runSessionScope())
+      const pending = Array.isArray(saved.questionEntries) && saved.questionEntries.some(e => str(e.nodeId) === id)
+      const explicit = tapped && (pending || node.diceAttempts)
+      if (explicit || node.diceAttempts && !pending && str(saved.openNodeId) !== id) this._entryReopen = id
+    }
     if (node.hasTemplate) this.startGame(); else this.onSheetGoTap()
     return true
   },
@@ -180,6 +187,7 @@ function methods(req) {
     const stop = stage && d.scene === 'story' && this._quizLate !== key ? this._dice.stopOf(this._quizNode()) : 0
     if (stage && d.scene === 'story' && !stop && this._quizLate !== key) return this._quizHold(key, PACK_MS, wait, 1)   // 这一局还没重读到这一站
     clearTimeout(this._quizT); this._quizHeld = ''
+    if (this.data.dice.on) entry.bind(this, req)
     this._quizOpen(key, kit, stop)
     return on
   },
@@ -197,7 +205,7 @@ function methods(req) {
   _quizAgain() {
     const now = this.data.playKit || {}
     if (this._playDisposed || now.quiz !== 'wait' || !now.kit || !this._quizRaw) return
-    this.setData({ playKit: this._quizTake(Object.assign({}, this._quizRaw, { kit: now.kit, readyForBase: now.readyForBase })) })
+    this.setData({ playKit: this._quizTake(Object.assign({}, this._quizRaw, { kit: now.kit, readyForBase: now.readyForBase })) }, () => entry.panel(this, req))
   },
 
   /* ---------- 什么时候打开：自动开的先让玩家把这一站的话读完 ---------- */
@@ -254,7 +262,10 @@ function methods(req) {
   },
   /** closePlayKit 的前置：收掉新题面。过了的留着不出旧面板，页面马上接着走 */
   _quizShut() {
+    if (this._entryPanel && this._entryPanel.up) this._entryReopen = this._entryPanel.nodeId
+    entry.hide(this)
     if (!this._quizOn()) return
+    if (this._quizNow && this._quizNow.up && !this._quizNow.done && (this._entryPlain || (this.data.dice || {}).on)) this._entryReopen = this._quizNow.nodeId
     this._kitStartFull = ''
     const ready = this.data.playKit.readyForBase
     if (!ready && this.data.chapterFull && this._quizWaits()) { this._quizPark(); return }

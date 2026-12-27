@@ -76,7 +76,7 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
   const post = async (step) => {
     let body;
     try {
-      body = await send(ACTIONS[step.name].url, 'POST', { ...common(), ...step.params });
+      body = await send(ACTIONS[step.name].url, 'POST', { ...common(), ...step.params }, step);
     } catch (err) {
       body = bodyOf(err);
     }

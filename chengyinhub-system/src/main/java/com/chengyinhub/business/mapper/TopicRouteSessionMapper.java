@@ -53,6 +53,12 @@ public interface TopicRouteSessionMapper {
                                           @Param("actionId") String actionId);
     TopicRouteAction selectActionByReceipt(@Param("sessionId") Long sessionId, @Param("receiptId") String receiptId);
     int insertAction(TopicRouteAction action);
+
+    boolean ownsDiceGame(@Param("sessionId") Long sessionId, @Param("memberId") Long memberId,
+                         @Param("nodeId") Long nodeId, @Param("gameId") Long gameId, @Param("gameVersion") long gameVersion);
+
+    List<java.util.Map<String, Object>> diceEntryCounts(@Param("sessionId") Long sessionId,
+            @Param("memberId") Long memberId, @Param("nodeId") Long nodeId);
     int updateActionResponse(@Param("id") Long id, @Param("responseJson") String responseJson);
     List<Long> selectDistinctMemberIdsByTopic(@Param("topicId") Long topicId, @Param("status") Integer status);
     int countDistinctMembersByTopic(@Param("topicId") Long topicId, @Param("status") Integer status);

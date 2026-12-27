@@ -252,17 +252,33 @@ public class ApiPlayCheckController extends BaseController {
         return run(topicId, activityId, sessionId, "side", args().put("seq", number(seq)).put("payload", payload));
     }
 
+    @Operation(summary = "个人掷骰题面已打开，按本次进入的编号去重")
+    @RateLimiter(time = 10, count = 60, limitType = LimitType.MEMBER)
+    @PostMapping("/run/enter")
+    public AjaxResult runEnter(String topicId, String activityId, String sessionId, String nodeId,
+                               String gameId, String gameVersion, String kit, String entryId, String entrySeq, String openId) {
+        return answered(() -> topicRouteRuntimeService.diceRunAct(currentMemberId(), id(topicId), id(activityId),
+                id(sessionId), "enter", args().put("nodeId", id(nodeId)).put("gameId", id(gameId)).put("gameVersion", id(gameVersion))
+                        .put("kit", kit).put("entryId", entryId).put("entrySeq", id(entrySeq)).put("openId", openId)));
+    }
+
+    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String nodeId, String seq, String payload) {
+        return runCheck(topicId, activityId, sessionId, stop, nodeId, seq, payload, null);
+    }
+
     @Operation(summary = "逐项判题:掷骰的局传 stop,没有掷骰的局传 nodeId")
     @RateLimiter(time = 10, count = 60, limitType = LimitType.MEMBER)
     @PostMapping("/run/check")
-    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String nodeId, String seq, String payload) {
+    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String nodeId, String seq, String payload, String openId) {
         if (stop == null && nodeId != null) return answered(() -> {
             if (advancedGameRuntimeService == null || id(nodeId) == null
                     || topicRouteRuntimeService.diceRunState(currentMemberId(), id(topicId), id(activityId), id(sessionId), null)
                             .path("enabled").asBoolean()) throw badRequest();
+            if (openId != null) return advancedGameRuntimeService.checkStep(currentMemberId(), id(activityId),
+                    id(topicId), id(nodeId), number(seq), payload, openId);
             return advancedGameRuntimeService.checkStep(currentMemberId(), id(activityId), id(topicId), id(nodeId), number(seq), payload);
         });
-        return run(topicId, activityId, sessionId, "check", args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload));
+        return run(topicId, activityId, sessionId, "check", args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload).put("openId", openId));
     }
 
     @Operation(summary = "掷骰一局:幸运换一条提示")
