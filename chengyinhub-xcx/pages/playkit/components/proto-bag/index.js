@@ -68,7 +68,7 @@ function carolSlots(carol, city) {
 }
 // 关骰时背包可能不刷新。让原观察器收到开关变化，两处邮票仍用原路线。
 const bagNodes = nodes => nodes && nodes.diceActive === true ? nodes.list : nodes;
-let itemSerial = 0;
+let itemSerial = 0, artSerial = 0;
 // 个人物品和局内物品可能同号。格子和详情共用渲染时的来源与面板编号。
 function itemRows(rows, epoch) {
   return toList(rows).map(item => {
@@ -78,15 +78,19 @@ function itemRows(rows, epoch) {
   });
 }
 // 待领键可能复用。只沿用上次仍在显示的同一份奖励的点击编号。
-function rewardRows(rows, epoch, taps) {
+function rewardRows(rows, epoch, taps, shown) {
   const items = itemRows(rows, epoch);
   if (!taps) return items;
   const previous = new Map(taps);
   taps.clear();
-  for (const row of items) {
+  for (let i = 0; i < items.length; i++) {
+    const row = items[i];
     const key = pendingKey({ ...row, id: row.tap.id });
     row.tap.epoch = previous.get(key) || ++itemSerial;
     taps.set(key, row.tap.epoch);
+    // 领取编号跟随奖励，图片只在原位置连续显示同一张时沿用编号。
+    const src = row.fx && (row.image || row.art), old = shown && shown[i];
+    if (src) row.artEpoch = old && old.tap.epoch === row.tap.epoch && (old.image || old.art) === src ? old.artEpoch : ++artSerial;
   }
   return items;
 }
@@ -116,7 +120,7 @@ if (typeof Component === 'function') Component({
       const b = carol ? Object.assign({}, bag, { items: carolSlots(carol, city), capacity: carol.cap, used: carol.used }) : (bag || {});
       const changed = (this.data.show || this._itemEpoch) && this._bindItems(hostPage(this));
       const items = toList(b.items), gridItems = this._itemEpoch ? itemRows(items, this._itemEpoch) : items;
-      const pendingRows = this._itemEpoch ? rewardRows(b.pendingRows, this._itemEpoch, this._pendingTaps) : null;
+      const pendingRows = this._itemEpoch ? rewardRows(b.pendingRows, this._itemEpoch, this._pendingTaps, this.data.pendingRows) : null;
       const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push({ k: i, on: i < used });
@@ -235,7 +239,12 @@ if (typeof Component === 'function') Component({
       const item = items.find(it => this._itemEpoch ? it.tap && it.tap.id === ref.id && it.tap.run === ref.run : it.id === ref);
       if (!item) return;
       this._morph(1);
-      this.setData({ detail: item });
+      // 进入详情会卸下待领图片，返回时同一张图也已重新加载。
+      const rows = this._itemEpoch && this.data.pendingRows;
+      if (rows && rows.some(row => row.artEpoch && (row.image || row.art))) {
+        const pendingRows = rows.map(row => row.artEpoch && (row.image || row.art) ? { ...row, artEpoch: ++artSerial } : row);
+        this.setData({ detail: item, pendingRows });
+      } else this.setData({ detail: item });
     },
     backToBag() { if (!this.data.detail) return; this._morph(-1); this.setData({ detail: null }); },
     onAction(e) {
@@ -272,9 +281,19 @@ if (typeof Component === 'function') Component({
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
     onPendingArtError(e) {
-      const rows = this._itemEpoch ? 'pendingRows' : 'bag.pendingRows';
-      const path = rows + '[' + Number(e.currentTarget.dataset.i) + ']';
-      this.setData({ [path + '.art']: '', [path + '.image']: '' });
+      const ref = e.currentTarget.dataset.i;
+      if (!this._itemEpoch) {
+        if (typeof ref === 'object' || diceItems(hostPage(this))) return;
+        const i = Number(ref);
+        this.setData({ ['bag.pendingRows[' + i + '].art']: '', ['bag.pendingRows[' + i + '].image']: '' });
+        return;
+      }
+      if (!ref || !this.data.show || this.data.detail || !this._currentItems()) return;
+      const { i, epoch, src } = ref;
+      const row = Number.isInteger(i) && this.data.pendingRows && this.data.pendingRows[i];
+      if (!row || !row.tap || row.tap.epoch !== epoch || !row.artEpoch || row.artEpoch !== ref.artEpoch ||
+          !src || (row.image || row.art) !== src) return;
+      this.setData({ ['pendingRows[' + i + '].art']: '', ['pendingRows[' + i + '].image']: '' });
     },   /* 掷骰局待领取的图没取到:回落字块 */
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
     _syncSheet(open) {
