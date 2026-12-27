@@ -82,6 +82,10 @@ function sidePrint(d) {
   return { ...d, _print: rows.map((t, k) => ({ k, t: storyPrint.text(t) })) }
 }
 
+function stuckClear(p) {
+  if (p._stuckTimer) { clearTimeout(p._stuckTimer); p._stuckTimer = null }
+  p._stuckState = null
+}
 function methods(req, tools) {
   const m = {
   ...lead.methods,   // 章首那张去哪的卡
@@ -405,7 +409,7 @@ function methods(req, tools) {
     const authorLines = (o && o.authorLines) || ((this.data.dice.page || {}).ending || {}).authorLines || null
     const lastLine = this._diceLastRollLine(run, authorLines) || ''
     ctx.lastLine = lastLine
-    this._diceSet({ lastLine })
+    if (lastLine) this._diceSet({ lastLine })
     const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
     const end = () => { if (ctx.current() && !ctx.ended) { ctx.ended = true; this._diceTell('ending-bottom') } }
     const play = (ch) => {
@@ -609,7 +613,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
-    this._diceStuckClear()
+    stuckClear(this)
     if (this._diceStartT) { clearTimeout(this._diceStartT); this._diceStartT = null }
     if (this._clearCardMotion) this._clearCardMotion()
     if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
@@ -674,7 +678,7 @@ function methods(req, tools) {
   onDiceView(e) {
     frame.view(this, e.detail)
     if (e.detail.scene === 'quiz') {
-      if (e.detail.step === 'back' || e.detail.step === 'leave') this._diceStuckClear()
+      if (e.detail.step === 'back' || e.detail.step === 'leave') stuckClear(this)
       else if (!this._stuckState) this._diceStuckArm(!!(e.detail.hasHint || (this.data.quiz && this.data.quiz.hasHint)))
     }
     this._diceOwnBack(e.detail.scene); const fly = e.detail.scene === 'duel' && e.detail.step === 'leave', c = this._diceStage && this._diceStage.data
@@ -721,7 +725,7 @@ function methods(req, tools) {
     return this.onQuizAct(e)
   },
   onCardQuizDone(e) {
-    this._diceStuckClear()
+    stuckClear(this)
     frame.main(this, 'leave')
     return this.onQuizDone(e)
   },
@@ -733,7 +737,7 @@ function methods(req, tools) {
   _diceLeadProgress(opts) { return diceUpgrades.leadProgress(opts) },
   _diceStuckHint(opts) { return diceUpgrades.stuckHintState(opts) },
   _diceStuckArm(hasHint) {
-    this._diceStuckClear()
+    stuckClear(this)
     this._stuckState = { hasHint: !!hasHint, askedCount: 0, armedAt: Date.now() }
     if (!hasHint) return
     this._stuckTimer = setTimeout(() => {
@@ -750,10 +754,7 @@ function methods(req, tools) {
       this._diceStuckFire()
     }, diceUpgrades.STUCK_IDLE_MS)
   },
-  _diceStuckClear() {
-    if (this._stuckTimer) { clearTimeout(this._stuckTimer); this._stuckTimer = null }
-    this._stuckState = null
-  },
+  _diceStuckClear() { stuckClear(this) },
   _diceStuckFire() {
     if (this._playDisposed || !this._stuckState || !this._stuckState.hasHint) return
     const idleMs = Math.max(diceUpgrades.STUCK_IDLE_MS, Date.now() - (this._stuckState.armedAt || 0))
@@ -775,7 +776,7 @@ function methods(req, tools) {
   },
   _diceOpenStuckHint() {
     if (this._playDisposed || !this._stuckState || !this._stuckState.hasHint) return false
-    this._diceStuckClear()
+    stuckClear(this)
     if (typeof this.openHelpPanel === 'function') {
       this.openHelpPanel()
       return true
