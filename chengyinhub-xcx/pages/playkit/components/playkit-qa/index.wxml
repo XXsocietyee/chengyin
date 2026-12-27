@@ -251,7 +251,7 @@
         </view>
         <view wx:else class="qa__opts gk-opts {{gkAns}}">
           <view wx:for="{{still.rows}}" wx:key="id" class="qa__opt gk-opt {{item.on ? 'is-right' : 'qa__opt--nr'}} {{index === 0 ? 'qa__opt--first' : ''}}">
-            <view class="gk-opt__i">{{item.on ? '✓' : ''}}</view>
+            <view class="gk-opt__i"><cy-icon wx:if="{{item.on}}" name="check" size="24" /></view>
             <view class="qa__opt-k">{{letters[index]}}</view>
             <view class="qa__opt-t gk-opt__t">{{item.text}}</view>
           </view>

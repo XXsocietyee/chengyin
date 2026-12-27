@@ -59,7 +59,7 @@ test('缺坐标不跨站，保留地址、总览和到站校验，只有显式�
   assert.ok(d.dice.cards[7].place)
   d.nodes = [n]
   const header = fs.readFileSync(path.join(base, 'index.wxml'), 'utf8').split('\n').find(s => s.includes('dc-mini'))
-  const [, expr, action] = header.match(/wx:elif="{{([^"]+)}}" class="fx-story__compass [^>]*bindtap="(\w+)"/)
+  const [, expr, action] = header.match(/<block wx:else><view wx:if="{{([^"]+)}}" class="fx-story__compass [^>]*bindtap="(\w+)"/)
   assert.ok(new Function('d', 'with(d){return ' + expr + '}')(d))
   let opened = 0
   p.openStoryMap = () => { opened++ }

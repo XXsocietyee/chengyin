@@ -444,8 +444,12 @@ function methods(req, tools) {
     if (ctx.job) return ctx.job
     const job = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
     const late = new Promise((resolve) => { ctx.timer = setTimeout(() => resolve(null), WAIT) })
-    ctx.job = Promise.race([job, late]).catch(() => null).then((r) => { clearTimeout(ctx.timer); return r })
-    return ctx.job
+    const task = ctx.job = Promise.race([job, late]).catch(() => null).then((r) => {
+      clearTimeout(ctx.timer)
+      if (ctx.job === task && !(r && Number(r.code) === 200 && !r.httpFail && !r.netFail && !r.obsolete)) ctx.job = null   // 没拿到的不留着，下次再问
+      return r
+    })
+    return task
   },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
@@ -797,7 +801,7 @@ function methods(req, tools) {
   _diceLostScene(raw) { return diceUpgrades.lostScene(raw) },
   _diceShowLostScene(raw) {
     const out = this._diceLostScene(raw)
-    const lostLines = out.lines.map((text, index) => ({ index, text }))
+    const lostLines = out.lines.map((text, index) => ({ i: index, index, text }))
     this._diceSet({
       lostScene: { show: out.lines.length > 0, lines: out.lines, lostLines, seen: out.seen, grantItem: out.grantItem, bagItem: out.bagItem },
       lostLines,

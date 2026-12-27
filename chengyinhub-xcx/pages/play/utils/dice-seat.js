@@ -133,12 +133,20 @@ const methods = {
   _goRun(g) {
     if (g.ran || !same((this.data.nextNode || {}).nodeId, g.id)) return
     g.ran = true
-    Promise.resolve(this.continueChapterStory()).catch(() => {})
+    // 没走成：说「再试一次」，不再自己重来；再点是新的一次
+    const fail = () => {
+      if (this._going !== g || this._playDisposed) return
+      g.fell = true
+      if (this._goT) { clearInterval(this._goT); this._goT = 0 }
+      this._goSay(g, 'late')
+    }
+    try { Promise.resolve(this.continueChapterStory()).catch(fail) } catch (e) { fail() }
   },
   _goLook(g) {
     if (this._going !== g) return
     const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
     if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
+    if (g.fell) return
     if (this._goAsking()) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器
     this._goRun(g)
     const mine = [['task' + g.id, 0], ['arrive', 1]].map(([k, i]) => (acts[k] && acts[k] !== g.old[i] ? { k, a: acts[k] } : null)).filter(Boolean)
