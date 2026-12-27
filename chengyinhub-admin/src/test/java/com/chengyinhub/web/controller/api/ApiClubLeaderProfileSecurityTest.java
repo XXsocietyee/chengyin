@@ -110,6 +110,58 @@ class ApiClubLeaderProfileSecurityTest {
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
+    /** 审计#30:App 与小程序保存资料时都不带 memberDiscountPrice;没带的键沿用库值,特意传空照旧清空。 */
+    @Test
+    void updateMineKeepsStoredMemberPriceWhenTheKeyIsAbsent() throws Exception {
+        Club saved = saveOwnedClub("{\"id\":88,\"name\":\"夜跑团\",\"operationConfigUpdated\":true,"
+                + "\"prioritySignupEnabled\":1,\"memberReservedQuota\":3}");
+        assertEquals(new java.math.BigDecimal("29.00"), saved.getMemberDiscountPrice());
+        assertEquals(Integer.valueOf(3), saved.getMemberReservedQuota());
+    }
+
+    @Test
+    void updateMineStillClearsOrChangesMemberPriceWhenTheKeyIsSent() throws Exception {
+        Club cleared = saveOwnedClub("{\"id\":88,\"name\":\"夜跑团\",\"operationConfigUpdated\":true,"
+                + "\"prioritySignupEnabled\":0,\"memberReservedQuota\":0,\"memberDiscountPrice\":null}");
+        assertNull(cleared.getMemberDiscountPrice(), "特意传 null 仍按旧行为清空");
+
+        Club changed = saveOwnedClub("{\"id\":88,\"name\":\"夜跑团\",\"operationConfigUpdated\":true,"
+                + "\"prioritySignupEnabled\":0,\"memberReservedQuota\":0,\"memberDiscountPrice\":19.9}");
+        assertEquals(new java.math.BigDecimal("19.9"), changed.getMemberDiscountPrice());
+    }
+
+    @Test
+    void requestOnlyPriceMarkerNeverAppearsInClubJson() throws Exception {
+        Club club = new Club();
+        club.setMemberDiscountPrice(new java.math.BigDecimal("29.00"));
+        String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(club);
+        org.junit.jupiter.api.Assertions.assertFalse(json.contains("memberDiscountPriceSent"));
+        org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"memberDiscountPrice\":29.00"));
+    }
+
+    private Club saveOwnedClub(String body) throws Exception {
+        Club stored = new Club();
+        stored.setId(88L);
+        stored.setMemberId(MEMBER_ID);
+        stored.setName("夜跑团");
+        stored.setPrioritySignupEnabled(1);
+        stored.setMemberDiscountPrice(new java.math.BigDecimal("29.00"));
+        stored.setMemberReservedQuota(5);
+        when(clubService.selectClubById(88L)).thenReturn(stored);
+        when(memberService.canGovernClub(any(Club.class), org.mockito.ArgumentMatchers.eq(MEMBER_ID))).thenReturn(true);
+        org.mockito.ArgumentCaptor<Club> captor = org.mockito.ArgumentCaptor.forClass(Club.class);
+        when(clubService.updateOwnedClubProfile(captor.capture(), org.mockito.ArgumentMatchers.eq(MEMBER_ID), any()))
+                .thenReturn(false);
+
+        mvc.perform(post("/api/club/update-mine")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.msg").value("已保存"));
+        return captor.getValue();
+    }
+
     @Test
     void nullBodyReturnsAStableBusinessErrorWithoutAnyProfileOrCapabilityWrite() throws Exception {
         mvc.perform(post("/api/club/become-leader")

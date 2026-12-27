@@ -24,7 +24,10 @@ import org.springframework.transaction.annotation.AnnotationTransactionAttribute
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,7 +54,9 @@ class P0CrossAccountMySqlIT {
     void setUp() throws Exception {
         DriverManagerDataSource dataSource = P0AcceptanceSchema.dataSource(SUITE);
         db = new JdbcTemplate(dataSource);
-        P0AcceptanceSchema.baseTables(db, "cms_registration", "redemption", "cms_activity", "cms_topic");
+        P0AcceptanceSchema.baseTables(db, "cms_registration", "redemption", "cms_activity", "cms_topic",
+                "player_node_progress");
+        P0AcceptanceSchema.createTableFromMigration(db, "migration_20260823_topic_route_graph.sql");
         P0AcceptanceSchema.migrations(dataSource, "migration_20260930_registration_first_successful_scan.sql");
         P0AcceptanceSchema.createTableFromMigration(db, "migration_content_draft_im_poll_20260828.sql");
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource,
@@ -69,7 +74,8 @@ class P0CrossAccountMySqlIT {
 
     @BeforeEach
     void clear() {
-        for (String table : new String[] {"content_draft", "cms_registration", "redemption", "cms_activity", "cms_topic"}) {
+        for (String table : new String[] {"content_draft", "cms_registration", "redemption", "cms_activity", "cms_topic",
+                "player_node_progress", "topic_route_session"}) {
             db.update("delete from " + table);
         }
     }
@@ -139,6 +145,64 @@ class P0CrossAccountMySqlIT {
         assertNull(redemptions.selectByMerchantAndId(8002L, 6101L), "商家 B 不能按 id 读商家 A 的核销流水");
         assertTrue(redemptions.selectByMerchant(8002L).isEmpty(), "商家 B 的核销列表不得出现 A 的流水");
         assertEquals(6101L, redemptions.selectByMerchantAndId(8001L, 6101L).getId(), "正控:本商家可读");
+    }
+
+    /** 自玩通行证一键开局:只认本人、本单付款后的自玩局 / 节点进度;B 的局、付款前的旧局、活动票都不算。 */
+    @Test
+    void selfPlayPassStartedAtOnlyCountsTheMembersRunsAfterThisPassWasPaid() {
+        pass(5201L, A, 701L, "2026-12-01 10:00:00");   // 一键开局:有局,无扫码
+        session(1, A, 701L, "2026-12-01 10:05:00");
+        pass(5202L, A, 702L, "2026-12-01 10:00:00");   // 无局,有节点进度
+        progress(1, A, 702L, 11L, "2026-12-01 11:00:00");
+        progress(2, A, 702L, 12L, "2026-12-01 11:30:00");
+        pass(5203L, A, 703L, "2026-12-01 10:00:00");   // 什么都没有;B 在同主题的局不算
+        session(2, B, 703L, "2026-12-01 10:30:00");
+        pass(5204L, A, 704L, "2026-12-20 09:00:00");   // 新单;同主题只有上一张通行证时开的旧局与旧进度
+        session(3, A, 704L, "2026-11-01 08:00:00");
+        progress(3, A, 704L, 13L, "2026-11-01 08:10:00");
+        order(5205L, A, 2, 2);                          // 带票单(purchase_kind 空)不回填
+        db.update("insert into cms_registration(id,registration_no,owner_type,owner_id,ticket_id,ticket_price,member_id,"
+                + "original_amount,total_amount,payable_amount,payment_status,registration_status,pay_expire_time,"
+                + "purchase_kind,payment_time,create_time) values (5206,'AC1X-5206',2,701,1,'68.00',?,'68.00','68.00',"
+                + "'68.00',2,2,'2026-12-02 09:00:00',1,'2026-12-01 09:00:00','2026-12-01 09:00:00')", A);  // 活动票
+
+        Map<Long, Date> started = new HashMap<>();
+        for (CmsRegistration fact : registrations.selectPlayStartedAt(A,
+                List.of(5201L, 5202L, 5203L, 5204L, 5205L, 5206L))) {
+            started.put(fact.getId(), fact.getPlayStartedAt());
+        }
+        assertEquals(Set.of(5201L, 5202L, 5203L, 5204L), started.keySet(), "只返回本人自玩通行证");
+        assertEquals("2026-12-01 10:05:00", wall(started.get(5201L)), "取局的开局时刻");
+        assertEquals("2026-12-01 11:00:00", wall(started.get(5202L)), "无局时取第一条节点进度");
+        assertNull(started.get(5203L));
+        assertNull(started.get(5204L), "本单付款前的旧局不让新单显示已开始");
+        assertTrue(registrations.selectPlayStartedAt(B, List.of(5201L)).isEmpty(), "B 读不到 A 的单");
+    }
+
+    private void pass(long id, long member, long topic, String paidAt) {
+        db.update("insert into cms_registration(id,registration_no,owner_type,owner_id,topic_id,ticket_id,ticket_price,"
+                + "member_id,original_amount,total_amount,payable_amount,payment_status,registration_status,pay_expire_time,"
+                + "purchase_kind,payment_time,create_time) values (?,?,1,?,?,0,'29.00',?,'29.00','29.00','29.00',2,2,?,2,?,?)",
+                id, "AC1P-" + id, topic, topic, member, paidAt, paidAt, paidAt);
+    }
+
+    private void session(long id, long member, long topic, String createdAt) {
+        db.update("insert into topic_route_session(id,activity_id,topic_id,member_id,play_instance_id,config_version,"
+                + "config_snapshot_json,state_json,status,seed,version,create_time,update_time)"
+                + " values (?,0,?,?,'default',1,'{}','{}',0,1,0,?,?)", id, topic, member, createdAt, createdAt);
+    }
+
+    private void progress(long id, long member, long topic, long node, String createdAt) {
+        db.update("insert into player_node_progress(id,member_id,activity_id,topic_id,node_id,status,checkin_time,del_flag,"
+                + "create_time) values (?,?,0,?,?,1,?,0,?)", id, member, topic, node, createdAt, createdAt);
+    }
+
+    /** 连接串 serverTimezone=GMT+8:按同一时区读回墙上时刻,不依赖 JVM 默认时区。 */
+    private static String wall(Date at) {
+        if (at == null) return null;
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        format.setTimeZone(java.util.TimeZone.getTimeZone("GMT+8"));
+        return format.format(at);
     }
 
     private void order(long id, long member, int paymentStatus, int registrationStatus) {

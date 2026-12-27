@@ -13,6 +13,7 @@ import com.chengyinhub.business.service.PaymentPreorderException;
 import com.chengyinhub.business.service.RegistrationCheckoutException;
 import com.chengyinhub.business.service.RegistrationCheckoutResult;
 import com.chengyinhub.business.service.RegistrationRequestConflictException;
+import com.chengyinhub.business.service.RegistrationSavedBeforeFailure;
 import com.chengyinhub.business.service.support.PaymentPlatformGuard;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.common.constant.EntitlementInvalidReason;
@@ -110,7 +111,13 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(409, pending.getMessage(), pending.getErrorCode(),
                     pending.getRegistrationId());
         }
-        return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
+        CmsRegistration saved = order == null ? null : order.getPrimary();
+        try {
+            return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
+        } catch (RuntimeException failure) {
+            // QA-533:单已提交落库,这里的失败不能被读成「什么都没保存」;原异常原样抛出,只挂上单号。
+            throw RegistrationSavedBeforeFailure.attach(failure, saved == null ? null : saved.getId());
+        }
     }
 
     @Override
@@ -504,8 +511,27 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
      * 挂到主题的照旧发 signup 卡（可点开主题详情），不在这条里。
      */
     static String signupNoticeExtra(Long topicId) {
-        return topicId == null
-                ? "{\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}"
-                : "{\"cardType\":\"signup\",\"topicId\":" + topicId + "}";
+        return signupNoticeExtra(topicId, null, null);
+    }
+
+    /**
+     * 1226 #8：signup 卡照旧 {cardType, topicId}，另补 title/sub，sub 写主题或活动名称，有时间再接时间。
+     * 无主题的通用卡文案不变。name/when 由调用方给出，不含手机号、实名等个人信息。
+     */
+    static String signupNoticeExtra(Long topicId, String name, String when) {
+        if (topicId == null) return "{\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}";
+        Map<String, Object> card = new LinkedHashMap<>();
+        card.put("cardType", "signup");
+        card.put("topicId", topicId);
+        card.put("title", "报名成功");
+        String cleanName = StringUtils.isBlank(name) ? null : name.trim();
+        String cleanWhen = StringUtils.isBlank(when) ? null : when.trim();
+        card.put("sub", cleanName == null && cleanWhen == null ? "你的报名已提交"
+                : cleanName == null ? cleanWhen : cleanWhen == null ? cleanName : cleanName + " · " + cleanWhen);
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(card);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("报名通知序列化失败", e);
+        }
     }
 }

@@ -245,7 +245,7 @@ class RegistrationCallbackIntentMySqlIT {
         beans.addBean("gateway", WechatVerifiedFactTestSupport.getField(gateway,"gateway"));
         WechatVerifiedFactTestSupport.setField(registration, "paymentAttemptGateway", beans.getBeanProvider(WechatPaymentOperations.class));
         // Real notification owner joins the payment transaction; delivery remains an unexecuted after-commit effect.
-        ImServiceImpl im = new ImServiceImpl();
+        ImServiceImpl im = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(im, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         WechatVerifiedFactTestSupport.setField(im, "notificationIntentMapper", sql.getMapper(ImNotificationIntentMapper.class));
         ImServiceImpl transactionalIm = transactional(im);
         WechatVerifiedFactTestSupport.setField(registration, "systemNotificationIntents", (ISystemNotificationIntentService) transactionalIm);
@@ -843,7 +843,8 @@ class RegistrationCallbackIntentMySqlIT {
         assertEquals(7L, ((Number) intent.get("recipient")).longValue());
         assertEquals(com.chengyinhub.business.domain.ImMessage.MSG_CARD, ((Number) intent.get("msg_type")).intValue());
         assertEquals("报名成功", intent.get("content"));
-        String expectedExtra = "{\"cardType\":\"signup\",\"topicId\":23}";
+        // 1226 #8:原 cardType/topicId 不变，另补 title/sub(主题名)。
+        String expectedExtra = "{\"cardType\":\"signup\",\"topicId\":23,\"title\":\"报名成功\",\"sub\":\"Callback transaction fixture\"}";
         assertEquals(expectedExtra, intent.get("extra_json"));
         assertEquals(com.chengyinhub.business.service.support.CanonicalDigest.sha256Hex(com.alibaba.fastjson2.JSON.toJSONString(
                 java.util.Arrays.asList(7L, ((Number) intent.get("msg_type")).intValue(), "报名成功", expectedExtra))), intent.get("request_hash"));

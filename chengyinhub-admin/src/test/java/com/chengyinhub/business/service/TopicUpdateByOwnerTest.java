@@ -161,7 +161,8 @@ class TopicUpdateByOwnerTest {
         when(registrationMapper.selectCmsRegistrationList(any())).thenReturn(Collections.<CmsRegistration>emptyList());
         // 自办活动:主题下没有既有活动 → refreshSelfHostActivity 走「按需新建」分支
         when(activityMapper.selectCmsActivityList(any())).thenReturn(Collections.<CmsActivity>emptyList());
-        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(svc);
+        // 夹具的已审素材 1-3 是本测试作者(ME)自己上传的:主题素材须归作者本人。
+        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(svc, ME);
         ReflectionTestUtils.setField(svc, "themeStateKeyService", new com.chengyinhub.business.service.support.ThemeStateKeyService(
                 mock(com.chengyinhub.business.mapper.ThemeStateKeyMapper.class)));
         wirePublicationInputs(writtenChapters, writtenNodes);
@@ -685,6 +686,45 @@ class TopicUpdateByOwnerTest {
                     () -> com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(request,ME,"owner"));
         }
         verify(topicMapper,never()).updateCmsTopic(any());
+    }
+
+    @Test
+    void mediaOwnershipCheckReadsStoredPlayReferencesBeforeTheRebuild() {
+        for (boolean storedBefore : new boolean[]{true, false}) {
+            setUp();
+            CmsTopic stored = topic(0, daysFromNow(3));
+            if (storedBefore) stored.setImgUrl("media-asset:4");
+            stubExisting(stored, 1);
+            com.chengyinhub.business.service.support.AppMediaPublicationGuard publication =
+                    (com.chengyinhub.business.service.support.AppMediaPublicationGuard) ReflectionTestUtils.getField(svc,"mediaPublicationGuard");
+            com.chengyinhub.business.service.support.AppMediaReferenceGuard references =
+                    (com.chengyinhub.business.service.support.AppMediaReferenceGuard) ReflectionTestUtils.getField(publication,"references");
+            com.chengyinhub.business.mapper.AppMediaAssetMapper media =
+                    (com.chengyinhub.business.mapper.AppMediaAssetMapper) ReflectionTestUtils.getField(references,"mapper");
+            // Another account's approved upload.
+            when(media.select(4L)).thenReturn(java.util.Map.of("id",4L,"memberId",555L,"ownerType","APP",
+                    "reviewState","APPROVED","mediaType","IMAGE"));
+            com.chengyinhub.business.mapper.CmsTopicContentRevisionMapper revisions =
+                    mock(com.chengyinhub.business.mapper.CmsTopicContentRevisionMapper.class);
+            ReflectionTestUtils.setField(publication,"revisions",revisions);
+            TopicUpdateDTO dto = fullDto(); dto.setImgUrl("media-asset:4");
+            if (storedBefore) {
+                assertEquals(TOPIC, com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(dto, ME, "me"));
+                org.mockito.InOrder order = org.mockito.Mockito.inOrder(revisions, nodeMapper);
+                order.verify(revisions).selectLatestByTopicId(TOPIC);
+                order.verify(nodeMapper).insertCmsTopicNode(any());
+                org.mockito.InOrder topicOrder = org.mockito.Mockito.inOrder(revisions, topicMapper);
+                topicOrder.verify(revisions).selectLatestByTopicId(TOPIC);
+                topicOrder.verify(topicMapper).updateCmsTopic(any());
+            } else {
+                com.chengyinhub.common.exception.ServiceException refused = assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                        () -> com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(dto, ME, "me"));
+                assertEquals(403, refused.getCode());
+                assertEquals("imgUrl：媒体不属于当前账号，请重新上传", refused.getMessage());
+                verify(topicMapper, never()).updateCmsTopic(any());
+                verify(nodeMapper, never()).insertCmsTopicNode(any());
+            }
+        }
     }
 
     @Test

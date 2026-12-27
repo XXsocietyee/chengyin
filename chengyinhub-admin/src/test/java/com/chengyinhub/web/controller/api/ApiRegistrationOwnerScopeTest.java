@@ -82,6 +82,44 @@ class ApiRegistrationOwnerScopeTest {
         assertEquals(7L, query.getValue().getMemberId());
     }
 
+    /** 订单列表给本人的每一笔单都带 requestId(客户端据此续上同一笔单),别人的单与它的 requestId 一律不出现。 */
+    @Test
+    void list_本人每笔单都带requestId_别人的从不下发() throws Exception {
+        java.util.Map<Long, java.util.List<CmsRegistration>> byMember = new java.util.HashMap<>();
+        byMember.put(7L, java.util.List.of(row(11L, 7L, "req-own-11"), row(12L, 7L, "req-own-12")));
+        byMember.put(8L, java.util.List.of(row(21L, 8L, "req-foreign-21")));
+        ApiRegistrationController controller = controllerAs(7L);
+        when(registrationService.selectCmsRegistrationList(any())).thenAnswer(call -> new ArrayList<>(byMember
+                .getOrDefault(call.getArgument(0, CmsRegistration.class).getMemberId(), java.util.List.of())));
+
+        AjaxResult res = RegistrationQueryTestFixtures.wire(controller).myRegistrationList("3", null, null);
+
+        assertEquals(200, res.get(AjaxResult.CODE_TAG));
+        java.util.List<?> rows = ((com.chengyinhub.common.core.page.TableDataInfo) res.get(AjaxResult.DATA_TAG)).getRows();
+        assertEquals(java.util.List.of(11L, 12L), rows.stream().map(r -> ((CmsRegistration) r).getId()).toList());
+        for (Object r : rows) {
+            CmsRegistration own = (CmsRegistration) r;
+            assertEquals(7L, own.getMemberId());
+            assertEquals("req-own-" + own.getId(), own.getRequestId());
+        }
+        String body = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(res);
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"requestId\":\"req-own-11\""), body);
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"requestId\":\"req-own-12\""), body);
+        assertFalse(body.contains("req-foreign"), body);
+    }
+
+    private static CmsRegistration row(Long id, Long memberId, String requestId) {
+        CmsRegistration row = new CmsRegistration();
+        row.setId(id);
+        row.setMemberId(memberId);
+        row.setRequestId(requestId);
+        row.setOwnerType(2L);
+        row.setOwnerId(300L + id);
+        row.setPaymentStatus(2);
+        row.setRegistrationStatus(2);
+        return row;
+    }
+
     @Test
     void myJoined_合法member两类查询都只查本人() {
         AjaxResult res = RegistrationQueryTestFixtures.wire(controllerAs(7L)).myJoined();

@@ -212,4 +212,50 @@ class ApiTopicPostReviewTest {
         verify(security, never()).checkText(contains("正常主题名"), any());
         verify(topicService, never()).updateTopicByOwner(any(), anyLong(), anyString());
     }
+
+    private TopicUpdateDTO renamed() {
+        when(topicService.selectCmsTopicById(TOPIC)).thenReturn(saved());
+        TopicUpdateDTO dto = new TopicUpdateDTO();
+        dto.setId(TOPIC);
+        dto.setName("待复核的主题名");
+        return dto;
+    }
+
+    private com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO v2Receipt(Long taskId, String state) {
+        com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO receipt =
+                new com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO(TOPIC, taskId, state,
+                        java.util.Collections.<Long>emptyList());
+        when(topicService.updateTopicByOwnerV2WithReview(any(), anyLong(), anyString())).thenReturn(receipt);
+        return receipt;
+    }
+
+    /** 机审没结论时编辑草稿:照样留置,但回执仍是草稿(没有审核单),不说「已提交审核」。 */
+    @Test
+    void flaggedDraftEdit_answersAsDraftNotAsSubmitted() {
+        TopicUpdateDTO dto = renamed();
+        com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO receipt = v2Receipt(null, "DRAFT");
+
+        AjaxResult result = controller.updateTopicV2(dto);
+
+        assertEquals("保存成功", result.get(AjaxResult.MSG_TAG));
+        assertEquals("DRAFT", receipt.getReviewState());
+        verify(topicService).holdUncheckedTopicForReview(TOPIC, MEMBER);
+
+        when(topicService.selectTopicIsDraft(TOPIC)).thenReturn(1);
+        assertEquals("保存成功", controller.updateTopic(dto).get(AjaxResult.MSG_TAG), "旧版保存接口同口径");
+    }
+
+    /** 不是草稿的编辑维持原口径:留置即「已提交审核」。 */
+    @Test
+    void flaggedEditOfSubmittedTopic_stillAnswersPending() {
+        TopicUpdateDTO dto = renamed();
+        com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO receipt = v2Receipt(9L, "NOT_REQUIRED");
+        receipt.setPublished(true);
+
+        AjaxResult result = controller.updateTopicV2(dto);
+
+        assertEquals("已提交审核", result.get(AjaxResult.MSG_TAG));
+        assertEquals("PENDING", receipt.getReviewState());
+        assertEquals(false, receipt.isPublished());
+    }
 }

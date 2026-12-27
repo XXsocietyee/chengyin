@@ -152,4 +152,35 @@ class SessionRefundCopyTest {
         assertFalse(v.reason.contains("活动开始"), "实际:" + v.reason);
         assertTrue(v.reason.contains("退款截止"), "实际:" + v.reason);
     }
+
+    /**
+     * 订单带了下单时的当地时区:截止文案写当地时刻 + 短时区名;截止时刻本身(判决)不变。
+     * 洛杉矶冬令时 / 夏令时、两个拨钟夜、当地日期与中国日期不同;没有时区或中国时区时文案与今天逐字相同。
+     */
+    @Test
+    void deadlineTextUsesTheOrdersZoneOnlyWhenItHasOne() {
+        CmsRegistration r = new CmsRegistration();
+        r.setOwnerType(1L);
+        r.setPayableAmount(new java.math.BigDecimal("29"));
+        java.util.function.Function<String, String> text = iso -> RegistrationDetailDisplay.refundDeadlineDisplay(
+                new RefundPolicy.Verdict(true, "可全额退款", Date.from(java.time.Instant.parse(iso))), r);
+
+        // 没有时区:与今天一样按中国时间(2027-01-01 08:00 +08:00)
+        assertEquals("可免费取消至 1月1日 08:00", text.apply("2027-01-01T00:00:00Z"));
+        r.setTimezone("Asia/Shanghai");
+        assertEquals("可免费取消至 1月1日 08:00", text.apply("2027-01-01T00:00:00Z"), "中国时区不加后缀");
+
+        r.setTimezone("America/Los_Angeles");
+        assertEquals("可免费取消至 12月31日 16:00 PST", text.apply("2027-01-01T00:00:00Z"), "冬令时,当地还是前一天");
+        assertEquals("可免费取消至 7月1日 10:00 PDT", text.apply("2027-07-01T17:00:00Z"), "夏令时");
+        // 2027-03-14 02:00 拨快:01:59 PST 之后一分钟就是 03:00 PDT
+        assertEquals("可免费取消至 3月14日 01:59 PST", text.apply("2027-03-14T09:59:00Z"));
+        assertEquals("可免费取消至 3月14日 03:00 PDT", text.apply("2027-03-14T10:00:00Z"));
+        // 2027-11-07 02:00 拨回:01:30 出现两次,短时区名分得开
+        assertEquals("可免费取消至 11月7日 01:30 PDT", text.apply("2027-11-07T08:30:00Z"));
+        assertEquals("可免费取消至 11月7日 01:30 PST", text.apply("2027-11-07T09:30:00Z"));
+
+        r.setTimezone("+08:00");
+        assertEquals("可免费取消至 1月1日 08:00", text.apply("2027-01-01T00:00:00Z"), "存量里不合法的值按没有时区处理");
+    }
 }

@@ -361,6 +361,26 @@ class ClubWaitlistServiceImplTest {
     }
 
     @Test
+    void memberFacingOfferRefusalsUsePlainWords() {
+        ClubWaitlistEntry expired = entry(61L, ClubWaitlistEntry.OFFERED, 1, new Date(NOW.getTime() - 1L));
+        String raw = tokenCodec.token(expired);
+        expired.setOfferTokenHash(tokenCodec.hash(raw));
+        when(mapper.selectWaitlistById(61L)).thenReturn(expired);
+        ServiceException invalid = assertThrows(ServiceException.class, () -> service.validateForQuote(
+                MEMBER, request(61L, raw, ACTIVITY, TICKET), NOW));
+        assertEquals("候补名额无效、已过期或不属于当前报名", invalid.getMessage());
+
+        ClubWaitlistEntry offered = entry(61L, ClubWaitlistEntry.OFFERED, 1, new Date(NOW.getTime() + 60_000L));
+        String offeredRaw = tokenCodec.token(offered);
+        offered.setOfferTokenHash(tokenCodec.hash(offeredRaw));
+        when(mapper.selectWaitlistByIdForUpdate(61L)).thenReturn(offered);
+        when(mapper.claimOfferCas(61L, 1, MEMBER, ACTIVITY, TICKET, NOW)).thenReturn(0);
+        ServiceException used = assertThrows(ServiceException.class,
+                () -> service.claimForOrder(MEMBER, request(61L, offeredRaw, ACTIVITY, TICKET), NOW));
+        assertEquals("候补名额已被使用", used.getMessage());
+    }
+
+    @Test
     void crossActivityTokenFailsClosedBeforeClaimCas() {
         Date expires = new Date(NOW.getTime() + 20 * 60_000L);
         ClubWaitlistEntry offered = entry(61L, ClubWaitlistEntry.OFFERED, 1, expires);
@@ -602,6 +622,25 @@ class ClubWaitlistServiceImplTest {
         org.junit.jupiter.api.Assertions.assertNull(status.getOfferToken());
         verify(mapper).expireOfferedCas(eq(61L), eq(1), any());
         verify(ticketMapper).restoreInventory(TICKET, 1L);
+    }
+
+    /** 玩家看得到的两句拒绝写成白话,不出现 offer / token。 */
+    @Test
+    void malformedOfferRequestsAreRefusedInPlainChinese() {
+        RegistrationRequest missingToken = request(61L, null, ACTIVITY, TICKET);
+        RegistrationRequest multiTicket = request(61L, "raw", ACTIVITY, TICKET);
+        multiTicket.setOwnerType(1);
+
+        ServiceException incomplete = assertThrows(ServiceException.class,
+                () -> service.validateForQuote(MEMBER, missingToken, NOW));
+        ServiceException wrongTicket = assertThrows(ServiceException.class,
+                () -> service.claimForOrder(MEMBER, multiTicket, NOW));
+
+        assertEquals("候补名额信息不完整，请从候补通知重新进入", incomplete.getMessage());
+        assertEquals("候补名额只能用于同一场活动的同一种票", wrongTicket.getMessage());
+        assertEquals(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, incomplete.getCode());
+        assertEquals(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, wrongTicket.getCode());
+        verify(mapper, never()).claimOfferCas(anyLong(), anyInt(), anyLong(), anyLong(), anyLong(), any());
     }
 
     @Test

@@ -17,6 +17,8 @@ public class ClubSessionOpenRequest {
      * 缺省时后端拒绝开场,不再静默压成 00:00(那会让实际截止比页面承诺早半天到一天)。
      */
     private String sessionTime;
+    /** 可选 IANA 时区,只保存到 cms_activity.timezone;sessionDate/sessionTime 仍是中国时间(已装客户端就这样发)。 */
+    private String timezone;
 
     public Long getClubId() { return clubId; }
     public void setClubId(Long clubId) { this.clubId = clubId; }
@@ -29,4 +31,6 @@ public class ClubSessionOpenRequest {
 
     public String getSessionTime() { return sessionTime; }
     public void setSessionTime(String sessionTime) { this.sessionTime = sessionTime; }
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 }

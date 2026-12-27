@@ -114,5 +114,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 #{id}
             </foreach>
         </where>
+        order by sort_id, id
     </select>
 </mapper>

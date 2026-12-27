@@ -1763,7 +1763,7 @@ POST /v2/purchase/create沿原JSON合同，provider=APPLE_IAP时新增必需revi
 
 `licenseNote`是作者公开前应填写的声明，不代表真实版权已核验。玩家只沿 `GET /api/media/asset/attribution?reference=...` 读取 `sourceType,attribution,aiGenerated,sourcePendingConfirmation`，按需展示署名、AI标识或待确认；不得展示私有许可备注、模型、创建时间、存储key或归属。优先传原 `media-asset:id`，也支持原内容输出的媒体URL。
 
-新登记APP素材缺声明时公开发布返回422及 `ASSET_LICENSE_MISSING`，预检warn不能当发布许可。旧登记NULL、原G3/官方图/模板采用许可按既有合同保留，不批量补造来源或追改已售权益。实际授权材料仍由作者提交；运营可沿本人原分页清单导出声明，不能把它标为已获法务认证。
+素材缺来源或授权声明时只提示、不拦公开（2026-12-26 产品决定）：新登记APP素材（默认 `unknown`）与旧登记NULL一样，`GET /api/topic/publish-check` 按每张图列一条 `ASSET_LICENSE_MISSING/warn`（字段 `mediaAsset`，文案以 `：media-asset:<id>` 结尾），主题、模板、章节、节点等公开路径都不因此返回422；审核通过、归属、媒体类型、外链与JSON格式等校验照旧拦截。原G3/官方图/模板采用许可按既有合同保留，不批量补造来源或追改已售权益。实际授权材料仍由作者提交；运营可沿本人原分页清单导出声明，不能把它标为已获法务认证。
 
 ### 27.6 主持预约沿原场次报名（CO-04）
 

@@ -204,9 +204,10 @@ class TopicPublishCheckRuleProjectionTest {
     }
 
     @Test
-    void registeredMediaUsesTheSameDeclarationLevelAndLocationAsFormalPublication() {
+    void registeredNewUploadWithoutDeclarationIsWarnedOnceAndStillPublishable() throws Exception {
         var rows = mock(com.chengyinhub.business.mapper.AppMediaAssetMapper.class);
-        var row = new java.util.HashMap<String,Object>(java.util.Map.of("id",7L,"memberId",7L,"ownerType","APP", "reviewState","APPROVED", "sourceType","unknown"));
+        var row = new java.util.HashMap<String,Object>(java.util.Map.of("id",7L,"memberId",7L,"ownerType","APP", "reviewState","APPROVED",
+                "sourceType","unknown","licenseNote","private agreement","objectKey","upload/0123456789abcdef0123456789abcdef.jpg"));
         org.mockito.Mockito.when(rows.select(7L)).thenReturn(row);
         AppMediaReferenceGuard references = new AppMediaReferenceGuard();
         ReflectionTestUtils.setField(references,"mapper",rows);
@@ -216,16 +217,21 @@ class TopicPublishCheckRuleProjectionTest {
         ReflectionTestUtils.setField(media,"chapters",chapterMapper);
         ReflectionTestUtils.setField(media,"templates",templateMapper);
         ReflectionTestUtils.setField(service,"mediaPublicationGuard",media);
-        CmsTopic topic = topic(); topic.setImgUrl("media-asset:7");
-        var preview = first(service.check(topic),AppMediaProvenance.LICENSE_MISSING);
-        var failure = org.junit.jupiter.api.Assertions.assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> media.requireMedia(7L,"media-asset:7",true));
-        var formal = com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(failure).getIssues().get(0);
-        assertEquals(preview.getCode(),formal.getCode());
-        assertEquals(preview.getLevel(),formal.getLevel());
-        assertEquals("error",preview.getLevel());
-        assertEquals(preview.getNodeId(),formal.getNodeId());
-        assertEquals(preview.getField(),formal.getField());
+        CmsTopic topic = topic(); topic.setImgUrl("media-asset:7"); topic.setImgArr("[\"media-asset:7\"]");
+        List<PublishCheckIssue> checked = service.check(topic);
+        List<PublishCheckIssue> licence = checked.stream()
+                .filter(issue -> AppMediaProvenance.LICENSE_MISSING.equals(issue.getCode())).toList();
+        assertEquals(1, licence.size());
+        PublishCheckIssue preview = licence.get(0);
+        assertEquals("warn",preview.getLevel());
+        assertEquals("mediaAsset",preview.getField());
+        assertEquals("素材来源或授权声明待确认：media-asset:7",preview.getMessage());
+        String encoded = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(checked);
+        assertFalse(encoded.contains("private")); assertFalse(encoded.contains("licenseNote"));
+        assertFalse(encoded.contains("memberId")); assertFalse(encoded.contains("objectKey"));
+        assertFalse(encoded.contains("0123456789abcdef"));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> media.requireMedia(7L,"media-asset:7",true));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> media.requireTopic(7L,topic,true));
         row.remove("sourceType");
         assertEquals("warn",first(service.check(topic),AppMediaProvenance.LICENSE_MISSING).getLevel());
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> media.requireMedia(7L,"media-asset:7",true));

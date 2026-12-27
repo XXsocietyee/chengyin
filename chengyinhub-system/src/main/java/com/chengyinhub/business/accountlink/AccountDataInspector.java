@@ -49,7 +49,11 @@ public class AccountDataInspector {
     /** 收件方只是被动收到通知；同表的 actor 列仍会判断。 */
     private static final Set<String> IGNORED_COLUMNS = Set.of(
             "community_notification.recipient_member_id",
-            "community_notification_actor.recipient_member_id");
+            "community_notification_actor.recipient_member_id",
+            // 一起玩邀请:别人邀请了我,10 分钟有效、48 小时后删;接受后进队由 play_team_member 判断
+            "play_invite.receiver_member_id",
+            // 俱乐部徽章原操作凭证:主理人颁给我徽章时记下的收件人;拿到的徽章本身由 player_badge.member_id 判断
+            "club_badge_request_receipt.receiver_member_id");
 
     /** 指向会员但列名不以 member_id 结尾的列；漏一列就可能丢数据，AccountDataInspectorCoverageTest 逐列对账。 */
     static final List<MemberColumn> OTHER_COLUMNS = List.of(
@@ -81,6 +85,12 @@ public class AccountDataInspector {
             new MemberColumn("game_team_role_assignment", "superseded_by"),
             new MemberColumn("im_poll", "closed_by"),
             new MemberColumn("im_message", "sender_id"),
+            // 私信消息请求:发起人;收件人接受/拒绝时 decided_by 是本人(自动放行时为 0,不会命中会员)
+            new MemberColumn("im_dm_request", "requester_id"),
+            new MemberColumn("im_dm_request", "decided_by"),
+            // 群置顶与群设置(慢速模式)的操作人
+            new MemberColumn("im_message_pin", "pinned_by"),
+            new MemberColumn("im_group_setting", "update_by"),
             new MemberColumn("merchant_chapter_application", "merchant_id"),
             new MemberColumn("merchant_chapter_offer", "merchant_id"),
             new MemberColumn("merchant_crm_marketing_consent", "merchant_id"),

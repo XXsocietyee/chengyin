@@ -106,7 +106,7 @@ public class ApiPasswordSignInController extends BaseController {
 
     @ExceptionHandler(PasswordSignInException.class)
     public AjaxResult failed(PasswordSignInException failure) {
-        AjaxResult result = failure(failure.getError(), failure.getMessage());
+        AjaxResult result = AjaxResult.error(failure.getMessage()).put("errorCode", failure.getErrorCode());
         return failure.getRetryAfterSeconds() > 0
                 ? result.put("data", Map.of("retryAfterSeconds", failure.getRetryAfterSeconds())) : result;
     }

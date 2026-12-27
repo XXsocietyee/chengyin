@@ -476,6 +476,49 @@ class ExploreCompletionReadServiceImplTest {
         assertEquals(Long.valueOf(88L), next.getTopicId());
     }
 
+    private ExploreCompletionVO.NextEdition nextEditionStartingAt(Date start, String zone) {
+        when(topicService.selectCmsTopicById(TOPIC)).thenReturn(topic(TOPIC, 7L));
+        Club club = new Club();
+        club.setId(7L);
+        club.setMemberId(70L);
+        when(clubService.selectClubById(7L)).thenReturn(club);
+        CmsTopic next = topic(88L, 7L);
+        next.setName("第二期");
+        next.setSaleEndAt(new Date(System.currentTimeMillis() + 86400000L));
+        next.setStartDate(start);
+        when(topicService.selectCmsTopicList(any())).thenReturn(Arrays.asList(next));
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        when(zones.routeZoneIdOf(88L)).thenReturn(zone);
+        ReflectionTestUtils.setField(svc, "zoneResolver", zones);
+        ExploreCompletionVO.NextEdition edition = read().getRevisit().getNextEdition();
+        org.mockito.Mockito.verify(zones, org.mockito.Mockito.times(1)).routeZoneIdOf(88L);
+        return edition;
+    }
+
+    @Test
+    void 下期带已发布路线冻结的时区_冬令时与夏令时() {
+        ExploreCompletionVO.NextEdition winter = nextEditionStartingAt(
+                Date.from(java.time.Instant.parse("2027-01-15T18:00:00Z")), "America/Los_Angeles");
+        assertEquals("America/Los_Angeles", winter.getTimezone());
+        assertEquals("2027-01-15T18:00:00Z", winter.getStartAtUtc());
+        assertEquals(Long.valueOf(88L), winter.getTopicId(), "原有字段不变");
+        assertEquals("第二期", winter.getName());
+
+        ExploreCompletionVO.NextEdition summer = nextEditionStartingAt(
+                Date.from(java.time.Instant.parse("2027-07-15T17:00:00Z")), "America/Los_Angeles");
+        assertEquals("2027-07-15T17:00:00Z", summer.getStartAtUtc());
+    }
+
+    @Test
+    void negative_下期没声明时区就不给时区也不给UTC() {
+        Date start = Date.from(java.time.Instant.parse("2027-01-15T18:00:00Z"));
+        ExploreCompletionVO.NextEdition unknown = nextEditionStartingAt(start, null);
+        assertNull(unknown.getTimezone());
+        assertNull(unknown.getStartAtUtc());
+        assertEquals(start, unknown.getStartDate(), "原有开始时间不变");
+    }
+
     @Test
     void negative_售票窗已过或当期自身都不算下期() {
         when(topicService.selectCmsTopicById(TOPIC)).thenReturn(topic(TOPIC, 7L));

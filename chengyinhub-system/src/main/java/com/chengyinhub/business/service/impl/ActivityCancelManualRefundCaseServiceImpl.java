@@ -237,6 +237,10 @@ public class ActivityCancelManualRefundCaseServiceImpl
             throw conflict("case 状态或版本已变化，请刷新");
         }
         validateAssessedAmount(input, current.getPaidCashAmountFen());
+        // 同一订单只退一次：判为人工退款前确认订单没有被其他方式退过(NO_REFUND 不涉及资金，不拦)。
+        if (ActivityCancelManualRefundCase.STATUS_MANUAL_REFUND_REQUIRED.equals(input.decision)) {
+            refundService.requireManualCaseOrderNotRefunded(current);
+        }
 
         Date assessedAt = new Date();
         int changed;
@@ -283,6 +287,7 @@ public class ActivityCancelManualRefundCaseServiceImpl
                 selectAudit(input.caseId, ACTION_EVIDENCE_UPLOAD, input.requestId), current,
                 evidenceUploadRequest(handlerUserId, input));
         ensureEvidenceDigest(evidence);
+        refundService.requireManualCaseOrderNotRefunded(current);
         Date handledAt = new Date();
         int changed;
         try {
@@ -319,6 +324,7 @@ public class ActivityCancelManualRefundCaseServiceImpl
         }
         EvidenceUpload evidence = storedEvidence(current);
         ensureEvidenceDigest(evidence);
+        refundService.requireManualCaseOrderNotRefunded(current);
         Date verifiedAt = new Date();
         int changed;
         try {

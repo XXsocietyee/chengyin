@@ -125,7 +125,7 @@ class ImActivityTeamRevocationMySqlIT
         notify = mock(INotifyService.class);
         profiles = mock(IUmsMemberService.class);
 
-        ImServiceImpl imTarget = new ImServiceImpl();
+        ImServiceImpl imTarget = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(imTarget, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(imTarget, "conversationMapper", session.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(imTarget, "memberMapper", session.getMapper(ImConversationMemberMapper.class));
         ReflectionTestUtils.setField(imTarget, "messageMapper", session.getMapper(ImMessageMapper.class));

@@ -126,8 +126,7 @@ class AppMediaAssetMySqlIT {
         assertEquals(1,mapper.insertApprovedImage(upload));
         Long id=((Number)upload.get("id")).longValue();
         assertEquals("unknown",mapper.select(id).get("sourceType"));
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                ()->com.chengyinhub.business.service.support.AppMediaProvenance.requirePublication(mapper.select(id)));
+        assertEquals("warn",com.chengyinhub.business.service.support.AppMediaProvenance.publicationProblem(mapper.select(id)).getLevel());
         Map<String,Object> declaration=com.chengyinhub.business.service.support.AppMediaProvenance.normalize(
                 Map.of("sourceType","licensed","licenseNote","test-only licence declaration",
                         "attribution","Test author","createdAt","2026-11-09T00:00:00Z"));
@@ -138,13 +137,13 @@ class AppMediaAssetMySqlIT {
         assertEquals("licensed",readback.get("sourceType"));
         assertEquals("test-only licence declaration",readback.get("licenseNote"));
         assertEquals("APPROVED",readback.get("reviewState"));assertEquals(0,((Number)readback.get("version")).intValue());
-        assertDoesNotThrow(()->com.chengyinhub.business.service.support.AppMediaProvenance.requirePublication(readback));
+        assertNull(com.chengyinhub.business.service.support.AppMediaProvenance.publicationProblem(readback));
         assertFalse(com.chengyinhub.business.service.support.AppMediaProvenance.publicView(readback).containsKey("licenseNote"));
         assertEquals("licensed",mapper.selectOwnedRecent(9L).get(0).get("sourceType"));
         db.update("update app_media_asset set source_type=null,license_note=null where id=?",id);
         Map<String,Object> legacy=mapper.select(id);
         assertEquals("unknown",com.chengyinhub.business.service.support.AppMediaProvenance.ownerView(legacy).get("sourceType"));
-        assertDoesNotThrow(()->com.chengyinhub.business.service.support.AppMediaProvenance.requirePublication(legacy));
+        assertEquals("warn",com.chengyinhub.business.service.support.AppMediaProvenance.publicationProblem(legacy).getLevel());
         assertNull(db.queryForObject("select source_type from app_media_asset where id=?",String.class,id));
     }
     @Test void machineRiskBlocksStalePassManualApprovalAndSameBytesRetry() {

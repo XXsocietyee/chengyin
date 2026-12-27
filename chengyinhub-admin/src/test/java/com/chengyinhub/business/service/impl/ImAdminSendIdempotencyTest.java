@@ -25,7 +25,7 @@ class ImAdminSendIdempotencyTest {
     private final Map<String, ImMessage> stored = new HashMap<>();
 
     @BeforeEach void setup() {
-        service = new ImServiceImpl();
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         messages = mock(ImMessageMapper.class);
         members = mock(ImConversationMemberMapper.class);
         conversations = mock(ImConversationMapper.class);

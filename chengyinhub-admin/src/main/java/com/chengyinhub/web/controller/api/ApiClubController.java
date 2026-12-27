@@ -80,6 +80,8 @@ import com.chengyinhub.common.constant.PlayMode;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.business.service.support.ClubAdmissionReceiptService;
 import com.chengyinhub.business.service.support.ClubPostReferenceGuard;
+import com.chengyinhub.business.service.support.ClubBadgeSourceHash;
+import com.chengyinhub.business.service.impl.ClubBadgeRequestReceiptService;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.StringUtils;
@@ -230,6 +232,17 @@ public class ApiClubController extends BaseController {
     }
 
     @Autowired
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /** Media ownership check: own, already stored in the same row, or uploaded by the given colleagues. */
+    private String ownedMedia(Long memberId, String reference, boolean multiple,
+                              java.util.function.Supplier<? extends java.util.Collection<Long>> colleagues, String... stored) {
+        String safe = reviewedMedia(memberId, reference, multiple);
+        if (mediaOwnership != null) mediaOwnership.require(memberId, safe, colleagues, stored);
+        return safe;
+    }
+
+    @Autowired
     private IImService imService;
 
     @Autowired
@@ -237,6 +250,9 @@ public class ApiClubController extends BaseController {
 
     @Autowired
     private com.chengyinhub.business.mapper.PlayerBadgeMapper playerBadgeMapper;
+
+    @Autowired
+    private ClubBadgeRequestReceiptService badgeReceipts;
 
     @Autowired
     private IViewRegistrationService viewRegistrationService;
@@ -408,8 +424,8 @@ public class ApiClubController extends BaseController {
         Club club = new Club();
         club.setMemberId(memberId);
         club.setName(body.getName());
-        club.setLogo(reviewedMedia(memberId, body.getLogo(), false));
-        club.setCover(reviewedMedia(memberId, body.getCover(), false));
+        club.setLogo(ownedMedia(memberId, body.getLogo(), false, null));
+        club.setCover(ownedMedia(memberId, body.getCover(), false, null));
         club.setDescription(body.getDescription());
         club.setClubType(body.getClubType());
         club.setClubTypes(body.getClubTypes());
@@ -418,7 +434,7 @@ public class ApiClubController extends BaseController {
         club.setKeywords(body.getKeywords());
         club.setStyle(body.getStyle());
         club.setJoinReason(body.getJoinReason());
-        club.setCaseImages(reviewedMedia(memberId, body.getCaseImages(), true));
+        club.setCaseImages(ownedMedia(memberId, body.getCaseImages(), true, null));
         club.setCategoryId(body.getCategoryId());
         club.setAddress(body.getAddress());
         club.setLeaderName(body.getLeaderName());
@@ -649,9 +665,13 @@ public class ApiClubController extends BaseController {
                 openidOf(memberId));
         if (secMsg != null) return error(secMsg);
         // 仅白名单字段可改;status / memberId / memberCount / level 不允许前端篡改
+        // 图片:本人、本俱乐部主理人与在任管理员上传的,或本俱乐部资料图里已存着的。
+        java.util.function.Supplier<java.util.Set<Long>> clubTeam =
+                mediaOwnership == null ? null : mediaOwnership.clubTeam(club);
+        String storedLogo = club.getLogo(), storedCover = club.getCover(), storedCases = club.getCaseImages();
         club.setName(body.getName());
-        club.setLogo(reviewedMedia(memberId, body.getLogo(), false));
-        club.setCover(reviewedMedia(memberId, body.getCover(), false));
+        club.setLogo(ownedMedia(memberId, body.getLogo(), false, clubTeam, storedLogo, storedCover, storedCases));
+        club.setCover(ownedMedia(memberId, body.getCover(), false, clubTeam, storedLogo, storedCover, storedCases));
         club.setDescription(body.getDescription());
         club.setClubType(body.getClubType());
         club.setClubTypes(body.getClubTypes());
@@ -666,7 +686,11 @@ public class ApiClubController extends BaseController {
         if (Boolean.TRUE.equals(body.getOperationConfigUpdated())) {
             club.setOperationConfigUpdated(true);
             club.setPrioritySignupEnabled(body.getPrioritySignupEnabled());
-            club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            // 2026-12-26 审计#30:App 与小程序都有意不提交成员优惠价;没带这个键就沿用刚读出的库值,
+            // 不能当成 null 把存量抹掉。特意传 null / 空串的旧客户端照旧清空。
+            if (body.isMemberDiscountPriceSent()) {
+                club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            }
             club.setMemberReservedQuota(body.getMemberReservedQuota());
         }
         boolean joinPolicySupported;
@@ -740,6 +764,9 @@ public class ApiClubController extends BaseController {
         // 稿 M「俱乐部公开可见」关掉之后:非成员不但搜不到,连详情也打不开。
         // ⚠️ 只藏列表不挡详情等于没挡 —— 链接分享出去照样能进。
         if (!canViewClub(club)) return hiddenClubRefusal();
+        // 游客与同控制器的名单/贡献榜/帖文等游客读同一口径:只看在营业(status=1)且对外可见的俱乐部。
+        boolean guestViewer = viewerOrGuest() == null;
+        if (guestViewer && !guestCanViewClub(club)) return hiddenClubRefusal();
         attachClubDisplay(club); // 带出主理人等级/标签
         club.setMemberCount(effectiveMemberCount(club)); // 口径统一(含主理人)
         // 该俱乐部办的经典定向团数(按 club_id)
@@ -756,6 +783,7 @@ public class ApiClubController extends BaseController {
         club.setViewerIdentityUnavailable(false);
         club.setIsOwner(false);
         club.setMyJoinReviewReason("");
+        boolean governorView = false;   // 主理人或在册管理员:才下发「公开可见」开关的当前值
         try {
             Long memberId = currentMemberId();
             boolean owner = OwnershipUtils.isOwner(club.getMemberId(), memberId);
@@ -773,6 +801,7 @@ public class ApiClubController extends BaseController {
                 // ⚠️ 被委派 club:member:approve 但不是 role=1 的人仍会看到 0 ——
                 //    那要把 canApproveMembers 提成公开判据,不在本次范围内。
                 if (owner || Boolean.TRUE.equals(club.getViewerIsAdmin())) {
+                    governorView = true;
                     club.setPendingJoinRequestCount(clubMemberService.countPendingJoinRequests(club.getId()));
                 }
             } catch (RuntimeException e) {
@@ -782,9 +811,15 @@ public class ApiClubController extends BaseController {
             }
         } catch (Exception ignore) { logger.warn("已忽略的失败 ApiClubController:722", ignore); }
         // 2026-10-22 业主:入会欢迎语(主理人自定),新成员加入后的欢迎弹层最上面显示。单独读,读不到当没写。
-        club.setWelcomeNote(clubService.selectWelcomeNote(club.getId()));
+        // 欢迎语只给已登录的人(新成员加入后的弹层);游客不读不下发。
+        if (!guestViewer) club.setWelcomeNote(clubService.selectWelcomeNote(club.getId()));
         PublicClubVO vo = PublicClubVO.from(club);
         vo.setViewerCanGovern(viewerCanGovern(club.getId(), viewerOrGuest()));
+        // 2026-12-26 审计#6:开放设置页的「公开可见」开关读这一项。与待审条数同一判据(主理人/管理员);
+        // 其余查看者不设,回包里不出现这个键。
+        if (governorView) {
+            vo.setPublicVisible(club.getPublicVisible() == null ? 1 : club.getPublicVisible());
+        }
         return AjaxResult.success(vo);
     }
 
@@ -1734,11 +1769,19 @@ public class ApiClubController extends BaseController {
         return AjaxResult.success(d);
     }
 
+    public AjaxResult badgeCreate(Map<String, Object> body) {
+        return badgeCreate(body, null, null);
+    }
+
     @Operation(summary = "俱乐部自建勋章(主理人上传名+图)")
     @PostMapping("/badge/create")
-    public AjaxResult badgeCreate(@RequestBody Map<String, Object> body) {
+    public AjaxResult badgeCreate(@RequestBody Map<String, Object> body,
+                                  @RequestHeader(value = ClubBadgeSourceHash.REQUEST_HEADER, required = false) String requestId,
+                                  @RequestHeader(value = ClubBadgeSourceHash.SOURCE_HEADER, required = false) String sourceSha256) {
         Long memberId;
         try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
+        // App 带请求编号与来源摘要时走原操作凭证;两个头都没有(小程序、旧客户端)下面原样不变。
+        if (requestId != null || sourceSha256 != null) return badgeCreateWithReceipt(memberId, body, requestId, sourceSha256);
         Long clubId = badgeLong(body.get("clubId"));
         String name = badgeStr(body.get("badgeName"));
         if (clubId == null || StringUtils.isEmpty(name)) return error("缺少俱乐部或勋章名");
@@ -1758,7 +1801,8 @@ public class ApiClubController extends BaseController {
         gb.setBadgeCode("CLUB" + clubId + "_" + System.currentTimeMillis() + "_"
                 + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
         gb.setBadgeName(name.length() > 120 ? name.substring(0, 120) : name);
-        gb.setIconUrl(reviewedMedia(memberId, badgeStr(body.get("iconUrl")), false));
+        gb.setIconUrl(ownedMedia(memberId, badgeStr(body.get("iconUrl")), false,
+                mediaOwnership == null ? null : mediaOwnership.clubTeam(club)));
         gb.setBadgeDesc(badgeStr(body.get("badgeDesc")));
         gb.setStatus("0");
         gb.setSortNo(0);
@@ -1767,6 +1811,42 @@ public class ApiClubController extends BaseController {
         Map<String, Object> d = new HashMap<>();
         d.put("id", gb.getId());
         d.put("badgeCode", gb.getBadgeCode());
+        return AjaxResult.success("已创建", d);
+    }
+
+    /** 带原操作凭证的创建:权限、内容检测、额度与原接口同一套;成功答复与原接口逐字段相同。 */
+    private AjaxResult badgeCreateWithReceipt(Long memberId, Map<String, Object> body, String requestId, String sourceSha256) {
+        try {
+            ClubBadgeSourceHash.Request request = ClubBadgeSourceHash.write(ClubBadgeSourceHash.CREATE, requestId, sourceSha256, body);
+            Club club = clubService.selectClubById(request.clubId());
+            if (club == null) return error("俱乐部不存在");
+            if (OwnershipUtils.notOwner(club.getMemberId(), memberId)) return error("只有主理人可创建勋章");
+            String medalCapErr = capabilityGuard.checkDesignMedal(memberId);
+            if (medalCapErr != null) return error(medalCapErr);
+            com.chengyinhub.business.domain.ClubBadgeRequestReceipt done = badgeReceipts.replay(memberId, request);
+            if (done != null) return badgeCreated(done);
+            // 远程内容检测在事务外;被拒时不写凭证,之后回读会如实关成 NOT_APPLIED。
+            String risk = wxContentSecurityService.checkText(request.badgeName() + "\n"
+                    + (request.badgeDesc() == null ? "" : request.badgeDesc()), openidOf(memberId));
+            if (risk != null) return error(risk);
+            GrowthBadge gb = new GrowthBadge();
+            gb.setClubId(request.clubId());
+            gb.setBadgeCode("CLUB" + request.clubId() + "_" + System.currentTimeMillis() + "_"
+                    + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+            gb.setBadgeName(request.badgeName());
+            gb.setBadgeDesc(request.badgeDesc());
+            gb.setStatus("0");
+            gb.setSortNo(0);
+            return badgeCreated(badgeReceipts.create(memberId, request, gb, MAX_BADGES_PER_CLUB));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
+
+    private static AjaxResult badgeCreated(com.chengyinhub.business.domain.ClubBadgeRequestReceipt receipt) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("id", receipt.getBadgeId());
+        d.put("badgeCode", receipt.getBadgeCode());
         return AjaxResult.success("已创建", d);
     }
 
@@ -1782,11 +1862,18 @@ public class ApiClubController extends BaseController {
         return AjaxResult.success(growthBadgeMapper.selectByClub(body.getId()));
     }
 
+    public AjaxResult badgeGrant(Map<String, Object> body) {
+        return badgeGrant(body, null, null);
+    }
+
     @Operation(summary = "颁发勋章给俱乐部成员")
     @PostMapping("/badge/grant")
-    public AjaxResult badgeGrant(@RequestBody Map<String, Object> body) {
+    public AjaxResult badgeGrant(@RequestBody Map<String, Object> body,
+                                 @RequestHeader(value = ClubBadgeSourceHash.REQUEST_HEADER, required = false) String requestId,
+                                 @RequestHeader(value = ClubBadgeSourceHash.SOURCE_HEADER, required = false) String sourceSha256) {
         Long memberId;
         try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
+        if (requestId != null || sourceSha256 != null) return badgeGrantWithReceipt(memberId, body, requestId, sourceSha256);
         Long clubId = badgeLong(body.get("clubId"));
         Long target = badgeLong(body.get("memberId"));
         String code = badgeStr(body.get("badgeCode"));
@@ -1811,6 +1898,66 @@ public class ApiClubController extends BaseController {
         awardedBadge.setCreateTime(new Date());
         playerBadgeMapper.insertPlayerBadge(awardedBadge);
         return AjaxResult.success("已颁发");
+    }
+
+    /** 带原操作凭证的颁发:校验与原接口同一套;答复仍是「已颁发」/「已颁发过」。 */
+    private AjaxResult badgeGrantWithReceipt(Long memberId, Map<String, Object> body, String requestId, String sourceSha256) {
+        try {
+            ClubBadgeSourceHash.Request request = ClubBadgeSourceHash.write(ClubBadgeSourceHash.GRANT, requestId, sourceSha256, body);
+            Long clubId = request.clubId(), target = request.memberId();
+            Club club = clubService.selectClubById(clubId);
+            if (club == null) return error("俱乐部不存在");
+            if (OwnershipUtils.notOwner(club.getMemberId(), memberId)) return error("只有主理人可颁发");
+            com.chengyinhub.business.domain.ClubBadgeRequestReceipt done = badgeReceipts.replay(memberId, request);
+            if (done != null) return badgeGranted(done);
+            GrowthBadge gb = growthBadgeMapper.selectByCode(request.badgeCode());
+            if (gb == null || gb.getClubId() == null || !gb.getClubId().equals(clubId)) return error("勋章不存在或不属于本俱乐部");
+            boolean isMember = OwnershipUtils.isOwner(club.getMemberId(), target) || clubMemberService.selectByClubAndMember(clubId, target) != null;
+            if (!isMember) return error("对方不是本俱乐部成员");
+            PlayerBadge awardedBadge = new PlayerBadge();
+            awardedBadge.setMemberId(target);
+            awardedBadge.setBadgeCode(request.badgeCode());
+            awardedBadge.setBadgeName(gb.getBadgeName());
+            awardedBadge.setIconUrl(gb.getIconUrl());
+            awardedBadge.setObtainTime(new Date());
+            awardedBadge.setSourceType(PLAYER_BADGE_SOURCE_CLUB);
+            awardedBadge.setSourceId(clubId);
+            awardedBadge.setDelFlag(0);
+            awardedBadge.setCreateTime(new Date());
+            return badgeGranted(badgeReceipts.grant(memberId, request, gb, awardedBadge));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
+
+    private static AjaxResult badgeGranted(com.chengyinhub.business.domain.ClubBadgeRequestReceipt receipt) {
+        return AjaxResult.success(ClubBadgeRequestReceiptService.ALREADY_GRANTED.equals(receipt.getState()) ? "已颁发过" : "已颁发");
+    }
+
+    /**
+     * 原操作结果回读。本人已落库的结果(含已关闭)直接返回,失去主理人身份也能读;
+     * 还没有结果时按创建徽章的权限关闭这个编号(NOT_APPLIED),此后同编号不会再执行。
+     */
+    @Operation(summary = "俱乐部徽章原操作结果回读")
+    @PostMapping("/badge/original-receipt")
+    public AjaxResult badgeOriginalReceipt(@RequestBody Map<String, Object> body) {
+        Long memberId;
+        try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
+        try {
+            ClubBadgeSourceHash.Request request = ClubBadgeSourceHash.receipt(body);
+            com.chengyinhub.business.domain.ClubBadgeRequestReceipt row = badgeReceipts.find(memberId, request.requestId());
+            if (row != null) {
+                return AjaxResult.success(ClubBadgeRequestReceiptService.answer(ClubBadgeRequestReceiptService.settledForRead(row, request)));
+            }
+            Club club = clubService.selectClubById(request.clubId());
+            if (club == null) return error("俱乐部不存在");
+            if (OwnershipUtils.notOwner(club.getMemberId(), memberId)) return error("只有主理人可创建勋章");
+            String medalCapErr = capabilityGuard.checkDesignMedal(memberId);
+            if (medalCapErr != null) return error(medalCapErr);
+            return AjaxResult.success(ClubBadgeRequestReceiptService.answer(badgeReceipts.close(memberId, request)));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
     }
 
     @Operation(summary = "俱乐部办的经典定向团")
@@ -1917,6 +2064,7 @@ public class ApiClubController extends BaseController {
         }
         publicTopicAudit(topics);
         if (viewerId == null || viewerId <= 0L) guestTopicProjection(topics);
+        attachRouteZones(topics);
         return AjaxResult.success(topics);
     }
 
@@ -1931,6 +2079,15 @@ public class ApiClubController extends BaseController {
             t.setCreateBy(null);
             t.setUpdateBy(null);
         }
+    }
+
+    /** 俱乐部主题卡:已发布路线冻结的当地时区(一页一次查询);未声明的主题不下发时区与 UTC 时刻。 */
+    private void attachRouteZones(List<CmsTopic> topics) {
+        if (topics == null || topics.isEmpty() || clubEventZoneResolver == null) return;
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) ids.add(t.getId());
+        Map<Long, String> zones = clubEventZoneResolver.routeZoneIdsOf(ids);
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) t.setTimezone(zones.get(t.getId()));
     }
 
     /** 第十二轮 k2:游客主题投影:不带作者会员 id 与按查看者算的标记。 */
@@ -2105,6 +2262,8 @@ public class ApiClubController extends BaseController {
         }
         Map<String, Integer> labelUsed = new HashMap<>();
         Map<String, String> sessionLabels = new LinkedHashMap<>();
+        // 每张场次票来自哪一场(按对象认,复制票的 owner 字段不必再读一遍)。
+        Map<OmsTicket, Long> ticketSession = new java.util.IdentityHashMap<>();
         for (String id : sessionIds) {
             String label = sessionLabelById.get(id);
             if (labelHits.get(label) > 1) {
@@ -2127,9 +2286,26 @@ public class ApiClubController extends BaseController {
                 for (OmsTicket tk : sessionTickets) {
                     if (tk == null) continue;
                     if (label != null) tk.setName(label + " · " + (tk.getName() == null ? "票" : tk.getName()));
+                    ticketSession.put(tk, session.getId());
                     tickets.add(tk);
                 }
             }
+        }
+        // 票的当地时区:场次票认场次(活动列,否则系列),否则 / 主题票认已发布路线冻结的值。各一次查询,不按行读。
+        Map<Long, String> rosterEventZones = new HashMap<>();
+        Map<Long, String> rosterRouteZones = new HashMap<>();
+        if (clubEventZoneResolver != null) {
+            List<Long> sessionKeys = new ArrayList<>();
+            if (sessions != null) for (CmsActivity session : sessions) if (session != null && session.getId() != null) sessionKeys.add(session.getId());
+            rosterEventZones = clubEventZoneResolver.zoneIdsOf(sessionKeys);
+            boolean routeNeeded = false;
+            for (OmsTicket tk : tickets) {
+                if (tk != null && !rosterEventZones.containsKey(ticketSession.get(tk))) {
+                    routeNeeded = true;
+                    break;
+                }
+            }
+            if (routeNeeded) rosterRouteZones = clubEventZoneResolver.routeZoneIdsOf(java.util.Collections.singletonList(topicId));
         }
         List<ClubRegistrationRosterVO.Ticket> safeTickets = new ArrayList<>();
         for (OmsTicket tk : tickets) {
@@ -2168,6 +2344,8 @@ public class ApiClubController extends BaseController {
             safeTicket.setTotalInventory(tk.getTotalInventory());
             safeTicket.setSignupDeadline(tk.getSignupDeadline());
             safeTicket.setTeamStatus(tk.getTeamStatus());
+            String ticketZone = rosterEventZones.get(ticketSession.get(tk));
+            safeTicket.setTimezone(ticketZone != null ? ticketZone : rosterRouteZones.get(topicId));
             safeTicket.setCmsRegistrationList(safeRegistrations);
             safeTickets.add(safeTicket);
         }
@@ -2223,7 +2401,20 @@ public class ApiClubController extends BaseController {
         java.time.ZonedDateTime local = java.time.Instant.ofEpochMilli(start.getTime())
                 .atZone(java.time.ZoneId.of("Asia/Shanghai"));
         String pattern = local.getHour() == 0 && local.getMinute() == 0 ? "M月d日" : "M月d日 HH:mm";
+        // 活动有自己的时区(非中国时间)时按当地时刻 + 短时区名;否则逐字同今天。00:00「没填时刻」仍按中国时间判。
+        java.time.ZoneId zone = sessionTimezone(session);
+        if (!com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) {
+            return com.chengyinhub.business.service.support.ClubEventZone.label(start, zone, "M月d日 HH:mm");
+        }
         return local.format(java.time.format.DateTimeFormatter.ofPattern(pattern));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    private java.time.ZoneId sessionTimezone(CmsActivity session) {
+        return clubEventZoneResolver == null || session.getId() == null ? null
+                : clubEventZoneResolver.zoneOf(session.getId());
     }
 
     /** 俱乐部动态流单页非置顶条数上限 */
@@ -2764,7 +2955,7 @@ public class ApiClubController extends BaseController {
         post.setClubId(body.getClubId());
         post.setAuthorMemberId(memberId);
         post.setContent(body.getContent());
-        post.setImages(reviewedMedia(memberId, body.getImages(), true));
+        post.setImages(ownedMedia(memberId, body.getImages(), true, null));
         post.setRefType(refType);
         post.setRefId(refId);
         post.setType(body.getType() != null ? body.getType() : 0);
@@ -2792,8 +2983,14 @@ public class ApiClubController extends BaseController {
         String secMsg = wxContentSecurityService.checkText(body.getContent(), openidOf(memberId));
         if (secMsg != null) return error(secMsg);
         try {
+            // 图片:本人上传的,或这条动态图片里已存着的。
+            String storedImages = null;
+            if (StringUtils.isNotEmpty(body.getImages())) {
+                ClubPost current = clubPostService.selectClubPostById(body.getId());
+                storedImages = current == null ? null : current.getImages();
+            }
             ClubPostUpdateResult result = clubPostService.updatePost(memberId, body.getId(), body.getContent(),
-                    reviewedMedia(memberId, body.getImages(), true), body.getVersion(), body.getRequestId());
+                    ownedMedia(memberId, body.getImages(), true, null, storedImages), body.getVersion(), body.getRequestId());
             ClubPost updated = result.getPost();
             return AjaxResult.success("已更新", updated);
         } catch (ServiceException e) {

@@ -94,7 +94,7 @@ class UsRoutePassSaleMySqlIT {
             assertNull(created.get("fee_platform_rate"));
             assertNull(created.get("recruit_deadline"));
             assertEquals(0, new BigDecimal("29").compareTo((BigDecimal) created.get("self_play_price")));
-            r.placeCountry(id, "US");
+            r.placeCountry(id, "US", "America/New_York");
             r.record("1 draft + US", id);
             TopicPublicationStatusVO draft = r.status(id);
             assertTrue(draft.getDraft().isDraft());
@@ -176,6 +176,7 @@ class UsRoutePassSaleMySqlIT {
             assertEquals(0, BigDecimal.ZERO.compareTo((BigDecimal) passOrder.get("payable_amount")));
             assertEquals(0, new BigDecimal("29").compareTo((BigDecimal) passOrder.get("original_amount")));
             assertEquals(1, r.count("select count(*) from platform_pass_claim where member_id=? and topic_id=?", PASS_MEMBER, id));
+            assertEquals("America/New_York", passOrder.get("timezone"), "下单时复制已发布路线冻结的时区");
             CmsRegistration start = CurrentPlayRegistration.require(r.activities, r.registrations, PASS_MEMBER, 1L, id,
                     null, new Date(), false, null);
             assertEquals(((Number) passOrder.get("id")).longValue(), start.getId());
@@ -197,6 +198,25 @@ class UsRoutePassSaleMySqlIT {
             assertThrows(CurrentPlayRegistration.Denied.class, () -> CurrentPlayRegistration.require(r.activities,
                     r.registrations, PLAIN_MEMBER, 1L, id, null, new Date(), false, null));
             assertFalse(r.registrations.hasActiveTopicStoryAccess(id, PLAIN_MEMBER));
+
+            // 7) 路线再发布换成芝加哥:之后的新单是芝加哥,先前那张单仍是买的时候的纽约
+            r.republishWithZone(id, "America/Chicago");
+            r.activePass(PLAIN_MEMBER);
+            r.checkout(PLAIN_MEMBER, id, "us-plain-0002");
+            assertEquals("America/Chicago", r.db.queryForObject(
+                    "select timezone from cms_registration where member_id=? and topic_id=?", String.class, PLAIN_MEMBER, id));
+            assertEquals("America/New_York", r.db.queryForObject(
+                    "select timezone from cms_registration where member_id=? and topic_id=?", String.class, PASS_MEMBER, id),
+                    "订单保留下单时的时区");
+            // 订单列表 / 详情的回填走真 SQL;截止文案按订单自己的时区写
+            List<CmsRegistration> rows = new ArrayList<>(r.db.query(
+                    "select id from cms_registration where topic_id=? order by id", (rs, i) -> {
+                        CmsRegistration row = new CmsRegistration(); row.setId(rs.getLong(1)); return row;
+                    }, id));
+            r.registrationService.attachTimezones(rows);
+            assertEquals(List.of("America/New_York", "America/Chicago"),
+                    rows.stream().map(CmsRegistration::getTimezone).collect(java.util.stream.Collectors.toList()));
+            r.record("7 republished, orders keep their zone", id);
             r.print();
         }
     }
@@ -482,6 +502,8 @@ class UsRoutePassSaleMySqlIT {
         PlatformPassService pass;
         XpayGateway xpay;
         IRegistrationCheckoutService checkout;
+        CmsRegistrationServiceImpl registrationService;
+        TopicContentRevisionServiceImpl revisions;
         int requests;
 
         Rig(boolean authorOwnsClub) throws Exception {
@@ -531,7 +553,10 @@ class UsRoutePassSaleMySqlIT {
                         "sql/migration_topic_sale_canonical15_20260815.sql",
                         "sql/migration_20261110_platform_pass.sql",
                         "sql/migration_20261113_platform_pass_hardening.sql",
-                        "sql/migration_20261222_apple_pass.sql");
+                        "sql/migration_20261222_apple_pass.sql",
+                        // 订单时区读「最新发布修订」与订单列,两者都走真 DDL
+                        "sql/migration_20261108_topic_content_revision.sql",
+                        "sql/migration_20261226_registration_timezone.sql");
             }
             // 全章节可读(hasActiveTopicStoryAccess)引用的权益表:migration_perk_ledger_20260716.sql 原文 CREATE TABLE
             String perk = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("sql", "migration_perk_ledger_20260716.sql")),
@@ -610,7 +635,8 @@ class UsRoutePassSaleMySqlIT {
                     "CoopOrderMapper", "CoopInviteMapper", "MerchantChapterApplicationMapper", "MmsMerchantMapper",
                     "ClubMapper", "ClubLeaderMapper", "ClubMemberMapper", "CmsRegistrationMapper",
                     "CmsRegistrationMerchantMapper", "CmsActivityMapper", "TopicSaleSnapshotMapper", "UmsMemberMapper",
-                    "UmsMemberAddressMapper", "PlatformPassMapper", "PublicContentCatalogMapper")) {
+                    "UmsMemberAddressMapper", "PlatformPassMapper", "PublicContentCatalogMapper",
+                    "CmsTopicContentRevisionMapper")) {
                 xml.add(new ClassPathResource("mapper/business/" + name + ".xml"));
             }
             factory.setMapperLocations(xml.toArray(new Resource[0]));
@@ -692,6 +718,12 @@ class UsRoutePassSaleMySqlIT {
             when(clubReads.selectClubById(anyLong())).thenAnswer(i -> clubs.selectClubById(i.getArgument(0)));
             f.set("clubService", clubReads);
             publication = (TopicPublicationService) f.get("topicPublicationService");
+            // 发布修订落真表:订单复制的路线时区只认最新发布修订
+            revisions = new TopicContentRevisionServiceImpl();
+            ReflectionTestUtils.setField(revisions, "revisionMapper",
+                    m(com.chengyinhub.business.mapper.CmsTopicContentRevisionMapper.class));
+            ReflectionTestUtils.setField(revisions, "cmsTopicMapper", topics);
+            ReflectionTestUtils.setField(publication, "contentRevisionService", revisions);
             checks = new TopicPublishCheckService(f.nodes, f.templateMapper,
                     new ThemeStateKeyService(f.sql.getMapper(ThemeStateKeyMapper.class)),
                     new TopicStateKeyRefService(f.nodes, f.templateMapper, f.chapters), bundle);
@@ -733,6 +765,7 @@ class UsRoutePassSaleMySqlIT {
             ReflectionTestUtils.setField(registrationTarget, "productRoleService", f.roles);
             ReflectionTestUtils.setField(registrationTarget, "platformPassService", pass);
             ReflectionTestUtils.setField(registrationTarget, "clubWaitlistOrderBridge", null);
+            registrationService = registrationTarget;
             // 通知是外部系统:意图存储用替身,但按真实存储的形状回(未登记 = null,登记后给正 id)
             ISystemNotificationIntentService intents = mock(ISystemNotificationIntentService.class);
             when(intents.findIntentId(anyString())).thenReturn(null);
@@ -773,6 +806,24 @@ class UsRoutePassSaleMySqlIT {
 
         void placeCountry(long id, String code) {
             assertEquals(code, f.tx.execute(t -> places.setPlaceCountry(id, code, AUTHOR, AUTHOR)).get("placeCountryCode"));
+        }
+
+        /** 带第一站时区(写入总闸只对地点服务打开;发布审核不要求时区,与闸关时同)。 */
+        void placeCountry(long id, String code, String zone) {
+            ReflectionTestUtils.setField(places, "timezoneGate", new ClubEventTimezoneFeatureGate() {
+                @Override public boolean isEnabled() { return true; }
+            });
+            assertEquals(zone, f.tx.execute(t -> places.setPlaceCountry(id, code, zone, AUTHOR, AUTHOR)).get("placeTimezone"));
+        }
+
+        /** 路线再发布一版:合同里换成另一个时区,按当前发布头字节记一条新的发布修订(生产 recordPublishedRevision)。 */
+        void republishWithZone(long id, String zone) {
+            db.update("update cms_topic set content_contract_json = json_set(content_contract_json, '$.placeTimezone', ?)"
+                    + " where id = ?", zone, id);
+            String head = db.queryForObject("select published_route_graph_json from cms_topic where id = ?", String.class, id);
+            assertNotNull(head, "已有发布头");
+            f.tx.execute(t -> revisions.recordPublishedRevision(
+                    com.chengyinhub.business.domain.dto.TopicContentRevisionWrite.of(id, head, "it-republish-" + zone)));
         }
 
         List<TopicPublishCheckService.PublishCheckIssue> publishCheck(long id) {

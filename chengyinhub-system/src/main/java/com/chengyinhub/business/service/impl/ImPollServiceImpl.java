@@ -27,7 +27,8 @@ public class ImPollServiceImpl implements IImPollService {
     private IImService imService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    /** 12-19 #47：投票卡片经 imService.send 加入本事务，慢速模式的锁后读需要 READ COMMITTED（见 ImServiceImpl.send）。 */
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImPoll create(Long memberId, ImPollCreateCommand command) {
         requireCreate(command);
         imService.requireActiveGroupMembership(memberId, command.getConversationId());

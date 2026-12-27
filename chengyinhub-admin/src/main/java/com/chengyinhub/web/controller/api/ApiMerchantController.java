@@ -144,6 +144,22 @@ public class ApiMerchantController extends BaseController {
     }
 
     @Autowired
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /**
+     * Media ownership check for shop cover, logo and QR code: own, uploaded by the current owner or active staff of
+     * this shop, or already stored in the shop's picture fields. The gallery keeps today's rule.
+     */
+    private String shopMedia(Long memberId, String reference, MerchantAccessContext access, MmsMerchant stored) {
+        String safe = reviewedMedia(memberId, reference, false);
+        if (mediaOwnership != null) mediaOwnership.require(memberId, safe,
+                mediaOwnership.shopTeam(access.getMerchantId(), access.getOwnerMemberId()),
+                stored == null ? null : stored.getCoverImage(), stored == null ? null : stored.getLogo(),
+                stored == null ? null : stored.getWechatQrcode());
+        return safe;
+    }
+
+    @Autowired
     private IMmsMerchantService mmsMerchantService;
 
     /** RUN-52 发布者实名:采集走 /api/publisher/identity,商家入驻只验「登记了没有」。 */
@@ -805,7 +821,7 @@ public class ApiMerchantController extends BaseController {
         // 白名单:只允许改展示层字段 + 行业类型(categoryId/categoryIds),按 memberId 定位自己的商家,防 IDOR
         MmsMerchant upd = new MmsMerchant();
         upd.setId(m.getId());
-        upd.setCoverImage(reviewedMedia(memberId, body.getCoverImage(), false));
+        upd.setCoverImage(shopMedia(memberId, body.getCoverImage(), access, m));
         upd.setSlogan(body.getSlogan());
         upd.setCityRole(body.getCityRole());
         upd.setStoryTitle(body.getStoryTitle());
@@ -1328,7 +1344,7 @@ public class ApiMerchantController extends BaseController {
         // 使用新对象而不是修改查询实体，避免 phone/license/status 等非编辑字段被意外带回更新。
         MmsMerchant update = new MmsMerchant();
         update.setId(mmsMerchant.getId());
-        if (request.getLogo() != null) update.setLogo(reviewedMedia(member_id, request.getLogo(), false));
+        if (request.getLogo() != null) update.setLogo(shopMedia(member_id, request.getLogo(), access, mmsMerchant));
         if (request.getName() != null) update.setName(request.getName());
         if (request.getDescription() != null) update.setDescription(request.getDescription());
         if (request.getDerivatives() != null) update.setDerivatives(request.getDerivatives());
@@ -1339,7 +1355,7 @@ public class ApiMerchantController extends BaseController {
         if (request.getPhone() != null) update.setPhone(request.getPhone());
         if (request.getWechat() != null) update.setWechat(request.getWechat());
         if (request.getWechatQrcode() != null) {
-            update.setWechatQrcode(reviewedMedia(member_id, request.getWechatQrcode(), false));
+            update.setWechatQrcode(shopMedia(member_id, request.getWechatQrcode(), access, mmsMerchant));
         }
         if (request.getLogo() == null && request.getName() == null && request.getDescription() == null
                 && request.getDerivatives() == null && request.getDerivativeBenefits() == null && request.getWebsite() == null

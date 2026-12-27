@@ -158,14 +158,6 @@
           ))
     </select>
 
-    <select id="selectEventTimezone" resultType="java.lang.String">
-        select s.timezone
-        from club_event_occurrence o
-        join club_event_series s on s.id = o.series_id
-        where o.activity_id = #{activityId}
-        limit 1
-    </select>
-
     <select id="countCheckin" resultType="int">
         select count(1) from club_lead_checkin where activity_id = #{activityId} and member_id = #{memberId}
     </select>

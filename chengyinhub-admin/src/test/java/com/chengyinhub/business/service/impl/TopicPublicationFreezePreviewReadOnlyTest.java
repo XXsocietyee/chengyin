@@ -102,6 +102,8 @@ class TopicPublicationFreezePreviewReadOnlyTest {
         CmsMemberTemplate template = new CmsMemberTemplate();
         template.setId(TEMPLATE_ID);
         template.setValidationMethod(1);
+        // QA-407:填空题要有标准答案,否则发布预检(与发布写口同一判据)会拒绝这一站。
+        template.setQuestionAnswer("1908");
 
         lenient().when(chapterMapper.selectCmsTopicChapterList(any())).thenReturn(Collections.emptyList());
         lenient().when(nodeMapper.selectCmsTopicNodeList(any()))

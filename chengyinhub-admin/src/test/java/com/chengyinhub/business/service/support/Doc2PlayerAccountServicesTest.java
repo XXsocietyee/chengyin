@@ -24,9 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -141,6 +143,72 @@ class Doc2PlayerAccountServicesTest {
         verify(mapper).selectMyAppeals(9L, Boolean.TRUE, 0, 10);
         assertEquals("accepted", MemberAccountService.status(1));
         assertThrows(ServiceException.class, () -> service.myAppeals(9L, "all", 1, 10));
+    }
+
+    @Test
+    void myAppealsWithoutKindKeepsOldAnswerAndNeverReadsArrivalAppeals() {
+        MemberAccountMapper mapper = mock(MemberAccountMapper.class);
+        MemberAccountService service = new MemberAccountService(mapper);
+        MyAppealRow appeal = new MyAppealRow();
+        appeal.setKind("appeal");
+        appeal.setId(5L);
+        appeal.setStatus(1);
+        appeal.setNodeId(3L);
+        appeal.setResolutionNote("已补记");
+        when(mapper.selectMyAppeals(eq(9L), isNull(), eq(0), eq(20))).thenReturn(Arrays.asList(appeal));
+        when(mapper.countMyAppeals(eq(9L), isNull())).thenReturn(1);
+        Map<String, Object> before = service.myAppeals(9L, null, null, null);
+        assertEquals(before, service.myAppeals(9L, null, null, null, null));
+        assertEquals(before, service.myAppeals(9L, " ", null, null, null));
+        @SuppressWarnings("unchecked") List<Map<String, Object>> rows = (List<Map<String, Object>>) before.get("rows");
+        assertEquals(Arrays.asList("kind", "id", "status", "sessionId", "topicId", "topicName", "nodeId", "createTime",
+                "resolutionNote"), new java.util.ArrayList<String>(rows.get(0).keySet()));
+        verify(mapper, never()).selectMyArrivalAppeals(any(), any(), anyInt(), anyInt());
+        verify(mapper, never()).countMyArrivalAppeals(any(), any());
+        assertThrows(ServiceException.class, () -> service.myAppeals(9L, "guard", null, 1, 10));
+        assertThrows(ServiceException.class, () -> service.myAppeals(9L, "arrival", "all", 1, 10));
+    }
+
+    @Test
+    void arrivalAppealsMapEachStateAndPageLikeTheOldList() {
+        MemberAccountMapper mapper = mock(MemberAccountMapper.class);
+        MemberAccountService service = new MemberAccountService(mapper);
+        List<MyAppealRow> found = Arrays.asList(arrival(25L, "SUBMITTED"), arrival(24L, "REVIEWING"),
+                arrival(23L, "ACCEPTED"), arrival(22L, "REJECTED"), arrival(21L, "WITHDRAWN"));
+        when(mapper.selectMyArrivalAppeals(eq(9L), isNull(), eq(0), eq(20))).thenReturn(found);
+        when(mapper.countMyArrivalAppeals(eq(9L), isNull())).thenReturn(5);
+        Map<String, Object> page = service.myAppeals(9L, "arrival", null, null, null);
+        @SuppressWarnings("unchecked") List<Map<String, Object>> rows = (List<Map<String, Object>>) page.get("rows");
+        assertEquals(Arrays.asList("open", "open", "accepted", "rejected", "withdrawn"),
+                Arrays.asList(rows.stream().map(r -> r.get("status")).toArray()));
+        assertEquals(5, page.get("total"));
+        Map<String, Object> first = rows.get(0);
+        // 只有这些键:不带理由、处理说明、处理人、坐标、守卫判定细节,也不带原始 state 词
+        assertEquals(Arrays.asList("kind", "id", "status", "topicId", "topicName", "nodeId", "createTime"),
+                new java.util.ArrayList<String>(first.keySet()));
+        assertEquals("arrival", first.get("kind"));
+        assertEquals(25L, first.get("id"));
+        assertEquals("雾港夜行", first.get("topicName"));
+        assertEquals(34L, first.get("nodeId"));
+        service.myAppeals(9L, "arrival", "closed", 3, 500);
+        verify(mapper).selectMyArrivalAppeals(9L, Boolean.FALSE, 100, 50);
+        verify(mapper).countMyArrivalAppeals(9L, Boolean.FALSE);
+        service.myAppeals(9L, "arrival", "open", 2, 10);
+        verify(mapper).selectMyArrivalAppeals(9L, Boolean.TRUE, 10, 10);
+        verify(mapper, never()).selectMyAppeals(any(), any(), anyInt(), anyInt());
+        assertThrows(ServiceException.class, () -> service.myAppeals(9L, "arrival", null, Integer.MAX_VALUE, 50));
+    }
+
+    private static MyAppealRow arrival(Long id, String state) {
+        MyAppealRow row = new MyAppealRow();
+        row.setKind("arrival");
+        row.setId(id);
+        row.setState(state);
+        row.setTopicId(7L);
+        row.setTopicName("雾港夜行");
+        row.setNodeId(34L);
+        row.setCreateTime(new Date());
+        return row;
     }
 
     @Test

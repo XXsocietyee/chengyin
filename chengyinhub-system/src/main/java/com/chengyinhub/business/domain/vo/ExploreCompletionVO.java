@@ -106,6 +106,16 @@ public class ExploreCompletionVO {
         public void setImgUrl(String imgUrl) { this.imgUrl = imgUrl; }
         public Date getStartDate() { return startDate; }
         public void setStartDate(Date startDate) { this.startDate = startDate; }
+
+        /** 下期已发布路线冻结的当地时区(IANA);未声明时不下发,端上不猜。已知时同一开始时刻另给 startAtUtc。 */
+        private String timezone;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getTimezone() { return timezone; }
+        public void setTimezone(String timezone) { this.timezone = timezone; }
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getStartAtUtc() {
+            return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate);
+        }
     }
 
     /** 完局后的 J(自愿关注/入群)与 R90(回访)入口。全部自愿,不与任何权益交换。 */

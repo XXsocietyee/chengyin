@@ -101,6 +101,9 @@ public class ApiCommentController extends BaseController {
     @Autowired
     private com.chengyinhub.business.service.support.AppMediaReferenceGuard mediaReferenceGuard;
 
+    @Autowired
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
 
     @Operation(summary = "添加评论")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
@@ -198,6 +201,8 @@ public class ApiCommentController extends BaseController {
         if (StringUtils.isNotEmpty(img_arr)) {
             try {
                 img_arr = mediaReferenceGuard.requireAttachments(member_id, img_arr, false);
+                // 新评论:只收本人上传的图(官方与系统图不受影响)。
+                if (mediaOwnership != null) mediaOwnership.require(member_id, img_arr, null);
             } catch (com.chengyinhub.common.exception.ServiceException invalidMedia) {
                 return error(invalidMedia.getMessage());
             }

@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -197,15 +198,19 @@ class ActivityPublishRoleGateTest
         when(roleService.resolveRole(member)).thenReturn(IRoleService.ROLE_CLUB);
         IClubEventOpsService clubEventOpsService = mock(IClubEventOpsService.class);
         when(clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "天气原因"))
-                .thenReturn(new ActivityCancelResult(1, 0, 0));
+                .thenReturn(new ActivityCancelResult(1, 0, 0, 0));
         org.springframework.test.util.ReflectionTestUtils.setField(controller, "submissionSafety", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.UgcSubmissionSafety.class));
         ReflectionTestUtils.setField(controller, "clubEventOpsService", clubEventOpsService);
 
         AjaxResult result = controller.activityCancel("9", "天气原因", null);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        // 唯一一笔是免费单:不说「已为 1 笔订单全额退款」
+        assertEquals("活动已取消", result.get(AjaxResult.MSG_TAG));
         verify(clubEventOpsService).cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "天气原因");
-        verifyNoInteractions(teamGroupService);
+        // 只读一次未完成取消的原因,不碰退款核心
+        verify(teamGroupService).unfinishedActivityCancelReason(9L, MEMBER_ID);
+        org.mockito.Mockito.verifyNoMoreInteractions(teamGroupService);
     }
 
     /**
@@ -484,6 +489,76 @@ class ActivityPublishRoleGateTest
         verify(cmsActivityService, never()).updateActivityByOwner(any(), eq(MEMBER_ID), anyString(), anyBoolean());
     }
 
+    /** 审计#33:编辑把活动退回待审时回包加 reviewPending: true;code/msg 不变。 */
+    @Test
+    void updateThatSendsTheActivityBackToReviewSaysReviewPending()
+    {
+        AjaxResult result = updateWithStatusAfter(0L);
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals("活动已更新", result.get(AjaxResult.MSG_TAG));
+        assertEquals(Boolean.TRUE, result.get("reviewPending"));
+    }
+
+    @Test
+    void updateThatKeepsTheActivityLiveKeepsTheOldAnswer()
+    {
+        AjaxResult result = updateWithStatusAfter(1L);
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals("活动已更新", result.get(AjaxResult.MSG_TAG));
+        assertFalse(result.containsKey("reviewPending"));
+    }
+
+    @Test
+    void reviewPendingNeverAppearsOnARefusedOrUnreadableUpdate()
+    {
+        AjaxResult unreadable = updateWithStatusAfter(null);   // 复读失败:保存已成功,只是不带标记
+        assertEquals(200, unreadable.get(AjaxResult.CODE_TAG));
+        assertFalse(unreadable.containsKey("reviewPending"));
+
+        grantMerchantProjectManage();
+        CmsActivity others = new CmsActivity();
+        others.setId(9L);
+        others.setMemberId(88L);
+        others.setDelFlag(0);
+        others.setStatus(0L);
+        org.mockito.Mockito.doReturn(others).when(cmsActivityService).selectCmsActivityById(9L);
+        CmsActivityPublishRequest request = merchantRequest();
+        request.setId(9L);
+        AjaxResult refused = controller.update(request);
+        assertEquals(500, refused.get(AjaxResult.CODE_TAG));
+        assertFalse(refused.containsKey("reviewPending"));
+    }
+
+    /** statusAfter=null:保存后的复读抛异常。 */
+    private AjaxResult updateWithStatusAfter(Long statusAfter)
+    {
+        grantMerchantProjectManage();
+        CmsActivity exist = new CmsActivity();
+        exist.setId(9L);
+        exist.setMemberId(MERCHANT_OWNER_ID);
+        exist.setDelFlag(0);
+        exist.setStatus(1L);
+        CmsActivity after = new CmsActivity();
+        after.setId(9L);
+        after.setMemberId(MERCHANT_OWNER_ID);
+        after.setDelFlag(0);
+        after.setStatus(statusAfter);
+        java.util.concurrent.atomic.AtomicBoolean saved = new java.util.concurrent.atomic.AtomicBoolean();
+        when(cmsActivityService.selectCmsActivityById(9L)).thenAnswer(inv -> {
+            if (!saved.get()) return exist;
+            if (statusAfter == null) throw new IllegalStateException("读库失败");
+            return after;
+        });
+        when(cmsActivityService.updateActivityByOwner(any(), eq(MERCHANT_OWNER_ID), anyString(), anyBoolean()))
+                .thenAnswer(inv -> { saved.set(true); return 1; });
+
+        CmsActivityPublishRequest request = merchantRequest();
+        request.setId(9L);
+        return controller.update(request);
+    }
+
     /** 归属仍要真校验:商家 scope 改别人的活动 = 越权,拒。 */
     @Test
     void merchantScopeUpdateCannotTouchAnotherOwnersActivity()
@@ -697,5 +772,35 @@ class ActivityPublishRoleGateTest
         {
             return "阿测";
         }
+    }
+
+    /** 机审没结论不能挡住取消和退款;固定文案不送检,违规仍拒绝。 */
+    @Test
+    void clubCancelDoesNotDependOnTheTextCheckBeingAvailable()
+    {
+        when(roleService.resolveRole(member)).thenReturn(IRoleService.ROLE_CLUB);
+        IClubEventOpsService clubEventOpsService = mock(IClubEventOpsService.class);
+        when(clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "主办方取消活动"))
+                .thenReturn(new ActivityCancelResult(1, 0, 0));
+        ReflectionTestUtils.setField(controller, "clubEventOpsService", clubEventOpsService);
+
+        assertEquals(200, controller.activityCancel("9", " 主办方取消活动 ", null).get(AjaxResult.CODE_TAG));
+        verify(wxContentSecurityService, never()).checkText(anyString(), any());
+
+        when(wxContentSecurityService.checkText(anyString(), any())).thenReturn(IWxContentSecurityService.MSG_UNAVAILABLE);
+        assertEquals(200, controller.activityCancel("9", "天气原因", null).get(AjaxResult.CODE_TAG));
+        verify(clubEventOpsService, org.mockito.Mockito.times(2))
+                .cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "主办方取消活动");
+
+        // 上次没完成:机审恢复后仍沿用回执里的原因
+        when(wxContentSecurityService.checkText(anyString(), any())).thenReturn(null);
+        when(teamGroupService.unfinishedActivityCancelReason(9L, MEMBER_ID)).thenReturn("主办方取消活动");
+        assertEquals(200, controller.activityCancel("9", "天气原因", null).get(AjaxResult.CODE_TAG));
+        verify(clubEventOpsService, org.mockito.Mockito.times(3))
+                .cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "主办方取消活动");
+
+        when(wxContentSecurityService.checkText(anyString(), any())).thenReturn("内容包含违规信息");
+        assertEquals("内容包含违规信息", controller.activityCancel("9", "违规原因", null).get(AjaxResult.MSG_TAG));
+        org.mockito.Mockito.verifyNoMoreInteractions(clubEventOpsService);
     }
 }

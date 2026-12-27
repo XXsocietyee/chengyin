@@ -92,6 +92,7 @@ game_task_submission: evidence_json
 growth_badge: i18n icon_url unlock_rule_json
 im_conversation: last_msg_text
 im_message: content extra_json
+im_message_revision: new_content previous_content previous_extra_json
 im_notification_intent: content extra_json
 im_poll_option: content
 ip_character: avatar_url intro

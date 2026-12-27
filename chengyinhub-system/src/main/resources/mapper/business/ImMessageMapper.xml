@@ -137,4 +137,69 @@
         where msg.id = #{id} and msg.trace_id = #{traceId} and msg.check_status = 0
     </update>
 
+    <!-- ===== 12-19 #46/#47：私信闸与群聊扩展（只新增语句，不改既有语句） ===== -->
+
+    <select id="countUserMessages" resultType="int">
+        select count(*) from (
+            select 1 from im_message where conversation_id = #{conversationId} and sender_id &gt; 0 limit 1
+        ) existing
+    </select>
+
+    <update id="updateEditedText">
+        update im_message set content = #{content}, extra_json = #{extraJson}
+        where id = #{id} and sender_id = #{senderId} and msg_type = 1 and status = 0
+          and create_time &gt;= date_sub(now(), interval #{windowSeconds} second)
+    </update>
+
+    <update id="recallBySender">
+        update im_message set status = 1, content = '', extra_json = #{extraJson}
+        where id = #{id} and sender_id = #{senderId} and status = 0
+          and create_time &gt;= date_sub(now(), interval #{windowSeconds} second)
+    </update>
+
+    <update id="recallByAdmin">
+        update im_message set status = 1, content = '', extra_json = #{extraJson}
+        where id = #{id} and conversation_id = #{conversationId} and status = 0
+    </update>
+
+    <select id="selectSlowModeRetryAfter" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select greatest(0, #{seconds} - timestampdiff(second, create_time, now()))
+        from im_message
+        where conversation_id = #{conversationId} and sender_id = #{senderId}
+        order by id desc limit 1
+    </select>
+
+    <select id="selectImMessageByIdLatest" resultMap="ImMessageResult" useCache="false" flushCache="true">
+        <include refid="selectImMessageVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectVisibleByIds" resultMap="ImMessageResult" useCache="false">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId} and <include refid="viewerVisible"/>
+          and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="searchGroupMessages" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId} and status = 0 and <include refid="viewerVisible"/>
+        <if test="keyword != null and keyword != ''">
+            and msg_type in (1, 3, 4) and content like concat('%', #{keyword}, '%') escape '!'
+        </if>
+        <if test="senderId != null and senderId > 0">
+            and sender_id = #{senderId}
+        </if>
+        <if test="fromTime != null">
+            and create_time &gt;= #{fromTime}
+        </if>
+        <if test="toTime != null">
+            and create_time &lt; #{toTime}
+        </if>
+        <if test="cursorId != null and cursorId > 0">
+            and id &lt; #{cursorId}
+        </if>
+        order by id desc limit #{size}
+    </select>
+
 </mapper>

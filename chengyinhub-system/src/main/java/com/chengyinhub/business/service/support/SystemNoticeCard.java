@@ -22,8 +22,18 @@ public final class SystemNoticeCard {
     private SystemNoticeCard() {
     }
 
+    /** 媒体文件(图片/音频等)未过内容安全的下架原因与后续指引，沿用原卡片文案。 */
+    public static final String MEDIA_TAKEDOWN_REASON = "媒体未通过内容安全检测";
+    public static final String MEDIA_TAKEDOWN_FOLLOW_UP = "请更换媒体后重新上传；如有异议请联系客服";
+
     public static String json(String title, String sub, Map<String, Object> result) {
+        return json(title, sub, result, null);
+    }
+
+    /** legacy:旧卡片已下发的顶层字段，原样保留在前面，只追加 title/sub/result。 */
+    private static String json(String title, String sub, Map<String, Object> result, Map<String, Object> legacy) {
         Map<String, Object> card = new LinkedHashMap<>();
+        if (legacy != null) card.putAll(legacy);
         card.put("title", title);
         card.put("sub", sub);
         card.put("result", result);
@@ -62,6 +72,36 @@ public final class SystemNoticeCard {
         result.put("reasonCodes", java.util.Collections.singletonList(text ? "TEXT_RISK" : "IMAGE_RISK"));
         result.put("followUp", text ? TEXT_TAKEDOWN_FOLLOW_UP : IMAGE_TAKEDOWN_FOLLOW_UP);
         return json(IMAGE_TAKEDOWN_TITLE, outcome + "。原因：" + reason, result);
+    }
+
+    /**
+     * 媒体文件下架：与其他下架通知同一结构，只写文件种类(图片/音频…)，不写文件名或地址。
+     * 旧卡片的顶层 bizType/bizId/reason/followUp 照旧保留。
+     */
+    public static String mediaTakedown(Long mediaId, Object mediaType) {
+        String outcome = "你上传的" + mediaLabel(mediaType) + "已被下架";
+        Map<String, Object> legacy = new LinkedHashMap<>();
+        legacy.put("bizType", "MEDIA_ASSET");
+        legacy.put("bizId", mediaId);
+        legacy.put("reason", MEDIA_TAKEDOWN_REASON);
+        legacy.put("followUp", MEDIA_TAKEDOWN_FOLLOW_UP);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bizType", "MEDIA_ASSET");
+        result.put("bizId", mediaId);
+        result.put("outcome", outcome);
+        result.put("reason", MEDIA_TAKEDOWN_REASON);
+        result.put("followUp", MEDIA_TAKEDOWN_FOLLOW_UP);
+        return json(IMAGE_TAKEDOWN_TITLE, outcome + "。原因：" + MEDIA_TAKEDOWN_REASON, result, legacy);
+    }
+
+    private static String mediaLabel(Object mediaType) {
+        String type = mediaType == null ? "" : String.valueOf(mediaType);
+        switch (type) {
+            case "IMAGE": return "图片";
+            case "AUDIO": return "音频";
+            case "VIDEO": return "视频";
+            default: return "媒体文件";
+        }
     }
 
     /** 内容标题/正文摘要，供通知点明是哪一条；空则只写类型。 */

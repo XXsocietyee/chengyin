@@ -358,6 +358,39 @@ class FreeExploreBundleServiceTest {
         assertFalse(first.toString().contains("perHeadFee"), "目录不外露商家采购价");
     }
 
+    /** 审计#13:目录每家店带 available,与预约收不收这家店同一判据;旧键原样保留。 */
+    @Test
+    @SuppressWarnings("unchecked")
+    void catalogStoresCarryAvailableFromTheReservationRule() {
+        CmsTopic topic = topic();
+        topic.setDelFlag(0);
+        topic.setLifecycle(directSaleLifecycle());
+        when(topicMapper.selectCmsTopicById(70L)).thenReturn(topic);
+        when(chapterMapper.selectRequiredByTopic(70L)).thenReturn(Collections.singletonList(chapter(701L)));
+        MerchantChapterOffer open = offer(801L, 701L);
+        MerchantChapterOffer later = offer(802L, 701L);
+        later.setValidEnd(new Date(now.getTime() + 24 * HOUR));
+        MerchantChapterOffer ended = offer(803L, 701L);   // 库钟与服务钟之间刚过期
+        ended.setValidEnd(new Date(now.getTime() - 1));
+        MerchantChapterOffer stopped = offer(804L, 701L); // 读出后商家已停用
+        stopped.setStatus(0);
+        when(offerMapper.selectByTopic(70L)).thenReturn(Arrays.asList(open, later, ended, stopped));
+
+        Map<String, Object> view = service(true, true, true).catalog(70L);
+        List<Map<String, Object>> items = (List<Map<String, Object>>) view.get("items");
+        List<Map<String, Object>> stores = (List<Map<String, Object>>) items.get(0).get("stores");
+        assertEquals(4, stores.size(), "不可用的店照样列出,只是标成不可用");
+        assertEquals(Boolean.TRUE, stores.get(0).get("available"));
+        assertEquals(Boolean.TRUE, stores.get(1).get("available"));
+        assertEquals(Boolean.FALSE, stores.get(2).get("available"));
+        assertEquals(Boolean.FALSE, stores.get(3).get("available"));
+        assertEquals(Arrays.asList("offerId", "merchantName", "validEnd", "available"),
+                new ArrayList<>(stores.get(0).keySet()), "旧键与顺序不变,只在末尾加 available");
+        assertEquals(Arrays.asList("chapterId", "name", "termsMode", "unitsPerHolder", "stores"),
+                new ArrayList<>(items.get(0).keySet()));
+        assertFalse(view.toString().contains("perHeadFee"));
+    }
+
     @Test
     void orderViewIsOwnerScoped() {
         when(registrationMapper.selectCmsRegistrationById(1L)).thenReturn(registration(1L, 11L));

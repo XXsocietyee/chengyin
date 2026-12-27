@@ -1193,8 +1193,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                         ? "本次举报不成立，既有处理不变" : "你举报的内容未发现违规"))
                 : appeal ? (upheld ? "你的申诉未通过，原处理维持" : "你的申诉成立，内容已恢复")
                 : (upheld ? "你提交的" + reviewedItem + "未通过审核" : "你提交的" + reviewedItem + "已通过审核");
-        if (isGuardType(task.getBizType())) outcome = upheld ? "守卫申诉未通过，原到达判定维持"
-                : "守卫申诉成立；仍有效原局可重新现场核验，仍须通过原定位与风控条件，不补记完成或奖励";
+        // 1226 #11:同样的事实换成玩家能读懂的话，不多承诺：成立只是可回现场重新确认，不补记完成、不补发奖励。
+        if (isGuardType(task.getBizType())) outcome = upheld ? "守卫申诉未通过，原来的到达结果不变"
+                : "守卫申诉已通过。如果原来那一局还有效，你可以回到现场重新确认到达，"
+                        + "定位和检查条件与原来一样；这次不会补记完成，也不会补发奖励";
         String reason = request.getReasonText() == null || request.getReasonText().isEmpty()
                 ? outcome : request.getReasonText();
         // 驳回/举报成立通知带上固定清单原因的中文标签(见 AuditReasonCodes)，自由文本照旧附后。
@@ -2330,7 +2332,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                 }
             } else if (AuditTask.BIZ_TEMPLATE.equals(bizType)) {
                 if (up && workshopLicenses != null) workshopLicenses.requirePublication(bizId, false);
-                if (up) mediaPublicationGuard.requireTemplate(task.getSubmitterId(), templateMapper.selectCmsMemberTemplateById(bizId), true);
+                // 送审内容按已存内容对待:审核通过不因素材归属改判。
+                if (up) try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope submitted = mediaPublicationGuard.openSubmitted()) {
+                    mediaPublicationGuard.requireTemplate(task.getSubmitterId(), templateMapper.selectCmsMemberTemplateById(bizId), true);
+                }
                 // 个人玩法审核只更新个人可用状态；模板广场由独立 BIZ_TEMPLATE_LIBRARY 任务裁决。
                 com.chengyinhub.business.domain.CmsMemberTemplate template =
                         new com.chengyinhub.business.domain.CmsMemberTemplate();
@@ -2348,7 +2353,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                     if (hint == null) throw new ServiceException("模板广场记录不存在");
                     workshopLicenses.requirePublication(hint.getMemberTemplateId(), true);
                 }
-                if (up) mediaPublicationGuard.requireTemplate(task.getSubmitterId(), libraryMapper.selectCmsTemplateLibraryById(bizId), true);
+                // 送审内容按已存内容对待:审核通过不因素材归属改判。
+                if (up) try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope submitted = mediaPublicationGuard.openSubmitted()) {
+                    mediaPublicationGuard.requireTemplate(task.getSubmitterId(), libraryMapper.selectCmsTemplateLibraryById(bizId), true);
+                }
                 com.chengyinhub.business.domain.CmsTemplateLibrary projection =
                         new com.chengyinhub.business.domain.CmsTemplateLibrary();
                 projection.setId(bizId);

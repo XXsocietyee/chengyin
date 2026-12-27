@@ -61,6 +61,9 @@ public class TopicBundleReviewService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private WorkshopLicenseGuard workshopLicenses;
+    /** 时区总闸 feature.flag.clubEventTimezone;未装配视为关。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate timezoneGate;
     public TopicBundleReviewService(CmsTopicMapper topicMapper,
                                     CmsTopicChapterMapper chapterMapper,
                                     CmsTopicNodeMapper nodeMapper,
@@ -545,6 +548,13 @@ public class TopicBundleReviewService {
         String stop = node.getName().trim();
         switch (StopPositionRule.check(country, node.getLatitude(), node.getLongitude())) {
             case OK:
+                // 中国以外的路线必须带时区(国家不够:美国有好几个);闸关时与今天完全一致。
+                if (country != null && !"CN".equals(country)
+                        && com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.enabled(timezoneGate)
+                        && TopicLocationContract.placeTimezone(topic.getContentContractJson()) == null) {
+                    throw positionProblem(PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED, node,
+                            "路线不在中国境内，请先确认站点「" + stop + "」所在地的时区");
+                }
                 return;
             case LATITUDE_INVALID:
                 throw publicationInvalid(new IllegalArgumentException("节点纬度无效"));

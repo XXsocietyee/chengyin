@@ -62,6 +62,9 @@ public class ExploreCompletionReadServiceImpl implements IExploreCompletionReadS
     @Autowired private IUmsMemberFollowService memberFollowService;
     @Autowired private com.chengyinhub.business.service.ICmsActivityService activityService;
     @Autowired private ClubEditionCompensationMapper compensationMapper;
+    /** 下期的已发布路线冻结时区;未装配时不出新字段。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
 
     @Override
     public ExploreCompletionVO read(Long registrationId, Long memberId, Long topicId, Long activityId) {
@@ -320,6 +323,7 @@ public class ExploreCompletionReadServiceImpl implements IExploreCompletionReadS
         next.setName(best.getName());
         next.setImgUrl(best.getImgUrl());
         next.setStartDate(best.getStartDate());
+        if (zoneResolver != null) next.setTimezone(zoneResolver.routeZoneIdOf(best.getId()));
         return next;
     }
 

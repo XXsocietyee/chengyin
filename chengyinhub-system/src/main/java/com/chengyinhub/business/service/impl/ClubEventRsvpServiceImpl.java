@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.ZoneId;
+import com.chengyinhub.business.service.support.ClubEventTimezoneResolver;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
@@ -87,6 +87,8 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
     private ISensitiveContentLibrary sensitiveLibrary;
     @Autowired
     private PiiCryptoService pii;
+    @Autowired(required = false)
+    private ClubEventTimezoneResolver zoneResolver;
 
     /** 可替换的时钟,测试用。 */
     Supplier<Date> clock = Date::new;
@@ -493,18 +495,10 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
                 && a.getPublishStatus() != null && a.getPublishStatus() == 1L;
     }
 
+    /** 活动时区:活动列,否则系列,否则 null(不猜;客户端按设备时区显示 UTC 时间)。口径见 ClubEventZone.resolve。 */
     private String timezoneOf(Long activityId) {
-        try {
-            String tz = mapper.selectEventTimezone(activityId);
-            if (tz != null && !tz.isBlank()) {
-                ZoneId.of(tz.trim());
-                return tz.trim();
-            }
-        } catch (RuntimeException invalid) {
-            log.warn("活动时区无效，按未知返回 activityId={}", activityId);
-        }
-        // 俱乐部/活动没有国家字段，不猜时区:返回 null，客户端按设备时区显示 UTC 时间
-        return null;
+        if (zoneResolver == null) zoneResolver = new ClubEventTimezoneResolver(activityMapper);
+        return zoneResolver.zoneIdOf(activityId);
     }
 
     private Date endOf(CmsActivity a) {

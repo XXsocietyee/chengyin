@@ -47,6 +47,43 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from (<include refid="myAppeals"/>) mine
     </select>
 
+    <!-- 到达申诉(audit_appeal.biz_type='play_arrive_guard'):只读本人,且原守卫留痕也须是本人;不取理由、证据、处理人与坐标。 -->
+    <resultMap type="com.chengyinhub.business.domain.MyAppealRow" id="MyArrivalAppealResult">
+        <result property="kind"       column="kind"        />
+        <result property="id"         column="id"          />
+        <result property="state"      column="state"       />
+        <result property="topicId"    column="topic_id"    />
+        <result property="topicName"  column="topic_name"  />
+        <result property="nodeId"     column="node_id"     />
+        <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="myArrivalAppealsFilter">
+         where a.member_id = #{memberId}
+           and a.biz_type = 'play_arrive_guard'
+           <if test="open == null">and a.state in ('SUBMITTED', 'REVIEWING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN')</if>
+           <if test="open != null and open">and a.state in ('SUBMITTED', 'REVIEWING')</if>
+           <if test="open != null and !open">and a.state in ('ACCEPTED', 'REJECTED', 'WITHDRAWN')</if>
+    </sql>
+
+    <select id="selectMyArrivalAppeals" resultMap="MyArrivalAppealResult">
+        select 'arrival' as kind, a.id, a.state, gl.topic_id, t.name as topic_name, gl.node_id,
+               a.created_at as create_time
+          from audit_appeal a
+          join play_arrive_guard_log gl on gl.id = a.biz_id and gl.member_id = a.member_id
+          left join cms_topic t on t.id = gl.topic_id
+        <include refid="myArrivalAppealsFilter"/>
+         order by a.created_at desc, a.id desc
+         limit #{offset}, #{limit}
+    </select>
+
+    <select id="countMyArrivalAppeals" resultType="int">
+        select count(*)
+          from audit_appeal a
+          join play_arrive_guard_log gl on gl.id = a.biz_id and gl.member_id = a.member_id
+        <include refid="myArrivalAppealsFilter"/>
+    </select>
+
     <select id="countEffectiveBans" resultType="int">
         select count(*)
           from club_governance_ban

@@ -183,10 +183,9 @@ public class TopicPublishCheckService {
         appendPlaceholderDescriptionIssues(topic, issues);
         if (mediaPublicationGuard != null) for (String asset : mediaPublicationGuard.missingTopicLicenses(topic)) {
             PublicationProblem problem = mediaPublicationGuard.publicationLicenseProblem(asset);
-            PublishCheckIssue issue = problem != null && PublishCheckIssue.LEVEL_ERROR.equals(problem.getLevel())
-                    ? PublishCheckIssue.error(problem.getCode(), problem.getNodeId(), problem.getMessage() + "：" + asset)
-                    : PublishCheckIssue.warn(AppMediaProvenance.LICENSE_MISSING, null, "素材来源或授权声明待确认：" + asset);
-            issues.add(issue.at("mediaAsset", AppMediaProvenance.LICENSE_MISSING));
+            String message = problem == null ? "素材来源或授权声明待确认" : problem.getMessage();
+            issues.add(PublishCheckIssue.warn(AppMediaProvenance.LICENSE_MISSING, null, message + "：" + asset)
+                    .at("mediaAsset", AppMediaProvenance.LICENSE_MISSING));
         }
         return locate(topic.getId(), issues, nodes);
     }
@@ -315,6 +314,7 @@ public class TopicPublishCheckService {
 
     private static final Set<String> STOP_POSITION_CODES = Set.of(
             PublicationProblem.CODE_NODE_COUNTRY_REQUIRED,
+            PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED,
             PublicationProblem.CODE_NODE_POSITION_OUTSIDE_COUNTRY,
             PublicationProblem.CODE_NODE_POSITION_INVALID);
 

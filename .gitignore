@@ -159,3 +159,4 @@ ci/route-playthrough/out/
 
 # L28 load-test run output (ci/load/run-local.sh)
 ci/load/results/
+dump.rdb

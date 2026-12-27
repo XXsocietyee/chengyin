@@ -262,6 +262,10 @@ public class ApiClubEventOpsController extends BaseController {
     }
 
     private AjaxResult serviceError(ServiceException e) {
+        if (com.chengyinhub.business.service.support.ClubEventZone.isZoneError(e)) {
+            // 时区拒绝带机器码:data.errorCode / data.reason = TIMEZONE_INVALID 或 TIMEZONE_MISMATCH。
+            return com.chengyinhub.business.service.support.ClubEventZone.toResult(e);
+        }
         return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
     }
 

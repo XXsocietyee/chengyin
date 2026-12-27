@@ -248,10 +248,10 @@ public class AppMediaAssetService {
         if(mapper.machineDecide(id,((Number)row.get("version")).intValue(),risky?"REJECTED":"APPROVED",
                 risky?"媒体未通过内容安全检测":null,risky)!=1)return false;
         if(risky) {
-            Map<String,Object> card=new LinkedHashMap<>();card.put("bizType","MEDIA_ASSET");card.put("bizId",id);
-            card.put("reason","媒体未通过内容安全检测");card.put("followUp","请更换媒体后重新上传；如有异议请联系客服");
+            // 与其他下架通知同构(title/sub/result)，旧顶层字段照旧保留。
+            String card=com.chengyinhub.business.service.support.SystemNoticeCard.mediaTakedown(id,row.get("mediaType"));
             if(notices.getObject().enqueueSystemNotification(((Number)row.get("memberId")).longValue(),
-                    com.chengyinhub.business.domain.ImMessage.MSG_CARD,"内容已下架",com.alibaba.fastjson2.JSON.toJSONString(card),
+                    com.chengyinhub.business.domain.ImMessage.MSG_CARD,"内容已下架",card,
                     "media-safety:"+id+":"+row.get("version"))==null)
                 throw new ServiceException("媒体下架通知保存失败");
         }

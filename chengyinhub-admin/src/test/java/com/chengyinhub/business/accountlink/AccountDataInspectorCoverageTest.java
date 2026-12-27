@@ -58,7 +58,8 @@ class AccountDataInspectorCoverageTest {
                     "topic_edition_finalization.finalized_by", "ums_member_withdrawal.audit_by",
                     "ums_member_withdrawal.handle_by", "user_invoice_processing_audit.actor_id"),
             "被动收到的消息", List.of(
-                    "committed_official_notice_wx.recipient", "im_message.receiver_id", "im_notification_intent.recipient"),
+                    "committed_official_notice_wx.recipient", "im_dm_request.recipient_id", "im_message.receiver_id",
+                    "im_notification_intent.recipient"),
             "同一行另有 member_id 列会被查到", List.of(
                     "coop_invite_request_receipt.from_id", "coop_invite_request_receipt.to_id",
                     "member_capability.granted_by", "member_cash_withdraw.audit_by",
