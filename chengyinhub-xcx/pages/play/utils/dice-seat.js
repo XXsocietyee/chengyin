@@ -4,6 +4,7 @@
 //   seat   { id, name, h 多高, see 看不看得见, own 自己放那一张, map 有坐标, addr }   null = 没有下一站
 //   gate   空位整格在屏上、这一章的字也写完了        seatH  卡多高，罗盘卡写
 //   going  { id, state }：sent 刚点、wait 0.6 秒还没回、late 8 秒没回或者没发出去；null 没在等      beat 三个点亮到第几个
+const { active } = require('./dice-lead.js')
 const { station } = require('./dice-next.js')
 const { PENDING_KINDS } = require('./story-tap.js')
 const H = 88, OWN = 196        // 卡没量出来以前；自己放的那一张带两颗按钮，换成罗盘卡时按它占过的高留着
@@ -42,8 +43,15 @@ const methods = {
     if (left > 0) { clearTimeout(this._seatW); this._seatW = setTimeout(() => this._seatLay(), left + 10); to = null }
     const sign = [(d.chapter || {}).id, (d.chapterPrior || []).length, (d.chapterParas || []).filter((p) => !p.seat).length].join()
     const mine = to && { id: to.nodeId, name: String(to.name), addr: String(to.address || ''), map: placed(to), own: !x.seatH || !station(Object.assign({}, d, { nextNode: to })) }
+    if (mine && active(d)) {
+      mine.addr = ''
+      mine.map = false
+      if (far || to.locked || !same(to.nodeId, (d.nextNode || {}).nodeId)) mine.name = '继续'
+    }
     const seat = lay(x.seat, mine, x.seatH || H, sign)
-    this._diceSet({ seat })
+    if (active(d) && x.seat && seat && x.seat.sign !== seat.sign) this._seatOff()
+    if (active(d) && this._leadLay) this._leadLay(seat)
+    else this._diceSet({ seat })
     if (!seat) { this._seatOff(); return }
     if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
       const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
@@ -77,7 +85,21 @@ const methods = {
     this._seatIO = null; this._seatIn = false; this._seatOpen = ''
     this._diceSet({ gate: false })
   },
-  _seatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
+  _seatGo(e) {
+    const d = this.data, s = d.dice.seat
+    if (!active(d)) { if (s) this.goStop(s.id); return }
+    const { nodeid, ch } = ((e || {}).currentTarget || {}).dataset || {}
+    if (this._playDisposed || !same(ch, (d.chapter || {}).id) || !same(nodeid, (d.nextNode || {}).nodeId) || this._chapterReadCursor || this._chapterTrailNext || this._themeHidden) return
+    const n = (d.nodes || []).find(x => same(x.nodeId, nodeid))
+    if (!n || n.done || n.locked || n.skipped || n.completionMode === 'SKIPPED') return
+    if (!d.dice.on) {
+      if (this._isStoryGame(n)) return this.startStoryGame(e)
+      if (same((this._arriveTarget() || {}).nodeId, nodeid)) this.onArriveTap()
+      return
+    }
+    if (s && s.see && same(s.id, nodeid)) this.goStop(s.id)
+    else if ((d.chapterParas || []).some(p => p.kind === 'game' && same(p.nodeId, nodeid))) this.startStoryGame(e)
+  },
   /** 手机上手指到了外面这一层就不往里走，罗盘和空位里那张卡都收不到（12-24 真机）：点在哪替它说。卡自己收到了的，这里不会再来 */
   _seatTap(e, act = 'hit') {
     const nav = ((e && e.currentTarget || {}).dataset || {}).card, c = (nav || this.data.dice.inn) && this.selectComponent('#' + (nav || 'nextCard')), t = (e && (e.changedTouches || e.touches) || [])[0] || (e && e.detail) || {}

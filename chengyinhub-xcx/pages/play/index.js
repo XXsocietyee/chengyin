@@ -48,6 +48,7 @@ const arrivalReading = require('./utils/arrival-reading.js');
 const playHelpPanel = require('./utils/play-help-panel.js');
 const guardAppeal = require('./utils/guard-appeal.js');
 const playBoardView = require('./utils/play-board-view.js');
+const diceLead = require('./utils/dice-lead.js');
 const { id: precisePlayId } = require('./utils/orient-score-view.js');
 const journeyCheckRecovery = require('./utils/journey-check-recovery.js');
 const { meetView } = require('./utils/team-social.js');
@@ -671,7 +672,10 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._skyBoot(); if (this._enterNote()) this._enterStart(); /* 从票夹演着进来:先盖上交接那张图,再做别的 */ this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off; if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); if (!off) this._routeCopyBack(true); this._netBack(off); }); this._netOk = () => this._routeCopyBack(); playNetOk = this._netOk;   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); if (this._enterNote()) this._enterStart(); /* 从票夹演着进来:先盖上交接那张图,再做别的 */ this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off;
+      if (off && typeof this._clearDiceReview === 'function') this._clearDiceReview();
+      if (off) diceLead.revoke(this);
+      if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); if (!off) this._routeCopyBack(true); this._netBack(off); }); this._netOk = () => this._routeCopyBack(); playNetOk = this._netOk;   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx); try { require('./utils/play-storage-budget.js').evict(wx, { activityId: options && options.activityId, topicId: options && options.topicId }); } catch (e) {}   // r17 L23 c7-I-1 本机缓存超预算先清别的局
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -877,6 +881,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
+    if (typeof this._checkDiceReview === 'function') this._checkDiceReview();
     if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false); this._readBattery();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
     this._fbPlayShow();   // r17-L22 在屏计时 + 网络失败上下文
@@ -1076,7 +1081,24 @@ Page({
     const current = {};
     (this.data.nodes || []).forEach((node) => { if (node && node.nodeId != null) current[String(node.nodeId)] = node; });
     const source = this._routeNodeCatalog || this.data.nodes || [];
-    return source.map((node) => Object.assign({}, node, current[String(node.nodeId)] || {}));
+    return source.map((node) => {
+      const shown = current[String(node.nodeId)];
+      const merged = Object.assign({}, node, shown);
+      // 页面摘要不能还原已撤回的凭据，也不能覆盖题壳持有的原引用。
+      for (const key of ['diceReview', 'diceAttempts']) {
+        if (node[key] != null && this._routeNodeCatalog && (!shown || String(shown.chapterId) === String(node.chapterId))) merged[key] = node[key];
+        else delete merged[key];
+      }
+      return merged;
+    });
+  },
+  _dropOldDiceFacts(catalog, route, known, input) {
+    const pin = this._historyConfigPin;
+    if (diceLead.active(this.data) && (!known || route.sessionId !== this._routeState.sessionId || route.version !== this._routeState.version
+      || !diceLead.reviewStatus(input && input.status) || pin && isRecord(input) && 'configVersion' in input && input.configVersion !== pin.version)) {
+      diceLead.revoke(this);
+      catalog.forEach(n => { delete n.diceReview; delete n.diceAttempts; });
+    }
   },
   _routeStateVersionKnown(input) {
     let source = input;
@@ -1144,6 +1166,11 @@ Page({
   },
   _nodeForSetData(n) {
     if (!n || typeof n !== 'object') return n;
+    // 完整快照只给题壳，页面节点和卡片仅携带可见的结果。
+    if (n.diceReview) {
+      const { kind, resultText } = n.diceReview;
+      n = Object.assign({}, n, { diceReview: { kind, resultText } });
+    }
     this._rememberPassText(n);
     const reveal = this._answerTextForSetData(n);
     const passText = this._passTextForSetData(n);
@@ -1181,6 +1208,7 @@ Page({
     }
     const previousNodes = this.data.nodes || [];
     const catalog = this._mergeRouteCatalogCurrent();
+    this._dropOldDiceFacts(catalog, routeState, versionKnown, routeStateInput);
     this._routeNodeCatalog = catalog;
     let nodes = this._nodesForRoute(catalog, routeState);
     if (routeState.routeMode === 'BRANCH_GRAPH' && routeState.status !== 'ACTIVE') {
@@ -1200,6 +1228,7 @@ Page({
     }
     this._routeState = routeState;
     this._versionedRouteState = versionKnown ? routeState : null; this._rewarmAction();
+    if (typeof this._checkDiceReview === 'function') this._checkDiceReview();
     this.setData({
       nodes, routeSessionId: routeState.sessionId,
       total: nodes.length,
@@ -1341,6 +1370,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
     playBoot.left(this); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
@@ -1395,6 +1425,8 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
+    if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
+    diceLead.revoke(this);
     this._tiltStop();
     this._cancelRunHold();
     if (this._themeBgm && this._themeBgm._cyRetryTimer) { clearTimeout(this._themeBgm._cyRetryTimer); this._themeBgm._cyRetryTimer = null; }
@@ -4287,7 +4319,8 @@ Page({
     //    已完成的节点就地插入它的手记,顺序才跟作者编排的一致。
     // ⚠️ 也不能再叠一次 chapter.description:它就是块流里首个节点之前那些文字块的投影。
     const blocks = (this.data.chapter && this.data.chapter.blocks) || null;
-    const nodes = this._quizNodes(this.data.nodes || []);
+    const diceCards = diceLead.active(this.data);
+    const nodes = diceCards && readOnly ? (this._currentCompletedHistory() || {}).nodes || [] : this._quizNodes(this.data.nodes || []);
     /* 内嵌玩法(契约 §1.5):作者把它配成「长在故事流里」的 kit,铺成一个 kind:'kit' 段。
        ⚠️ 它必须仍是**一个 .chfull__para** —— measureChapter 用 selectAll('.chfull__para')
        按下标对齐 chapterParas,多一个少一个都让整屏焦点错位(见 WXML 的循环注释)。
@@ -4326,13 +4359,14 @@ Page({
               items.push({ kind: 'kit', nodeId: kitNodeId, mood: curMood }); kitPlaced = true;
               pushVoices(kitNodeId);
             } else if (n && this._isStoryGame(n)) {
-              const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
+              const entry = Object.assign(storyGameEntry(n, curMood), { auto: !diceCards });
               items.push(entry);
             } else if (n && this.data.carol && !readOnly) items.push(storyGameEntry(n, curMood));   // 业主 12-21 西安 / 上海:圣诞颂歌的树站有坐标,不是故事玩法 → 章在这一站截断后下面什么都没有(1.06z 也没有章末提示、罗盘也藏了)。树站照样留一张站卡(xmas-stop:我已到达 / 怎么走),点它走到站流程
             else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '', n);   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
-          if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
+          if (diceCards) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
+          else if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
@@ -4412,7 +4446,11 @@ Page({
       push(this.data.chapter.description);
       // 只接本章节点的手记:不限章节时第 2 章会把第 1 章各站正文整段重放(实走 A17)
       const chapId = this.data.chapter && this.data.chapter.id;
-      nodes.forEach((n) => { if (n.done && n.story && (chapId == null || String(n.chapterId) === String(chapId))) push(n.story); });
+      nodes.forEach((n) => {
+        if (!n.done || (chapId != null && String(n.chapterId) !== String(chapId))) return;
+        if (diceCards && !n.locked && chapId != null) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
+        if (n.story) push(n.story, '', readOnly && diceCards);
+      });
       /* 没有块流就没有「节点在哪一块」可对:正开着的内嵌玩法只能接在末尾。下面那条兜底要求
          _playKitNodeId 为空,而开站必然记下它 ⇒ 无块流章节的内嵌玩法以前一律不铺,
          玩家只看见手记和「继续探索」,玩法永远打不开(2026-10-27 生产实测:南京路附录盲盒)。 */
@@ -5095,9 +5133,16 @@ Page({
 
   // ---------- 数据 ----------
   loadData(first) {
+    if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
+    diceLead.revoke(this);
     if (!this._isPlayAccountCurrent() || this._themeHidden) return;
     const loadEpoch = this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._historyReadAttempted = true;
+    const requestSession = (this._routeState || {}).sessionId || '';
+    const requestOwner = this._boundPlayOwner(), requestTopic = this.data.topicId;
+    const online = () => !this._netTypeOff && !this.data.netOff;
+    const requestGeneration = online() ? this._capturePlayLoginContext().generation : null;
+    let generation = requestGeneration;
     const sessionKey = this._sessionKey();
     const isCurrent = () => this._isPlayAccountCurrent() && loadEpoch === this._playLoadEpoch
       && sessionKey === this._sessionKey();
@@ -5149,14 +5194,36 @@ Page({
       /* 故事变量的两个来源之一(另一个是 advanced 会话视图):/api/play/nodes 回包 data.vars。
          章节文本与节点 story 大多数时候在这个点的会话之前就被读到 —— 只从会话视图取的话
          {name} 会一直原样留着,所以这条必须在首屏成功分支里落。 */
-      that._applyStoryVars(d); that._applyLook(d.look, d.diceRun); that._diceBoot(d); that._quizBoot(raw); that._probeCasebook(d.routeState); that._applyCast(d);
-      that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
-      // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
-      that._noteStationImageContext(d); if (d.diceRun && d.diceRun.enabled) that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }, that.setData({ topicCity: d.city || '' });   // 出发页的分钟、公里、邮票上的地名；没开掷骰的主题照旧
-      const catalog = raw.map((n, i) => that.normNode(n, i, mode));
       const routeInput = d.routeState || { routeMode: d.routeMode };
       const acceptProjection = that._acceptRouteStateProjection(routeInput);
       const routeState = acceptProjection ? normalizeRouteState(routeInput) : that._routeState;
+      const pin = that._historyConfigPin, config = routeInput.configVersion;
+      const key = playHistory.key(playHistory.scope(requestOwner, that.data.activityId, d.topicId, routeState.sessionId));
+      const run = (that._runPanels || {}).run;
+      const trusted = !!(d.diceRun && d.diceRun.enabled === true && !xmasPlay.isCarol(d.topicId)
+        && !that.data.isPreview && !that.data.isMock && !that._themeHidden && !d.leadSpectator && d.playable !== false
+        && !res.offlineCopy && !res.obsolete && !res.netFail && !res.httpFail && !('savedAt' in d) && !d.readOnly && !d.offlineCopy
+        && key && typeof config === 'string' && precisePlayId(config) && (!pin || pin.key === key && pin.version === config)
+        && loadEpoch !== that._revokedReviewLoad && (!requestTopic || String(requestTopic) === String(d.topicId))
+        && (d.activityId == null || String(d.activityId) === String(that.data.activityId || 0))
+        && online() && generation != null && generation === requestGeneration && generation === that._capturePlayLoginContext().generation
+        && requestOwner && requestOwner === that._boundPlayOwner() && isCurrent()
+        && precisePlayId(d.topicId) && (!that.data.topicId || String(that.data.topicId) === String(d.topicId))
+        && acceptProjection && that._routeStateVersionKnown(routeInput) && Number.isSafeInteger(routeState.version) && routeState.version >= 0
+        && diceLead.reviewStatus(routeInput.status)
+        && new Set(raw.map(row => precisePlayId(row.nodeId))).size === raw.length
+        && routeState.sessionId && (d.runKey == null || precisePlayId(d.runKey) === routeState.sessionId)
+        && (!run || !run.sessionId || precisePlayId(run.sessionId) === routeState.sessionId)
+        && (!that.data.routeSessionId || precisePlayId(that.data.routeSessionId) === routeState.sessionId)
+        && (!that._serverRunKey || that._serverRunKey === routeState.sessionId)
+        && requestSession === ((that._routeState || {}).sessionId || '') && (!requestSession || requestSession === routeState.sessionId));
+      // 只有本轮在线节点能给回看绑定配置。运行进度 version 不代替配置版本。
+      if (trusted) that._historyConfigPin = { key, version: config, loadEpoch };
+      that._applyStoryVars(d); that._applyLook(d.look, d.diceRun); that._diceBoot(d); that._quizBoot(raw, d, { trusted }); that._probeCasebook(d.routeState); that._applyCast(d);
+      that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
+      // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
+      that._noteStationImageContext(d); if (d.diceRun && d.diceRun.enabled) that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }, that.setData({ topicCity: d.city || '' });   // 出发页的分钟、公里、邮票上的地名；没开掷骰的主题照旧
+      const catalog = raw.map((n, i) => that.normNode(n, i, mode, trusted));
       const nodes = that._nodesForRoute(catalog, routeState);
       catalog.forEach((node) => { if (node) { delete node._heldAnswer; delete node._heldPass; } });
       that._routeState = routeState;
@@ -5259,7 +5326,15 @@ Page({
         that._entryLayer = '';
       });
     };
-    const soon = first && this._diceSoonOf('nodes'), read = () => req('/api/play/nodes', 'GET', this._sessionParams()).then(onNodes).catch(() => {
+    const soon = first && this._diceSoonOf('nodes');
+    const requestNodes = () => {
+      const params = this._sessionParams(), url = '/api/play/nodes';
+      // 共用在途读时不能证明原请求属于本轮前台加载，仍复用正文。
+      const shared = lane.join(lane.key(url, 'GET', params));
+      generation = shared || !online() ? null : requestGeneration;
+      return shared || req(url, 'GET', params);
+    };
+    const read = () => requestNodes().then(onNodes).catch(() => {
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。
@@ -5273,7 +5348,19 @@ Page({
       if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });
     });
-    if (soon) soon.then((r) => (r ? onNodes(r) : read())).catch(read); else read();   // 票夹先读好的那一份,没有就现读
+    // 票夹预取发生在进页以前，只用那次请求的登录代次。
+    if (soon) {
+      const record = (app.globalData || {}).recordSoon || {};
+      generation = typeof record.release === 'function' ? record.generation : null;
+      if (typeof record.release === 'function') record.release();
+      const retry = () => { if (isCurrent()) return read(); };
+      soon.then((r) => {
+        if (!r) return retry();
+        const age = Date.now() - record.at;
+        if (!(age >= 0 && age <= 60000)) generation = null;
+        return onNodes(r);
+      }).catch(retry);
+    } else read();   // 票夹先读好的那一份,没有就现读
   },
   /** r17-L21(c5 P1-6):城市定向断网时用本局只读副本走一遍同一条首屏落地路径;离线条常亮,联网后自动重读。
    *  只读:到站 / 交答案 / 开局仍走网络、由服务端判定,失败照旧提示,不排队补发。没有副本返回 false。 */
@@ -5376,7 +5463,7 @@ Page({
     (lists || []).forEach((list) => stationImage.fillStationPhotos(list, v));
   },
 
-  normNode(n, i, mode) {
+  normNode(n, i, mode, trusted) {
     // 后端 validationMethod:0/null 到点即完成 · 1 文字 · 2 拍照 · 3 选项 · 4 扫码 · 5 GPS到达 · 6偏好题组
     const vm = Number(n.validationMethod) || 0;
     let advancedConfig = null;
@@ -5427,6 +5514,7 @@ Page({
       unlockAfterNodeId: n.unlockAfterNodeId != null ? Number(n.unlockAfterNodeId) : 0,
       hasTemplate: isGame,
       hasAdvanced, advancedConfig,
+      ...(trusted === true && diceLead.projection(n, advancedConfig)),
       ...(this.data.isPreview ? { previewKit: n.previewKit || null } : {}),
       vm,
       question: n.question || '', options: n.options || null,
@@ -5799,6 +5887,7 @@ Page({
       && (!config || config === history.configVersion) ? history : null;
   },
   _discardCompletedHistory() {
+    if (typeof this._clearDiceHistoryReview === 'function') this._clearDiceHistoryReview();
     const cursor = this._chapterReadCursor;
     this._completedHistory = null;
     this._historyNodes = [];
@@ -5811,6 +5900,7 @@ Page({
     }
   },
   _loadCompletedHistory(configVersion, later) {
+    if (typeof this._clearDiceHistoryReview === 'function') this._clearDiceHistoryReview();
     const generation = this._historyReadGeneration = (this._historyReadGeneration || 0) + 1;
     this._historyReadAttempted = true;
     if (!this._isPlayAccountCurrent() || this._themeHidden || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
@@ -5825,13 +5915,33 @@ Page({
       && generation === this._historyReadGeneration && loadEpoch === this._playLoadEpoch
       && routeConfig === precisePlayId((this._routeState || {}).configVersion)
       && scopeKey === playHistory.key(playHistory.scope(this._boundPlayOwner(), this.data.activityId, this.data.topicId, (this._routeState || {}).sessionId));
+    const reviewScope = this._reviewScope, pin = this._historyConfigPin;
+    const login = this._capturePlayLoginContext().generation, version = this._routeState.version;
+    const online = () => diceLead.active(this.data) && diceLead.current(this) && !xmasPlay.isCarol(this.data.topicId);
+    const started = !!reviewScope && online() && Number.isSafeInteger(version) && version >= 0
+      && pin && pin.key === scopeKey && pin.version === expectedConfig && (configVersion == null || configVersion === pin.version);
+    if (diceLead.active(this.data) && this.data.dice.cards) this._diceSet({ cards: diceLead.cards(this) });
+    const reviewCurrent = () => started && pin === this._historyConfigPin && current() && online() && reviewScope === this._reviewScope
+      && login != null && login === this._capturePlayLoginContext().generation && version === this._routeState.version;
     return req('/api/play/history', 'GET', { activityId: target.activityId, topicId: target.topicId, routeSessionId: target.routeSessionId }, undefined, true, later).then(response => {
       if (!current()) return false;
-      const history = response.code == 200 && playHistory.project(response.data, target, expectedConfig);
+      const body = response.data;
+      const trusted = !!(reviewCurrent() && response.code == 200 && !response.offlineCopy && !response.obsolete
+        && !response.netFail && !response.httpFail && body && typeof body === 'object' && !body.offlineCopy
+        && !('savedAt' in body) && body.routeSessionId === target.routeSessionId && body.activityId === target.activityId
+        && body.topicId === target.topicId && expectedConfig && body.configVersion === expectedConfig
+        && (!routeConfig || routeConfig === expectedConfig) && typeof this._bindDiceHistoryReview === 'function');
+      const history = response.code == 200 && playHistory.project(body, target, expectedConfig, {
+        trusted, current: () => reviewCurrent() && history === this._currentCompletedHistory(),
+        project: row => diceLead.projection(row, null, true),
+      });
       if (!history) { this._discardCompletedHistory(); return false; }
-      this._historyConfigPin = { key: scopeKey, version: history.configVersion };
+      if (!diceLead.active(this.data)) this._historyConfigPin = { key: scopeKey, version: history.configVersion };
       this._completedHistory = history;
       this._historyNodes = history.nodes;
+      if (typeof this._bindDiceHistoryReview === 'function' && diceLead.active(this.data)) {
+        this._bindDiceHistoryReview(response.data, history, { trusted: trusted && reviewScope === this._reviewScope });
+      }
       const cards = this.data.chapterCards || [];
       const missing = history.chapters.filter(chapter => !cards.some(card => String(card.id) === chapter.id));
       if (missing.length) this.setData({ chapterCards: cards.concat(missing) });
@@ -5839,6 +5949,9 @@ Page({
       // L01-091:只记下输入,渲染器要用时再算(_precedingHistoryParas()),每次读历史不再白算一遍
       this._precedingHistoryInput = { history, chapterId: (this.data.chapter || {}).id, cards };
       if (this.data.showJournal) this.buildJournal();   // L01-030
+      if (this.data.chapterFull && diceLead.active(this.data) && !this._chapterReadCursor && !this._afterEndingChapter) {
+        this._syncPrior(false); this._leadLay();
+      }
       if (this.data.chapterFull && this._chapterReadCursor && !this._afterEndingChapter) {
         const card = this.data.chapterCards.find(card => String(card.id) === String(this._chapterReadCursor.id));
         if (card) this.setData({ chapter: this._chapterFromCard(card) });
@@ -8151,6 +8264,7 @@ Page({
     const acceptedProjection = hasRouteProjection && this._acceptRouteStateProjection(data.routeState);
     const returnedRouteState = acceptedProjection ? normalizeRouteState(data.routeState) : null;
     const routeState = returnedRouteState || this._routeState;
+    if (acceptedProjection) this._dropOldDiceFacts(catalog, routeState, this._routeStateVersionKnown(data.routeState), data.routeState);
     effectContext.routeSessionId = String((routeState || {}).sessionId || '');
     const nodes = hasRouteProjection
       ? applyRouteStateToNodes(catalog, routeState)
@@ -8179,7 +8293,10 @@ Page({
     // 标记 just-wrote(手记写入)
     const justId = nodeId;
     this._routeState = routeState;
-    if (acceptedProjection) this._versionedRouteState = this._routeStateVersionKnown(data.routeState) ? routeState : null;
+    if (acceptedProjection) {
+      this._versionedRouteState = this._routeStateVersionKnown(data.routeState) ? routeState : null;
+      if (typeof this._checkDiceReview === 'function') this._checkDiceReview();
+    }
     const nodesForView = nodes.map((node) => this._nodeForSetData(node));
     this.setData({
       ...listPatch('nodes', this.data.nodes, nodesForView), routeSessionId: routeState.sessionId,   // r17-L21(c5 P2-2):只发变了的站

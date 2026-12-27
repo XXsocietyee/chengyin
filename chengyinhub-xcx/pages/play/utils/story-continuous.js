@@ -12,6 +12,7 @@
 const storyResume = require('./story-resume.js')
 const storyPrint = require('./story-print.js')
 const chapterTrail = require('./chapter-trail.js')
+const { active } = require('./dice-lead.js')
 const { doneStopCard } = require('./flow-walk.js')
 const { handPara } = require('./story-font.js')
 const { keepNumerals } = require('./keep-numerals.js')
@@ -20,16 +21,16 @@ const { applyStoryVars } = require('./playkit-view.js')
 const sameId = (a, b) => a != null && b != null && String(a) === String(b)
 
 /** 当前章之前、服务端判为「已完成」的章节卡,按章序。锁着的 / 结局章 / 没有块流的不铺。 */
-function priorCards(cards, currentId, nodes, history) {
+function priorCards(cards, currentId, nodes, history, dice) {
   const list = Array.isArray(cards) ? cards : []
   const at = list.findIndex((c) => c && sameId(c.id, currentId))
   if (at <= 0) return []
   return list.slice(0, at).filter((c) => c && !c.locked && !c.chapterLocked && !c.ending
-    && Array.isArray(c.blocks) && c.blocks.length && chapterTrail.chapterReadState(c, nodes, history) === 'completed')
+    && (dice || Array.isArray(c.blocks) && c.blocks.length) && chapterTrail.chapterReadState(c, nodes, history) === 'completed')
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, mine, bk, after) {
+function chapterItems(card, nodes, vars, mine, bk, after, dice) {
   const items = []
   const list = nodes || []
   const text = (t, who, key) => String(t || '').split(/\n+/).forEach((x) => {
@@ -37,6 +38,14 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
     if (p && p.text) { items.push(Object.assign({ kind: 'text', text: keepNumerals(applyStoryVars(p.text, vars)), hand: p.hand, who: who || '' }, bk && key ? { bk: key } : null)); who = '' }
   })
   const blocks = card.blocks || []
+  if (dice && !blocks.length) {
+    text(card.description || card.sub)
+    list.forEach(n => {
+      if (!n.done || n.locked || !sameId(n.chapterId, card.id)) return
+      items.push({ kind: 'stopdone', nodeId: n.nodeId })
+      text(n.story)
+    })
+  }
   blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'open') text(b.content, '', b.key) })
   let i = 0
   for (; i < blocks.length; i += 1) {
@@ -47,7 +56,7 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
     if (b.type === 'node') {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
-      items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
+      items.push(dice ? { kind: 'stopdone', nodeId: n.nodeId } : doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       const from = items.length
       if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       for (let k = from; k < items.length; k += 1) items[k].say = true
@@ -83,12 +92,15 @@ function hasUnfinishedStop(card, nodes, history) {
 /** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items };收起的章 items 为空、fold = 原条目数 */
 function priorView(cards, currentId, nodes, opts) {
   const o = opts || {}
-  const list = priorCards(cards, currentId, nodes, o.history)
+  const list = priorCards(cards, currentId, nodes, o.history, o.dice)
+  const rows = o.dice && o.history ? nodes.concat(o.history.filter(h => h.done && !nodes.some(n => sameId(n.nodeId, h.nodeId)))) : nodes
   const open = o.open || {}
   return list.map((c, i) => {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
-    const items = chapterItems(c, nodes, o.vars || null, o.mine, o.bk, o.after)
+    const frozen = o.frozen && o.frozen.chapters.find(ch => sameId(ch.id, id))
+    const items = frozen ? chapterItems(frozen, o.frozen.nodes, null, null, false, null, true)
+      : chapterItems(c, rows, o.vars || null, o.mine, o.bk, o.after, o.dice)
     if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
@@ -207,7 +219,8 @@ const methods = {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    const list = priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
+    const dice = active(d), frozen = dice && this._currentCompletedHistory && this._currentCompletedHistory()
+    const list = priorView(d.chapterCards, chap.id, d.nodes, { dice, frozen, history: dice && this._historyReadAttempted ? frozen && frozen.nodes : this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
     if (d.dice && d.dice.on) list.forEach((c) => {
       this._dicePics(c.items, c.id)
       if (!d.carol) { c.t = storyPrint.text(c.t); c.items = c.items.map(p => storyPrint.row(p, d)) }
@@ -237,6 +250,8 @@ const methods = {
   },
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
   _syncPrior(readOnly) {
+    const modern = active(this.data)
+    if (modern !== !!this.data.modern) this.setData({ modern })
     const next = this._priorChapters(readOnly)
     const sig = JSON.stringify(next, (k, v) => (k === 'pic' ? undefined : v))   // 图看没看过不算变
     if (sig === this._priorSig && (this.data.chapterPrior || []).length === next.length) return false
@@ -250,6 +265,7 @@ const methods = {
     if (!id) return
     this._priorOpen = Object.assign({}, this._priorOpen, { [id]: 1 })
     this._syncPrior(false); if (this._dice) this._dice.paint()
+    if (this._leadLay) this._leadLay()
   },
   /** 一次性:没看过 → 记下并返回 true(该播);看过 / 服务端证明已过 → false。试玩每次都播。 */
   _fxFirst(key, passed) {
@@ -272,7 +288,7 @@ const methods = {
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     if (cur) { this.setData({ 'chapterPick.show': false }); return true }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
-    if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
+    if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
     this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true

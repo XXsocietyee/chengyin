@@ -1,3 +1,4 @@
+@import "./dice-card.wxss";
 @import "./look-tokens.wxss";
 @import "./play-stage.wxss";
 @import "./cy-back.wxss";

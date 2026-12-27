@@ -13,8 +13,21 @@ Component({
     detached() { this._up = false; clearTimeout(this._t); },
   },
   methods: {
+    // 题面回落仍通过 #echo-原节点号 量这一张卡。
+    spot(cb) { this.createSelectorQuery().select('.stop-anchor').boundingClientRect(r => cb(this._up && r && r.width ? r : null)).exec(); },
+    where() { return new Promise(ok => this.spot(r => ok(r && { top: r.top, x: r.left, y: r.top, drawn: true }))); },
     _sync() {
       if (!this._up) return;
+      const card = this.properties.data;
+      if (card && card.card) {
+        if (this._card === card.id && this._done === card.done) return;
+        this._card = card.id; this._done = card.done;
+        clearTimeout(this._t);
+        const fold = card.fold && !this.properties.reduced;
+        this.setData({ small: !!card.done && !fold });
+        if (fold) this._t = setTimeout(() => { if (this._up && this._card === card.id && this._done) this.setData({ small: true }); }, 24);
+        return;
+      }
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null, skin = p.look + p.pal;
       if (!d) { if (this.data.m) this.setData({ m: null, on: false }); this._id = ''; return; }
       if (skin !== this._skin) { this._skin = skin; this.setData({ vars: skinVars(p.look, p.pal) }); }
@@ -30,7 +43,7 @@ Component({
       });
     },
     _say(type) { this.fireFeel('press'); this.fireAct(type, { id: this.data.m.id }); },
-    tap() { if (this.data.m && this.data.m.lead) this.map(); else this.arrive(); },
+    tap() { this.arrive(); },
     arrive() { if (this.data.on) this._say('stop-arrive'); },
     map() { if (this.data.on) this._say('stop-map'); },
     how() { if (this.data.on) this._say('stop-how'); },
