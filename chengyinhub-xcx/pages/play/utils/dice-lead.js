@@ -271,6 +271,7 @@ const methods = {
       return
     }
     const leads = {}, was = d.dice.leads || {}
+    let hold = null
     const put = (id, n) => {
       if (!allowed(n) || !same(n.chapterId, id) || anywhere(d, n) || !n.name || !(placed(n) || visible(n))) return
       const isCur = same(id, ch) && !this._playLocationDeclined
@@ -335,9 +336,10 @@ const methods = {
       if (!leads[c.id] && !c.fold) put(c.id, list(d.nodes).find(n => same(n.chapterId, c.id) && n.done && allowed(n) && placed(n)))
     })
     if (!pending(this)) put(ch, pick(d))
-    else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) seat = null
+    else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) { const old = seat || d.dice.seat; hold = d.dice.on && old && old.h ? old : null; seat = null }
     const patch = { leads, cards: cards(this, seat) }
-    if (seat !== undefined) patch.seat = seat
+    // 还在读上一站的回复：下一站的卡先不出，位置照占着，不然正文没接长页面会跳
+    if (seat !== undefined) patch.seat = hold ? Object.assign({}, hold, { see: false }) : seat
     paint(this, patch)
     if (this._next && this._next.track) this._next.track()
   },
