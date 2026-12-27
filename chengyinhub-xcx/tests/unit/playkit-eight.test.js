@@ -17,7 +17,7 @@ test('磁带外观、读屏、点选不受静音及单轨音源影响', () => {
     const { child, submits } = open({ type: 'mixer', tracks })
     const screen = () => JSON.stringify(child.find(() => true).map(n => n.at)) + child.text()
     const before = screen()
-    const [a] = child.find(q => q.at.bindtap === 'onPick')
+    const [a] = child.find(q => q.at.bindtap === 'onArtPick')
     child.tap(a)
     child.tap(a)
     assert.equal(submits().length, 1)

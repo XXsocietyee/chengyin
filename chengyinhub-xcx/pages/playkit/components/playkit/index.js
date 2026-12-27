@@ -88,7 +88,7 @@ const lines = {
 
 Component({
   properties: {
-    modern: Boolean, dice: Boolean, reduced: Boolean,
+    modern: Boolean, dice: Boolean, reduced: Boolean, carol: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     // 这一站有提示阶梯(页面 helpHere.on 算):选项题卡里出「要个提示」(原型 hints.js)
     hintOn: { type: Boolean, value: false },
