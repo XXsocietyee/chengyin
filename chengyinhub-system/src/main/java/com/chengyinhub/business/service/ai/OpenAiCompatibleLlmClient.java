@@ -153,10 +153,20 @@ public class OpenAiCompatibleLlmClient implements LlmClient
         {
             throw new AiProviderNotSentException();
         }
-        String url = completionUrl(baseUrl);
-        if (!admission.allows(url))
+        AiHttpAdmission.origin(completionUrl(baseUrl));
+    }
+
+    /** 配置齐全且地址已准入，请求真的发得出去。 */
+    boolean canSend()
+    {
+        try
         {
-            throw new AiProviderNotSentException();
+            requireReady();
+            return admission.allows(completionUrl(baseUrl));
+        }
+        catch (RuntimeException unavailable)
+        {
+            return false;
         }
     }
 

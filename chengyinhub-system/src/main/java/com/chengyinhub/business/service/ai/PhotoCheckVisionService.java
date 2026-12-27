@@ -103,18 +103,7 @@ public class PhotoCheckVisionService
     public boolean requiresAgreement()
     {
         if (visionClient == null) return false;
-        if (visionClient instanceof OpenAiCompatibleLlmClient client)
-        {
-            try
-            {
-                client.requireReady();
-                return true;
-            }
-            catch (RuntimeException unavailable)
-            {
-                return false;
-            }
-        }
+        if (visionClient instanceof OpenAiCompatibleLlmClient client) return client.canSend();
         return true;
     }
 
