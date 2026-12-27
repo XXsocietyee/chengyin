@@ -1358,29 +1358,6 @@
   ]
  },
  {
-  "key": "diyName",
-  "config": {
-   "schemaVersion": 1,
-   "diyName": {
-    "enabled": true,
-    "title": "给它起个名字",
-    "maxLength": 16,
-    "suggestions": [
-     "等等"
-    ]
-   }
-  },
-  "miss": [],
-  "hit": [
-   [
-    "SUBMIT_DIY_NAME",
-    {
-     "name": "等等"
-    }
-   ]
-  ]
- },
- {
   "key": "dailySign",
   "config": {
    "schemaVersion": 1,
@@ -1402,53 +1379,6 @@
     {}
    ]
   ]
- },
- {
-  "key": "slowTask",
-  "config": {
-   "schemaVersion": 1,
-   "slowTask": {
-    "enabled": true,
-    "title": "等一天再来",
-    "unlockText": "有人来过",
-    "waitDays": 1
-   }
-  },
-  "miss": [],
-  "hit": [
-   [
-    "START_SLOW_TASK",
-    {}
-   ]
-  ]
- },
- {
-  "key": "silentOrder",
-  "config": {
-   "schemaVersion": 1,
-   "silentOrder": {
-    "enabled": true,
-    "title": "不说话点一杯",
-    "rule": "只能比划",
-    "limitSeconds": 60
-   }
-  },
-  "miss": [],
-  "hit": []
- },
- {
-  "key": "musicCorner",
-  "config": {
-   "schemaVersion": 1,
-   "musicCorner": {
-    "enabled": true,
-    "title": "放一首歌",
-    "trackName": "旧唱片",
-    "durationSeconds": 60
-   }
-  },
-  "miss": [],
-  "hit": []
  },
  {
   "key": "timeWindow",

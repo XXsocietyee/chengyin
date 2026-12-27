@@ -3873,7 +3873,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (st.path("passed").asBoolean(false)) {
                 value.put("rewardCeiling", (verified ? RewardPolicy.FULL : RewardPolicy.XP_BADGE_ONLY).name());
             }
-            value.put("agreementRequired", !recordPhotoMode(cfg) && photoAgreementRequired());
+            if (recordPhotoMode(cfg) || !photoAgreementRequired()) value.put("agreementRequired", false);
             kit.put("photoCheck", value);
         }
         /* 预制人生·留言:题面 + 后来的人留下的前几条(previous)+ 我自己那句(mine)。
