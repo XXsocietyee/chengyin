@@ -314,6 +314,7 @@ function lineFields(block) {
   var audio = str(b.audioUrl).trim();
   out.audioUrl = audio;
   if (b.cond != null) out.cond = b.cond;
+  if (Array.isArray(b.replies) && b.replies.length) out.replies = b.replies.map(str).slice(0, 3);
   return out;
 }
 

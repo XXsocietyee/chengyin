@@ -37,11 +37,12 @@ test('issues:没台词 / 没点 / 半径越界 / 超 32 条', () => {
   assert.equal(sc.issues(new Array(33).fill({ text: 'x', lat: 1, lng: 2 }))[0].field, 'list');
 });
 
-test('编辑页接线:入口卡、sheet、生成配音只带 beatId(不传文本)', () => {
+test('编辑页接线:章节设置内联沿途语音、生成配音只带 beatId(不传文本)', () => {
+  // 2026-12-27 写故事改动:沿途语音从主题首页弹窗移进章节设置就地展开(corridor-rows.wxml)
   const wxml = read('pages/publish/fabu/index.wxml');
   const js = read('pages/publish/fabu/theme-corridor.js');
-  assert.match(wxml, /bindtap="openCorridorSheet"/);
-  assert.match(wxml, /<include src="corridor-sheet.wxml" \/>/);
+  assert.match(wxml, /bindchange="onChapterVoiceSwitch"/);
+  assert.match(wxml, /<include src="corridor-rows.wxml" \/>/);
   assert.match(js, /data: \{ topicId: this\.data\.editingTopicId, beatId: b\.id \}/);
   assert.doesNotMatch(js, /data: \{[^}]*text:/);
   assert.match(read('pages/publish/fabu/index.js'), /\.\.\.themeCorridor\.methods/);

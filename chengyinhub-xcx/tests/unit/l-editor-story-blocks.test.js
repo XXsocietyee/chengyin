@@ -70,8 +70,12 @@ test('图片组:按版式落空组 → 逐格选图 → 整组一个块;上送�
   assert.deepEqual(story.toPayloadChapter(reopened).blocks[1], payload.blocks[1], '重开再保存逐字一致')
 })
 
-test('图片组:版式越界回落单图;多于版式的图被裁掉;整组可以 removeMedia 一次删掉', () => {
-  const ch = chapter([{ key: 'g', type: 'gallery', layout: 9, images: [{ url: '/a.jpg' }, { url: '/b.jpg' }] }])
+test('图片组:支持九宫格(layout=9);版式越界回落单图;多于版式的图被裁掉;整组可以 removeMedia 一次删掉', () => {
+  // 2026-12-27 写故事改动:九宫格 layout=9 改为合法版式(原上限 4)
+  const nine = chapter([{ key: 'g9', type: 'gallery', layout: 9, images: Array.from({ length: 9 }, (_, i) => ({ url: '/' + i + '.jpg' })) }])
+  assert.equal(nine.blocks[0].layout, 9)
+  assert.equal(nine.blocks[0].images.length, 9)
+  const ch = chapter([{ key: 'g', type: 'gallery', layout: 5, images: [{ url: '/a.jpg' }, { url: '/b.jpg' }] }])
   assert.equal(ch.blocks[0].layout, 1)
   assert.deepEqual(ch.blocks[0].images, [{ url: '/a.jpg' }])
   const r = apply(ch, { type: 'removeMedia', blockKey: 'g' })

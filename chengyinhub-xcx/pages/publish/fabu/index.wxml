@@ -168,29 +168,6 @@
       </view>
     </view>
 
-    <!-- 角色(cast-contract-1119 · A):开关 + 叠起来的脸 +「N 位」;点卡打开角色列表。关掉只是不露面,角色都留着。 -->
-    <cy-card class="pd-entry-card" wx:if="{{editorPage === 1 && formData.productType === 1 && editScope !== 'WHITELIST'}}">
-      <view class="pd-entry-card__row">
-        <view class="pd-entry-card__main" bindtap="openCastSheet" aria-role="button" aria-label="打开角色" hover-class="cy-pressed" hover-stay-time="80">
-          <text class="pd-entry-card__title">角色</text>
-          <view class="cast-faces" wx:if="{{castCard.count}}">
-            <view wx:for="{{castCard.faces}}" wx:key="id" class="cast-face cast-face--sm" style="background: {{item.color}}"><image wx:if="{{item.img}}" class="cast-face__img" src="{{img.fit(item.img, imgCtx, 'avatar')}}" data-raw="{{item.img}}" binderror="onImgRenditionError" mode="aspectFill" /><text wx:else>{{item.initial}}</text></view>
-            <text class="cast-faces__n">{{castCard.count || 0}} 位</text>
-          </view>
-        </view>
-        <view class="cast-card__switch"><cy-switch checked="{{castCard.on}}" bindchange="onCastSwitch" accessibility-label="角色" /></view>
-      </view>
-    </cy-card>
-    <!-- r17-L10 #11 沿途语音:走到某处自动念一句(只前台);点卡打开列表 -->
-    <cy-card class="pd-entry-card" wx:if="{{editorPage === 1 && formData.productType === 1 && editScope !== 'WHITELIST'}}">
-      <view class="pd-entry-card__row">
-        <view class="pd-entry-card__main" bindtap="openCorridorSheet" aria-role="button" aria-label="打开沿途语音" hover-class="cy-pressed" hover-stay-time="80">
-          <text class="pd-entry-card__title">沿途语音</text>
-          <text class="cast-faces__n" wx:if="{{corridorCount}}">{{corridorCount || 0}} 条</text>
-        </view>
-      </view>
-    </cy-card>
-
     <!-- 第 1 页 · 创作:章节与节点。剧情已移入章节弹窗(§4.5),这里只留状态标记。 -->
     <block wx:if="{{editorPage === 1}}">
       <!-- qx-b4 U02-03:模板采用来的主题才有地点合同;没有合同组件自己不渲染 -->
@@ -481,15 +458,12 @@
        一章是一篇连续的文章:回车/粘贴多段自动分段;顶部插入栏把玩法/图片/音频/分割线/地点插到光标处;
        任何块(段落也算)长按即可拖动排序。 -->
   <view class="story-editor {{popChapter ? 'is-stacked' : ''}}" wx:if="{{storyEditor.show && !runtimeEditor.show}}" catchtouchmove="noop">
-    <view class="story-editor__backdrop" catchtouchmove="noop" bindtap="closeStoryEditor" aria-role="button" aria-label="关闭故事编辑器" hover-class="cy-pressed" hover-stay-time="80"></view>
-    <view class="story-editor__sheet" style="top: {{chrome.sheetTop}}px">
-    <view class="story-editor__grabber"></view>
-    <!-- 顶栏(X Articles 编辑器结构):左 草稿 · 保存状态(真实的 themeSaveState,不写「刚刚」);右 预览 / 完成 / ⋯ -->
-    <view class="sx-top">
+    <view class="story-editor__sheet">
+    <!-- 顶栏:返回 / 草稿 · 保存状态 / 章节设置;预览、完成在底部 -->
+    <view class="sx-top" style="padding-top: {{chrome.actionTop}}px">
+      <view class="sx-top__back" bindtap="closeStoryEditor" aria-role="button" aria-label="返回主题" hover-class="cy-pressed" hover-stay-time="80"><view class="slopes-back__ico"></view></view>
       <view class="sx-top__state"><text class="sx-top__draft">草稿</text><text wx:if="{{themeSaveLabel}}"> · {{themeSaveLabel}}</text></view>
-      <view class="sx-top__text" data-stage="theme" bindtap="openStoryPreviewPop" aria-role="button" aria-label="预览玩家端弹窗" hover-class="cy-pressed" hover-stay-time="80">预览</view>
-      <view class="sx-top__pill" bindtap="closeStoryEditor" aria-role="button" aria-label="完成故事流编辑" hover-class="cy-pressed" hover-stay-time="80">完成</view>
-      <view class="sx-top__icon" bindtap="openStoryMore" aria-role="button" aria-label="更多" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="36" /></view>
+      <view class="sx-top__icon" data-index="{{storyEditor.chapterIndex}}" bindtap="openChapterSettingsFromStory" aria-role="button" aria-label="章节设置" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="settings" size="40" /></view>
     </view>
     <!-- 顶部「添加」栏(编辑器原型 v2,业主 2026-11-10 批准):段落 / 图片 / 音频 / 玩法 / 分支 / 分割线。
          没有 B/I/S 等格式工具;「玩法」只指配置好的模板(节点弹窗里选模板与地点);「图片」= 图片组(先选版式再逐格选图)。 -->
@@ -502,11 +476,14 @@
     <scroll-view class="story-editor__scroll" scroll-y="{{!storyDrag.key}}" enhanced show-scrollbar="{{false}}" scroll-top="{{storyScrollTop}}" bindscroll="onStoryScroll" style="{{storyEditor.kb > 0 ? 'padding-bottom:' + (storyEditor.kb + 56) + 'px' : ''}}">
       <!-- 章节开始卡(编辑器原型 v2):固定在最前、不参与拖动 —— 封面(章节 imgArr 第一张)+ 章节名 + 开场白,右下「预览弹窗」 -->
       <view class="ed-cap ed-cap--start">
-        <view class="ed-cap__cover {{storyCover ? 'has-img' : ''}}" bindtap="pickStoryCover" aria-role="button" aria-label="{{storyCover ? '更换封面' : '添加封面'}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="ed-cap__cover {{storyCover ? 'has-img' : ''}}" bindtap="pickStoryCover" aria-role="button" aria-label="换成自己的图" hover-class="cy-pressed" hover-stay-time="80">
           <image wx:if="{{storyCover}}" class="ed-cap__img" src="{{img.fit(storyCover, imgCtx, 'card')}}" data-raw="{{storyCover}}" binderror="onImgRenditionError" mode="aspectFill" />
-          <view wx:else class="ed-cap__empty"><cy-icon name="image" size="40" /><text>添加封面</text></view>
+          <view wx:else class="cy-scene cy-scene--{{storySceneView.style}} cy-scene--{{storySceneView.pal}}" data-scene="{{storyScene}}">
+            <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{storySceneView.img}}" mode="aspectFill" />
+            <text wx:if="{{storySceneView.credit}}" class="cy-scene__credit">{{storySceneView.credit}}</text>
+          </view>
           <text class="ed-cap__tag">章节开始</text>
-          <view class="ed-cap__x" wx:if="{{storyCover}}" catchtap="removeStoryCover" aria-role="button" aria-label="移除封面" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
+          <view class="ed-cap__x" wx:if="{{storyCover}}" catchtap="removeStoryCover" aria-role="button" aria-label="换回主题画面" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
           <view class="ed-cap__pv" data-stage="chStart" catchtap="openStoryPreviewPop" aria-role="button" aria-label="预览章节开始弹窗" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="discover-shop" size="28" /><text>预览弹窗</text></view>
         </view>
         <view class="ed-cap__body">
@@ -523,7 +500,7 @@
           wx:for-index="blockIndex">
           <view class="story-block {{storyDrag.key === block.key ? 'is-lifted' : ''}} {{storyEditor.selectedBlockKey === block.key ? 'is-selected' : ''}} {{block.type === 'divider' ? 'is-divider' : ''}}" id="sb-{{block.key}}" data-blockkey="{{block.key}}" data-index="{{blockIndex}}"
                 bindlongpress="onStoryDragArm" bindtouchstart="{{sd.start}}" catchtouchmove="{{storyDrag.key ? sd.move : ''}}" bindtouchend="{{sd.end}}" bindtouchcancel="{{sd.end}}">
-          <view class="story-grip" wx:if="{{block.type !== 'text'}}" data-grip="1" data-blockkey="{{block.key}}" data-index="{{blockIndex}}" catchtap="onStoryGripTap" aria-role="button" aria-label="拖动或移动这一块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-grip__dots"></view></view>
+          <view class="story-grip" wx:if="{{block.type !== 'text'}}" data-grip="1" data-blockkey="{{block.key}}" data-index="{{blockIndex}}" bindtouchstart="onStoryDragArm" catchtouchmove="{{sd.move}}" catchtap="noop" aria-role="button" aria-label="拖动这一块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-grip__dots"></view></view>
           <view class="story-text-block sx-para sx-para--{{block.style || 'body'}} {{storyEditor.selectedBlockKey === block.key ? 'is-selected' : ''}}" wx:if="{{block.type === 'text'}}">
             <text class="sx-para__bullet" wx:if="{{block.style === 'ul'}}">•</text>
             <text class="sx-para__bullet sx-para__bullet--num" wx:if="{{block.style === 'ol'}}">{{storyListNo[blockIndex]}}.</text>
@@ -570,14 +547,19 @@
               <view class="sx-line__rec {{storyLinePlaying === block.key ? 'is-on' : ''}}" data-blockkey="{{block.key}}" data-src="{{block.audioUrl}}" catchtap="playStoryLineAudio" aria-role="button" aria-label="{{storyLinePlaying === block.key ? '停止回放' : '回放这一句'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="play-filled" size="24" /><text>{{storyLinePlaying === block.key ? '停止' : '回放'}}</text></view>
               <view class="sx-line__rec" data-blockkey="{{block.key}}" catchtap="clearStoryLineAudio" aria-role="button" aria-label="删除这一句的录音" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="trash" size="24" /><text>删除</text></view>
             </block>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除对白" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="sx-line__rec sx-line__add" wx:if="{{castOn && block.speaker !== 'player' && (block.replies || []).length < 3}}" data-blockkey="{{block.key}}" catchtap="addStoryLineReply" aria-role="button" aria-label="加一句玩家回答" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="24" /><text>玩家回答</text></view>
+            <view class="sx-line__reply" wx:for="{{block.replies}}" wx:key="index" wx:for-item="reply" wx:for-index="replyIndex">
+              <cy-icon name="turn-right" size="24" />
+              <input class="sx-line__reply-in" value="{{reply}}" data-blockkey="{{block.key}}" data-i="{{replyIndex}}" bindinput="onStoryLineReplyInput" bindblur="onStoryLineReplyBlur" focus="{{storyReplyFocus === block.key + replyIndex}}" maxlength="20" placeholder="玩家可以这样回答" placeholder-class="ed-cap__ph" aria-label="第 {{(replyIndex + 1) || 1}} 句回答" />
+            </view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除对白" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <view class="story-media-block story-media-block--image"
                 wx:elif="{{block.type === 'image'}}"
                 data-blockkey="{{block.key}}">
             <image class="story-media-block__img" src="{{img.fit(block.url, imgCtx, 'card')}}" data-raw="{{block.url}}" binderror="onImgRenditionError" mode="widthFix" lazy-load="true" />
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除图片块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除图片块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 图片组(编辑器原型 v2):版式 1–4 格,整组一个块;点格选图,已有图的格再点一次换图;说明写在 altText -->
@@ -589,7 +571,7 @@
               </block>
             </view>
             <input class="story-gallery__cap" value="{{block.altText || ''}}" placeholder="图片说明" placeholder-class="ed-cap__ph" data-blockkey="{{block.key}}" bindinput="onStoryGalleryCaptionInput" maxlength="200" aria-label="图片说明" />
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除图片组" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除图片组" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 分支任务(编辑器原型 v2):问题 + 2 到 3 条分支,每条写去向;点卡打开分支弹窗编辑 -->
@@ -605,7 +587,7 @@
               <text class="story-branch__t {{opt.text ? '' : 'is-ph'}}">{{opt.text || '选项'}}</text>
               <text class="story-branch__to">{{storyBranchToLabel[opt.to] || opt.to}}</text>
             </view>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除分支任务" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除分支任务" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 音频块(2026-09-06 用户裁决恢复,与章节级背景旁白并存)。
@@ -634,7 +616,7 @@
                 <text class="story-media-block__audio-dur" wx:if="{{block._duration}}">{{block._duration}}″</text>
               </view>
             </view>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除音频块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除音频块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 梦块(契约 §3.2):一组图 + 每张一句,玩家端按「穿过去」一张张播。
@@ -660,7 +642,7 @@
                   aria-role="button" aria-label="给这个相册加一张图" hover-class="cy-pressed" hover-stay-time="80">
               <cy-icon name="plus" size="28" /><text>加一张</text>
             </view>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除相册块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除相册块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 伏笔块(2026-09-22):在正文的这个位置埋下一个伏笔。块里只放引用,
@@ -675,7 +657,7 @@
                 <cy-icon name="arrow-right" size="24" />
               </view>
             </cy-dropdown>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除伏笔块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除伏笔块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 内心声音块(2026-09-23,《预制人生》参照极乐迪斯科):选哪个声音 + 它说的那句话 -->
@@ -695,7 +677,7 @@
                 <cy-icon name="filter" size="24" /><text>{{block.when ? storyWhenLabelOf[block.when.value] || '有条件' : '所有人都听得到'}}</text>
               </view>
             </cy-dropdown>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除内心声音块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除内心声音块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 反转块(2026-09-23,终章):读到这里,整章正文翻成对话框里「我」发出去的消息 -->
@@ -707,7 +689,7 @@
               <input class="story-mood-block__name" value="{{block.who}}" placeholder="对面是谁（可空）" data-blockkey="{{block.key}}" data-field="who" bindinput="onStoryPlainInput" maxlength="20" />
             </view>
             <textarea class="story-text-block__input" value="{{block.content}}" placeholder="对面回的话，一行一条" data-blockkey="{{block.key}}" data-field="content" bindinput="onStoryPlainInput" maxlength="500" auto-height show-confirm-bar="{{false}}" disable-default-padding="{{true}}" />
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除反转块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除反转块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 异常块(2026-09-23):越往后越不正常 —— 从这里起的档位,到下一个异常块或章末为止 -->
@@ -721,7 +703,7 @@
                 <cy-icon name="arrow-right" size="24" />
               </view>
             </cy-dropdown>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除异常块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除异常块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <!-- 氛围块(2026-09-22 定层):正文流里的表现标记,滚到这儿整屏基调就换过去。
@@ -737,12 +719,12 @@
                 <cy-icon name="arrow-right" size="24" />
               </view>
             </cy-dropdown>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除氛围块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除氛围块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <view class="story-divider-block" wx:elif="{{block.type === 'divider'}}" data-blockkey="{{block.key}}">
             <view class="story-divider-block__rule"></view>
-            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除分割线" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" size="36" /></view></view>
+            <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除分割线" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
           </view>
 
           <view class="story-node-block {{block._nodeName ? '' : 'is-blank'}}" wx:else bindtap="editStoryNode" aria-role="button" data-blockkey="{{block.key}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -785,54 +767,16 @@
       </view>
       <view class="story-editor__bottom"></view>
     </scroll-view>
-    <!-- 插入 ▾ / 表情 / 本章信息:编辑器内的小浮层,关闭键在右上角 -->
-    <!-- 玩家端弹窗预览(编辑器原型 v2 · 6):底是章节封面压暗,中间是弹窗卡(按画面风格着色),底部切阶段 / 风格 / 配色。
-         切风格、配色只影响预览,不改主题的画面风格(见 RESULT 待你决定)。 -->
-    <view class="pvl play {{storyPreviewPop.lookClass}}" wx:if="{{storyPreviewPop.show}}" catchtouchmove="noop">
-      <image wx:if="{{storyPreviewPop.cover}}" class="pvl__scene" src="{{img.fit(storyPreviewPop.cover, imgCtx, 'hero')}}" data-raw="{{storyPreviewPop.cover}}" binderror="onImgRenditionError" mode="aspectFill" aria-hidden="true" />
-      <view class="pvl__dim"></view>
-      <view class="pvl__top">
-        <view class="pvl__x" catchtap="closeStoryPreviewPop" aria-role="button" aria-label="关闭预览" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="36" /></view>
-        <text class="pvl__ttl">{{storyPreviewPop.styleLabel}} · {{storyPreviewPop.stageLabel}}</text>
-      </view>
-      <view class="pvl__mid">
-        <view class="lk-pop pv-card">
-          <view class="pv-card__in">
-            <text class="pv-kick lk-mute">{{storyPreviewPop.card.kick}}</text>
-            <view wx:if="{{storyPreviewPop.card.mark}}" class="pv-mark {{storyPreviewPop.fail ? 'is-bad' : 'is-ok'}}"><cy-icon name="{{storyPreviewPop.card.mark}}" size="56" /></view>
-            <text class="pv-title lk-title">{{storyPreviewPop.card.title}}</text>
-            <text wx:if="{{storyPreviewPop.card.body}}" class="pv-body lk-story">{{storyPreviewPop.card.body}}</text>
-            <text wx:if="{{storyPreviewPop.card.meta}}" class="pv-meta lk-mute">{{storyPreviewPop.card.meta}}</text>
-            <view wx:if="{{storyPreviewPop.card.opts.length}}" class="pv-opts">
-              <view class="lk-btn lk-btn--ghost pv-opt" wx:for="{{storyPreviewPop.card.opts}}" wx:key="index"><text class="pv-opt__k">{{storyAbc[index]}}</text><text>{{item}}</text></view>
-            </view>
-            <view wx:if="{{storyPreviewPop.card.cta}}" class="lk-btn lk-btn--primary pv-go">{{storyPreviewPop.card.cta}}</view>
-          </view>
-        </view>
-      </view>
-      <view class="pvl__seg" wx:if="{{storyPreviewPop.stage === 'gEnd'}}">
-        <view class="lk-chip {{storyPreviewPop.fail ? '' : 'is-on'}}" data-stage="gEnd" catchtap="onStoryPreviewStage" aria-role="button" aria-label="成功" aria-selected="{{!storyPreviewPop.fail}}" hover-class="cy-pressed" hover-stay-time="80">成功</view>
-        <view class="lk-chip {{storyPreviewPop.fail ? 'is-on' : ''}}" data-stage="gEnd" data-fail="1" catchtap="onStoryPreviewStage" aria-role="button" aria-label="失败" aria-selected="{{storyPreviewPop.fail}}" hover-class="cy-pressed" hover-stay-time="80">失败</view>
-      </view>
-      <scroll-view class="pvl__strip" scroll-x enhanced show-scrollbar="{{false}}">
-        <view class="pvl__strip-in">
-          <view class="lk-chip {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.stages}}" wx:key="key" data-stage="{{item.key}}" catchtap="onStoryPreviewStage" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
-      </scroll-view>
-      <view class="pvl__looks">
-        <view class="pvl__look {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.looks}}" wx:key="value" data-style="{{item.value}}" catchtap="onStoryPreviewLook" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"><view class="look-sw {{item.sw}}"></view><text>{{item.label}}</text></view>
-      </view>
-      <view class="pvl__pals">
-        <text class="pvl__palk">{{storyPreviewPop.palHead}}</text>
-        <view class="pvl__pal {{item.cls}} {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.palettes}}" wx:key="value" data-pal="{{item.value}}" catchtap="onStoryPreviewPalette" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"></view>
-      </view>
+    <view class="ed-foot">
+      <cy-btn variant="secondary" class="ed-foot__b" data-stage="chStart" bindtap="openStoryPreviewPop" accessibility-label="预览玩家端弹窗">预览</cy-btn>
+      <cy-btn variant="primary" class="ed-foot__b" bindtap="closeStoryEditor" accessibility-label="完成故事流编辑">完成</cy-btn>
     </view>
+    <!-- 插入 ▾ / 表情 / 本章信息:编辑器内的小浮层,关闭键在右上角 -->
     <!-- 底部「已移到… / 撤销」条(编辑器原型 v2):移动、插入、删除、拆段后出现 5 秒 -->
     <view class="pending-undo story-undo cy-rise-in" wx:if="{{storyUndo.show}}">
       <text>{{storyUndo.text}}</text>
       <text class="pending-undo__action" wx:if="{{storyUndo.canUndo}}" bindtap="undoStoryStep" aria-role="button" aria-label="撤销" hover-class="cy-pressed" hover-stay-time="80">撤销</text>
     </view>
-    <cy-option-sheet show="{{storyOptions.show}}" back-guard="{{false}}" title="{{storyOptions.title}}" items="{{storyOptions.items}}" immediate bind:select="onStoryOptionPick" bind:cancel="closeStoryOptions" />
     <view class="sx-sheet-mask" wx:if="{{storySheet}}" catchtap="closeStorySheet" catchtouchmove="noop" hover-class="none"></view>
     <!-- 谁在说话(cast-contract-1119 · B):角色 / 旁白(= 普通段落)/ 玩家;换人也走这里 -->
     <view class="sx-sheet" wx:if="{{storySheet === 'speaker'}}">
@@ -841,6 +785,15 @@
         <view wx:if="{{item.color}}" class="cast-face cast-face--sm" style="background: {{item.color}}"><image wx:if="{{item.img}}" class="cast-face__img" src="{{img.fit(item.img, imgCtx, 'avatar')}}" data-raw="{{item.img}}" binderror="onImgRenditionError" mode="aspectFill" /><text wx:else>{{item.initial}}</text></view>
         <view wx:else class="cast-face cast-face--sm cast-face--plain"><cy-icon name="{{item.value === 'player' ? 'tab-me' : 'list'}}" size="24" /></view>
         <text>{{item.label}}</text>
+      </view>
+    </view>
+    <view class="sx-sheet" wx:if="{{storySheet === 'more'}}">
+      <view class="sx-sheet__head"><text class="sx-sheet__tit">更多</text><view class="sx-sheet__close" catchtap="closeStorySheet" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view></view>
+      <view class="sx-il sx-il--more">
+        <view class="sx-il__opt" wx:for="{{storyMoreItems}}" wx:key="kind" data-kind="{{item.kind}}" catchtap="onStoryMorePick" aria-role="button" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="sx-il__pic sx-il__pic--{{item.kind}}"><view class="sx-il__c" wx:for="{{item.kind === 'grid9' ? 9 : item.kind === 'album' ? 3 : 1}}" wx:key="*this" wx:for-item="c"></view></view>
+          <text class="sx-il__t">{{item.label}}</text>
+        </view>
       </view>
     </view>
     <!-- 图片组版式(编辑器原型 v2 · 4c):单图 / 双图 / 三图 / 四图,选完落一组空格再逐格选图 -->
@@ -1177,6 +1130,52 @@
   </cy-sheet>
 
 
+  <!-- 玩家端弹窗预览(编辑器原型 v2 · 6):底是章节封面压暗,中间是弹窗卡(按画面风格着色),底部切阶段 / 风格 / 配色。
+       切风格、配色只影响预览,不改主题的画面风格(见 RESULT 待你决定)。 -->
+  <view class="pvl pvl--page play {{storyPreviewPop.lookClass}}" wx:if="{{storyPreviewPop.show}}" catchtouchmove="noop">
+    <image wx:if="{{storyPreviewPop.cover}}" class="pvl__scene" src="{{img.fit(storyPreviewPop.cover, imgCtx, 'hero')}}" data-raw="{{storyPreviewPop.cover}}" binderror="onImgRenditionError" mode="aspectFill" aria-hidden="true" />
+    <view wx:else class="cy-scene cy-scene--{{storyPreviewPop.sceneView.style}} cy-scene--{{storyPreviewPop.sceneView.pal}}" data-scene="{{storyPreviewPop.scene}}">
+      <image wx:if="{{storyPreviewPop.sceneView.img}}" class="cy-scene__img" src="{{storyPreviewPop.sceneView.img}}" mode="aspectFill" />
+      <text wx:if="{{storyPreviewPop.sceneView.credit}}" class="cy-scene__credit">{{storyPreviewPop.sceneView.credit}}</text>
+    </view>
+    <view class="pvl__dim"></view>
+    <view class="pvl__top" style="padding-top: {{chrome.actionTop}}px">
+      <view class="pvl__x" catchtap="closeStoryPreviewPop" aria-role="button" aria-label="关闭预览" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="36" /></view>
+      <text class="pvl__ttl">{{storyPreviewPop.styleLabel}} · {{storyPreviewPop.stageLabel}}</text>
+    </view>
+    <view class="pvl__mid">
+      <view class="lk-pop pv-card">
+        <view class="pv-card__in">
+          <text class="pv-kick lk-mute">{{storyPreviewPop.card.kick}}</text>
+          <view wx:if="{{storyPreviewPop.card.mark}}" class="pv-mark {{storyPreviewPop.fail ? 'is-bad' : 'is-ok'}}"><cy-icon name="{{storyPreviewPop.card.mark}}" size="56" /></view>
+          <text class="pv-title lk-title">{{storyPreviewPop.card.title}}</text>
+          <text wx:if="{{storyPreviewPop.card.body}}" class="pv-body lk-story">{{storyPreviewPop.card.body}}</text>
+          <text wx:if="{{storyPreviewPop.card.meta}}" class="pv-meta lk-mute">{{storyPreviewPop.card.meta}}</text>
+          <view wx:if="{{storyPreviewPop.card.opts.length}}" class="pv-opts">
+            <view class="lk-btn lk-btn--ghost pv-opt" wx:for="{{storyPreviewPop.card.opts}}" wx:key="index"><text class="pv-opt__k">{{storyAbc[index]}}</text><text>{{item}}</text></view>
+          </view>
+          <view wx:if="{{storyPreviewPop.card.cta}}" class="lk-btn lk-btn--primary pv-go">{{storyPreviewPop.card.cta}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="pvl__seg" wx:if="{{storyPreviewPop.stage === 'gEnd'}}">
+      <view class="lk-chip {{storyPreviewPop.fail ? '' : 'is-on'}}" data-stage="gEnd" catchtap="onStoryPreviewStage" aria-role="button" aria-label="成功" aria-selected="{{!storyPreviewPop.fail}}" hover-class="cy-pressed" hover-stay-time="80">成功</view>
+      <view class="lk-chip {{storyPreviewPop.fail ? 'is-on' : ''}}" data-stage="gEnd" data-fail="1" catchtap="onStoryPreviewStage" aria-role="button" aria-label="失败" aria-selected="{{storyPreviewPop.fail}}" hover-class="cy-pressed" hover-stay-time="80">失败</view>
+    </view>
+    <scroll-view class="pvl__strip" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="pvl__strip-in">
+        <view class="lk-chip {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.stages}}" wx:key="key" data-stage="{{item.key}}" catchtap="onStoryPreviewStage" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+      </view>
+    </scroll-view>
+    <view class="pvl__looks">
+      <view class="pvl__look {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.looks}}" wx:key="value" data-style="{{item.value}}" catchtap="onStoryPreviewLook" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"><view class="look-sw {{item.sw}}"></view><text>{{item.label}}</text></view>
+    </view>
+    <view class="pvl__pals">
+      <text class="pvl__palk">{{storyPreviewPop.palHead}}</text>
+      <view class="pvl__pal {{item.cls}} {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.palettes}}" wx:key="value" data-pal="{{item.value}}" catchtap="onStoryPreviewPalette" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+    </view>
+  </view>
+
   <!-- 章节设置 -->
   <view style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px);top:{{chrome.sheetTop}}px;max-height:none" class="pop-model pop-temp pop-chapter-settings {{runtimeEditor.show ? 'runtime-parent--stacked' : ''}} {{ popChapter?'show':''}}">
   <block wx:if="{{mounted.chapter}}"><!-- L03-111:第一次打开才建 -->
@@ -1184,7 +1183,7 @@
     <view class="pop-top flex-cb">
       <view class="cs-close cs-exit" bindtap="cancelChapter" aria-role="button" aria-label="退出章节设置" hover-class="cy-pressed" hover-stay-time="80">退出</view>
       <view class="tit">{{popChapterAction==0?'添加章节':'编辑章节'}}</view>
-      <view class="node-sheet__done" bindtap="confirmChapter" aria-role="button" aria-label="完成章节设置" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+      <view class="cs-close"></view>
     </view>
       <view class="david_tk chapter-settings-body">
         <!-- 2026-09-05 按 Figma:原来是「大标题 + 半截 228rpx 蓝下划线」,标题与输入内容
@@ -1319,20 +1318,59 @@
           <cy-inline-error wx:if="{{chapterVideoError}}" class="chapter-media-error" kind="field" title="{{chapterVideoError}}" />
         </view>
 
-        <view class="chapter-atmosphere" wx:if="{{formData.productType === 1 && !lookView.themed}}"> <!-- 设了主题配色就统一用它,章节里不再单设 -->
+        <view class="chapter-atmosphere" wx:if="{{formData.productType === 1 && lookView.hasPalettes}}">
           <view class="chapter-atmosphere__head">
-            <text>章节配色</text>
+            <text>{{lookView.palHead}}</text>
           </view>
           <scroll-view class="chapter-atmosphere__list" scroll-x enhanced show-scrollbar="{{false}}">
-            <view class="chapter-atmosphere__track">
+            <view class="chapter-atmosphere__track look-pal--{{lookView.styleKey}}">
               <view class="chapter-atmosphere__item {{item.className}} {{chapterForm.atmospherePreset === item.value ? 'is-on' : ''}}"
-                    wx:for="{{atmosphereOptions}}" wx:key="value" data-value="{{item.value}}"
-                    bindtap="onChapterAtmosphereSelect" aria-role="button" aria-label="选择{{item.label}}氛围" hover-class="cy-pressed" hover-stay-time="80">
+                    wx:for="{{lookView.palettes}}" wx:key="value" data-value="{{item.value}}"
+                    bindtap="onChapterAtmosphereSelect" aria-role="button" aria-label="选择{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">
                 <text class="chapter-atmosphere__name">{{item.label}}</text>
-                <text class="chapter-atmosphere__note">{{item.note}}</text><cy-icon wx:if="{{chapterForm.atmospherePreset === item.value}}" class="chapter-atmosphere__check" name="check" size="24" />
+                <cy-icon wx:if="{{chapterForm.atmospherePreset === item.value}}" class="chapter-atmosphere__check" name="check" size="24" />
               </view>
             </view>
           </scroll-view>
+        </view>
+
+        <!-- 本章的角色:开关打开就地展开;勾 = 在这一章出场,点名字进原来的编辑角色 -->
+        <view class="node-card chapter-setting-row" wx:if="{{formData.productType === 1 && editScope !== 'WHITELIST'}}">
+          <view class="node-card__row">
+            <view class="node-card__ico"><cy-icon name="tab-me" size="32" /></view>
+            <view class="node-card__main"><text class="node-card__title">角色</text></view>
+            <cy-switch checked="{{chapterForm.castOn}}" bindchange="onChapterCastSwitch" accessibility-label="本章角色" />
+          </view>
+          <view class="ch-fold {{chapterForm.castOn ? 'is-open' : ''}}"><view class="ch-fold__in">
+            <block wx:for="{{chapterCast}}" wx:key="id">
+              <view class="node-card__hr"></view>
+              <view class="node-card__row cast-row">
+                <view class="ch-cast" data-id="{{item.id}}" bindtap="editCastMember" aria-role="button" aria-label="编辑{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
+                  <view class="cast-face cast-face--md" style="background: {{item.color}}"><image wx:if="{{item.img}}" class="cast-face__img" src="{{img.fit(item.img, imgCtx, 'thumb')}}" data-raw="{{item.img}}" binderror="onImgRenditionError" mode="aspectFill" /><text wx:else>{{item.initial}}</text></view>
+                  <view class="node-card__main">
+                    <text class="node-card__title">{{item.name}}</text>
+                    <text class="node-card__value" wx:if="{{item.identity}}">{{item.identity}}</text>
+                  </view>
+                </view>
+                <view class="ch-ck {{item.on ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="toggleChapterCast" aria-role="checkbox" aria-checked="{{item.on}}" aria-label="{{item.name}}在本章出场" hover-class="cy-pressed" hover-stay-time="80"><view class="pk-row__ck"><cy-icon name="check" size="24" /></view></view>
+              </view>
+            </block>
+            <view class="node-card__hr"></view>
+            <view class="cast-add {{castView.atMax ? 'is-off' : ''}}" bindtap="addCastMember" aria-role="button" aria-label="添加角色" aria-disabled="{{castView.atMax}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" /><text>添加角色</text></view>
+            <view class="node-card__hr"></view>
+            <view class="node-card__row" bindtap="openCastSheet" aria-role="button" aria-label="打开玩家身份与全部角色" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__main"><text class="node-card__title">玩家身份与全部角色</text></view><cy-icon name="chevron-right" size="28" /></view>
+          </view></view>
+        </view>
+        <!-- 本章的沿途语音:打开就有一条空的可以写,跟着「完成」一起存 -->
+        <view class="node-card chapter-setting-row" wx:if="{{formData.productType === 1 && editScope !== 'WHITELIST' && popChapterAction == 1}}">
+          <view class="node-card__row">
+            <view class="node-card__ico"><cy-icon name="mic" size="32" /></view>
+            <view class="node-card__main"><text class="node-card__title">沿途语音</text></view>
+            <cy-switch checked="{{chapterVoiceOn}}" bindchange="onChapterVoiceSwitch" accessibility-label="本章沿途语音" />
+          </view>
+          <view class="ch-fold {{chapterVoiceOn ? 'is-open' : ''}}"><view class="ch-fold__in">
+            <include src="corridor-rows.wxml" />
+          </view></view>
         </view>
 
         <view class="node-card" wx:if="{{popChapterAction == 1 && chapterNumbers[popChapterIndex] == 1}}" bindtap="openInitialState" aria-role="button" aria-label="配置第一章初始状态" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__main"><text class="node-card__title">初始状态</text><text class="node-card__value">第一章开局数值</text></view><view class="node-pill">配置<cy-icon name="chevron-right" size="24" /></view></view></view>
@@ -1544,6 +1582,10 @@
         <view class="chapter-settings-delete" bindtap="deleteChapter" wx:if="{{popChapterAction==1 && !chapterSettingsFromStory}}" aria-role="button" aria-label="删除章节" hover-class="cy-pressed" hover-stay-time="80">删除章节</view>
 
       </view>
+    <view class="ed-foot">
+      <cy-btn variant="secondary" class="ed-foot__b" data-stage="chStart" bindtap="openStoryPreviewPop" accessibility-label="预览玩家端弹窗">预览</cy-btn>
+      <cy-btn variant="primary" class="ed-foot__b" bindtap="confirmChapter" accessibility-label="完成章节设置">完成</cy-btn>
+    </view>
   </block>
   </view>
 
@@ -2025,7 +2067,6 @@
 <include src="zero-hp-editor.wxml" /> <!-- R5 HP 归零 -->
 <include src="look-sheet.wxml" /> <!-- 画面风格 -->
 <include src="cast-sheet.wxml" /> <!-- 角色(cast-contract-1119) -->
-<include src="corridor-sheet.wxml" /> <!-- r17-L10 沿途语音 -->
   </block>
 </view>
 <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />

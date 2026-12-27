@@ -40,6 +40,8 @@ const data = {
   storyBranchTrust: [],
   chapterEndingCastOptions: [],
   chapterEndingCastIndex: 0,
+  chapterCast: [],      // 章节设置里的角色行:{…列表行, on 在本章出场}
+  storyReplyFocus: '',
 };
 
 const methods = {
@@ -80,10 +82,37 @@ const methods = {
     this._collectSetData(() => {
       this.setData(Object.assign({ 'formData.castConfig': cfg }, extra || {}));
       this._refreshCastViews(cfg);
+      if (this.data.popChapter) this._refreshChapterCast(this.data.chapterForm.castIds, cfg);
     });
   },
 
-  // ── 主题首页「角色」卡 ──
+  // ── 章节设置「角色」:谁在这一章出场。没设过的旧章 = 全部角色 ──
+  _refreshChapterCast(ids, cfgArg) {
+    const cfg = cfgArg === undefined ? this._castConfig() : cfgArg;
+    this.setData({ chapterCast: storyCast.listView(cfg).map((m) => Object.assign({}, m, { on: !ids || ids.indexOf(m.id) >= 0 })) });
+  },
+  _openChapterPeople(chapter, index) {
+    const on = chapter.castOn == null ? storyCast.isEnabled(this._castConfig()) : chapter.castOn === true;
+    const ids = Array.isArray(chapter.castIds) ? chapter.castIds.slice() : ((this._castConfig() || {}).cast || []).map((m) => m.id);
+    this.setData({ 'chapterForm.castOn': on, 'chapterForm.castIds': ids });
+    this._refreshChapterCast(ids);
+    this._openChapterVoice(index);
+  },
+  onChapterCastSwitch(e) {
+    const on = !!(e && e.detail && e.detail.value);
+    this.setData({ 'chapterForm.castOn': on });
+    if (on && !storyCast.isEnabled(this._castConfig())) this.onCastSwitch({ detail: { value: true } });
+  },
+  toggleChapterCast(e) {
+    const id = e.currentTarget.dataset.id;
+    const ids = (this.data.chapterForm.castIds || []).slice();
+    const at = ids.indexOf(id);
+    if (at >= 0) ids.splice(at, 1); else ids.push(id);
+    this.setData({ 'chapterForm.castIds': ids });
+    this._refreshChapterCast(ids);
+  },
+
+  // ── 角色总开关 ──
   onCastSwitch(e) {
     const on = !!(e && e.detail && e.detail.value);
     const cfg = clone(this._castConfig()) || (on ? storyCast.emptyCastConfig() : null);
@@ -218,7 +247,7 @@ const methods = {
       castClueOptions: options,
       castEdit: Object.assign({}, this.data.castEdit, {
         show: true, isNew, m: member, errField: '', errMsg: '', scrollTo: '', recording: false, initial: storyCast.initialOf(member.name),
-        avatarPreview: (this._castAvatarPreview || {})[member.id] || '',
+        avatarPreview: (this._castAvatarPreview || {})[member.id] || (/^https:\/\//.test(member.avatarUrl || '') ? member.avatarUrl : ''),
         clueLabels: (member.clues || []).map((c) => storyCast.clueChapterLabel(options, c.chapterId)),
         atClueMax: (member.clues || []).length >= storyCast.MAX_CLUES,
       }),
@@ -470,6 +499,8 @@ const methods = {
     else {
       if (cfg.cast.length >= storyCast.MAX_CAST) { this.setData({ 'castEdit.errField': 'name', 'castEdit.errMsg': '角色最多 ' + storyCast.MAX_CAST + ' 位' }); return; }
       cfg.cast.push(m);
+      // 在哪一章里新建的,就先在哪一章出场
+      if (this.data.popChapter) this.setData({ 'chapterForm.castIds': (this.data.chapterForm.castIds || []).concat([m.id]) });
     }
     this._stopCastRecording(true);
     this._stopCastPreview();
@@ -485,7 +516,9 @@ const methods = {
   // ── 故事编辑器:「谁在说话」 ──
   _openSpeakerSheet(blockKey) {
     this._storyLineKey = blockKey || ''; // L03-213:不渲染,放实例
-    this.setData({ storySheet: 'speaker' });
+    // 只列这一章出场的角色;旁白、玩家始终在
+    const ids = (this._storyChapter() || {}).castIds;
+    this.setData({ storySheet: 'speaker', storySpeakers: storyCast.speakerOptions(this._castConfig()).filter((o) => !Array.isArray(ids) || !o.color || ids.indexOf(o.value) >= 0) });
   },
   onStoryLineSpeakerTap(e) {
     if (this.data.storyEditor.preview || !this.data.castOn) return;
@@ -514,6 +547,29 @@ const methods = {
   onStoryLineInput(e) {
     try { this._storyCommand({ type: 'updateLine', blockKey: e.currentTarget.dataset.blockkey, content: e.detail.value }); }
     catch (error) { cyToast(getApp().getRequestErrorMessage(error, '修改失败')); }
+  },
+  // 玩家回答:最多 3 句,玩家点一句就写进对话;空着离开就收掉
+  _storyLineReplies(blockKey) {
+    const b = ((this._storyChapter() || {}).blocks || []).find((x) => x && x.key === blockKey);
+    return ((b && b.replies) || []).slice();
+  },
+  addStoryLineReply(e) {
+    const blockKey = e.currentTarget.dataset.blockkey;
+    const list = this._storyLineReplies(blockKey);
+    if (list.length >= 3) return;
+    this._storyCommand({ type: 'updateLine', blockKey, replies: list.concat(['']) }, { storyReplyFocus: blockKey + list.length });
+  },
+  onStoryLineReplyInput(e) {
+    const { blockkey: blockKey, i } = e.currentTarget.dataset;
+    const list = this._storyLineReplies(blockKey);
+    list[Number(i)] = e.detail.value;
+    this._storyCommand({ type: 'updateLine', blockKey, replies: list });
+  },
+  onStoryLineReplyBlur(e) {
+    const blockKey = e.currentTarget.dataset.blockkey;
+    const list = this._storyLineReplies(blockKey);
+    const kept = list.filter((x) => String(x).trim());
+    if (kept.length !== list.length) this._storyCommand({ type: 'updateLine', blockKey, replies: kept }, { storyReplyFocus: '' });
   },
   toggleStoryLineRecord(e) {
     const blockKey = e.currentTarget.dataset.blockkey;

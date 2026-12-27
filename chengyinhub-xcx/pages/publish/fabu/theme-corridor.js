@@ -7,29 +7,49 @@ const { pickLocation } = require('../../../utils/location/location-manager.js');
 
 const PHASES = [['enroute', '去这一站的路上'], ['station', '到站时'], ['after', '这站完成后']];
 const PHASE_ALIAS = { approach: 'enroute', arrival: 'station' };   // L29 内容稿叫法,按等价档显示,不主动改写
-const data = { corridorSheetShow: false, corridorView: { rows: [], stationNames: [], speakerNames: [], phaseNames: PHASES.map((p) => p[1]), errs: {}, more: -1, count: 0 } };
+const data = { chapterVoiceOn: false, corridorView: { rows: [], stationNames: [], speakerNames: [], phaseNames: PHASES.map((p) => p[1]), errs: {}, more: -1, count: 0 } };
 
 const methods = {
   _corridorCast() { return this._castConfig ? this._castConfig() : null; },
-  openCorridorSheet() {
+  // 章节设置打开时读一份草稿,「完成」才写回
+  _openChapterVoice(index) {
     const { root, beats } = storyCorridor.parse(this.data.formData.journeyStory);
-    if (!root) { cyToast('剧情配置读不出来，先别改沿途语音'); return; }
+    this._corridorBroken = !root;
+    this._corridorChapter = index;
     this._corridor = beats.map((b) => Object.assign({}, b));
-    this.setData({ corridorSheetShow: true, 'mounted.corridor': true });
     this._corridorRender();
+    this.setData({ chapterVoiceOn: this._corridor.some((b) => this._corridorMine(b)), 'corridorView.more': -1 });
   },
-  closeCorridorSheet() { this._corridorGenToken = (this._corridorGenToken || 0) + 1; this.setData({ corridorSheetShow: false }); },
-  doneCorridorSheet() {
-    const list = this._corridor || [];
-    const errs = storyCorridor.issues(list);
-    if (errs.length) { this._corridorRender(errs); return; }
-    let next;
-    try { next = storyCorridor.serialize(this.data.formData.journeyStory, list); } catch (e) { cyToast(e.message); return; }
-    this.setData({ 'formData.journeyStory': next, corridorCount: list.length });
-    this.closeCorridorSheet();
+  // 一条语音归哪一章 = 它挂的站在哪一章;没挂站的旧数据归第一章
+  _corridorMine(b) {
+    const chapters = this.data.formData.chapters || [];
+    const at = chapters.findIndex((c) => ((c && c.nodes) || []).some((n) => Number(n.id) === Number(b.nodeId)));
+    return Math.max(0, at) === this._corridorChapter;
+  },
+  onChapterVoiceSwitch(e) {
+    const on = !!(e && e.detail && e.detail.value);
+    if (on && this._corridorBroken) { cyToast('剧情配置读不出来，先别改沿途语音'); this.setData({ chapterVoiceOn: false }); return; }
+    if (on && !(this._corridor || []).some((b) => this._corridorMine(b))) {
+      if (!this._corridorHere().length) { cyToast('先给本章加一个地点'); this.setData({ chapterVoiceOn: false }); return; }
+      this.addCorridorBeat();
+    }
+    this.setData({ chapterVoiceOn: on });
+  },
+  _corridorHere() { return storyCorridor.stationsOf([(this.data.formData.chapters || [])[this._corridorChapter]]); },
+  _corridorKept() { return this.data.chapterVoiceOn ? this._corridor : (this._corridor || []).filter((b) => !this._corridorMine(b)); },
+  _chapterVoiceReady() {
+    const errs = storyCorridor.issues(this._corridorKept() || []);
+    if (errs.length) { this._corridorRender(errs); cyToast('沿途语音：' + errs[0].message); }
+    return !errs.length;
+  },
+  _saveChapterVoice() {
+    this._corridorGenToken = (this._corridorGenToken || 0) + 1;
+    const list = this._corridorKept() || [];
+    if (this._corridorBroken || (!list.length && !this.data.corridorCount)) return;
+    this.setData({ 'formData.journeyStory': storyCorridor.serialize(this.data.formData.journeyStory, list), corridorCount: list.length });
   },
   _corridorRender(errs) {
-    const stations = this._corridorStations = storyCorridor.stationsOf(this.data.formData.chapters);
+    const stations = this._corridorStations = this._corridorHere();
     const cast = this._corridorCast();
     const sp = this._corridorSpeakers = [{ id: '', name: '旁白' }].concat(((cast && cast.cast) || []).map((c) => ({ id: c.id, name: c.name, color: c.color })));
     const map = {};
@@ -37,7 +57,7 @@ const methods = {
     const rows = this._corridor.map((b, i) => {
       const si = stations.findIndex((s) => s.id === Number(b.nodeId)), hit = sp.findIndex((s) => s.id === (b.castId || '')), ci = Math.max(0, hit);
       const loose = hit < 0 && b.speaker ? String(b.speaker) : '';   // L29 提议 castId 还没有 Cast:显示原 speaker
-      return { i, id: b.id, text: b.text || '', station: si >= 0 ? stations[si].name : (b.lat != null ? '地图上的点' : '还没选点'), stationIdx: Math.max(0, si),
+      return { i, mine: this._corridorMine(b), id: b.id, text: b.text || '', station: si >= 0 ? stations[si].name : (b.lat != null ? '地图上的点' : '还没选点'), stationIdx: Math.max(0, si),
         speaker: loose || sp[ci].name, color: loose ? '' : (sp[ci].color || ''), speakerIdx: ci, phaseIdx: Math.max(0, PHASES.findIndex((p) => p[0] === (PHASE_ALIAS[b.phase] || b.phase))),
         hasAudio: !!b.audioUrl, ai: !!b.aiVoice, radiusM: b.radiusM || 35, dwellSec: b.dwellSec || 0 };
     });
@@ -54,7 +74,7 @@ const methods = {
   },
   addCorridorBeat() {
     if ((this._corridor || []).length >= storyCorridor.MAX) return;
-    const stations = storyCorridor.stationsOf(this.data.formData.chapters);
+    const stations = this._corridorHere();
     this._corridor = (this._corridor || []).concat([storyCorridor.newBeat(stations[0], Date.now().toString(36) + (this._corridor || []).length)]);
     this._corridorRender();
   },
@@ -68,7 +88,7 @@ const methods = {
     pickLocation({ latitude: b && b.lat, longitude: b && b.lng, onPick: (poi) => {
       const j = (this._corridor || []).findIndex((x) => x.id === id);
       if (this._unloaded || j < 0) return;
-      this._corridorPatch(j, (x) => { x.lat = Number(poi.latitude); x.lng = Number(poi.longitude); delete x.nodeId; delete x.phase; });
+      this._corridorPatch(j, (x) => { x.lat = Number(poi.latitude); x.lng = Number(poi.longitude); });
     } });
   },
   onCorridorSpeaker(e) {

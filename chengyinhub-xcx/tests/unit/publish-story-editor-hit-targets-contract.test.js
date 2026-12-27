@@ -30,14 +30,15 @@ function assertContract(overrides = {}) {
     assert.match(rule(wxss, selector), /(min-)?height:\s*var\(--cy-btn-h\)/, `${selector} 高度不足 44px`)
   }
   // AUDIT-1122 L03-096/070:.pd-round-back(文字说明二级页)与 .modal-close(旧类别弹框)随标记删除
-  for (const selector of ['.story-block-x', '.sx-top__icon', '.sx-sheet__close', '.ed-cap__x', '.sx-br__x']) {
+  for (const selector of ['.story-block-x', '.sx-top__icon', '.sx-top__back', '.sx-sheet__close', '.ed-cap__x', '.sx-br__x']) {
     const cssRule = rule(wxss, selector)
     assert.match(cssRule, /width:\s*var\(--cy-btn-h\)/, `${selector} 宽度不足 44px`)
     assert.match(cssRule, /height:\s*var\(--cy-btn-h\)/, `${selector} 高度不足 44px`)
   }
 
   for (const label of [
-    '更多', '完成故事流编辑', '拖动或移动这一块', '在文末继续写', '预览章节开始弹窗', '预览章节结束弹窗', '预览分支弹窗', '选图', '换这一格的图', '添加分支', '删除这条分支',
+    // 2026-12-27 写故事改动:故事流整页化,顶栏左返回、右章节设置;把手只用于拖动(不再弹上移/下移/删除菜单)
+    '返回主题', '章节设置', '拖动这一块', '在文末继续写', '预览章节开始弹窗', '预览章节结束弹窗', '预览分支弹窗', '选图', '换这一格的图', '添加分支', '删除这条分支',
     '删除文字块', '删除图片块', '删除图片组', '删除分支任务', '删除节点块', // AUDIT-1122 L03-096:无入口的「文字说明」二级页已删,其关闭键名一并去掉
    
     // 10-28 原型 A e-node：地点、玩法模板两行改用 L1 cy-list-row，可读名称由组件按「名称 + 当前值」生成。

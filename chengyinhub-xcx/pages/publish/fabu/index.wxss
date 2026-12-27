@@ -3063,3 +3063,81 @@ page { background: var(--cy-btn-solid-bg); }
 .fe-pricing__unit { font-size: var(--cy-font-body); color: var(--cy-text-secondary); }
 .fe-pricing__input { width: 200rpx; min-height: var(--cy-btn-h); text-align: right; font-size: var(--cy-font-body); color: var(--cy-text-title); font-variant-numeric: tabular-nums; }
 @import "./cast.wxss"; /* 角色(cast-contract-1119) */
+
+/* ===== 故事流整页、底部按钮、章节里的角色与沿途语音(2026-12-27)===== */
+.story-editor__sheet { top: 0; border-radius: 0; }
+.sx-top { height: auto; padding: 0 200rpx var(--cy-space-1) var(--cy-page-x); gap: var(--cy-space-1); } /* 右侧让开胶囊 */
+.sx-top__back { flex: none; width: var(--cy-btn-h); height: var(--cy-btn-h); margin-left: calc(-1 * var(--cy-space-2)); display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-primary); }
+/* 白纸:块不再各装一张卡,正文连着读;选中、拿起时才有边界 */
+.story-editor__scroll { background: var(--cy-color-bg-surface); }
+.ed-cap { margin: 0; border-radius: 0; }
+.story-editor__rail { padding: var(--cy-space-1) var(--cy-space-2) 0; }
+.story-article .story-block { margin-bottom: 0; background: transparent; }
+.story-article .story-block.is-lifted { background: var(--cy-color-bg-surface); }
+.sx-line__reply { width: 100%; display: flex; align-items: center; gap: var(--cy-space-1); color: var(--cy-color-text-tertiary); }
+.sx-line__reply-in { flex: 1; min-width: 0; height: 72rpx; color: var(--cy-color-text-secondary); font-size: var(--cy-font-label); }
+.ed-foot { flex: none; display: flex; gap: var(--cy-space-2); padding: var(--cy-space-2) var(--cy-space-4) calc(var(--cy-space-2) + env(safe-area-inset-bottom)); background: var(--cy-color-bg-surface); border-top: 2rpx solid var(--cy-color-border-subtle); }
+.ed-foot__b { flex: 1; }
+.pvl--page { position: fixed; z-index: 400; }
+/* 就地展开:高度从 0 长到内容高 */
+.ch-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; }
+.ch-fold.is-open { grid-template-rows: 1fr; opacity: 1; }
+.ch-fold__in { min-height: 0; overflow: hidden; }
+.ch-cast { flex: 1; min-width: 0; display: flex; align-items: center; }
+.ch-ck { flex: none; width: var(--cy-btn-h); height: var(--cy-btn-h); margin-right: calc(-1 * var(--cy-space-2)); display: flex; align-items: center; justify-content: center; }
+.ch-ck.is-on .pk-row__ck { background: var(--cy-color-text-primary); border-color: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
+.pop-chapter-settings .ed-foot { margin: 0 calc(-1 * var(--cy-space-4)); }
+.story-editor__rail { padding: var(--cy-space-1) 0 0; }
+.story-article .story-block { padding-left: 0; }
+.sx-line .story-text-block__input { flex: 1 0 70%; }
+.sx-line__rec.sx-line__add { order: 2; margin-left: 0; padding-left: 0; }
+.ch-voice .cast-ident__sub, .ch-voice .cast-ident__title { width: 100%; box-sizing: border-box; }
+.story-article .story-block.is-selected { box-shadow: none; border-radius: 0; background: var(--cy-color-bg-surface-subtle); }
+.story-editor .story-undo { bottom: calc(var(--cy-btn-h) + var(--cy-space-6) + env(safe-area-inset-bottom)); }
+.story-editor .story-undo { background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
+.story-editor .story-undo .pending-undo__action { color: inherit; }
+.story-article .story-text-block .story-block-x { right: 0; top: 50%; transform: translateY(-50%); }
+.story-article .story-text-block .story-block-x__glyph { right: var(--cy-space-3); top: 50%; transform: translateY(-50%); }
+
+/* ===== 顶部、底部白色渐隐;开场白就是正文;主题画面(2026-12-27 第二轮)===== */
+.sx-add, .ed-foot { position: relative; z-index: 2; border: 0; background: var(--cy-color-bg-surface); }
+.sx-add::after, .ed-foot::before { content: ''; position: absolute; left: 0; right: 0; height: 80rpx; pointer-events: none; }
+.sx-add::after { top: 100%; background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .86) 18%, rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .16) 72%, rgba(255, 255, 255, 0)); }
+.ed-foot::before { bottom: 100%; background: linear-gradient(0deg, #fff, rgba(255, 255, 255, .86) 18%, rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .16) 72%, rgba(255, 255, 255, 0)); }
+.ed-cap__cover { height: 400rpx; background: transparent; }
+.ed-cap__cover.has-img::after, .ed-cap__cover::after { content: ''; position: absolute; left: 0; right: 0; top: auto; bottom: -2rpx; height: 150rpx; background: linear-gradient(0deg, #fff, rgba(255, 255, 255, .86) 18%, rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .16) 72%, rgba(255, 255, 255, 0)); pointer-events: none; }
+.ed-cap__tag { top: 80rpx; }
+.ed-cap__x { top: 40rpx; }
+.ed-cap__body { padding-top: 0; }
+.ed-cap__ta { min-height: 0; margin-top: var(--cy-space-1); padding: 0; background: transparent; font-size: var(--cy-font-body); }
+.ed-cap__ta-in { min-height: 0; }
+.story-editor__scroll::after { content: ''; display: block; height: 88rpx; }
+.cy-scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; background: linear-gradient(180deg, #0b1020, #161f38); }
+.cy-scene__img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; }
+.cy-scene__credit { position: absolute; left: var(--cy-space-2); bottom: var(--cy-space-2); z-index: 1; font-size: 18rpx; line-height: 1.2; color: rgba(255, 255, 255, .72); }
+.cy-scene--stardust.cy-scene--default { background: radial-gradient(circle at 22% 30%, rgba(255,255,255,.9) 0 1.5rpx, transparent 2rpx), radial-gradient(circle at 72% 24%, rgba(255,255,255,.75) 0 1.5rpx, transparent 2rpx), radial-gradient(circle at 48% 58%, rgba(255,255,255,.55) 0 1rpx, transparent 2rpx), linear-gradient(180deg, #050814, #0f172e 65%, #182342); }
+.cy-scene--stardust.cy-scene--blue { background: radial-gradient(circle at 30% 26%, rgba(230,255,244,.85) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #081814, #12332a 68%, #1d4a3d); }
+.cy-scene--stardust.cy-scene--red { background: radial-gradient(circle at 65% 32%, rgba(255,232,232,.8) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #1b090e, #36131c 68%, #4d1b28); }
+.cy-scene--stardust.cy-scene--yellow { background: radial-gradient(circle at 38% 28%, rgba(255,246,214,.85) 0 1.5rpx, transparent 2rpx), linear-gradient(180deg, #1a1407, #352910 68%, #4a3918); }
+.cy-scene--stardust.cy-scene--white { background: linear-gradient(180deg, #d7dde8, #eef1f7 70%, #f8f9fc); }
+.cy-scene--stardust.cy-scene--xmas { background: radial-gradient(circle at 28% 26%, rgba(255,255,255,.92) 0 2rpx, transparent 3rpx), radial-gradient(circle at 76% 42%, rgba(255,244,214,.85) 0 2rpx, transparent 3rpx), linear-gradient(180deg, #0e1d19, #1b362d 62%, #4a1e1d); }
+.cy-scene--paper.cy-scene--default { background: linear-gradient(180deg, #1c1a18, #24211e); }
+.cy-scene--paper.cy-scene--blue { background: linear-gradient(180deg, #d2b286, #c6a172); }
+.cy-scene--paper.cy-scene--red { background: linear-gradient(180deg, #f2ead8, #e8dcc4); }
+.cy-scene--paper.cy-scene--yellow { background: linear-gradient(180deg, #e4d0a6, #d9c090); }
+.cy-scene--paper.cy-scene--white { background: linear-gradient(180deg, #f4f0e6, #ece5d5); }
+.cy-scene--survival.cy-scene--yellow { background: linear-gradient(180deg, #2d5a9c, #4e7dbc 55%, #a6c0e2); }
+.cy-scene--survival.cy-scene--blue { background: linear-gradient(180deg, #afc4df, #7d93af 55%, #5c7390); }
+.cy-scene--survival.cy-scene--default { background: linear-gradient(180deg, #1a2233, #10172a 55%, #090d18); }
+.cy-scene--survival.cy-scene--red { background: linear-gradient(180deg, #7c98b6, #557290 55%, #3d566f); }
+.cy-scene--survival.cy-scene--white { background: linear-gradient(180deg, #bdb9ae, #c1c5c4 55%, #7b8784); }
+.cy-scene--cyber { background: #111622; }
+.sx-il--more { grid-template-columns: repeat(3, 1fr); }
+.sx-il__pic--grid9 { width: 88rpx; grid-template-columns: repeat(3, 1fr); }
+.sx-il__pic--album { position: relative; display: block; }
+.sx-il__pic--album .sx-il__c { position: absolute; left: 34rpx; top: 12rpx; width: 46rpx; height: 64rpx; opacity: .25; transform: translateX(-24rpx) rotate(-12deg); }
+.sx-il__pic--album .sx-il__c:nth-child(2) { opacity: .45; transform: translateX(24rpx) rotate(12deg); }
+.sx-il__pic--album .sx-il__c:nth-child(3) { opacity: 1; transform: none; }
+.sx-il__pic--divider { align-content: center; }
+.sx-il__pic--divider .sx-il__c { height: 6rpx; }
+.story-gallery__grid--9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

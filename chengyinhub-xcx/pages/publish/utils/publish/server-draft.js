@@ -221,7 +221,7 @@ function storedBlock(block, nodes, submitted, keepKey) {
     text: ['content', 'who', 'level', 'when', 'beat', 'field', 'qid', 'npcId', 'claimLater'],
     node: [], image: ['url'], audio: ['url'], mood: ['mood'], thought: ['thoughtKey'],
     voice: ['who', 'content', 'when'], odd: ['level'], reveal: ['who', 'content'], dream: ['title', 'images'],
-    line: ['speaker', 'content', 'audioUrl', 'voice', 'cond'], gallery: ['layout', 'images', 'altText'],
+    line: ['speaker', 'content', 'audioUrl', 'voice', 'cond', 'replies'], gallery: ['layout', 'images', 'altText'],
     cap: ['cap', 'content', 'voice'], branch: ['content', 'options'], divider: [],
   };
   if (!block || !Object.prototype.hasOwnProperty.call(fields, block.type)) throw new Error('invalid block');
@@ -264,6 +264,10 @@ function storedBlock(block, nodes, submitted, keepKey) {
       if (row[field] == null) continue;
       row[field] = String(row[field]).trim(); if (!row[field]) delete row[field];
     }
+  }
+  if (block.type === 'line' && Array.isArray(row.replies)) {
+    row.replies = row.replies.map(r => String(r || '').trim()).filter(Boolean).slice(0, 3);
+    if (!row.replies.length) delete row.replies;
   }
   if (block.type === 'gallery') row.images = row.images.map(image => ({ url: imageIdentity(image.url) }));
   if (block.type === 'branch') row.options = row.options.map(option => {

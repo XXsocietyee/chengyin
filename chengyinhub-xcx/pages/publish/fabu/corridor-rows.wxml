@@ -1,13 +1,6 @@
-<!-- r17-L10 #11 沿途语音:逻辑在 theme-corridor.js;写进 formData.journeyStory.corridorBeats。只复用现有 node-sheet / node-card / cast-* 样式。 -->
-<cy-sheet show="{{corridorSheetShow}}" back-guard="{{false}}" fixed="full" bind:close="closeCorridorSheet">
-  <block wx:if="{{mounted.corridor}}">
-  <view class="node-sheet cast-sheet">
-    <view class="node-sheet__top">
-      <view class="node-sheet__close" bindtap="closeCorridorSheet" aria-role="button" aria-label="关闭沿途语音" hover-class="cy-pressed" hover-stay-time="80">关闭</view>
-      <view class="node-sheet__done" bindtap="doneCorridorSheet" aria-role="button" aria-label="完成沿途语音" hover-class="cy-pressed" hover-stay-time="80">完成</view>
-    </view>
-    <view class="node-sheet__titlebar"><text class="node-sheet__name node-sheet__name--static">沿途语音</text></view>
-    <view class="node-card" wx:for="{{corridorView.rows}}" wx:key="id">
+<!-- 本章沿途语音的行:逻辑在 theme-corridor.js;原 corridor-sheet.wxml 的内容,改在章节设置里就地展开 -->
+    <block wx:for="{{corridorView.rows}}" wx:key="id"><view class="ch-voice" wx:if="{{item.mine}}">
+      <view class="node-card__hr"></view>
       <cy-dropdown topic-editor range="{{corridorView.stationNames}}" value="{{item.stationIdx}}" data-i="{{item.i}}" bind:change="onCorridorStation">
         <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{item.station}}</text></view><cy-icon name="chevron-right" size="28" /></view>
       </cy-dropdown>
@@ -39,8 +32,6 @@
         </cy-dropdown>
         <view class="sx-br__x" data-i="{{item.i}}" catchtap="removeCorridorBeat" aria-role="button" aria-label="删除这条" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
       </block>
-    </view>
-    <view class="cast-add {{corridorView.atMax ? 'is-off' : ''}}" bindtap="addCorridorBeat" aria-role="button" aria-label="加一条沿途语音" aria-disabled="{{corridorView.atMax}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />加一条</view>
-  </view>
-  </block>
-</cy-sheet>
+    </view></block>
+    <view class="node-card__hr"></view>
+    <view class="cast-add {{corridorView.atMax ? 'is-off' : ''}}" data-chapter="{{popChapterIndex}}" bindtap="addCorridorBeat" aria-role="button" aria-label="加一条沿途语音" aria-disabled="{{corridorView.atMax}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />加一条</view>

@@ -58,11 +58,11 @@ function isThoughtType(type) {
 // 图片组 gallery:点「图片」先选版式(1 单图 / 2 双图 / 3 三图 / 4 四图),再逐格选图;整组是一个块,
 // 拖动时整组一起走。编辑中允许有空格(还没选图),出 payload 时只带已选的图;一张都没有的组不落库。
 // 说明文字放 altText(与 image 块同一个字段,玩家端可读、读屏可读)。
-var GALLERY_MAX_LAYOUT = 4;
+var GALLERY_LAYOUTS = [1, 2, 3, 4, 9];
 function isGalleryType(type) { return type === 'gallery'; }
 function galleryLayoutOf(raw) {
   var n = Number(raw);
-  return Number.isInteger(n) && n >= 1 && n <= GALLERY_MAX_LAYOUT ? n : 1;
+  return GALLERY_LAYOUTS.indexOf(n) >= 0 ? n : 1;
 }
 function normalizeGalleryImages(images, layout) {
   var out = [];
@@ -1180,6 +1180,7 @@ function applyStoryCommand(input, command) {
       lineBlock.content = nextLine;
     }
     if (command.audioUrl != null) lineBlock.audioUrl = String(command.audioUrl).trim();
+    if (command.replies) lineBlock.replies = command.replies.slice(0, 3);
     synchronizeChapter(draft.chapter);
     return { draft: draft };
   }

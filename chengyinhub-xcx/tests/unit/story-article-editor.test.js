@@ -377,10 +377,10 @@ test('页面:几何还没量完手就松了 → 不进入拖拽态,按原地松�
   assert.equal(page.data.storyEditor.selectedBlockKey, 'd1')
 })
 
-test('页面(l-editor2):正文段长按不拿起、不震、不选中 —— 输入中、没在输入、下标对不上都一样', () => {
+test('页面(l-editor2):正在输入的正文段或下标对不上时长按不拿起;没在输入的正文段可以长按拖动', () => {
+  // 2026-12-27 写故事改动:文字段落也可以长按拖动排序;正在写的那段长按仍留给系统选字
   const page = withDivider(openPage())
   queryRects = [{ top: 120, height: 40 }, { top: 170, height: 20 }, { top: 200, height: 40 }]
-  page.onStoryDragArm({ currentTarget: { id: 'sb-p1', dataset: { blockkey: 'p1', index: 0 } }, target: { dataset: {} }, touches: [{ clientY: 140 }] })
   page._storyFocusKey = 'p2'
   page.data.storyEditor.kb = 300
   page.onStoryDragArm({ currentTarget: { id: 'sb-p2', dataset: { blockkey: 'p2', index: 2 } }, target: { dataset: { grip: '1', blockkey: 'p2' } }, touches: [{ clientY: 220 }] })
@@ -388,13 +388,17 @@ test('页面(l-editor2):正文段长按不拿起、不震、不选中 —— 输
   assert.deepEqual([page.data.storyDrag.key, page.data.storyDrag.geo, page.data.storyEditor.selectedBlockKey], ['', '', ''])
   assert.deepEqual(vibrations, [])
   assert.deepEqual(blocksOf(page).map((b) => b.key), ['p1', 'd1', 'p2'])
+  // 未聚焦的正文段长按可拿起
+  page.onStoryDragArm({ currentTarget: { id: 'sb-p1', dataset: { blockkey: 'p1', index: 0 } }, target: { dataset: {} }, touches: [{ clientY: 140 }] })
+  assert.equal(page.data.storyDrag.key, 'p1')
+  assert.deepEqual(vibrations, ['light'])
 })
 
-test('页面(l-editor2):WXML 正文段不出把手;长按只有 .story-block 一处挂(正文由 onStoryDragArm 拒绝)', () => {
+test('页面(l-editor2):WXML 正文段不出把手;非正文把手直接 touchstart 触发拖动', () => {
+  // 2026-12-27 写故事改动:把手取消点击弹窗,改为 touchstart 直接触发 onStoryDragArm
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8')
-  // AUDIT-1122 L03-095:从未开启的 storyEditor.preview 分支已删
   assert.match(wxml, /class="story-grip" wx:if="\{\{block\.type !== 'text'\}\}"/)
-  assert.equal((wxml.match(/onStoryDragArm/g) || []).length, 1, '只有 .story-block 一处挂拿起')
+  assert.equal((wxml.match(/onStoryDragArm/g) || []).length, 2, '.story-block 长按 + .story-grip touchstart')
 })
 
 test('页面:保存 payload 与重开后的块顺序一致', () => {
