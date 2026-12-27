@@ -1533,7 +1533,7 @@ Page({
   },
 
   closeStoryEditor() {
-    this._cleanupStoryScene();
+    if (typeof this._cleanupStoryScene === 'function') this._cleanupStoryScene();
     if (this.data.storyLineRec) this._stopCastRecording(true);
     const current = (this.data.formData.chapters || [])[this.data.storyEditor.chapterIndex];
     if ((current && current.blocks || []).some(b => b.type === 'dream' && b.title != null && !(b.images || []).length)) { // L03-137:缺 images 不抛错
@@ -3598,7 +3598,7 @@ Page({
 
   // 页面销毁:让在途发布回调失效,避免 setData / redirect after unload
   onHide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
-    this._cleanupStoryScene();
+    if (typeof this._cleanupStoryScene === 'function') this._cleanupStoryScene();
     this._flushDraftPersist(); // L03-003:切后台/系统弹层前把合并中的编辑落盘
     this._stopCastRecording(false); // L03-203:切后台收掉进行中的录音(已录的照常保存)
     if (this.data.structureSaving) {
@@ -3626,7 +3626,7 @@ Page({
   },
 
   onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
-    this._cleanupStoryScene();
+    if (typeof this._cleanupStoryScene === 'function') this._cleanupStoryScene();
     this._flushDraftPersist();
     this._unloaded = true; morph.cancel(this);
     this._cloudAutosaveEnabled = false;

@@ -117,7 +117,7 @@ Component({
     },
   },
   lifetimes: {
-    detached() { this._leaveKit(); if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
+    detached() { this._pkDetached = true; this._leaveKit(); if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
   },
   pageLifetimes: {
     hide() { this._away = true; this._leaveKit(); },
@@ -269,17 +269,24 @@ Component({
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
       const stage = this._pkStage || null;
+      const apply = (target, next) => {
+        if (!target || typeof target.setData !== 'function') return;
+        const cur = target.data || {};
+        if (cur.couponIssued === next.couponIssued &&
+            JSON.stringify(cur.outcomeRules || null) === JSON.stringify(next.outcomeRules) &&
+            JSON.stringify(cur.medal || null) === JSON.stringify(next.medal)) return;
+        target.setData(next);
+      };
       if (stage && typeof stage.setData === 'function') {
-        stage.setData(props);
+        apply(stage, props);
         return props;
       }
-      if (show && kit && typeof wx !== 'undefined' && typeof wx.nextTick === 'function' && !this._outcomeTick) {
+      if (show && kit && !this._pkDetached && typeof wx !== 'undefined' && typeof wx.nextTick === 'function' && !this._outcomeTick) {
         this._outcomeTick = true;
         wx.nextTick(() => {
           this._outcomeTick = false;
-          if (this._pkStage && typeof this._pkStage.setData === 'function') {
-            this._pkStage.setData(outcomePropsOf(this.data.show ? this.data.kit : null));
-          }
+          if (this._pkDetached) return;
+          apply(this._pkStage, outcomePropsOf(this.data.show ? this.data.kit : null));
         });
       }
       return props;

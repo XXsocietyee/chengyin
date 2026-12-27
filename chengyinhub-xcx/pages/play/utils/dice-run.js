@@ -222,7 +222,7 @@ function methods(req, tools) {
   _diceStart(tries) {
     if (this._playDisposed || !this.data.dice.ready || !this._diceWant || this._diceStage) return
     const c = this.selectComponent('#diceStage')
-    if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
+    if (!c || !c.start) { if (tries < 40) this._diceStartT = setTimeout(() => { this._diceStartT = null; this._diceStart(tries + 1) }, 100); else this._diceFail(true); return }
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
     try { s.start({ send: (url, method, data, step) => this._diceSend(url, method, data, step),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
@@ -610,6 +610,7 @@ function methods(req, tools) {
   },
   _diceFree() {
     this._diceStuckClear()
+    if (this._diceStartT) { clearTimeout(this._diceStartT); this._diceStartT = null }
     if (this._clearCardMotion) this._clearCardMotion()
     if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
     if (this._quizSound) this._quizSound.left(this)
@@ -678,7 +679,7 @@ function methods(req, tools) {
     }
     this._diceOwnBack(e.detail.scene); const fly = e.detail.scene === 'duel' && e.detail.step === 'leave', c = this._diceStage && this._diceStage.data
     if (fly) { this._taleHold(); this._taleRun(c && c.run) }
-    if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
+    if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => { if (!this._playDisposed) this._flyHold() }, 0)
     if (e.detail.scene === 'ending' && e.detail.step === 'solo' || e.detail.scene === 'duel' && e.detail.kind === 'end' && e.detail.step === 'leave' && !e.detail.back) this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来

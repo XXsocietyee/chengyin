@@ -1127,7 +1127,7 @@ Page({
   _dropOldDiceFacts(catalog, route, known, input) {
     const pin = this._historyConfigPin;
     if (diceLead.active(this.data) && (!known || route.sessionId !== this._routeState.sessionId || route.version !== this._routeState.version
-      || !diceLead.reviewStatus(input && input.status) || pin && isRecord(input) && 'configVersion' in input && input.configVersion !== pin.version)) {
+      || !diceLead.cardReviewState(input && input.status) || pin && isRecord(input) && 'configVersion' in input && input.configVersion !== pin.version)) {
       diceLead.revoke(this);
       catalog.forEach(n => { delete n.diceReview; delete n.diceAttempts; });
     }
@@ -1413,6 +1413,7 @@ Page({
       this._systemUiRestore = null;
     }
     audioSession.pauseAll(false); this._castStopVoice();
+    if (this._castToastTimer) { clearTimeout(this._castToastTimer); this._castToastTimer = null; }
     if (this._storyNarration) { this._storyNarration.destroy(); this._storyNarration = null; }
     if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
     if (playNetOk === this._netOk) playNetOk = null;   // r17-L21 自检 8:摘掉「服务端回了话」回调
@@ -4398,7 +4399,7 @@ Page({
             else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '', n);   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
-          if (diceCards) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
+          if (diceCards && !readOnly) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
           else if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
@@ -5244,7 +5245,7 @@ Page({
         && requestOwner && requestOwner === that._boundPlayOwner() && isCurrent()
         && precisePlayId(d.topicId) && (!that.data.topicId || String(that.data.topicId) === String(d.topicId))
         && acceptProjection && that._routeStateVersionKnown(routeInput) && Number.isSafeInteger(routeState.version) && routeState.version >= 0
-        && diceLead.reviewStatus(routeInput.status)
+        && diceLead.cardReviewState(routeInput.status)
         && new Set(raw.map(row => precisePlayId(row.nodeId))).size === raw.length
         && routeState.sessionId && (d.runKey == null || precisePlayId(d.runKey) === routeState.sessionId)
         && (!run || !run.sessionId || precisePlayId(run.sessionId) === routeState.sessionId)

@@ -225,12 +225,7 @@ Component({
       if (!stage || typeof stage.setData !== 'function') return;
       const r = receipt || null;
       const verdict = show && r && r.settled ? (r.success ? 'win' : 'fail') : '';
-      stage.setData({
-        verdict,
-        outcomeRules: show ? (this.data.outcomeRules || null) : null,
-        couponIssued: !!(show && this.data.couponIssued === true),
-        medal: show ? (this.data.medal || null) : null,
-      });
+      if ((stage.data || {}).verdict !== verdict) stage.setData({ verdict });
     },
     /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
     _flash() {

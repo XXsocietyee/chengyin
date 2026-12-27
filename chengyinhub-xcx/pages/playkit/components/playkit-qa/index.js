@@ -126,8 +126,8 @@ const typedNow = (vm, w) => (vm._typed != null ? vm._typed : vm.data.typed || (w
 Component({
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
-    art: String,
-    still: Object,
+    art: { type: String, value: '' },
+    still: { type: Object, value: null },
     hintOn: { type: Boolean, value: false },   // 原型 hints.js:这一站有提示时选项下面一行「要个提示」
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」

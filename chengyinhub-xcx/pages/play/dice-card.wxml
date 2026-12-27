@@ -27,7 +27,7 @@
           </block>
         </block>
         <view wx:if="{{m.type === 'spell' && m.holes.length}}" class="dc-holes" style="flex-wrap:wrap">
-          <view wx:for="{{m.holes}}" wx:key="*this" style="box-sizing:border-box;{{m.holes.length > 7 ? 'width:7.5%;margin:2rpx 1%;height:22rpx' : ''}}"></view>
+          <view wx:for="{{m.holes}}" wx:key="i" style="box-sizing:border-box;{{m.holes.length > 7 ? 'width:7.5%;margin:2rpx 1%;height:22rpx' : ''}}"></view>
         </view>
         <view wx:elif="{{m.type === 'classify'}}" class="dc-holes"><view></view><view></view><view></view></view>
       </view>

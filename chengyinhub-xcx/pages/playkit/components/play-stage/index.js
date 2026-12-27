@@ -180,7 +180,7 @@ function buildOutcomeCard(input) {
     }));
   }
   if (!reply && !images.length && !hasCoupon && !medals.length) return null;
-  return { kind, reply, images, couponIssued: hasCoupon, couponText, medals };
+  return { kind, reply, images, hasImages: images.length > 0, couponIssued: hasCoupon, couponText, medals, hasMedals: medals.length > 0 };
 }
 
 Component({

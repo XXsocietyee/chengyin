@@ -108,7 +108,7 @@ function preview(n, story, passedPick) {
   }
   // HangmanGameplay 公开槽位最多 40 个，其他题型不推算空位。
   const count = key === 'hangman' && s.blankCount
-  const holes = Number.isSafeInteger(count) && count > 0 && count <= 40 ? Array.from({ length: count }, (_, i) => i) : []
+  const holes = Number.isSafeInteger(count) && count > 0 && count <= 40 ? Array.from({ length: count }, (_, i) => ({ i })) : []
   return { type, holes, bits: bits.length ? bits.slice(0, type === 'spell' ? 7 : type === 'match' ? 6 : 4) : [words], title }
 }
 
@@ -162,7 +162,7 @@ function projection(n, config, history = false) {
   return out
 }
 
-const reviewStatus = status => status === 'ACTIVE' || status === 'COMPLETED'
+const cardReviewState = status => status === 'ACTIVE' || status === 'COMPLETED'
 
 function current(page) {
   const d = page.data, route = page._routeState || {}, run = (page._runPanels || {}).run
@@ -172,7 +172,7 @@ function current(page) {
   const cursor = page._chapterReadCursor
   if (cursor && (!same(cursor.id, (d.chapter || {}).id) || !same(cursor.sessionId, route.sessionId) ||
     cursor.historyKey && !page._currentCompletedHistory())) return false
-  return !page._themeHidden && !page._playDisposed && !page._netTypeOff && reviewStatus(route.status) &&
+  return !page._themeHidden && !page._playDisposed && !page._netTypeOff && cardReviewState(route.status) &&
     !page._routeOfflineCopy && !d.routeCopy && !d.storyOffline && !d.storyExpired && !d.netOff &&
     preciseId(route.sessionId) && same(route.sessionId, d.routeSessionId) &&
     (!page._serverRunKey || same(route.sessionId, page._serverRunKey)) && (!run || same(route.sessionId, run.sessionId)) &&
@@ -378,12 +378,12 @@ function track(page, put) {
     const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
     put({ maps, mini: maps && above && key ? lead : null })
   }
-  const timer = page.data.dice.on ? setInterval(sync, 100) : null
+  let timer = page.data.dice.on ? setInterval(sync, 100) : null
   return {
     track: sync, edge: e => e, touch() {}, act() {},
     locate() { if (!dead) { page._leadLay(); if (page._diceMapSync) page._diceMapSync() } },
-    free() { dead = true; clearInterval(timer); if (io) io.disconnect(); put({ mini: null, maps: false }) },
+    free() { dead = true; if (timer) { clearInterval(timer); timer = null } if (io) io.disconnect(); put({ mini: null, maps: false }) },
   }
 }
 
-module.exports = { paint, track, methods, pick, minutes, active, reviewStatus, current, revoke, cards, preview, projection }
+module.exports = { paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }

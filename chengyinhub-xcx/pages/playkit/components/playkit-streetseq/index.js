@@ -10,6 +10,9 @@ Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   properties: { art: String },
   data: { dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
+  lifetimes: {
+    detached() { clearTimeout(this._noT); clearTimeout(this._holdT); },
+  },
   methods: {
     onClose() { this._close(); },
     onHint() { this._hint(); },

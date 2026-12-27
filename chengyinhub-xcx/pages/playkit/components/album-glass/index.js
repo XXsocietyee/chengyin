@@ -7,6 +7,7 @@
 // 翻下一张 = 整圈转一格,全程连着。当前第几张由页面管:手滑 / 点两侧停稳后只抛 change。
 const { offsetOf, cardColumns, lensColumns, HIDE_AT } = require('../../utils/album-lens.js');
 const { EDGE } = require('../../utils/gesture-physics.js');
+const { toList } = require('../../utils/kit-list.js');
 
 const H_RPX = 900;
 const CARD_W_RPX = 420;
@@ -22,7 +23,7 @@ const SETTLE_MS = 450;
 
 Component({
   properties: {
-    images: { type: Array, value: [], observer() { this._imgs = {}; this._draw(); } },
+    images: { type: null, value: [], observer() { this._imgs = {}; this._draw(); } },
     cur: { type: Number, value: 0, observer(v) { this._goTo(v); } },
   },
   lifetimes: {
@@ -59,7 +60,7 @@ Component({
   methods: {
     /** ready 量过的屏宽;画布没就绪前画面是空的,按 375 兜底即可 */
     _width() { return this._winW || 375; },
-    _n() { return (this.data.images || []).length; },
+    _n() { return toList(this.data.images).length; },
     /** 照片只载一次;载好了重画 */
     _img(url) {
       if (!this._imgs[url]) {
@@ -90,7 +91,7 @@ Component({
         sideX: SIDE_X_RPX * u, P: P_RPX * u, radius: 36 * u,
       };
       // 远的先画,中间那张最后压上去
-      (this.data.images || []).map((shot, k) => ({ shot, o: offsetOf(k, this._pos, n) }))
+      toList(this.data.images).map((shot, k) => ({ shot, o: offsetOf(k, this._pos, n) }))
         .filter((c) => Math.abs(c.o) <= HIDE_AT)
         .sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
         .forEach(({ shot, o }) => {
