@@ -62,7 +62,7 @@
   <view class="st__flash" aria-hidden="true"></view>
   <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
   <!-- 共享结果卡:只在 outcomeRules.pass/fail、已发券、或前三名勋章至少有一项非空时渲染 -->
-  <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}">
+  <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}} {{outcomeShown ? 'st__outcome--shown' : ''}} {{reducedMotion ? 'st__outcome--reduced' : ''}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}">
     <view class="st__outcome-t" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
     <view class="st__outcome-imgs" wx:if="{{outcomeCard.images.length}}">
       <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />

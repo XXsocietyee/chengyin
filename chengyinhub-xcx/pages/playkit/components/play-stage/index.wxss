@@ -247,7 +247,8 @@
 /* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
 .st--sky .st__rcpt.pk-in { animation: none; }
 
-/* 共享结果卡:全空时不渲染;已放进卡包仅在 couponIssued === true 时出现;勋章仅前三名。 */
+/* 共享结果卡:全空时不渲染;已放进卡包仅在 couponIssued === true 时出现;勋章仅前三名。
+   判定后先停 1000ms 让玩家看清分数,再从底部滑入(仅 transform/opacity,不裁切)。 */
 .st__outcome {
   position: relative;
   z-index: 9;
@@ -256,6 +257,18 @@
   border-radius: var(--gk-r, var(--cy-radius-lg));
   background: var(--gk-card, rgba(255, 255, 255, .08));
   color: var(--gk-ink, var(--ink));
+  opacity: 0;
+  transform: translate3d(0, 48rpx, 0);
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .42s cubic-bezier(.22, 1, .36, 1);
+  overflow: visible;
+}
+.st__outcome--shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.st__outcome--reduced,
+.pk--reduced .st__outcome {
+  transition: none;
 }
 .st__outcome-t { font-size: var(--cy-type-body); line-height: 1.55; }
 .st__outcome-imgs { display: flex; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }

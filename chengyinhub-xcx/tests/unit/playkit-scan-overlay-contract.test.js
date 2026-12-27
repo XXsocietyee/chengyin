@@ -79,15 +79,13 @@ test('normalizeKind:认得「显形」,认不出的回落「文字」', () => {
   assert.equal(vm._normalizeKind(''), '文字');
 });
 
-test('相机只在该开时开:显形+支持才 camLive;别的档永远不占相机', () => {
-  ['文字', '语音', '图片'].forEach((kind) => {
+test('支持且非 Skyline 时普通三档也起半屏取景框,不支持或报错回退 wx.scanCode', () => {
+  // 2026-12-27 D 全屏玩法:普通三档放开半屏取景框(Skyline/无权限/不支持基础库仍回退 wx.scanCode)
+  ['文字', '语音', '图片', '显形'].forEach((kind) => {
     const vm = load();
     vm.open(kind);
-    assert.equal(vm.data.camLive, false, kind + ' 档不该起相机');
+    assert.equal(vm.data.camLive, true, kind + ' 档在支持环境下应起半屏取景');
   });
-  const on = load();
-  on.open('显形');
-  assert.equal(on.data.camLive, true, '设备支持时显形档必须起页内取景');
 
   const noCam = load({ cameraSupported: false });
   noCam.open('显形');

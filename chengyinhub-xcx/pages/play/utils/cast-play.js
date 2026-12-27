@@ -22,6 +22,20 @@ const VOICE_HIDDEN_CODES = ['CAST_TTS_NOT_CONFIGURED', 'CAST_VOICE_NONE', 'CAST_
 const TICKS = 5;
 const PLAYER_FALLBACK = '你';
 const START_WAIT_MS = 1200;   // 角色配置还没回来时,开场最多等这么久;超时照常进故事(没有角色的主题不被拖住)
+const DIALOGUE_TOAST_MS = 3600;   // 对齐 player.html:82 自动落袋时长
+const PICKUP_FLY_MS = 620;        // 对齐 player.html:96 飞入背包动画
+const BAG_BOUNCE_MS = 320;        // 对齐 player.html:96 背包弹跳时长
+const PICKUP_BADGE_MS = 750;      // 对齐 player.html:96 红点/队列继续检查延迟
+
+function pickupTimings(reducedMotion) {
+  const rm = !!reducedMotion;
+  return {
+    flyMs: rm ? 1 : PICKUP_FLY_MS,
+    bounceMs: rm ? 1 : BAG_BOUNCE_MS,
+    badgeMs: rm ? 1 : PICKUP_BADGE_MS,
+    easing: 'cubic-bezier(.5,0,.6,1)',
+  };
+}
 
 const str = (v) => (v == null ? '' : String(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -371,6 +385,9 @@ function castHints(d) {
 const data = {
   cast: { on: false, footer: '', cards: [], toast: createToastQueue(), start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
     bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null },
+  pickupFly: false,
+  pickupBounce: false,
+  pickupBadge: false,
 };
 
 let legacyCastCleaned = false;   // 旧格式 cast-run:<局号或主题> 每次启动只扫一遍
@@ -675,6 +692,10 @@ function methods(req) {
       if (Object.keys(patch).length) this.setData(patch);  // L02-008
     },
     _castStopVoice() {
+      if (this._castToastTimer) { clearTimeout(this._castToastTimer); this._castToastTimer = null; }
+      if (this._pickupFlyT) { clearTimeout(this._pickupFlyT); this._pickupFlyT = null; }
+      if (this._pickupBounceT) { clearTimeout(this._pickupBounceT); this._pickupBounceT = null; }
+      if (this._pickupBadgeT) { clearTimeout(this._pickupBadgeT); this._pickupBadgeT = null; }
       if (!this._castAudio) return;
       try { this._castAudio.stop(); audioSession.unregister(this._castAudio); this._castAudio.destroy(); } catch (e) { /* 已销毁 */ }
       this._castAudio = null;
@@ -718,11 +739,35 @@ function methods(req) {
     },
     /** 点击顶部对话提示 → 直接打开对应角色档案 */
     onCastToastTap(e) {
+      if (this._castToastTimer) { clearTimeout(this._castToastTimer); this._castToastTimer = null; }
       if (this.data.carol || !this._cast) return;
       const active = this.data.cast && this.data.cast.toast && this.data.cast.toast.active;
       const id = str((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (active && active.castId));
       if (!id) return;
       this.openCastCardById({ currentTarget: { dataset: { id } } });
+    },
+    /** 点击拾取惊喜「放进背包」→ 飞入(620ms) → 背包弹跳(320ms) → 红点校验(750ms) */
+    onPickupSurpriseConfirm() {
+      if (this.data.carol || !this.data.pickupSurprise) return;
+      if (this._pickupFlyT) { clearTimeout(this._pickupFlyT); this._pickupFlyT = null; }
+      if (this._pickupBounceT) { clearTimeout(this._pickupBounceT); this._pickupBounceT = null; }
+      if (this._pickupBadgeT) { clearTimeout(this._pickupBadgeT); this._pickupBadgeT = null; }
+      const t = pickupTimings(!!this.data.reducedMotion);
+      this.setData({ pickupFly: true, pickupBounce: false, pickupBadge: false });
+      this._pickupFlyT = setTimeout(() => {
+        this._pickupFlyT = null;
+        if (this._playDisposed) return;
+        this.setData({ pickupFly: false, pickupBounce: true });
+        this._pickupBounceT = setTimeout(() => {
+          this._pickupBounceT = null;
+          if (!this._playDisposed) this.setData({ pickupBounce: false });
+        }, t.bounceMs);
+      }, t.flyMs);
+      this._pickupBadgeT = setTimeout(() => {
+        this._pickupBadgeT = null;
+        if (this._playDisposed) return;
+        this.setData({ pickupSurprise: null, pickupBadge: true });
+      }, t.badgeMs);
     },
     /** 按角色 ID 打开角色卡(背包「角色」页签) */
     openCastCardById(e) {
@@ -768,7 +813,8 @@ function methods(req) {
 }
 
 module.exports = {
-  CAST_COLORS, normalizeCast, profileOf, needsStart, playerName, castVars, lineItem,
+  CAST_COLORS, DIALOGUE_TOAST_MS, PICKUP_FLY_MS, BAG_BOUNCE_MS, PICKUP_BADGE_MS, pickupTimings,
+  normalizeCast, profileOf, needsStart, playerName, castVars, lineItem,
   applyTrust, choiceItem, pickedItem, trustTicks, clueView, cardView, rosterCards,
   chapterConversations, recordPlayerReply, createToastQueue, enqueueDialogueToast, advanceDialogueToast,
   playbill, routeCastRow, leadingCast, endingView, footerText, fmtDur, voiceHidden, castParas, castHints, remember, cached, rememberText, data, methods,

@@ -52,6 +52,7 @@ test('写故事 12-27:章节顶图复用玩家端模块(require.async),无 CSS �
   assert.match(js, /_cleanupStoryScene\(/)
   // .cy-scene 内挂 2d canvas
   assert.match(wxml, /<view[^>]*class="cy-scene[^>]*>[\s\S]*?<canvas[^>]*type="2d"[^>]*id="storySceneCv"/)
-  assert.match(wxml, /cy-scene__credit/)
+  // 2026-12-27 Claude 答复:编辑页顶图去掉署名小字,署名留在玩家看到城市画面的地方
+  assert.doesNotMatch(wxml, /cy-scene__credit/)
   assert.match(wxml, /cy-scene__img/)
 })

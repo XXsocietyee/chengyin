@@ -87,3 +87,8 @@
 .play.look-dice .dc-spell .dc-p4 { left:26%; top:41%; }
 .play.look-dice .dc-spell .dc-p5 { left:55%; top:45%; transform:rotate(12deg); }
 .play.look-dice .dc-spell .dc-p6 { left:78%; top:36%; }
+.play.look-dice .dc-lead-meta { position:absolute; top:26rpx; left:26rpx; z-index:4; display:flex; flex-direction:row; align-items:center; gap:12rpx; pointer-events:none; }
+.play.look-dice .dc-lead-badge,.play.look-dice .dc-pickup-badge { display:inline-flex; align-items:center; height:52rpx; padding:0 20rpx; border-radius:var(--a); font-size:24rpx; font-weight:var(--weight); background:rgba(var(--rgb),.86); color:var(--fg); border:1px solid rgba(255,255,255,.18); }
+.play.look-dice .dc-lead-arrived .dc-lead-badge,.play.look-dice .dc-pickup-badge { background:var(--btn); color:var(--on); border-color:transparent; }
+.play.look-dice .dc-lead-jump { animation:dcLeadJump .42s ease-out; }
+@keyframes dcLeadJump { 0% { transform:translateY(0); } 35% { transform:translateY(-14rpx); } 65% { transform:translateY(0); } 82% { transform:translateY(-6rpx); } 100% { transform:translateY(0); } }

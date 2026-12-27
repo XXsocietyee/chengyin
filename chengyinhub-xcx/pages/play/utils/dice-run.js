@@ -401,6 +401,11 @@ function methods(req, tools) {
     const ctx = endingFor(this)
     if (ctx.playing || !ctx.current()) return
     ctx.playing = true
+    const run = (this._runPanels || {}).run || {}
+    const authorLines = (o && o.authorLines) || ((this.data.dice.page || {}).ending || {}).authorLines || null
+    const lastLine = this._diceLastRollLine(run, authorLines) || ''
+    ctx.lastLine = lastLine
+    this._diceSet({ lastLine })
     const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
     const end = () => { if (ctx.current() && !ctx.ended) { ctx.ended = true; this._diceTell('ending-bottom') } }
     const play = (ch) => {
@@ -482,7 +487,9 @@ function methods(req, tools) {
         if (card) play.card = card
       } else if (this._bookCard && this._bookCard.url) play.card = this._bookCard
     }
-    const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play, film: (this._flyLayout || {}).film }, more)
+    const lastLine = (this._diceEnding && this._diceEnding.lastLine) || this.data.dice.lastLine || (run && run.phase === 'DONE' ? this._diceLastRollLine(run, ((this.data.dice.page || {}).ending || {}).authorLines || null) : '') || ''
+    const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play, film: (this._flyLayout || {}).film }, lastLine ? { lastLine } : {}, more)
+    if (lastLine && this.data.dice.lastLine !== lastLine) this._diceSet({ lastLine })
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
   /** 战报（用时照它）、各站的奖励、路线卡：一局各做一次，好了自己补进护照；没好那一页就不出 */
@@ -602,6 +609,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
+    this._diceStuckClear()
     if (this._clearCardMotion) this._clearCardMotion()
     if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
     if (this._quizSound) this._quizSound.left(this)
@@ -655,6 +663,10 @@ function methods(req, tools) {
   _diceOwnBack(scene) { const s = this._diceStage, d = (s && s.data && s.data.d) || {}, own = scene === 'book' || scene === 'passport' && !!(d['run-passport'] || {}).seen; if (own !== !!this.data.dice.ownBack) this._diceSet({ ownBack: own }) },
   onDiceView(e) {
     frame.view(this, e.detail)
+    if (e.detail.scene === 'quiz') {
+      if (e.detail.step === 'back' || e.detail.step === 'leave') this._diceStuckClear()
+      else if (!this._stuckState) this._diceStuckArm(!!(e.detail.hasHint || (this.data.quiz && this.data.quiz.hasHint)))
+    }
     this._diceOwnBack(e.detail.scene); const fly = e.detail.scene === 'duel' && e.detail.step === 'leave', c = this._diceStage && this._diceStage.data
     if (fly) { this._taleHold(); this._taleRun(c && c.run) }
     if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
@@ -676,6 +688,7 @@ function methods(req, tools) {
   onDicePet(e) {
     if (e.type && e.type.startsWith('touch') && frame.playing(this)) return
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
+    if (what === 'touchstart' && this._stuckState) this._diceStuckTouch()
     if (on && on[what]) on[what](e)
     if (this._next && what === 'touchstart') this._next.touch(e)
     if (this._dice && e.type && e.type.startsWith('touch')) this._dice.hand(e, 'story')   // 往左滑进宠物模式
@@ -689,6 +702,7 @@ function methods(req, tools) {
   onSeatGo(e) { frame.remember(this, e); this._seatGo(e) }, onSeatNav() { this._seatNav() }, onNextTap(e) { this._seatTap(e) }, onNextDown(e) { this._seatTap(e, 'down') },
   onDiceLead(e) { this._leadAct(e) },
   onCardQuizAct(e) {
+    this._diceStuckTouch()
     const type = e.detail.type
     if ((type === 'ink' || type === 'up') && this._quizNow && !this._quizNow.veil) frame.main(this, '')
     if (type === 'close') frame.main(this, 'back')
@@ -696,6 +710,7 @@ function methods(req, tools) {
     return this.onQuizAct(e)
   },
   onCardQuizDone(e) {
+    this._diceStuckClear()
     frame.main(this, 'leave')
     return this.onQuizDone(e)
   },
@@ -706,6 +721,47 @@ function methods(req, tools) {
   // 2026-12-27 E 五处玩法提升宿主接线(纯逻辑在 dice-upgrades.js)
   _diceLeadProgress(opts) { return diceUpgrades.leadProgress(opts) },
   _diceStuckHint(opts) { return diceUpgrades.stuckHintState(opts) },
+  _diceStuckArm(hasHint) {
+    this._diceStuckClear()
+    this._stuckState = { hasHint: !!hasHint, askedCount: 0, armedAt: Date.now() }
+    if (!hasHint) return
+    this._stuckTimer = setTimeout(() => {
+      this._stuckTimer = null
+      this._diceStuckFire()
+    }, diceUpgrades.STUCK_IDLE_MS)
+  },
+  _diceStuckTouch() {
+    if (!this._stuckState || !this._stuckState.hasHint || this._stuckState.askedCount >= diceUpgrades.STUCK_MAX_ASK) return
+    if (this._stuckTimer) clearTimeout(this._stuckTimer)
+    this._stuckState.armedAt = Date.now()
+    this._stuckTimer = setTimeout(() => {
+      this._stuckTimer = null
+      this._diceStuckFire()
+    }, diceUpgrades.STUCK_IDLE_MS)
+  },
+  _diceStuckClear() {
+    if (this._stuckTimer) { clearTimeout(this._stuckTimer); this._stuckTimer = null }
+    this._stuckState = null
+  },
+  _diceStuckFire() {
+    if (this._playDisposed || !this._stuckState || !this._stuckState.hasHint) return
+    const idleMs = Math.max(diceUpgrades.STUCK_IDLE_MS, Date.now() - (this._stuckState.armedAt || 0))
+    const res = this._diceStuckHint({ idleMs, askedCount: this._stuckState.askedCount, hasHint: this._stuckState.hasHint })
+    const ask = !!(res && (res.ask === true || res.shouldPrompt === true))
+    if (res && typeof res.askedCount === 'number') this._stuckState.askedCount = res.askedCount
+    else if (ask) this._stuckState.askedCount += 1
+    if (ask && this._stuckState.askedCount <= diceUpgrades.STUCK_MAX_ASK) {
+      const pet = this._diceStage && this._diceStage.selectComponent && this._diceStage.selectComponent('#pet')
+      if (pet && typeof pet.say === 'function') pet.say('要看提示吗？')
+      if (this._stuckState.askedCount < diceUpgrades.STUCK_MAX_ASK) {
+        this._stuckState.armedAt = Date.now()
+        this._stuckTimer = setTimeout(() => {
+          this._stuckTimer = null
+          this._diceStuckFire()
+        }, diceUpgrades.STUCK_IDLE_MS)
+      }
+    }
+  },
   _diceLastRollLine(run, authorLines) { return diceUpgrades.lastRollLine(run, authorLines) },
   _diceRoadPickup(event) {
     const next = diceUpgrades.roadPickupState(this._roadPickupState || {}, event)
@@ -713,6 +769,15 @@ function methods(req, tools) {
     return next
   },
   _diceLostScene(raw) { return diceUpgrades.lostScene(raw) },
+  _diceShowLostScene(raw) {
+    const out = this._diceLostScene(raw)
+    const lostLines = out.lines.map((text, index) => ({ index, text }))
+    this._diceSet({
+      lostScene: { lines: out.lines, lostLines, seen: out.seen, grantItem: out.grantItem, bagItem: out.bagItem },
+      lostLines,
+    })
+    return out
+  },
   _cardKitShown() { hero.move(this, false, false) },
   _cardKitLeaving() { hero.move(this, true, !!(this.data.playKit || {}).readyForBase) },
   onCardBack(e) { this._cardKitLeaving(); return this.closePlayKit(e) },

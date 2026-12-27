@@ -171,3 +171,238 @@ test('E5: collectible item only enters bag once seen === true', () => {
   assert.equal(seenOut.grantItem, true)
   assert.deepEqual(seenOut.bagItem, item)
 })
+
+// --- Runtime wiring tests for E1–E5 in dice-lead.js / dice-run.js / dice-card.wxml ---
+const fs = require('node:fs')
+const path = require('node:path')
+const diceLead = require('../../pages/play/utils/dice-lead.js')
+const diceRun = require('../../pages/play/utils/dice-run.js')
+
+function makeLeadPage(node, hooks) {
+  const page = {
+    data: { dice: { on: true, look: 'paper', pal: 'default' }, chapter: { id: 1 }, nodes: [node], gpsOk: true },
+    _loc: null,
+    _diceSet(patch) { Object.assign(this.data.dice, patch) },
+    ...diceLead.methods,
+    ...hooks,
+  }
+  return page
+}
+
+test('Wiring E1 + E4: dice-lead calls _diceLeadProgress and _diceRoadPickup on GPS fixes and vibrates on arrival', () => {
+  const prevWx = global.wx
+  const prevSetTimeout = global.setTimeout
+  const vibrates = []
+  const toasts = []
+  const timers = []
+  global.wx = {
+    vibrateShort: o => vibrates.push(o),
+    showToast: o => toasts.push(o),
+  }
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length }
+  try {
+    const node = {
+      nodeId: 101,
+      chapterId: 1,
+      name: '钟楼',
+      address: '中山东路',
+      lat: 31.23,
+      lng: 121.47,
+      done: false,
+      roadPickup: { id: 'rp-1', name: '旧邮票' },
+    }
+    const leadCalls = []
+    const pickupCalls = []
+    let pickupState = {}
+    const p = makeLeadPage(node, {
+      _diceLeadProgress(opts) { leadCalls.push(opts); return leadProgress(opts) },
+      _diceRoadPickup(ev) {
+        pickupCalls.push(ev)
+        pickupState = roadPickupState(pickupState, ev)
+        return pickupState
+      },
+    })
+
+    // First fix ~111m away (u = 0)
+    p._loc = { latitude: 31.231, longitude: 121.47, accuracy: 10, capturedAt: Date.now() }
+    p._leadLay()
+    assert.equal(leadCalls.length, 1)
+    assert.equal(p.data.dice.leads[1].arrived, false)
+    assert.match(p.data.dice.leads[1].leadText, /^还有 \d+ 米$/)
+    assert.equal(p.data.dice.leads[1].u, 0)
+    assert.equal(pickupCalls.length, 0)
+
+    // Mid-walk fix ~30m away (u > 0.5): digs silently, no toast
+    p._loc = { latitude: 31.23027, longitude: 121.47, accuracy: 10, capturedAt: Date.now() }
+    p._leadLay()
+    assert.equal(leadCalls.length, 2)
+    assert.ok(p.data.dice.leads[1].u > 0.5)
+    assert.equal(pickupCalls.length, 1)
+    assert.equal(pickupCalls[0].type, 'dig')
+    assert.equal(toasts.length, 0)
+
+    // Arrival fix (0m): triggers vibrate burst matching [90,70,90,70,160], jump, toast 2200ms, badgeDelta
+    p._loc = { latitude: 31.23, longitude: 121.47, accuracy: 10, capturedAt: Date.now() }
+    p._leadLay()
+    assert.equal(p.data.dice.leads[1].arrived, true)
+    assert.equal(p.data.dice.leads[1].leadText, '到了')
+    assert.equal(p.data.dice.leads[1].leadJump, true)
+    assert.equal(vibrates.length, 1)
+    assert.deepEqual(timers.map(t => t.ms), [160, 320])
+    timers.forEach(t => t.fn())
+    assert.equal(vibrates.length, 3)
+    assert.equal(pickupCalls.length, 2)
+    assert.equal(pickupCalls[1].type, 'arrive')
+    assert.equal(toasts.length, 1)
+    assert.equal(toasts[0].title, '获得 旧邮票')
+    assert.equal(toasts[0].duration, 2200)
+    assert.equal(p.data.dice.leads[1].pickupToast, '获得 旧邮票')
+    assert.equal(p.data.dice.leads[1].badgeDelta, 1)
+
+    // Re-render at arrival does not re-trigger vibrate or toast
+    p._leadLay()
+    assert.equal(vibrates.length, 3)
+    assert.equal(toasts.length, 1)
+
+    const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/dice-card.wxml'), 'utf8')
+    assert.match(wxml, /m\.leadText/)
+    assert.match(wxml, /m\.pickupToast/)
+  } finally {
+    global.wx = prevWx
+    global.setTimeout = prevSetTimeout
+  }
+})
+
+test('Wiring E2: _diceStuckArm / Touch / Clear manage 45s timer and call _diceStuckHint + pet.say max 2x', () => {
+  const prevSetTimeout = global.setTimeout
+  const prevClearTimeout = global.clearTimeout
+  let nextId = 1
+  const scheduled = new Map()
+  global.setTimeout = (fn, ms) => {
+    const id = nextId++
+    scheduled.set(id, { fn, ms })
+    return id
+  }
+  global.clearTimeout = id => { scheduled.delete(id) }
+  try {
+    const m = diceRun.methods(() => Promise.resolve({}), { toast() {} })
+    const said = []
+    const hintCalls = []
+    const ctx = {
+      data: { dice: { on: true }, quiz: { hasHint: true } },
+      _playDisposed: false,
+      _diceStage: { selectComponent: sel => sel === '#pet' ? { say: msg => said.push(msg) } : null },
+      _diceStuckHint(opts) { hintCalls.push(opts); return m._diceStuckHint.call(this, opts) },
+      _diceStuckArm: m._diceStuckArm,
+      _diceStuckTouch: m._diceStuckTouch,
+      _diceStuckClear: m._diceStuckClear,
+      _diceStuckFire: m._diceStuckFire,
+      onCardQuizAct: m.onCardQuizAct,
+      onCardQuizDone: m.onCardQuizDone,
+      onQuizAct() {},
+      onQuizDone() {},
+      _quizNow: { veil: true },
+    }
+
+    // No hint => no timer armed
+    ctx._diceStuckArm(false)
+    assert.equal(scheduled.size, 0)
+
+    // Has hint => armed at 45000ms
+    ctx._diceStuckArm(true)
+    assert.equal(scheduled.size, 1)
+    assert.equal(Array.from(scheduled.values())[0].ms, 45000)
+
+    // Touch resets the timer
+    const firstId = Array.from(scheduled.keys())[0]
+    ctx.onCardQuizAct({ detail: { type: 'tap' } })
+    assert.equal(scheduled.has(firstId), false)
+    assert.equal(scheduled.size, 1)
+
+    // Fire 1st time
+    const [id1, t1] = Array.from(scheduled.entries())[0]
+    scheduled.delete(id1)
+    t1.fn()
+    assert.equal(hintCalls.length, 1)
+    assert.deepEqual(said, ['要看提示吗？'])
+    assert.equal(scheduled.size, 1)
+
+    // Fire 2nd time (max 2x, no further timer scheduled)
+    const [id2, t2] = Array.from(scheduled.entries())[0]
+    scheduled.delete(id2)
+    t2.fn()
+    assert.equal(hintCalls.length, 2)
+    assert.deepEqual(said, ['要看提示吗？', '要看提示吗？'])
+    assert.equal(scheduled.size, 0)
+
+    // Clear removes pending timer on done
+    ctx._diceStuckArm(true)
+    assert.equal(scheduled.size, 1)
+    ctx.onCardQuizDone({})
+    assert.equal(scheduled.size, 0)
+  } finally {
+    global.setTimeout = prevSetTimeout
+    global.clearTimeout = prevClearTimeout
+  }
+})
+
+test('Wiring E3: _diceTale and _diceBook share exact lastLine via _diceLastRollLine', () => {
+  const m = diceRun.methods(() => Promise.resolve({ code: 200, data: {} }), { toast() {} })
+  const calls = []
+  const ctx = {
+    data: {
+      dice: { on: true, page: { ending: { authorLines: { roadWin: '作者：你赢了我' } }, passport: {} } },
+      nodes: [],
+      topicId: 1,
+      activityId: 0,
+    },
+    _runPanels: { run: { sessionId: 's1', phase: 'PLAYING', roadRoll: 'player_win' } },
+    _diceStage: { tell() {} },
+    _diceKit: { playOf: () => ({ nodes: [] }) },
+    _runSessionScope: () => 'scope-1',
+    _diceSet(patch) { Object.assign(this.data.dice, patch) },
+    setData(patch) {
+      if (patch['dice.page.passport']) this.data.dice.page.passport = patch['dice.page.passport']
+    },
+    _diceLastRollLine(run, author) { calls.push({ run, author }); return m._diceLastRollLine.call(this, run, author) },
+    _diceEndingChapter: () => Promise.resolve(null),
+    _diceTale: m._diceTale,
+    _diceBook: m._diceBook,
+    _diceBookMore() {},
+    _diceRouteCard() {},
+    _diceTell() {},
+    _reviewOrderedNodes: () => [],
+    _reviewDistanceKm: () => 0,
+    _runElapsedSeconds: () => 0,
+  }
+  ctx._diceTale({ over: true })
+  assert.equal(calls.length, 1)
+  assert.equal(ctx._diceEnding.lastLine, '作者：你赢了我')
+  assert.equal(ctx.data.dice.lastLine, '作者：你赢了我')
+
+  ctx._diceBook()
+  assert.equal(ctx.data.dice.page.passport.lastLine, '作者：你赢了我')
+})
+
+test('Wiring E5: _diceShowLostScene calls _diceLostScene, caps at 5, and grants only when seen === true', () => {
+  const m = diceRun.methods(() => Promise.resolve({}), { toast() {} })
+  const calls = []
+  const ctx = {
+    data: { dice: { on: true } },
+    _diceSet(patch) { Object.assign(this.data.dice, patch) },
+    _diceLostScene(raw) { calls.push(raw); return m._diceLostScene.call(this, raw) },
+    _diceShowLostScene: m._diceShowLostScene,
+  }
+  const item = { id: 'badge-1', name: '夜路徽章' }
+  const r1 = ctx._diceShowLostScene({ lines: ['一', '二', '三', '四', '五', '六'], item, seen: false })
+  assert.equal(calls.length, 1)
+  assert.equal(r1.grantItem, false)
+  assert.equal(ctx.data.dice.lostLines.length, 5)
+  assert.equal(ctx.data.dice.lostScene.grantItem, false)
+  assert.equal(ctx.data.dice.lostScene.bagItem, null)
+
+  const r2 = ctx._diceShowLostScene({ lines: ['一', '二'], item, seen: true })
+  assert.equal(calls.length, 2)
+  assert.equal(r2.grantItem, true)
+  assert.deepEqual(ctx.data.dice.lostScene.bagItem, item)
+})

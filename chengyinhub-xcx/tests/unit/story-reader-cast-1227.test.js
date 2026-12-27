@@ -276,3 +276,85 @@ test('G 角色档案字段映射(仅用现有 cast-config 字段)与顶部 toast
   page.onCastToastTap({ currentTarget: { dataset: { id: 'c_g' } } });
   assert.equal(patches.length, 2);
 });
+
+test('B 网页时序与视觉对齐: 3600ms toast、620/320/750ms 拾取飞入、2 列角色卡模糊与新线索动画', () => {
+  assert.equal(cast.DIALOGUE_TOAST_MS, 3600);
+  assert.equal(cast.PICKUP_FLY_MS, 620);
+  assert.equal(cast.BAG_BOUNCE_MS, 320);
+  assert.equal(cast.PICKUP_BADGE_MS, 750);
+
+  assert.deepEqual(cast.pickupTimings(false), {
+    flyMs: 620,
+    bounceMs: 320,
+    badgeMs: 750,
+    easing: 'cubic-bezier(.5,0,.6,1)',
+  });
+  assert.deepEqual(cast.pickupTimings(true), {
+    flyMs: 1,
+    bounceMs: 1,
+    badgeMs: 1,
+    easing: 'cubic-bezier(.5,0,.6,1)',
+  });
+
+  const playJs = read('pages/play/index.js');
+  assert.match(playJs, /DIALOGUE_TOAST_MS/);
+  assert.match(playJs, /clearTimeout\(this\._castToastTimer\)/);
+  assert.match(playJs, /advanceDialogueToast\(state\)/);
+
+  const playWxml = read('pages/play/index.wxml');
+  assert.match(playWxml, /放进背包/);
+  assert.match(playWxml, /bindtap="onPickupSurpriseConfirm"/);
+  assert.match(playWxml, /castpick__fly/);
+
+  const castWxss = read('pages/play/cast-play.wxss');
+  assert.match(castWxss, /620ms cubic-bezier\(\.5,0,\.6,1\)/);
+  assert.match(castWxss, /scale\(1\.1\)/);
+  assert.match(castWxss, /scale\(\.22\) rotate\(24deg\)/);
+  assert.match(castWxss, /320ms/);
+  assert.match(castWxss, /transition-duration:1ms/);
+  assert.match(castWxss, /grid-template-columns:1fr 1fr/);
+  assert.match(castWxss, /blur\(16px\) brightness\(\.4\) saturate\(\.5\)/);
+  assert.match(castWxss, /scale\(1\.25\)/);
+  assert.match(castWxss, /content:"\?"/);
+  assert.match(castWxss, /1s ease \.45s/);
+  assert.match(castWxss, /translateY\(16px\)/);
+
+  const castWxml = read('pages/play/cast-play.wxml');
+  assert.match(castWxml, /is-fresh/);
+
+  const castApi = cast.methods(() => Promise.resolve({}));
+  assert.equal(typeof castApi.onPickupSurpriseConfirm, 'function');
+
+  // 定时器在 onCastToastTap 与 _castStopVoice(onUnload 调用) 时清理
+  const cleared = [];
+  const fakeTimer = 42;
+  const origClear = global.clearTimeout;
+  global.clearTimeout = (id) => cleared.push(id);
+  try {
+    const p = Object.assign({
+      data: { carol: true, cast: { toast: { active: null, queue: [] } } },
+      _castToastTimer: fakeTimer,
+      _pickupFlyT: 43,
+      _pickupBounceT: 44,
+      _pickupBadgeT: 45,
+      setData() {},
+    }, castApi);
+    p.onCastToastTap();
+    p._castStopVoice();
+    assert.ok(cleared.includes(42));
+    assert.ok(cleared.includes(43));
+    assert.ok(cleared.includes(44));
+    assert.ok(cleared.includes(45));
+  } finally {
+    global.clearTimeout = origClear;
+  }
+
+  // Carol 保护: onPickupSurpriseConfirm 直接跳过
+  const carolPatches = [];
+  const carolPage = Object.assign({
+    data: { carol: true, pickupSurprise: { surpriseLine: '你捡到了「铃铛」' }, reducedMotion: false },
+    setData(p) { carolPatches.push(p); },
+  }, castApi);
+  carolPage.onPickupSurpriseConfirm();
+  assert.equal(carolPatches.length, 0);
+});

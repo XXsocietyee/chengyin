@@ -445,14 +445,32 @@ Page({
   ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req), ...castMoments.methods(req),
   enqueueDialogueToast(item, opts) {
     if (this.data.carol || (opts && (opts.isCarol || opts.carol)) || !this.data.cast || !this.data.cast.on) return null;
-    const next = castPlay.enqueueDialogueToast(this.data.cast.toast, item, opts);
+    if (this._castToastTimer) { clearTimeout(this._castToastTimer); this._castToastTimer = null; }
+    let state = this.data.cast.toast;
+    if (state && state.active && item && String(item.id || '') !== String(state.active.id || '')) {
+      state = castPlay.advanceDialogueToast(state);
+    }
+    const next = castPlay.enqueueDialogueToast(state, item, opts);
     this.setData({ 'cast.toast': next });
+    if (next && next.active) {
+      this._castToastTimer = setTimeout(() => {
+        this._castToastTimer = null;
+        this.advanceDialogueToast();
+      }, castPlay.DIALOGUE_TOAST_MS);
+    }
     return next;
   },
   advanceDialogueToast() {
+    if (this._castToastTimer) { clearTimeout(this._castToastTimer); this._castToastTimer = null; }
     if (this.data.carol || !this.data.cast || !this.data.cast.on) return null;
     const next = castPlay.advanceDialogueToast(this.data.cast.toast);
     this.setData({ 'cast.toast': next });
+    if (next && next.active) {
+      this._castToastTimer = setTimeout(() => {
+        this._castToastTimer = null;
+        this.advanceDialogueToast();
+      }, castPlay.DIALOGUE_TOAST_MS);
+    }
     return next;
   },
   ...journeyCheckRecovery.methods(req), ...actionReady.methods((d) => ready.warm(d, askContext)),

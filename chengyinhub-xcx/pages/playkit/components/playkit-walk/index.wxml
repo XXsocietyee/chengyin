@@ -40,6 +40,10 @@ module.exports = {
           aria-role="button" aria-label="{{ctaLabel}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(syncing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{ctaLabel}}
     </view>
+    <view wx:if="{{!skipped && done}}" class="g-btn g-btn--go wk__cont" catchtap="onClose"
+          aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">
+      继续
+    </view>
     <view wx:if="{{!skipped && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="wk__skip--press" hover-stay-time="80">跳过这一站</view>
   </view>

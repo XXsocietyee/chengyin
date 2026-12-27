@@ -31,6 +31,10 @@
         </view>
         <view wx:elif="{{m.type === 'classify'}}" class="dc-holes"><view></view><view></view><view></view></view>
       </view>
+      <view wx:if="{{m.lead && (m.leadText || m.pickupToast)}}" class="dc-lead-meta {{m.arrived ? 'dc-lead-arrived' : ''}} {{m.leadJump ? 'dc-lead-jump' : ''}}">
+        <text wx:if="{{m.leadText}}" class="dc-lead-badge">{{m.leadText}}</text>
+        <text wx:if="{{m.pickupToast}}" class="dc-pickup-badge">{{m.pickupToast}}</text>
+      </view>
       <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view class="dc-fade"></view>
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <view class="dc-copy">

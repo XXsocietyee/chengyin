@@ -44,14 +44,35 @@ function pick(d) {
   if (d.nextNode) return mine.find(n => same(n.nodeId, d.nextNode.nodeId)) || null
   return mine.find(placed) || mine.find(visible) || null
 }
-function minutes(d, n, loc) {
-  if (!placed(n) || n.done) return 0
+const ARRIVE_VIBRATE = [90, 70, 90, 70, 160]
+function playArriveVibrate() {
+  if (typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return
+  let at = 0
+  for (let i = 0; i < ARRIVE_VIBRATE.length; i += 2) {
+    const delay = at
+    if (delay === 0) {
+      try { wx.vibrateShort({ type: 'medium', fail: () => {} }) } catch (e) {}
+    } else {
+      setTimeout(() => {
+        try { wx.vibrateShort({ type: 'medium', fail: () => {} }) } catch (e) {}
+      }, delay)
+    }
+    at += ARRIVE_VIBRATE[i] + (ARRIVE_VIBRATE[i + 1] || 0)
+  }
+}
+function freshDist(d, n, loc) {
+  if (!placed(n) || n.done) return null
   const now = Date.now()
   if (d.gpsOk !== true || d.gpsLowAcc || !loc || isLowAccuracy(loc.accuracy) || !Number.isSafeInteger(loc.capturedAt) ||
-    loc.capturedAt <= 0 || loc.capturedAt > now || isStaleFix(loc, now)) return 0
+    loc.capturedAt <= 0 || loc.capturedAt > now || isStaleFix(loc, now)) return null
   const { latitude, longitude } = loc
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !placed({ lat: latitude, lng: longitude })) return 0
-  const m = Math.ceil(haversine(latitude, longitude, +n.lat, +n.lng) / PACE)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !placed({ lat: latitude, lng: longitude })) return null
+  return Math.max(0, haversine(latitude, longitude, +n.lat, +n.lng))
+}
+function minutes(d, n, loc) {
+  const dist = freshDist(d, n, loc)
+  if (dist == null) return 0
+  const m = Math.ceil(dist / PACE)
   return m > 60 ? 0 : m
 }
 
@@ -252,8 +273,50 @@ const methods = {
     const leads = {}, was = d.dice.leads || {}
     const put = (id, n) => {
       if (!allowed(n) || !same(n.chapterId, id) || anywhere(d, n) || !n.name || !(placed(n) || visible(n))) return
-      const m = same(id, ch) && !this._playLocationDeclined && minutes(d, n, this._loc)
-      leads[id] = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, addr: visible(n) || '', pin: point(n), result: m ? '走过去 ' + m + ' 分钟' : '' }
+      const isCur = same(id, ch) && !this._playLocationDeclined
+      const dist = isCur ? freshDist(d, n, this._loc) : null
+      const m = dist != null ? Math.ceil(dist / PACE) : 0
+      const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
+      if (isCur && dist != null && typeof this._diceLeadProgress === 'function') {
+        const store = this._leadState || (this._leadState = {})
+        const key = String(n.nodeId)
+        const st = store[key] || (store[key] = { totalM: Math.max(Math.round(dist), 1), prevM: undefined, arrived: false, leadJump: false, dug: false, deposited: false, pickupToast: '', badgeDelta: 0 })
+        const prog = this._diceLeadProgress({ totalM: st.totalM, remainM: Math.round(dist), prevM: st.prevM, hasLocation: true })
+        if (prog && prog.mode === 'live') {
+          const prevArrived = !!st.arrived
+          st.prevM = prog.remainM
+          st.arrived = !!prog.arrived
+          leadObj.remainM = prog.remainM
+          leadObj.u = prog.progress
+          leadObj.arrived = st.arrived
+          leadObj.leadText = st.arrived ? '到了' : '还有 ' + prog.remainM + ' 米'
+          if (st.arrived && !prevArrived) {
+            playArriveVibrate()
+            st.leadJump = true
+          }
+          if (st.leadJump) leadObj.leadJump = true
+          if (typeof this._diceRoadPickup === 'function') {
+            if (prog.progress > 0.5 && !st.dug) {
+              st.dug = true
+              this._diceRoadPickup({ type: 'dig', item: n.roadPickup || n.pickupItem || null })
+            }
+            if (prog.progress >= 1 && !st.deposited) {
+              st.deposited = true
+              const pk = this._diceRoadPickup({ type: 'arrive' })
+              if (pk && pk.toast) {
+                st.pickupToast = pk.toast
+                st.badgeDelta = (st.badgeDelta || 0) + (pk.badgeDelta || 0)
+                if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+                  try { wx.showToast({ title: pk.toast, icon: 'none', duration: 2200 }) } catch (e) {}
+                }
+              }
+            }
+          }
+          if (st.pickupToast) leadObj.pickupToast = st.pickupToast
+          if (st.badgeDelta) leadObj.badgeDelta = st.badgeDelta
+        }
+      }
+      leads[id] = leadObj
     }
     list(d.chapterPrior).forEach(c => {
       put(c.id, find(d, (was[c.id] || {}).id))
