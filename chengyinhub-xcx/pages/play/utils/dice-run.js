@@ -22,6 +22,7 @@ const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟�
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
+const diceUpgrades = require('./dice-upgrades.js')
 const { normalizeRunStartMode, skippedOnly } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const withCover = require('./row-cover.js')
@@ -189,7 +190,7 @@ function methods(req, tools) {
   /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面。broken 是 'net'：画面好好的，只是没连上 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
-    this._clearCardMotion()
+    if (this._clearCardMotion) this._clearCardMotion()
     this._diceNet = this._diceNet === undefined && broken === 'net' && !!this._diceStage   // 自己换回只试一次，又没成就等玩家点
     clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
@@ -601,7 +602,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
-    this._clearCardMotion()
+    if (this._clearCardMotion) this._clearCardMotion()
     if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
     if (this._quizSound) this._quizSound.left(this)
     this._diceLeft(); if (this._diceHomeT) clearTimeout(this._diceHomeT)
@@ -702,6 +703,16 @@ function methods(req, tools) {
     this._heroShown = ''; this._fromCard = null
     frame.clear(this); hero.clear(this)
   },
+  // 2026-12-27 E 五处玩法提升宿主接线(纯逻辑在 dice-upgrades.js)
+  _diceLeadProgress(opts) { return diceUpgrades.leadProgress(opts) },
+  _diceStuckHint(opts) { return diceUpgrades.stuckHintState(opts) },
+  _diceLastRollLine(run, authorLines) { return diceUpgrades.lastRollLine(run, authorLines) },
+  _diceRoadPickup(event) {
+    const next = diceUpgrades.roadPickupState(this._roadPickupState || {}, event)
+    this._roadPickupState = next
+    return next
+  },
+  _diceLostScene(raw) { return diceUpgrades.lostScene(raw) },
   _cardKitShown() { hero.move(this, false, false) },
   _cardKitLeaving() { hero.move(this, true, !!(this.data.playKit || {}).readyForBase) },
   onCardBack(e) { this._cardKitLeaving(); return this.closePlayKit(e) },

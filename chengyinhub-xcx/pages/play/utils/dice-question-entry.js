@@ -26,7 +26,7 @@ function scope(page) {
   const d = page.data
   if (page._playDisposed || d.isMock || d.isPreview || d.carol || !!(d.dice || {}).on === !!page._entryPlain || !page._runSessionScope) return
   const s = page._runSessionScope()
-  if (s.memberId && s.topicId && s.routeSessionId && page._entrySource === owner(s) &&
+  if (s && s.memberId && s.topicId && s.routeSessionId && page._entrySource === owner(s) &&
       !page._routeOfflineCopy && !d.storyExpired && !d.storyOffline && !d.routeCopy && page._playable !== false) return s
 }
 function pending(s) {
