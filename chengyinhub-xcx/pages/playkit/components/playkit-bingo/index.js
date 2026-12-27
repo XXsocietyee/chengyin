@@ -36,6 +36,13 @@ function lineCount(filled) {
   return LINES.filter((l) => l.every((i) => filled[i])).length;
 }
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
@@ -88,8 +95,10 @@ Component({
         const reward = full ? this.data.fullReward : this.data.lineReward;
         const text = (full ? '九格全亮！' : '连成一线！') + (reward ? reward + ' 已放进背包' : '奖励已放进背包');
         if (!this.data.gres || this.data.gres.t !== text) gkResult.ok(this, text, { silent: !(crossed || justFull), won: '九宫格连线' });
+        setStageVerdict(this, 'win');
       } else if (this.data.gres) {
         gkResult.reset(this);
+        setStageVerdict(this, '');
       }
       this._lastLines = lines;
       this._lastFull = full;
@@ -111,6 +120,6 @@ Component({
       });
     },
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
-    onClose() { this.triggerEvent('close'); },
+    onClose() { setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });

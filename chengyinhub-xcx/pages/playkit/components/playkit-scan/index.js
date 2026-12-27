@@ -112,6 +112,7 @@ Component({
     'show, sessionId': function () {
       this._scanEpoch = (this._scanEpoch || 0) + 1; this._scanning = false; this._lastCode = '';
       clearTimeout(this._sweepTimer); this._sweepTimer = null;
+      this._setVerdict('');
       if (this.data.sweeping || this.data.scanMatched) this.setData({ sweeping: false, scanMatched: false });
     },
     'show, kind, title': function (show, kind) {
@@ -138,13 +139,19 @@ Component({
     /* 扫中后服务端才给 overlayUrl(扫前保密),它从空变有值的那一刻就是「显形」 */
     'overlayUrl': function (url) {
       if (url) this._revealOverlay();
+      if (url) this._setVerdict('win');
       this._refreshAr();
     },
     'arMode': function () { this._refreshAr(); },
     /* 普通三档:服务端的回执(那句话 / 图 / 语音)到了 = 原型 api.ok。这一局里刚扫的那次震一下、台面亮判定圈;
        重开时回执已在就安静地摆着。显形档不走这条(它的回报是镜头里浮出来的东西)。 */
     'show, kind, reply, imageUrl, audioUrl': function (show, kind, reply, imageUrl, audioUrl) {
-      if (!show || normalizeKind(kind) === '显形' || !(reply || imageUrl || audioUrl)) { gkResult.reset(this); return; }
+      if (!show || normalizeKind(kind) === '显形' || !(reply || imageUrl || audioUrl)) {
+        gkResult.reset(this);
+        if (!show) this._setVerdict('');
+        return;
+      }
+      this._setVerdict('win');
       if (this.data.gres && this.data.gres.ok) return;
       const fresh = this._scannedEpoch === this._scanEpoch;
       gkResult.ok(this, reply, { silent: !fresh, won: WON_TEXT });
@@ -185,7 +192,7 @@ Component({
           if (!current()) return;
           this._scanning = false;
           const code = String((res && res.result) || '').trim();
-          if (!code) { cyToast('没读到码'); return; }
+          if (!code) { this._setVerdict('fail'); cyToast('没读到码'); return; }
           motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
           this._scannedEpoch = epoch;   // 这一局里扫过:回执到了算「刚做成」
           this.triggerEvent('scanned', { code: code });
@@ -201,7 +208,10 @@ Component({
       clearTimeout(this._sweepTimer);
       this._sweepTimer = setTimeout(() => {
         this._sweepTimer = null;
-        if (epoch === this._scanEpoch && this.data.sweeping) this.setData({ sweeping: false });
+        if (epoch === this._scanEpoch && this.data.sweeping) {
+          this.setData({ sweeping: false });
+          if (!(this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl)) this._setVerdict('fail');
+        }
       }, SWEEP_HOLD_MS);
     },
 
@@ -221,6 +231,7 @@ Component({
         if (epoch === this._scanEpoch && !this.data.overlayUrl && this.data.reply === '' && this._lastCode === code) {
           this._lastCode = '';
           this.setData({ scanMatched: false });
+          this._setVerdict('fail');
         }
       }, 6000);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
@@ -300,6 +311,10 @@ Component({
       this.setData({ playing: !this.data.playing });
       this.triggerEvent('audio', { playing: this.data.playing });
     },
-    onClose() { this.triggerEvent('close'); },
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
+    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

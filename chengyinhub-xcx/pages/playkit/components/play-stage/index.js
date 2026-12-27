@@ -136,7 +136,7 @@ function revealGap() {
 const RCPT_CHECK_MS = 160;
 const RCPT_FADE_MS = 2200;
 const RCPT_DROP_MS = 2700;
-const OUTCOME_HOLD_MS = 1000;
+const OUTCOME_HOLD_MS = 1100;
 /** 所在的分发器 cy-playkit */
 function dispatcherOf(comp) {
   let owner = comp;
@@ -273,6 +273,8 @@ Component({
     rowFull: false,
     outcomeCard: null,
     outcomeShown: false,
+    palKind: '',
+    palShown: false,
   },
   observers: {
     show: function (show) {
@@ -329,6 +331,24 @@ Component({
           if (this.data.show && this.data.outcomeCard) this.setData({ outcomeShown: true });
         }, OUTCOME_HOLD_MS);
       }
+      const palKind = show && (verdict === 'win' || verdict === 'fail') ? verdict : '';
+      if (!palKind) {
+        this._clearPalTimer();
+        if (this.data.palKind) patch.palKind = '';
+        if (this.data.palShown) patch.palShown = false;
+      } else if (this.data.reducedMotion) {
+        this._clearPalTimer();
+        if (this.data.palKind !== palKind) patch.palKind = palKind;
+        if (!this.data.palShown) patch.palShown = true;
+      } else if (this.data.palKind !== palKind) {
+        this._clearPalTimer();
+        patch.palKind = palKind;
+        patch.palShown = false;
+        this._palT = setTimeout(() => {
+          this._palT = null;
+          if (this.data.show && this.data.palKind === palKind) this.setData({ palShown: true });
+        }, 16);
+      }
       if (Object.keys(patch).length) this.setData(patch);
     },
     'show, deadlineAt': function (show, deadlineAt) {
@@ -366,7 +386,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearOutcomeTimer(); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearOutcomeTimer(); this._clearPalTimer(); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -377,6 +397,7 @@ Component({
   methods: {
     _clearEnter() { clearTimeout(this._peT1); clearTimeout(this._peT2); },
     _clearOutcomeTimer() { if (this._outcomeT) { clearTimeout(this._outcomeT); this._outcomeT = null; } },
+    _clearPalTimer() { if (this._palT) { clearTimeout(this._palT); this._palT = null; } },
     /* 顶上那两行谁在、谁不在,决定内容从哪儿开始。
        ⚠️ 不能写死:2026-09-16 之前限时条从来喂不到值、永远不显示,于是写死的
        `topPad + 62` 一直看着没问题;接通那天起它就正好压在题干上。 */
@@ -421,9 +442,9 @@ Component({
     _stopDeadline() { if (this._deadline) { clearTimeout(this._deadline); this._deadline = null; } },
     _stopBurn() { if (this._burn) { clearTimeout(this._burn); this._burn = null; } this._burning = false; },
     _stopAll() {
-      this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer();
+      this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer(); this._clearPalTimer();
       this._done = false;
-      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false, rowFull: false, outcomeShown: false });
+      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false, rowFull: false, outcomeShown: false, palKind: '', palShown: false });
     },
 
     /** 开一局。校准 → 3-2-1 → 真正开跑,缺哪步跳哪步。 */
@@ -431,7 +452,8 @@ Component({
       this._done = false;
       this._clearReceipt();
       this._clearOutcomeTimer();
-      this.setData({ verdict: '', verdictText: '', timedOut: false, rowWin: false, rowFull: false, outcomeShown: false });
+      this._clearPalTimer();
+      this.setData({ verdict: '', verdictText: '', timedOut: false, rowWin: false, rowFull: false, outcomeShown: false, palKind: '', palShown: false });
       if (options && options.immediate === true) { this._run(); return; }
       if (this.data.calibrateLabel) { this.setData({ calibrating: true }); return; }
       this._afterCalibrate();

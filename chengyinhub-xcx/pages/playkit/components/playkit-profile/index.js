@@ -63,6 +63,7 @@ Component({
         if (done) kitDraft.drop(this);
         else kitDraft.flush(this);
         this._formSignature = '';
+        this._setVerdict('');
         return;
       }
       const signature = JSON.stringify([questions, answers, done]);
@@ -91,9 +92,13 @@ Component({
         const opt = first && first.kind === 'pick' ? (first.options || []).find(o => o.key === form[first.key]) : null;
         const a = first ? (opt ? (opt.label || opt.key) : form[first.key]) : '';
         gkResult.ok(this, '档案已建好，后面的故事会用到它', { silent: !this._submitted, won: '建档' + (a ? ' · ' + a : '') });
+        this._setVerdict('win');
         if (this._submitted) stageWave(this, false);
       }
-      else if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
+      else {
+        if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
+        this._setVerdict('');
+      }
       this._submitted = false;
     },
     'avatar, avatarUrl': function () {
@@ -167,7 +172,12 @@ Component({
       });
     },
 
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     onClose() {
+      this._setVerdict('');
       if (this.data.done) kitDraft.drop(this);
       else kitDraft.flush(this);
       this.triggerEvent('close');

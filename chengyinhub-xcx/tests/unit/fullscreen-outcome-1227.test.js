@@ -59,11 +59,12 @@ test('play-stage: verdict 后先停 1000ms 再滑入结果卡, detached 清理�
     obs.call(vm, true, 'win', rules, false, null);
     assert.ok(vm.data.outcomeCard, 'outcomeCard 已生成');
     assert.equal(vm.data.outcomeShown, false, '判定当刻先保留分数, 不立刻滑入');
-    assert.equal(timers.length, 1);
-    assert.equal(timers[0].ms, 1000, '停留时长必须为 1000ms');
+    // 2026-12-27 对齐网页 full/pal.js 数值: wait=1100ms, 另起 16ms 宠物入场定时器
+    const outcomeTimer = timers.find((t) => t.ms === 1100);
+    assert.ok(outcomeTimer, '停留时长必须为 1100ms (full/pal.js)');
 
-    timers[0].fn();
-    assert.equal(vm.data.outcomeShown, true, '1000ms 后切到 outcomeShown');
+    outcomeTimer.fn();
+    assert.equal(vm.data.outcomeShown, true, '1100ms 后切到 outcomeShown');
 
     // detached 必须清理未到点的定时器
     const vm2 = makeVm(comp, { show: true, verdict: 'fail', reducedMotion: false });
@@ -100,7 +101,7 @@ test('play-stage: reducedMotion 跳过 1000ms 等待直接展示, 样式仅用 t
 
   const wxss = read('pages/playkit/components/play-stage/index.wxss');
   const rule = (wxss.match(/\.st__outcome \{[^}]*\}/) || [''])[0];
-  assert.match(rule, /transition:\s*transform \.42s cubic-bezier\(\.22,\s*1,\s*\.36,\s*1\),\s*opacity \.42s cubic-bezier\(\.22,\s*1,\s*\.36,\s*1\)/);
+  assert.match(rule, /transition:\s*transform \.5s cubic-bezier\(\.2,\s*\.9,\s*\.3,\s*1\),\s*opacity \.25s/);
   assert.match(rule, /overflow:\s*visible/);
   assert.match(wxss, /\.st__outcome--reduced[\s\S]*?transition:\s*none/);
 });

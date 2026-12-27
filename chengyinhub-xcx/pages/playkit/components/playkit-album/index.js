@@ -21,7 +21,8 @@ Component({
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
-      if (value) { this._clearSeen(); gkResult.reset(this); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
+      if (value) { this._clearSeen(); gkResult.reset(this); this._setVerdict(this.data.done ? 'win' : ''); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
+      else { this._setVerdict(''); }
     } },
     title: { type: String, value: '相册' },
     // 可能以 {0:…} 对象进来:张数在 JS 里算好成 count,WXML 不读 .length(读了「n / N」和翻页钮会整块不出)
@@ -29,6 +30,7 @@ Component({
     completionEnabled: { type: Boolean, value: false },
     // 第十二轮 k8 N11:刚交完照片(没完成 → 完成)时收起相册,露出下面的「继续故事」;以前要先找到「收起相册」
     done: { type: Boolean, value: false, observer(value, old) {
+      if (value && this.data.show) this._setVerdict('win');
       // 只认「开着相册时交完」这一条上升沿:重开一本已完成的相册(show 与 done 同时到)不自动收
       if (value && old === false && this.data.show && this._shownAt && Date.now() - this._shownAt > 500) {
         clearTimeout(this._doneTimer);
@@ -42,6 +44,10 @@ Component({
   data: { cur: 0, count: 0, imgIn: true, imgOn: {}, gres: null, shotOpen: false },   // imgOn:照片到了才淡入,没到先是相框底色
   lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
     /** 换到第 i 张:先摘掉淡入(回到起点),下一拍装回 —— 过渡把新图带进来 */
@@ -64,10 +70,10 @@ Component({
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
       if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
         this._clearSeen();
-        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, slow(DONE_MS));
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); this._setVerdict('win'); }, slow(DONE_MS));
       }
     },
-    close() { this._clearSeen(); this.triggerEvent('close'); },
+    close() { this._clearSeen(); this._setVerdict(''); this.triggerEvent('close'); },
     onCta() {
       if (!this.data.completionEnabled || this.data.done) { this.close(); return; }
       if (this.data.uploadFailure === 'review_pending') {

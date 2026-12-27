@@ -75,6 +75,7 @@
       </view>
     </view>
   </view>
+  <view wx:if="{{palKind}}" class="st__pal st__pal--{{palKind}} {{palShown ? 'st__pal--shown' : ''}} {{reducedMotion ? 'st__pal--reduced' : ''}}" aria-hidden="true"></view>
   <cy-play-verdict show="{{verdict !== '' && !selfResult && !rowWin}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />
 </view>

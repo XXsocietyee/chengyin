@@ -38,6 +38,13 @@ function remainSeconds(elapsedMs, totalSeconds) {
   return Math.max(0, Math.ceil(totalSeconds - elapsedMs / 1000));
 }
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -55,13 +62,14 @@ Component({
   },
   observers: {
     'show, seconds': function (show, seconds) {
-      if (!show) { this._stop(); gkResult.reset(this); this._configSignature = ''; return; }
+      if (!show) { this._stop(); gkResult.reset(this); setStageVerdict(this, ''); this._configSignature = ''; return; }
       // 开表后服务端回流会把同值属性再赋一遍:配置没变就不重置台面(与 typein 的 _roundSignature 同口径)
       const signature = String(seconds);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
       this._stop();
       gkResult.reset(this);
+      setStageVerdict(this, '');
       this.setData({
         left: seconds > 0 ? seconds : 0,
         oilK: 1, running: false, finished: false,
@@ -97,6 +105,7 @@ Component({
       judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25]
       gkResult.ok(this, this.data.doneText || '时间到', { silent: true });
       // 判对的点阵波(原型 api.ok 的 ditherWave)由台面扫;倒计时没有判定屏,不走 stage.win
+      setStageVerdict(this, 'win');
       const stage = this.selectComponent && this.selectComponent('#cy-play-stage');
       if (stage && typeof stage.ring === 'function') stage.ring(false);
       this.triggerEvent('finish');
@@ -106,6 +115,7 @@ Component({
       if (this.data.running) return;
       const total = this.data.seconds > 0 ? this.data.seconds : 0;
       gkResult.reset(this);
+      setStageVerdict(this, '');
       this._stop();
       // 「再来一次」:油先直接回满(没在走时油位不过渡),下一拍才开始往下退 —— 同一拍里改两次,屏上会是从空灯涨上来
       if (this.data.oilK !== 1 && !this._refilled) {
@@ -120,6 +130,6 @@ Component({
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');
     },
-    onClose() { this._stop(); this._refilled = false; gkResult.reset(this); this._configSignature = ''; this.triggerEvent('close'); },
+    onClose() { this._stop(); this._refilled = false; gkResult.reset(this); setStageVerdict(this, ''); this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

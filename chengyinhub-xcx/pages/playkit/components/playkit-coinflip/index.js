@@ -41,6 +41,13 @@ function normalizeFace(raw) {
 
 const FLIP_WAIT_MS = 8000;  // L02-034
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -74,6 +81,7 @@ Component({
         this._destroyCoin();
         this._stopResult();
         gkResult.reset(this);
+        setStageVerdict(this, '');
         // L02-034: 请求没落地就收起，不能把这次抛留在锁上或画面上
         if (!normalizeFace(this.data.face)) this._dropFailedFlip();
         return;
@@ -173,6 +181,7 @@ Component({
       if (this._coin) this._coin.idle();
       this._stopResult();
       gkResult.reset(this);
+      setStageVerdict(this, '');
       if (!d.shown && d.big === '正面还是反面？' && d.lab === lab && !d.flipping) return;
       this.setData({ shown: '', big: '正面还是反面？', lab, flipping: false });
     },
@@ -218,7 +227,7 @@ Component({
       this.setData({ shown: f, big: label, lab: '', flipping: false });
       this._stopResult();
       // 重开时已有结果 / 画布中途没了:不演,直接摆结果行
-      if (quiet) { gkResult.ok(this, line, { silent: true, won: label }); return; }
+      if (quiet) { gkResult.ok(this, line, { silent: true, won: label }); setStageVerdict(this, 'win'); return; }
       this._land();
       this.triggerEvent('settled', { face: f });
       // 「做成了」那一下(触感 + 勾 + 判定圈)在落定之后一拍,不在点「抛」那一下 —— 点下去只是请求发出
@@ -226,6 +235,7 @@ Component({
         this._resT = null;
         if (this._result !== f || !this.data.show) return;
         gkResult.ok(this, line, { won: label });
+        setStageVerdict(this, 'win');
         const stage = this.selectComponent('#cy-play-stage');
         if (stage && typeof stage.ring === 'function') stage.ring(false);
       }, this.data.reducedMotion ? RESULT_MS_RM : slow(RESULT_MS));
@@ -240,6 +250,6 @@ Component({
       this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false, thud: false }); }, 50);
     },
 
-    onClose() { this._stop(); this._destroyCoin(); this.triggerEvent('close'); },
+    onClose() { this._stop(); this._destroyCoin(); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });

@@ -43,14 +43,20 @@ Component({
       if (!show) {
         if (done) kitDraft.drop(this);
         else kitDraft.flush(this);
+        this._setVerdict('');
         return;
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
       // 1219 R6(9914001 st10 等):交上去回 400「这一句已经留下了」= 这一站上次已经留过(服务端开局时认领了旧的那句),
       // 页面回读后 done 到了:当成留下了,摆通过那一行,说清是上次那句
-      if (done) gkResult.ok(this, this._dupMaybe ? '这一句你上次已经留下了' : '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
-      else gkResult.reset(this);
+      if (done) {
+        gkResult.ok(this, this._dupMaybe ? '这一句你上次已经留下了' : '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+        this._setVerdict('win');
+      } else {
+        gkResult.reset(this);
+        this._setVerdict('');
+      }
       if (done) this._dupMaybe = false;
       this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
@@ -90,7 +96,12 @@ Component({
       this._submitted = true;
       this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()
     },
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     onClose() {
+      this._setVerdict('');
       if (this.data.done) kitDraft.drop(this);
       else kitDraft.flush(this);
       this.triggerEvent('close');

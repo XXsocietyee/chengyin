@@ -54,11 +54,12 @@ Component({
     options(v) { this.setData({ optionList: toList(v) }); },   /* 渲染用归一后的副本 optionList(不写回被监听的 options:那是自触发 observer) */
     'show, selectedKey, locked': function (show, selectedKey, locked) {
       // L02-003
-      if (!show) { this._stopTaste(); clearCooldown(this); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
+      if (!show) { this._stopTaste(); clearCooldown(this); this._setVerdict(''); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
       if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
       // 刚交完这一次、服务端认了:台面画一次彩色点阵波(原型 api.ok → ditherWave)
       if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); gkResult.ok(this, '', { quiet: true, silent: true }); }   // 原型 api.ok(…, true):就地一颗「继续」
+      if (selectedKey) this._setVerdict('win');
       const stage = startStage(selectedKey, locked);
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
@@ -74,6 +75,7 @@ Component({
       if (this.data.answering) this.setData({ answering: false });
       // 判错:台面过一次红色点阵波(原型 api.bad)
       const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
+      this._setVerdict('fail');
       gkResult.bad(this, '不是这一种', { quiet: true, silent: true, stay: true });
       startCooldown(this, this.data.mistakeCooldownSec);
     },
@@ -150,6 +152,10 @@ Component({
       this.setData({ answering: true });
       this.triggerEvent('answer', { key });
     },
-    onClose() { this.triggerEvent('close'); },
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
+    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

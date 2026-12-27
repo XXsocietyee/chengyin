@@ -47,6 +47,13 @@ function fanOf(deck, preview, active) {
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
@@ -117,7 +124,7 @@ Component({
       this._preview = !!cards.length;
       this.setData({ picked: detailOn ? this._active : -1, more: false });
       this._layout();
-      if (!detailOn) { this._clear(); gkResult.reset(this); return; }
+      if (!detailOn) { this._clear(); gkResult.reset(this); setStageVerdict(this, ''); return; }
       // 回执里有翻开的牌:点中的那张翻过来;刚点的那一下等它翻完(0.9s)再给结果,重进页面直接给(不震)
       this._clear();
       const done = () => { this._flipTimer = null; this._settle(!waited); };
@@ -138,6 +145,7 @@ Component({
       const more = !this._preview && (this._deck || []).some((c) => c.opened === false);
       this.setData({ more });
       gkResult.ok(this, OK_TEXT, { silent });
+      setStageVerdict(this, 'win');
       if (!silent) stageWave(this, false);
     },
 
@@ -194,11 +202,12 @@ Component({
     onCloseDetail() {
       this._clear();
       gkResult.reset(this);
+      setStageVerdict(this, '');
       this._fixedFan = null;
       this.setData({ picked: -1, more: false });
       this._layout();
     },
     // 「继续」与退出同一个出口:宿主收起玩法
-    onClose() { this._clear(); this.triggerEvent('close'); },
+    onClose() { this._clear(); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });

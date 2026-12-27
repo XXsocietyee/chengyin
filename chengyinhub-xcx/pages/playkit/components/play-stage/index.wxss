@@ -248,7 +248,7 @@
 .st--sky .st__rcpt.pk-in { animation: none; }
 
 /* 共享结果卡:全空时不渲染;已放进卡包仅在 couponIssued === true 时出现;勋章仅前三名。
-   判定后先停 1000ms 让玩家看清分数,再从底部滑入(仅 transform/opacity,不裁切)。 */
+   判定后先停 1100ms 让玩家看清分数,再从底部滑入(仅 transform/opacity,不裁切)。 */
 .st__outcome {
   position: relative;
   z-index: 9;
@@ -258,13 +258,13 @@
   background: var(--gk-card, rgba(255, 255, 255, .08));
   color: var(--gk-ink, var(--ink));
   opacity: 0;
-  transform: translate3d(0, 48rpx, 0);
-  transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .42s cubic-bezier(.22, 1, .36, 1);
+  transform: translateY(60px) scale(.96);
+  transition: transform .5s cubic-bezier(.2,.9,.3,1), opacity .25s;
   overflow: visible;
 }
 .st__outcome--shown {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 .st__outcome--pass {
   border: 2rpx solid rgba(52, 199, 89, .45); /* ds-ok 发券成功绿 */
@@ -276,6 +276,39 @@
 }
 .st__outcome--reduced,
 .pk--reduced .st__outcome {
+  transition: none;
+}
+.st__pal {
+  position: absolute;
+  right: 24rpx;
+  bottom: 24rpx;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+}
+.st__pal--win {
+  background: #34C759; /* ds-ok */
+  transform: translateX(280px);
+  transition: transform 620ms cubic-bezier(.3,.7,.3,1), opacity .2s ease;
+}
+.st__pal--win.st__pal--shown {
+  opacity: 1;
+  transform: none;
+}
+.st__pal--fail {
+  background: #E5484D; /* ds-ok */
+  transform: translateY(172px);
+  transition: transform 460ms cubic-bezier(.2,.9,.3,1), opacity .2s ease;
+}
+.st__pal--fail.st__pal--shown {
+  opacity: 1;
+  transform: translateY(34px);
+}
+.st__pal--reduced,
+.pk--reduced .st__pal {
   transition: none;
 }
 .st__outcome-t { font-size: var(--cy-type-body); line-height: 1.55; }

@@ -193,7 +193,7 @@ Component({
       });
     },
     'show, tries, maxTries, passed, flagged, degraded, fallback, lastReason': function (show, tries, maxTries, passed, flagged, degraded, fallback, lastReason) {
-      if (!show) return;
+      if (!show) { this._setVerdict(''); return; }
       const total = Number(maxTries) || 0;
       const used = Number(tries) || 0;
       const left = total > 0 ? Math.max(0, total - used) : 0;
@@ -236,6 +236,7 @@ Component({
         verdictKind,
         reason,
       });
+      this._setVerdict(verdictKind === 'ok' ? 'win' : (verdictKind === 'no' ? 'fail' : ''));
       if (prevVerdict && verdict && (verdict !== prevVerdict || used !== prevUsed)) this.replayMotion();
       /* FEEDBACK 1210-A:服务端判「还差一点」的那一下与判过那一下要分得开 —— 原型每个判错都是 gameApi.bad(vibrate(60) + 红波);
          原来这里只换一句红字,不震、不闪。只在这一屏亲眼看着次数涨上去时给;挂上时已有的次数(重进)不给。 */
@@ -449,10 +450,15 @@ Component({
     /** 轮廓图自身加载失败:只藏掉那条线，取景与快门照常。 */
     onOutlineError() { this.setData({ outlineFailed: true }); },
 
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     /** 关掉(✕ / 继续 / 台面返回):整屏时先把取景卡滑回去、遮罩淡出(原型 close():.36s,380ms 后拆层),再抛 close;
         内嵌、减少动态效果时当场抛。连点只认第一下。 */
     onClose() {
       if (this.data.leaving) return;
+      this._setVerdict('');
       if (this.data.inline || this.data.reducedMotion || !this.data.show) { this.triggerEvent('close'); return; }
       this.setData({ leaving: true });
       this._leaveT = setTimeout(() => {

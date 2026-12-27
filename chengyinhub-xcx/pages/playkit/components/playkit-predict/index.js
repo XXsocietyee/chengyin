@@ -18,6 +18,13 @@ function mineIndex(options, key) {
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 const STEP_MS = 40;        // 「先摆到起点、下一拍再放开」的那一拍(与 playkit-qa 的 _popRow 同)
 const OPT_IN_MS = 700;     // 原型 optIn .5s + 末行晚 .15s,留 50ms 收尾
 
@@ -91,7 +98,7 @@ Component({
       this._paint();
     },
     'show, settleStatus, settledOption, won, shopAnswers': function (show) {
-      if (!show) return;
+      if (!show) { setStageVerdict(this, ''); return; }
       // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段
       const reveal = revealOf(this.data);
       this.setData({
@@ -99,6 +106,8 @@ Component({
         revealHead: reveal.revealHead,
         revealText: reveal.revealText,
       });
+      if (Number(this.data.settleStatus) === 1) setStageVerdict(this, this.data.won ? 'win' : 'fail');
+      else setStageVerdict(this, '');
     },
     'show, options, closeAtHour, revealDays, revealHour, shopAnswers, myOptionKey': function (show) {
       if (!show) { this._entered = false; clearFx(this); return; }
@@ -156,7 +165,7 @@ Component({
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
-    onClose() { this.triggerEvent('close'); },
+    onClose() { setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });
 

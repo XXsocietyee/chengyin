@@ -89,6 +89,13 @@ function taskFor(values, faces) {
 
 const sumOf = (values) => (values || []).reduce((a, b) => a + b, 0);
 
+function setStageVerdict(comp, verdict) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage || typeof stage.setData !== 'function') return;
+  if (stage.data && stage.data.verdict === verdict) return;
+  stage.setData({ verdict });
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -166,6 +173,7 @@ Component({
       if (!list.length) {
         const collapsed = !!this.data.won;
         this._stopResult();
+        setStageVerdict(this, '');
         this.setData({ sum: 0, rolling: false, throwing: false, sub: PROMPT, done: '', won: '', flash: false });
         this._place(this._count || 1, []);
         if (collapsed) { this._d6Key = null; this._mountD6(); }   // 收起时画布已卸,重新开局要再挂一次
@@ -336,16 +344,18 @@ Component({
     _d20Finish(view) {
       if (!view) {
         clearTimeout(this._d20DoneT); this._d20DoneT = null;
+        setStageVerdict(this, '');
         if (this.data.d20Done) this.setData({ d20Done: false });
         return;
       }
       if (this.data.d20Done || this._d20DoneT) return;
-      if (!this._d20Thrown) { this.setData({ d20Done: true }); return; }
+      if (!this._d20Thrown) { this.setData({ d20Done: true }); setStageVerdict(this, view.ok ? 'win' : 'fail'); return; }
       this._d20Thrown = false;
       this._d20DoneT = setTimeout(() => {
         this._d20DoneT = null;
         if (!this.data.d20 || !this.data.show) return;
         this.setData({ d20Done: true });
+        setStageVerdict(this, this.data.d20.ok ? 'win' : 'fail');
         judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25](失败也是 api.ok)
         const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
         if (stage && typeof stage.ring === 'function') stage.ring(false);
@@ -361,6 +371,7 @@ Component({
     _result(line, sum) {
       judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25]
       this.setData({ done: line });
+      setStageVerdict(this, 'win');
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (stage && typeof stage.ring === 'function') stage.ring(false);
       if (!this.data.inline) return;
@@ -453,6 +464,6 @@ Component({
       if (this._released && Date.now() - this._released < 500) return;
       this.onRoll();
     },
-    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this._stopResult(); this.triggerEvent('close'); },
+    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this._stopResult(); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });
