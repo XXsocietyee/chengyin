@@ -81,7 +81,6 @@ test('Batch 5 #2: lastLine (#last-*) renders visibly with passport label 阿蓬�
     _runSessionScope: () => 'scope-1',
     _diceSet(patch) { Object.assign(this.data.dice, patch); },
     setData(patch) { Object.keys(patch).forEach((k) => setByPath(this.data, k, patch[k])); },
-    _diceLastRollLine: methods._diceLastRollLine,
     _diceEndingChapter: () => Promise.resolve(null),
     _diceTale: methods._diceTale,
     _diceTell() {},

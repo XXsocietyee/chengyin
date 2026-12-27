@@ -36,6 +36,7 @@
         <text wx:if="{{m.pickupToast}}" class="dc-pickup-badge">{{m.pickupToast}}</text>
       </view>
       <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view class="dc-fade"></view>
+      <image wx:if="{{m.done && m.img}}" class="dc-done-img" src="{{img.one(m.img)}}" mode="widthFix" aria-label="{{m.result || '已完成'}}" />
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <view class="dc-copy">
           <text class="dc-title" max-lines="{{m.done ? 1 : 2}}" overflow="ellipsis">{{m.name}}</text>

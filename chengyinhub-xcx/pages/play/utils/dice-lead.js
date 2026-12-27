@@ -218,7 +218,7 @@ function cardFacts(page, n, done, frozen) {
   return history && list(history.nodes).includes(frozen) ? projection(frozen, n.advancedConfig, true) : {}
 }
 
-function card(page, n, done, frozen) {
+function card(page, n, done, frozen, para) {
   const d = page.data, skipped = skippedOnly(n)
   const { diceReview: review, diceAttempts: tries } = cardFacts(page, n, done, frozen)
   const remote = anywhere(d, n)
@@ -226,12 +226,15 @@ function card(page, n, done, frozen) {
   const passedPick = config.qa && (review ? pickKind(review.kind) : !done && tries && branchOf(config))
   const art = remote && !skipped ? preview(n, review && review.kind === 'story', passedPick) : {}
   const count = tries ? '试了 ' + tries + ' 次' : ''
-  const result = review ? review.resultText : ''
-  return { card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
+  const echo = (d.dice && d.dice.echo && d.dice.echo[n.nodeId]) || (para && para.echo) || null
+  const echoText = text(echo && echo.answer) ? echo.answer.trim() : text(para && para.mine) ? para.mine.trim() : ''
+  const doneImg = (para && text(para.mineImg) && para.mineImg.trim()) || (echo && text(echo.img) && echo.img.trim()) || ''
+  const result = review ? review.resultText : (echoText || (done ? '已完成' : ''))
+  return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
     addr: !remote && !placed(n) && visible(n) || '',
     place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,
     fold: !!(done && same((page._quizLaid || {}).id, n.nodeId)), result: [result, count].filter(Boolean).join(' · '),
-    line: result && count ? { text: result, suffix: ' · ' + count } : null }
+    line: result && count ? { text: result, suffix: ' · ' + count } : null }, done && doneImg ? { img: doneImg } : {})
 }
 
 function cards(page, seat = page.data.dice && page.data.dice.seat) {
@@ -244,7 +247,7 @@ function cards(page, seat = page.data.dice && page.data.dice.seat) {
     const n = row && same(row.chapterId, id) && !row.locked && (row.done || !page._chapterReadCursor && same((page._quizLaid || {}).id, row.nodeId))
       ? row : frozen && frozen.done && (frozen.chapterId == null || same(frozen.chapterId, id)) && frozen
     const matched = !row || same(row.chapterId, id) && row.done === true && !row.locked && solved(row)
-    if (n) out[p.nodeId] = card(page, n, true, matched && frozen && same(frozen.chapterId, id) && frozen)
+    if (n) out[p.nodeId] = card(page, n, true, matched && frozen && same(frozen.chapterId, id) && frozen, p)
   })
   add(ch, d.chapterParas)
   list(d.chapterPrior).forEach(c => { if (!c.fold) add(c.id, c.items) })

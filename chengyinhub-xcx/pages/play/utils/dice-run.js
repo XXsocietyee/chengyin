@@ -407,7 +407,8 @@ function methods(req, tools) {
     ctx.playing = true
     const run = (this._runPanels || {}).run || {}
     const authorLines = (o && o.authorLines) || ((this.data.dice.page || {}).ending || {}).authorLines || null
-    const lastLine = this._diceLastRollLine(run, authorLines) || ''
+    let lastLine = ''
+    try { lastLine = diceUpgrades.lastRollLine(run, authorLines) || '' } catch (_) { lastLine = '' }
     ctx.lastLine = lastLine
     if (lastLine) this._diceSet({ lastLine })
     const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
@@ -421,7 +422,7 @@ function methods(req, tools) {
       if (shown) this.setData({}, () => { if (ctx.current()) shown() })   // 排在铺结局那几次后面
       if (this.data.dice.hush) this.setData({}, () => { if (ctx.current()) this._taleHush(Date.now()) })
     }
-    this._diceEndingChapter().then((ch) => { if (ctx.current()) play(ch) })
+    this._diceEndingChapter().then((ch) => { if (ctx.current()) play(ch) }).catch(() => { if (ctx.current()) play(null) })
   },
   /** 手机上新章接进来，列表先弹回最顶，落到章名还要零点几秒：这一会儿正文藏着，不露第一章。章名开始演了、章名真在屏上了就露，最多藏 1.2 秒 */
   _taleHush(t0) {
@@ -491,7 +492,11 @@ function methods(req, tools) {
         if (card) play.card = card
       } else if (this._bookCard && this._bookCard.url) play.card = this._bookCard
     }
-    const lastLine = (this._diceEnding && this._diceEnding.lastLine) || this.data.dice.lastLine || (run && run.phase === 'DONE' ? this._diceLastRollLine(run, ((this.data.dice.page || {}).ending || {}).authorLines || null) : '') || ''
+    let fallbackLastLine = ''
+    if (run && run.phase === 'DONE') {
+      try { fallbackLastLine = diceUpgrades.lastRollLine(run, ((this.data.dice.page || {}).ending || {}).authorLines || null) || '' } catch (_) { fallbackLastLine = '' }
+    }
+    const lastLine = (this._diceEnding && this._diceEnding.lastLine) || this.data.dice.lastLine || fallbackLastLine || ''
     const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play, film: (this._flyLayout || {}).film }, lastLine ? { lastLine } : {}, more)
     if (lastLine && this.data.dice.lastLine !== lastLine) this._diceSet({ lastLine })
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
