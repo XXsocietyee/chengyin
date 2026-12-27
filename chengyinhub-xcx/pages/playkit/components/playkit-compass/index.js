@@ -148,6 +148,7 @@ Component({
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
     'show, done, skipped': function (show, done, skipped) {
       if (!(show && done && !skipped)) { gkResult.reset(this); return; }
+      this._setVerdict('win');
       if (this.data.gres && this.data.gres.ok) return;
       const fresh = this._sent === true;   // 这一局里刚交上去的那次被记下了
       gkResult.ok(this, OK_TEXT, { silent: !fresh, won: WON_TEXT });
@@ -433,7 +434,8 @@ Component({
       this.setData({ phase: recorded ? 'done' : 'idle', reported: true });
       // 这一下不震:判对的触感跟着结果行(服务端 done 到了才出,原型 api.ok),不在本地保持满的这一刻
       const stage = attempt.stage;
-      if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒', { noHaptic: true });
+      if (stage && typeof stage.win === 'function') stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒', { noHaptic: true });
+      this._setVerdict('win', stage);
       attempt.phase = 'done';
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ bearing },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
@@ -487,6 +489,10 @@ Component({
     _spinStop() { if (this._spinT) clearInterval(this._spinT); this._spinT = null; },
     // 2026-12-10 业主:罗盘不要左转 / 右转按钮,也不拖表盘 —— 对应的 6 个手势处理已删,只跟手机罗盘走
 
+    _setVerdict(next, targetStage) {
+      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     onVerdict(e) {
       const attempt = this._eventAttempt(e);
       if (attempt && attempt.phase === 'reporting') this.triggerEvent('verdict', e.detail);
@@ -494,7 +500,7 @@ Component({
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._abort(); this.triggerEvent('close');
+      this._closed = true; this._setVerdict(''); this._abort(); this.triggerEvent('close');
     },
   },
 });

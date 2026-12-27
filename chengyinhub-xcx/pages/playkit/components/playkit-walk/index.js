@@ -107,13 +107,19 @@ Component({
         const stage = this.selectComponent('#cy-play-stage');
         // 判对那一下的彩色点阵波 + 圈(原型 gameApi.ok 的 ditherWave):整屏 win 只摆 ✓ 一行不扫波,同计步 / 停表补一下
         const first = !!stage && !(stage.data && stage.data.verdict === 'win');
-        if (stage) stage.win('走到了 ' + this.data.stepsText + ' 步');
+        if (stage && typeof stage.win === 'function') stage.win('走到了 ' + this.data.stepsText + ' 步');
         if (first && typeof stage.ring === 'function') stage.ring(false);
+        this._setVerdict('win');
         this.triggerEvent('claim', { steps: this.data.steps, goal: this._goal });
         return;
       }
       // 只发「去同步」这个意图,拿数据和解密都在外面 —— 客户端读不到明文
       this.triggerEvent('sync', { goal: this._goal });
+    },
+
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
 
     /* 跳过由服务端判(拒授权、读不出两次、作者开关或队长放行都在服务端),这里只发请求 */
@@ -125,6 +131,6 @@ Component({
       this.triggerEvent('skip');
     },
 
-    onClose() { this.triggerEvent('close'); },
+    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

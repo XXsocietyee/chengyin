@@ -29,6 +29,15 @@ const judgeHaptic = require('../../utils/judge-haptic.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { toList } = require('../../utils/kit-list.js');
 
+function buildOutcomeCard(rules) {
+  const pass = rules && typeof rules === 'object' && rules.pass && typeof rules.pass === 'object' ? rules.pass : null;
+  if (!pass) return null;
+  const reply = typeof pass.reply === 'string' ? pass.reply.trim() : '';
+  const images = Array.isArray(pass.images) ? pass.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3) : [];
+  if (!reply && !images.length) return null;
+  return { reply, images, hasImages: images.length > 0 };
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -52,8 +61,10 @@ Component({
     photoUrl:    { type: String,  value: '' },
     /* 服务端已确认领取 */
     claimed:     { type: Boolean, value: false },
+    outcomeRules:{ type: Object,  value: null },
   },
   data: { lineList: [],
+    outcomeCard: null,
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
     pullArmed: false,    // 出完纸、还连着机器:这段时间票自己接住拖拽(catch),别的时候不拦,故事流照常滚(业主 12-11 内嵌进流)
@@ -79,6 +90,10 @@ Component({
       releaseSubmit(this); this._syncStep();
       // 只认本机刚「收下」的那一下(重进带着 claimed=true 不震不闪)
       if (claimed && this._accepted) { this._accepted = false; this._won(); }
+    },
+    'claimed, outcomeRules': function (claimed, outcomeRules) {
+      const next = claimed ? buildOutcomeCard(outcomeRules) : null;
+      if (JSON.stringify(this.data.outcomeCard || null) !== JSON.stringify(next)) this.setData({ outcomeCard: next });
     },
     'printed, printing, torn': function (printed, printing, torn) {
       const pullArmed = !!printed && !printing && !torn;

@@ -128,10 +128,10 @@ Component({
       const justPassed = !!passed && this._seenPassed === false;
       this._seenPassed = !!passed;
       if (stage) {
-        stage._stopAll();
+        if (typeof stage._stopAll === 'function') stage._stopAll();
         if (passed && justPassed && this.data.terminalSkin && !this.data.reducedMotion) this._powerOff(stage);
-        else if (passed) stage.win('一字不差');
-        else if (tries > 0 && attempts >= tries) stage.fail(false);
+        else if (passed) { if (typeof stage.win === 'function') stage.win('一字不差'); this._setVerdict('win', stage); }
+        else if (tries > 0 && attempts >= tries) { if (typeof stage.fail === 'function') stage.fail(false); this._setVerdict('fail', stage); }
       }
       // 原型 gameApi:一字不差 = 勾 + 一句 + 「继续」;到点没打完 = 红叉「超时了」。终端样式仍走台面判定屏
       if (!this.data.terminalSkin) {
@@ -169,7 +169,7 @@ Component({
       this.setData({ off: 'off' });
       this._offTimers = [
         setTimeout(() => this.setData({ off: 'gone' }), 480),
-        setTimeout(() => stage.win('一字不差'), 820),
+        setTimeout(() => { if (stage && typeof stage.win === 'function') stage.win('一字不差'); this._setVerdict('win', stage); }, 820),
       ];
     },
     /** 「开始」→ 服务端确认开局 → 台面直接开跑(原型 G:235 不数 3-2-1),bind:run 回到这儿 */
@@ -287,6 +287,10 @@ Component({
 
     onDeadline() { if (this.data.r5) this.triggerEvent('refresh'); },
 
-    onClose() { this.triggerEvent('close'); },
+    _setVerdict(next, targetStage) {
+      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
+    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

@@ -306,8 +306,20 @@ const methods = {
               if (pk && pk.toast) {
                 st.pickupToast = pk.toast
                 st.badgeDelta = (st.badgeDelta || 0) + (pk.badgeDelta || 0)
-                if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
-                  try { wx.showToast({ title: pk.toast, icon: 'none', duration: 2200 }) } catch (e) {}
+                if (this._roadPickupFlyT) clearTimeout(this._roadPickupFlyT)
+                if (this._roadPickupBannerT) clearTimeout(this._roadPickupBannerT)
+                if (typeof this.setData === 'function') {
+                  this.setData({ roadPickupBanner: { text: pk.toast, flying: true } })
+                  this._roadPickupFlyT = setTimeout(() => {
+                    this._roadPickupFlyT = null
+                    if (!this._playDisposed && this.data.roadPickupBanner && this.data.roadPickupBanner.text === pk.toast) {
+                      this.setData({ roadPickupBanner: { text: pk.toast, flying: false } })
+                    }
+                  }, 900)
+                  this._roadPickupBannerT = setTimeout(() => {
+                    this._roadPickupBannerT = null
+                    if (!this._playDisposed) this.setData({ roadPickupBanner: null })
+                  }, 2200)
                 }
               }
             }

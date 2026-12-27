@@ -101,8 +101,9 @@ Component({
         this._interrupt(() => {
           const stage = this.selectComponent('#cy-play-stage');
           if (!(challenge.success === true && stage && !this._hidden && !this._detached)) return;
-          stage.win('挑战已完成', fresh ? undefined : { noHaptic: true });
+          if (typeof stage.win === 'function') stage.win('挑战已完成', fresh ? undefined : { noHaptic: true });
           if (fresh && typeof stage.ring === 'function') stage.ring(false);
+          this._setVerdict('win', stage);
         }, '');
       }
     },
@@ -387,12 +388,21 @@ Component({
         // 原型 api.ok('撞够了 N 次'):先摆结果行(台面 self-result 跟着它变真),再让台面记判定 ——
         // 限时停表、触感、verdict、角标填满、点阵波都还是台面那一套,只是不盖判定屏
         gkResult.ok(this, '撞够了 ' + this.data.goal + ' 次', { silent: true });
-        if (stage) { stage.win('撞够了 ' + this.data.goal + ' 次'); if (typeof stage.ring === 'function') stage.ring(false); }
-      } else if (stage) stage.fail(true);
+        if (stage && typeof stage.win === 'function') stage.win('撞够了 ' + this.data.goal + ' 次');
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+        this._setVerdict('win', stage);
+      } else {
+        if (stage && typeof stage.fail === 'function') stage.fail(true);
+        this._setVerdict('fail', stage);
+      }
       attempt.phase = 'finished';
       // L02-160: 只报撞墙次数;过没过由服务端判,本机结论不上交
       this.triggerEvent('submit', withAttempt({ hits: this._hits || 0 },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
+    },
+    _setVerdict(next, targetStage) {
+      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
     onSubmitHits() { if (this.data.running && this.data.sharedChallenge) this._finish(false); },
 
@@ -404,11 +414,11 @@ Component({
       if (this._current(attempt)) this.triggerEvent('verdict', e.detail);
     },
     /** 结果行的「继续」:收起(与台面判定屏点一下同一条路) */
-    onContinue() { this._closed = true; this._opened = false; this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
+    onContinue() { this._closed = true; this._opened = false; this._setVerdict(''); this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._opened = false; this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
+      this._closed = true; this._opened = false; this._setVerdict(''); this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
     },
   },
 });

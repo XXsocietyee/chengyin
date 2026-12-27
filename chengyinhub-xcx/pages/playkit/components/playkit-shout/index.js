@@ -266,11 +266,16 @@ Component({
       this._stop(); this._stopMic(a);
       this.setData({ running: false, preparing: false });
       judgeHaptic.ok(!!this._rm);   // 原型 api.ok [15,40,25] 一次(台面 win 那一下并进同一次)
-      a.stage.win('喊满 ' + this._total() + ' 秒');
+      if (a.stage && typeof a.stage.win === 'function') a.stage.win('喊满 ' + this._total() + ' 秒');
+      this._setVerdict('win', a.stage);
       if (!this._current(a)) return;
       a.phase = 'finished';
       this._result(a.stage, true, '够响！', '喊满 ' + this._total() + ' 秒');
       this.triggerEvent('submit', withAttempt({ heldMs }, { attemptId: freshAttempt(this.data.attemptId, a.attemptAtRun) }));
+    },
+    _setVerdict(next, targetStage) {
+      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
     onVerdict(e) { const a = this._stageAttempt(e); if (a && a.phase === 'reporting') this.triggerEvent('verdict', e.detail); },
     /* 跳过由服务端判(次数、拒权限、作者开关或队长放行都在服务端),这里只发请求 */
@@ -284,7 +289,7 @@ Component({
     },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._abort(); this.triggerEvent('close');
+      this._closed = true; this._setVerdict(''); this._abort(); this.triggerEvent('close');
     },
   },
 });

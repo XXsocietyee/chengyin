@@ -481,12 +481,13 @@ function methods(req) {
     _castSet(cfg) {
       const was = !!this._cast;
       // L02-007
-      if (cfg && this._cast && (cfg === this._cast || JSON.stringify(cfg) === JSON.stringify(this._cast))) { this._cast = cfg; this._castInit(); return; }
+      if (cfg && this._cast && (cfg === this._cast || JSON.stringify(cfg) === JSON.stringify(this._cast))) { this._cast = cfg; this._castInit(); this._castSyncDialogue(); return; }
       this._cast = cfg || null;
       if (!cfg && !was) return;
       if (cfg && !(this.data && this.data.carol)) {
         this._castInit();
-        this.setData({ 'cast.on': true, 'cast.cards': rosterCards(cfg, this._castMetIds, { unreadIds: this._castUnreadIds }), castUnread: this._castUnreadCount });
+        this.setData({ 'cast.on': true });
+        this._castSyncDialogue();
       } else {
         this.setData({ 'cast.on': false, 'cast.cards': [], castUnread: 0 });
       }

@@ -195,16 +195,24 @@ Component({
       if (ok) {
         // 先摆结果行(台面 self-result 跟着它变真),再让台面记判定:触感、verdict、角标填满、点阵波都还是台面那一套,只是不盖判定屏
         gkResult.ok(this, '最快 ' + best + ' 毫秒', { silent: true });
-        if (stage) { stage.win('最快 ' + best + ' 毫秒'); if (typeof stage.ring === 'function') stage.ring(false); }
+        if (stage && typeof stage.win === 'function') stage.win('最快 ' + best + ' 毫秒');
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+        this._setVerdict('win');
+      } else {
+        if (stage && typeof stage.fail === 'function') stage.fail(false);
+        this._setVerdict('fail');
       }
-      else if (stage) stage.fail(false);
       this._reporting = false;
       // 成绩报服务端,由它拿真实墙钟复核 —— 本地这几个数只是显示
       if (this._active(epoch)) this.triggerEvent('submit', withAttempt({ times: times, bestMs: best, passed: ok },
         { attemptId: freshAttempt(this.data.attemptId, this._attemptAtRun) }));
     },
 
+    _setVerdict(next) {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+    },
     onVerdict(e) { if (this._active() && this._reporting) this.triggerEvent('verdict', e.detail); },
-    onClose() { this._closed = true; this._abortRound(); gkResult.reset(this); this.triggerEvent('close'); },
+    onClose() { this._closed = true; this._abortRound(); gkResult.reset(this); this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

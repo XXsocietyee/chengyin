@@ -698,6 +698,7 @@ function methods(req, tools) {
   onDicePet(e) {
     if (e.type && e.type.startsWith('touch') && frame.playing(this)) return
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
+    if (what === 'hint' && this._stuckState && this._stuckState.hasHint) { this._diceOpenStuckHint(); return }
     if (what === 'touchstart' && this._stuckState) this._diceStuckTouch()
     if (on && on[what]) on[what](e)
     if (this._next && what === 'touchstart') this._next.touch(e)
@@ -772,6 +773,15 @@ function methods(req, tools) {
       }
     }
   },
+  _diceOpenStuckHint() {
+    if (this._playDisposed || !this._stuckState || !this._stuckState.hasHint) return false
+    this._diceStuckClear()
+    if (typeof this.openHelpPanel === 'function') {
+      this.openHelpPanel()
+      return true
+    }
+    return false
+  },
   _diceLastRollLine(run, authorLines) { return diceUpgrades.lastRollLine(run, authorLines) },
   _diceRoadPickup(event) {
     const next = diceUpgrades.roadPickupState(this._roadPickupState || {}, event)
@@ -783,7 +793,7 @@ function methods(req, tools) {
     const out = this._diceLostScene(raw)
     const lostLines = out.lines.map((text, index) => ({ index, text }))
     this._diceSet({
-      lostScene: { lines: out.lines, lostLines, seen: out.seen, grantItem: out.grantItem, bagItem: out.bagItem },
+      lostScene: { show: out.lines.length > 0, lines: out.lines, lostLines, seen: out.seen, grantItem: out.grantItem, bagItem: out.bagItem },
       lostLines,
     })
     return out

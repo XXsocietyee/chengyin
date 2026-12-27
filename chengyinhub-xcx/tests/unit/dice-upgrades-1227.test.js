@@ -215,6 +215,7 @@ test('Wiring E1 + E4: dice-lead calls _diceLeadProgress and _diceRoadPickup on G
     const pickupCalls = []
     let pickupState = {}
     const p = makeLeadPage(node, {
+      setData(patch) { Object.assign(this.data, patch) },
       _diceLeadProgress(opts) { leadCalls.push(opts); return leadProgress(opts) },
       _diceRoadPickup(ev) {
         pickupCalls.push(ev)
@@ -248,21 +249,21 @@ test('Wiring E1 + E4: dice-lead calls _diceLeadProgress and _diceRoadPickup on G
     assert.equal(p.data.dice.leads[1].leadText, '到了')
     assert.equal(p.data.dice.leads[1].leadJump, true)
     assert.equal(vibrates.length, 1)
-    assert.deepEqual(timers.map(t => t.ms), [160, 320])
-    timers.forEach(t => t.fn())
+    assert.deepEqual(timers.map(t => t.ms), [160, 320, 900, 2200])
+    timers.slice(0, 2).forEach(t => t.fn())
     assert.equal(vibrates.length, 3)
     assert.equal(pickupCalls.length, 2)
     assert.equal(pickupCalls[1].type, 'arrive')
-    assert.equal(toasts.length, 1)
-    assert.equal(toasts[0].title, '获得 旧邮票')
-    assert.equal(toasts[0].duration, 2200)
+    // 2026-12-27 第五批 #5: 改用页面内飞包提示 roadPickupBanner 替代系统 wx.showToast
+    assert.equal(toasts.length, 0)
+    assert.deepEqual(p.data.roadPickupBanner, { text: '获得 旧邮票', flying: true })
     assert.equal(p.data.dice.leads[1].pickupToast, '获得 旧邮票')
     assert.equal(p.data.dice.leads[1].badgeDelta, 1)
 
     // Re-render at arrival does not re-trigger vibrate or toast
     p._leadLay()
     assert.equal(vibrates.length, 3)
-    assert.equal(toasts.length, 1)
+    assert.equal(toasts.length, 0)
 
     const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/dice-card.wxml'), 'utf8')
     assert.match(wxml, /m\.leadText/)

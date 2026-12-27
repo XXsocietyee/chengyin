@@ -283,11 +283,21 @@ Component({
       this.setData({ running: false, preparing: false });
       if (won) judgeHaptic.ok(this); else judgeHaptic.bad(this);   // 原型 api.ok [15,40,25] / api.bad 60,各一次(台面 win / fail 那一下并进同一次)
       attempt.reporting = true;
-      if (won) attempt.stage.win('安静地撑过了 ' + this._total() + ' 秒'); else attempt.stage.fail(false);
+      if (won) {
+        if (attempt.stage && typeof attempt.stage.win === 'function') attempt.stage.win('安静地撑过了 ' + this._total() + ' 秒');
+        this._setVerdict('win', attempt.stage);
+      } else {
+        if (attempt.stage && typeof attempt.stage.fail === 'function') attempt.stage.fail(false);
+        this._setVerdict('fail', attempt.stage);
+      }
       attempt.reporting = false;
       if (this._current(attempt)) this._result(attempt.stage, !!won, won ? '够安静' : '太吵了，再来一次', won ? '安静 ' + this._total() + ' 秒' : '');
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ heldSeconds, passed: !!won },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
+    },
+    _setVerdict(next, targetStage) {
+      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
     onVerdict(e) {
       const attempt = this._eventAttempt(e);
@@ -304,7 +314,7 @@ Component({
     },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._abort(); this.triggerEvent('close');
+      this._closed = true; this._setVerdict(''); this._abort(); this.triggerEvent('close');
     },
   },
 });

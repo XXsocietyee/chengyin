@@ -54,6 +54,15 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const { darkFrame } = require('../../utils/dark-frame.js');   // 本机快检(真机 1219 K1),与拍照审核共用
+function buildOutcomeCard(rules) {
+  const pass = rules && typeof rules === 'object' && rules.pass && typeof rules.pass === 'object' ? rules.pass : null;
+  if (!pass) return null;
+  const reply = typeof pass.reply === 'string' ? pass.reply.trim() : '';
+  const images = Array.isArray(pass.images) ? pass.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3) : [];
+  if (!reply && !images.length) return null;
+  return { reply, images, hasImages: images.length > 0 };
+}
+
 const SPIN_STEPS = 600;  // L02-039
 Component({
   properties: {
@@ -79,8 +88,10 @@ Component({
     preview: { type: Boolean, value: false },
     // 真机 1219(K1 / N8):作者开了 allowSkip → 取景栏上给「不拍照，继续」(页面发 SUBMIT_PHOTO_RECORD {textConfirmed})
     allowSkip: { type: Boolean, value: false },
+    outcomeRules: { type: Object, value: null },
   },
   data: {
+    outcomeCard: null,
     moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
     topSafe: 96,
     reducedMotion: false,
@@ -129,6 +140,10 @@ Component({
     // 收起即卸相机(胶囊图标);Skyline 清 camGo(z34 Q73)
     show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data._sky) this.setData({ camGo: false }); else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
+    'passed, outcomeRules': function (passed, outcomeRules) {
+      const next = passed ? buildOutcomeCard(outcomeRules) : null;
+      if (JSON.stringify(this.data.outcomeCard || null) !== JSON.stringify(next)) this.setData({ outcomeCard: next });
+    },
     photoFailSeq(seq) {
       const n = Number(seq) || 0;
       if (n <= (this._failSeen || 0)) return;

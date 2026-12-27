@@ -84,6 +84,13 @@
             aria-role="button" aria-label="直接撕下小票" hover-class="cy-pressed" hover-stay-time="80">撕不下来？点这里</view>
     </view>
 
+    <view class="ds__outcome" wx:if="{{claimed && outcomeCard}}" aria-role="status">
+      <view class="ds__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
+      <view class="ds__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
+        <image class="ds__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+      </view>
+    </view>
+
     <view class="ds__cta" wx:if="{{torn && (writing || claimed)}}">
       <cy-btn wx:if="{{!claimed || !inline}}" variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">{{claimed ? '继续' : '收下这张签'}}</cy-btn>
       <cy-btn wx:if="{{claimed}}" variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? '生成中…' : '保存到相册'}}</cy-btn>

@@ -75,6 +75,12 @@
         </view>
       </block>
       <view class="oc__saved" wx:if="{{cardView.generating}}">3D 生成中，稍后在藏品册里转着看</view>
+      <view class="oc__outcome" wx:if="{{passed && outcomeCard}}" aria-role="status">
+        <view class="oc__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
+        <view class="oc__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
+          <image class="oc__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+        </view>
+      </view>
       <!-- 原型 api.ok + .aicard:绿勾、一句、AI 生成标识、继续 -->
       <view class="gres pk-in gres--ok" aria-role="status">
         <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
