@@ -19,7 +19,7 @@ def method(source, marker):
 class W19OwnerNoticeProducerContract(unittest.TestCase):
     def setUp(self):
         self.source = SOURCE.read_text()
-        self.withdraw = method(self.source, 'public boolean withdrawOwnChapterOffer(')
+        self.withdraw = method(self.source, 'private boolean exitChapterOffer(')
 
     def producer(self):
         return method(self.source, 'private void registerOwnerWithdrawalNotice(')
@@ -69,7 +69,8 @@ class W19OwnerNoticeProducerContract(unittest.TestCase):
     def test_player_notification_and_original_business_cas_still_exist(self):
         self.assertIn('businessNotice.executeAfterCommit("chapter-supply-withdraw-players"', self.withdraw)
         self.assertIn('registrationEntitlementMapper.selectAffectedPaidMembers(', self.withdraw)
-        self.assertIn('offerMapper.withdrawOwned(offerId, merchantId, why, required) != 1', self.withdraw)
+        self.assertIn('offerMapper.withdrawOwned(offerId, merchantId, why, required)', self.withdraw)
+        self.assertIn('if (exited != 1)', self.withdraw)
 
 
 if __name__ == '__main__':

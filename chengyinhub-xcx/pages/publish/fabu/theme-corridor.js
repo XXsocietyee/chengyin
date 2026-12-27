@@ -45,8 +45,9 @@ const methods = {
   _saveChapterVoice() {
     this._corridorGenToken = (this._corridorGenToken || 0) + 1;
     const list = this._corridorKept() || [];
-    if (this._corridorBroken || (!list.length && !this.data.corridorCount)) return;
-    this.setData({ 'formData.journeyStory': storyCorridor.serialize(this.data.formData.journeyStory, list), corridorCount: list.length });
+    if (this._corridorBroken || (!list.length && !this._corridorCount)) return;
+    this._corridorCount = list.length;
+    this.setData({ 'formData.journeyStory': storyCorridor.serialize(this.data.formData.journeyStory, list) });
   },
   _corridorRender(errs) {
     const stations = this._corridorStations = this._corridorHere();
