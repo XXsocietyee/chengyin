@@ -332,7 +332,7 @@ Page({
     ...structure.data, // structure
     ...survivalEditor.data, /* survival */ ...lookEditor.data, /* 画面风格 */
     ...ownership.data, ...feVisitConfig.data, ...d20Page.data, ...keysItems.data, ...initialCarry.data, ...diceRun.data,
-    ...themeCast.data, ...themeCorridor.data, corridorCount: 0,
+    ...themeCast.data, ...themeCorridor.data,
     // 氛围块的选择器:cy-dropdown 吃 {value,label} 数组(全仓禁原生 picker),块上回显要 key→中文的映射。
     storyWhenOptions: [], storyWhenLabelOf: {},
     voiceNames: ['规矩', '窗外', '心', '精密', '咔哒'],
@@ -1368,7 +1368,6 @@ Page({
     const style = String(parts[0] || storyThemeLook.DEFAULT_STYLE).toUpperCase();
     const pal = String(parts[1] || 'DEFAULT').toUpperCase();
     const frame = Number(isPv ? (this.data.popChapter ? this.data.popChapterIndex : this.data.storyEditor.chapterIndex) : this.data.storyEditor.chapterIndex) || 0;
-    const viewPath = isPv ? 'storyPreviewPop.sceneView' : 'storySceneView';
     if (style === 'CYBER') {
       const prev = this._storySceneWorlds[key];
       const pw = this._storySceneMods && this._storySceneMods.protoWorld;
@@ -1377,7 +1376,10 @@ Page({
       this._loadStorySceneMod('cityBg').then((cityBg) => {
         if (!cityBg || !alive()) return;
         const nextView = this._storySceneView(style, pal, frame);
-        if (nextView.img) this.setData({ [viewPath]: nextView });
+        if (nextView.img) {
+          if (isPv) this.setData({ 'storyPreviewPop.sceneView': nextView });
+          else this.setData({ storySceneView: nextView });
+        }
       });
       return;
     }
@@ -3253,6 +3255,7 @@ Page({
 
     // F10:已发布的自由探索主题在招募中 / 待定价时,编辑器顶部出「开售票价」区(位置全部承接后填价直接发布)
     this._loadFePricing(topic, tickets);
+    this._corridorCount = require('../utils/publish/story-corridor.js').parse(detail.journeyStory || topic.journeyStoryJson || '').beats.length;   // r17-L10
     this.setData({
       editScope: detail.editScope || 'FULL',
       editIsDraft: detail.isDraft === true,
@@ -3297,7 +3300,6 @@ Page({
       'formData.themeRuntimeConfig': detail.themeRuntimeConfig || topic.themeRuntimeConfigJson || '', 'formData.look': detail.look || '',
       'formData.journeyRules': detail.journeyRules || topic.journeyRulesJson || '',
       'formData.journeyStory': detail.journeyStory || topic.journeyStoryJson || '',
-      corridorCount: require('../utils/publish/story-corridor.js').parse(detail.journeyStory || topic.journeyStoryJson || '').beats.length,   // r17-L10
       'formData.castConfig': storyCast.parseCastConfig(detail.castConfig || topic.castConfig),
       // 思维阁入口卡的副标题要跟着回填 —— 不然编辑已有主题时明明配过念头,卡上却写「还没配」
       'thoughtsEditor.count': thoughtCountOf(detail.journeyRules || topic.journeyRulesJson),
@@ -4502,7 +4504,20 @@ Page({
         chapterForm: emptyChapterForm()
       }, undefined, chapterIndex);
       // 从故事流进来的:完成只收章节设置,回到正在写的地方
-      if (this.data.chapterSettingsFromStory) this.setData(Object.assign({ chapterSettingsFromStory: false }, this._storyDerived(chapters[chapterIndex], chapterIndex)));
+      if (this.data.chapterSettingsFromStory) {
+        const derived = this._storyDerived(chapters[chapterIndex], chapterIndex);
+        this.setData({
+          chapterSettingsFromStory: false,
+          storySegs: derived.storySegs,
+          storyListNo: derived.storyListNo,
+          storyCover: derived.storyCover,
+          storyScene: derived.storyScene,
+          storySceneView: derived.storySceneView,
+          storyCaps: derived.storyCaps,
+          storyGalleryCells: derived.storyGalleryCells,
+          storyBranchToLabel: derived.storyBranchToLabel,
+        });
+      }
     }
 
     this.updateAllStatistics();

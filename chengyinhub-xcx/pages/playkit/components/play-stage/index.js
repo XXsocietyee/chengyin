@@ -316,15 +316,19 @@ Component({
     },
     'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
       const next = show ? buildOutcomeCard({ verdict, outcomeRules, couponIssued, medal }) : null;
-      const patch = {};
-      if (JSON.stringify(next) !== JSON.stringify(this.data.outcomeCard)) patch.outcomeCard = next;
+      let dirty = false;
+      let nextOutcomeCard = this.data.outcomeCard;
+      let nextOutcomeShown = this.data.outcomeShown;
+      let nextPalKind = this.data.palKind;
+      let nextPalShown = this.data.palShown;
+      if (JSON.stringify(next) !== JSON.stringify(this.data.outcomeCard)) { nextOutcomeCard = next; dirty = true; }
       const isJudged = show && !!next && (verdict === 'win' || verdict === 'fail');
       if (!isJudged) {
         this._clearOutcomeTimer();
-        if (this.data.outcomeShown) patch.outcomeShown = false;
+        if (this.data.outcomeShown) { nextOutcomeShown = false; dirty = true; }
       } else if (this.data.reducedMotion) {
         this._clearOutcomeTimer();
-        if (!this.data.outcomeShown) patch.outcomeShown = true;
+        if (!this.data.outcomeShown) { nextOutcomeShown = true; dirty = true; }
       } else if (!this.data.outcomeShown && !this._outcomeT) {
         this._outcomeT = setTimeout(() => {
           this._outcomeT = null;
@@ -334,22 +338,23 @@ Component({
       const palKind = show && (verdict === 'win' || verdict === 'fail') ? verdict : '';
       if (!palKind) {
         this._clearPalTimer();
-        if (this.data.palKind) patch.palKind = '';
-        if (this.data.palShown) patch.palShown = false;
+        if (this.data.palKind) { nextPalKind = ''; dirty = true; }
+        if (this.data.palShown) { nextPalShown = false; dirty = true; }
       } else if (this.data.reducedMotion) {
         this._clearPalTimer();
-        if (this.data.palKind !== palKind) patch.palKind = palKind;
-        if (!this.data.palShown) patch.palShown = true;
+        if (this.data.palKind !== palKind) { nextPalKind = palKind; dirty = true; }
+        if (!this.data.palShown) { nextPalShown = true; dirty = true; }
       } else if (this.data.palKind !== palKind) {
         this._clearPalTimer();
-        patch.palKind = palKind;
-        patch.palShown = false;
+        nextPalKind = palKind;
+        nextPalShown = false;
+        dirty = true;
         this._palT = setTimeout(() => {
           this._palT = null;
           if (this.data.show && this.data.palKind === palKind) this.setData({ palShown: true });
         }, 16);
       }
-      if (Object.keys(patch).length) this.setData(patch);
+      if (dirty) this.setData({ outcomeCard: nextOutcomeCard, outcomeShown: nextOutcomeShown, palKind: nextPalKind, palShown: nextPalShown });
     },
     'show, deadlineAt': function (show, deadlineAt) {
       if (!show) { this._stopServerDeadline(); return; }
