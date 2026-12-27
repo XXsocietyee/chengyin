@@ -21,6 +21,9 @@ public final class GameplaySupportMatrix {
     private static final Set<String> PRESENTATION_SECTIONS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList("accusation", "clueTransform", "hintLadder",
                     "hintChallenge", "faceDownRitual", "corridorBeats")));
+    /** 已下线的四种旧玩法：不进能力表、不进可选目录、不下发；仅在完成判定、发布校验、引导扫描三处当作不存在跳过。 */
+    private static final Set<String> RETIRED_SECTIONS = Collections.unmodifiableSet(
+            new LinkedHashSet<>(Arrays.asList("silentOrder", "diyName", "musicCorner", "slowTask")));
     static {
         MATRIX.put("schemaVersion", 1);
         ObjectNode policies=MATRIX.putObject("zeroHpPolicies");
@@ -136,9 +139,9 @@ public final class GameplaySupportMatrix {
         return method == 4 ? "SCAN" : method == 5 ? "GPS" : method == 1 || method == 3 ? "ANSWER" : null;
     }
 
-    /** 该段只是呈现/帮助配置,不是玩法,不参与启用法扫描也不产生完成证明。 */
+    /** 该段只是呈现/帮助配置(或已下线旧玩法),不是玩法,不参与启用法扫描也不产生完成证明。 */
     public static boolean presentation(String section) {
-        return section != null && PRESENTATION_SECTIONS.contains(section);
+        return section != null && (PRESENTATION_SECTIONS.contains(section) || RETIRED_SECTIONS.contains(section));
     }
     public static void validateNode(JsonNode theme, long nodeId, String nodeName, JsonNode config, int method) {
         validateNode(theme, nodeId, nodeName, config, method, false);

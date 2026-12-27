@@ -36,11 +36,15 @@ public class ChapterDTO implements Serializable {
     private Boolean castOn;
     @Schema(description = "本章出场的角色 id 列表；缺省 = 全部角色")
     private List<String> castIds;
+    private transient boolean castOnProvided;
+    private transient boolean castIdsProvided;
 
     public Boolean getCastOn() { return castOn; }
-    public void setCastOn(Boolean castOn) { this.castOn = castOn; }
+    public void setCastOn(Boolean castOn) { this.castOn = castOn; this.castOnProvided = true; }
     public List<String> getCastIds() { return castIds; }
-    public void setCastIds(List<String> castIds) { this.castIds = castIds; }
+    public void setCastIds(List<String> castIds) { this.castIds = castIds; this.castIdsProvided = true; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isCastFieldsProvided() { return castOnProvided || castIdsProvided; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

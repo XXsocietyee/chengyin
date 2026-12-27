@@ -2451,7 +2451,6 @@ public class ApiTopicController extends BaseController {
             CmsTopicChapter cmsTopicChapter = new CmsTopicChapter();
             cmsTopicChapter.setTopicId(topicId);
             List<CmsTopicChapter> listCmsTopicChapter = cmsTopicChapterService.selectCmsTopicChapterList(cmsTopicChapter);
-            com.chengyinhub.business.service.support.CastConfigSupport.applyChapterCast(listCmsTopicChapter, storedCast);
             int totalChapterCount = listCmsTopicChapter == null ? 0 : listCmsTopicChapter.size();
             // 本人在本主题的中标承接单。两处都要用(story 解锁 + 分支图节点放行),所以只查一次;
             // 单章且非分支图时两处都用不上,不查。
@@ -2470,6 +2469,10 @@ public class ApiTopicController extends BaseController {
                     || cmsRegistrationMapper.hasActiveTopicStoryAccess(topicId, memberId)
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
+            if (listCmsTopicChapter != null && unlockedChapterCount > 0) {
+                com.chengyinhub.business.service.support.CastConfigSupport.applyChapterCast(
+                        listCmsTopicChapter.subList(0, Math.min(unlockedChapterCount, totalChapterCount)), storedCast);
+            }
             topicInfoVO.setTotalChapterCount(totalChapterCount);
             applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);

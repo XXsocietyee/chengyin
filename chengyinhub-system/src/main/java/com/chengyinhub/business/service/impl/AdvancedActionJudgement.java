@@ -2166,7 +2166,8 @@ public final class AdvancedActionJudgement {
             Map.Entry<String, JsonNode> field = fields.next();
             if (!enabled(field.getValue())) continue;
             String kind = field.getKey();
-            if (Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "dailySign", "random", "branch").contains(kind)) continue;
+            if (Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "dailySign", "random", "branch",
+                    "silentOrder", "diyName", "musicCorner", "slowTask").contains(kind)) continue;
             if (!OBJECTIVE_KITS.contains(kind)) throw new IllegalArgumentException("引导只支持客观题组");
             JsonNode answer = answers.get(kind);
             if (answer == null || !answer.isObject() || answer.has("passed")) throw new IllegalArgumentException("请提交完整题组答案，不接受客户端通过标记");

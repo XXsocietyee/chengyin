@@ -3336,9 +3336,9 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         String castConfig = com.chengyinhub.business.service.support.CastConfigSupport.normalize(dto.getCastConfig());
         if (castConfig != null) castConfig = mediaPublicationGuard.requireJson(memberId, castConfig, !draft);
         patch.setCastConfigJson(castConfig);
+        String effectiveCastConfig = castConfig != null ? castConfig : cmsTopicMapper.selectCastConfigById(topicId);
         com.chengyinhub.business.service.support.CastConfigSupport.checkStoryRefs(dto.getChapters(),
-                com.chengyinhub.business.service.support.CastConfigSupport.parse(
-                        castConfig != null ? castConfig : cmsTopicMapper.selectCastConfigById(topicId)));
+                com.chengyinhub.business.service.support.CastConfigSupport.parse(effectiveCastConfig));
         com.chengyinhub.business.service.support.ThemeRuntimeConfig.assertJourneyReferences(
                 com.chengyinhub.business.service.support.ThemeRuntimeConfig.parseForNodeSave(runtimeRaw),
                 com.chengyinhub.business.domain.JourneyRules.parse(patch.getJourneyRulesJson() == null ? exist.getJourneyRulesJson() : patch.getJourneyRulesJson()));
@@ -3459,9 +3459,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         contentGraphAuthoringService.persistJourneyStoryAfterChapterRebuild(topicId,
                 patch.getJourneyStoryJson() == null ? exist.getJourneyStoryJson() : patch.getJourneyStoryJson(),
                 routeNodeMaps, username);
-        persistChapterCastAfterChapterRebuild(topicId,
-                patch.getCastConfigJson() != null ? patch.getCastConfigJson() : cmsTopicMapper.selectCastConfigById(topicId),
-                dto.getChapters(), routeNodeMaps);
+        persistChapterCastAfterChapterRebuild(topicId, effectiveCastConfig, dto.getChapters(), routeNodeMaps);
         remapDiceRunChapter(topicId, patch.getJourneyRulesJson(), routeNodeMaps.chapterOldToNew);
         if (runtimeRaw != null) {
             contentGraphAuthoringService.persistRebuiltRuntimeBindings(topicId, runtimeRaw, routeNodeMaps);

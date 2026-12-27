@@ -324,14 +324,20 @@ class DiceQuestionCardTest {
         });
         when(routes.diceEntryCounts(33L, 11L, 44L)).thenAnswer(c -> List.of(Map.of("nodeId", 44L,
                 "attempts", saved.values().stream().filter(a -> "DR_ENTER".equals(a.getOutcomeCode())).count())));
+        route.setConfigVersion(1L);
         route.setConfigSnapshotJson(obj("{'journeyRules':{'schemaVersion':1,'diceRun':{'enabled':true}},'routeStations':[{'nodeId':44}],"
                 + "'nodeConfigs':{'44':{'match':{'enabled':true}}}}").toString());
         TopicRouteEngine.State state = new TopicRouteEngine.State();
         state.setCurrentNodeId(44L);
         state.setDiceRun(run);
         ObjectNode args = obj("{'nodeId':44,'gameId':55,'gameVersion':1,'kit':'match'}");
-        java.util.function.ToIntFunction<String> enter = id -> service.diceRunAct(11L, 22L, 0L, 33L, "enter",
-                args.put("entryId", id)).path("diceAttempts").asInt();
+        java.util.function.ToIntFunction<String> enter = id -> {
+            String realId = "r1".equals(id) ? "r1-a" : "r2".equals(id) ? "r2-a" : id;
+            if ("open".equals(id)) args.remove("openId");
+            else if (realId.startsWith("r")) args.put("openId", realId);
+            else if (id.startsWith("s")) args.put("openId", "r1-a");
+            return service.diceRunAct(11L, 22L, 0L, 33L, "enter", args.put("entryId", realId)).path("diceAttempts").asInt();
+        };
         for (String mode : List.of("late", "missing", "member", "session", "node", "kit", "step", "stale", "valid", "submit")) {
             saved.clear();
             receipts.clear();
@@ -352,17 +358,17 @@ class DiceQuestionCardTest {
             route.setStateJson(JSON.writeValueAsString(state));
             args.put("entrySeq", 1);
             if ("submit".equals(mode)) {
-                ObjectNode play = obj("{'_game':55,'_instance':'round-a','_entry':'r1','_entryVersion':1,"
+                ObjectNode play = obj("{'_game':55,'_instance':'round-a','_entry':'r1-a','_openId':'r1-a','_entryVersion':1,"
                         + "'_entrySeq':1,'match':{'lastCorrect':true,'passed':true}}");
                 service.diceAnswer(11L, 22L, 0L, 44L, "synthetic", "SUBMIT_MATCH", play, Map.of());
             }
             assertEquals(2, enter.applyAsInt("r1"));
             boolean covered = "valid".equals(mode) || "submit".equals(mode);
-            assertEquals(covered, JSON.readTree(saved.get("dr:enter:44:r1").getResponseJson()).has("seq"), mode);
+            assertEquals(covered, JSON.readTree(saved.get("check:enter:44:r1-a").getResponseJson()).has("seq"), mode);
             args.remove("entrySeq");
             assertEquals(covered ? 2 : 3, enter.applyAsInt("s1"), mode);
             assertEquals(covered ? 2 : 3, enter.applyAsInt("s1"), mode);
-            assertEquals(!covered, saved.containsKey("dr:enter:44:s1"));
+            assertEquals(!covered, saved.containsKey("check:enter:44:s1:r1-a"));
             if ("valid".equals(mode)) {
                 for (String field : List.of("gameVersion", "gameId", "nodeId")) {
                     ObjectNode other = args.deepCopy().put(field, 99);
@@ -1018,5 +1024,55 @@ class DiceQuestionCardTest {
                 enter.deepCopy().put("gameId", 56)));
         assertThrows(ServiceException.class, () -> service.diceRunAct(11L, 22L, 0L, 33L, "enter",
                 enter.deepCopy().put("kit", "sort")));
+    }
+
+    @Test
+    void legacyClientWithoutOpenIdCanStillEnterAndSubmit() throws Exception {
+        TopicRouteSessionMapper routes = mock(TopicRouteSessionMapper.class);
+        CmsTopicMapper topics = mock(CmsTopicMapper.class);
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class);
+        CmsRegistration pass = new CmsRegistration();
+        pass.setId(77L);
+        when(registrations.selectCmsRegistrationList(any())).thenReturn(List.of(pass));
+        CurrentPlayTestFixtures.delegateLocks(activities, registrations);
+        TopicRouteRuntimeServiceImpl service = new TopicRouteRuntimeServiceImpl(routes, topics,
+                mock(CmsTopicNodeMapper.class), mock(PlayerNodeProgressMapper.class),
+                activities, registrations);
+        CmsTopic topic = new CmsTopic();
+        topic.setId(22L);
+        topic.setRouteMode("LINEAR");
+        topic.setPublishedConfigVersion(1L);
+        route.setConfigVersion(1L);
+        route.setConfigSnapshotJson(obj("{'journeyRules':{'schemaVersion':1,'diceRun':{'enabled':true}},'routeStations':[{'nodeId':44}],"
+                + "'nodeConfigs':{'44':{'qa':" + QA + "}}}").toString());
+        TopicRouteEngine.State state = new TopicRouteEngine.State();
+        state.setCurrentNodeId(44L);
+        state.setDiceRun(run);
+        route.setStateJson(JSON.writeValueAsString(state));
+        Map<String, TopicRouteAction> saved = new HashMap<>();
+        when(topics.selectCmsTopicById(22L)).thenReturn(topic);
+        when(routes.selectCurrentByOwner(0L, 22L, 11L)).thenReturn(route);
+        when(routes.selectAccessibleById(33L, 11L)).thenReturn(route);
+        when(routes.selectAccessibleByIdForUpdate(33L, 11L)).thenReturn(route);
+        when(routes.ownsDiceGame(33L, 11L, 44L, 55L, 1L)).thenReturn(true);
+        when(routes.selectActionByAction(eq(33L), eq(11L), anyString())).thenAnswer(c -> saved.get(c.getArgument(2)));
+        when(routes.insertAction(any())).thenAnswer(c -> {
+            TopicRouteAction a = c.getArgument(0);
+            a.setId(100L + saved.size());
+            saved.put(a.getActionId(), a);
+            return 1;
+        });
+        when(routes.updateStateCas(any())).thenReturn(1);
+        when(routes.updateActionResponse(anyLong(), anyString())).thenReturn(1);
+        when(routes.diceEntryCounts(33L, 11L, 44L)).thenAnswer(c -> List.of(Map.of("nodeId", 44L,
+                "attempts", saved.values().stream().filter(a -> "DR_ENTER".equals(a.getOutcomeCode())).count())));
+
+        // Legacy client sends no openId on enter and submit.
+        ObjectNode enter = obj("{'nodeId':44,'gameId':55,'gameVersion':1,'kit':'qa','entryId':'r1'}");
+        assertEquals(1, service.diceRunAct(11L, 22L, 0L, 33L, "enter", enter).path("diceAttempts").asInt());
+        ObjectNode play = obj("{'_game':55,'_instance':'round-a','_entry':'r1','_entryVersion':1,'qa':{'lastCorrect':true,'passed':true}}");
+        service.diceAnswer(11L, 22L, 0L, 44L, "synthetic", "SUBMIT_QA", play, Map.of("optionId", "u"));
+        assertTrue(saved.containsKey("dr:enter:44:r1"));
     }
 }

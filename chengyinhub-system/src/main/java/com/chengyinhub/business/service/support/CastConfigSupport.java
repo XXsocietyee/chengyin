@@ -371,11 +371,13 @@ public final class CastConfigSupport
         if (chapters == null || savedChapterIds == null || chapters.isEmpty() || chapters.size() != savedChapterIds.size())
             return storedCastConfig;
         ObjectNode chapterCast = JSON.createObjectNode();
+        boolean anyProvided = false;
         for (int i = 0; i < chapters.size(); i++)
         {
             ChapterDTO chapter = chapters.get(i);
             Long id = savedChapterIds.get(i);
             if (chapter == null || id == null || id <= 0L) continue;
+            if (chapter.isCastFieldsProvided()) anyProvided = true;
             if (chapter.getCastOn() == null && chapter.getCastIds() == null) continue;
             ObjectNode entry = JSON.createObjectNode();
             if (chapter.getCastOn() != null) entry.put("castOn", chapter.getCastOn());
@@ -389,7 +391,22 @@ public final class CastConfigSupport
             }
             chapterCast.set(String.valueOf(id), entry);
         }
-        if (chapterCast.isEmpty()) return storedCastConfig;
+        if (chapterCast.isEmpty())
+        {
+            if (!anyProvided) return storedCastConfig;
+            JsonNode parsed = parse(storedCastConfig);
+            if (!(parsed instanceof ObjectNode) || !parsed.has("chapterCast")) return storedCastConfig;
+            ObjectNode root = ((ObjectNode) parsed).deepCopy();
+            root.remove("chapterCast");
+            try
+            {
+                return JSON.writeValueAsString(root);
+            }
+            catch (JsonProcessingException e)
+            {
+                throw new IllegalStateException("章节角色配置序列化失败", e);
+            }
+        }
         JsonNode parsed = parse(storedCastConfig);
         ObjectNode root;
         if (parsed instanceof ObjectNode)

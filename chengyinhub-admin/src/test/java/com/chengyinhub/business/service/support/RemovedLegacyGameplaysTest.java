@@ -8,7 +8,10 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 确认 silentOrder / diyName / musicCorner / slowTask 四种旧玩法已退出支持矩阵与校验，
@@ -48,5 +51,33 @@ class RemovedLegacyGameplaysTest {
         for (String section : REMOVED) {
             assertFalse(out.has(section), "projection should omit removed section " + section);
         }
+    }
+
+    @Test
+    void stopWithOnlyLegacyGameplaysDoesNotBlockLegacyPlayers() throws Exception {
+        JsonNode legacyOnly = JSON.readTree("{\"schemaVersion\":1,"
+                + "\"silentOrder\":{\"enabled\":true,\"title\":\"默契点单\"},"
+                + "\"diyName\":{\"enabled\":true,\"title\":\"起名\"},"
+                + "\"musicCorner\":{\"enabled\":true,\"title\":\"音乐角\"},"
+                + "\"slowTask\":{\"enabled\":true,\"title\":\"慢任务\"}"
+                + "}");
+        for (String section : REMOVED) {
+            assertTrue(GameplaySupportMatrix.presentation(section), section + " should be skipped as retired");
+        }
+        assertEquals("GPS", GameplaySupportMatrix.basicCompletionKind(legacyOnly, 5));
+        assertEquals("SCAN", GameplaySupportMatrix.basicCompletionKind(legacyOnly, 4));
+        JsonNode theme = JSON.readTree("{\"gameplayRuntime\":{\"runtimeScope\":\"OWNER\",\"worldMode\":\"SOLO\"}}");
+        assertDoesNotThrow(() -> GameplaySupportMatrix.validateNode(theme, 11L, "旧站", legacyOnly, 5));
+        assertDoesNotThrow(() -> new AdvancedGameConfigValidator().validateAndNormalize(legacyOnly.toString()));
+
+        JsonNode withQa = JSON.readTree("{\"schemaVersion\":1,"
+                + "\"silentOrder\":{\"enabled\":true},"
+                + "\"diyName\":{\"enabled\":true},"
+                + "\"musicCorner\":{\"enabled\":true},"
+                + "\"slowTask\":{\"enabled\":true},"
+                + "\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"options\":[{\"id\":\"a\",\"label\":\"A\",\"correct\":true}]}"
+                + "}");
+        JsonNode answers = JSON.readTree("{\"qa\":{\"optionId\":\"a\"}}");
+        assertTrue(com.chengyinhub.business.service.impl.AdvancedActionJudgement.verifyObjectiveAnswers(withQa, answers));
     }
 }

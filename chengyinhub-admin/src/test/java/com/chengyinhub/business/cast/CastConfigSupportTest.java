@@ -313,5 +313,18 @@ class CastConfigSupportTest
         dupRef.setCastIds(java.util.Arrays.asList("c_abc123", "c_abc123"));
         assertThrows(ServiceException.class,
                 () -> CastConfigSupport.checkStoryRefs(java.util.Collections.singletonList(dupRef), cfg));
+
+        // 旧编辑器不传 castOn / castIds 时，原有 chapterCast 必须保留
+        com.chengyinhub.business.domain.dto.ChapterDTO omitted = new com.chengyinhub.business.domain.dto.ChapterDTO();
+        assertEquals(updated, CastConfigSupport.withChapterCastByOrder(
+                updated, java.util.Collections.singletonList(omitted), java.util.Collections.singletonList(101L)));
+
+        // 作者显式清空所有章节角色（传 null）时，旧 chapterCast 必须被清掉
+        com.chengyinhub.business.domain.dto.ChapterDTO cleared = new com.chengyinhub.business.domain.dto.ChapterDTO();
+        cleared.setCastOn(null);
+        cleared.setCastIds(null);
+        String afterClear = CastConfigSupport.withChapterCastByOrder(
+                updated, java.util.Collections.singletonList(cleared), java.util.Collections.singletonList(101L));
+        assertFalse(CastConfigSupport.parse(afterClear).has("chapterCast"));
     }
 }

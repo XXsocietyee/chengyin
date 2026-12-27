@@ -568,59 +568,6 @@
       "actions": []
     },
     {
-      "key": "silentOrder",
-      "role": "addon",
-      "clientType": "silentorder",
-      "dispatcher": true,
-      "kind": "play",
-      "mainGameplay": false,
-      "matrix": [
-        "silentOrder"
-      ],
-      "actions": []
-    },
-    {
-      "key": "diyName",
-      "role": "addon",
-      "clientType": "diyname",
-      "dispatcher": true,
-      "kind": "play",
-      "mainGameplay": false,
-      "matrix": [
-        "diyName"
-      ],
-      "actions": [
-        "SUBMIT_DIY_NAME"
-      ]
-    },
-    {
-      "key": "musicCorner",
-      "role": "addon",
-      "clientType": "musiccorner",
-      "dispatcher": true,
-      "kind": "qa",
-      "mainGameplay": false,
-      "matrix": [
-        "musicCorner"
-      ],
-      "actions": []
-    },
-    {
-      "key": "slowTask",
-      "role": "addon",
-      "clientType": "slowtask",
-      "dispatcher": true,
-      "kind": "challenge",
-      "mainGameplay": false,
-      "matrix": [
-        "slowTask"
-      ],
-      "actions": [
-        "START_SLOW_TASK",
-        "CLAIM_SLOW_TASK"
-      ]
-    },
-    {
       "key": "timer",
       "role": "addon",
       "clientType": null,
