@@ -37,11 +37,11 @@ test('两卡只提升公开地点，隐藏或空白时回退且不重复', () =>
   }
 })
 
-test('到站针先于地图，减动保留底纹，挂载后仍只有一枚', () => {
+test('到站针先于地图，底下不画假路网，挂载后仍只有一枚', () => {
   const pin = { lat: 1, lng: 2 }
   for (const ready of [false, true]) {
     const find = render({ place: true, pin }, ready)
-    assert.equal(find('dc-grid').length, 1)
+    assert.equal(find('dc-grid').length, 0)
     assert.equal(find('dc-pin').length, 1)
     assert.equal(find('dc-map').length, Number(ready))
     assert.equal(render({ lead: true, pin }, ready)('dc-pin').length, 0)

@@ -30,14 +30,8 @@
 .play.look-dice .dc-field,.play.look-dice .dc-fade,.play.look-dice .dc-art { position:absolute; left:0; right:0; pointer-events:none; }
 .play.look-dice .dc-field { top:0; height:808rpx; }
 .play.look-dice .dc-lead .dc-field { height:831rpx; }
-/* 原生地图的底边留在文字和按钮上方，露出腾讯标识。等样式时先铺同色路网。 */
+/* 原生地图的底边留在文字和按钮上方，露出腾讯标识。图没到之前只有同色的底和那枚针，不画假的路。 */
 .play.look-dice .dc-live .dc-field { height:640rpx; overflow:hidden; }
-.play.look-dice .dc-grid {
-  position:absolute; top:-25%; left:-25%; width:150%; height:150%; transform:rotate(-19deg);
-  opacity:.09;
-}
-.play.look-dice .dc-road { position:absolute; width:100%; height:3rpx; background:var(--fg); }
-.play.look-dice .dc-cross { position:absolute; height:100%; width:5rpx; background:var(--fg); transform:rotate(8deg); }
 .play.look-dice .dc-pin {
   position:absolute; left:50%; bottom:50%; margin:0 0 18rpx -44rpx; width:88rpx; height:88rpx;
   display:flex; align-items:center; justify-content:center; background:#ffc46b;

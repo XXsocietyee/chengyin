@@ -30,6 +30,7 @@ const methods = {
     const cb = this._tiltCb = (res) => {
       if (this._tiltCb !== cb || this._playLeft || this._themeHidden) return
       if (this._playDisposed || this.data.reducedMotion || !this.data.chapterFull) { this._tiltStop(); return }
+      if ((this.data.dice || {}).calm) return   // 背后已经歇下：手里轻轻晃不叫醒整页重铺，碰一下屏幕再跟
       this._tiltRaw = target(res)   // 星场画布(play-look _protoWorldFrame)每帧读
       const now = Date.now(), s = fmt(this._tiltRaw)
       if (now - this._tiltAt < TILT_MS || s === this.data.tilt) return

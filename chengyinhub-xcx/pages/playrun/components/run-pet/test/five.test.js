@@ -17,7 +17,7 @@ function corner(pet, text, W, H) { const v = {}, p = createPet({ W, H, pet, mode
   await it('故事角落：信插在各自的头后面，影子挨着各自的脚', async () => {
     for (const pet of PETS) {
       const c = Object.create(D.methods), one = make(1, 1); c.data = { ...D.data, show: true, mode: 'corner', pet, look: 'paper', pal: 'default', data: {}, reduced: true }; c.setData = d => Object.assign(c.data, d); c.fireAct = c.fireFeel = c.fireDone = () => {};
-      c.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: () => q, node: () => q, exec: f => f([{ width: 390, height: 844 }, { node: one }]) }; return q; }; D.lifetimes.attached.call(c); await flush(); c.carry('a'); await go(100); put = []; c._last = ''; await go(16);
+      c.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: () => q, node: () => q, exec: f => f([{ width: 390, height: 844 }, { node: one }]) }; return q; }; D.lifetimes.attached.call(c); await flush(); c.carry('a'); await go(100); put = []; c._last = ''; while (!put.length) await go(16);
       const [sh, card] = put, head = BOX.y - SIZE[pet].top * TALL, foot = BOX.y - FOOT[pet] * TALL, low = card[1] + 44 * 162 / 240 / 2; assert(low > head + 4, pet + ' 信离头 ' + (head - low).toFixed(1)); assert(card[1] < head + 12, pet + ' 信沉到脸上'); assert(sh[1] - foot < 4.5 && sh[1] >= foot - 1, pet + ' 影子离脚 ' + (sh[1] - foot).toFixed(1)); D.lifetimes.detached.call(c);
     }
   });
