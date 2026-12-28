@@ -134,6 +134,9 @@ if (typeof Component === 'function') Component({
         stats: statModel(b.valueRows, b.names || null),
         counts: { items: items.length, pending: pendingN, stamps: got, found: used, empty: !items.length && !pendingN && !(got && isDice(lookClass)), pips: pips.length > 0 },
       };
+      // 只认本局归零回执，缺值显示的 0 不能开恢复球。没选外观时由页面传 diceActive。
+      counts.healSta = !carol && !!b.healRow && (isDice(lookClass) || nodes?.diceActive === true) &&
+        toList(b.valueRows).some(r => r && STAT_IC[r.key] === 'sta' && r.zero === true && r.value === 0);
       if (pendingRows || this.data.pendingRows) this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, pendingRows, counts });
       else this.setData({ sheetLook, stats, stamps, empties, pips, detail, gridItems, counts });
       if (isDice(lookClass)) this._statArt(lookClass);
