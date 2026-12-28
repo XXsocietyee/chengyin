@@ -25,13 +25,14 @@
 .rp__col.is-zero { opacity: .45; }
 .rp__col.is-down .rp__n { transform: scale(1.08); }
 /* 数字是一卷，涨了往上翻，少了往下翻 */
-.rp__n { height: 52px; margin-right: -5px; overflow: hidden; font-weight: 800; font-variant-numeric: tabular-nums; } /* ds-ok */
+.rp__n { height: 52px; text-align: center; overflow: hidden; font-weight: 800; font-variant-numeric: tabular-nums; } /* ds-ok */
 .rp__reel { transition: transform .22s var(--cy-ease-run-back); }
 .rp__d { height: 52px; line-height: 52px; padding-left: 2px; white-space: nowrap; }
 .rp__n--hp { color: var(--rp-hp); }
+.rp__n--luck.is-full,
 .rp__n--sta { color: var(--rp-sta); }
 .rp__n--luck { color: var(--rp-luck); }
-.rp__k { height: 17px; margin-top: 8px; font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; white-space: nowrap; } /* ds-ok */
+.rp__k { height: 17px; margin-top: 10px; margin-left: 26px; font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; white-space: nowrap; } /* ds-ok */
 
 .rp__bar { position: relative; height: 76px; margin-bottom: 22px; pointer-events: auto; }
 /* 没有画布时的图形、条，坐标和画布同一套 */
@@ -41,6 +42,8 @@
 /* 两根把手：各是一张画好的图，手指挪它，不再画。示范时整条一起晃，不挪位置 */
 .rp__h { position: absolute; left: 0; top: 0; width: 44px; height: 76px; margin-left: -22px; opacity: 0; transition: opacity .2s linear, transform .16s var(--cy-ease-run-back); }
 .rp__h.is-on { opacity: 1; }
+/* 键盘和读屏交给原生滑块，手势仍由整条横杠接收。 */
+.rp__range { position: absolute; left: 0; top: 16px; width: 44px; height: 44px; margin: 0; opacity: 0; pointer-events: none; }
 .rp__hk { position: absolute; left: 0; top: 0; width: 44px; height: 76px; background-repeat: no-repeat; background-size: 100% 100%; transition: transform .08s linear; }
 .rp__h.is-grab { transition: opacity .2s linear; } .rp__h.is-grab .rp__hk { transform: scale(1.1); }
 .rp__bar.is-sway { animation: rp-sway .56s linear; }

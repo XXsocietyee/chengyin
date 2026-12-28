@@ -6,7 +6,7 @@
 .ro__lead { position: absolute; left: 24px; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); min-height: 84px; display: flex; flex-direction: column; justify-content: center; text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }   /* 和 run-duel 的「摇一摇手机」同一条中线，换的时候不跳 */
 .ro__lead.is-low { bottom: calc(26px + env(safe-area-inset-bottom)); }
 .ro__lead::before { content: ""; position: absolute; left: -24px; right: -24px; top: -90px; bottom: -140px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--ro-low) 90px); } /* ds-ok 压暗 */
-.ro__lead.is-bye { opacity: 0; transform: translateY(-8px); transition: opacity .2s ease-in, transform .2s ease-in; }
+.ro__lead.is-bye { opacity: 0; transform: translateY(8px); transition: opacity .2s ease-in, transform .2s ease-in; }
 .ro__line { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .ro__c { transform-origin: 50% 100%; white-space: pre; opacity: 0; animation: ro-lead .96s linear both; }   /* 还没轮到的字先藏好：Skyline 没有 backwards，不写会先整行露一下 */
 /* 位移按字的行高算（行高 1.24 个字）：87.1% 就是原型的 1.08 个字。
@@ -59,7 +59,7 @@
 .ro--reduced .ro__btn.is-hot { animation: none; box-shadow: 0 0 0 4px var(--pr-acc); }
 @keyframes ro-hot { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 70% { transform: scale(1); } 100% { transform: scale(1); } }
 /* 纸条跟着外观走：只有纸本是纸，另外三套和它说话的框同一种材质，不留白底黑字 */
-.ro--stardust .ro__paper { background: linear-gradient(#353a45 0, #1c2028 100%); color: #f3f6ff; box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
-.ro--survival .ro__paper { background: linear-gradient(#3a4042 0, #272c2d 100%); color: #fbf1e0; box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
-.ro--cyber .ro__paper { background: linear-gradient(#1b1d2e 0, #11121e 100%); color: #f1f8ff; box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
+.ro--stardust .ro__paper { box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
+.ro--survival .ro__paper { box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
+.ro--cyber .ro__paper { box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
 .ro--stardust .ro__leaf { background: #2a2f39; } .ro--survival .ro__leaf { background: #343a3c; } .ro--cyber .ro__leaf { background: #1b1d2e; } /* ds-ok 塞回去的那张同一种料 */
