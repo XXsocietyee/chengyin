@@ -15,9 +15,11 @@ const methods = (req) => ({
     if (!this._passJob) { this._endRunSession(); this._passGo(this._passNew ? 'first' : 'seen') }
     return true
   },
-  /** 顶上的「2/7」：走到一半也能看 */
+  /** 顶上的「2/7」：多章打开章节列表（掷骰和普通主题都是，圣诞颂歌不动）；单章照旧开护照 */
   onPassPill() {
     const d = this.data
+    if (d.carol) return
+    if ((d.chapterCards || []).length > 1 && typeof this.openStackOrChapters === 'function') { this.openStackOrChapters(); return }
     if (d.dice.on) this.onDiceBook()
     else if (!off(d) && !this._passJob) this._passGo(d.allDone || d.topicCompleted ? 'seen' : 'open')
   },

@@ -296,7 +296,11 @@ const methods = {
     if (!card || this._chapterReadCursor || !this.data.chapterFull) return false
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
-    if (cur) { this.setData({ 'chapterPick.show': false }); return true }
+    if (cur) {
+      if ((this.data.chapterPrior || []).length) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
+      else this.setData({ 'chapterPick.show': false })
+      return true
+    }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
     if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id

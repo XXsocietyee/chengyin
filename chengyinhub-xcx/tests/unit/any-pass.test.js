@@ -55,8 +55,9 @@ test('从票夹重开的那本合上：回票夹；手机的返回也是合上�
   w.page.onPass({ type: 'act', detail: { type: 'back' } }); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /signup\/index/)
 })
 
-test('走到一半点顶上的「2/7」：打开这一局的护照，结局不露；合上回故事原来的位置，再点还能开', async (t) => {
-  const w = await start(t); await w.enter(); w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '一站都没走过也开了'); await w.stop(); await w.stop()
+test('走到一半点顶上的「2/7」：单章打开这一局的护照，结局不露；合上回故事原来的位置，再点还能开', async (t) => {
+  const w = await start(t); await w.enter(); w.page.setData({ chapterCards: w.page.data.chapterCards.slice(0, 1) }); w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '一站都没走过也开了'); await w.stop(); await w.stop()
+  w.page.setData({ chapterCards: w.page.data.chapterCards.slice(0, 1) })
   const story = () => JSON.stringify([w.page.data.chapterFull, w.page.data.chapterParas, w.page.data.chapterGameAnchor, w.page.data.order]), was = story()
   w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = w.page.data.pass.data.trips[0]
   assert.deepEqual([trip.open, trip.done, trip.total, trip.stops.length, trip.ending], [true, 2, 8, 2, '']); assert.deepEqual(w.page.data.pass.data.actions, []); assert.ok(!w.log.includes('GET /api/play/journey/ending'), '没走完就去问了结局'); assert.ok(!w.fetched().some((f) => f.includes('playrun')))
@@ -64,8 +65,8 @@ test('走到一半点顶上的「2/7」：打开这一局的护照，结局不�
   w.page.onPassPill(); await w.until(() => passport(w), '再点还能开'); w.page.onPass({ type: 'back' }); assert.ok(!passport(w)); assert.equal(story(), was)
 })
 
-test('走到一半、护照下不来：问要不要再试，不看了就留在故事里，不出完成面板', async (t) => {
-  const w = await start(t, { pack: (id) => { if (/any-page\.js/.test(id)) throw new Error('没网') }, say: () => false }); await w.enter(); await w.stop(); w.page.onPassPill(); await w.until(() => w.asks.length === 1, '问'); await sleep(40)
+test('走到一半、护照下不来：单章问要不要再试，不看了就留在故事里，不出完成面板', async (t) => {
+  const w = await start(t, { pack: (id) => { if (/any-page\.js/.test(id)) throw new Error('没网') }, say: () => false }); await w.enter(); await w.stop(); w.page.setData({ chapterCards: w.page.data.chapterCards.slice(0, 1) }); w.page.onPassPill(); await w.until(() => w.asks.length === 1, '问'); await sleep(40)
   assert.equal(w.asks[0].cancelText, '不看了'); assert.ok(!passport(w)); assert.equal(w.page.data.showFinish, false)
 })
 
@@ -76,8 +77,9 @@ test('自由探索走完了从票夹「查看记录」进来：护照盖在卡�
   const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')
 })
 
-test('开了掷骰的，顶上那颗交给掷骰那一层，这边不开', async (t) => {
-  const w = await start(t, { topic: 1, dice: true, rolls: [15] }); await w.enter(); let n = 0; w.page.onDiceBook = () => { n += 1 }; w.page.onPassPill(); await sleep(20); assert.equal(n, 1); assert.ok(!passport(w)); assert.equal(w.page._passJob, undefined)
+test('开了掷骰的，多章点「2/7」开章节列表；单章交给掷骰那一层开护照', async (t) => {
+  const w = await start(t, { topic: 1, dice: true, rolls: [15] }); await w.enter(); let n = 0, ch = 0; w.page.onDiceBook = () => { n += 1 }; w.page.openStackOrChapters = () => { ch += 1 }; w.page.onPassPill(); await sleep(20); assert.equal(ch, 1); assert.equal(n, 0); assert.ok(!passport(w)); assert.equal(w.page._passJob, undefined)
+  w.page.setData({ chapterCards: w.page.data.chapterCards.slice(0, 1) }); w.page.onPassPill(); await sleep(20); assert.equal(n, 1); assert.ok(!passport(w)); assert.equal(w.page._passJob, undefined)
 })
 
 test('分包没下来：问要不要再试；再试下来了就出护照，不试出原来的完成面板', async (t) => {
