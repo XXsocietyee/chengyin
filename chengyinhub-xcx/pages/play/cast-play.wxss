@@ -94,7 +94,7 @@
 .castpick__fly{ position:fixed; z-index:151; left:50%; top:50%; width:120rpx; height:120rpx; margin:-60rpx 0 0 -60rpx; border-radius:24rpx; background:var(--cy-color-text-primary); opacity:0; pointer-events:none; transform:scale(1.1); transition:transform 620ms cubic-bezier(.5,0,.6,1), opacity 620ms cubic-bezier(.5,0,.6,1); }
 .castpick__fly.is-go{ opacity:1; transform:translate(210rpx, -772rpx) scale(.22) rotate(24deg); }
 .castpick__fly.is-rm, .play--reduced-motion .castpick__fly{ transition-duration:1ms; }
-.pb-bag-bounce{ transform:scale(1.22); transition:transform 320ms var(--cy-ease-out); }
+.pb-bag-bounce{ transform:scale(1.22); transition:transform 320ms cubic-bezier(.2,.8,.2,1); }
 .play--reduced-motion .pb-bag-bounce{ transition-duration:1ms; }
 
 /* 角色卡 2 列网格(player.html:25) & 未遇见模糊 */

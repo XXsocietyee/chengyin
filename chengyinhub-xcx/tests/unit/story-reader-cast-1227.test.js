@@ -321,7 +321,7 @@ test('B 网页时序与视觉对齐: 3600ms toast、620/320/750ms 拾取飞入�
   assert.match(castWxss, /blur\(16px\) brightness\(\.4\) saturate\(\.5\)/);
   assert.match(castWxss, /scale\(1\.25\)/);
   assert.match(castWxss, /content:"\?"/);
-  assert.match(castWxss, /\.35s ease \.35s/);
+  assert.match(castWxss, /1s ease \.45s/);
   assert.match(castWxss, /translateY\(16px\)/);
 
   const castWxml = read('pages/play/cast-play.wxml');

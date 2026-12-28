@@ -149,7 +149,7 @@
    只在入场那两秒挂着(fullIn 与 peOn 同收),之后根上不留 transform;减弱动态不挂。 */
 /* 注入点(kitsB 拍照审核):原型的拍照站不是 .gfull,是盖在故事上的 .pvpop(遮罩淡入 + 取景卡弹簧掉下来);
    宿主给 --pk-fullin-o:1 / --pk-fullin-t:none 就不走整屏这条淡入缩回。缺省值 = 逐字原样。 */
-.st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s var(--cy-ease-out); }
+.st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
 /* 整屏顶栏(原型 .tophd):返回钮墨色 8% 底 + 14px 糊,右边 14.5px/700 的玩法名;右上角 32px 种类角标(原型 .gk--full 里的 .gk__ic,顶 104 / 右 22)。
    返回钮保持 88rpx(触控下限,原型 44px)。只在认出外观时换底色(.st--look),老主题照旧。 */
 .st__title { position: absolute; z-index: 12; display: var(--pk-back-display, block); }
@@ -292,7 +292,7 @@
 .st__pal--win {
   background: #34C759; /* ds-ok */
   transform: translateX(280px);
-  transition: transform 620ms var(--cy-ease-run-back), opacity .2s ease;
+  transition: transform 620ms cubic-bezier(.3,.7,.3,1), opacity .2s ease;
 }
 .st__pal--win.st__pal--shown {
   opacity: 1;
