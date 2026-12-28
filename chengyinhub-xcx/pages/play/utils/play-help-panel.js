@@ -10,7 +10,7 @@
 // ★ F01 逐级:服务端也拒越级(LEVEL_OUT_OF_ORDER),这里置灰只是提前告诉玩家;跳过不受顺序限制。
 // ★ 分数明细只搬服务端 helpReceipt;NOT_SCORED 显示「本题不计分」,绝不写 0 分;积分与解谜分分开列。
 const { id } = require('./orient-score-view.js');
-const morph = require('../../../utils/morph-success.js');
+const panelReply = require('./panel-reply.js');
 const { clickMixin } = require('./play-lazy.js');
 
 const BASE = '/api/play/help';
@@ -237,34 +237,9 @@ function methods(send) {
         item.level === row.level ? Object.assign({}, item, patch) : item) }, extra));
       this._helpSet({ busy: true, busyLevel: row.level, notice: '' });
       // r17 #9:ANSWER 行只有确认过才走到这里(核对重发是同一次已确认的动作)
-      return send(BASE + '/use', 'POST', { runId: c.runId, nodeId: c.nodeId, level: row.level, action: 'HELP', requestId, confirmZeroScore: row.answer || undefined }).then(body => {
-        if (!this._helpCurrent(c)) return;
-        if (ok(body) && body.data && body.data.level === row.level && typeof body.data.content === 'string') {
-          this._helpForget(c, 'use', row.level);
-          // qx-u3 morph:内容随回包立即写入,行尾先亮勾停一拍(doneLevel),之后内容才浮出来(fresh → cy-rise-in)。
-          // 重看(已解锁)不再亮勾;减动效 hold=0 直接出内容。
-          const hold = row.state === 'review' ? 0 : morph.holdFor();
-          patchRow({ pending: false, error: '', state: 'review', action: '重看', content: body.data.content,
-            contentType: body.data.type, charge: chargeLine(body.data), fresh: hold > 0 }, { doneLevel: hold ? row.level : null });
-          if (hold) {
-            morph.cancel(this);
-            this._morphTimer = setTimeout(() => {
-              this._morphTimer = null;
-              if (this._helpCurrent(c) && this.data.helpPanel.doneLevel === row.level) this._helpSet({ doneLevel: null });
-            }, hold);
-          }
-          // F03:去掉干扰字记在服务端本局状态里,重读一次会话视图(与交卷后同一个读口),候选字才少下来
-          if (body.data.type === 'POOL_TRIM') this._helpRefreshSession();
-          return this.loadHelpCounter(c);
-        }
-        if (definitive(body)) {
-          this._helpForget(c, 'use', row.level);
-          patchRow({ pending: false, content: null,
-            error: body.reasonCode === 'POINTS_INSUFFICIENT' ? '积分不足，本层未解锁' : (body.msg || '本层暂不可用') });
-          return;
-        }
-        patchRow({ pending: true, error: '结果待确认' });
-      }).catch(() => { if (this._helpCurrent(c)) patchRow({ pending: true, error: '结果待确认' }); });
+      return send(BASE + '/use', 'POST', { runId: c.runId, nodeId: c.nodeId, level: row.level, action: 'HELP', requestId, confirmZeroScore: row.answer || undefined }).then(
+        panelReply(this, () => this._helpCurrent(c), 'helpUse', c, row, patchRow, ok, definitive, chargeLine)
+      ).catch(() => { if (this._helpCurrent(c)) patchRow({ pending: true, error: '结果待确认' }); });
     },
     /** 重读正开着的高级玩法会话视图(advanced-game 的 refreshState);没有玩法组件时什么都不做。 */
     _helpRefreshSession() {
@@ -273,17 +248,9 @@ function methods(send) {
     },
     /** 用完一层后重读剩余免费次数与各层状态;不本地减次数。 */
     loadHelpCounter(c) {
-      return send(BASE, 'GET', { runId: c.runId, nodeId: c.nodeId }).then(body => {
-        if (!this._helpCurrent(c) || !ok(body)) return;
-        const view = project(body.data);
-        const byLevel = {};
-        this.data.helpPanel.rows.forEach(row => { byLevel[row.level] = row; });
-        const rows = view.rows.map(row => {
-          const old = byLevel[row.level] || {};
-          return Object.assign(row, { content: old.content || null, contentType: old.contentType || '', charge: old.charge || '', fresh: !!old.fresh }, this._runPanels && { pending: !!old.pending, error: old.error || '' });
-        });
-        this._helpSet({ rows, skip: view.skip, freeLeft: view.freeLeft });
-      }).catch(() => {});
+      return send(BASE, 'GET', { runId: c.runId, nodeId: c.nodeId }).then(
+        panelReply(this, () => this._helpCurrent(c), 'helpCounter', ok, project)
+      ).catch(() => {});
     },
   };
   return { ...panel, ...acts.methods(kit(send)) };
