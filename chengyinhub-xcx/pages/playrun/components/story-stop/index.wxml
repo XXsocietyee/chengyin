@@ -1,4 +1,10 @@
-<view wx:if="{{data.card}}" class="stop-anchor" style="height:{{data.done && (!data.fold || reduced || small) ? 454 : data.lead ? 831 : data.place ? 808 : 715}}rpx;{{data.fold && !reduced ? 'transition:height .5s cubic-bezier(.3,.8,.2,1)' : ''}}"><slot /></view>
+<view wx:if="{{data.card && !compact && (!data.done || data.fold || data.lead || data.img || data.review || data.result || data.line || data.type || data.addr || data.mapTitle || (data.told && data.told.length))}}" class="stop-anchor" style="height:{{data.done && (!data.fold || reduced || small) ? 454 : data.lead ? 831 : data.place ? 808 : 715}}rpx;{{data.fold && !reduced ? 'transition:height .5s cubic-bezier(.3,.8,.2,1)' : ''}}"><slot /></view>
+<view wx:elif="{{data.card}}" class="stop-anchor stop-line" style="{{lineStyle}}" aria-role="group" aria-label="{{data.name}} {{data.mapTitle || data.addr || ''}} {{data.result || (data.line ? data.line.text + data.line.suffix : '')}} {{data.doneLabel || ''}}">
+  <text class="stop-line__name" max-lines="1" overflow="ellipsis">{{data.name}}</text>
+  <text wx:if="{{data.mapTitle || data.addr}}" class="stop-line__summary">{{data.mapTitle || data.addr}}</text>
+  <text wx:if="{{data.result || data.line}}" class="stop-line__summary">{{data.result || data.line.text + data.line.suffix}}</text>
+  <text wx:if="{{data.doneLabel}}" class="stop-line__done">{{data.doneLabel}}</text>
+</view>
 <view wx:elif="{{m}}" class="st st--{{look}} st--{{look}}-{{pal}} {{on ? 'is-on' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" bindtap="tap" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="我已到达：{{m.name}}">
   <view wx:if="{{m.map || m.room}}" class="st__map" catchtap="map" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="在地图上看{{m.name}}"><image wx:if="{{m.map}}" class="st__img" src="{{m.map}}" mode="scaleToFill" /><view class="st__fog"></view></view>
   <view class="st__b {{m.map || m.room ? '' : 'st__b--bare'}} {{m.obj ? 'st__b--obj' : ''}}">
