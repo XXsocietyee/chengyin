@@ -334,13 +334,10 @@ Component({
     _outcomePropsOf: outcomePropsOf,
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
-      // 逐字键盘的答对回执另带整词和本站回话，只合入展示副本。
-      if (show && kit?.waitContinue && kit.solved && kit.type === 'hangman' && kit.inputMode === 'keyboard' &&
-          !this.data.inline && !this.data.carol) {
-        const rules = props.outcomeRules || {}, pass = rules.pass || {};
-        const word = kit.display || Object.values(kit.slots || {}).map(s => s.ch).join('');
-        const reply = [...new Set([word, kit.feedback, pass.reply].filter(Boolean))].join('\n');
-        props.outcomeRules = { ...rules, pass: { ...pass, reply } };
+      // 猜词回话在翻牌下显示，公共卡只接图片与实发奖励。
+      if (show && kit?.type === 'hangman' && this.data.art && kit.solved && !this.data.inline && !this.data.carol) {
+        const r = props.outcomeRules;
+        if (r?.pass?.reply) props.outcomeRules = { ...r, pass: { ...r.pass, reply: '' } };
       }
       this._resultRules = props.outcomeRules;
       const stage = this._pkStage || null;

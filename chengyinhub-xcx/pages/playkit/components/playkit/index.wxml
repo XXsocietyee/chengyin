@@ -118,7 +118,7 @@
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />
 
 <cy-playkit-hangman class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
-  show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
+  show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{art && kit.solved && !inline && !carol ? (kit.after && kit.after.reply || kit.outcomeRules && kit.outcomeRules.pass && kit.outcomeRules.pass.reply || kit.feedback) : kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
   input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" bind:continue="onContinue" bind:reference="onReference" />

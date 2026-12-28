@@ -105,7 +105,7 @@ Component({
     hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { off: true, stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { cta: '提交', spoken: '提交', off: true, stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     modernFallback: false, question: null,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
@@ -121,9 +121,11 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
-    'canSubmit, submitting, cooldownLeft'(can, busy, left) {
-      const off = !can || busy || !!left;
-      if (off !== this.data.off) this.setData({ off });
+    'canSubmit, submitting, cooldownLeft, art, modernFallback'(can, busy, left, art, modern) {
+      const go = art || modern ? '确认' : '提交';
+      this.setData({ off: !can || busy || !!left,
+        cta: busy ? '提交中…' : left ? left + 's 后可重试' : go,
+        spoken: busy ? '提交中' : left ? left + ' 秒后可提交' : go });
     },
     // 格子按同一比例收小。viewport 已扣系统缩窗，lift 只扣剩余键盘高度。
     'art, inputMode, inline, slots, viewport, lift'(art, mode, inline, slots, viewport, lift) {
@@ -292,7 +294,7 @@ Component({
       const host = this.selectOwnerComponent?.()?.data;
       const modern = d.show && host?.modern === true && !host.carol;
       const modernFallback = modern && !d.art;
-      const held = !!(modern && !d.inline && d.solved && host.kit?.waitContinue);
+      const held = !!(modern && !d.inline && d.solved && d.art);
       const stage = modernFallback && d.inline && this.selectComponent?.('#cy-play-stage')?.data;
       const heading = stage?.card ? stage.cardLabel : '';
       // 与编辑页一致，优先展示作者原句。怎么填只在帮助展开时显示。
@@ -355,7 +357,7 @@ Component({
       this._clearMiss();
       this.setData({
         submitting: false, canSubmit: true, verdict: 'no', missPulse: !still,
-        sadPet: tucked || useCorner ? '' : (page?.data?.dice?.pet || 'peng'),
+        sadPet: tucked || useCorner ? '' : require('../../utils/kit-pet.js')(host, page),
       }, () => {
         if (this._closed || !this.data.errOn || !this.data.show || this.data.solved) return;
         if (useCorner) {

@@ -205,13 +205,13 @@ function buildOutcomeCard(input) {
 function resultHost(stage) {
   if ((stage.data.cardInline && stage.data.game !== 'dailysign') || stage.data.verdictNeutral) return null;
   const journey = stage.data.cardType === 'journeycheck';
-  let owner = stage, pet = 'peng', check = journey, receipt, rules, award;
+  let owner = stage, page, check = journey, receipt, rules, award;
   for (let i = 0; i < 5; i++) {
     owner = owner.selectOwnerComponent && owner.selectOwnerComponent();
     if (!owner || !owner.data) break;
     const d = owner.data;
     if (d.carol || d.inline || d.gkInl) return null;
-    if (d.dice && d.dice.pet) pet = d.dice.pet;
+    if (d.dice && typeof d.dice === 'object') page = owner;
     if (journey && i === 0) receipt = d.receipt;
     if (journey && d.journeyCheck && d.journeyCheck.show && !stage._pkHost) {
       const current = d.journeyCheck;
@@ -230,6 +230,8 @@ function resultHost(stage) {
     }
     if (d.mode === 'd20' || (d.kit && (d.kit.type === 'journeycheck' || d.kit.mode === 'd20'))) check = true;
   }
+  const host = stage._pkHost || dispatcherOf(stage) || stage.selectOwnerComponent?.();
+  const pet = require('../../utils/kit-pet.js')(host, page);
   return { pet, check, rules, receipt, award };
 }
 
