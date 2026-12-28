@@ -319,3 +319,100 @@
 .st__outcome-medal { display: flex; align-items: center; gap: var(--cy-space-1); }
 .st__outcome-medal-img { width: 44rpx; height: 44rpx; border-radius: 50%; }
 .st__outcome-medal-name { font-size: var(--cy-type-label); }
+
+/* 整屏结果：保留成绩，卡片与按钮各自贴底。长反馈在卡内滚动。 */
+.st--result .st__body { pointer-events: none; transition: transform .5s cubic-bezier(.2,.9,.3,1); }
+.st--lift .st__body { transform: translateY(var(--result-y)); }
+.st--result .st__title, .st--result .st__head, .st--result .st__fullic { display: none; }
+.st__stack, .st__action {
+  position: absolute; left: 26px; right: 26px; z-index: 13;
+  bottom: var(--action-bottom, 44px);
+}
+.st__stack { bottom: calc(var(--action-bottom, 44px) + 68px); display: flex; flex-direction: column; pointer-events: none; }
+.st__veil {
+  position: absolute; left: -26px; right: -26px; bottom: -150px; height: calc(100% + 24px);
+  opacity: 0; transition: opacity .4s; pointer-events: none;
+  backdrop-filter: blur(26px); -webkit-mask-image: linear-gradient(transparent, #000 84px); mask-image: linear-gradient(transparent, #000 84px);
+}
+.st--lift .st__veil { opacity: 1; }
+.st__stack .st__outcome {
+  margin: 0; padding: 0; border: 0; border-radius: 24px; box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  background: #fff; color: #0b0b0c; font-weight: 600; text-align: left;
+}
+.st__paper { pointer-events: auto; height: 48vh; border-radius: 24px; overflow: hidden; }
+.st__content .st__outcome-imgs { gap: 2px; margin: 0; }
+.st__content .st__outcome-img { display: block; flex: 1; min-width: 0; width: 0; height: 196px; border-radius: 0; }
+.st__content .st__outcome-imgs--multi .st__outcome-img { height: 132px; }
+.st__content .st__outcome-t { padding: 16px 20px; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st__content .st__outcome-medals { display: block; margin: 0; }
+.st__content .st__outcome-coupon, .st__content .st__outcome-medal {
+  display: flex; align-items: center; gap: 14px; padding: 15px 20px; min-height: 44px;
+  margin: 0; color: inherit; font-size: 16px; line-height: 1.35; font-weight: 800;
+}
+.st__content .st__outcome-coupon { justify-content: space-between; }
+.st__issued { font-size: 13px; font-weight: 600; color: rgba(11,11,12,.65); }
+.st__content .st__outcome-medal-img { flex: none; width: 46px; height: 46px; }
+.st__content .st__outcome-medal-name { flex: 1; font-size: 16px; overflow-wrap: anywhere; }
+.st__content .st__outcome-coupon:not(:first-child), .st__content .st__outcome-medals:not(:first-child),
+.st__content .st__outcome-medal:not(:first-child) { border-top: 2px dashed rgba(11,11,12,.15); }
+/* 画布与阴影完整占一行。空反馈同样保留按钮上方的 14px，探头起点还剩 10px。 */
+.st__perch { position: relative; flex: none; margin: 0 -26px; height: 240px; pointer-events: none; }
+.st__perch .st__pal { position: relative; right: auto; bottom: auto; width: 100%; height: 100%; background: transparent; border-radius: 0; }
+.st__seat { position: relative; height: 100%; }
+.st__perch .st__pal--fail { transform: translateY(4px); }
+.st__perch .st__pal--fail.st__pal--shown { transform: none; }
+.st__action {
+  z-index: 14; pointer-events: none; height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center;
+  background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-size: 17px; font-weight: 800;
+  opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s;
+}
+.st__action--shown { pointer-events: auto; opacity: 1; transform: none; }
+.st__action--press { transform: scale(.97); transition-duration: .08s; }
+.pk--reduced.st--result .st__body, .pk--reduced .st__veil, .pk--reduced .st__action { transition: none; }
+
+/* 整屏题目只由玩法排一次。保留外观的字体与形状，底色和前景读玩法自己的色组。 */
+.st.st--modern .st__back.cyb--at {
+  left: 14px; width: 44px; height: 44px; margin-top: -22px;
+  --cyb-d: 44px; --cyb-bg: rgba(0,0,0,.4); --cyb-ink: #fff;
+}
+.st.st--game {
+  --bg: var(--screen-bg, #020204); --ink: var(--screen-ink, #f4f4f6);
+  --sub: var(--screen-sub, #bdbdc4); --soft: var(--screen-tile, #242428);
+  --gk-ink: var(--ink); --gk-mute: var(--sub); --gk-base: var(--bg);
+  --gk-tile: var(--soft); --gk-card: var(--screen-card, var(--soft));
+  --gk-hi: var(--screen-hi, #fff); --gk-on: var(--screen-on, #0b0b0c);
+  --pk-embed-ink: var(--ink); --pk-embed-sub: var(--sub);
+  --lk-a: var(--gk-hi); --lk-bg: var(--gk-on);
+  color: var(--ink); background: var(--bg);
+}
+.st--game .st__tex { display: none; }
+.st.st--game .st__band { background: transparent; }
+.st.st--game .st__limit-t, .st.st--game .st__limit-n, .st.st--game .st__tries-t { color: var(--sub); }
+.st.st--game .st__action { background: var(--gk-hi); color: var(--gk-on); }
+.st--countdown, .st--ballshake, .st--steps, .st--walk { --screen-bg: #0a0a0a; }
+.st--countdown { --screen-hi: #0b0b0c; --screen-on: #fff; }
+.st--countdown::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
+  height: calc(var(--pk-top) - 42px); background: linear-gradient(rgba(0,0,0,.64) 65%, transparent);
+}
+.st--reaction { --screen-bg: #b64338; --screen-sub: #fff; }
+.st--random { --screen-bg: #2f69d3; --screen-sub: #fff; }
+.st--coinflip { --screen-bg: #000; }
+.st--predict { --screen-bg: #0e0e10; }
+.st--quiethold { --screen-bg: #0a0e0d; --screen-ink: #ceefdc; --screen-hi: #71e29b; }
+.st--steps, .st--walk { --screen-ink: #ffbd55; --screen-hi: #ffbd55; }
+.st--blindtaste { --screen-bg: #050505; }
+.st--typein { --screen-bg: #050407; }
+.st--photocheck { --screen-bg: #06050c; }
+.st--stopwatch, .st--diceroll, .st--bingo, .st--dailysign {
+  --screen-ink: #111114; --screen-sub: #4d5560; --screen-tile: #fff;
+  --screen-hi: #0b0b0c; --screen-on: #fff;
+}
+.st--stopwatch { --screen-bg: #f1f3f4; }
+.st--diceroll { --screen-bg: #f3f1ef; --pk-embed-bg: initial; }
+.st--bingo { --screen-bg: #c8d3e4; --screen-card: #fff; --screen-sub: #4d6076; }
+.st--dailysign { --screen-bg: #eaebef; }
+.st.st--dailysign, .st.st--objectcard {
+  position: fixed; height: auto; background: transparent; pointer-events: none;
+}
+.st--dailysign .st__back, .st--objectcard .st__back { display: none; }
