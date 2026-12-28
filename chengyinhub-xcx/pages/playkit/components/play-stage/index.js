@@ -31,8 +31,14 @@ function shellHeadOf(comp) {
   for (let i = 0; i < 3; i++) {
     owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
     if (!owner || !owner.data) return null;
-    const head = owner.data.shellHead;
-    if (head && typeof head === 'object' && (head.station || head.chapter || head.lead)) return head;
+    const { shellHead: head, kit, inline, carol } = owner.data;
+    if (!head || typeof head !== 'object' || !(head.station || head.chapter || head.lead)) continue;
+    // 即便先挂载题面、后收到新版标记，也不让站名或引子把同一题再写一遍。
+    if (!inline && !carol && kit?.title && ['hangman', 'estimate', 'hidden', 'mixer'].includes(kit.type)) {
+      const text = value => String(value || '').replace(/\s+/g, '');
+      if ([head.station, head.chapter, head.lead].some(line => text(line) === text(kit.title))) return null;
+    }
+    return head;
   }
   return null;
 }
@@ -88,12 +94,20 @@ function gkLookClass(lookClass) {
   return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default') + (/\slook-dice\s/.test(s) ? ' gk-dice' : '');
 }
 /** 沿宿主往上:第一层是玩法组件(inline 属性),再往上找 cy-playkit 的 kit 与玩家页的 lookClass(最多五层) */
+const FULL_GAMES = [
+  'countdown', 'reaction', 'stopwatch', 'random', 'coinflip', 'diceroll', 'predict', 'ballshake',
+  'quiethold', 'bingo', 'dailysign', 'blindtaste', 'steps', 'walk', 'compass', 'shout',
+  'journeycheck', 'typein', 'scan', 'profile', 'note', 'photocheck', 'objectcard', 'album',
+];
+
 function cardOfHost(comp) {
-  let owner = comp, inline = null, kit = null, lookClass = '', world = '';
+  let owner = comp, inline = null, kit = null, lookClass = '', world = '', modern = false, carol = false;
   for (let i = 0; i < 5; i++) {
     owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
     if (!owner || !owner.data) break;
     if (inline === null && typeof owner.data.inline === 'boolean') inline = owner.data.inline;
+    modern = modern || owner.data.modern === true;
+    carol = carol || !!owner.data.carol;
     if (!kit && owner.data.kit && typeof owner.data.kit === 'object' && owner.data.kit.type) kit = owner.data.kit;
     if (typeof owner.data.lookClass === 'string') {
       lookClass = owner.data.lookClass;
@@ -104,7 +118,11 @@ function cardOfHost(comp) {
   }
   /* kitsB r4:拍照打卡(qa 拍照档)与拍照审核一样是原型的取景卡 .pvpop,不套 .gk--inline 卡框 */
   const card = !!(inline && kit && CARD_TYPES[kit.type]) && !(kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot');
-  return { card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
+  const screen = modern && !carol && !inline && !comp._pkHost?.data.inline && (!comp.data.cardInline || kit?.type === 'dailysign');
+  const type = kit?.mode === 'd20' ? 'journeycheck' :
+    kit?.type === 'photocheck' && kit.mode === 'CARD' ? 'objectcard' : kit?.type || comp.data.cardType;
+  const game = screen && FULL_GAMES.includes(type) ? type : '';
+  return { screen, game, card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
 /** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
@@ -162,7 +180,7 @@ function buildOutcomeCard(input) {
   const branch = kind && rules && rules[kind] && typeof rules[kind] === 'object' ? rules[kind] : null;
   const reply = branch && typeof branch.reply === 'string' ? branch.reply.trim() : '';
   const images = branch && Array.isArray(branch.images)
-    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3).map((url, k) => ({ k, url }))
+    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3).map((url, k) => ({ k, url: url.trim() }))
     : [];
   const hasCoupon = kind === 'pass' && src.couponIssued === true;
   const couponText = hasCoupon ? '已放进卡包' : '';
@@ -171,16 +189,99 @@ function buildOutcomeCard(input) {
     const rawList = Array.isArray(src.medal) ? src.medal : [src.medal];
     medals = rawList.filter((m) => {
       if (!m || typeof m !== 'object') return false;
-      const rank = Number(m.rank);
-      return Number.isInteger(rank) && rank >= 1 && rank <= 3 && !!(m.name || m.img);
+      return /^[123]$/.test(String(m.rank)) && (typeof m.rank === 'string' || typeof m.rank === 'number')
+        && [m.name, m.img].some((v) => typeof v === 'string' && v.trim());
     }).slice(0, 3).map((m) => ({
       rank: Number(m.rank),
-      name: String(m.name || '').trim(),
-      img: String(m.img || '').trim(),
+      name: typeof m.name === 'string' ? m.name.trim() : '',
+      img: typeof m.img === 'string' ? m.img.trim() : '',
     }));
   }
   if (!reply && !images.length && !hasCoupon && !medals.length) return null;
-  return { kind, reply, images, hasImages: images.length > 0, couponIssued: hasCoupon, couponText, medals, hasMedals: medals.length > 0 };
+  return { kind, reply, images, hasImages: images.length > 0, multi: images.length > 1, couponIssued: hasCoupon, couponText, medals, hasMedals: medals.length > 0 };
+}
+
+// 故事流卡、分支结局和颂歌沿用原呈现。直挂的旅程检定没有分发器。
+function resultHost(stage) {
+  if ((stage.data.cardInline && stage.data.game !== 'dailysign') || stage.data.verdictNeutral) return null;
+  const journey = stage.data.cardType === 'journeycheck';
+  let owner = stage, page, check = journey, receipt, rules, award;
+  for (let i = 0; i < 5; i++) {
+    owner = owner.selectOwnerComponent && owner.selectOwnerComponent();
+    if (!owner || !owner.data) break;
+    const d = owner.data;
+    if (d.carol || d.inline || d.gkInl) return null;
+    if (d.dice && typeof d.dice === 'object') page = owner;
+    if (journey && i === 0) receipt = d.receipt;
+    if (journey && d.journeyCheck && d.journeyCheck.show && !stage._pkHost) {
+      const current = d.journeyCheck;
+      rules = current.outcomeRules;
+      // R5 的掷骰和结算分两次回包，与宿主同样按本局和本次检定匹配。
+      const view = current.r5 && owner._r5CheckView;
+      if (view && view.sessionId === current.sessionId && view.nodeId === current.nodeId && view.check) {
+        rules = view.check.outcomeRules || view.outcomeRules || view.config?.outcomeRules;
+        const bag = owner._themeView || {}, settled = bag.lastOutcome || bag.settlement;
+        if (settled && settled.settled === true && settled.status === 'SETTLED' && view.check.attemptId &&
+            String(settled.attemptId || settled.receiptId) === String(view.check.attemptId) &&
+            settled.outcome === (stage.data.verdict === 'win' ? 'PASS' : 'FAIL')) {
+          award = settled;
+        }
+      }
+    }
+    if (d.mode === 'd20' || (d.kit && (d.kit.type === 'journeycheck' || d.kit.mode === 'd20'))) check = true;
+  }
+  const host = stage._pkHost || dispatcherOf(stage) || stage.selectOwnerComponent?.();
+  const pet = require('../../utils/kit-pet.js')(host, page);
+  return { pet, check, rules, receipt, award };
+}
+
+// 插槽属于玩法组件，台面隔离的 WXSS 不能选中其中的旧控件。
+// 只收起原结果按钮，不移除成绩，也不改变子组件的判定和事件。
+const LOCAL_ACTION = {
+  countdown: '.oc__go', reaction: '.rk__go', stopwatch: '.sw__go', ballshake: '.bl__cont',
+  diceroll: '.g-btn', journeycheck: '.jc__go', scan: '.sc__cont', photocheck: '.pc__cont',
+  quiethold: '.qt__res .g-btn', typein: '.ti__res .g-btn', shout: '.sh__res .g-btn',
+  steps: '.sp__res .g-btn', walk: '.wk__cont', dailysign: '.ds__cta > cy-btn:first-child',
+};
+const EYEBROW = {
+  countdown: '.oc__k', reaction: '.rk__k', stopwatch: '.sw__k', ballshake: '.bl__k',
+  steps: '.sp__k', walk: '.wk__k', quiethold: '.qt__k', typein: '.ti__k',
+  bingo: '.gk__k', album: '.gk__k', dailysign: '.ds__title',
+};
+
+function conceal(child, selector) {
+  if (!child || !selector) return;
+  if (child.renderer === 'skyline' && child.applyAnimatedStyle) {
+    let id, removed = false;
+    const clear = () => {
+      removed = true;
+      if (id != null) child.clearAnimatedStyle(selector, [id], () => {});
+    };
+    child.applyAnimatedStyle(selector, () => {
+      'worklet';
+      return { opacity: 0, transform: 'scale(0)' };
+    }, { immediate: true }, res => {
+      id = res && res.styleId;
+      if (removed) clear();
+    });
+    return clear;
+  }
+  if (!child.animate || !child.clearAnimation) return;
+  const hidden = { opacity: 0, scale: [0, 0] };
+  child.animate(selector, [hidden, hidden], 1);
+  return () => child.clearAnimation(selector, { scale: true, opacity: true });
+}
+
+function journeyOutcome(host, input) {
+  const r = host.receipt;
+  if (!r || r.pending || r.settled !== true || r.success !== (input.verdict === 'win')) return input;
+  const award = r.r5 ? host.award : r;
+  return {
+    verdict: input.verdict,
+    outcomeRules: award?.outcomeRules || input.outcomeRules || host.rules,
+    couponIssued: award?.couponIssued === true || input.couponIssued === true,
+    medal: award?.medal || input.medal,
+  };
 }
 
 Component({
@@ -219,6 +320,9 @@ Component({
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
     // 模拟器里那个 env 返回 0,退出按钮会压在状态栏时钟上(实测)。
     topPad: 44,
+    screen: false,
+    game: '',
+    insetBottom: 44,
     // proto/nav-r7:左上返回钮与玩法名以微信胶囊中线为准(cy-back.wxss .cyb--at);读不到胶囊按状态栏 + 半个 32px 胶囊 + 4px 估
     backMid: 64,
     /* 顶上两行各占多高(px)。原型里它们排在流里、天然把内容顶下去;我们为了让各屏
@@ -275,17 +379,62 @@ Component({
     outcomeShown: false,
     palKind: '',
     palShown: false,
+    resultAction: '',
+    resultLift: 0,
+    paperHeight: 0,
+    resultPet: 'peng',
   },
   observers: {
     show: function (show) {
       /* 回执兜底:向分发器报到 */
-      if (show) { const host = dispatcherOf(this); if (host) { host._pkStage = this; this._pkHost = host; } } else this._clearReceipt();
+      if (show) {
+        const host = dispatcherOf(this);
+        if (host && host._pkStage !== this) {
+          host._pkStage = this;
+          this._pkHost = host;
+          if (host._syncOutcome && host.data && !host.data.carol && !host.data.inline) host._syncOutcome(show, host.data.kit);
+        }
+      } else {
+        this._clearReceipt();
+        if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null;
+      }
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
-      const head = show ? shellHeadOf(this) : null;
+      const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
+      if (c.screen && !this.data.screen && this._safeTop) this.setData(this._safeTop);
+      if (!!c.screen !== this.data.screen || (c.game || '') !== this.data.game) {
+        this.setData({ screen: !!c.screen, game: c.game || '' });
+      }
+      // 猜数字还会在故事顶栏写题目，整屏展示期间仅保留调频盘的题目。
+      const titleOwner = c.screen && this._pkHost?.data.kit?.type === 'estimate' ? 'estimate' : c.game;
+      if (this._game !== titleOwner) {
+        this._game = titleOwner;
+        this._restoreTitle?.();
+        this._restoreTitle = null;
+        const estimate = titleOwner === 'estimate';
+        const selector = estimate ? '.fx-story__kitq' : EYEBROW[titleOwner];
+        if (selector && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
+          if (this._game !== titleOwner) return;
+          let owner = this.selectOwnerComponent();
+          if (estimate) {
+            const host = this._pkHost;
+            owner = host?.selectOwnerComponent?.();
+            if (!owner && typeof getCurrentPages === 'function') {
+              const page = getCurrentPages().slice(-1)[0];
+              if (host && page?.selectComponent?.('#playKit') === host) owner = page;
+            }
+          }
+          this._restoreTitle = conceal(owner, selector);
+        });
+      }
+      if (c.screen) {
+        c.full = '';
+        if (c.game) c.world = '';
+        c.fullKind = '';
+      }
+      const head = show && !c.screen ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
       if (show && !c.card && this.data.cardInline && CARD_TYPES[this.data.cardType]) { c.card = true; c.kind = kitKind.kindOf({ type: this.data.cardType }); }
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
@@ -298,7 +447,7 @@ Component({
       if (world !== this.data.worldBg) this.setData({ worldBg: world });
       // 整屏 + 认出外观:台面自己铺原型 .gfull 的底(gameskin.css:46 / :140 background-color:--gk-card);
       // 没有这一层时纸本整屏玩法落在皮肤缺省的近黑底上,纸本墨色字 / 纸色图框全看不见(FEEDBACK 1210,lead 纸本 找东西 全黑)
-      const fullLook = !!(show && c.look && !c.inline && !this.data.cardInline);
+      const fullLook = !!(show && !c.game && c.look && !c.inline && !this.data.cardInline);
       if (fullLook !== this.data.fullLook) this.setData({ fullLook });
       // Skyline 整屏版式(st--skyfull + scroll-view 体):开着就一直挂,只随 show 关掉;不跟入场标志 fullIn(2.8s 后就清)走(真机 z42 Q91b)
       const skyFull = !!(show && this.renderer === 'skyline' && !c.inline && !this.data.cardInline);
@@ -315,7 +464,20 @@ Component({
       this._peT2 = setTimeout(() => this.setData({ peOn: 0, fullIn: false }), 2800);
     },
     'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
-      const next = show ? buildOutcomeCard({ verdict, outcomeRules, couponIssued, medal }) : null;
+      const full = show && (verdict === 'win' || verdict === 'fail') && resultHost(this);
+      // 签和拍物会随自身动画刷新台面属性；派发器上的本局回执仍是唯一来源。
+      if (full && !outcomeRules && this._pkHost &&
+          (this.data.game === 'dailysign' || this.data.game === 'objectcard')) {
+        outcomeRules = this._pkHost._resultRules;
+      }
+      const input = { verdict, outcomeRules, couponIssued, medal };
+      const next = show ? buildOutcomeCard(full && full.receipt ? journeyOutcome(full, input) : input) : null;
+      if (full) return this._presentOutcome(verdict, next, full);
+      if (this.data.resultAction) {
+        this._clearOutcomeTimer();
+        this._clearPalTimer();
+        this.setData({ resultAction: '', resultLift: 0, outcomeCard: null, outcomeShown: false, palKind: '', palShown: false });
+      }
       let dirty = false;
       let nextOutcomeCard = this.data.outcomeCard;
       let nextOutcomeShown = this.data.outcomeShown;
@@ -379,22 +541,26 @@ Component({
   lifetimes: {
     attached() {
       try {
-        const info = wx.getSystemInfoSync();
+        const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         if (info && info.statusBarHeight > 0) {
           /* topPad 是异步读回来的,读到之后那两行的位置和内容起点都要跟着重算 ——
              只 setData topPad 的话,--pk-top 还停在默认 44 那一版上。 */
           let backMid = info.statusBarHeight + 20;
           try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.height > 0) backMid = Math.round(m.top + m.height / 2); } catch (e) { /* 拿不到胶囊用估值 */ }
-          this.setData({ topPad: info.statusBarHeight, backMid: backMid });
+          const safe = info.safeArea && info.screenHeight ? info.screenHeight - info.safeArea.bottom : 0;
+          const topPad = Math.max(info.statusBarHeight, backMid - 22);
+          this._safeTop = { topPad, backMid: topPad + 22, insetBottom: Math.max(44, (safe || 0) + 10) };
+          this.setData(this.data.screen ? this._safeTop : { topPad: info.statusBarHeight, backMid });
           const top = this._layout(this.data.limitSeconds > 0 || this.data.deadlineAt > 0, this.data.triesTotal > 0);
           this.setData({ contentTop: top.contentTop, triesTop: top.triesTop });
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { this._game = ''; this._restoreTitle?.(); clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._waveHidden = true; this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
-  pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
+  pageLifetimes: { hide() { this._waveHidden = true; this._stopWave(); this._stopTick(); this._stopServerDeadline(); },
     show() {
+      this._waveHidden = false;
       if (this.data.show && this.data.deadlineAt > 0) this._syncServerDeadline();
       // L02-024
       if (this.data.show && this._deadline && !this._done && !this._tick && this._runTotal > 0) this._startTick(this._runT0, this._runTotal);
@@ -402,7 +568,134 @@ Component({
   methods: {
     _clearEnter() { clearTimeout(this._peT1); clearTimeout(this._peT2); },
     _clearOutcomeTimer() { if (this._outcomeT) { clearTimeout(this._outcomeT); this._outcomeT = null; } },
-    _clearPalTimer() { if (this._palT) { clearTimeout(this._palT); this._palT = null; } },
+    _hideAction(run) {
+      const child = this.selectOwnerComponent();
+      const game = this.data.game;
+      const selector = child?.data.mode === 'd20' ? '.g-btn' :
+        game === 'objectcard' && child.data.phase === 'note' ? '.oc__bar--one .sbtn2' :
+        LOCAL_ACTION[game] || '.gres .sbtn2';
+      if (!run.retry || game === 'predict' || (game === 'objectcard' && child.data.phase === 'note')) {
+        this._restoreAction = conceal(child, selector);
+      }
+    },
+    _clearPalTimer() {
+      this._restoreAction?.();
+      this._restoreAction = null;
+      clearTimeout(this._palT);
+      clearTimeout(this._cheerT);
+      clearTimeout(this._hopT);
+      this._palT = this._cheerT = this._hopT = null;
+      this._result = null;
+    },
+    _presentOutcome(kind, card, host) {
+      const reduced = !!this.data.reducedMotion;
+      let run = this._result;
+      const kit = this._pkHost && this._pkHost.data.kit;
+      const key = kit && JSON.stringify([kit.type, kit.sessionId, kit.nodeId]);
+      if (this._pkHost && this._pkHost.data.art) {
+        this._stopTick();
+        this._stopDeadline();
+      }
+      const start = !run || run.key !== key || run.kind !== kind || run.reduced !== reduced;
+      if (start) {
+        this._clearOutcomeTimer();
+        this._clearPalTimer();
+        run = this._result = { key, kind, reduced, retry: kind === 'fail' && !host.check };
+      } else if (JSON.stringify(card) === JSON.stringify(this.data.outcomeCard)) return;
+
+      // 迟到的奖励只更新卡片和让位距离，不重播、不延长等待。
+      const resizePet = !start && this.data.palShown && !!run.card !== !!card;
+      run.card = card;
+      const patch = { outcomeCard: card };
+      if (start) {
+        Object.assign(patch, { palKind: kind, palShown: reduced, outcomeShown: reduced,
+          resultPet: host.pet, resultLift: 0, resultAction: run.retry ? '再试一次' : '继续' });
+        if (!reduced) {
+          this._outcomeT = setTimeout(() => {
+            this._outcomeT = null;
+            if (run === this._result) this.setData({ outcomeShown: true });
+          }, OUTCOME_HOLD_MS);
+          this._palT = setTimeout(() => {
+            this._palT = null;
+            if (run !== this._result) return;
+            this._placePet(run);
+            this.setData({ palShown: true });
+          }, OUTCOME_HOLD_MS + (card ? 260 : 0));
+        }
+      }
+      if (!card || start) patch.paperHeight = patch.resultLift = 0;
+      this.setData(patch, () => {
+        if (run !== this._result) return;
+        if (resizePet) this.selectComponent?.('#resultPet')?.put({ x: 0, near: card ? .83 : 1 });
+        if (start && this.data.game) this._hideAction(run);
+        if (start && reduced && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
+          if (run === this._result) this._placePet(run);
+        });
+        const bingo = this.data.game === 'bingo';
+        if ((!card && !bingo) || !this.createSelectorQuery) return;
+        const query = this.createSelectorQuery().select('.st').boundingClientRect();
+        if (card) query.select('.st__content').boundingClientRect();
+        query.exec(([screen, box]) => {
+          if (!screen || (card && !box) || run !== this._result || run.card !== card) return;
+          const edge = screen.height - this.data.insetBottom - 68 - 128;
+          const room = edge - this.data.contentTop;
+          const height = card ? Math.min(Math.ceil(box.height), Math.floor(screen.height * .48), Math.max(72, room)) : 0;
+          const child = bingo && this.selectOwnerComponent();
+          if (!child?.createSelectorQuery) return this.setData({ paperHeight: height, resultLift: Math.max(0, height - 104) });
+          // 九宫格的连线奖励在插槽内。按实际换行后的末行让位，不挪宠物和白卡。
+          child.createSelectorQuery().select('.gk').boundingClientRect()
+            .select('.gres__t').boundingClientRect().exec(([grid, label]) => {
+              if (run !== this._result || run.card !== card) return;
+              const bottom = grid && label ? label.bottom - grid.top : 0;
+              this.setData({ paperHeight: height, resultLift: Math.max(0, Math.ceil(bottom - (edge - height))) });
+            });
+        });
+      });
+    },
+    _placePet(run) {
+      const pet = this.selectComponent && this.selectComponent('#resultPet');
+      if (!pet || !pet.put) return;
+      pet.put({ x: 0, near: run.card ? .83 : 1 });
+      if (run.kind === 'fail') return pet.act('sad');
+      if (run.reduced) return;
+      pet.act('walk');
+      this._cheerT = setTimeout(() => {
+        if (run !== this._result) return;
+        pet.act('cheer', 2360);
+        pet.hop(3);
+        this._hopT = setTimeout(() => { if (run === this._result) pet.hop(1); }, 600);
+      }, this.data.outcomeCard ? 380 : 640);
+    },
+    onResultTap() {
+      const run = this._result;
+      if (!run || run.used || !this.data.palShown || !this.data.show) return;
+      run.used = true;
+      const host = this._pkHost;
+      if (host && (host._pkStage !== this || !host.data.show)) return;
+      if (this.data.game === 'ballshake' && !run.retry) return this.selectOwnerComponent().onContinue();
+      if (this.data.game === 'objectcard' && !host?.data.kit?.terminal) {
+        const child = this.selectOwnerComponent();
+        if (run.retry && child.data.phase === 'retry') {
+          this.setData({ verdict: '' });
+          return child.onShutter();
+        }
+        if (!child.data.pillReady) { run.used = false; return; }
+        return child.onPill();
+      }
+      if (run.retry) {
+        const kit = host && host.data.kit;
+        if (kit && kit.terminal) {
+          if (kit.canRetry === true && host.data.retryHere) host.onRetry();
+          return;
+        }
+        // 非终局只撤反馈；次数、冷却和再次提交仍由原玩法控制。
+        if (this.data.selfResult) return this.setData({ verdict: '' });
+      }
+      if (this.data.cardType === 'journeycheck' || (this.data.selfResult && (!this._done || run.kind === 'fail'))) {
+        return this.triggerEvent('back');
+      }
+      this.onStageTap();
+    },
     /* 顶上那两行谁在、谁不在,决定内容从哪儿开始。
        ⚠️ 不能写死:2026-09-16 之前限时条从来喂不到值、永远不显示,于是写死的
        `topPad + 62` 一直看着没问题;接通那天起它就正好压在题干上。 */
@@ -447,7 +740,7 @@ Component({
     _stopDeadline() { if (this._deadline) { clearTimeout(this._deadline); this._deadline = null; } },
     _stopBurn() { if (this._burn) { clearTimeout(this._burn); this._burn = null; } this._burning = false; },
     _stopAll() {
-      this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer(); this._clearPalTimer();
+      this._stopWave(); this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer(); this._clearPalTimer();
       this._done = false;
       this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false, rowFull: false, outcomeShown: false, palKind: '', palShown: false });
     },
@@ -579,45 +872,54 @@ Component({
       const t = e && e.touches && e.touches[0];
       if (t && typeof t.clientX === 'number') this._press = { x: t.clientX, y: t.clientY };
     },
-    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } clearTimeout(this._waveSafeT); this._waveSafeT = null; },
-    /** 点阵波 + 内容弹一下(原型 dither.js ditherWave):对 = 彩色波 1050ms,错 = 红波 520ms。整屏 / 内嵌都画;减弱动态不画。
-        玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
+    _stopWave(keepCanvas) {
+      const w = this._wave;
+      this._wave = null;
+      if (w) {
+        clearTimeout(w.timer);
+        clearTimeout(w.retry);
+        const stop = w.stop;
+        w.stop = null;
+        stop?.();
+      }
+      if (!keepCanvas && this.data.waveOn) this.setData({ waveOn: false });
+    },
+    // 同一判定只扫一次。换波时复用节点，取消后旧查询不能再启动画布。
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
-      if (this._waveSeq && this._waveBad === !!bad && Date.now() - (this._waveAt || 0) < 400) return;   // 同一下判定只扫一遍
+      if (this._waveHidden || this._waveBad === !!bad && Date.now() - this._waveAt < 400) return;
       this._waveAt = Date.now(); this._waveBad = !!bad;
       this._chroma(bad);
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
-      const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
-      this._stopWave();
+      this._stopWave(true);
+      const w = this._wave = {};
       if (!noAnim(this)) {
-        const w = ditherWave.wobble(!!bad);
-        try { this.animate('.st__body', w.frames, w.duration, () => { this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
+        const { frames, duration } = ditherWave.wobble(!!bad);
+        try { this.animate('.st__body', frames, duration, () => { this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库 */ }
       }
-      /* VERDICT 1210-9(lead b14:画布只露出「Canvas」占位、从没出过点):
-         在组件自己的作用域里查(this.createSelectorQuery),节点 / 尺寸与屏上位置分两条取;节点还没好(刚挂上、尺寸 0)隔一拍再查一次;
-         画布按 dpr 出像素、下一帧才开画(dither-wave.run);任何一步不成就把画布摘掉,不留占位;兜底定时器到点也摘。 */
-      const off = () => { if (seq !== this._waveSeq) return; clearTimeout(this._waveSafeT); this._waveSafeT = null; this._waveStop = null; if (this.data.waveOn) this.setData({ waveOn: false }); };
-      clearTimeout(this._waveSafeT);
-      this._waveSafeT = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
-      const start = (tries) => {
-        if (seq !== this._waveSeq) return;
-        const q = typeof this.createSelectorQuery === 'function' ? this.createSelectorQuery() : wx.createSelectorQuery().in(this);
-        q.select('#st-wave').fields({ node: true, size: true });
-        q.select('#st-wave').boundingClientRect();
-        q.exec((res) => {
-          if (seq !== this._waveSeq) return;
-          const r = (res && res[0]) || null, box = (res && res[1]) || {};
-          if (!r || !r.node || !(r.width > 0) || !(r.height > 0)) {
-            if (tries > 0) { setTimeout(() => start(tries - 1), 50); return; }
-            off(); return;
-          }
-          try {
-            this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box.left, top: box.top, dpr: pixelRatio() }, this._press, !!bad, off);
-          } catch (e) { off(); }
-        });
+      const off = () => { if (this._wave === w) this._stopWave(); };
+      w.timer = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
+      const start = () => {
+        if (this._wave !== w || w.stop) return;
+        try {
+          const q = this.createSelectorQuery?.() || wx.createSelectorQuery().in(this);
+          q.select('#st-wave').fields({ node: true, size: true });
+          q.select('#st-wave').boundingClientRect();
+          q.exec(res => {
+            if (this._wave !== w || w.stop) return;
+            const r = res?.[0], box = res?.[1];
+            if (!r?.node || !(r.width > 0 && r.height > 0)) {
+              if (w.retry == null) w.retry = setTimeout(start, 50);
+              else off();
+              return;
+            }
+            try {
+              w.stop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box?.left, top: box?.top, dpr: pixelRatio() }, this._press, !!bad, () => { w.stop = null; off(); });
+            } catch (e) { off(); }
+          });
+        } catch (e) { off(); }
       };
-      if (this.data.waveOn) start(1); else this.setData({ waveOn: true }, () => start(1));
+      if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
     },
 
     /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
@@ -715,7 +1017,8 @@ Component({
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */
-    onStageTap() {
+    onStageTap(e) {
+      if (e && this.data.resultAction) return;
       const verdict = this.data.verdict;
       if (verdict !== 'win' && (verdict !== 'fail' || this.data.selfResult) && !this.data.doneTap) return;
       this.triggerEvent('verdicttap', { kind: verdict || 'done', timedOut: !!this.data.timedOut }, { bubbles: true, composed: true });

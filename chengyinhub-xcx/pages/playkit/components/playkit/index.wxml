@@ -13,7 +13,8 @@
     <cy-btn variant="secondary" bindtap="onClose">关闭</cy-btn>
   </view>
 </template>
-<cy-sheet wx:if="{{kit.terminal && !inline}}" show="{{show}}" handle="{{true}}" bind:close="onClose">
+<block wx:if="{{restartKit}}"></block>
+<cy-sheet wx:elif="{{kit.terminal && !inline && !retryHere && !art}}" show="{{show}}" handle="{{true}}" bind:close="onClose">
   <template is="terminal-result" data="{{kit: kit}}" />
 </cy-sheet>
 <view wx:elif="{{kit.terminal && inline && show}}"><template is="terminal-result" data="{{kit: kit}}" /></view>
@@ -43,16 +44,16 @@
   bind:accept="onAccept" bind:close="onClose" />
 
 <cy-playkit-coinflip wx:elif="{{kit.type === 'coinflip'}}"
-  show="{{show}}" kicker="{{kit.kicker}}" face="{{kit.face}}"
+  show="{{show}}" kicker="{{kit.kicker}}" face="{{!modern || inline || carol || throwOpen ? kit.face : ''}}"
   heads-label="{{kit.headsLabel}}" heads-action="{{kit.headsAction}}"
   tails-label="{{kit.tailsLabel}}" tails-action="{{kit.tailsAction}}"
   bind:flip="onFlip" bind:settled="onSettled" bind:close="onClose" />
 
 <cy-playkit-diceroll wx:elif="{{kit.type === 'diceroll'}}"
-  show="{{show}}" kicker="{{kit.kicker}}" faces="{{kit.faces}}" values="{{kit.values}}"
+  show="{{show}}" kicker="{{kit.kicker}}" faces="{{kit.faces}}" values="{{!modern || inline || carol || throwOpen ? kit.values : []}}"
   dice-count="{{kit.diceCount}}" inline="{{inline}}"
   mode="{{kit.mode}}" dc="{{kit.dc}}" modifier="{{kit.modifier}}" roll-mode="{{kit.rollMode}}"
-  result="{{kit.result}}" preview="{{kit.preview}}"
+  result="{{!modern || inline || carol || throwOpen ? kit.result : null}}" preview="{{kit.preview}}"
   bind:roll="onRoll" bind:settled="onSettled" bind:close="onClose" />
 
 <cy-playkit-reaction wx:elif="{{kit.type === 'reaction'}}"
@@ -117,7 +118,7 @@
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />
 
 <cy-playkit-hangman class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
-  show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
+  show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{art && kit.solved && !inline && !carol ? (kit.after && kit.after.reply || kit.outcomeRules && kit.outcomeRules.pass && kit.outcomeRules.pass.reply || kit.feedback) : kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
   input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" bind:continue="onContinue" bind:reference="onReference" />
@@ -183,7 +184,7 @@
   show="{{show}}" inline="{{inline}}" audio-playing="{{kit.playing}}" title="{{kit.title}}" kind="{{kit.kind}}" reply="{{kit.reply}}" session-id="{{kit.sessionId}}"
   audio-url="{{kit.audioUrl}}" seconds="{{kit.audioSeconds || 0}}" image-url="{{kit.imageUrl}}"
   overlay-url="{{kit.overlayUrl}}" overlay-scale="{{kit.overlayScale}}"
-  ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}" carol="{{carol}}"
+  scanned="{{!carol && kit.scanned}}" ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}" carol="{{carol}}"
   bind:scanned="onScanned" bind:audio="onAudio" bind:close="onClose" />
 
 <!-- 2026-12-08 kitsB(lead games-r1):线上的计步段下发的是 walk。内嵌在故事流里时按原型 KIT.steps 画成那张环形卡(cy-playkit-steps);
@@ -263,7 +264,7 @@
 <cy-playkit-barter class="kit-piece" art="{{art}}" wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}" start="{{kit.start}}" goals="{{kit.goals}}" offers="{{kit.offers}}" max-tries="{{kit.maxTries}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}" last-correct="{{kit.lastCorrect}}"
-  last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  failure-seq="{{kit.failureSeq}}" last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
