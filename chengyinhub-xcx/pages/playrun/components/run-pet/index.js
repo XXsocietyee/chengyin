@@ -139,7 +139,7 @@ Component({
       if (!this._core || !this._cv || this._hid || this._stopped) return; this._core.resume(); if (this._raf) return;
       // 站着喘气一秒只有十二张图。这一格和上一格一样就歇一小会儿再看：每格都向画布要，整页就跟着每格重铺，放着也发烫
       const clk = this._clk, mark = this._turn = {}, next = () => { if (this._turn === mark) this._raf = clk.raf(tick); }, tick = () => {
-        this._deep = 0; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
+        this._raf = 0; this._deep = 0; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
         if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(this._still() || NAP, next); } else { if (this._core.actor.want !== 'sleep') this._calmAt = clk.now(); next(); }
       };
       next();
