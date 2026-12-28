@@ -32,7 +32,7 @@ const { FADE_RPX } = require('./kit-aim.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, lead = require('./dice-lead.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
-const AIR_REST = 25000
+const AIR_REST = 12000
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
@@ -907,7 +907,7 @@ function methods(req, tools) {
   onDicePage(e) {
     if (e.detail.type === 'pet.take' && (e.detail.payload || {}).lead) return
     if (e.detail.type === 'wallet-again') { this._diceHomeAgain(); return } if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
-  /** 背后的星星、云：半分钟没人碰就停在那一帧，手一碰接着走。它一直走，整页就每一帧重铺，手机放着发烫（12-28 真机：光停在故事页就占近三个核） */
+  /** 背后的星星、云：十几秒没人碰就停在那一帧，手一碰接着走。它一直走，整页就每一帧重铺，手机放着发烫（12-28 真机：光停在故事页就占近三个核） */
   _airWake() {
     clearTimeout(this._airT)
     this._airT = this._playDisposed ? null : setTimeout(() => this._airRest(true), AIR_REST)
