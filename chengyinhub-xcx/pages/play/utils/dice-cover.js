@@ -81,7 +81,8 @@ function methods(req) {
   _diceTop(saved) {
     if (!(this.data.dice || {}).on || !(saved.pos || this.data.doneCount)) return false
     const next = (this.data.nodes || []).find((n) => !n.done), id = next && String(next.nodeId)
-    if (id) { this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true }); this._quizDid = Object.assign({}, this._quizDid, { [id]: true }) }
+    // 剧情选择没有入口卡，重进读到这一行仍要向服务端取当前步。
+    if (id && !(this.data.chapterParas || []).some(p => p.told && String(p.nodeId) === id)) { this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true }); this._quizDid = Object.assign({}, this._quizDid, { [id]: true }) }
     this._fxAgain = 'enter:' + (this.data.chapter || {}).id
     this._landCurrent()
     return true
