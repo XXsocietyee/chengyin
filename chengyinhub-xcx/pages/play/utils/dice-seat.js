@@ -128,6 +128,7 @@ const methods = {
     const d = this.data, id = str(nodeId), now = this._going, n = (d.nodes || []).find((x) => same(x.nodeId, id))
     if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' && (d.dice.going || this._goAsking()) || !n || n.done || (this._quizLaid || {}).id === id) return false
     const acts = this._acts || {}, g = this._going = { id, at: Date.now(), state: '', ran: false, rest: 0, old: [acts['task' + id], acts.arrive] }
+    g.arrival = d.modern && active(d) && (d.dice.cards || {})[id]?.place
     if (this._goT) clearInterval(this._goT)
     this._goSay(g, 'sent')
     this._goT = setInterval(() => this._goLook(g), LOOK)
@@ -146,8 +147,7 @@ const methods = {
     const fail = () => {
       if (this._going !== g || this._playDisposed) return
       g.fell = true
-      if (this._goT) { clearInterval(this._goT); this._goT = 0 }
-      this._goSay(g, 'late')
+      this._goLook(g)
     }
     try { Promise.resolve(this.continueChapterStory()).catch(fail) } catch (e) { fail() }
   },
@@ -155,7 +155,13 @@ const methods = {
     if (this._going !== g) return
     const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
     if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
-    if (g.fell) return
+    if (g.arrival && g.state === 'late') return   // 重连不能把已显示的重试改回等待，吞掉这次点击
+    if (g.fell) {
+      if (g.arrival && Date.now() - g.at < WAIT) return
+      if (this._goT) { clearInterval(this._goT); this._goT = 0 }
+      this._goSay(g, 'late')
+      return
+    }
     if (this._goAsking()) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器
     this._goRun(g)
     const mine = [['task' + g.id, 0], ['arrive', 1]].map(([k, i]) => (acts[k] && acts[k] !== g.old[i] ? { k, a: acts[k] } : null)).filter(Boolean)
@@ -163,7 +169,9 @@ const methods = {
     const busy = !g.ran || mine.some(({ a: j }) => !j.over) || this._chapterContinuing || this._arrivalWriteInFlight || this._locationRequesting || this._fixing || this._startCmd === g.id
     if (g.asked && busy) { g.asked = false; g.at = Date.now(); g.state = ''; this._goSay(g, 'sent') }   // 问完了，接着等
     const t = Date.now() - g.at
-    if (!g.asked && (lost || t >= LATE || d.netOff)) { this._goSay(g, 'late'); return }
+    // 到站重试先让玩家看见等待。断网标记可能晚于重连，仍在途时不能据此放开连点。
+    if (g.arrival && !g.asked && t < WAIT) return
+    if (!g.asked && (t >= LATE || (lost || d.netOff) && (!g.arrival || !busy))) { this._goSay(g, 'late'); return }
     if (busy) g.rest = 0; else if ((g.rest += 1) >= REST) { this._goEnd(); return }   // 被拦下、说过原因了
     if (!g.asked && t >= WAIT) this._goSay(g, 'wait')
   },

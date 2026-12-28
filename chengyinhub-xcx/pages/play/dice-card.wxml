@@ -58,7 +58,7 @@
         <view wx:if="{{(m.lead || m.goMap) && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
         <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onSeatGo" aria-role="button"
           aria-label="{{m.mapTitle || m.name}}，{{busy === 'late' ? '再试一次' : busy ? '正在准备' : m.place ? '已到达' : '开始'}}" aria-disabled="{{busy === 'sent' || busy === 'wait'}}"
-          style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'wait' ? '…' : busy === 'late' ? '再试一次' : m.place ? '已到达' : '开始'}}</view>
+          style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'late' ? '再试一次' : m.place && busy ? '正在准备' : busy === 'wait' ? '…' : m.place ? '已到达' : '开始'}}</view>
       </view>
       <view wx:if="{{m.review}}" class="dc-arrow" aria-hidden="true"><view class="dc-tip"></view></view>
     </view>
