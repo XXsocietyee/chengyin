@@ -75,7 +75,7 @@ test('重进（无 endOnly）仍保留 chWait + _orderSpot；圣诞颂歌不受�
 test('收尾屏一开始淡，下一章就在底下铺好；等队长放行、没有章间骑行、圣诞颂歌的不铺', () => {
   const run = (o = {}) => {
     let went = 0
-    const p = Object.assign({ _chapterEndThen() { went += 1; p.inTx = p._legInTx; p._chapterEndThen = null; p._chEnterPending = true; order.methods._orderCover.call(p, 0) }, _orderLeads: () => !o.carol, _leadHolds: () => !!o.held,
+    const p = Object.assign({ _chapterEndThen() { went += 1; p.inTx = p._legInTx; p._chapterEndThen = null; p._chEnterPending = true; order.methods._orderCover.call(p, 0) }, _endLay: order.methods._endLay, _orderLeads: () => !o.carol, _leadHolds: () => !!o.held,
       data: { chRide: o.ride !== false, chapter: { id: 2 }, chapterGate: { show: true, endOnly: true } }, setData(x, cb) { Object.assign(this.data, x); if (cb) cb.call(this) } })
     order.methods.onGateBare.call(p); return { went, p }
   }

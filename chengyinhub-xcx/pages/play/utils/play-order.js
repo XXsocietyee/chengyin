@@ -125,10 +125,11 @@ const methods = {
     clearTimeout(this._coverT)
     const g = this.data.chapterGate, again = (n, gap) => { this._coverT = setTimeout(() => this._orderCover(n), gap) }
     if (this._playDisposed || !this._orderLeads() || !g.show) return
-    if (g.endOnly) { if (this._endLaid && this._chEnterPending) this.setData(LEAD); return }   // 收尾屏正在淡（onGateBare）：底下只露章名，按钮和正文等入场
+    if (g.endOnly && this._endLaid) { if (this._chEnterPending) this.setData(LEAD); return }   // 收尾屏底下：只露章名，按钮和正文等入场
     if (g.held) { again(0, 300); return }   // 等队长放行，封面还没来
     const c = typeof this.selectComponent === 'function' && this.selectComponent('#chapterFlip')
     if (!(c && c._full) && tries < COVER_TRIES) { again(tries + 1, 60); return }
+    if (g.endOnly) { this._endLay(); return }
     const lead = !!this._chEnterPending
     this.setData(Object.assign({ 'chapterGate.under': true }, g.first ? { 'routeFly.show': false } : {}, lead ? LEAD : {}), () => {
       if (lead) this._orderSpot((r) => { if (this.data.chapterGate.show && this._chEnterPending) this.setData({ 'chapterGate.to': r ? { left: r.left, top: r.top, width: r.width, height: r.height } : {} }) }, SPOT_COVER)
@@ -157,13 +158,14 @@ const methods = {
     const g = this.data.chapterGate
     if (!g.show) return
     if (!g.endOnly) { this.setData({ 'chapterGate.bare': true }); return }
-    // 上一章的收尾屏刚开始淡：下一章这时就在底下铺好、滚到章名，淡掉的时候字已经在了。等队长放行的不铺
-    const lay = !!(this._chapterEndThen && this.data.chRide && this._orderLeads() && !this._leadHolds((this.data.chapter || {}).id))
-    this.setData({ 'chapterGate.bare': true, 'chapterGate.under': true }, () => {
-      if (!lay || this._playDisposed) return
-      this._endLaid = this._legInTx = true
-      try { this._chapterEndThen() } finally { this._legInTx = false }
-    })
+    this.setData({ 'chapterGate.bare': true, 'chapterGate.under': true }, () => this._endLay())
+  },
+  /** 上一章的收尾屏盖满以后，下一章就在底下铺好、滚到章名：点了只剩淡掉，手机慢也不空。没等到盖满就点的，淡的时候补铺。等队长放行的不铺 */
+  _endLay() {
+    if (this._playDisposed || this._endLaid || !this._chapterEndThen || !this.data.chRide || !this._orderLeads() || this._leadHolds((this.data.chapter || {}).id)) return
+    this._endLaid = this._legInTx = true
+    this.setData({ 'chapterGate.under': true })
+    try { this._chapterEndThen() } finally { this._legInTx = false }
   },
   /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
   _orderLand() {

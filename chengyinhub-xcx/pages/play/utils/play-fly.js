@@ -351,7 +351,7 @@ function methods() {
         then();
       };
       this._chapterEndThen = this.data.carol ? then : after;
-      this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
+      this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => { this._gateStatusBar(); if (this._orderCover) this._orderCover(0); });
       if (this._chapterShown) this._chapterShown(true, false);   // r17-L04 「第 N 章完成」真放出来
       return true;
     },

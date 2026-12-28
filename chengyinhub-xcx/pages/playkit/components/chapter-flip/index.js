@@ -291,6 +291,7 @@ Component({
       if (pyr || this._ctx) this._gateIntro(pyr ? { number: '01', faces: [f[0], f[0], f[1]] } : { number: end.number });
       this.setData({ cap: { end: true, k: (end.kicker || '').replace(/^第 (\d+) 章/, (_, n) => '第' + G.chineseNo(n) + '章'), t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
       this._at(() => this.setData({ capIn: true }), msScaled(G.captionAt(this._v, pyr ? 1 : n)));
+      this._at(() => { this._full = true; }, 30 + msScaled(COVER_MS));   // 盖满了：页面在底下铺下一章（play-order.js _orderCover）
     },
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
     _toStart(fromEnd) {
@@ -370,8 +371,8 @@ Component({
       this.createSelectorQuery().select('.cf__ct, .cf__book-t').boundingClientRect((r) => {
         if (this._gone) return;
         if (!r || !r.height) { this._fade(); return; }
-        const k = r.height / to.height, s = k > 0.7 && k < 2 ? k : 1, at = 'left:' + to.left + 'px;top:' + to.top + 'px;width:' + to.width + 'px;--ms:' + this.data.ms + ';transform:';
-        this.setData({ line: { t: (this.data.cap || {}).t || (this.data.info || {}).title || '', style: at + 'translate(' + (r.left - to.left) + 'px,' + (r.top - to.top) + 'px) scale(' + s + ')', go: false } }, () => {
+        const dice = !!(this.data.look && this.data.look.dice), k = r.height / to.height * (dice ? 1.2 / 1.3 : 1), s = k > 0.7 && k < 2 ? k : 1, dy = dice ? (r.height - to.height * s) / 2 : 0, at = 'left:' + to.left + 'px;top:' + to.top + 'px;width:' + to.width + 'px;--ms:' + this.data.ms + ';transform:';
+        this.setData({ line: { t: (this.data.cap || {}).t || (this.data.info || {}).title || '', style: at + 'translate(' + (r.left - to.left) + 'px,' + (r.top - to.top + dy) + 'px) scale(' + s + ')', go: false } }, () => {
           this._at(() => {
             this.setData({ 'line.style': at + 'translate(0px,0px) scale(1)', 'line.go': true, out: true });
             this._at(() => this.triggerEvent('continue'), msScaled(WALK_MS) + LAND_MS);
