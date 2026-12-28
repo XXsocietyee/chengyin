@@ -46,7 +46,7 @@ function setStageVerdict(comp, verdict) {
 }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js')],
   properties: {
     show: { type: Boolean, value: false },
     kicker: { type: String, value: '倒计时' },
@@ -54,6 +54,8 @@ Component({
     doneText: { type: String, value: '' },
   },
   data: {
+    full: false,
+    clock: '00:00',
     left: 0,         // 灯上那个数:剩余整秒(原型 .cd b),读屏同读它
     oilK: 1,         // 剩油比例 1→0,灯身用 scaleY 从底缩(不另加数字关键帧)
     running: false,
@@ -61,6 +63,9 @@ Component({
     gres: null,      // 到点的结果行 { ok, t }(utils/gk-result.js)
   },
   observers: {
+    left(n) {
+      this.setData({ clock: String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') });
+    },
     'show, seconds': function (show, seconds) {
       if (!show) { this._stop(); gkResult.reset(this); setStageVerdict(this, ''); this._configSignature = ''; return; }
       // 开表后服务端回流会把同值属性再赋一遍:配置没变就不重置台面(与 typein 的 _roundSignature 同口径)
@@ -76,7 +81,12 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
+    },
+    detached() { this._stop(); gkResult.clearTimers(this); } },
   // r17-L07(c5 P1-5):后台不跑每秒一拍;时间按墙钟算(_t0),回前台先对一次时(到点了就在这一拍收尾)再接着走。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
   pageLifetimes: {
     hide() { if (this._timer) { this._stop(); this._hidRunning = true; } },
@@ -92,6 +102,7 @@ Component({
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 
     _tick() {
+      if (!this.data.running || !this.data.show || this._hidRunning) return;
       const total = this.data.seconds > 0 ? this.data.seconds : 0;
       const elapsed = Date.now() - this._t0;      // 每拍对时,不累加
       const left = remainSeconds(elapsed, total);
@@ -112,24 +123,18 @@ Component({
     },
 
     onStart() {
-      if (this.data.running) return;
+      if (this.data.running || this.data.finished || !this.data.show) return;
       const total = this.data.seconds > 0 ? this.data.seconds : 0;
       gkResult.reset(this);
       setStageVerdict(this, '');
       this._stop();
-      // 「再来一次」:油先直接回满(没在走时油位不过渡),下一拍才开始往下退 —— 同一拍里改两次,屏上会是从空灯涨上来
-      if (this.data.oilK !== 1 && !this._refilled) {
-        this._refilled = true;
-        this.setData({ finished: false, oilK: 1, left: total }, () => { if (this._refilled) this.onStart(); });
-        return;
-      }
-      this._refilled = false;
+      this._hidRunning = false;
       this._t0 = Date.now();
       this.setData({ running: true, finished: false, left: total,
         oilK: this.data.reducedMotion ? 1 : oilAhead(0, total) });
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');
     },
-    onClose() { this._stop(); this._refilled = false; gkResult.reset(this); setStageVerdict(this, ''); this._configSignature = ''; this.triggerEvent('close'); },
+    onClose() { this._stop(); this._hidRunning = false; this.setData({ running: false }); gkResult.reset(this); setStageVerdict(this, ''); this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

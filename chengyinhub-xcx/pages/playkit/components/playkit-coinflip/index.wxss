@@ -110,3 +110,15 @@
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
 .k--sky.cf::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); } /* ds-ok 判对绿环 = #34C759 .9,无同值 --cy token */
 .k--sky .cf__disc { background: #b4bac3; } /* ds-ok 硬币底色,无同值 token */
+
+.cf.cf--full { --gk-ink: #f2f3f5; --gk-mute: #babcc0; box-sizing: border-box; min-height: 100vh; background: #000; color: #f2f3f5; padding: var(--pk-top,108rpx) 50rpx calc(66rpx + env(safe-area-inset-bottom)); }
+.cf--full .cf__stage { height: 442rpx; max-height: 30vh; }
+.cf--full .cf__big { color: #f2f3f5; font-size: 58rpx; letter-spacing: -.01em; }
+.cf--full .cf__lab { color: #babcc0; line-height: 1.8; }
+.cf__sides { display: flex; gap: 20rpx; margin: 44rpx 0; }
+.cf__choice, .cf__toss { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 20rpx; border-radius: 52rpx; font-size: 32rpx; font-weight: 700; }
+.cf__choice { flex: 1; flex-direction: column; border: 2rpx solid #92969c; word-break: break-all; }
+.cf__choice text { font-size: 28rpx; font-weight: 400; }
+.cf__choice--on, .cf__toss { background: #f2f3f5; color: #0b0b0c; }
+.cf__toss { margin-bottom: 18rpx; }
+.cf--full .cf--press { opacity: .72; }

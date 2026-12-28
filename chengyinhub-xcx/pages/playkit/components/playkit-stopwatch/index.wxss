@@ -118,3 +118,22 @@
 
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):fill-mode 一律按 forwards,结果行入场停在 opacity 1、--fade 淡不掉 → 不做入场 */
 .k--sky .sw__res.pk-in { animation: none; }
+
+.watch { height: 100vh; box-sizing: border-box; padding: var(--pk-top, 108rpx) 40rpx calc(60rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; color: #111; background-color: #f1f3f4;
+  background-image: radial-gradient(57% 39% at 11% 5%, #c9d6e0, transparent 85%), radial-gradient(51% 36% at 98% 14%, #e7d9cc, transparent 85%), radial-gradient(69% 48% at 53% 68%, #dce3e6, transparent 86%), radial-gradient(45% 33% at 2% 98%, #cbd3d6, transparent 83%), linear-gradient(#fafcfc,#eef1f3); }
+.watch--win, .watch--lose { color: #fff; background-image: none; }
+.watch--win { background-color: #0b7a57; }
+.watch--lose { background-color: #d0323b; }
+.watch__intro, .watch__clock { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
+.watch__intro { color: #62666b; font-weight: 600; font-size: 28rpx; }
+.watch__goal, .watch__margin, .watch__digits { line-height: 1; font-weight: 900; letter-spacing: -.03em; }
+.watch__goal { font-size: 128rpx; color: #111; margin-bottom: 44rpx; }
+.watch__margin { font-size: 68rpx; color: #111; }
+.watch__goal text, .watch__margin text { margin-left: 10rpx; font-size: 36rpx; }
+.watch__clock { align-items: center; gap: 36rpx; }
+.watch__digits { font-size: 202rpx; letter-spacing: -.055em; }
+.watch__rule { color: #111; border-radius: 44rpx; padding: 18rpx 30rpx; background: rgba(255,255,255,.78); backdrop-filter: blur(44rpx) saturate(180%); }
+.watch__note { margin-bottom: 16rpx; }
+.watch__btn { width: 100%; max-width: 640rpx; min-height: 44px; height: 108rpx; display: flex; align-items: center; justify-content: center; font-size: 32rpx; font-weight: 700; border-radius: 60rpx; background: #111; color: #fff; box-shadow: 0 20rpx 56rpx rgba(17,17,17,.26); }
+.watch__press { opacity: .8; transform: scale(.97); }
+.watch--still .watch__press { transform: none; }
