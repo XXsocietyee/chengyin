@@ -5,7 +5,7 @@ const { hex, lum, mix, smooth, noise } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot, save } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
-const { VS, TONE, frag } = require('./glsl.js');
+const { VS, TONE, frag } = require('./glsl-packed.js');
 
 const rgb = (h) => hex(h).map((v) => v / 255);
 

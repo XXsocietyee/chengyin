@@ -6,7 +6,7 @@ const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
 const pen = require('../../q-kit/pen.js');
 const { blur } = require('../../q-kit/mat.js');
-const { VERT, frag } = require('./shaders.js');
+const { VERT, frag } = require('./shaders-packed.js');
 
 const D = 2;
 const WIRE = '#7fd4ff';
