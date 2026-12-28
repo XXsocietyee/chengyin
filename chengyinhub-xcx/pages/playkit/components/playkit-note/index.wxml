@@ -3,9 +3,9 @@
      服务端记下之后 → 绿勾「留在了这里，下一个人会看到」+ 继续)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} nt {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} nt {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">留言</view>
+    <view class="gk__k" wx:if="{{gkInl}}">留言</view>
     <view class="gk__t">{{prompt || title || '给下一个走到这里的人留一句话'}}</view>
 
     <!-- 前面的人留过的(原型没有;线上有这份数据才出,排得安静,不抢文本框) -->
@@ -13,25 +13,28 @@
       <view class="nt__prev-i" wx:for="{{prevList}}" wx:key="_k">{{item.text}}</view>
     </view>
 
-    <textarea class="gin gin--ta" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"
+    <view class="{{fullPlay ? 'nt__slip' : ''}}">
+      <textarea class="gin gin--ta" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"
               placeholder="写一句…" placeholder-class="gin__ph" bindinput="onInput"
-              cursor-spacing="140" adjust-position="{{true}}" confirm-type="done" bindconfirm="onSubmit"
+              cursor-spacing="140" adjust-position="{{true}}" confirm-type="done" bindconfirm="{{ready ? 'onSubmit' : ''}}"
               aria-label="{{prompt || title || '写下你的留言'}}"></textarea>
+      <view wx:if="{{fullPlay && maxLength > 0}}" class="nt__count">{{chars || 0}} / {{maxLength}}</view>
+    </view>
 
     <!-- 原型:留下之后短句与按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧记下即撤 -->
     <view class="phrases" wx:if="{{(!done || gkInl) && presetCount}}">
       <view class="phrase" wx:for="{{presetList}}" wx:key="*this" data-text="{{item}}" bindtap="onPickPreset"
-            aria-role="button" aria-label="用这句：{{item}}" hover-class="phrase--press" hover-stay-time="80">{{item}}</view>
+            aria-role="button" aria-label="用这句：{{item}}" hover-class="phrase--press" hover-start-time="0" hover-stay-time="80">{{item}}</view>
     </view>
 
     <view class="acts" wx:if="{{!done || gkInl}}">
-      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="留下" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">留下</view>
+      <view class="sbtn2 pri {{ready ? '' : 'sbtn2--off'}}" aria-disabled="{{!ready}}" bindtap="{{ready ? 'onSubmit' : ''}}" aria-role="button" aria-label="留下" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">留下</view>
     </view>
 
-    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres && (!fullPlay || !gres.ok)}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

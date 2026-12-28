@@ -1,3 +1,4 @@
+@import "./finder.wxss";
 @import "/pages/playkit/style/wash-circle.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "../../style/same-blindtaste.wxss";
@@ -151,3 +152,20 @@
 .pc__dark { bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 24rpx); line-height: 1.4; color: #f5b95f; text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, .6); } /* ds-ok 同 .oc__dark 提醒黄 */
 .pc__dark--up { bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx + 88rpx + 8rpx); }
 .pc__dark.pc__dark--in { position: static; margin-top: 16rpx; padding: 0; text-shadow: none; } /* 内嵌在故事流里:顺排在卡底 */
+
+/* 整屏取景与操作分开。保留内嵌和直传原有布局。 */
+.pc.pc--world { height: 100vh; }
+.pc.pc--world .pc__pop { top: calc(var(--pc-top, 96px) + 4rpx); left: 14px; right: 14px; bottom: auto;
+  height: 56vh; max-height: 470px; border-radius: 34px; }
+.pc.pc--world .pc__pv { border-radius: 34px; }
+.pc.pc--world .pc__ttl { left: 20px; right: 20px; top: 18px; }
+.pc.pc--world.pc--np .pc__box, .pc.pc--world.pc--passed .pc__box { left: 22px; right: 22px; padding: 0; bottom: 48px; }
+.pc--world .pc__bar { min-height: 84px; gap: 10px; }
+.pc--world .pc__shutter { width: 72px; height: 72px; }
+.pc--world .pc__shutter-i { width: 56px; height: 56px; }
+.pc.pc--world .pc__lnk, .pc--world .pc__again { min-height: 44px; padding: 0; color: #fff; white-space: normal; }
+.pc--world .pc__again { width: 76px; }
+.pc--world .pc__go { min-width: 34vw; padding: 0 10px; min-height: 44px; box-sizing: border-box; }
+.pc--world .pc__dark { bottom: calc(140px + env(safe-area-inset-bottom)); }
+
+@media (max-height: 650px) { .pc.pc--world .pc__pop { max-height: calc(100vh - var(--pc-top, 96px) - 190px); } }

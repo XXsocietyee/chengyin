@@ -22,7 +22,7 @@ Component({
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
       if (value) { this._clearSeen(); gkResult.reset(this); this._setVerdict(this.data.done ? 'win' : ''); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
-      else { this._setVerdict(''); }
+      else { if (!this._carol) this._clearSeen(); this._setVerdict(''); }
     } },
     title: { type: String, value: '相册' },
     // 可能以 {0:…} 对象进来:张数在 JS 里算好成 count,WXML 不读 .length(读了「n / N」和翻页钮会整块不出)
@@ -31,7 +31,8 @@ Component({
     // 第十二轮 k8 N11:刚交完照片(没完成 → 完成)时收起相册,露出下面的「继续故事」;以前要先找到「收起相册」
     done: { type: Boolean, value: false, observer(value, old) {
       if (value && this.data.show) this._setVerdict('win');
-      // 只认「开着相册时交完」这一条上升沿:重开一本已完成的相册(show 与 done 同时到)不自动收
+      // 凭证相册由玩家点「继续」，不在结果卡刚升起时自动关闭。
+      if (this.data.completionEnabled || this.data.fullPlay) return;
       if (value && old === false && this.data.show && this._shownAt && Date.now() - this._shownAt > 500) {
         clearTimeout(this._doneTimer);
         this._doneTimer = setTimeout(() => { if (this.data.show && this.data.done) this.close(); }, 1200);
@@ -42,7 +43,15 @@ Component({
     uploadFailure: { type: String, value: '' },
   },
   data: { cur: 0, count: 0, imgIn: true, imgOn: {}, gres: null, shotOpen: false },   // imgOn:照片到了才淡入,没到先是相框底色
-  lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      this._carol = !!(owner && owner.data && owner.data.carol);
+      if (owner && owner.data && owner.data.kit && !owner.data.inline && !this._carol) this.setData({ fullPlay: true });
+    },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
+    detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); },
+  },
   methods: {
     _setVerdict(next) {
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
@@ -58,28 +67,41 @@ Component({
       this._inTimer = setTimeout(() => { this._inTimer = null; this.setData({ imgIn: true }); }, 30);
     },
     onPrev() {
+      if (this.data.fullPlay && (this.data.done || this.data.gres?.ok)) return;
+      if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
       if (n < 2) return;
       this._paint((this.data.cur + n - 1) % n);
     },
     onNext() {
+      if (this.data.fullPlay && (this._seenTimer || this.data.done || this.data.gres?.ok)) return;
+      if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
       if (!n) return;
       const i = (this.data.cur + 1) % n;
       this._paint(i);
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
-      if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
+      if (i === n - 1 && !this.data.gres && !this.data.completionEnabled) {
         this._clearSeen();
         this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); this._setVerdict('win'); }, slow(DONE_MS));
       }
     },
     close() { this._clearSeen(); this._setVerdict(''); this.triggerEvent('close'); },
     onCta() {
+      if (this.data.shotOpen || this._confirming) return;
+      if (this.data.fullPlay) {
+        const now = Date.now();
+        if (!this.data.show || this.data.done || now < this._ctaUntil) return;
+        this._ctaUntil = now + 600;
+      }
       if (!this.data.completionEnabled || this.data.done) { this.close(); return; }
       if (this.data.uploadFailure === 'review_pending') {
+        this._confirming = true;
         modal.show({ title: '查看/重试审核', content: '照片尚未提交相册。将查看原照片的审核结果；若已被拒绝或暂不可用，可能重新提交审核。审核批准后才会提交相册。', confirmText: '查看重试',
+          complete: () => { this._confirming = false; },
           success: res => {
-            if (res.confirm && this.data.completionEnabled && !this.data.done
+            this._confirming = false;
+            if (res.confirm && (!this.data.fullPlay || this.data.show) && this.data.completionEnabled && !this.data.done
                 && this.data.uploadFailure === 'review_pending') this.triggerEvent('submit');
           } });
         return;
@@ -94,6 +116,7 @@ Component({
       this.setData({ shotOpen: true });
     },
     onShotPicked(e) {
+      if (this.data.fullPlay && (!this.data.shotOpen || !this.data.show || this.data.done)) return;
       this.setData({ shotOpen: false });
       const d = (e && e.detail) || {};
       if (d.tempFilePath) this.triggerEvent('shoot', { tempFilePath: d.tempFilePath, size: d.size });

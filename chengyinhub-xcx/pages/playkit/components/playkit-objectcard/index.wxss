@@ -1,3 +1,4 @@
+@import "../playkit-photocheck/finder.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "../../style/same-finish-loop.wxss";
@@ -152,3 +153,21 @@
 .k--sky .oc__vf { height: 904rpx; max-height: 56vh; }
 .k--sky .oc__vf--cam { height: 62vh; max-height: none; }
 @supports (display: block) { .oc__spin { border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2); border-top-color: var(--lk-a, #0B2A10); } } /* ds-ok 原型 .gwash__spin 环,跟外观正文 / 强调色,WebView 还原原样 */
+
+.oc.oc--world.oc--cam { background: #04050c; }
+.oc--world .oc__sheet { left: 0; right: 0; height: calc(100vh - var(--oc-top)); }
+.oc--world .oc__vf--cam { left: 14px; right: 14px; top: 4rpx; bottom: auto;
+  height: 56vh; max-height: 470px; border-radius: 34px; }
+.oc__caption { position: absolute; top: 18px; left: 20px; right: 20px; color: #fff;
+  font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+.oc--world .oc__bar { bottom: 48px; left: 22px; right: 22px; padding: 0; min-height: 84px; gap: 10px; }
+.oc--world .oc__bar-cell { flex: 1; }
+.oc__link { min-height: 44px; display: flex; align-items: center; color: #fff; font-size: var(--cy-type-body); text-decoration: underline; }
+.oc--world .oc__round { min-height: 44px; width: 76px; justify-content: center; display: flex; }
+.oc--world .oc__go { min-width: 34vw; min-height: 44px; flex: none; }
+.oc--world .oc__shutter { width: 72px; height: 72px; box-shadow: inset 0 0 0 4px #fff; }
+.oc--world .oc__shutter-in { width: 56px; height: 56px; background: #fff; }
+.oc--world .oc__req--why, .oc--world .oc__dark { bottom: 140px; padding: 0 12px; }
+
+@media (max-height: 650px) { .oc--world .oc__vf--cam { max-height: calc(100vh - var(--oc-top) - 190px); } }
+.oc--world.oc--reduced .oc__btn--press, .oc--world.oc--reduced .oc__shutter--press { opacity: .72; transition: none; }

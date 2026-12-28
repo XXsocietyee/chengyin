@@ -36,6 +36,10 @@ Component({
     gkFlash: false,
   },
   observers: {
+    'text': function () {
+      const ready = !!String(this.data.text || '').trim();
+      this.setData({ ready, chars: String(this.data.text || '').length });
+    },
     previous(v) { this.setData({ prevList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
     presets(v) { this.setData({ presetList: Array.from(new Set(toList(v).filter(Boolean))) }); },   // 真机 Q107c:短语本身作 wx:key(*this),去空去重   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
     failureSeq(value) { if (value && !this.data.done) { this._dupMaybe = true; releaseSubmit(this); } },
@@ -67,7 +71,15 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && !host.inline && !host.carol) this.setData({ fullPlay: true });
+    },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
+    detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
+  },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {
@@ -84,6 +96,7 @@ Component({
       this.setData({
         text,
       });
+      kitDraft.drop(this);
       kitDraft.write(this.data.draftKey, { text });
     },
     onSubmit() {

@@ -33,3 +33,10 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+
+/* 整屏把题目和操作区分开，内嵌仍随内容排。 */
+.kit-full .gk__t { margin-bottom: auto; padding: 0 0 18px; }
+.kit-full .acts { margin-top: 18px; }
+.kit-full .sbtn2 { min-height: 44px; }
+.kit-full .phrase { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; }
+.kit-full .pf__ava { min-width: 44px; min-height: 44px; }

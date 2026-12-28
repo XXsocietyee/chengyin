@@ -121,6 +121,11 @@ Component({
   },
   lifetimes: {
     attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && host.kit.type === 'photocheck' && !host.carol && !host.inline) {
+        this.setData({ fullPlay: true });
+      }
       // 面板顶边避开微信胶囊:与 cy-proto-cam 同一条算式
       let topSafe = 96;
       try {
@@ -134,11 +139,13 @@ Component({
       this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion(), _sky: this.renderer === 'skyline' });
       if (this.data.show) this._enter();
     },
+    ready() { this._syncVerdict(); },
     detached() { this._stopAll(); if (this._canvas) this._canvas.width = this._canvas.height = 0; this._canvas = this._ctx = null; },
   },
   observers: {
     // 收起即卸相机(胶囊图标);Skyline 清 camGo(z34 Q73)
     show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data._sky) this.setData({ camGo: false }); else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
+    'show, phase, passed, flagged, degraded': function () { this._syncVerdict(); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     'passed, outcomeRules': function (passed, outcomeRules) {
       const raw = passed ? buildOutcomeCard(outcomeRules) : null;
@@ -206,7 +213,7 @@ Component({
       this._before = null;
       this._pending = null;
       this.setData({
-        phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
+        phase: 'cam', camOn: !this._camErr && !liveCam.isDevtools(), busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
         head: String(this.data.title || '').trim() || '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
       });
     },
@@ -245,6 +252,11 @@ Component({
       if (this.data.busy || this.data.passed || !(this.data.allowSkip || this.data.skipOffer)) return;
       if (this.data.phase !== 'cam' && this.data.phase !== 'taken' && this.data.phase !== 'retry') return;
       this._pending = null;
+      if (this.data.fullPlay) {
+        const now = Date.now();
+        if (now < this._skipUntil) return;
+        this._skipUntil = now + 600;
+      }
       this.triggerEvent('skip');
     },
     onMoreSelect(e) {
@@ -318,6 +330,17 @@ Component({
       return { tries: d.tries, passed: d.passed, flagged: d.flagged, degraded: d.degraded, card: d.card };
     },
 
+    // 判完先揭晓，等物品落位再让台面出卡。审核降级没有判定。
+    _syncVerdict() {
+      const d = this.data;
+      let verdict = '';
+      if (d.show && !d.degraded) {
+        if (d.passed && (d.phase === 'info' || d.phase === 'note')) verdict = 'win';
+        else if (!d.passed && (d.phase === 'retry' || (d.phase === 'note' && d.flagged))) verdict = 'fail';
+      }
+      const stage = this.selectComponent && this.selectComponent('#cy-play-stage');
+      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+    },
     // ---------------- 结果 ----------------
     _maybeResult() {
       if (this.data.phase !== 'proc' || !this._before) return;
@@ -352,13 +375,13 @@ Component({
       if (this.data.fallback === 'pass') this._note('这张先收下了'); else this._note('机会用完了');
     },
     _note(title, sub) {
-      this.setData({ phase: 'note', head: title, sub: sub || '', headOn: true, pillReady: true });
+      this.setData({ phase: 'note', head: title, sub: sub || '', headOn: true, pillReady: true }, () => this._syncVerdict());
     },
     /** 信息态。fresh = 刚揭晓(保存按钮稍后才亮);回看直接能点「完成」。 */
     _showInfo(fresh) {
       const card = this.data.card || this.data.cardView || {};
       const src = card.cutoutUrl || card.sourceUrl || (card.frames && card.frames[0]) || '';
-      this.setData({ phase: 'info', headOn: false, objSrc: src, formOn: true, cardView: card, pillReady: !fresh });
+      this.setData({ phase: 'info', headOn: false, objSrc: src, formOn: true, cardView: card, pillReady: !fresh }, () => this._syncVerdict());
       if (fresh) judgeHaptic.ok(this);   // 回看(fresh=false)不震
       if (fresh) this._later(500, () => this.setData({ pillReady: true }));
     },
