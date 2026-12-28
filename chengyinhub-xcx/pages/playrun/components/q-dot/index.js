@@ -55,7 +55,7 @@ Component(require('../q-kit/frame.js')({
       else if (name === 'feel') this.triggerEvent('feel', { name: x });
       else if (name === 'busy') this.triggerEvent('busy', { on: x });
       else if (name === 'ready') this.triggerEvent('ready', { on: !!x, label: x });
-      else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
+      else if (name === 'tone') { this.setData({ bg: this.properties.data.modern && this.properties.look === 'stardust' ? '' : x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
       else if (name === 'words') { if (x) this.setData({ still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) }, then); else this.setData({ still: false }, then); }
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
     },

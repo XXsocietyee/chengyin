@@ -151,7 +151,7 @@ function createModel(o) {
 
   /* ---------- 图 ---------- */
   function place(ar) {
-    const R = S.layout(ar, o.y0, o.y1, W, o.dice);
+    const R = S.layout(ar, o.y0, o.y1, W, o.dice, typeof o.multi === 'string');
     R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (o.dice ? 0.4 : 1) * (Math.PI / 180); });
     return R;
   }
