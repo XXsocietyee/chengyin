@@ -4,14 +4,28 @@
    别的平台没量过，take 是 null，照旧各解各的、用完就清。 */
 'use strict';
 const kept = new Map(); let pad = null;   // 建图的画布自己留一块：页面上的会拆，拆了图可能跟着不能用
+// 解码的回调只持有共享条目，不能把第一个订阅者留在闭包里。
+function load(path, e) {
+  const end = ok => {
+    e.im.onload = e.im.onerror = null;
+    e.ok = ok;
+    if (!ok && kept.get(path) === e) kept.delete(path);
+    e.wait.forEach(f => f(ok ? e.im : null));
+    e.wait.clear();
+  };
+  e.im.onload = () => end(true); e.im.onerror = () => end(false); e.im.src = path;
+}
 function take(path, then) {
   let e = kept.get(path);
   if (e && e.ok) { then(e.im); return; }
-  if (e) { e.wait.push(then); return; }
-  pad = pad || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 });
-  e = { im: pad.createImage(), ok: false, wait: [then] }; kept.set(path, e);
-  const end = ok => { const l = e.wait; e.wait = []; e.im.onload = e.im.onerror = null; e.ok = ok; if (!ok) kept.delete(path); l.forEach(f => f(ok ? e.im : null)); };
-  e.im.onload = () => end(true); e.im.onerror = () => end(false); e.im.src = path;
+  if (!e) {
+    pad = pad || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 });
+    e = { im: pad.createImage(), ok: false, wait: new Set([then]) };
+    kept.set(path, e);
+    load(path, e);
+  } else e.wait.add(then);
+  // 离场只撤自己的回调，其他地方仍用这张图。
+  return () => e.wait.delete(then);
 }
 const on = () => { try { return (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform === 'android'; } catch (e) { return false; } };
 module.exports = { take: typeof wx !== 'undefined' && on() ? take : null, share: take, forget: () => { kept.clear(); pad = null; } };

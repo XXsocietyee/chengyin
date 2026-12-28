@@ -11,11 +11,27 @@
    取不到：有 store 的，它自己已经取过三次，这一场不再要，重新进来再取；没有的重试一次，再不行 5 秒内不再试。failed() 为真。 */
 const { STILL } = require('./clips.js');
 const AGAIN = 5000;
+// 下载归全局仓库。等待期间只让它持有条目，离场时可以断开条目到组件的引用。
+const deliver = e => path => {
+  const use = e.use;
+  e.use = null;
+  if (use) use(path);
+};
+function pending(e, download, use) {
+  e.use = use;
+  download.then(deliver(e));
+}
 function createSheets(o) {
   const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null, kept = [], held = [];
   /* 画一个点，逼它现在就解开，不留到换动作那一格 */
   let dot = null; const thaw = im => { if (!o.make) return; try { dot = dot || o.make(1, 1).getContext('2d'); dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) { /* 解不开就到时候再说 */ } };
-  const drop = e => { if (!o.take) { e.im.onload = e.im.onerror = null; e.im.src = ''; } e.im = null; };
+  const drop = e => {
+    e.use = null;
+    if (typeof e.cancel === 'function') e.cancel();
+    e.cancel = null;
+    if (!o.take) { e.im.onload = e.im.onerror = null; e.im.src = ''; }
+    e.im = null;
+  };
   const lose = e => { drop(e); all.delete(e.name); bad.set(e.name, o.store ? Infinity : clock()); };
   function open(e) {
     const im = e.im = o.take ? {} : o.loader(), url = o.resolve(o.pet, e.name, o.tier);
@@ -25,18 +41,27 @@ function createSheets(o) {
       drop(e); e.tried = true; open(e);
     };
     if (!o.store) { im.src = url; return; }
-    o.store.get(url).then(p => { if (e.im !== im) return; if (!p) lose(e); else if (o.take) o.take(p, got => { if (e.im !== im) return; if (!got) { im.onerror(); return; } e.im = got; thaw(got); e.ok = true; }); else im.src = p; });
+    pending(e, o.store.get(url), p => {
+      if (e.im !== im) return;
+      if (!p) return lose(e);
+      if (!o.take) { im.src = p; return; }
+      e.cancel = o.take(p, got => {
+        if (e.im !== im) return;
+        if (!got) { im.onerror(); return; }
+        e.im = got; thaw(got); e.ok = true;
+      });
+    });
   }
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
   function still() {
     if (!o.still) return null;
     if (!one && o.take) {   // 站着的这张也从共用的那份拿
-      const q = one = { im: null, ok: false }, use = p => { if (p) o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }); };
-      if (/^http/.test(o.still)) o.store.get(o.still).then(use); else use(o.still);
+      const q = one = { im: null, ok: false }, use = p => { if (p && one === q) q.cancel = o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }); };
+      if (/^http/.test(o.still)) pending(q, o.store.get(o.still), use); else use(o.still);
     }
     if (!one) {
       const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; };
-      if (o.store && /^http/.test(o.still)) o.store.get(o.still).then(p => { if (p && one && one.im === im) im.src = p; }); else im.src = o.still;
+      if (o.store && /^http/.test(o.still)) pending(one, o.store.get(o.still), p => { if (p && one && one.im === im) im.src = p; }); else im.src = o.still;
     }
     return one.ok ? one.im : null;
   }
@@ -51,7 +76,7 @@ function createSheets(o) {
     ready: n => { const e = all.get(n); return !!(e && e.ok); },
     get: n => { if (n === STILL) return still(); const e = all.get(n); return e && e.ok ? e.im : null; },
     failed, still,
-    clear() { kept = held = []; all.forEach(drop); all.clear(); bad.clear(); if (one) { drop(one); one = null; } },
+    clear() { dot = null; kept = held = []; all.forEach(drop); all.clear(); bad.clear(); if (one) { drop(one); one = null; } },
     get size() { return all.size; }
   };
 }
