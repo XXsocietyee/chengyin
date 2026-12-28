@@ -1,6 +1,7 @@
 @import "../playkit/craft.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "../playkit-qa/opening.wxss";
 
 /* cy-playkit-hidden · 找东西(原型 games.css .hd / .hd__img / .hd__ring) */
 /* 整屏:这一格占原型 3:4 框(屏宽减两侧 22px 的 4/3)+ 一行提示(上 6px、下 10px、14.5px × 1.55)的高,
@@ -56,3 +57,16 @@
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
 .k--sky .hd__ring { box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9); } /* ds-ok Skyline 白描边环,无同值 token */
 .k--sky .hd__ring--ok { box-shadow: 0 0 0 6rpx var(--gk-mark-ok); }
+
+.crafted.hd .hd__scene {border-radius:var(--edge)}
+.crafted.hd.survival .hd__scene {box-shadow:none}
+.crafted .beam {width:400rpx;height:400rpx;padding-top:0;box-shadow:0 0 0 2200rpx rgba(3,9,23,.78);background:radial-gradient(circle,rgba(255,228,155,.18),transparent 36%,rgba(3,9,23,.16) 50%,rgba(3,9,23,.78) 71%);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
+.crafted .bright {transform:translate(-50%,-50%) scale(10);opacity:0}
+.crafted .spot {border-radius:48% 52% 46% 54%;box-shadow:0 0 0 6rpx var(--hi);animation:bloom .23s ease-out}
+.crafted.still .spot,.crafted.still .beam {animation:none;transition:none}
+
+.crafted.hd .acts { padding-top: 24rpx; }
+.crafted.hd .sbtn2 { min-height: 44px; }
+.crafted.hd .beam {pointer-events:none}
+.crafted.hd .hd__frame {border:0;background:var(--case)}
+.crafted.hd .hd__slot {min-height:0;margin:auto 0;width:100%;max-width:43vh;align-self:center}
