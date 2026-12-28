@@ -76,3 +76,14 @@ test('PN-013 线索长文与换行原样入格，内边距计入两列各自的�
   const rule = css.match(/\.look-dice \.pb-clue \.tb-clue-copy\s*\{([^}]+)\}/)[1];
   for (const decl of ['width: 100%', 'box-sizing: border-box', 'white-space: pre-wrap', 'word-break: break-all']) assert.ok(rule.includes(decl), decl);
 });
+
+test('只在故事页让角宠和影子一起避开背包及线索，保留宠物模式', () => {
+  const play = __dirname + '/../../../pages/play/';
+  const stage = fs.readFileSync(play + 'index.wxml', 'utf8').match(/class="dice-stage {{dice[.]lock[^>]*?style="{{([^"]+)}}"/);
+  const ghost = fs.readFileSync(play + 'dice-top.wxml', 'utf8').match(/wx:if="{{(dice\.ghost[^"]+)}}"/);
+  for (const [scene, bag, clues, hidden] of [['story', true, false, true], ['story', false, true, true], ['story', false, false, false], ['pet', true, false, false]]) {
+    const value = expr => Function('dice', 'themeBackpackOpen', 'clueDrawer', 'return (' + expr[1] + ')')({ scene, frame: { live: 'active' }, ghost: true }, bag, { show: clues });
+    assert.equal(value(stage), hidden ? 'display:none' : 'active');
+    assert.equal(value(ghost), !hidden);
+  }
+});
