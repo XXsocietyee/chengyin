@@ -39,9 +39,9 @@
       <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
     </view>
 
-    <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
+    <view class="gres pk-in gres--ok" wx:if="{{(gres && gres.ok) || (completionEnabled && done)}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
-      <view class="gres__t">{{gres.t}}</view>
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>

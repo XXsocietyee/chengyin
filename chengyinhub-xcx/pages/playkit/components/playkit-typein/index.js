@@ -82,9 +82,18 @@ Component({
       if (prev !== undefined && prev !== value) this.replayMotion();
     },
     'show, attempts, passed, target': function (show, attempts, passed, target) {
-      if (!show) { this._roundSignature = ''; this._firstKey = null; this._clearRes(); if (this.data.res || this.data.won) this.setData({ res: null, won: '' }); return; }
+      if (!show) {
+        (this._offTimers || []).forEach(clearTimeout);
+        this._roundSignature = ''; this._firstKey = null; this._clearRes();
+        this._seenPassed = this._seenAttempts = undefined;
+        this._timedOut = false;
+        this._setVerdict('');
+        if (this.data.res || this.data.won) this.setData({ res: null, won: '' });
+        return;
+      }
       const signature = JSON.stringify([attempts, passed, target]);
       if (signature === this._roundSignature) return;
+      (this._offTimers || []).forEach(clearTimeout);
       this._roundSignature = signature;
       clearTimeout(this._submitGuard); this._submitGuard = null;
       this._stopBar();
@@ -96,7 +105,8 @@ Component({
          ⚠️ 首次进屏(_seenAttempts 还没有)不抖,否则重进一次就平白抖一下。 */
       const seen = this._seenAttempts;
       const now = Number(attempts) || 0;
-      if (seen != null && now > seen && !passed) {
+      const missed = sameTarget && seen != null && now > seen && !passed;
+      if (missed) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage && stage.nudge) stage.nudge();
       }
@@ -132,6 +142,7 @@ Component({
         if (passed && justPassed && this.data.terminalSkin && !this.data.reducedMotion) this._powerOff(stage);
         else if (passed) { if (typeof stage.win === 'function') stage.win('一字不差'); this._setVerdict('win', stage); }
         else if (tries > 0 && attempts >= tries) { if (typeof stage.fail === 'function') stage.fail(false); this._setVerdict('fail', stage); }
+        else if (missed) this._setVerdict('fail', stage);
       }
       // 原型 gameApi:一字不差 = 勾 + 一句 + 「继续」;到点没打完 = 红叉「超时了」。终端样式仍走台面判定屏
       if (!this.data.terminalSkin) {
@@ -174,7 +185,8 @@ Component({
     },
     /** 「开始」→ 服务端确认开局 → 台面直接开跑(原型 G:235 不数 3-2-1),bind:run 回到这儿 */
     onStart() {
-      if (this.data.locked || this.data.phase === 'arming') return;
+      if (this.data.locked || this.data.phase !== 'intro') return;
+      this._setVerdict('');
       this.setData({ phase: 'arming' });
       if (this.data.r5 && this.data.startConfirmed) {
         const stage = this.selectComponent('#cy-play-stage');
@@ -241,11 +253,12 @@ Component({
       const expected = this.data.caseSensitive ? target : target.toLowerCase();
       this.setData({ typed, ghost: target.slice(typed.length), nextKey: target.charAt(typed.length),
         mistyped: same !== expected.slice(0, typed.length) });
-      if (typed.length === target.length) this.onSubmit();
+      if (target && same === expected) this.onSubmit();
     },
 
     /** 原型:打偏了(不再是目标的开头)就描红;打到与目标一字不差就直接交 —— 目标本来是明牌,判定仍在服务端 */
     onInput(e) {
+      if (this.data.phase !== 'run' || this.data.submitting || this.data.locked) return;
       const typed = e.detail.value == null ? '' : String(e.detail.value);
       const target = this.data.target || '';
       const same = this.data.caseSensitive ? typed : typed.toLowerCase();

@@ -291,3 +291,17 @@
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏取景收成故事流里的一块圆角取景框;真 AR 不接管(见 _refreshAr)。 */
 .sc--embed .sc__cam { position: relative; left: auto; top: auto; right: auto; bottom: auto; height: 880rpx; border-radius: var(--gk-r, var(--cy-radius-lg)); }
+
+.sc__sheet, .sc__mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.sc__sheet { z-index: var(--cy-z-modal); }
+.sc__mask { background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; }
+.sc__sheet.is-in .sc__mask { opacity: 1; }
+.sc__sheet .sc__cam { transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.9,.3,1); }
+.sc__sheet.is-in .sc__cam { transform: none; }
+.sc__sheet .sc__aim { width: min(454rpx, 30vh); height: min(454rpx, 30vh); top: 47%; transition: transform .35s cubic-bezier(.2,.9,.3,1); }
+.sc__sheet .sc__tick { width: 65rpx; height: 65rpx; border-width: 8rpx; }
+.sc__sheet.is-hit .sc__aim { transform: translate(-50%,-50%) scale(.84); }
+.sc__sheet.is-hit .sc__tick { border-color: #4be08a; }
+.sc__prompt { position: absolute; left: 0; right: 0; bottom: calc(36rpx + env(safe-area-inset-bottom)); text-align: center; text-shadow: 0 2rpx 16rpx #000; }
+.sc__x { position: absolute; right: 30rpx; top: 30rpx; width: 86rpx; height: 86rpx; border-radius: 50%; background: rgba(0,0,0,.53); color: #fff; display: flex; align-items: center; justify-content: center; }
+.sc__sheet.is-still .sc__cam, .sc__sheet.is-still .sc__mask, .sc__sheet.is-still .sc__aim { transition: none; }

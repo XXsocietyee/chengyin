@@ -57,6 +57,10 @@ Component({
     gkFlash: false,
   },
   observers: {
+    'form, questions, avatar, avatarUrl': function () {
+      const ready = this._complete(this.data.form);
+      if (ready !== this.data.ready) this.setData({ ready });
+    },
     'show, questions, answers, done': function (show, questions, answers, done) { questions = toList(questions);
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
       if (!show) {
