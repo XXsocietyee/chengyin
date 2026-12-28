@@ -54,9 +54,9 @@ function present(view, nodes) {
     planGlobalActions: [['VOTE_OPEN', '开启首选表决'], ['VOTE_NEXT', '开启下一轮'], ['PLAN_CHANGE', '改案并重新签署'], ['PLAN_REJECT_ALL', world.ownRejectedAll ? '重新签署拒绝全部' : '拒绝全部剩余方案']].filter(([action]) => allowed(action)).map(([action, label]) => ({ action, label })),
     planCanAccept: allowed('ACCEPT_SET'), planCanRejectVote: allowed('VOTE_CAST'), planResult: world.result || world.lastOperationResult || null };
 }
-/** 点开方案以后的提案、投入、投票、执行：动作在 playkit 分包 */
+/** 点开方案以后的提案、投入、投票、执行：动作在 subpackagePass 分包 */
 const kit = req => ({ client: themeCommand.clientFor(req), itemText: trade.itemText });   // L02-091:共用一份适配器,一个 methods() 只建一个客户端
-const acts = clickMixin(() => require.async('../../playkit/utils/theme-plan-acts.js'), [
+const acts = clickMixin(() => require.async('../../../subpackagePass/play/utils/theme-plan-acts.js'), [
   'openThemePlan', 'closeThemePlan', 'editThemePlanFunding', 'inputThemePlanFunding', 'cancelThemePlanFunding', 'saveThemePlanFunding', '_currentThemePlan',
   '_canThemePlan', 'onThemePlanCommand', 'rejectThemePlanVote', 'toggleThemePlanAcceptance', 'submitThemePlanAcceptance', 'openThemePlanOperation', '_sendThemePlan',
   'checkThemePlanReceipt', '_finishThemePlan',

@@ -5,7 +5,7 @@ const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
 const pen = require('../../q-kit/pen.js');
-const { VS, frag } = require('./glsl.js');
+const { VS, frag } = require('./glsl-packed.js');
 const { D, X0, edges, setType, atlas } = require('./type.js');
 
 const ROW = { RR: 'R', NR: 'near', BD: 'bad', BL: 'bl', WT: 'wet', CY: 'cy', FL: 'fl' };

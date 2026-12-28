@@ -8,7 +8,7 @@ const { colors } = require('../q-kit/colors.js');
 const { SMALL } = require('../q-kit/break.js');
 const { skin } = require('../../skins/index.js');
 const { D, NAME, makeField, fillField, calm } = require('./layout.js');
-const { VS, source, LAYER, ROWS } = require('./glsl.js');
+const { VS, source, LAYER, ROWS } = require('./glsl-packed.js');
 
 const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7a2f', yellow: '#ff4d6d' };
 const MAX = 1365;

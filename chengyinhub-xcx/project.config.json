@@ -522,6 +522,14 @@
       {
         "value": "pages/playrun/components/run-pet-mode/games/README.md",
         "type": "file"
+      },
+      {
+        "value": "subpackagePass/pet-games/README.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/play/images/dice/book.png",
+        "type": "file"
       }
     ],
     "include": []

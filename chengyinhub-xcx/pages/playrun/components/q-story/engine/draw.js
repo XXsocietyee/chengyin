@@ -7,7 +7,7 @@ const pen = require('../../q-kit/pen.js');
 const { skin } = require('../../../skins/index.js');
 const { SMALL } = require('../../q-kit/break.js');
 const { punct } = require('./type.js');
-const G = require('./shaders.js');
+const G = require('./shaders-packed.js');
 
 const HAND = 'CyMaShan,"STKaiti","KaiTi",serif';
 const SOFT = { stardust: 13, paper: 9, survival: 4, cyber: 4 };
