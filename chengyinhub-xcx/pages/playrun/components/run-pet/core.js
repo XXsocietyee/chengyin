@@ -247,7 +247,7 @@ function createPet(o) {
     /* 停钟、放图、把没走完的都收掉；之后再调任何方法都重新来 */
     stop() { if (quiz) gone(); else { off(); go(where(), 0); if (/^walk/.test(actor.want || '')) actor.act('idle'); } clock.pause(); if (sheets) sheets.clear(); },
     sheets, actor,
-    get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get free() { return Object.keys(wait).length ? 0 : jobs.reduce((a, j) => Math.min(a, j.t - now()), 1e9); },   // 离下一件事还有多久
+    get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get free() { return Object.keys(wait).length || tw || spin || tug ? 0 : jobs.reduce((a, j) => Math.min(a, j.t - now()), 1e9); },   // 离下一件事还有多久
     get tucked() { return tucked; }, get away() { return away; }, get paused() { return clock.paused; }
   };
 }
