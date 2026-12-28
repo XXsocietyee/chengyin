@@ -95,12 +95,15 @@
         aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 
-<cy-play-stage wx:else id="cy-play-stage" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="dz {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
-    <view class="dz__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
-    <view class="dz__stage pe pe--fade" bindtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
+<cy-play-stage wx:else id="cy-play-stage" style="{{full ? '--pk-stage-bg:#f1f1ef' : ''}}" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
+  <view bindtap="onRoll" class="dz {{full ? 'dz--full' : ''}} {{full && sum ? 'dz--read' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+    <view wx:if="{{full && !sum}}" class="dz__count">{{diceCount === 2 ? '两颗' : '一颗'}}</view>
+    <view class="dz__k pe pe--blur" wx:if="{{kicker && (!full || !sum)}}">{{kicker}}</view>
+    <view class="dz__stage pe pe--fade" catchtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
           hover-class="dz--press" hover-stay-time="60">
-      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError" />
+      <!-- 首次量画布前就定好单骰宽度。116px 的原生画布投影约 74px，点击仍由整块台面接收。 -->
+      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError"
+              style="{{full && diceCount === 1 ? 'width:116px; left:50%; margin-left:-58px' : ''}}" />
       <block wx:else>
         <view class="dzi__dice">
           <view class="dzi__die" wx:for="{{dice}}" wx:key="i">
@@ -112,17 +115,18 @@
     </view>
     <view class="dz__out" aria-live="polite">
       <view class="dz__sum" wx:if="{{sum}}">{{sum}}</view>
-      <view class="dz__sub" wx:else>{{sub}}</view>
+      <view wx:if="{{full && sum}}" class="dz__sub">{{sub}}</view>
+      <view class="dz__sub" wx:if="{{!sum}}">{{rolling || throwing ? '滚着呢' : '摇一摇手机'}}</view>
     </view>
     <!-- 原型 api.ok:点阵勾 + 一句;整屏不收卡 -->
-    <view class="gk-res dz__res pk-in" wx:if="{{done}}" aria-role="status">
+    <view class="gk-res dz__res pk-in" wx:if="{{!full && done}}" aria-role="status">
       <cy-gk-mark class="gk-res__m" ok="{{true}}" size="big" />
       <view class="gk-res__t">{{done}}</view>
     </view>
   </view>
-  <view wx:if="{{!sum}}" class="g-btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
+  <view wx:if="{{!full && !sum}}" class="g-btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
         aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(rolling || throwing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
-  <view wx:elif="{{done}}" class="g-btn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose"
+  <view wx:elif="{{!full && done}}" class="g-btn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose"
         aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 </block>
