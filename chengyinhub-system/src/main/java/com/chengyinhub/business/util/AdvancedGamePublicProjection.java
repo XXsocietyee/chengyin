@@ -446,7 +446,7 @@ public final class AdvancedGamePublicProjection {
     private static final String OPENING = "questionOpeningSeed";
 
     public static void startOpening(ObjectNode state, JsonNode previous) {
-        if (previous == null) state.put(OPENING, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+        if (previous == null) state.put(OPENING, new java.util.SplittableRandom().nextLong());
         else if (previous.has(OPENING)) state.set(OPENING, previous.get(OPENING));
     }
 
