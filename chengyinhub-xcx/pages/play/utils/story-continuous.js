@@ -173,7 +173,10 @@ function saidParas(s, story, end, add) {
   const seen = sentences(story)   // 数字里防断行的那个看不见的字不算（carol-items.js keepNumerals），不然同一句认成两句
   const put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(same(l)) < 0) { seen.push(same(l)); add({ kind: 'text', text: l }) } }
   const list = (v) => (Array.isArray(v) ? v : [])
-  list(end).concat(list(s.lines)).forEach((t) => String(t || '').split(/\n+/).forEach(put))
+  const split = (v) => list(v).reduce((a, t) => a.concat(String(t || '').split(/\n+/)), [])
+  // 结局只给正文，答复里连标题也有：全在答复里就照答复的先后写，不把后一句提到前面
+  const lines = split(s.lines), ends = split(end), all = lines.map(same)
+  ;(ends.every((t) => all.indexOf(same(t)) >= 0) ? lines : ends.concat(lines)).forEach(put)
   list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '', said: true }))
   put(s.remember)
 }

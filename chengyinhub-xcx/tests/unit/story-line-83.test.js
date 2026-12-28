@@ -179,3 +179,11 @@ test('G11/G12 普通章色、回看切换、逐字保留时序、颂歌原样', 
   assert.equal(print.row(row, p.data, true), row);
   p._endStoryMoments();
 });
+
+test('选择后的两行答复按原先后写，结局那句不提到前面', () => {
+  const { saidParas } = require('../../pages/play/utils/story-continuous.js')
+  const run = (s, end) => { const out = []; saidParas(s, '', end, (p) => out.push(p.text)); return out }
+  assert.deepEqual(run({ lines: ['有人应声\n进来吧'] }, ['进来吧。']), ['有人应声', '进来吧'])
+  assert.deepEqual(run({ lines: ['好，接着走'] }, ['门开了']), ['门开了', '好，接着走'])
+  assert.deepEqual(run(null, ['门开了']), ['门开了'])
+})

@@ -31,15 +31,19 @@ function slats(p) {
   return 'linear-gradient(to bottom,' + a.join(',') + ')';
 }
 function style(look, p, H, hz, f) {
-  if (p <= 0.001) return { transform: '', opacity: '', filter: '', 'clip-path': '', '-webkit-mask-image': '', 'mask-image': '' };
-  var m = look === 'cyber' ? slats(p) : '';
-  return {
+  // 只有城市的横条借用遮罩，收完交还给正文上沿的渐隐。写空串在真机会把样式表里的遮罩一起抹掉，别的外观一概不碰
+  var still = p <= 0.001, m = look === 'cyber' ? (still ? '' : slats(p)) || 'var(--read-mask, none)' : '';
+  if (still) return masked({ transform: '', opacity: '', filter: '', 'clip-path': '' }, m);
+  return masked({
     transform: 'translateY(' + (hz - H).toFixed(1) + 'px) perspective(' + f.toFixed(1) + 'px) translateY(' + (H - hz).toFixed(1) + 'px) rotateX(' + angle(look, p).toFixed(2) + 'deg)',
     opacity: ink(look, p).toFixed(3),
     filter: look === 'stardust' && p > 0.02 && p < 0.99 ? 'blur(' + (p * p * 5).toFixed(1) + 'px)' : '',
-    'clip-path': look === 'survival' ? melt(p) : '',
-    '-webkit-mask-image': m, 'mask-image': m
-  };
+    'clip-path': look === 'survival' ? melt(p) : ''
+  }, m);
+}
+function masked(o, m) {
+  if (m) { o['-webkit-mask-image'] = m; o['mask-image'] = m; }
+  return o;
 }
 // 只淡阅读面。Skyline 的滚动容器不认渐变遮罩，外层 view 用一张随实测高度伸缩的透明度图。
 function fade(h) {
