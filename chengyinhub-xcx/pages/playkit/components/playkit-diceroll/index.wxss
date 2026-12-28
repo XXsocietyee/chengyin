@@ -182,3 +182,21 @@
 .k--sky.dzi::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); } /* ds-ok 判对绿环 = #34C759 .9,无同值 --cy token */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .d20__result { width: calc(100% - 30rpx); }
+
+.dz.dz--full { position: relative; height: 100vh; background-color: #f1f1ef; background-image: radial-gradient(64% 42% at 50% 58%,#f6eaea 0%,#f3f0ee 58%,#f1f1ef 100%); color: #2a2540; padding: var(--pk-top, 100rpx) 42rpx calc(58rpx + env(safe-area-inset-bottom)); }
+.dz__count { padding: 12rpx 30rpx; border: 6rpx solid #e4e1e3; border-radius: 48rpx; margin-bottom: 24rpx; background: #fff; color: #2a2540; font-size: 28rpx; font-weight: 700; }
+.dz--full .dz__k, .dz--full .dz__sum, .dz--full .dz__sub, .dz--full .dz__fb { color: #2a2540; }
+.dz--full .dz__stage { height: 46vh; }
+.dz__projection { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* 按画布高度的 46% 对齐台面原中心，给腾空的棱角留足绘制空间。换颗数时画布比例不变。 */
+.dz--full .dz__projection { height: 900rpx; top: 46%; margin-top: -414rpx; pointer-events: none; }
+.dz__projection--single { transform-origin: 50% 46%; transform: scale(.335); }
+.dz--full .dz__sum { font-style: normal; font-size: 100rpx; }
+.dz--full .dz__sub { font-size: 29rpx; }
+.dz--full .dzi__die { background: #f8f6f3; border-radius: 24rpx; box-shadow: 0 10rpx 24rpx rgba(42,37,64,.16); }
+.dz--full .dzi__pip { background: #2a2540; }
+.dz--full .dz__retry { min-height: 44px; }
+
+.dz--read .dz__out { position: absolute; top: var(--pk-top, 170rpx); left: 0; right: 0; }
+.dz--read .dz__stage { transform: translateY(-4vh); transition: transform .28s ease-out; }
+.dz--read.dz--reduced .dz__stage { transition: none; }
