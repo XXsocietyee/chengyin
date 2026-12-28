@@ -383,6 +383,8 @@ function methods() {
       if (typeof this.showChapterGate === 'function') this.showChapterGate();
       const unveil = () => {
         if (wasOpen && !this.data.carol && this.data.chapterPrior?.length) this._landCurrent();
+        // openChapterFull 在骑行时提前返回，揭开正文后再铺新章的去处卡。
+        if (wasOpen && !this._playDisposed && this.data.chapterFull && this.data.dice?.on && !this.data.carol && !this._chapterReadCursor) this._diceLaid();
         if (!this.data.carol) this._returnQuizPet?.();
         if (!wasOpen && typeof this._resumeStory === 'function') this._resumeStory();
         if (typeof this.measureChapter === 'function') this.measureChapter();
