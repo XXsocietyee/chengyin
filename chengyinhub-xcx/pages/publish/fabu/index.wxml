@@ -486,7 +486,7 @@
             <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{img.fit(storySceneView.img, imgCtx, 'card')}}" data-raw="{{storySceneView.img}}" binderror="onImgRenditionError" mode="aspectFill" />
           </view>
           <text wx:if="{{storyCarol}}" class="ed-cap__tag">章节开始</text>
-          <view wx:else class="ed-cap__tag ed-cap__edit" data-index="{{storyEditor.chapterIndex}}" catchtap="openChapterSettingsFromStory" aria-role="button" aria-label="编辑章节" hover-class="cy-pressed" hover-stay-time="80">编辑章节</view>
+          <view wx:else class="ed-cap__tag ed-cap__edit" data-index="{{storyEditor.chapterIndex}}" catchtap="openChapterSettingsFromStory" aria-role="button" aria-label="章节开始，编辑章节" hover-class="cy-pressed" hover-stay-time="80"><text class="ed-cap__label">章节开始</text></view>
           <view class="ed-cap__x" wx:if="{{storyCover}}" catchtap="removeStoryCover" aria-role="button" aria-label="换回主题画面" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
           <view class="ed-cap__pv" data-stage="chStart" catchtap="openStoryPreviewPop" aria-role="button" aria-label="预览章节开始弹窗" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="discover-shop" size="28" /><text>预览弹窗</text></view>
         </view>
@@ -1212,7 +1212,7 @@
       <view class="tit {{storyCarol ? '' : 'chapter-title'}}">{{popChapterAction==0?'添加章节':'编辑章节'}}</view>
       <view class="node-sheet__done" wx:if="{{storyCarol}}" bindtap="confirmChapter" aria-role="button" aria-label="完成" hover-class="cy-pressed" hover-stay-time="80">完成</view>
     </view>
-      <view class="david_tk chapter-settings-body">
+      <scroll-view class="david_tk chapter-settings-body" scroll-y enhanced show-scrollbar="{{false}}">
         <!-- 2026-09-05 按 Figma:原来是「大标题 + 半截 228rpx 蓝下划线」,标题与输入内容
              挤在同一行、下划线只压半截,读起来像排版坏了。改成常规的「标签 + 填充输入框」。 -->
         <view class="chapter-name-field">
@@ -1353,7 +1353,7 @@
           <view class="chapter-atmosphere__head">
             <text>{{lookView.palHead}}</text>
           </view>
-          <scroll-view class="chapter-atmosphere__list" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="chapter-atmosphere__list">
             <view class="chapter-atmosphere__track look-pal--{{lookView.styleKey}}">
               <view class="chapter-atmosphere__item {{item.className}} {{chapterForm.atmospherePreset === item.value ? 'is-on' : ''}}"
                     wx:for="{{lookView.palettes}}" wx:key="value" data-value="{{item.value}}"
@@ -1362,7 +1362,7 @@
                 <cy-icon wx:if="{{chapterForm.atmospherePreset === item.value}}" class="chapter-atmosphere__check" name="check" size="24" />
               </view>
             </view>
-          </scroll-view>
+          </view>
         </view>
 
         <!-- 本章的角色:开关打开就地展开;勾 = 在这一章出场,点名字进原来的编辑角色 -->
@@ -1612,7 +1612,7 @@
              删除留在章节卡那条单层入口。也顺带避免「删掉了章节、下层故事流还开着并指向它」这种悬空态。 -->
         <view class="chapter-settings-delete" bindtap="deleteChapter" wx:if="{{popChapterAction==1 && !chapterSettingsFromStory}}" aria-role="button" aria-label="删除章节" hover-class="cy-pressed" hover-stay-time="80">删除章节</view>
 
-      </view>
+      </scroll-view>
     <view class="ed-foot">
       <cy-btn variant="secondary" class="ed-foot__b" data-stage="chStart" bindtap="previewStoryChapter" accessibility-label="{{storyCarol ? '预览玩家端弹窗' : '预览本章'}}">预览</cy-btn>
       <cy-btn variant="primary" class="ed-foot__b" bindtap="confirmChapter" accessibility-label="完成章节设置">完成</cy-btn>
