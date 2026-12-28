@@ -33,6 +33,9 @@
 .pb-sr { margin: 0 0 27rpx; }
 .pb-sr--in { margin: 42rpx 0 0; }
 .pb-heal { margin: 0 0 27rpx; }
+.pb-st--heal { min-height: 44px; }
+.pb-st__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4rpx; }
+.pb-st__pill { flex: none; padding: 4rpx 10rpx; border-radius: 31rpx; background: var(--lkp-go, var(--pb-ink)); color: var(--lkp-go-ink, var(--pb-bg)); font-weight: 600; }
 .pb-sr__h { align-items: baseline; }
 .pb-sr__t { font-size: 27rpx; } /* ds-ok 原型 14px */
 .pb-sr__c, .pb-slot__n, .pb-row__s { font-size: 24rpx; /* ds-ok 原处已标 */ } /* ds-ok 原型 12.5px */
