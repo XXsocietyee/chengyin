@@ -12,7 +12,7 @@
       <view class="sousuo flex-cb">
         <cy-search class="sousuo__field" value="{{searchKeyword}}" placeholder="搜索主题、活动、俱乐部、商家" bind:input="onKeywordInput" bind:confirm="onSearchConfirm" />
         <cy-btn id="filter-trigger" variant="ghost" size="xs" class="cy-btn-inline" bindtap="popShow">
-          <image class="sousuo__ic" lazy-load="true" src="/images/icon_cat.png" mode="widthFix" />
+          <image class="sousuo__ic" lazy-load="true" src="/pages/search2/images/icon_cat.png" mode="widthFix" />
           筛选
         </cy-btn>
       </view>
