@@ -5,10 +5,10 @@
 <!-- ⚠️ --pk-top 必须把顶上这两行(限时条 / 还能错)算进去。原型里它们是 `flex:none`
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
-<view class="st st-tapsurface gk-skin {{gkLook}} {{gkLook ? 'st--look' : ''}} {{fullLook ? 'st--fulllook' : ''}} {{card ? 'gk-card' : ''}} {{chroma ? 'st--chroma-' + chroma : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_sky ? 'st--sky' : ''}} {{skyFull ? 'st--skyfull' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult && !rowWin ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
+<view class="st st-tapsurface gk-skin {{screen ? 'st--modern' : ''}} {{game ? 'st--game st--' + game : ''}} {{resultAction ? 'st--result' : ''}} {{resultAction && outcomeShown ? 'st--lift' : ''}} {{gkLook}} {{gkLook ? 'st--look' : ''}} {{fullLook ? 'st--fulllook' : ''}} {{card ? 'gk-card' : ''}} {{chroma ? 'st--chroma-' + chroma : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_sky ? 'st--sky' : ''}} {{skyFull ? 'st--skyfull' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult && !rowWin ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}};--result-y:-{{resultLift}}px;--action-bottom:{{insetBottom}}px">
   <view class="st__back cyb cyb--full cyb--at" style="top:{{backMid}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
-        hover-class="cyb--on" hover-stay-time="80"></view>
+        hover-class="cyb--on" hover-start-time="0" hover-stay-time="80"></view>
   <!-- 玩法外壳(2026-11-21):整屏玩法的纸纹 / 暗角跟主题外观走(--lk-tex,look-tokens.wxss);
        返回钮右侧同一行写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字,站名由玩法标题写一次;下一行是这一站的一句引子(故事字体)。
        数据由玩家页 cy-playkit 的 shell-head 给(utils/game-shell.js);没有(编辑页试玩 / 老主题)就整块不出。
@@ -48,10 +48,21 @@
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <!-- 有世界底图时顶条画同一张图的最上一截 + 同一层压色(sky-b 复审 P2-2),不再是一条纯色 -->
   <view wx:if="{{skyFull}}" class="st__band" style="{{worldBg ? 'background-image:url(' + worldBg + ')' : ''}}" aria-hidden="true"><view wx:if="{{worldBg}}" class="st__world-tint"></view></view>
-  <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
-  <!-- 回执兜底(VERDICT.md S2) -->
-  <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
-  <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
+  <scroll-view wx:if="{{game === 'bingo'}}" class="st__body" scroll-y enhanced show-scrollbar="{{false}}" type="list"
+               scroll-top="{{outcomeShown ? resultLift : 0}}" scroll-with-animation="{{!reducedMotion}}"
+               style="{{outcomeShown ? 'bottom:' + (insetBottom + 68 + paperHeight + 128) + 'px' : ''}}">
+    <view class="st__board"><slot></slot></view>
+  </scroll-view>
+  <scroll-view wx:elif="{{screen && skyFull}}" class="st__body" scroll-y enhanced show-scrollbar="{{false}}" type="list"><slot></slot></scroll-view>
+  <block wx:else>
+    <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
+  </block>
+  <block wx:if="{{!resultAction || !outcomeShown}}">
+    <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
+  </block>
+  <block wx:if="{{!resultAction}}">
+    <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
+  </block>
   <canvas wx:if="{{waveOn}}" type="2d" id="st-wave" class="st__wave" aria-hidden="true"></canvas>
   <view wx:if="{{card || ringHost}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
 
@@ -60,22 +71,49 @@
                      bind:tick="onCalibrateTick" bind:done="onCalibrated" />
   <!-- 答错一下淡红闪(nudge);2026-11-24 业主:不要整屏抖动,轻轻闪一下红可以 -->
   <view class="st__flash" aria-hidden="true"></view>
-  <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
+  <view class="st__cue" wx:if="{{!screen && doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
+  <block wx:if="{{resultAction}}">
+    <view class="st__stack {{outcomeCard ? '' : 'st__stack--empty'}}">
+      <view wx:if="{{outcomeCard}}" class="st__veil" aria-hidden="true"></view>
+      <view class="st__perch" aria-hidden="true">
+        <view class="st__pal st__pal--{{palKind}} {{palShown ? 'st__pal--shown' : ''}} {{reducedMotion ? 'st__pal--reduced' : ''}}">
+          <view class="st__seat">
+            <run-pet id="resultPet" class="st__actor" show="{{true}}" mode="quiz" plain="{{true}}" pet="{{resultPet}}" reduced="{{reducedMotion}}" />
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}} {{outcomeShown ? 'st__outcome--shown' : ''}} {{reducedMotion ? 'st__outcome--reduced' : ''}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}" aria-hidden="{{!outcomeShown}}" aria-live="polite">
+        <scroll-view class="st__paper" scroll-y enhanced type="list" show-scrollbar="{{false}}" style="{{paperHeight ? 'height:' + paperHeight + 'px' : ''}}">
+          <view class="st__content">
+            <template is="outcomeRows" data="{{outcomeCard: outcomeCard, full: true}}" />
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+    <view class="st__action {{palShown ? 'st__action--shown' : ''}}" aria-role="button" aria-label="{{resultAction}}" aria-hidden="{{!palShown}}"
+          catchtap="onResultTap" hover-class="st__action--press" hover-start-time="0" hover-stay-time="80">{{resultAction}}</view>
+  </block>
+  <block wx:else>
   <!-- 共享结果卡:只在 outcomeRules.pass/fail、已发券、或前三名勋章至少有一项非空时渲染 -->
   <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}} {{outcomeShown ? 'st__outcome--shown' : ''}} {{reducedMotion ? 'st__outcome--reduced' : ''}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}">
     <view class="st__outcome-t" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
-    <view class="st__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-      <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="k" src="{{item.url}}" mode="aspectFill" />
-    </view>
-    <view class="st__outcome-coupon" wx:if="{{outcomeCard.couponIssued === true}}">{{outcomeCard.couponText}}</view>
-    <view class="st__outcome-medals" wx:if="{{outcomeCard.hasMedals}}">
-      <view class="st__outcome-medal" wx:for="{{outcomeCard.medals}}" wx:key="rank">
-        <image class="st__outcome-medal-img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" />
-        <text class="st__outcome-medal-name">{{item.name || ('第 ' + item.rank + ' 名')}}</text>
-      </view>
-    </view>
+    <template is="outcomeRows" data="{{outcomeCard: outcomeCard, full: false}}" />
   </view>
   <view wx:if="{{palKind}}" class="st__pal st__pal--{{palKind}} {{palShown ? 'st__pal--shown' : ''}} {{reducedMotion ? 'st__pal--reduced' : ''}}" aria-hidden="true"></view>
   <cy-play-verdict show="{{verdict !== '' && !selfResult && !rowWin}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />
+  </block>
 </view>
+<template name="outcomeRows">
+  <view class="st__outcome-imgs {{outcomeCard.multi ? 'st__outcome-imgs--multi' : ''}}" wx:if="{{outcomeCard.hasImages}}">
+    <image class="st__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="k" src="{{item.url}}" mode="aspectFill" aria-hidden="{{full}}" />
+  </view>
+  <view class="st__outcome-t" wx:if="{{full && outcomeCard.reply}}">{{outcomeCard.reply}}</view>
+  <view class="st__outcome-coupon" wx:if="{{outcomeCard.couponIssued === true}}"><text wx:if="{{full}}">优惠券</text><text class="{{full ? 'st__issued' : ''}}">{{outcomeCard.couponText}}</text></view>
+  <view class="st__outcome-medals" wx:if="{{outcomeCard.hasMedals}}">
+    <view class="st__outcome-medal" wx:for="{{outcomeCard.medals}}" wx:key="rank">
+      <image class="st__outcome-medal-img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" aria-hidden="{{full}}" />
+      <text class="st__outcome-medal-name">{{item.name || ('第 ' + item.rank + ' 名')}}</text>
+    </view>
+  </view>
+</template>
