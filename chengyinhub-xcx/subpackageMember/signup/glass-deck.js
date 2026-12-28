@@ -304,36 +304,42 @@ class GlassDeck {
   home(i) { this.enter = null; this.nudgeAt = 0; this.nudgeWait = false; this.jump(i); this.kick(); }
   freeRes(r) {
     const gl = this.gl;
-    r.dead = true;
+    r.dead = true; r.resume = null;
     [r.img, r.small, r.text].forEach(t => { if (t) gl.deleteTexture(t); });
+  }
+  whenVisible(r, run) {
+    if (r.dead || this.dead) return;
+    if (this.hidden) r.resume = run;
+    else run();
   }
   loadImg(src) {
     const r = this.imgs[src] = Object.assign({}, NO_IMG);
     this.pending++;
     this.o.loadImage(src, img => {
-      this.pending--; this.drawn = false;
-      if (!r.dead && !this.dead) { if (img && img.width > 0) this.attachImage(r, img); else this.againImg(src, r, 0); }
-      this.kick();
+      this.pending--;
+      this.whenVisible(r, () => {
+        this.drawn = false;
+        if (img && img.width > 0) this.attachImage(r, img); else this.againImg(src, r, 0);
+        this.kick();
+      });
     });
   }
   /* 没取到:隔 1、3、8 秒自己再取,取到淡进来。不算在 pending 里,不拖着别的票 */
   againImg(src, r, n) {
     if (n >= IMG_AGAIN.length) { r.exhausted = true; return; }
     if (typeof setTimeout !== 'function') return;
-    setTimeout(() => {
-      if (r.dead || this.dead) return;
-      this.o.loadImage(src, img => {
-        if (r.dead || this.dead) return;
+    setTimeout(() => this.whenVisible(r, () => {
+      this.o.loadImage(src, img => this.whenVisible(r, () => {
         if (!(img && img.width > 0)) { this.againImg(src, r, n + 1); return; }
         this.attachImage(r, img); r.from = this.o.now(); this.kick();
-      });
-    }, IMG_AGAIN[n]);
+      }));
+    }), IMG_AGAIN[n]);
   }
   retryCover(card, finish) {
     const c = this.cards[this.index], r = this.imgs[card.wImg];
     if (this.dead || !c || c.key !== card.wKey || c.img !== card.wImg || !r || !r.exhausted || r.hasImg || r.dead) return;
     this.o.loadImage(c.img, img => {
-      if (!finish() || this.dead || r.dead || r.hasImg) return;
+      if (!finish() || this.hidden || this.dead || r.dead || r.hasImg) return;
       if (!img || !(img.width > 0)) return; // 仍算耗尽，下一次断网恢复再补
       r.exhausted = false;
       this.attachImage(r, img); r.from = this.o.now(); this.kick();
@@ -484,7 +490,20 @@ class GlassDeck {
   /* 手被抢走了:第二根手指、切后台 */
   interrupt() { if (this.drag) this.settle(); }
   /* 切后台回来:后台里要过的那一帧可能丢了,重新要;旧的回来也不认 */
-  resume() { if (this.dead) return; this.gen++; this.raf = false; this.warming = false; this.last = 0; this.kick(); }
+  pause() {
+    this.hidden = true; this.gen++;
+    if (this.shots) this.shots.forEach(free => free());
+  }
+  resume() {
+    if (this.dead) return;
+    this.hidden = false; this.gen++; this.raf = false; this.warming = false; this.last = 0;
+    Object.values(this.imgs).forEach(r => {
+      const run = r.resume;
+      r.resume = null;
+      if (run) run();
+    });
+    this.kick();
+  }
   go(i) {
     if (!this.n) return;
     this.snap = null;
@@ -521,7 +540,7 @@ class GlassDeck {
 
   /* ——— 帧 ——— */
   kick() {
-    if (this.raf || this.dead) return;
+    if (this.raf || this.dead || this.hidden) return;
     this.raf = true;
     const g = this.gen;
     this.o.requestFrame(() => { if (g !== this.gen) return; this.raf = false; if (!this.dead) this.frame(); });
@@ -611,7 +630,9 @@ class GlassDeck {
   warm() {
     if (this.warming || this.dead || this.cards.every(k => this.res[k.key].text)) return;
     this.warming = true;
+    const g = this.gen;
     this.o.requestFrame(() => {
+      if (g !== this.gen) return;
       this.warming = false;
       if (this.dead || this.raf || this.drag) return;   // 动起来了:这一段停下时 frame 收尾会再叫
       const c = this.cards.find(k => !this.res[k.key].text);
@@ -770,6 +791,8 @@ class GlassDeck {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   destroy() {
+    if (this.dead) return;
+    this.pause();
     this.dead = true;
     [this.res, this.imgs].forEach(m => Object.keys(m).forEach(k => this.freeRes(m[k])));
     this.res = {}; this.imgs = {};

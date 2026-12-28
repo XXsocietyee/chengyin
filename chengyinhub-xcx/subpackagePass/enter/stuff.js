@@ -6,7 +6,7 @@ const NEED = 11   // 没开局时远处那颗写几，和合同的默认一样
 const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-enter/'
 const actOf = (style) => (style === 'STARDUST' ? 'talk' : 'idle')
 const PALS = ['red', 'yellow', 'blue', 'white']
-let sheet = null   // 烤好的那张：票夹烤一次，游戏页接着用
+const { OFF } = require('./run.js')
 
 /** look_json → 配色，和 pages/play/utils/dice-run.js 的 palOf 一个口径 */
 function palOf(json) {
@@ -16,11 +16,20 @@ function palOf(json) {
 }
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 const miss = (what) => Object.assign(new Error(what + '没取到'), { net: true })   // 断网、没下来：不是这台手机不行
-const pic = (canvas, src) => new Promise((give, drop) => { const im = canvas.createImage(); im.onload = () => give(im); im.onerror = () => drop(miss('图')); im.src = src })
+const pic = (canvas, src) => new Promise((give, drop) => {
+  const im = canvas.createImage()
+  const finish = (ok) => {
+    im.onload = im.onerror = null
+    if (ok) give(im); else drop(miss('图'))
+  }
+  im.onload = () => finish(true); im.onerror = () => finish(false); im.src = src
+})
 
 /** 在 gl 上烤两颗，读成一张二维画布。画完把 gl 的状态还原。场景收掉时画笔要留着（free(true)）：这块画布接着要演进场 */
-async function bake({ gl, W, H, look, pal, make, rest }) {
-  const key = [look, pal, W, H].join()
+async function bake({ gl, W, H, look, pal, make, rest, cache }, check) {
+  check()
+  // 只在同一次进场的前后半共用，不改动仍在使用的画布。
+  const key = [look, pal, W, H].join(), sheet = cache && cache.sheet
   if (sheet && sheet.key === key) return sheet
   const [{ createScene }, { makeDie, restDie }] = [require('../run/components/run-die/engine/scene.js'), require('../run/components/run-die/engine/die.js')]
   const k = Math.min(3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / H, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) / H)
@@ -38,7 +47,7 @@ async function bake({ gl, W, H, look, pal, make, rest }) {
       const die = i ? restDie(S, { n: NEED, d: D[1], x: X[1], scale: 1.34 }) : makeDie(S, {}), side = i ? SMALL : BIG
       die.heat(i ? 0.72 : 0.1)
       if (die.seen) die.seen()   // 等着扔的那颗：没点亮的暗刻字
-      await rest()
+      await rest(); check()
       on(); S.tick(1200)
       const u = v.f / D[i], w = (i ? FAR : NEAR) * u, a = W / 2 + X[i] * u - w / 2, b = v.hz + (9.6 - UP[i]) * u - w / 2, n = Math.round(w * k), px = new Uint8Array(n * n * 4), one = make(n, n), y = one.getContext('2d'), d = y.createImageData(n, n)
       gl.readPixels(Math.round(a * k), cv.height - Math.round(b * k) - n, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px)
@@ -59,7 +68,9 @@ async function bake({ gl, W, H, look, pal, make, rest }) {
     gl.useProgram(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.blendFunc(gl.ONE, gl.ZERO)
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)   // 别的套接着用这块画布：贴图位、程序、缓冲都放回开头的样子
   }
-  return (sheet = { key, img: out, box })
+  const result = { key, img: out, box }
+  if (cache) cache.sheet = result
+  return result
 }
 
 const soft = (i, n) => Math.min(1, (Math.min(i, n - 1 - i) + 0.5) / n / 0.09)
@@ -98,8 +109,17 @@ async function stuff(o) {
   const { style, pal, who, canvas } = o, look = style.toLowerCase(), act = actOf(style)
   const [{ skin }, { petArt }, { store }] = [require('../run/skins/index.js'), require('../run/skins/assets-manifest.js'), require('../run/components/run-pet/store.js')]
   const s = skin(look, pal), c = { bg: rgb(s.bg), ink: rgb(s.ink), acc: rgb(s.acc), acc2: rgb(s.acc2) }, one = (q) => q.map((n) => n / 255), art = petArt(who, act, 'stage')
-  const take = (url) => store.get(url).then((p) => { if (!p) throw miss('图'); return pic(canvas, p) }), maps = {}
-  const [img, die] = await Promise.all([take(art.url), Promise.all(urls(o.kit, o.half).map(([n, u]) => take(u).then((im) => { maps[n] = im }))).then(() => bake(Object.assign({}, o, { look })))])
+  const check = () => { if (o.cancelled && o.cancelled()) throw new Error(OFF) }
+  const maps = {}, take = async (url) => {
+    const p = await store.get(url)
+    check()
+    if (!p) throw miss('图')
+    const img = await pic(canvas, p)
+    check()
+    return img
+  }
+  const [img, die] = await Promise.all([take(art.url), Promise.all(urls(o.kit, o.half).map(([n, u]) => take(u).then((im) => { maps[n] = im }))).then(() => bake(Object.assign({}, o, { look }), check))])
+  check()
   return { pal, maps, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: pet(img, Object.assign({ name: act }, art)), image: () => canvas.createImage() }
 }
 /** 要从线上取的：宠物那张、这一套的底图。票夹一停在这张票上就先叫一次，取下来的存在手机里，不等结果 */

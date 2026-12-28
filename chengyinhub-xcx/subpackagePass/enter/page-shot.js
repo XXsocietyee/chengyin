@@ -6,6 +6,7 @@
 //   deck  票夹那一份 GlassDeck，停着的时候叫；W、H 整屏多大；make(w, h) 离屏二维画布；rest() 让一帧
 //   items = [{ id: 'title'|'back'|'go'|'line', x, y, w, h, ... }]，位置从页面上量，怎么写见下面 WRITE
 //   boxes 是 items 的位置加 card0（正中）、card1（左）、card2（右）；sides 是左右两张票的小糊图，页面躺倒时屏幕外面那一截用
+const { OFF } = require('./run.js')
 const MOST = 1365        // 二维画布一边最多这么多点（微信文档）
 const ROWS = 160         // 一次从显卡读这么多行
 
@@ -24,7 +25,7 @@ function program(gl, fs) {
   const p = gl.createProgram()
   ;[[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]].forEach(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); gl.deleteShader(o) })
   gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('page-shot ' + gl.getProgramInfoLog(p))
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = gl.getProgramInfoLog(p); gl.deleteProgram(p); throw new Error('page-shot ' + log) }
   return p
 }
 function target(gl, w, h) {
@@ -69,21 +70,30 @@ const WRITE = {
   },
 }
 
-async function shot({ deck, make, rest, W, H, dpr, items, font }) {
+async function shot({ deck, make, rest, W, H, dpr, items, font, cancelled }) {
   const D = Math.min(dpr, MOST / Math.max(W, H)), w = Math.round(W * D), h = Math.round(H * D), rpx = W / 750, gl = deck.gl, face = font || 'sans-serif'
   const top = deck.band ? deck.band.top : 0, card = Object.assign({}, deck.card, { y: deck.card.y + top })
   const mine = [], keep = (o) => { mine.push(o); return o }, progs = []
-  const free = () => { if (!deck.dead) { mine.forEach((o) => o.off()); progs.forEach((p) => gl.deleteProgram(p)) } }
+  // 只归还本次截图借的临时资源。隐藏或销毁时先收回，不能等下一帧才清理。
+  const shots = deck.shots || (deck.shots = new Set())
+  const free = () => {
+    if (!shots.delete(free) || deck.dead) return
+    mine.forEach((o) => o.off())
+    progs.forEach((p) => gl.deleteProgram(p))
+  }
+  const check = () => { if (!shots.has(free) || deck.dead || deck.hidden || (cancelled && cancelled())) throw new Error(OFF) }
+  shots.add(free)
   try {
+    check()
     const out = keep(target(gl, w, h)), mid = keep(target(gl, w, h)), low = keep(target(gl, Math.ceil(w / 8), Math.ceil(h / 8))), tiny = keep(target(gl, 20, 30))
-    await rest()
+    await rest(); check()
     // 三张票：同一份 GlassDeck，换成整屏大小、画到自己的贴图上
     const view = Object.create(deck, Object.fromEntries(Object.entries({ band: { top: 0, height: H, screen: H }, W, H, dpr: D, card, fbW: w, fbH: h, fbTex: mid.t, fb: mid.f, out: out.f }).map(([k, value]) => [k, { value }])))
     view.draw()
-    await rest()
-    const bg = program(gl, BG), copy = program(gl, COPY)
-    progs.push(bg, copy)
-    await rest()
+    await rest(); check()
+    const bg = program(gl, BG); progs.push(bg)
+    const copy = program(gl, COPY); progs.push(copy)
+    await rest(); check()
     const cards = deck.cards, n = deck.n, at = deck.index, pick = (i) => cards[((i % n) + n) % n], img = (c) => (c && deck.imgs[c.img]) || {}
     const full = (p) => { gl.bindBuffer(gl.ARRAY_BUFFER, deck.quad); const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) }
     const tex = (p, t) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(gl.getUniformLocation(p, 'uT'), 0) }
@@ -117,13 +127,13 @@ async function shot({ deck, make, rest, W, H, dpr, items, font }) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     // 从显卡读回来：一次一条
     for (let y = 0; y < h; y += ROWS) {
-      await rest()
+      await rest(); check()
       const k = Math.min(ROWS, h - y), px = new Uint8Array(w * k * 4), d = x.createImageData(w, k), row = w * 4
       gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.readPixels(0, h - y - k, w, k, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       for (let i = 0; i < k; i += 1) d.data.set(px.subarray((k - 1 - i) * row, (k - i) * row), i * row)
       x.putImageData(d, 0, y)
     }
-    await rest()
+    await rest(); check()
     x.setTransform(D, 0, 0, D, 0, 0); x.textAlign = 'left'; x.textBaseline = 'middle'
     const boxes = [{ id: 'card0', x: card.x, y: card.y, w: card.w, h: card.h, r: card.r }]
     sides.forEach((s, i) => { if (s) boxes.push({ id: 'card' + (i + 1), x: s.x, y: s.y, w: s.w, h: s.h, r: s.r }) })
@@ -134,9 +144,10 @@ async function shot({ deck, make, rest, W, H, dpr, items, font }) {
 }
 
 /** 没有玻璃卡带（减弱动态、画不了）：照 .wc 那一套在二维画布上摆。盖上去是淡入的，差一点看不出来。list 三张 [正中, 左, 右]，load(地址) → 图或 null */
-async function flat({ make, W, H, dpr, items, font, list, load }) {
+async function flat({ make, W, H, dpr, items, font, list, load, cancelled }) {
   const D = Math.min(dpr, MOST / Math.max(W, H)), r = W / 750, cv = make(Math.round(W * D), Math.round(H * D)), x = cv.getContext('2d'), face = font || 'sans-serif', y0 = Math.max(H / 2 - 414 * r, 290 * r)
   const pics = await Promise.all(list.map((c) => (c && c.wImg ? load(c.wImg) : null)))
+  if (cancelled && cancelled()) throw new Error(OFF)
   const fill = (g, im, a, b, w, h) => { const k = Math.max(w / im.width, h / im.height), p = w / k, q = h / k; g.drawImage(im, (im.width - p) / 2, (im.height - q) / 2, p, q, a, b, w, h) }
   x.setTransform(D, 0, 0, D, 0, 0); x.fillStyle = '#050505'; x.fillRect(0, 0, W, H) /* ds-ok */
   if (pics[0]) { const s = make(18, 39); fill(s.getContext('2d'), pics[0], 0, 0, 18, 39); x.imageSmoothingQuality = 'high'; x.drawImage(s, -W * 0.05, -H * 0.05, W * 1.1, H * 1.1) }
