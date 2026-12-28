@@ -17,6 +17,12 @@ function create() {
     hurt(hp) { was = was || { hp: hp + 1 }; see({ hp }); const k = pick(); if (k < 2) { owed[0] = owed[1] = 0; return k; } }
   };
 }
-const book = new Map();
-function of(page) { if (!book.has(page)) book.set(page, create()); return book.get(page); }
-module.exports = { create, of, text: (k, pet) => (MOOD[pet] || MOOD.peng)[Math.min(k, 4)] };
+// 对象不能让账本反过来留住页面；数字页号由舞台拆卸时交还。
+const pages = new WeakMap(), ids = new Map();
+const book = page => page && typeof page === 'object' ? pages : ids;
+function of(page) {
+  const entries = book(page);
+  if (!entries.has(page)) entries.set(page, create());
+  return entries.get(page);
+}
+module.exports = { create, of, release: page => book(page).delete(page), text: (k, pet) => (MOOD[pet] || MOOD.peng)[Math.min(k, 4)] };

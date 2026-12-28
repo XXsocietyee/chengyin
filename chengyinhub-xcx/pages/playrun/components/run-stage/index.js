@@ -18,6 +18,7 @@ const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
 const { take } = require('../run-pet/pool.js');
+const mood = require('../run-pet/mood.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
@@ -56,8 +57,8 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._live = true; this._warm(); },
-    detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
+    attached() { this._stopped = false; this._live = true; this._pageId = this.getPageId && this.getPageId(); this._warm(); },
+    detached() { this._live = false; this.stop(); if (this._pageId != null) mood.release(this._pageId); this._pageId = null; },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
     hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._dice.pause(); },
@@ -73,6 +74,7 @@ Component({
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
     start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home, manualSta = this.data.modern }) {
+      this._stopped = false;
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
@@ -108,6 +110,7 @@ Component({
       this._go({ type: 'resume', state: back, left: !state || !!left });
     },
     stop() {
+      this._stopped = true;
       if (this._dice) this._dice.drop();
       this._end();
     },
@@ -116,6 +119,9 @@ Component({
       this._quiet();
       this._deaf();
       this._api = null;
+      this._line = null;
+      if (this._duel && this._duel.onFree === this._onFree) this._duel.onFree = null;
+      this._duel = this._onFree = null;
       this._s = null;
       this._v = null;
       this._seen = null;
@@ -186,7 +192,7 @@ Component({
     /* ---------- 骰子提前备好 ---------- */
     // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
     _warm() {
-      if (this._away || !this._live) return;
+      if (this._away || !this._live || this._stopped) return;
       if (!this._dice) this._dice = createReady({
         parts: duelParts,
         tick: (fn, ms) => { const id = setTimeout(fn, ms || 16); return () => clearTimeout(id); },
@@ -254,7 +260,7 @@ Component({
     _shut() { if (this._eye) this._eye.free(); this._eye = null; },
     _after(v) {
       const duel = this.data.d['run-duel'] && this.selectComponent('#run-duel');
-      if (duel && duel !== this._duel) { this._duel = duel; duel.onFree = () => { if (this._duel === duel) this.onAct({ detail: { type: 'die-canvas-freed', payload: { all: true } } }); }; }   // 骰子的画布还了，路线图、护照才动手
+      if (duel && duel !== this._duel) { this._duel = duel; this._onFree = duel.onFree = () => { if (this._duel === duel) this.onAct({ detail: { type: 'die-canvas-freed', payload: { all: true } } }); }; }   // 骰子的画布还了，路线图、护照才动手
       if (v.fails !== this._fails) {
         this._fails = v.fails;
         v.parts.forEach((p) => { if (HANDS.includes(p.name)) this._call(p.name, 'fail', [v.why]); });
@@ -303,16 +309,18 @@ Component({
 
     /* ---------- 出错和断网 ---------- */
     _listen() {
-      this._err = (e) => {
+      const error = this._err = (e) => {
+        if (this._err !== error) return;
         const m = /(?:playrun\/components|subpackagePass)\/([\w-]+)\//.exec(String((e && (e.stack || e.message)) || e));
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };
-      this._net = (r) => {
+      const network = this._net = (r) => {
+        if (this._net !== network) return;
         clearTimeout(this._netT);
         if (!r.isConnected || !this._s) return;
         this._go({ type: 'online' });
-        this._netT = setTimeout(() => { if (this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
+        this._netT = setTimeout(() => { if (this._net === network && this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
       };
       wx.onError(this._err);
       wx.onNetworkStatusChange(this._net);
@@ -322,6 +330,7 @@ Component({
       clearTimeout(this._netT);
       wx.offError(this._err);
       wx.offNetworkStatusChange(this._net);
+      this._netT = this._net = this._err = null;
     },
     // 子组件的方法出错也算它坏了，不拖垮整局
     _call(part, name, args) {

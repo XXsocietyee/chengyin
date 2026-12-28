@@ -31,13 +31,13 @@ Component({
       const air = this.data.air;
       if (!this._e) this._e = createEngine((out) => { this.setData({ s: Object.assign({}, this.data.s, out) }); });
       this._quiet();
+      clearTimeout(this._in);
       if (!air) { this._e.set({}); this._storm = null; this.setData({ list: [], on: false }); return; }
       const m = M.build(air, this.data.part);
       this._storm = m.storm ? M.storm : null;
       this.setData({ list: m.list, sheen: air.k === 'paper' ? M.sheen(air) : null });
       this._e.set(m.tracks);
       this._lean(this.data.tilt);
-      clearTimeout(this._in);
       if (air.k !== 'paper' && !this.data.on) this._in = setTimeout(() => this.setData({ on: true }), 120);   // 图先装好，再从静的那张化过来
       this._turn();
     },

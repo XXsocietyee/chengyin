@@ -42,7 +42,7 @@ Component({
     run() { if (this._on) this._build(); this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._drop(); } },
+  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._stage = null; this._drop(); } },
   pageLifetimes: {
     show() { this._hid = false; this.avoid(); if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._halt(); if (this._core) this._core.pause(); },
     resize() { this._measure(); }
@@ -112,8 +112,9 @@ Component({
     _drop() { this._mark = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
+      const measure = this._measuring = {};
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
-        if (core !== this._core) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
+        if (core !== this._core || this._measuring !== measure) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
         this._k = sizeCanvas(cv, BOX.w, BOX.h, 0, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();
       });
@@ -121,7 +122,7 @@ Component({
     /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
     _paper() {
       const src = this._src; this._unpin(); this._last = ''; if (!src || !this._cv) return;
-      const im = this._im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
+      const im = this._im = this._cv.createImage(); im.onload = () => { if (this._im === im && this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
     },
     _unpin() { freeImage(this._im); this._im = this._card = null; },
     _pin(c, hop) {
