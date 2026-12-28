@@ -69,7 +69,7 @@ async function paint(E, B, { trip, sticker, photos, line }) {
   const corner = (q, sx, sy) => { const c = Math.cos(q.r * RAD), n = Math.sin(q.r * RAD), a = sx * (q.w / 2 - .02), b = sy * (q.q / 2 - .03); return [q.x + a * c - b * n, q.y + a * n + b * c]; };
   if (photos[0]) { const q = at[0], m = alone ? [corner(q, -1, -1), corner(q, 1, 1)] : [[q.x - .170, q.y - .217], [q.x + .178, q.y + .233]]; pin(P.tape(make, k, W * .150, W * .046, R), 'photo0', ...m[0], -44, 1700); pin(P.tape(make, k, W * .140, W * .046, R), 'photo0', ...m[1], -40, 1770); }
   if (photos[1]) pin(P.clip(make, W, k), 'photo1', SHOT[1].x - .110, SHOT[1].y - .222, 2, 1850);
-  if (sticker) B.cards.push(stick(B, sticker));
+  if (sticker) B.cards.push(stick(B, sticker, photos.length < 2 && !alone && !one));
   lap('照片');
 }
 

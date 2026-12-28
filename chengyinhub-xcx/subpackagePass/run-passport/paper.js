@@ -56,7 +56,7 @@ async function paint(E, B, o) {
   const rings = E.tex(P.contours(make, sw, sh, Math.min(E.size[0] / sw, MAX_SIDE / Math.max(sw, sh)), seed)); lap('等高线'); await rest(); E.desk = E.into(E.blank(...E.size), ...E.size, (R) => { E.once(FIELD, 'field', R, { uC: tone.desk }); E.over(); E.quad(rings, R, [0, 0, ...E.size]); }); E.drop(rings); lap('桌面'); await rest();
   /* 一张就摆在正中，放大一点 */
   photos.forEach((im, i) => { const q = photos.length > 1 ? SHOT[i] : im.width > im.height ? { x: .5, y: -.355, w: .66, q: .47, r: -2 } : { x: .5, y: -.385, w: .46, q: .54, r: -2 }, pw = q.w * W, ph = q.q * W, big = (D) => photo(make, tone.print, W, D, im, pw, ph); B.cards.push({ c: big(k), id: 'photo' + i, name: '照片', print: 1, x: q.x * W, y: q.y * W, w: pw, h: ph, r: q.r * RAD, big }); });
-  if (sticker) B.cards.push(stick(B, sticker)); lap('照片');
+  if (sticker) B.cards.push(stick(B, sticker, !photos.length && line.names.length > 1)); lap('照片');
 }
 
 /* ---------- 动作 ----------

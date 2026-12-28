@@ -354,7 +354,7 @@ Component({
       const { type, payload } = e.detail;
       if (type === 'map') {
         const { step, x, y } = payload;
-        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);opacity:0` }); }
         else if (step === 'fail' || step === 'wait' && !this.data.leaf) this.setData({ leaf: this._push() });
       }
       if (type === 'die-canvas-freed' && this._away) { if (!this._freed || this._freed.all) this._freed = payload || {}; return; }   // 切在后台才还掉的：原样记住，回来再说，不在没人看的时候写。两种都来过，按不带 all 的算

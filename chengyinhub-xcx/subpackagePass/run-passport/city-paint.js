@@ -174,7 +174,7 @@ async function paint({ trip, photos, line, seed, blank, Z, D, k, make, rest, lap
     return { c, x: s.x * W, y: s.y * W, w, h, r: s.r * RAD };
   });
   lap('照片');
-  return { lines, deep, glow, halo: soft, front, pics, spare: [seal] };
+  return { lines, deep, glow, halo: soft, front, pics, spare: [seal], track: L };
 }
 
 // 只有网的空白页

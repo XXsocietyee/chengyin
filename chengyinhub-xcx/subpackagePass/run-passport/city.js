@@ -24,7 +24,7 @@ const BUSY = 7, batch = (rest) => { let t = Date.now(); return async () => { if 
 // 画好、上显卡、盖章那一拍的整图备好
 async function build({ gl, trip, photos, line, sticker, lamps, sw, sh, dpr, make, rest, lap, keep }) {
   const Z = measure(sw, sh), seed = seedOf(trip.id), k = Math.min(dpr * 2, MAX_SIDE / (Z.H * 2)), blank = await empty({ seed, Z, D: dpr, k, make, rest }); lap('网'); const art = await paint({ trip, photos, line, seed, blank, Z, D: dpr, k, make, rest, lap });
-  const cards = sticker ? [{ c: sticker, x: Math.min(.85 * Z.W, Z.W - 48.5), y: Math.min(-.19 * Z.W, -62), w: 97, h: 97 * sticker.height / sticker.width, r: -6 * RAD }] : [];
+  const cards = sticker ? [{ c: sticker, ...require('./sticker-seat.js')(Z.W, sticker, !photos.length && line.names.length > 1, art.track), r: -6 * RAD }] : [];
   if (sticker) { const q = cards[0]; q.c = make(Math.min(400, sticker.width), Math.min(400, sticker.width) * q.h / q.w); q.c.getContext('2d').drawImage(sticker, 0, 0, q.c.width, q.c.height); }
   const view = { Z, seed, lamps, tint: cityTint, ...art, cards }, E = await engine(gl, view, rest, keep);
   [art.lines, art.deep, art.glow, art.halo, art.front, ...art.pics.map((p) => p.c), ...art.spare, ...cards.map((q) => q.c)].forEach(freeCanvas);

@@ -78,7 +78,7 @@ function createPet(o) {
   function lay() {
     if (!bub) return; const b = put1(bub.text), side = b.pr != null;
     const cut = b.rest && !bub.rest; bub.text = b.text; bub.rest = b.rest + bub.rest; bub.act = actor.want;
-    o.onView({ line: b.text, lines: b.lines, say: `${b.right == null ? `left:${b.left}` : `right:${b.right}`}px;${b.top == null ? `bottom:${b.bottom}` : `top:${b.top}`}px;min-width:${b.w}px;min-height:${b.h}px;font-size:${b.size}px;padding:${b.py}px ${side ? b.pr : b.px}px ${b.py}px ${b.px}px${side ? `;line-height:${b.lh};text-align:left;--rp-sink:${b.sink}px` : ''}`, tail: b.tail, tap: !!bub.tap, more: !!(bub.rest || bub.skip) });
+    o.onView({ line: b.text, lines: b.lines, continued: !!bub.rest, bubbleHigh: b.bottom + b.h, say: `${b.right == null ? `left:${b.left}` : `right:${b.right}`}px;${b.top == null ? `bottom:${b.bottom}` : `top:${b.top}`}px;min-width:${b.w}px;min-height:${b.h}px;font-size:${b.size}px;padding:${b.py}px ${side ? b.pr : b.px}px ${b.py}px ${b.px}px${side ? `;line-height:${b.lh};text-align:left;--rp-sink:${b.sink}px` : ''}`, tail: b.tail, tap: !!bub.tap, more: !!(bub.rest || bub.skip) });
     if (cut) hold();
   }
   /* 一句放不下的，前一句停够读完的时间再换，点一下提前换；最后一句才按原来的时间收 */

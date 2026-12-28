@@ -7,11 +7,11 @@
 </template>
 
 <template name="stopCard">
-  <story-stop wx:if="{{m}}" class="{{plain ? 'play look-dice' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? 454 : m.lead ? 831 : m.place ? 808 : 715) + 'rpx;margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
+  <story-stop wx:if="{{m && !m.covered}}" class="{{plain ? 'play look-dice' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? 454 : m.lead ? 831 : m.place ? 808 : 715) + 'rpx;margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
     <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{plain ? 'dc-plain' : ''}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : m.pin && !past ? 'dc-live' : ''}}"
       aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.mapTitle || m.name}} {{!m.mapTitle && m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
       data-nodeid="{{m.review ? m.id : null}}" catchtap="{{m.review ? 'onDoneStopTap' : 'noop'}}" hover-class="{{m.review && !reducedMotion ? 'dc-touch' : 'none'}}" hover-start-time="0" hover-stay-time="80">
-      <view wx:if="{{m.pin}}" class="dc-field" aria-hidden="true">
+      <view wx:if="{{m.pin && !m.done && !past}}" class="dc-field" aria-hidden="true">
         <view wx:if="{{!m.done && !past}}" class="dc-grid">
           <view wx:for="{{[16,32,44,65,77,89]}}" wx:key="*this" class="dc-road" style="top:{{item}}%"></view>
           <view wx:for="{{[19,29,52,68,84]}}" wx:key="*this" class="dc-cross" style="left:{{item}}%"></view>
@@ -55,7 +55,7 @@
           <text wx:elif="{{m.result}}" class="{{m.lead ? 'dc-sub' : 'dc-result'}}" max-lines="2" overflow="ellipsis">{{m.result}}</text>
           <text wx:elif="{{m.doneLabel}}" class="dc-result" max-lines="1" overflow="ellipsis">{{m.doneLabel}}</text>
         </view>
-        <view wx:if="{{m.lead && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
+        <view wx:if="{{(m.lead || m.goMap) && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
         <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onSeatGo" aria-role="button"
           aria-label="{{m.mapTitle || m.name}}，{{busy === 'late' ? '再试一次' : busy ? '正在准备' : m.place ? '已到达' : '开始'}}" aria-disabled="{{busy === 'sent' || busy === 'wait'}}"
           style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'wait' ? '…' : busy === 'late' ? '再试一次' : m.place ? '已到达' : '开始'}}</view>

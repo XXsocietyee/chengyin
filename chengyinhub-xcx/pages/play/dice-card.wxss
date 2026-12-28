@@ -143,3 +143,7 @@
 .play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .fx-story__hd::before {
   background: none;
 }
+
+/* 背包占着前景时，白色动作钮不从格子里透出；保留卡片尺寸与地图实例。 */
+.play .chfull.dc-bag-open .dc-go,
+.play .chfull.dc-bag-open .nxd { visibility:hidden; pointer-events:none; }

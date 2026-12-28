@@ -196,7 +196,7 @@ async function paint({ bed, trip, photos, sticker, seed, Z, D, k, make, rest, la
   for (const [f, v] of [[back.up, -H], [back.down, 0]]) if (f) { y.save(); y.translate(0, v); await f(y); y.restore(); lap('清点的底'); await rest(); }
   const cover = front(make, W, H, E, k, seed, trip.date.slice(0, 4)); lap('封面'); await rest();
   const cards = []; for (const [i, im] of photos.entries()) { const q = photos.length > 1 ? SHOT[i] : ONE, w = q.w * W, h = q.q * W; cards.push({ id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }); await rest(); }
-  if (sticker) { const w = 97, h = w * sticker.height / sticker.width, [c, q] = canvas(make, w, h, Math.min(k, 1000 / h)); q.drawImage(sticker, 0, 0, w, h); cards.push({ id: 'sticker', c, x: Math.min(.85 * W, W - w * .5), y: Math.min(-.19 * W, -w * .64), w, h, r: -6 * RAD }); }
+  if (sticker) { const { x: sx, y: sy, w, h } = require('./sticker-seat.js')(W, sticker, !!lead), [c, q] = canvas(make, w, h, Math.min(k, 1000 / h)); q.drawImage(sticker, 0, 0, w, h); cards.push({ id: 'sticker', c, x: sx, y: sy, w, h, r: -6 * RAD }); }
   lap('照片'); await rest();
   return { page, clean, foil, cover, cards, spare, rect: [px / page.width, py / page.height, page.width / n, page.height / n] };
 }

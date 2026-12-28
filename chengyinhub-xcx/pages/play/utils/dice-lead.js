@@ -250,6 +250,12 @@ function card(page, n, done, frozen, para) {
     line: result && count ? { text: result, suffix: ' · ' + count } : null }, done && doneImg ? { img: doneImg } : {}, doneLabel ? { doneLabel } : {})
 }
 
+// 到站后展开了正文选项，重试与续写仍由原来的选项接住。
+function reading(d, id) {
+  return same(d.playKit?.told?.node, id) || (!d.advancedPlay?.err && !d.playKit?.quiz &&
+    list(d.chapterParas).some(p => p.told && same(p.nodeId, id)))
+}
+
 function cards(page, seat = page.data.dice && page.data.dice.seat) {
   const d = page.data, ch = (d.chapter || {}).id, out = {}
   if (!active(d)) return out
@@ -265,8 +271,13 @@ function cards(page, seat = page.data.dice && page.data.dice.seat) {
   add(ch, d.chapterParas)
   list(d.chapterPrior).forEach(c => { if (!c.fold) add(c.id, c.items) })
   const n = find(d, (d.nextNode || {}).nodeId)
-  if (!pending(page) && allowed(n) && !n.done && same(n.chapterId, ch) && !out[n.nodeId] && !page._chapterReadCursor && !page._chapterTrailNext) {
-    if (seat && seat.see && same(n.nodeId, seat.id) || list(d.chapterParas).some(p => p.kind === 'game' && same(p.nodeId, n.nodeId))) out[n.nodeId] = card(page, n, false)
+  if (!pending(page) && allowed(n) && !reading(d, n.nodeId) && !n.done && same(n.chapterId, ch) && !out[n.nodeId] && !page._chapterReadCursor && !page._chapterTrailNext) {
+    if (seat && seat.see && same(n.nodeId, seat.id) || list(d.chapterParas).some(p => p.kind === 'game' && same(p.nodeId, n.nodeId))) {
+      const m = out[n.nodeId] = card(page, n, false)
+      if (d.modern && m.pin && !d.advancedPlay?.err && same(pick(d)?.nodeId, n.nodeId)) m.goMap = true
+      const walk = m.goMap && !page._playLocationDeclined && minutes(d, n, page._loc)
+      if (walk) m.result = ['走过去 ' + walk + ' 分钟', m.result].filter(Boolean).join(' · ')
+    }
   }
   return out
 }
@@ -416,7 +427,7 @@ const methods = {
       }
       return
     }
-    const leads = {}, was = d.dice.leads || {}
+    const leads = {}
     let hold = null
     const put = (id, n) => {
       if (!allowed(n) || !same(n.chapterId, id) || anywhere(d, n) || !n.name || !(placed(n) || visible(n))) return
@@ -441,19 +452,31 @@ const methods = {
       } else if (isCur && this._leadState) this._leadState.points = []
       leads[id] = leadObj
     }
+    // 旧章没有 stopdone 时，保留原站的完成小卡，不再生成章首大图。
     list(d.chapterPrior).forEach(c => {
-      put(c.id, find(d, (was[c.id] || {}).id))
-      if (!leads[c.id] && !c.fold) put(c.id, list(d.nodes).find(n => same(n.chapterId, c.id) && n.done && allowed(n) && placed(n)))
+      if (c.fold || list(c.items).some(p => p.kind === 'stopdone')) return
+      const previous = find(d, d.dice.leads?.[c.id]?.id)
+      const completed = n => allowed(n) && same(n.chapterId, c.id) && n.done && n.name && placed(n)
+      const n = completed(previous) ? previous : list(d.nodes).find(completed)
+      if (n) leads[c.id] = card(this, n, true)
     })
-    if (!pending(this)) put(ch, pick(d))
+    if (!pending(this)) {
+      const n = pick(d)
+      if (n && !reading(d, n.nodeId)) put(ch, n)
+    }
     else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) { const old = seat || d.dice.seat; hold = d.dice.on && old && old.h ? old : null; seat = null }
-    const patch = { leads, cards: cards(this, seat) }
     const target = seat || d.dice.seat
-    if (target && (same(d.playKit?.told?.node, target.id) ||
-      list(d.chapterParas).some(p => p.told && same(p.nodeId, target.id)))) seat = null
+    if (target && reading(d, target.id)) { seat = null; hold = null }
+    const patch = { leads, cards: cards(this, seat) }
+    const lead = leads[ch], current = lead && patch.cards[lead.id]
+    if (current?.goMap) {
+      // 到站卡接管这一站的地图，步行时间保留在标题下。定位和步行线不传给完成卡。
+      lead.covered = true
+    }
     // 还在读上一站的回复：下一站的卡先不出，位置照占着，不然正文没接长页面会跳
     if (seat !== undefined) patch.seat = hold ? Object.assign({}, hold, { see: false }) : seat
     paint(this, patch)
+    if (this._dicePet?.avoid) this._dicePet.avoid()
     if (this._next && this._next.track) this._next.track()
   },
   _leadAct(e) {
@@ -481,7 +504,7 @@ const methods = {
 
 // 观察章首本身，换章后旧回调失效。只有向上滚出才把图交给顶栏。
 function track(page, put) {
-  let io, token, dead = false, above = false
+  let io, previousStation, dead = false, above = false
   function sync() {
     const d = page.data
     if (dead || page._playDisposed || page._themeHidden || !active(d)) return
@@ -490,11 +513,11 @@ function track(page, put) {
       page._leadLay()
       return
     }
-    const key = d.chapterFull && lead && lead.pin && !d.allDone && same(lead.id, (d.nextNode || {}).nodeId) ? [ch, lead.id].join('/') : ''
-    if (token !== key) {
+    const observedStation = d.chapterFull && lead && !lead.covered && lead.pin && !d.allDone && same(lead.id, (d.nextNode || {}).nodeId) ? [ch, lead.id].join('/') : ''
+    if (previousStation !== observedStation) {
       if (io) io.disconnect()
-      token = key; above = false; io = null
-      if (key && page.createIntersectionObserver) {
+      previousStation = observedStation; above = false; io = null
+      if (observedStation && page.createIntersectionObserver) {
         const eye = io = page.createIntersectionObserver({ thresholds: [0, 0.001, 1] })
         eye.relativeToViewport({ top: -((d.chrome || {}).contentTop || 0) }).observe('#diceLead', r => {
           if (dead || io !== eye || !r || !r.boundingClientRect || !r.relativeRect) return
@@ -504,7 +527,7 @@ function track(page, put) {
       }
     }
     const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
-    put({ maps, mini: maps && above && key ? lead : null })
+    put({ maps, mini: maps && above && observedStation ? lead : null })
   }
   let timer = null
   if (page.data.dice.on) timer = setInterval(sync, 100)

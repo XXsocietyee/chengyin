@@ -207,7 +207,7 @@ function stub(make, tone, shape, im, w, D, seed) { const c = make(w * D, w * 1.2
 // 照片：米白边的一张
 function photo(make, tone, W, k, im, w, h) { const b = W * .025, c = make(w * k, h * k), x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.fillStyle = tone.white; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; fill(x, im, b, b, w - b * 2, h - b * 2); x.lineWidth = .5; x.strokeStyle = tone.line; x.strokeRect(b, b, w - b * 2, h - b * 2); return c; }
 // 贴纸：成品图自己带着卷角和影子，照原来的比例放
-function stick({ Z: { W }, make, S }, im) { const w = 97, h = w * im.height / im.width, big = (D) => { const c = make(w * D, h * D); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }; return { c: big(S * 1.5), id: 'sticker', name: '贴纸', x: Math.min(.85 * W, W - w * .5), y: Math.min(-.19 * W, -w * .64), w, h, r: -6 * RAD, t: 2010, big }; }
+function stick({ Z: { W }, make, S }, im, printed) { const { x, y, w, h } = require('./sticker-seat.js')(W, im, printed), big = (D) => { const c = make(w * D, h * D); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }; return { c: big(S * 1.5), id: 'sticker', name: '贴纸', x, y, w, h, r: -6 * RAD, t: 2010, big }; }
 // 整张都是字的信纸：很亮，又没什么起伏
 function letter(make, im) { const c = make(12, 12), x = c.getContext('2d'); x.drawImage(im, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let s = 0, q = 0; for (let i = 0; i < 576; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; q += l * l; } s /= 144; freeCanvas(c); return s > 150 && Math.sqrt(Math.max(0, q / 144 - s * s)) < 24; }
 // 拍的照片，方的一张里留着四边

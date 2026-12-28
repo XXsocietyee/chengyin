@@ -25,6 +25,7 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   properties: {
     show: Boolean,
+    flight: String,
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     run: { type: null, value: null },
@@ -87,7 +88,7 @@ Component({
         reveal = show.ms;
         if (die && l.paras.length) this._die = l.paras[l.paras.length - 1].die;
         last = {
-          box: height, body: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.y),
+          box: height, body: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.y) + ';transform-origin:50% ' + px(s.H / 2 - l.y) + ';',
           paras: l.paras.map((q, i) => this._para(q, i, show.paras[i], l.ls, paper)),
         };
       }
