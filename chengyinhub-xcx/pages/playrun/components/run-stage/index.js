@@ -41,7 +41,7 @@ Component({
     noteTop: { type: String, value: '' }, // 提示条的 top，故事页的顶栏在它上面；不给就贴着状态栏下面
     netOff: { type: Boolean, value: false }, // 故事页自己已经挂着「网络断了」，这里的就不叠
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', still: null, notice: null, leaf: '', atop: false, top: 0, kept: false, back: false, act: {} },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', still: null, notice: null, leaf: '', atop: false, bookReady: false, top: 0, kept: false, back: false, act: {} },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -171,7 +171,8 @@ Component({
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = !d['run-ball'] ? '' : v.scene !== 'quiz' || this._hush ? 'on' : 'bye';   // 从正文进来的那一场，宠物也要在压暗层上面
-      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!back, atop: v.over };
+      const bookReady = !!(d['run-passport'] && typeof this.selectComponent === 'function' && this.selectComponent('#run-passport'));
+      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!back, bookReady, atop: v.over && (scene !== 'passport' || bookReady) };
       if (d['story-ending'] && this._thru) d['story-ending'].tap = this._thru;
       if (d['run-passport'] && this._hit) d['run-passport'].hit = this._hit;
       const after = () => { if (this._v === v) this._after(v); };
@@ -290,6 +291,15 @@ Component({
     _ring() {
       if (this._away) return;
       const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map(({ name }) => ({ key: `mount:${this._s.visit}:${name}`, ms: name === 'run-passport' ? BOOK : name === 'run-map' ? MAP : MOUNT, part: name })));
+      if (this._s && this._s.scene === 'passport' && this.data.d && this.data.d['run-passport'] && !this.data.bookReady) {
+        if (!this._bookPoll) this._bookPoll = setInterval(() => {
+          if (!this._s || this._s.scene !== 'passport' || !this._live) { clearInterval(this._bookPoll); this._bookPoll = 0; return; }
+          if (typeof this.selectComponent === 'function' && this.selectComponent('#run-passport')) {
+            clearInterval(this._bookPoll); this._bookPoll = 0;
+            this._paint();
+          }
+        }, 300);
+      } else if (this._bookPoll) { clearInterval(this._bookPoll); this._bookPoll = 0; }
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach(({ key, ms, part, do: action }) => {
@@ -310,7 +320,7 @@ Component({
       });
     },
     _mute(k) { this._bells[k].free(); delete this._bells[k]; },
-    _quiet() { this._shut(); Object.keys(this._bells || {}).forEach((k) => this._mute(k)); },
+    _quiet() { if (this._bookPoll) { clearInterval(this._bookPoll); this._bookPoll = 0; } this._shut(); Object.keys(this._bells || {}).forEach((k) => this._mute(k)); },
 
     /* ---------- 出错和断网 ---------- */
     _listen() {
