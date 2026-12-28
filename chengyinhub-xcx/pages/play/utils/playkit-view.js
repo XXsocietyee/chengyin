@@ -987,7 +987,7 @@ function pickPlayKit(view, now) {
     const tails = seg.tails || {};
     return Object.assign(base, {
       kicker: seg.kicker || '',
-      face: seg.side || '',
+      face: seg.flipped === true ? seg.side || '' : '',
       headsLabel: heads.label || '正面',
       headsAction: heads.action || '',
       tailsLabel: tails.label || '反面',
@@ -1002,7 +1002,7 @@ function pickPlayKit(view, now) {
       } : null,
       kicker: seg.kicker || '',
       faces: seg.faces || [],
-      values: seg.pips || [],
+      values: seg.rolled === true ? seg.pips || [] : [],
       diceCount: seg.diceCount === 2 ? 2 : 1,
     });
   }
