@@ -3,7 +3,7 @@
 const { win, seen, MS } = require('../components/story-side/carry.js');
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
-const COVER = 120;
+const COVER = 120, SETTLE = 2500;
 const LOW = 0.45, HIGH = 60, SEAT = 420;   // 章名过了半屏、钻到顶栏底下都算没对准；飞完等这么久再看一眼
 const LOOK = 40, TRIES = 25;   // 换章以后每 40 毫秒量一次新标题，最多一秒；量不到就直接显示
 /* 盖在正文上面的：开着就不走（网页 echo.js:80 ready） */
@@ -139,7 +139,16 @@ function methods({ trail, resume, toast, land }) {
       const ch = this.data.chapter || {}, hud = this._quizHud(), nodes = this._quizNodes(this.data.nodes || []), id = hud && (hud.sum ? hud.to : (this.data.nextNode || {}).nodeId), to = nodes.find((n) => same(n.nodeId, id));
       return !!ch.ending || walked(ch, nodes) && !(to && !to.done && same(to.chapterId, ch.id));
     },
-    _wayMiss(run) { return missing(this.data, run); },
+    // 刚做完一站，下一站的卡要过一会儿才接上：这当口不算「还差一站」，不然结尾那颗会闪一下
+    _wayMiss(run) {
+      const name = missing(this.data, run), now = Date.now();
+      if (!name) { clearTimeout(this._missT); this._missAt = 0; return ''; }
+      if (!this._missAt) {
+        this._missAt = now;
+        this._missT = setTimeout(() => { if (!this._playDisposed && this._missAt && this._dice) this._dice.laid(); }, SETTLE + 20);
+      }
+      return now - this._missAt < SETTLE ? '' : name;
+    },
     _wayTell(name) { toast('还有一站没到：' + name); },
   };
 }
