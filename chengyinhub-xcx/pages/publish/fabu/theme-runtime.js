@@ -534,7 +534,13 @@ const methods = {
     const rules = initial.parse(this.data.formData.journeyRules);
     const issue = kind === 'bag' || kind === 'eggs'
       ? itemsIssue(c, rules) || chapterIssue(c, chapter(c, this.data.runtimeEditor.index), rules) : '';
-    this.setData({ 'runtimeEditor.show': false }); // 编辑已逐项写入,退出不拦;问题提示一次,发布前检查仍会拦
+    const patch = { 'runtimeEditor.show': false };
+    if (kind === 'bag' && !this.data.storyCarol && this.data.editScope === 'FULL' && this.data.storyEditor?.show) {
+      patch.storyPickupItems = this._storyPickupItems();
+      patch.storyPickupNames = Object.create(null);
+      patch.storyPickupItems.forEach(item => { patch.storyPickupNames[item.id] = item.name; });
+    }
+    this.setData(patch); // 编辑已逐项写入,退出不拦;问题提示一次,发布前检查仍会拦
     if (issue) toast(issue);
   },
   onRuntimeRewardOpen(e) { this.setData({ runtimeRewardOpen: !!e.detail.open }); },

@@ -110,7 +110,10 @@ const methods = {
     this._collectSetData(() => {
       this.setData(Object.assign({ 'formData.castConfig': cfg }, extra || {}));
       this._refreshCastViews(cfg);
-      if (this.data.popChapter) this._refreshChapterCast(this.data.chapterForm.castIds, cfg);
+      if (this.data.popChapter) {
+        this._refreshChapterCast(this.data.chapterForm.castIds, cfg);
+        if (!this.data.storyCarol && this._corridor) this._corridorRender();
+      }
     });
   },
 

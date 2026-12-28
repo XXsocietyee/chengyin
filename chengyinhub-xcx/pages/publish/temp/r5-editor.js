@@ -335,6 +335,7 @@ const methods = {
     if (!row) return;
     const rewards = key === 'pass' && this.data.gameKey !== 'album' && (this.data.rwCoupon || this.data.rwMedal);
     const close = () => {
+      if (this._feedbackPicks) delete this._feedbackPicks[path];
       if (row.has) this._writeOutcomeRow(path, item => { Object.keys(item).forEach(field => { delete item[field]; }); });
       if (rewards) this._setRewards({ rwCoupon: false, rwMedal: false, selectedCouponName: '',
         'formData.couponId': 0, 'formData.medalImg': '', 'formData.medalName': '', 'formData.medalStyle': 'glow' });
@@ -372,7 +373,14 @@ const methods = {
   uploadOutcomeImage(e) {
     const path = e.currentTarget.dataset.path, current = (after.get(this.data.advanced, path) || {}).images || [];
     const remain = after.IMAGE_MAX - current.length; if (remain <= 0) return;
-    getApp().chooseImage(res => { if (res && res.length) this._writeOutcomeRow(path, row => { row.images = (row.images || []).concat(res).slice(0, after.IMAGE_MAX); }); }, remain);
+    const { gameKey } = this.data, load = this._templateLoadToken;
+    const picks = this._feedbackPicks || (this._feedbackPicks = {});
+    const pick = picks[path] = {};
+    getApp().chooseImage(res => {
+      if (this._disposed || load !== this._templateLoadToken || gameKey !== this.data.gameKey || picks[path] !== pick) return;
+      delete picks[path];
+      if (res && res.length) this._writeOutcomeRow(path, row => { row.images = (row.images || []).concat(res).slice(0, after.IMAGE_MAX); });
+    }, remain);
   },
   removeOutcomeImage(e) { const { path, index } = e.currentTarget.dataset; this._writeOutcomeRow(path, row => { row.images = (row.images || []).filter((url, i) => i !== Number(index)); }); },
 

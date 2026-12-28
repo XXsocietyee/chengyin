@@ -9,6 +9,26 @@ const PHASES = [['enroute', '去这一站的路上'], ['station', '到站时'], 
 const PHASE_ALIAS = { approach: 'enroute', arrival: 'station' };   // L29 内容稿叫法,按等价档显示,不主动改写
 const data = { chapterVoiceOn: false, corridorView: { rows: [], stationNames: [], speakerNames: [], phaseNames: PHASES.map((p) => p[1]), errs: {}, more: -1, count: 0 } };
 
+// 每次打开章节都会复制行。异步回执只属于发起它的那一行，不写进草稿。
+const pendingVoice = new WeakMap();
+function startVoice(page, beat, ai) {
+  if (page.data.storyCarol) return () => true;
+  const job = { ai };
+  pendingVoice.set(beat, job);
+  return () => {
+    if (pendingVoice.get(beat) !== job) return false;
+    pendingVoice.delete(beat);
+    return !page._unloaded && page._corridor.includes(beat);
+  };
+}
+function invalidateVoice(beat) {
+  if (pendingVoice.get(beat)?.ai) pendingVoice.delete(beat);
+  if (!beat.aiVoice) return false;
+  delete beat.audioUrl;
+  delete beat.aiVoice;
+  return true;
+}
+
 const methods = {
   _corridorCast() { return this._castConfig ? this._castConfig() : null; },
   // 章节设置打开时读一份草稿,「完成」才写回
@@ -52,7 +72,12 @@ const methods = {
       cyToast('沿途语音：请添加一条语音或关闭开关');
       return false;
     }
-    const errs = storyCorridor.issues(this._corridorKept() || []);
+    const kept = this._corridorKept() || [];
+    if (kept.some(b => pendingVoice.has(b))) {
+      cyToast('沿途语音：录音上传或配音生成中，请稍后再完成');
+      return false;
+    }
+    const errs = storyCorridor.issues(kept);
     if (errs.length) { this._corridorRender(errs); cyToast('沿途语音：' + errs[0].message); }
     return !errs.length;
   },
@@ -108,7 +133,10 @@ const methods = {
   },
   onCorridorSpeaker(e) {
     const sp = (this._corridorSpeakers || [])[Number(e.detail.value)];
-    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { b.castId = sp ? sp.id : ''; delete b.speaker; });   // 作者亲自选了说话人:旧的自由 speaker 作废
+    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => {
+      if (!this.data.storyCarol && (b.castId || '') !== (sp ? sp.id : '')) invalidateVoice(b);
+      b.castId = sp ? sp.id : ''; delete b.speaker;
+    });   // 作者亲自选了说话人:旧的自由 speaker 作废
   },
   onCorridorPhase(e) {
     const p = PHASES[Number(e.detail.value)];
@@ -119,8 +147,9 @@ const methods = {
     const b = (this._corridor || [])[i];
     if (!b || ['text', 'radiusM', 'dwellSec'].indexOf(field) < 0) return;
     const v = e.detail.value;
+    const changed = field === 'text' && (b.text !== v || this.data.storyCarol);
     b[field] = field === 'text' ? v : (v === '' ? '' : Number(v));
-    if (field === 'text' && b.aiVoice) { delete b.audioUrl; delete b.aiVoice; this._corridorRender(); }   // 改了字,旧配音就不对了
+    if (changed && invalidateVoice(b)) this._corridorRender();   // 改了字,旧配音就不对了
   },
   uploadCorridorAudio(e) {
     const i = Number(e.currentTarget.dataset.i), target = this._corridor[i];
@@ -129,8 +158,10 @@ const methods = {
     if (typeof wx.chooseMessageFile !== 'function') return;
     wx.chooseMessageFile({ count: 1, type: 'file', extension: ['mp3', 'm4a', 'aac'], success: (res) => {
       const f = res && res.tempFiles && res.tempFiles[0];
-      if (!f || this._unloaded) return;
+      if (!f || this._unloaded || (!this.data.storyCarol && !this._corridor.includes(target))) return;
+      const finish = startVoice(this, target, false);
       getApp().getUploadClient().uploadOne(f.path, { fileSize: f.size, timeoutMs: 60000, formData: { fileName: 'beat.mp3', fileType: 'mp3' }, onDone: (up) => {
+        if (!finish()) return;
         const j = (this._corridor || []).findIndex((x) => x.id === id);
         if (this._unloaded || j < 0 || (!this.data.storyCarol && this._corridor[j] !== target)) return;
         if (!up.ok || !up.data || !up.data.assetId) { cyToast(up.msg || '录音上传失败，请重试'); return; }
@@ -142,18 +173,20 @@ const methods = {
     const i = Number(e.currentTarget.dataset.i), b = this._corridor[i];
     if (!b || !this.data.editingTopicId) { cyToast('先保存主题，再生成配音'); return; }
     if (!b.castId) { cyToast('旁白无预设声音，请选角色或录音'); return; }
-    const token = this._corridorGenToken = (this._corridorGenToken || 0) + 1;
+    const finish = startVoice(this, b, true);
+    if (this.data.storyCarol) this._corridorGenToken = (this._corridorGenToken || 0) + 1;
+    const generation = this._corridorGenToken;
     getApp().sendRequest({
       url: '/api/topic/cast/voice', method: 'GET', autoErrorToast: false,
       data: { topicId: this.data.editingTopicId, beatId: b.id },
       success: (res) => {
-        if (this._unloaded || token !== this._corridorGenToken || (!this.data.storyCarol && !this._corridor.includes(b))) return;
+        if (!finish() || this._unloaded || generation !== this._corridorGenToken) return;
         const url = res && Number(res.code) === 200 && res.data && res.data.url;
         if (!url) { cyToast((res && res.msg) || '配音没有生成，请稍后再试'); return; }
         const j = (this._corridor || []).findIndex((x) => x.id === b.id);
         if (j >= 0) this._corridorPatch(j, (x) => { x.audioUrl = url; x.aiVoice = true; });
       },
-      fail: () => { if (!this._unloaded) cyToast('配音没有生成，请稍后再试'); },
+      fail: () => { if (finish() && !this._unloaded) cyToast('配音没有生成，请稍后再试'); },
     });
   },
   clearCorridorAudio(e) { this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { delete b.audioUrl; delete b.aiVoice; }); },
