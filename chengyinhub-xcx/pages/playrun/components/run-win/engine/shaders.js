@@ -102,14 +102,16 @@ void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x
   float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
   if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
   gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
-/* 两颗之间那条光，照网页 win.js 的 STEP_VS、STEP_FS：一整条，不分格。走到哪里亮到哪里，没走到的是一根细线，差的那一截变红。n 是走了几点；c2 是下一个点，拿来定朝向；半宽 sz 是屏幕上的像素，不跟远近变 */
+/* 两颗之间那条光，照网页 win.js 的 STEP_VS、STEP_FS：连续的底线上每一点亮一颗。走到哪里亮到哪里，没走到的是一根细线，差的那一截变红。n 是走了几点；c2 是下一个点，拿来定朝向；半宽 sz 是屏幕上的像素，不跟远近变 */
 const STEP_VS = 'attribute vec3 c,c2;attribute vec2 k;uniform float sz;uniform vec2 S;uniform mat4 vp;varying float u,n;void main(){u=k.x;n=k.y;vec4 e=vp*vec4(c,1.),g=vp*vec4(c2,1.);vec2 v=(g.xy/g.w-e.xy/e.w)*S;v/=max(length(v),1e-6);e.xy+=vec2(-v.y,v.x)*u*sz*2./S*e.w;gl_Position=e;}';
 /* aa 是一个像素在 u 里有多宽：网页用 fwidth，这里宽度固定，直接算 */
-const STEP_FS = `${HEAD}varying float u,n;uniform float head,tot,op,ember,bright,bk,cnt,pale,sz,dpr;uniform vec3 sA,sF,cX,cU;${FIN}
+const STEP_FS = `${HEAD}varying float u,n;uniform float head,tot,op,ember,bright,bk,cnt,pale,sz,dpr,marksOn;uniform vec3 sA,sF,cX,cU;${FIN}
 void main(){float l=max(smoothstep(0.,1.1,head-n),smoothstep(0.,1.1,n-(cnt-bk))*step(.001,bk)),m=smoothstep(tot-.2,tot+.2,n)*ember*(1.-l),d=abs(u),aa=max(1.25/(sz*dpr),.02),w=mix(mix(.075,.17,m),.27,l),on=1.-smoothstep(w-aa,w+aa,d),cap=smoothstep(0.,.5,n)*smoothstep(0.,.5,cnt-n);
+  float bead=marksOn*max(l,m)*smoothstep(.15,1.,-cos(6.2831853*n));
+  on=max(on,bead*(1.-smoothstep(.26-aa,.36+aa,d)));
   float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),ua=mix(.34,1.,m);
   vec3 hc=mix(mix(mix(sA,sF,.18),vec3(1.),.45*hot),sF*.30,pale)*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),o=mix(mix(cU,cX,m)*ua,hc,l)*on;float a=mix(ua,1.,l)*on;
-  o+=mix(cX,sF,l)*exp(-d*d*7.)*(1.-d*d)*max(l*bright*(.26+.45*hot),m*.30)*(1.-on)*(1.-.8*pale);gl_FragColor=fin(o,a)*op*cap;}`;
+  o+=mix(cX,sF,l)*exp(-d*d*7.)*(1.-d*d)*max(l*bright*(.26+.45*hot),m*.30)*(1.-on)*(1.-.8*pale);gl_FragColor=fin(o*(1.+.38*bead),a)*op*cap;}`;
 /* 尘和雪：那一圈走到哪，哪里的才飞起来。是地上的东西，不发光：朝着骰子的那一面亮，背面是地的颜色。尘轻，飘着散；雪重，一团团抛起来再落下去。k 往哪边、多远、第几个随机数，m 另外两个 */
 const DUST_VS = `#define look LOOK
 attribute vec4 k;attribute vec2 m;uniform mat4 vp;uniform float t,px;uniform vec3 A,P;varying vec4 v;varying vec2 l;

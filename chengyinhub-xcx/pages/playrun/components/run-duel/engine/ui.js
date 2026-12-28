@@ -1,6 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成那几条、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform；带字的一直正着。 */
 'use strict';
+const { BEAT: { trail } } = require('./beat.js'), { ORDER } = require('./fields.js');
 const { path } = require('./path.js'), { home } = require('./ease.js'), { layout, len, even, read } = require('./bubble.js'), { big } = require('../../../core/measure.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 /* UP、UPLOW：你那颗骰子最低到离底多高，矮屏另一个。
@@ -41,7 +42,31 @@ function createUi(o) {
     }
     put('whyStyle', `bottom:${H - safe - base}px`); put('whyOn', true);
   }
-  /* 从 a 飞到 b()。后面不拖小点。edge：横着最右到哪 */
+  // 心和做成的事逐个摆，合计仍用同一条回执。额外规则继续显示原来的文字原因。
+  let tiles = [], flight = 0;
+  function strip(list, deeds) {
+    tiles = [];
+    if (deeds) {
+      list.forEach((b, i) => {
+        const n = b.k === 'hp' || b.k === 'deed' ? b.n : 1;
+        for (let j = 0; j < n; j++) {
+          const stop = b.k === 'deed' && deeds[deeds.length - n + j];
+          tiles.push({ group: i, k: b.k, src: stop ? icons({ ...b, stop }) : raw[i].src, text: n === 1 && b.n > 1 ? '+' + b.n : '' });
+        }
+      });
+      tiles.sort((a, b) => ORDER[a.k] - ORDER[b.k]);
+      const step = Math.min(tiles.length > 8 ? 30 : 36, (W - 48) / Math.max(1, tiles.length));
+      tiles.forEach((a, i) => {
+        a.id = i; a.x = W / 2 + (i - (tiles.length - 1) / 2) * step; a.y = mid;
+        a.delay = i * trail.step; a.ms = trail.refill;
+      });
+    }
+    put('tiles', tiles); put('packed', !!tiles.length); resetTiles();
+  }
+  function resetTiles() {
+    flight++; put('drift', tiles.map(() => '')); put('wake', tiles.map(() => '')); put('dimmed', false); put('returning', false);
+  }
+  /* 从 a 飞到 b()。edge：横着最右到哪 */
   function lob(a, b, ms, s1, key, i, done, z, flat, edge) {
     tween(ms, u => {
       const c = b(), v = z < 0 ? 1 - u : u, q = go(v, c.x - a.x, c.y - a.y), x = edge === undefined ? q[0] : Math.min(q[0], (edge - a.x) * Math.min(1, v * 8)), s = Math.abs(z || 1) * (z < 0 ? 0.5 + 0.5 * u : 1 + Math.sin(u * Math.PI) * 0.22 - (1 - s1) * u * u * u);
@@ -61,25 +86,48 @@ function createUi(o) {
     next() { if (bub.on && bub.rest) turn(); },
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: String(t), rest: '', fit: null, room: -1, ms }; put('bubOn', true); span(); },
     /* 输赢大字。q 不给就退下去 */
-    big(q) { if (q) { put('whyOn', false); wait = 0; } put('big', q ? { ...word({ W, H, safe, ...q }), still: !!q.still } : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
-    row(list, q) {
+    big(q) { if (q) { put('dimmed', false); put('whyOn', false); wait = 0; } put('big', q ? { ...word({ W, H, safe, ...q }), still: !!q.still } : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
+    row(list, q, deeds) {
       lead = q ? 1 : 0; const l = raw = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
-      size(); adding = false; to = many() - 1; roll = 0; put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
+      size(); adding = false; to = many() - 1; roll = 0; put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay(); strip(list, deeds);
     },
     /* 开始加：先只留「为什么掷两颗」，后面的飞一条出来一条 */
-    sum() { adding = true; at = lead - 1; base = 0; wait = still ? 1 : CALM; lay(); },
+    dim() { if (tiles.length) put('dimmed', true); },
+    sum() { put('returning', false); adding = true; at = lead - 1; base = 0; wait = still ? 1 : CALM; lay(); },
     hit(i) { if (rows[i + lead].up || still) cell('used', i, true); },
     /* 这一条出来，它的图形从原地飞进骰子（几点写在那一条上，不跟着飞），走在它那颗的左边，不压着「18」「+4」；扣的反着走，从骰子上掉回那一条 */
     fly(i, ms, die, foe) {
       place(); const q = rows[i + lead]; at = Math.max(at, i + lead); lay(); if (!ms) return;
+      if (tiles.length) {
+        const turn = flight;
+        tiles.filter(a => a.group === i).forEach((a, j, group) => {
+          // 同项错开发射，同一刻入账。仍按服务器给的一条加成跳一次数字。
+          const delay = group.length > 1 && ms !== trail.leap ? (ms - trail.wing) * j / (group.length - 1) : 0;
+          const move = (elapsed, scale, alpha) => {
+            const p = die(), xy = go(Math.min(1, elapsed), p.x - a.x, p.y - a.y);
+            return `opacity:${alpha};transform:translate(${px(xy[0])},${px(xy[1])}) scale(${scale})`;
+          };
+          tween(ms, u => {
+            if (turn !== flight || u * ms <= delay) return;
+            const v = (u * ms - delay) / (ms - delay);
+            cell('drift', a.id, move(v, (1 + Math.sin(v * Math.PI) * .22 - .7 * v * v * v).toFixed(3), 1));
+          });
+          tween(delay + trail.fade, u => {
+            const t = u * (delay + trail.fade) - delay;
+            if (turn !== flight || t <= 0) return;
+            cell('wake', a.id, u === 1 ? '' : move(t / (ms - delay + 60), .76, (.48 * (1 - t / trail.fade)).toFixed(2)));
+          });
+        });
+        return;
+      }
       const s = { x: W - RIGHT - q.w + fs * .625, y: base - q.y - q.h + LEAD / 2 + (q.h - LEAD) / 2 }; cell('bits', i, Object.assign({}, last.bits[i], s)); lob(s, die, ms, 0.3, 'fly', i, q.up ? null : () => cell('used', i, true), q.up ? 1 : -1, true, foe && foe.x - foe.r - 17);
     },
     /* 剩下的一次加完 */
-    all() { place(); at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
-    refill() { put('fly', last.fly.map(() => '')); put('used', last.used.map(() => false)); adding = false; to = many() - 1; roll = 0; lay(); },
+    all() { resetTiles(); place(); at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
+    refill() { resetTiles(); put('returning', !still && !!tiles.length); put('fly', last.fly.map(() => '')); put('used', last.used.map(() => false)); adding = false; to = many() - 1; roll = 0; lay(); },
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
     hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); if (!on) put('whyOn', false); else tween(still ? 0 : 600, () => {}, () => { if (!last.hand) return; base = 0; size(); wait = 1; }); }   /* 骰子从上面落下来、它那颗蹦起来，都会穿过那几条：停好了再出 */ if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
-    cast() { ui.hand(false); },
+    cast() { put('returning', false); ui.hand(false); },
     ask(n, many, nudge) { put('ask', n || 0); if (n) { put('nudge', nudge || 0); put('whyOn', false); } put('many', !!many); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
     burn(n, gap, ms, to, many) {
@@ -112,7 +160,9 @@ function createUi(o) {
     /* 进场时整个场面往下低多少 */
     sink(v) { put('lens', v ? `transform:translateY(${px(v)})` : ''); },
     /* 图没取到：换成爪印 */
-    lost(i, src) { cell('why', i, Object.assign({}, last.why[i], { src })); raw[i].src = rows[i].src = src; if (i >= lead) cell('bits', i - lead, Object.assign({}, last.bits[i - lead], { src })); },
+    lost(i, src) {
+      if (tiles.length) put('tiles', tiles = tiles.map(a => a.group === i ? { ...a, src } : a));
+      cell('why', i, Object.assign({}, last.why[i], { src })); raw[i].src = rows[i].src = src; if (i >= lead) cell('bits', i - lead, Object.assign({}, last.bits[i - lead], { src })); },
     /* 它那颗旁边挂的「+4」：贴着右上角，跟着它走，挪了 2 像素以上才动。镜头推近右边放不下时往左收，收多少就顺着骰子的边往上让多少 */
     more(t, q, dim, edge) { put('more', t); if (!t) return; const z = Math.max(15, Math.round(q.r * 0.52)), x = Math.round(Math.min(q.x + q.r * 0.82, edge - String(t).length * z * 0.62) / 2) * 2, dx = clamp((x - q.x) / q.r, 0, 0.82), y = Math.round((q.y - q.r * (0.38 + Math.sqrt(1 - dx * dx))) / 2) * 2; put('moreAt', `transform:translate(${x}px,${y}px);font-size:${z}px;line-height:${z + 4}px${dim < 1 ? ';opacity:' + dim : ''}`); },
     flats(a) { a.forEach((q, i) => put(['flatA', 'flatB', 'flatC'][i], q)); },

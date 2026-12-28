@@ -24,6 +24,8 @@ function recap(v, run, src) {
   const chips = [
     t && graded && t.first >= graded ? '全程一次答对' : '',
     run.stat && run.stat.hp >= run.caps.hp ? hpLine('{hp}全满', nameOf('hp', src.names)) : '',
+    run.swaps === 0 && !(run.side && run.side.hints && run.side.hints.length) && got.length &&
+       got.every(n => Array.isArray(n.usedHints) && !n.usedHints.length) ? '没用一条提示' : '',
     shots ? `拍了 ${shots} 张` : '',
     ...(achievements || []).map((a) => text(a && (a.name || a.title || a))),
   ].filter((c, i, all) => c && all.indexOf(c) === i);
@@ -33,8 +35,8 @@ function recap(v, run, src) {
     line: scored ? v.line : '',
     facts: [
       t && { v: `${t.act}/${nodes.length}`, k: '走过的站' },
-      text(km) && { v: text(km), k: '公里' },
-      sec > 0 && v.facts.find((f) => f.k === '分钟'),
+      (t || text(km)) && { v: text(km) || '—', k: '公里' },
+      sec > 0 ? v.facts.find((f) => f.k === '分钟') : t && { v: '—', k: '分钟' },
       t && { v: `${t.first}`, k: '一次答对' },
     ].filter(Boolean),
     dice: dice.length ? { dice } : null,

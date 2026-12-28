@@ -15,7 +15,7 @@ const TIME = {
 };
 const TAIL = { first: { edge: 1625, win: 1270, big: 880, crit: 2015, near: 1250, far: 1150, lucky: 1700 }, mid: { edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600 }, end: { edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000 } };
 /* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，够网页最长的那种演完（结尾掷出 20 是 3100） */
-const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 3500, HAND = 3940, AGAIN = 950, STILL = 1700;   // STILL：减弱动态时画面不动，但要留够看清差几格的时间
+const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 3500, HAND = 3940, AGAIN = 950, STILL = 1300, HANDOFF_STILL = 1700;   // STILL：减弱动态时画面不动，但要留够看清差几格的时间
 const TALK = 420;   // 输了，这一刻它开口（run-duel/engine/beat.js 的 BIG.talk）
 /* 赢了，一圈光贴着地漫开：多久走到画面边、走多远、掷出 20 的第二圈晚多久 */
 const RING = { ms: .9, far: 62, next: .42 };
@@ -35,7 +35,7 @@ function plan(o) {
   const before = o.before == null ? beforeOf(o, tier) : Math.max(0, o.before), loud = LOUD[kind] * (ok ? GROW[tier] : 1) * (full ? 1.18 : 1), reach = ok && !lucky ? need : clamp(o.total, 0, need);   // 赢了就亮满：掷出 20 不算加成，要 22 也得亮满 22 格
   const nl = Math.min(2, reach), n0 = reach - nl, tRun = Q.run * (Q.last ? n0 / need + .25 : reach / need + .15), tHead = lucky ? Q.run : tRun + nl * Q.last, tFlip = tHead + (Q.lose || 0), tPull = tFlip + (Q.pull || 0);
   const tFree = lucky ? tPull + Q.still : ok ? tHead + Q.still : tHead + Q.reach, turn = ok ? Q.stop : Q.ebb, room = Math.min(LIMIT - before, OWN) - tFree - turn;
-  const tail = Math.min(again ? AGAIN : TAIL[kind][tier], OWN - tFree - turn, Math.max(700, room)), tEnd = o.quiet ? STILL : tFree + turn + tail, tPet = SPREAD * Math.pow((o.dPet || 10) / FAR, .4545);
+  const tail = Math.min(again ? AGAIN : TAIL[kind][tier], OWN - tFree - turn, Math.max(700, room)), tEnd = o.quiet ? (kind === 'mid' ? STILL : HANDOFF_STILL) : tFree + turn + tail, tPet = SPREAD * Math.pow((o.dPet || 10) / FAR, .4545);
   /* 险胜不灭它那颗，两颗一起亮。它那颗灭到几成：网页从光头到了以后 72 毫秒才开始灭，90 毫秒灭完，光一放开就停在那儿。所以大胜、小胜灭不透，还看得见一点。减弱动态时网页只关灯、不压黑，留一丝丝是为了让它把灯关掉 */
   const tOff = lucky ? tPull : tHead + 72, dark = tier === 'edge' ? 0 : o.quiet ? .004 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
