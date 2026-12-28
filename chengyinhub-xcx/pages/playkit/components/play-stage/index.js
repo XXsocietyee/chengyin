@@ -186,16 +186,45 @@ function buildOutcomeCard(input) {
 // 故事流卡、分支结局和颂歌沿用原呈现。直挂的旅程检定没有分发器。
 function resultHost(stage) {
   if (stage.data.cardInline || stage.data.verdictNeutral) return null;
-  let owner = stage, pet = 'peng', check = stage.data.cardType === 'journeycheck';
+  const journey = stage.data.cardType === 'journeycheck';
+  let owner = stage, pet = 'peng', check = journey, receipt, rules, award;
   for (let i = 0; i < 5; i++) {
     owner = owner.selectOwnerComponent && owner.selectOwnerComponent();
     if (!owner || !owner.data) break;
     const d = owner.data;
     if (d.carol || d.inline || d.gkInl) return null;
     if (d.dice && d.dice.pet) pet = d.dice.pet;
+    if (journey && i === 0) receipt = d.receipt;
+    if (journey && d.journeyCheck && d.journeyCheck.show && !stage._pkHost) {
+      const current = d.journeyCheck;
+      rules = current.outcomeRules;
+      // R5 的掷骰和结算分两次回包，与宿主同样按本局和本次检定匹配。
+      const view = current.r5 && owner._r5CheckView;
+      if (view && view.sessionId === current.sessionId && view.nodeId === current.nodeId && view.check) {
+        rules = view.check.outcomeRules || view.outcomeRules || view.config?.outcomeRules;
+        const bag = owner._themeView || {}, settled = bag.lastOutcome || bag.settlement;
+        if (settled && settled.settled === true && settled.status === 'SETTLED' && view.check.attemptId &&
+            String(settled.attemptId || settled.receiptId) === String(view.check.attemptId) &&
+            settled.outcome === (stage.data.verdict === 'win' ? 'PASS' : 'FAIL')) {
+          award = settled;
+        }
+      }
+    }
     if (d.mode === 'd20' || (d.kit && (d.kit.type === 'journeycheck' || d.kit.mode === 'd20'))) check = true;
   }
-  return { pet, check };
+  return { pet, check, rules, receipt, award };
+}
+
+function journeyOutcome(host, input) {
+  const r = host.receipt;
+  if (!r || r.pending || r.settled !== true || r.success !== (input.verdict === 'win')) return input;
+  const award = r.r5 ? host.award : r;
+  return {
+    verdict: input.verdict,
+    outcomeRules: award?.outcomeRules || input.outcomeRules || host.rules,
+    couponIssued: award?.couponIssued === true || input.couponIssued === true,
+    medal: award?.medal || input.medal,
+  };
 }
 
 Component({
@@ -344,8 +373,9 @@ Component({
       this._peT2 = setTimeout(() => this.setData({ peOn: 0, fullIn: false }), 2800);
     },
     'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
-      const next = show ? buildOutcomeCard({ verdict, outcomeRules, couponIssued, medal }) : null;
       const full = show && (verdict === 'win' || verdict === 'fail') && resultHost(this);
+      const input = { verdict, outcomeRules, couponIssued, medal };
+      const next = show ? buildOutcomeCard(full && full.receipt ? journeyOutcome(full, input) : input) : null;
       if (full) return this._presentOutcome(verdict, next, full);
       if (this.data.resultAction) {
         this._clearOutcomeTimer();
@@ -450,6 +480,10 @@ Component({
       let run = this._result;
       const kit = this._pkHost && this._pkHost.data.kit;
       const key = kit && JSON.stringify([kit.type, kit.sessionId, kit.nodeId]);
+      if (this._pkHost && this._pkHost.data.art) {
+        this._stopTick();
+        this._stopDeadline();
+      }
       const start = !run || run.key !== key || run.kind !== kind || run.reduced !== reduced;
       if (start) {
         this._clearOutcomeTimer();

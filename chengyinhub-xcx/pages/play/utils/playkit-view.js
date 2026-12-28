@@ -422,6 +422,7 @@ function pickJourneyCheck(encounter) {
   return {
     checkId: String(check.checkId),
     present: presentOf(check),
+    ...(check.outcomeRules ? { outcomeRules: check.outcomeRules } : {}),
     exhausted: false,
     blocked: false,
     skill: check.skill || '',
@@ -444,11 +445,19 @@ function pickJourneyCheck(encounter) {
  */
 function checkReceiptView(receipt) {
   const r = receipt || {};
+  // 直挂检定只透传已结算回执上的反馈和实发奖励，掷骰与重掷不带奖励。
+  const result = {};
+  if (r.pending === true) result.pending = true;
+  if (r.settled === true && !r.pending && typeof r.success === 'boolean') {
+    if (r.outcomeRules) result.outcomeRules = r.outcomeRules;
+    if (r.success && r.couponIssued === true) result.couponIssued = true;
+    if (r.success && r.medal) result.medal = r.medal;
+  }
   // A hidden/redacted receipt must not leak through totals, modifiers or the dice canvas.
   const hidden = r.detailsHidden === true || r.hidden === true || r.redacted === true || r.breakdown && (r.breakdown.hidden === true || r.breakdown.redacted === true
     || r.breakdown.skill && (r.breakdown.skill.hidden === true || r.breakdown.skill.redacted === true)
     || r.breakdown.situational && (r.breakdown.situational.hidden === true || r.breakdown.situational.redacted === true));
-  if (hidden) return { detailsHidden: true, breakdownRows: [], rolled: true, tier: r.tier || '',
+  if (hidden) return { ...result, detailsHidden: true, breakdownRows: [], rolled: true, tier: r.tier || '',
     dc: null, dice: [], kept: null, total: null, success: typeof r.success === 'boolean' ? r.success : null,
     nat: '', rerolled: !!r.rerolled, settled: !!r.settled, text: r.settled ? r.text || '' : '',
     failCostLabel: r.settled ? r.failCostLabel || '' : '', hp: r.hp == null ? null : r.hp,
@@ -481,6 +490,7 @@ function checkReceiptView(receipt) {
     if (finite(b.momentum) && b.momentum !== 0) breakdownRows.push({ label: '动量', value: signed(b.momentum) });
   }
   return {
+    ...result,
     breakdownRows,
     rolled: true,
     tier: r.tier || '',
@@ -883,6 +893,7 @@ function pickPlayKit(view, now) {
       lastCorrect: !!seg.lastCorrect,
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
       lastFeedback: typeof seg.lastFeedback === 'string' ? seg.lastFeedback : '',
+      failureSeq: 0,
       failedGoals: Array.isArray(seg.failedGoals) ? seg.failedGoals : [],
       mistakeCooldownSec: cooldownOf(seg, view),
     });
@@ -1318,7 +1329,7 @@ function serverPayload(type, action, detail) {
  *  原样从 pages/play/index.js onAdvancedActionFail 搬出(z49 Q107d:断网时不发也要用同一张表,判定口径只留一份)。 */
 // 每段「动作 玩法类型 字段…」:字段任一为真就不再放开;CHOOSE 另要有作者反馈(与原内联表逐条等价,见 offline-submit-z49 穷举测试)
 const RETRYABLE = {};
-'SUBMIT_QA qa finished passed|CHOOSE branch|SUBMIT_HANGMAN hangman solved|SUBMIT_SORT sort finished passed|SUBMIT_MATCH match passed|SUBMIT_CLASSIFY classify passed|SUBMIT_ESTIMATE estimate submitted|SUBMIT_PRICE_PAIR pricepair finished passed|SUBMIT_PREDICT predict myOptionKey skipped|SKIP_CLOSED_PREDICT predict myOptionKey skipped|SUBMIT_HIDDEN_OBJECT hidden|DRAW random|SUBMIT_MIXER mixer finished passed|SUBMIT_CASEBOOK casebook finished passed|PRESS_TESTIMONY testimony finished passed|SUBMIT_TESTIMONY testimony finished passed|SUBMIT_STREET_SEQ streetseq finished passed|SUBMIT_NOTE note done'
+'SUBMIT_QA qa finished passed|CHOOSE branch|SUBMIT_HANGMAN hangman solved|SUBMIT_SORT sort finished passed|SUBMIT_MATCH match passed|SUBMIT_CLASSIFY classify passed|SUBMIT_ESTIMATE estimate submitted|SUBMIT_PRICE_PAIR pricepair finished passed|SUBMIT_PREDICT predict myOptionKey skipped|SKIP_CLOSED_PREDICT predict myOptionKey skipped|SUBMIT_HIDDEN_OBJECT hidden|DRAW random|SUBMIT_BARTER barter finished passed|SUBMIT_MIXER mixer finished passed|SUBMIT_CASEBOOK casebook finished passed|PRESS_TESTIMONY testimony finished passed|SUBMIT_TESTIMONY testimony finished passed|SUBMIT_STREET_SEQ streetseq finished passed|SUBMIT_NOTE note done'
   .split('|').forEach((row) => { const r = row.split(' '); RETRYABLE[r[0]] = r.slice(1); });
 function retryableKitSubmit(action, kit) {
   const r = RETRYABLE[action], k = kit || {};
