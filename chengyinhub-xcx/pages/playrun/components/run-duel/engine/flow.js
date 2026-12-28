@@ -61,7 +61,7 @@ function createFlow(o) {
   const act = a => emit('act', a.type, a.payload);
   const mine = s => (s.die && !s.die.final ? s.die.bonus.filter(b => b.k !== 'luck') : s.hand);   // 掷之前摆出来的那几条
   let rowKey, deeds;
-  const packed = (list, q) => kind === 'mid' && !(q && q.mode) && list.length && list.every(b =>
+  const packed = (list, q) => (kind === 'mid' || kind === 'end') && !(q && q.mode) && list.length && list.every(b =>
     Number.isInteger(b.n) && b.n > 0 && b.n <= ({ hp: 5, deed: 3, clue: 2, side: 2 })[b.k] && b.label === WHY[b.k]);
   const setRow = (list, q) => {
     const why = F.tell(q), key = JSON.stringify([why, list]);
@@ -223,7 +223,7 @@ function createFlow(o) {
     if (wait) { drop(wait.end); drop(wait.hold); } wait = null; known = null; checked = false; st = 'roll'; cur = d; used = used || d.rerolled; played = keyOf(d);
     setRow(d.bonus, d);
     const plus = d.bonus.reduce((s, b) => s + b.n, 0), gap = d.n + plus - d.need;
-    tense = d.crit || d.lucky ? 0.7 : d.n >= d.need ? 0.5 * tight(d.n - d.need) : tight(gap);
+    tense = d.crit || d.lucky ? 0.7 : tight(gap);
     emit('die', 'land', d.n, { tense });
     later(NET.land, () => { if (st !== 'roll') return; emit('die', 'skip'); later(600, () => settled(cur.n), true); }, true);
   }
@@ -250,7 +250,7 @@ function createFlow(o) {
     feel(d.crit ? 'crit' : 'slam'); say(''); pet('ln', 0); heat(1);
     if (!sure && plus) { pet('sq', -0.05); pet('act', 'sniff'); } else pet('watch');
     if (d.lucky) {      // 落在幸运面上：小得可怜，看着就是输。它先得意，停一口气，剩下的归输赢组
-      if (kind === 'mid') emit('ui', 'dim');
+      if (packed(d.bonus, d)) emit('ui', 'dim');
       heat(0); foe(1); pet('sq', 0); pet('home', 7); say(SAY.fool(n), BEAT.fool[0] + 120);
       later(130, () => { pet('act', 'talk', BEAT.fool[0]); pet('squash', 3); emit('rival', 'hop', 8); });
       later(BEAT.fool[0] + 130, () => { pet('pose', 'idle', 8); later(BEAT.fool[1], verdict); });
@@ -268,7 +268,7 @@ function createFlow(o) {
     let sum = n, li = -1, lv = 0, red = false; if (d.ok && !sure) list.forEach((b, i) => { sum += b.n; if (li < 0 && b.n > 0 && sum >= d.need) li = i; });
     const tail = !d.ok && near ? B.near : B.tail, room = B.all - B.hold - B.wing - tail - (li < 0 ? 0 : B.breath);
     const gap1 = Math.min(B.gap, room / Math.max(1, left - 1)), at = i => B.hold + (list[i].n < 0 ? 0 : B.wing) + i * gap1 + (li >= 0 && i >= li ? B.breath : 0);
-    // 路上的常规加成按回执逐条入账。有扣分、双骰时保留原来的原因和顺序。
+    // 路上和最后一掷的常规加成按回执逐条入账。有扣分、双骰时保留原来的原因和顺序。
     const A = BEAT.trail, compact = packed(list, d);
     const count = li < 0 ? left : li, span = Math.min(A.span, 150 + Math.max(0, count - 2) * 100);
     const launch = i => {

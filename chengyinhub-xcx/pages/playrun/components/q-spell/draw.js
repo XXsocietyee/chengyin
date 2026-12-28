@@ -249,7 +249,15 @@ function Play(o) {
     const vs = m0.vs.filter((v) => v.tile);
     if (!vs.length) return;
     anew();
-    const fly = vs.map((v) => { const k = m0.tiles.indexOf(v.tile), q = L.at(k); return { b: v.tile, dx: B.x + (v.x + B.cw / 2) / D - q.x - L.size / 2, dy: B.y + (v.y + B.ch / 2) / D - q.y - L.size / 2 }; });
+    const fit = modern && o.squeeze && o.squeeze();
+    const fly = vs.map((v) => {
+      const q = L.at(m0.tiles.indexOf(v.tile)), cx = area.w / 2;
+      const x = B.x + (v.x + B.cw / 2) / D, y = B.y + (v.y + B.ch / 2) / D;
+      const scale = fit ? fit.k : 1;
+      return { b: v.tile, dx: cx + (x - cx) * scale - q.x - L.size / 2,
+        dy: y + (fit ? (fit.y - y) * (1 - scale) : 0) - q.y - L.size / 2,
+        scale: modern ? Math.round(Math.min(B.cw, B.ch) / D * .74) * scale / L.size : 1.12 };
+    });
     vs.forEach((v) => { m0.take(v); v.wrong = ''; });
     m0.last = null;
     G.said = false;
@@ -420,7 +428,7 @@ function Play(o) {
   // 飞回去：先摆在缺口上，下一拍再放手让它走
   const flown = (b) => {
     const f = G.fly && G.fly.list.find((q) => q.b === b);
-    return !f || b.v ? '' : G.fly.go ? 'transform:translate(0px,0px) scale(1);transition:transform .42s ease-out;' : `transform:translate(${f.dx.toFixed(1)}px,${f.dy.toFixed(1)}px) scale(1.12);transition:none;`;
+    return !f || b.v ? '' : G.fly.go ? 'transform:translate(0px,0px) scale(1);transition:transform .42s ease-out;' : `transform:translate(${f.dx.toFixed(1)}px,${f.dy.toFixed(1)}px) scale(${f.scale.toFixed(3)});transition:none;`;
   };
   let shown = '';
   function paint() {
@@ -437,7 +445,7 @@ function Play(o) {
         const v = m0.vs[k];
         if (!v.tile && v.srv) return;
         const inset = Math.min(10, Math.max(2, Math.min(w, h) - size - 4));
-        g.rim = 'width:' + (w - inset) + 'px;height:' + (h - inset) + 'px;';
+        g.rim = S.rim(C, w - inset, h - inset);
         if (!v.tile || (hand && hand.on && hand.grab === v)) return;
         g.text = v.tile.t;
         g.chip = S.tile(C, m, size, m0.abc);

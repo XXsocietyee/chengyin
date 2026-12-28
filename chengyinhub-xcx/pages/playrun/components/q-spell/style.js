@@ -35,4 +35,27 @@ const glow = (C, on) => `background:radial-gradient(circle,${C.mat === 'cyber' ?
 // 判错的那格：里面的字淡下去，一直到换字。c 是垫在字底下的颜色
 const pale = (c) => `background:radial-gradient(circle,${c} 0%,${c} 40%,${c}00 72%);opacity:.62;transition:opacity .4s;`;
 
-module.exports = { SANS, glow, pale, place, tile, lift, tray, pad, gap };
+// 旧局没有成品照时，匾跟着实测的纸面大小画，四角不随字数拉伸。
+function paper(C, w, h) {
+  const base = C.mat === 'cyber' ? C.neon : C.mat === 'stardust' ? '#f6f4ee' : C.k;
+  const corner = {
+    survival: '<circle cx="10" cy="10" r="3.2"/><path stroke-width="1.4" d="M8 12l4-4M3 17V3h14"/>',
+    paper: '<path d="M10 26V10h16M14 20v-6h6" opacity=".55"/>',
+    stardust: '<path d="M5 17V5h12M10 14v-4h4" stroke-width="2"/>',
+    cyber: '<path d="M3 19V9l6-6h15M10 13l3-3h4" stroke-width="2"/>',
+  }[C.mat];
+  const marks = [0, 1, 2, 3].map(i => '<g transform="translate(' + (i % 2 ? w : 0) + ' ' + (i > 1 ? h : 0) + ') scale(' + (i % 2 ? -1 : 1) + ' ' + (i > 1 ? -1 : 1) + ')">' + corner + '</g>').join('');
+  const rules = C.mat === 'paper' ? '<path d="M11 28V' + (h - 28) + 'M' + (w - 11) + ' 28V' + (h - 28) + '" opacity=".24"/>' : '';
+  return svg(w, h, '<g fill="none" stroke="' + base + '">' + rules + marks + '</g>');
+}
+function svg(w, h, body) {
+  const src = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  return 'background-image:url(data:image/svg+xml,' + encodeURIComponent(src).replace(/\(/g, '%28').replace(/\)/g, '%29') + ');background-size:100% 100%;background-repeat:no-repeat;';
+}
+// 缺口用同尺寸的虚线图，缩匾后也留出字芯和边线之间的空隙。
+function rim(C, w, h) {
+  const ink = C.mat === 'cyber' ? C.neon : C.gold;
+  return 'width:' + w + 'px;height:' + h + 'px;' + svg(w, h, '<rect x="1.5" y="1.5" width="' + (w - 3) + '" height="' + (h - 3) + '" rx="5" fill="none" stroke="' + ink + '" stroke-width="2" stroke-dasharray="5 4"/>');
+}
+
+module.exports = { paper, rim, SANS, glow, pale, place, tile, lift, tray, pad, gap };

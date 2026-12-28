@@ -19,6 +19,7 @@
 <block wx:if="{{frame}}">
   <image wx:if="{{frame.shot && !lostFrame}}" class="qs__photo" style="{{print.photo}}" src="{{frame.shot.src}}" mode="aspectFit" fade-in="{{false}}" aria-label="{{print.answer}}" binderror="onFrameError"/>
   <view wx:else class="qs__print qs__print--{{frame.look}}" style="{{print.board}}">
+    <view class="qs__corners" style="{{print.corners}}" aria-hidden="true"/>
     <view class="qs__line" style="{{print.line}}">
       <view wx:for="{{frame.rows}}" wx:key="id" style="{{print.cell}}">{{item.text}}</view>
     </view>

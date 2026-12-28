@@ -192,6 +192,8 @@ function heft(o) {
   return {
     log, get l() { return l; }, get x() { return x; }, get done() { return done; }, get face() { return face; }, get n() { return n; }, get mode() { return mode; }, get live() { return live; }, get plan() { return plan; }, get S0() { return S0; },
     num(k) { if (n == null) n = k; },
+    // 记录的是最后翻棱前一格，取相邻两格之间的时刻。与 rem 共用插值时钟。
+    get edgeIn() { return rec && rec.ready && rec.turn && face ? ((rec.turn + .5) * REC - (at - at0 - 1 + acc)) * H1 : null; },
     /* 还要转多少弧度、还有几秒停住 */
     rem() { if (!rec || !rec.ready || !face) return 9; const i = (at - at0 - 1 + acc) / REC, a = Math.max(0, Math.min(rec.k - 1, i)), b = Math.floor(a), c = Math.min(rec.k - 1, b + 1); return rec.rem[b] + (rec.rem[c] - rec.rem[b]) * (a - b); }, get left() { return plan && mode === 'plan' && face ? Math.max(0, (end - at - acc) * H1) : 9; },
     near() { const f = q => facing(qm(q, S0), plan.eye), a = f(rec.before), b = f(rec.mid); return [...new Set([a[0], b[0], b[1], n])].filter(v => v !== n).slice(0, 2).concat(n); },

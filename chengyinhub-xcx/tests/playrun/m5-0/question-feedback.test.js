@@ -59,3 +59,63 @@ test('选字答错后匾不盖字盘和宠物，宠物站在按钮上方', () =>
     }
   }
 });
+
+test('新版选字的长反馈能滚，匾上下都不压字', () => {
+  const { stemMax } = require('../../../pages/playrun/components/q-spell/model.js');
+  for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
+    const f = L.frame({ w, h, safe: h > 800 ? 34 : 0 }, { actionTop: 45, contentTop: 89, actionRight: 100 });
+    for (const n of [4, 8, 10, 12, 16]) for (const height of [65, 150, 300]) {
+      const qh = Math.min(height, stemMax(f, n));
+      const a = L.under(L.area(f, qh, 'spell', true), f, { modern: true, kind: 'spell' });
+      const t = tray(n, { ...a, trayTop: a.top + (w >= 390 ? 10 : 0), bottom: a.bottom - 2 });
+      const msg = L.note('甲', f, qh, 'spell', 4, n, { tray: true });
+      assert.ok(msg.long && msg.top + msg.h < t.y && t.x >= 0);
+      for (const look of ['paper', 'survival', 'stardust', 'cyber']) {
+        const end = t.y + t.h;
+        const b = board(['', ''], { ...a, top: end + 14 }, a.bottom - 2, look, 2, 0);
+        const top = b.y + b.sheet[1] / 2, foot = top + b.sheet[3] / 2;
+        const fit = L.clearSheet({ top, foot }, f, msg) || { y: 0, k: 1 };
+        const at = y => fit.y + (y - fit.y) * fit.k;
+        const pet = L.buddy(f, true);
+        assert.ok(at(top) > end && at(foot) <= h - pet.bottom - pet.by * 116, [w, h, n, height, look].join('/'));
+      }
+    }
+  }
+});
+
+test('选字答对时宠物晚挂一帧，重试后也有欢呼和回应', () => {
+  const { _good } = load('pages/playrun/components/q-shell').def.methods;
+  const config = require('../../../pages/playrun/components/q-spell/pet.js');
+  let now = 0, next;
+  const lines = [];
+  const host = {
+    data: { pets: true }, properties: { modern: true, pet: 'peng' },
+    _clk: { now: () => now }, _m: { view: () => ({ ph: 'read' }) },
+    _stand: { by: .72, right: 22, bottom: 90 },
+    _later: (key, delay, fn) => { next = () => { now += delay; fn(); }; },
+    selectComponent: () => now ? { good: a => lines.push(a) } : null,
+  };
+  _good.call(host, { first: false }, 'spell', config, false);
+  assert.equal(lines.length, 0);
+  next();
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].first && config.ok.includes(lines[0].line));
+});
+
+test('答对在回执后至少停半秒才扫光，重复收场只亮一次', () => {
+  const { onSettle } = load('pages/playrun/components/q-shell').def.methods;
+  const receipt = { seq: 1 }, at = { x: 10, y: 40, w: 240, h: 60 };
+  const marks = [];
+  let now = 150, next;
+  const host = {
+    data: { q: { modern: true } }, _rightAt: 50, _offs: {},
+    _clk: { now: () => now }, _m: { view: () => ({ ph: 'right', kind: 'spell', receipt }) },
+    _later(key, delay, fn) { this._offs[key] = true; next = () => { delete this._offs[key]; now += delay; fn(); }; },
+    setData: p => marks.push([now, p.shine]), _finish: () => marks.push('读回复'),
+  };
+  for (let i = 0; i < 2; i++) onSettle.call(host, { detail: { at, seq: 1 } });
+  assert.deepEqual(marks, []);
+  next();
+  next();
+  assert.deepEqual(marks, [[550, at], [1170, null], '读回复']);
+});

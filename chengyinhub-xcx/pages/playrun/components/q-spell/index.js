@@ -63,7 +63,7 @@ Component(require('../q-kit/frame.js')({
       const d = this.data;
       let play = null;
       try {
-        play = Play({ canvas, webgl: d.webgl, data, area, keep, look: d.look, pal: d.pal, dice: d.dice, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet() });
+        play = Play({ canvas, webgl: d.webgl, data, area, keep, look: d.look, pal: d.pal, dice: d.dice, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet(), squeeze: () => this.data.squeeze });
       } catch (e) {
         if (!d.webgl) throw e;
       }
