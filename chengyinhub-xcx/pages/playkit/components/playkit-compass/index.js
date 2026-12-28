@@ -144,7 +144,11 @@ Component({
       // 真机 1219:上一行刚把 manual 置真,这里原来又要求 !manual —— 卡一出来从不自动读罗盘,只剩「读不到方向」
       if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.noData) this.onStart({ auto: true }); });
     },
-    done(v) { if (v) this._abort(); },
+    done(v) {
+      if (!v) this._setVerdict('');
+      else if (this._attempt) this._abort();
+    },
+    skipped(v) { if (v) this._setVerdict(''); },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
     'show, done, skipped': function (show, done, skipped) {
       if (!(show && done && !skipped)) { gkResult.reset(this); return; }
@@ -152,13 +156,12 @@ Component({
       if (this.data.gres && this.data.gres.ok) return;
       const fresh = this._sent === true;   // 这一局里刚交上去的那次被记下了
       gkResult.ok(this, OK_TEXT, { silent: !fresh, won: WON_TEXT });
-      if (fresh) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && typeof stage.ring === 'function') stage.ring(false);
-      }
     },
   },
   lifetimes: {
+    ready() {
+      if (this.data.show && this.data.done && !this.data.skipped) this._setVerdict('win');
+    },
     detached() { this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
   },
   // 切后台停表:罗盘事件在后台会被限频,回来那一帧的间隔可能好几秒 ——
@@ -207,7 +210,7 @@ Component({
       this._retiredStage = stage;
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
-        stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
+        stageKeys: [this.data.stageKeys[0] + (this.data.show && this.data.done ? 0 : 1)], phase: this._sent && this.data.done ? 'done' : 'idle',
         aligned: false, noData: false, waiting: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false,
       });
       this._manual = false;

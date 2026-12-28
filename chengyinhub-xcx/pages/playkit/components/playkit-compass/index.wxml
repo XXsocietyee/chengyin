@@ -7,10 +7,9 @@
      服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" self-result back-label="退出"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
-    <view class="gk__k cp__k pe pe--blur">罗盘指向</view>
     <view class="gk__t cp__t pe pe--blur">{{kicker || '把手机转向目标方向'}}</view>
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。

@@ -82,7 +82,14 @@ Component({
     backMid: 64,         // 返回钮 / 标题的中线 = 胶囊中线(与 play-stage 同口径)
   },
   observers: {
-    'show': function (show) { if (show) this._open(); else this._reset(); },
+    'show': function (show) {
+      if (!show) { this._opened = false; this._reset(); return; }
+      if (!this._opened) { this._opened = true; this._open(); }
+    },
+    'show, claimed': function () {
+      if (typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => this._syncVerdict());
+      else this._syncVerdict();
+    },
     'revealed': function (revealed) {
       if (revealed && !this._unlocked) this._unlock();
     },
@@ -112,9 +119,15 @@ Component({
     attached() {
       if (this.renderer === 'skyline') this.setData({ _sky: true });   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .ds__back.is-sky)
     },
+    ready() { this._syncVerdict(); },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
   methods: {
+    _syncVerdict() {
+      const stage = typeof this.selectComponent === 'function' && this.selectComponent('#cy-play-stage');
+      const verdict = this.data.show && this.data.claimed ? 'win' : '';
+      if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+    },
     // 第九轮 m1-9:这一站的地址一点开地图(签上只有文字,走缓存的地址解析)
     onAddressTap() { openAddress().openAddress({ address: this.data.address }, { geocode: true }); },
     _open() {

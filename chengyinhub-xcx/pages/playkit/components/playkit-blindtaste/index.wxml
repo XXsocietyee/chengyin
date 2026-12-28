@@ -6,7 +6,7 @@
        眉标是卡眉(.gk__k)、右上角问答类角标、三颗主钮排在卡里。台面的卡框名单(play-stage CARD_TYPES)里没有盲品,所以卡由玩法自己画。整屏照旧无框。 -->
   <view class="bt g-col {{gkInl ? 'bt--card gk--inl' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
     <view wx:if="{{gkInl}}" class="gk__ic gk-badge gk-badge--qa {{selectedKey ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="{{gkInl ? 'gk__k' : 'g-kicker'}} pe pe--blur">{{eyebrow || '盲品'}}</view>
+    <view wx:if="{{gkInl}}" class="gk__k pe pe--blur">{{eyebrow || '盲品'}}</view>
     <view class="bt__title pe pe--blur">{{title || '闭上眼，尝一口，猜猜是哪一种'}}</view>
 
     <!-- 三步:走到哪一步就亮到哪一步。整句步骤只给读屏 -->
@@ -31,7 +31,7 @@
       <view class="bt__opt {{selectedKey === item.key || (!selectedKey && chosenKey === item.key) ? 'is-on' : ''}} {{selectedKey === item.key ? 'is-right' : ''}} {{index === 0 ? 'bt__opt--first' : ''}}"
             wx:for="{{optionList}}" wx:key="key" data-key="{{item.key}}" bindtap="onPick"
             style="transition-delay:{{index * 80}}ms"
-            aria-role="button" aria-label="选择 {{item.key}} {{item.label}}" aria-selected="{{chosenKey === item.key}}" aria-disabled="{{locked || !!selectedKey}}"
+            aria-role="button" aria-label="选择 {{item.key}} {{item.label}}" aria-selected="{{(selectedKey || chosenKey) === item.key}}" aria-disabled="{{locked || !!selectedKey}}"
             hover-class="{{locked || selectedKey ? 'none' : 'bt__opt--press'}}" hover-stay-time="80">
         <text class="bt__opt-k">{{item.key}}</text>
         <text class="bt__opt-t">{{item.label}}</text>
@@ -44,7 +44,7 @@
       <block wx:for="{{[selectedKey ? 'ok' : attempts]}}" wx:for-item="resKey" wx:key="*this">
       <view class="gres gres--quiet {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}} pk-in" wx:if="{{gres}}" aria-role="status">
         <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-        <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+        <view class="sbtn2 pri" wx:if="{{gres.ok}}" catchtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
       </view>
       </block>
       <view class="bt__foot" wx:if="{{xpLabel}}">{{xpLabel}}</view>

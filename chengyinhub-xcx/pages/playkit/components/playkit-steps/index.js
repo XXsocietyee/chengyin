@@ -11,7 +11,7 @@ function rawCount(n) { const v = Math.floor(Number(n)); return String(v > 0 ? v 
 function stepPercent(steps, goal) {
   if (!(goal > 0)) return 0;
   const s = steps > 0 ? steps : 0;
-  return Math.min(100, Math.round((s / goal) * 100));
+  return s >= goal ? 100 : Math.min(99, Math.round((s / goal) * 100));
 }
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -44,6 +44,9 @@ Component({
     goalLabel: '0',
   },
   observers: {
+    'show, reached': function (show, reached) {
+      this._syncVerdict(show && reached);
+    },
     'steps, goal': function (steps, goal) {
       const percent = stepPercent(steps, goal);
       // ⚠️ 只在「从没达标 → 达标」这条边上震一次:
@@ -68,16 +71,24 @@ Component({
       if (stage && typeof stage.ring === 'function') stage.ring(false);   // 原型判对的那一圈
     },
   },
-  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
+  lifetimes: {
+    ready() { this._syncVerdict(this.data.show && this.data.reached); },
+    detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+  },
   methods: {
     _groupThousands: groupThousands,   // 纯算法出口,供单测
     _rawCount: rawCount,
     _stepPercent: stepPercent,
 
+    _syncVerdict(reached) {
+      const stage = typeof this.selectComponent === 'function' && this.selectComponent('#cy-play-stage');
+      const verdict = reached ? 'win' : '';
+      if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+    },
     onRefresh() {
       if (this.data.refreshing) return;
       this.triggerEvent('refresh');
     },
-    onClose() { this.triggerEvent('close'); },
+    onClose() { this._syncVerdict(false); this.triggerEvent('close'); },
   },
 });

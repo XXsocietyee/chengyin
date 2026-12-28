@@ -12,7 +12,8 @@
   position: relative;
   box-sizing: border-box;
   aspect-ratio: 1;
-  padding: 12rpx;
+  padding: 40rpx 8rpx 12rpx;
+  flex-direction: column;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -39,7 +40,13 @@
   line-height: 1;
   color: var(--gk-mute);   /* 原型 ::before 没有过渡,点亮时编号直接换色 */
 }
+.bg__c--dark { background: var(--gk-ink); color: var(--gk-card); }
+.bg__c--dark .bg__n { color: inherit; }
 .bg__c.on .bg__n { color: var(--gk-on); }
+.bg__c.on.bg__c--line { box-shadow: inset 0 0 0 5rpx var(--gk-on); }
+.bg__check { position: absolute; right: 14rpx; top: 6rpx; }
+.bg__how { font-size: var(--cy-type-label); margin-top: 6rpx; }
+.bg__t, .bg__how { max-width: 100%; overflow-wrap: anywhere; }
 .bg__t { font-size: var(--cy-type-body); font-weight: 500; line-height: 1.3; }
 /* 按下挤扁、松手回弹(原型 spring.js);点亮格本身是 1.03 倍,按下一样收到 .93 / .9 */
 .bg__c.bg__press { transform: scale(.93, .9); transition: background .35s ease, color .35s ease, transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
