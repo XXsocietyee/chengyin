@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
 const fs = require('node:fs')
-const { open, sleep, fetched, X } = require('./kit.js')
+const { walkStep, open, sleep, fetched, X } = require('./kit.js')
 const runs = (w) => w.log.filter((l) => l.includes('/check/run/'))
 
 async function opening(w) {
@@ -10,7 +10,7 @@ async function opening(w) {
   await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points')
   await w.until(() => w.scene === 'story', '进故事')
 }
-async function to(w, till) { let g = 0; while (!till(w.run)) { assert.ok(g++ < 20, '走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length, '撞满'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
+async function to(w, till) { let g = 0; while (!till(w.run)) { assert.ok(g++ < 20, '走不到'); await walkStep(w) } await sleep(150) }
 
 /** 走到路上那一掷，掷完回到故事 */
 async function mid(w) {
@@ -30,7 +30,7 @@ test('真页面从开局走到结局、护照，先后不乱', async (t) => {
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); assert.equal(d().dice.mid.d.state, 'opening'); assert.ok(w.log.includes('fall down'))
   await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); assert.equal(d().dice.mid.d.die, null, '没演完就露点数')
   await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事'); assert.equal(d().dice.mid.d.state, 'done'); assert.ok(d().dice.side.d.title)
-  w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.scene === 'quiz', '支线题'); assert.equal(d().dice.side.d.state, 'opening'); await w.tap('q-shell'); await w.until(() => w.run.side.done, '支线做完'); await w.tap('q-shell'); await w.until(() => w.scene === 'story', '回故事'); assert.equal(d().dice.side.d.state, 'done')
+  w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.scene === 'quiz', '支线题'); assert.equal(d().dice.side.d.state, 'opening'); await w.tap('q-shell'); await w.until(() => w.run.side.done, '支线做完'); await w.continueSide(); assert.equal(d().dice.side.d.state, 'done')
   await to(w, (r) => r.canRoll === 'end'); assert.equal(d().allDone, true); assert.equal(d().dice.end.state, 'idle'); assert.equal(d().showFinish, false, '没掷结尾就弹了通关')
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending')
