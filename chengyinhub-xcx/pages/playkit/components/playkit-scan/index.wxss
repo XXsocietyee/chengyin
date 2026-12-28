@@ -296,6 +296,7 @@
 .sc__sheet { z-index: var(--cy-z-modal); }
 .sc__mask { background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; }
 .sc__sheet.is-in .sc__mask { opacity: 1; }
+.sc__sheet.is-in .sc__mask.sc__press { opacity: .86; transition: none; }
 .sc__sheet .sc__cam { height: 62vh; max-height: 524px; min-height: 0; border-radius: 28px 28px 0 0; background: #111; transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.9,.3,1); }
 .sc__sheet.is-in .sc__cam { transform: none; }
 .sc__sheet .sc__aim { width: min(454rpx, 30vh); height: min(454rpx, 30vh); top: 47%; transition: transform .35s cubic-bezier(.2,.9,.3,1); }
@@ -311,6 +312,7 @@
 .sc__sheet .sc__tick--bl { border-width: 0 0 4px 4px; border-bottom-left-radius: 14px; }
 .sc__sheet .sc__tick--br { border-width: 0 4px 4px 0; border-bottom-right-radius: 14px; }
 .sc--full .sc__q { padding-right: 0; }
-.sc--full .sc__go, .sc--full .sc__bub--voice { min-height: 44px; }
+.sc--full .sc__go, .sc--full .sc__bub--voice, .sc--full .sc__act { min-height: 44px; }
+.sc--full .sc__ar-giveup { min-height: max(44px, var(--cy-btn-h)); }
 .sc--full .sc__wrap.gres { margin-bottom: 24vh; }
 .sc--full .sc__bub--voice { pointer-events: auto; }

@@ -10,6 +10,7 @@ const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
 const paperFont = require('./paper-font.js');
+const { isCarol } = require('../../../utils/xmas-gate.js');
 const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const PF = require('./perf-flags.js');   // 阅读面效果构建期开关(textfx / bgfx)
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
@@ -98,7 +99,7 @@ function methods() {
     _applyLook(raw, run) {
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
       const look = Object.assign(themeLook.normalizeLook(raw), raw ? {} : { legacy: true });
-      if (run && run.enabled) look.dice = true;   // 开了掷骰:主色跟掷骰那一层(look-colors.js、look-tokens.wxss 的 look-dice)
+      if (run?.enabled === true && !this.data.carol && !isCarol(this.data.topicId) && !themeLook.isXmas(look)) look.dice = true;   // 开了掷骰:主色跟掷骰那一层(look-colors.js、look-tokens.wxss 的 look-dice)
       const was = this._lookKey;
       this._look = look;
       this._lookKey = JSON.stringify(look);
@@ -106,7 +107,7 @@ function methods() {
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
       this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look) + (look.dice ? (/\blook-palette--/.test(themeLook.lookClass(look)) ? '' : ' look-palette--default') + ' look-dice' : ''), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, ...(look.dice && was === this._lookKey && this.data.worldFit ? {} : { ...(this.data.worldFit ? { worldFit: '' } : {}), lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), ...(look.dice ? { lookCity: '', lookCityVideo: '' } : {}) }), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL' && !(look.dice && was === this._lookKey && this.data.worldFit), worldBg: look.dice && was === this._lookKey ? this.data.worldBg || '' : '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: (this._diceDots || protoWorld.dotsFor)(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       if (this._skyIco) this._skyIco();   // Skyline:图标是预上色的 SVG,外观换了重算颜色(story-sky.js)
-      paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
+      if (!look.dice) paperFont.ensurePaperFont(this.data.lookClass);   // 掷骰字体由 _diceBoot 核对本局后加载
       this._applyMapLook(look);
       this._syncCityFrame();
     },

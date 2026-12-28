@@ -101,7 +101,8 @@
   62% { transform: rotate(-11deg) scale(1.06,1.1); }
   100% { transform: rotate(-11deg); }
 }
-.pd--full .pd__press { opacity: .72; transition-duration: .08s; }
+/* 左侧卡需要行内 opacity 保持可见，按压落在实际字面上。 */
+.pd--full .pd__press .pd__face { opacity: .72; }
 .pd--full .acts, .pd--full .gres { margin: 0 42rpx; min-height: 100rpx; }
 .pd--full .sbtn2.pri { min-height: 44px; background: #fff; color: #0c0c10; }
 .pd--full .sub, .pd--full .gres__t { color: #f4f4f6; }
@@ -153,4 +154,3 @@
   font-size: 32rpx;
   line-height: 68rpx;
 }
-.pd__arc--three .pd__press { opacity: .72; }

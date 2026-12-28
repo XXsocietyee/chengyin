@@ -123,7 +123,7 @@
   </view>
 </cy-play-stage>
 <view wx:if="{{sheet}}" class="sc__sheet {{sheetIn ? 'is-in' : ''}} {{scanMatched ? 'is-hit' : ''}} {{reducedMotion ? 'is-still' : ''}}" aria-role="dialog" aria-label="扫一扫">
-  <view class="sc__mask" catchtap="closeSheet" aria-hidden="true"></view>
+  <view class="sc__mask" catchtap="closeSheet" hover-class="sc__press" hover-start-time="0" hover-stay-time="60" aria-hidden="true"></view>
   <view class="sc__cam">
     <camera class="sc__cam-el" mode="scanCode" device-position="back" flash="off" data-sheet="{{sheet}}"
             bindscancode="onSheetCode" binderror="onSheetError" />

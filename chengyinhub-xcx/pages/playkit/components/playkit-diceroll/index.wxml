@@ -96,7 +96,7 @@
 </cy-play-stage>
 
 <cy-play-stage wx:else id="cy-play-stage" style="{{full ? '--pk-stage-bg:#f1f1ef' : ''}}" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view bindtap="onRoll" class="dz {{full ? 'dz--full' : ''}} {{full && sum ? 'dz--read' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+  <view hover-class="{{full && !rolling && !throwing && !sum ? 'dz--press' : 'none'}}" hover-start-time="0" hover-stay-time="60" bindtap="onRoll" class="dz {{full ? 'dz--full' : ''}} {{full && sum ? 'dz--read' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
     <view wx:if="{{full && !sum}}" class="dz__count">{{diceCount === 2 ? '两颗' : '一颗'}}</view>
     <view class="dz__k pe pe--blur" wx:if="{{kicker && (!full || !sum)}}">{{kicker}}</view>
     <view class="dz__stage pe pe--fade" catchtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"

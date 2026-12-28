@@ -7,6 +7,7 @@ const hero = require('./dice-hero.js')
 const world = require('./proto-world.js')
 const { skyOn, bindStyle, unbindStyle } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
+const { isCarol } = require('../../../utils/xmas-gate.js')
 const finishShown = require('./finish-shown.js')
 const entry = require('./dice-question-entry.js')
 const plain = require('./dice-plain.js')
@@ -35,6 +36,10 @@ const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
 const HOME_TRY = [1000, 2000, 4000]   // 没换成、票夹的分包没取到，隔这么久自己再试
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
+function diceInactive(page) {
+  const d = page.data
+  return page._playLeft || page._playDisposed || !d.dice || d.dice.on === false || d.carol || isCarol(d.topicId)
+}
 const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
 const sameAsk = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, String(o[k])]))   // 主题号先是地址里带的字，后来是数，当同一个
 const PALS = ['red', 'yellow', 'blue', 'white']
@@ -161,8 +166,10 @@ function methods(req, tools) {
   ...tale,   // 掷定以后重拉章节
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
-    const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
+    const on = d.diceRun?.enabled === true && !this.data.isPreview && !this.data.isMock &&
+      !d.carol && !this.data.carol && !isCarol(d.topicId) && !isCarol(this.data.topicId)
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
+    if (this._playLeft || this._playDisposed) return
     this._taleCame()
     if ('runStartMode' in d) this._runStartMode = normalizeRunStartMode(d.runStartMode)   // 服务器记着的开局方式：定了就不再问
     if (typeof d.runStarted === 'boolean') this._runStartedFact = d.runStarted
@@ -173,7 +180,7 @@ function methods(req, tools) {
     live = this
     this._tailOn()
     tap.feel(this)
-    require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
+    require.async('../../playrun/core/fonts.js').then((f) => { if (!diceInactive(this)) return f.loadFonts(this.data.dice.look) }, () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     const from = this._enterFrom && ((getApp() || {}).globalData || {}).enterTicket
     this._diceRecord = !!(from && from.record && String(from.topicId) === String(this.data.topicId))   // 从票夹「查看记录」来的：护照合上回票夹
     if (this._enterOn) this._diceEarly()
@@ -212,6 +219,7 @@ function methods(req, tools) {
   /** 取分包。失败先自己再取一次，again 又失败才算没取到；换了一次新的，旧的失败不算 */
   _diceFetch(again) {
     clearTimeout(this._diceNext)
+    if (diceInactive(this) || !this.data.dice.on) return
     const job = this._diceP = require.async('../../playrun/entry.js')
     job.then((kit) => { if (job === this._diceP) this._diceGot(kit) }, () => {
       if (job !== this._diceP || (this._plain && !this._diceTrying)) return
@@ -324,6 +332,7 @@ function methods(req, tools) {
   },
   /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
   _diceSend(url, method, data, step) {
+    if (diceInactive(this)) return Promise.resolve({ obsolete: true })
     if (url === '/api/play/check/run/check') {
       if (step && 'openId' in step) { if (step.openId) data.openId = step.openId }
       else { entry.step(this, req, data); if (step) step.openId = data.openId }
@@ -336,6 +345,7 @@ function methods(req, tools) {
     })
   },
   _diceRead(url, method, data) {
+    if (diceInactive(this)) return Promise.resolve({ obsolete: true })
     const at = url === plain.STATE ? diceAt(this._routeState) : ''
     const job = req(url, method, data, undefined, true)
     if (url !== plain.STATE) return job

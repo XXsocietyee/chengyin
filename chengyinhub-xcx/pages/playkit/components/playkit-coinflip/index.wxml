@@ -5,7 +5,7 @@
      眉题「抛硬币」+ 题目(商家那句);落定后按钮行撤掉,520ms 后出结果行:点阵勾 +「正面：…」+「继续」。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#000' : ''}}" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view bindtap="onFlip" class="gk cf {{full ? 'cf--full' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced cf--reduced' : ''}} {{land ? 'cf--land' : ''}} {{thud ? 'cf--thud' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
+  <view hover-class="{{full && guess && !flipping && !shown ? 'cf--press' : 'none'}}" hover-start-time="0" hover-stay-time="60" bindtap="onFlip" class="gk cf {{full ? 'cf--full' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced cf--reduced' : ''}} {{land ? 'cf--land' : ''}} {{thud ? 'cf--thud' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
     <view wx:if="{{gkInl}}" class="gk__k pe pe--blur">抛硬币</view>
     <view class="gk__t cf__k pe pe--blur" wx:if="{{!full && kicker}}">{{kicker}}</view>
 
