@@ -31,13 +31,13 @@ function lay(was, to, want, sign) {
 }
 
 const methods = {
-  // 与故事页两处 cy-toast 的 ms 一致。到时只解锁，不主动推进章节。
+  // 与故事页两处 cy-toast 的 ms 一致。到时只唤醒被挡住的换章。
   _holdBadgeNext() {
     if (!active(this.data) || this._playDisposed) return
     clearTimeout(this._badgeNextTimer)
     this.setData({ badgeNextHeld: true })
     this._badgeNextTimer = setTimeout(() => {
-      if (!this._playDisposed) this.setData({ badgeNextHeld: false })
+      if (!this._playDisposed) this.setData({ badgeNextHeld: false }, () => this._resumeChapter())
     }, 2200)
   },
   /* ---------- 空位 ---------- */

@@ -421,6 +421,9 @@ Component({
     },
     /** 圣诞章末的花环图到了才落下(第一次要等 OSS;之后有缓存,几乎同时) */
     onXmArt() { if (this._stage === 'end') this.setData({ 'endCard.lit': true }); },
+    onEndCoverErr() {
+      if (this._stage === 'end' && this.data.endCard && !this.data.endCard.xm) this.setData({ 'endCard.cover': '' });
+    },
     /** 本章插画载不到(测试机没有 OSS):底与挂球一起退回纯夜蓝 + 金星,不留一只空球 */
     onXmCoverErr() { if (this._stage === 'end') this.setData({ 'endCard.cover': '' }); },
     /** 完成屏化成细粉尘:照片按像素取色成 1–2px 的粉尘,从右上角开始、带湍流往右上吹散;文字同步吹走;方块炸回星点。减弱动态时直接切。 */

@@ -557,6 +557,7 @@ function methods(req) {
       if (!now || now.diceReview !== n.diceReview) return
       scope.shown = now.diceReview
       armExpiry(this, scope)
+      if (frame.dice) require('./dice-frame.js').clear(this)
       this.setData(frame.dice ? { diceReview: frame, 'dice.lock': true } : { diceReview: frame })
     }
     scope.pending = show
@@ -575,7 +576,7 @@ function methods(req) {
     const closing = this.data.diceReview
     if (closing) {
       const d = this.data.dice
-      this.setData(Object.assign({ diceReview: null }, closing.dice && reading(d) && d.on && !d.veil && !this._quizNow ? { 'dice.lock': false } : {}))
+      this.setData(Object.assign({ diceReview: null }, closing.dice && reading(d) && d.on && !d.veil && !this._quizNow ? { 'dice.lock': false } : {}), () => this._returnQuizPet())
     }
     if (!scope) return
     if (!currentReview(this, true)) return this._clearDiceReview()
@@ -902,10 +903,23 @@ function methods(req) {
   _quizSeen(nodeId) { return !!(this.data.dice || {}).on || !!(this._quizDid || {})[str(nodeId)] },
 
   /* ---------- 关 ---------- */
+  // 收题的缩放属于题卡。正文重新排好后，角宠按当前屏上的控件重新让位。
+  _returnQuizPet() {
+    if (this._playDisposed || this.data.carol || this._quizNow || this.data.diceReview || !this.data.chapterFull) return
+    if (this._cardFrame?.step === 'leave' && !this._cardFrame.main) require('./dice-frame.js').clear(this)
+    this._dicePet?.avoid?.()
+  },
   _quizDrop() {
     const q = this._quizNow
     this._quizSeatNow()
     this._quizNow = null
+    if (q && !this.data.carol) {
+      if (this._landWait?.id === q.nodeId) this._landGo()
+      if (q.done || this._chapterWait) wx.nextTick(() => {
+        this._returnQuizPet()
+        this._resumeChapter()
+      })
+    }
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
     if (q && q.done && this._quizFly > Date.now()) return   // 成品图还在飞：外壳留到落地，_quizDone 的定时器收
