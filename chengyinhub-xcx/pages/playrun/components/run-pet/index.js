@@ -36,7 +36,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
-  data: { ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
+  data: { clearance: '', ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     run() { if (this._on) this._build(); this._feel(); },
@@ -44,7 +44,7 @@ Component({
   },
   lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._drop(); } },
   pageLifetimes: {
-    show() { this._hid = false; if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._halt(); if (this._core) this._core.pause(); },
+    show() { this._hid = false; this.avoid(); if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._cancelAvoid(); this._halt(); if (this._core) this._core.pause(); },
     resize() { this._measure(); }
   },
   methods: {
@@ -77,7 +77,13 @@ Component({
       const k = m.take(); this.act(k === 1 ? 'idle' : k > 3 ? 'cheer' : 'talk', 1900); this.say(mood.text(k, this.data.pet));
     },
     /* 气泡照原型：说完淡掉再拿走，角落和做题都一样；cut 是题关了，马上拿走。还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
-    _show({ cut, ...p }) {
+    _show({ cut, continued, ...p }) {
+      if (continued) p.label = p.line;
+      else if (p.line) {
+        const spoken = require('./spoken.js');
+        p.label = spoken(p.line);
+        if (p.lines) p.lines = p.lines.map((t, i) => i === p.lines.length - 1 ? spoken(t) : t);
+      }
       const d = this.data, corner = d.mode === 'corner' && !d.reduced;
       if (p.tail) this._tail = p.tail; if (p.tucked === false && d.tucked) { this._out = true; wx.nextTick(() => { this._out = false; }); }
       if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
@@ -87,6 +93,7 @@ Component({
       const up = !!(p.line && !d.line && !d.reduced && this._clk), beat = p.nudge && p.nudge !== 'still' && !d.reduced;
       if (p.line !== undefined) p.pre = up || (d.pre && !!p.line);
       this.setData(p);
+      if (p.move || p.line !== undefined || p.tucked !== undefined) this.avoid();
       if (up) this._rise(); if (p.nudge === '') this._nods = 0; else if (beat) this._nod();
     },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
@@ -101,8 +108,8 @@ Component({
       const clk = this._clk, id = this._id = (this._id || 0) + 1; if (this._bye !== 1 || !clk) return; this._bye = 2; this.setData({ tail: this._tail + (this.data.tucked ? ' is-bye is-push' : ' is-bye') });
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
-    _hush() { this._bye = 0; if (this.data.line) this.setData({ line: '' }); },
-    _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
+    _drop() { this._stopped = true; this._cancelAvoid(); if (this._on && !this._hid && this.data.show && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
@@ -139,19 +146,58 @@ Component({
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, makeCanvas);
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
     },
-    _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); } return c[name](...a); },
+    _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); this.avoid(); } return c[name](...a); },
     /* ---- 手指 ---- */
     onTap() { if (!this._swiped) this._call('tap', []); },
     onDown(e) { this._sx = e.touches[0].clientX; this._swiped = false; },
     onUp(e) { const t = e.changedTouches[0], d = t.clientX - this._sx; if (this.data.mode === 'corner' && Math.abs(d) > 26) { this._swiped = true; this._call('tuck', [d > 0]); } },
     onFold() { this.fireFeel('press'); this._call('tuck', [true]); },
     onSay() { this._call('bubble', []); },
+    _cancelAvoid() { this._queued = this._mark = null; },
+    _avoidPage() {
+      const d = this.data;
+      if (!this._on || this._hid || this._stopped || !d.show || !d.storyCard || d.mode !== 'corner' ||
+          d.ball || this._onBall() || typeof getCurrentPages !== 'function') return;
+      const pages = getCurrentPages(), page = pages[pages.length - 1];
+      if (!page || !page.createSelectorQuery || page._themeHidden || page._playDisposed) return;
+      const p = page.data, dice = p.dice || {}, playKit = p.playKit || {}, advancedPlay = p.advancedPlay || {};
+      if (!p.chapterFull || p.carol || p.screen === 'gamePlay' || p.diceReview || p.quiz?.show || p.quiz?.lock || p.quiz?.veil ||
+          dice.lock || dice.veil || (dice.on || dice.scene) && dice.scene !== 'story' ||
+          OVER.some(k => p[k] && p[k].show !== false)) return;
+      // 开题时先有 advancedPlay，再有 wait/on。只有 told 仍是正文中的选项。
+      const told = playKit.told && (!playKit.quiz || playKit.quiz === 'told') &&
+        (advancedPlay.node == null || String(advancedPlay.node.nodeId) === String(playKit.told.node));
+      if (playKit.show || playKit.pop || !told && (advancedPlay.show || playKit.quiz)) return;
+      return page;
+    },
+    // 入队时就废弃旧测量，旧 nextTick 也不能清掉重开后排的那一帧。
+    avoid() {
+      const page = this._avoidPage();
+      if (!page) return this._cancelAvoid();
+      if (this._queued) return;
+      const mark = this._queued = this._mark = {};
+      wx.nextTick(() => {
+        if (this._queued !== mark) return;
+        this._queued = null;
+        if (page !== this._avoidPage()) return;
+        const q = page.createSelectorQuery(), told = page.data.playKit?.told;
+        for (const sel of ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext']) q.selectAll(sel).boundingClientRect();
+        q.exec(rows => {
+          if (this._mark !== mark || page !== this._avoidPage() || told !== page.data.playKit?.told) return;
+          const { windowWidth, windowHeight } = wx.getWindowInfo();
+          const { dice, advancedPlay, playKit } = page.data;
+          const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
+          const clearance = require('./clearance.js')(rows, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1);
+          if (clearance !== this.data.clearance) this.setData({ clearance });
+        });
+      });
+    },
     /* ---- 接口 ---- */
     carry(src) { if ((src || '') === (this._src || '')) return; this._src = src || ''; this._paper(); },
     ...actions,
     hush() { this._call('hush', []); }, gone() { this._call('gone', []); }, calm() { this._call('calm', []); },
     tucked() { return !!(this._core && this._core.tucked); },
     at() { return this._core ? this._core.at() : { x: 0, near: 1 }; }, box() { if (this._stage && this._onBall() !== this.data.ball) this._build(); return this._core ? this._core.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
-    stop() { if (!this._core) return; this._stopped = true; this._halt(); this._core.stop(); }
+    stop() { this._cancelAvoid(); this._stopped = true; if (!this._core) return; this._halt(); this._core.stop(); }
   }
 });
