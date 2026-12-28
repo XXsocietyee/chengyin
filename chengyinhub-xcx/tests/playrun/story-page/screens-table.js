@@ -3,7 +3,8 @@
 const test = require('node:test'), assert = require('node:assert/strict')
 const { visit, legs } = require('./screens.js')
 const OPEN = ['open', 'points', 'fly', 'gate', 'story']                  // 没有出发页：开局骰子 → 分点 → 路线图 → 第一章开场 → 故事
-const WALK = ['gate', 'story', 'duel', 'story', 'gate', 'story', 'gate', 'ball', 'story']   // 后三章各有一扇门；进了第二章掷路上那颗；路上体力见底补一次
+const NEXT = ['gate', 'story', 'gate', 'story']   // 章末完成、下一章开场都要点过再走
+const WALK = [...NEXT, 'duel', 'story', ...NEXT, ...NEXT, 'ball', 'story']   // 读完正文才从背包点恢复
 const END = ['duel', 'ending', 'tale', 'ending', 'passport']                      // 最后一掷 → 收尾那句 → 结局讲完 → 最后一屏 → 护照，演完回票夹
 const ALL = [...OPEN, ...WALK, ...END], names = ['start', 'open', 'points', 'map', 'gate', 'mid', 'end', 'tale', 'passport']
 const tell = (t, rows) => t.diagnostic(rows.at.map((x) => x.join(' ')).join(' → '))

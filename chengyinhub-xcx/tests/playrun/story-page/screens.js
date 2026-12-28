@@ -1,6 +1,6 @@
 'use strict'
 // 整趟每一屏的先后：从点「开始」到最后一屏，按顺序记下屏上最上面的是哪一屏。骰子那层再分到开局、分点、掷、题、结局。
-const assert = require('node:assert/strict'), { open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
+const assert = require('node:assert/strict'), { walkStep, open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
 const ms = (n) => new Promise((r) => setTimeout(r, n))   // 页面里的毫秒
 
 /** 屏名。空底（下一屏还没画出来）记成 wait，不算一屏 */
@@ -41,7 +41,10 @@ async function back(w) {
   for (let i = 0; !w.left; i += 1) {
     if (i > 3) throw new Error('按返回出不去：' + path.join(' → '))
     if (i) path.push(screenOf(w.page.data))
-    w.page.openLeaveConfirm(); await ms(1500); if (w.page.data.leavePop.show) w.page.onLeaveConfirm({ detail: { value: 1 } })
+    const pet = w.scene === 'pet'
+    w.page.openLeaveConfirm(); await ms(1500)
+    if (pet) assert.equal(w.page.data.leavePop.show, true, '宠物模式返回要确认离开')
+    if (w.page.data.leavePop.show) w.page.onLeaveConfirm({ detail: { value: 1 } })
   }
   return path
 }
@@ -52,6 +55,11 @@ const act = (w, kind) => press(w, () => w.page.onDiceAct({ detail: { type: 'open
 
 /** 停在 name 这一屏了：用例自己要在这里做点什么（切后台、退出再进）。没有就什么都不做 */
 const stand = (w, name) => w.at(w, name)
+function swipe(w, pane) {
+  const currentTarget = { dataset: { pane } }, x = pane === 'story' ? 260 : 100
+  w.page.onDiceHand({ type: 'touchstart', currentTarget, touches: [{ clientX: x, clientY: 300 }] })
+  w.page.onDiceHand({ type: 'touchend', currentTarget, changedTouches: [{ clientX: 360 - x, clientY: 300 }] })
+}
 const LEGS = {
   async start() {},   // 点「开始」进来就是骰子，没有出发页
   async open(w) { await w.until(() => w.scene === 'open', '开局', 12000); await stand(w, 'open'); await roll(w, 'start'); await w.tap('run-open'); await w.until(() => w.scene === 'points', '分点') },
@@ -75,9 +83,9 @@ const LEGS = {
   /** 支线的题、宠物模式：不点就不会来 */
   async side(w) {
     const go = async () => { await ms(300); w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.scene === 'quiz', '支线的题') }
-    await go(); await stand(w, 'quiz'); if (w.scene !== 'quiz') await go(); await w.tap('q-shell'); await w.until(() => w.run.side.done, '支线做完'); await w.tap('q-shell'); await w.until(() => w.scene === 'story', '回故事')
+    await go(); await stand(w, 'quiz'); if (w.scene !== 'quiz') await go(); await w.tap('q-shell'); await w.until(() => w.run.side.done, '支线做完'); await w.continueSide()
   },
-  async pet(w) { await ms(300); w.page._diceTell('pet-open'); await w.until(() => w.scene === 'pet', '宠物模式'); await stand(w, 'pet'); if (w.scene === 'pet') { w.page.openLeaveConfirm(); await w.until(() => w.scene === 'story', '回故事') } },
+  async pet(w) { await ms(300); swipe(w, 'story'); await w.until(() => w.scene === 'pet', '宠物模式'); await stand(w, 'pet'); if (w.scene === 'pet') { swipe(w, 'pet'); await w.until(() => w.scene === 'story', '回故事') } },
   async end(w) { await walk(w, 'end'); await act(w, 'end'); await roll(w, 'end'); await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') { await stand(w, 'solo'); if (w.scene === 'ending') await w.tap('story-ending') } },
   async tale(w) { const told = () => w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await told(); await stand(w, 'tale'); await told(); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await stand(w, 'last'); await w.tap('story-ending') },
   async passport(w) {
@@ -97,7 +105,7 @@ async function walk(w, kind) {
   for (let g = 0; w.run.canRoll !== kind; g += 1) {
     if (g > 20) throw new Error('走不到 ' + kind)
     await clear(w)
-    if (w.scene === 'ball') { await stand(w, 'ball'); await w.until(() => w.scene === 'ball' || !w.run.zero.length, '恢复球'); if (w.scene === 'ball') await w.tap('run-ball'); await w.until(() => !w.run.zero.length && w.scene === 'story', '回故事') } else await w.stop()
+    await walkStep(w, stand)
   }
   await sleep(150); await clear(w)
 }

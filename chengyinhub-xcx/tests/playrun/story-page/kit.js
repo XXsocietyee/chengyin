@@ -1,6 +1,7 @@
 'use strict'
 // 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。
 // 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上。时间走得快十倍。
+const assert = require('node:assert/strict')
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
 const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
@@ -30,7 +31,7 @@ const HAND = {
     if (d.on && d.vis && !d.away && !d.back && d.retry && d.canTap) c.onBounce()
   },
   // 题：外壳收题组件的作答；这里直接交第 i 个，剩下的（发、等、演、回复、继续）都是真的
-  'q-shell': (c, i) => () => { const p = c._m.view().ph; if (p === 'read') c.onNext(); else if (p === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
+  'q-shell': (c, i) => () => { if (c._m.view().ph === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
   'run-pet': (c) => () => c.onTap(),
   'run-pet-mode': (c) => () => c.close(),
   // 结局：点一下快进，再点「收下」；那句话单独一屏时往上滑
@@ -101,6 +102,14 @@ async function open(o = {}) {
       await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
       log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))
     },
+    async continueSide() {
+      const c = stage.c.kids['q-shell']
+      await w.until(() => c.live && c.data.st.read && c.data.st.ready && c.data.view.show, '答对后露出继续')
+      await sleep(100)
+      assert.ok(w.scene === 'quiz' && c.live && c.data.st.read && c.data.st.ready, '没点继续就退题了')
+      c.onNext()
+      await w.until(() => w.scene === 'story', '回故事')
+    },
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.startStoryIntro() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
@@ -110,5 +119,43 @@ async function open(o = {}) {
     close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
   return w
 }
+// 体力归零仍能读正文。读完后从背包点恢复，退出重进也要再点一次。
+async function openBall(w) {
+  const p = w.page, d = p.data
+  await w.until(() => d.order === 'read' && d.chapterFull && !d.chapterGate.show && !d.routeFly.show && d.chapterParas.length && d.chapterParas.length <= d.paraLimit, '读完正文')
+  await sleep(200)
+  assert.equal(w.scene, 'story', '没点恢复就弹球了')
+  assert.ok(w.run.zero.includes('sta') && d.bagRunOn, '背包没有归零的体力')
+  await p.openThemeBackpack()
+  assert.ok(d.themeBackpackOpen && d.themeBag.healRow && !d.themeBagBusy, '背包不能点恢复')
+  await p.onThemeBagAction({ detail: { operation: 'HEAL' } })
+  await w.until(() => !d.themeBackpackOpen && w.scene === 'ball', '收起背包进入恢复球')
+}
+async function walkStep(w, stand) {
+  const p = w.page, d = p.data
+  if (p._chapterTrailNext) {
+    p.onStoryDone()
+    await w.until(() => d.chapterGate.show && d.chapterGate.endOnly, '章末')
+    p.continueChapterGate()
+    await w.until(() => d.chapterGate.show && !d.chapterGate.endOnly, '下一章开场')
+    p.continueChapterGate()
+  }
+  await w.until(() => d.order === 'read' && !d.chapterGate.show && !d.routeFly.show, '进入正文')
+  if (!w.run.zero.includes('sta')) return w.stop()
+  const posts = () => w.log.filter(l => l.endsWith('/run/heal')).length
+  let before = posts()
+  await openBall(w)
+  if (stand) await stand(w, 'ball')
+  if (w.page !== p) {
+    before = posts()
+    await openBall(w)
+  }
+  assert.equal(w.scene, 'ball')
+  assert.equal(posts(), before, '没碰球就交了恢复')
+  await w.tap('run-ball')
+  await w.until(() => !w.run.zero.length, '撞满')
+  await w.until(() => w.scene === 'story', '回故事')
+  assert.equal(posts() - before, 1, '恢复只交一次')
+}
 fast()
-module.exports = { open, fetched, sleep, mock, H, X }
+module.exports = { walkStep, open, fetched, sleep, mock, H, X }

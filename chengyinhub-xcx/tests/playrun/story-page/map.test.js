@@ -1,11 +1,11 @@
 'use strict'
 // 真页面走到结局：带经纬度的先演路线图再到护照；一站都不带的直接护照；画不出来、半路返回都接得住
-const test = require('node:test'), assert = require('node:assert/strict'), { open, sleep } = require('./kit.js'), { component } = require('./mount.js')
+const test = require('node:test'), assert = require('node:assert/strict'), { walkStep, open, sleep } = require('./kit.js'), { component } = require('./mount.js')
 const GO = { rolls: [15, 19, 18], ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } }, geo = (d) => d.nodes.forEach((n, i) => { n.latitude = .001 + i * .001; n.longitude = .001 + (i % 3) * .0007 })
 async function end(t, o, then) {
   const w = await open({ ...GO, ...o }); if (then) then(t); t.after(() => w.close()); const roll = async (kind) => { if (kind) w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind, from: null } } }); const k = kind || 'start'; await w.tap('run-duel'); await w.until(() => w.run[k], '掷出'); if (!w.run[k].final) await w.tap('run-duel', 1); await w.tap('run-duel') }
   await w.enter(); await roll(); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
-  for (const kind of ['mid', 'end']) { for (let g = 0; w.run.canRoll !== kind || w.scene !== 'story'; g++) { assert.ok(g < 20, '走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop(); await sleep(150) } await roll(kind); await w.until(() => w.scene !== 'duel', '掷完') }
+  for (const kind of ['mid', 'end']) { for (let g = 0; w.run.canRoll !== kind || w.scene !== 'story'; g++) { assert.ok(g < 20, '走不到'); await walkStep(w); await sleep(150) } await roll(kind); await w.until(() => w.scene !== 'duel', '掷完') }
   if (w.scene === 'ending') await w.tap('story-ending'); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏')
   w.scenes = () => w.log.filter((l) => /^view (ending|map|passport|card)/.test(l)).map((l) => l.slice(5).split('/')[0]).filter((s, i, a) => s !== a[i - 1]); return w
 }
