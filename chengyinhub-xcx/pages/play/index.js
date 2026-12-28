@@ -1762,6 +1762,7 @@ Page({
     if (this.data.chapterCards.length > 1) {
       const idx = this.data.chapterCards.findIndex(c => String(c.id) === String(this.data.chapter.id));
       /* 原型切换章节:弹窗(z130)盖在故事上(.chfull z106),取消 / ✕ 回到原章;真选了章由 onPickChapter 自己关了再开 */
+      if (typeof this._airRest === 'function') this._airRest();
       const states = this._chapterPickStates(); this.setData({ 'chapterPick.show': true, 'chapterPick.cur': Math.max(0, idx), 'chapterPick.states': states, 'chapterPick.acts': this._chapterPickActs(states, Math.max(0, idx)) }); return;
     }
     // 地点卡层已删:唯一的选点面就是卡包(用户裁决「完整地点列表=卡包」),别让入口点了没反应。

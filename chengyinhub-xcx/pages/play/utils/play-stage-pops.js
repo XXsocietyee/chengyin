@@ -32,9 +32,12 @@ function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] 
 function chapterPickActs(cards, states, cur, expiredText) {
   return (cards || []).map((c, i) => {
     const st = (states || [])[i];
-    const title = String((c && c.title) || '');
-    return { text: c && c.meta ? c.meta + '\u3000' + title : title, value: i, ghost: i !== cur, disabled: st === 'locked',
-      note: st === 'completed' ? '已完成' : (st === 'visit' ? (expiredText || '到访后解锁') : (st === 'locked' ? '未解锁' : '')) };
+    const locked = st === 'locked';
+    const meta = c && c.meta ? String(c.meta) : `第${i + 1}章`;
+    const title = locked ? '' : String((c && c.title) || '');
+    const text = locked ? meta : (c && c.meta ? meta + '\u3000' + title : title);
+    return { text, value: i, ghost: i !== cur, disabled: locked,
+      note: st === 'completed' ? '已完成' : (st === 'visit' ? (expiredText || '到访后解锁') : (locked ? '未解锁' : '')) };
   });
 }
 const WALK_M_PER_MIN = 80;
