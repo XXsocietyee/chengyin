@@ -11,7 +11,7 @@ Component({
   properties: {
     air: { type: null, value: null }, tilt: { type: String, value: '' }, stop: { type: Boolean, value: false }, under: { type: Boolean, value: false }, part: { type: String, value: '' }, off: { type: Boolean, value: false },
   },
-  data: { list: [], s: {}, lean: { x: 0, y: 0 }, sheen: null, on: false, away: false },
+  data: { list: [], s: {}, lean: { x: 0, y: 0 }, sheen: null, on: false, away: false, none: [] },
   observers: {
     air() { this._build(); },
     tilt(v) { this._lean(v); },
