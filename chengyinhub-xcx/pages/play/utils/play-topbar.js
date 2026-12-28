@@ -10,7 +10,7 @@ const RIM_METERS = 150;                 // 雷达半径大约覆盖的距离(地
 const FAR_METERS = 30000;               // 人离下一站这么远(在家先看、外地打开):圆里以下一站为中心,不然是一片没有路的底
 const HEADING_STEP = 4;                 // 朝向变化小于这个角度不 setData
 
-const { chinaParts } = require('../../../utils/datetime.js');
+const panelReply = require('./panel-reply.js');
 const PF = require('./perf-flags.js');   // radar / hud 构建期开关
 const compassRef = require('./compass-ref.js');   // 同包副本(scripts/shared-copies.json compass-ref;计数挂在 wx 上与 playkit 那份共享)· 真机 1219 R4:和罗盘玩法卡共用开关,谁关都不掐另一个
 function bearing(from, to) {
@@ -32,8 +32,6 @@ function rimPointer(player, target, heading) {
 const far = (d) => { const p = d.fmPlayer, t = d.nextNode; return !!(d.dice && d.dice.on && p && t && p.lat && t.lat && meters(p, t) > FAR_METERS); };
 /** 圆里要的两样:边上指针、是不是离得太远(太远时没有指针,也不画「我」;只管开了掷骰的,别的主题照旧) */
 const rim = (d, heading) => { const navFar = far(d); return { navFar, navRim: navFar ? null : rimPointer(d.fmPlayer, d.nextNode, heading) }; };
-const REL = { ally: '信任', neutral: '中立', guarded: '戒备' };
-function hhmm(at) { const t = Number(at) > 0 ? chinaParts(Number(at)) : null; if (!t) return ''; const p = (n) => (n < 10 ? '0' : '') + n; return p(t.hours) + ':' + p(t.minutes); }  // L02-077
 // 日志里的数值变化用主题自己的叫法(生命值 / 保温储备 …),不写死「HP」
 function delta(l, bag) {
   const names = (bag && bag.names) || {}, out = [];
@@ -52,6 +50,17 @@ const data = {
   casebook: { show: false, loading: false, error: '', facts: [], relations: [], costs: [], log: [], found: 0, total: 0 },
   journeyRewards: { show: false, loading: false, error: '', rows: [] },
 };
+
+function panelCurrent(page, key, counter) {
+  if (page.data[key] && page.data[key].loading && page[counter] && page[counter]()) return null;
+  const session = () => String((page._routeState || {}).sessionId || '');
+  const run = session(), scope = page._sessionKey && page._sessionKey();
+  const current = () => !page._playDisposed && current === page[counter] && page.data[key] && page.data[key].show
+    && run === session() && (!page._sessionKey || scope === page._sessionKey())
+    && (!page._isPlayAccountCurrent || page._isPlayAccountCurrent());
+  page[counter] = current;
+  return current;
+}
 
 function methods(req) {
   // 写成 const 对象再返回:台账 / 处理器门禁(xcx-scan)只扫模块里 `const X = {` 的键
@@ -127,43 +136,24 @@ function methods(req) {
     },
     openCasebook() {
       // L02-010
-      if (this.data.casebook && this.data.casebook.show && this.data.casebook.loading) return;
-      const seq = this._casebookSeq = (this._casebookSeq || 0) + 1;
-      const stale = () => seq !== this._casebookSeq || this._playDisposed || !(this.data.casebook && this.data.casebook.show);
+      const current = panelCurrent(this, 'casebook', '_casebookCurrent');
+      if (!current) return;
       this.setData({ 'casebook.show': true, 'casebook.loading': true, 'casebook.error': '' });
-      req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true).then((res) => {
-        if (stale()) return;
-        if (!ok(res)) { this.setData({ 'casebook.loading': false, 'casebook.error': (res && res.msg) || '案件册暂时没有读到' }); return; }
-        const d = res.data;
-        this.setData({ casebook: { show: true, loading: false, error: '',
-          facts: d.facts || [], costs: d.costs || [],
-          relations: (d.relations || []).map((r) => Object.assign({}, r, { stateLabel: REL[r.state] || '中立' })),
-          log: (d.log || []).map((l, k) => Object.assign({}, l, { k, time: hhmm(l.at), delta: delta(l, this.data.themeBag) })),   // 真机 Q107c:k 作 wx:key
-          found: Number(d.found) || 0, total: Number(d.total) || 0 } });
-      }).catch(() => { if (!stale()) this.setData({ 'casebook.loading': false, 'casebook.error': '案件册暂时没有读到' }); });
+      req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true).then(panelReply(this, current, 'casebook', ok, delta))
+        .catch(() => { if (current()) this.setData({ 'casebook.loading': false, 'casebook.error': '案件册暂时没有读到' }); });
     },
-    closeCasebook() { this._casebookSeq = (this._casebookSeq || 0) + 1; this.setData({ 'casebook.show': false, 'casebook.loading': false }); },
+    closeCasebook() { this._casebookCurrent = null; this.setData({ 'casebook.show': false, 'casebook.loading': false }); },
     /** 各站的奖励。这里的「各站奖励」和掷骰护照都要读，只写这一处 */
     _journeyBag() { return req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true); },
     openJourneyRewards() {
-      if (this.data.journeyRewards && this.data.journeyRewards.show && this.data.journeyRewards.loading) return;
-      const seq = this._rewardsSeq = (this._rewardsSeq || 0) + 1;
-      const stale = () => seq !== this._rewardsSeq || this._playDisposed || !(this.data.journeyRewards && this.data.journeyRewards.show);
+      const current = panelCurrent(this, 'journeyRewards', '_rewardsCurrent');
+      if (!current) return;
       this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': !this.data.isPreview, 'journeyRewards.error': '' });
       if (this.data.isPreview) return;   /* 预览没有局:各站奖励按站点列出(proto-sheets) */
-      this._journeyBag().then((res) => {
-        if (stale()) return;
-        if (!ok(res)) { this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': (res && res.msg) || '奖励暂时没有读到' }); return; }
-        const names = {};
-        (this.data.nodes || []).forEach((n) => { names[String(n.nodeId)] = n.name; });
-        const rows = (res.data.items || res.data.nodes || []).filter((it) => it.reward && it.status !== 'none').map((it) => ({
-          nodeId: it.nodeId, name: names[String(it.nodeId)] || '', reward: it.reward,
-          state: it.status === 'claimed' ? '已领' : (it.claimableAt ? '待领取' : '完成后可领'),
-        }));
-        this.setData({ journeyRewards: { show: true, loading: false, error: '', rows } });
-      }).catch(() => { if (!stale()) this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': '奖励暂时没有读到' }); });
+      this._journeyBag().then(panelReply(this, current, 'journeyRewards', ok))
+        .catch(() => { if (current()) this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': '奖励暂时没有读到' }); });
     },
-    closeJourneyRewards() { this._rewardsSeq = (this._rewardsSeq || 0) + 1; this.setData({ 'journeyRewards.show': false, 'journeyRewards.loading': false }); },
+    closeJourneyRewards() { this._rewardsCurrent = null; this.setData({ 'journeyRewards.show': false, 'journeyRewards.loading': false }); },
   };
   return api;
 }
