@@ -5,7 +5,7 @@ const PF = require('./page-fall.js')
 const frame = require('./dice-frame.js')
 const hero = require('./dice-hero.js')
 const world = require('./proto-world.js')
-const { skyOn } = require('./story-sky.js')
+const { skyOn, bindStyle, unbindStyle } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const entry = require('./dice-question-entry.js')
@@ -186,10 +186,16 @@ function methods(req, tools) {
     if (at.sessionId) o.sessionId = at.sessionId
     const run = this._diceSoon = { key: sameAsk(Object.assign(o, { pet: this.data.dice.pet })), busy: true, over: false }
     let soon = this._diceSoonOf('state')
-    const ask = () => { const s = soon; soon = null; return s ? s.then((r) => r || this._diceRead(plain.STATE, 'GET', o)) : this._diceRead(plain.STATE, 'GET', o) }
+    const fetchState = () => this._playLeft || this._playDisposed ? Promise.resolve({ netFail: true }) : this._diceRead(plain.STATE, 'GET', o)
+    const ask = () => { const s = soon; soon = null; return s ? s.then((r) => r || fetchState()) : fetchState() }
     const read = () => ask().catch((e) => e || {}).then((r) => {
       run.busy = false
-      if (r.netFail && this._enterOn && !this._playDisposed && this._diceSoon === run) return new Promise((f) => setTimeout(f, RETRY)).then(read)
+      if (r.netFail && this._enterOn && !this._playDisposed && this._diceSoon === run) {
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => { this._diceWake = null; resolve(read()) }, RETRY)
+          this._diceWake = () => { clearTimeout(timer); run.over = true; resolve(r) }
+        })
+      }
       run.over = true; return r
     })
     run.job = read()
@@ -207,7 +213,7 @@ function methods(req, tools) {
   _diceFetch(again) {
     clearTimeout(this._diceNext)
     const job = this._diceP = require.async('../../playrun/entry.js')
-    job.then((kit) => this._diceGot(kit), () => {
+    job.then((kit) => { if (job === this._diceP) this._diceGot(kit) }, () => {
       if (job !== this._diceP || (this._plain && !this._diceTrying)) return
       if (again) this._diceFail(); else this._diceNext = setTimeout(() => this._diceFetch(true), RETRY)
     })
@@ -240,6 +246,7 @@ function methods(req, tools) {
     if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
     clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
+      this._diceReleaseHost()
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this); kit.voice.into(this, storyResume); kit.quizSound.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
@@ -266,7 +273,12 @@ function methods(req, tools) {
     this._plainStop()
     if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
     this._diceSet({ lost: false, plain: null, wait: false })
-    kit.diceVisit.where(this).then((w) => { this._diceFar = w === 'page'; if (this._dice) this.setData({ 'dice.ready': true }, () => this._diceStart(0)) })
+    const host = this._dice
+    kit.diceVisit.where(this).then((w) => {
+      if (this._dice !== host || this._playLeft || this._playDisposed) return
+      this._diceFar = w === 'page'
+      this.setData({ 'dice.ready': true }, () => { if (this._dice === host) this._diceStart(0) })
+    })
   },
   /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面。broken 是 'net'：画面好好的，只是没连上 */
   _diceFail(broken) {
@@ -275,6 +287,7 @@ function methods(req, tools) {
     this._diceNet = this._diceNet === undefined && broken === 'net' && !!this._diceStage   // 自己换回只试一次，又没成就等玩家点
     clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
+    if (this._dice && this._dice.free) this._dice.free()
     this._diceStage = this._dice = null; this._taleLet(); this._diceTrying = this._diceNoted = false; this._dicePetOff(); if (this._bagOff) this._bagOff()
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, way: null, veil: false, lock: false, lost: true, note: false, seatH: 0 })   // 罗盘卡没了，空位里换回自己放的那一张
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
@@ -329,7 +342,7 @@ function methods(req, tools) {
     return plain.readState(this, job).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
   },
   _diceSet(patch) {
-    if (!this.data.dice.on) return   // 收掉以后才到的，不写
+    if (this._playLeft || this._playDisposed || !this.data.dice.on) return   // 收掉以后才到的，不写
     if (storyPrint.enabled(this.data)) {
       if (patch.side && patch.side.d && Array.isArray(patch.side.d.lines)) patch = { ...patch, side: { ...patch.side, d: sidePrint(patch.side.d) } }
       if (patch.past && patch.past.side && Array.isArray(patch.past.side.lines)) patch = { ...patch, past: { ...patch.past, side: sidePrint(patch.past.side) } }
@@ -701,7 +714,19 @@ function methods(req, tools) {
     if (this._bagLive) this._bagLive(bag); else this._applyBagRun(bag, k.panelItems)
     this._applyRunPanels(run, k.panelRun)
   },
+  _diceReleaseHost() {
+    if (this._dice && this._dice.free) this._dice.free()
+    if (this._diceLook) this._diceLook.free()
+    if (this._diceWallet) this._diceWallet.free()
+    this._diceLook = this._diceWallet = null
+  },
   _diceFree() {
+    if (live === this) live = null
+    this._diceSoon = null
+    if (this._diceWake) { this._diceWake(); this._diceWake = null }
+    unbindStyle(this, '.chfull__stage')
+    this._diceG = null
+    clearTimeout(this._hushT)
     stuckClear(this)
     this._stuckCounts = null
     if (this._lostEye) this._lostEye.disconnect()
@@ -724,12 +749,12 @@ function methods(req, tools) {
     this._diceT = this._diceLate = null
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop(); if (this._wayDone) this._wayDone()
+    if (this._playLeft) clearTimeout(this._wayC)
     if (this._diceStage && !this._diceHome) this._diceStage.stop()   // 往票夹走的那一下还看得见它：不撤，拆页面时它自己收
-    if (this._diceLook) this._diceLook.free()
-    this._dicePetOff(); if (this._diceWallet) this._diceWallet.free()
+    this._diceReleaseHost()
+    this._dicePetOff()
     if (this._taleOn) { this._taleOn.due = false; this._taleLet() } this._tale = null
-    this._diceSeen = ''; this._diceWallet = this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
-    if (live === this) live = null
+    this._diceSeen = ''; this._diceStage = this._dice = this._diceP = null; this._diceWant = false
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
   _dicePetOff() {
@@ -743,7 +768,7 @@ function methods(req, tools) {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
     this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil ? 1 : 0) }
-    this.applyAnimatedStyle('.chfull__stage', PF.fallUpdater(this._diceG, look))
+    bindStyle(this, '.chfull__stage', PF.fallUpdater(this._diceG, look), {}, this._diceG.p)
   },
   _diceTip(v) {
     const g = this._diceG

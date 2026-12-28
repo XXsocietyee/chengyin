@@ -35,19 +35,21 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
 function createHost({ set, page }) {
+  let dead = false, openT = 0;
   const shaker = createQuake((quake) => set({ quake }));
   let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}', touched = 0;
   let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
   let bow = '';   // 最后一掷收场时后面接的那一样到哪一步了，见 run-stage/engine/flow.js 的 bow
   let taleing = false;   // 结局还在铺：这时候点的都不算，不然正文还停在旧的那一页就往下走了
   let veil = false, hold = false, holdT = 0, out = false;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出 | 支线那几行已经飞成题了，正文里的先空着
-  const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
+  const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = (id) => !dead && page.kid && page.kid(id);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
   let font = '', kai = '', spoke = '', watch = 0;
   // 手写字体装好了才把名字给页面：回声、支线、进题的过场照这个名字画
   loadFonts(look).then((list) => { font = list.includes('CyMaShan') ? 'CyMaShan' : ''; kai = list.includes('CyWenKai') ? 'CyWenKai' : ''; if (kid() && run) set({ font, kai }); });
 
   function paint() {
+    if (dead) return;
     if (!run || !run.enabled) { set({ mid: null, side: null, past: null, end: null, echo: null, way: null, walked: '', sum: 0, near: null }); return; }
     const paras = page.paras(), prior = page.prior(), inks = Object.assign({}, wrote, ink.all(run)), asks = page.asks ? page.asks() : 0, last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last }); }
@@ -73,6 +75,7 @@ function createHost({ set, page }) {
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */
   function listen() {
     clearTimeout(watch);
+    if (dead) return;
     if (scene !== 'story' || !kid()) { spoke = ''; set({ tall: false }); return; }
     const pet = kid().selectComponent && kid().selectComponent('#pet'), line = (pet && pet.data.line) || '', pill = kid('#walkPill');
     if (line + !!pill !== spoke) { spoke = line + !!pill; hand.covers(pet, pill).then((tall) => { if (kid() && line + !!pill === spoke) set({ tall }); }); }
@@ -81,6 +84,7 @@ function createHost({ set, page }) {
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
 
   function view(v) {
+    if (dead) return;
     const was = scene, balled = ball;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
@@ -160,12 +164,18 @@ function createHost({ set, page }) {
   function closed({ stop }) { if (stop === 0 && side === 'opening') { side = 'idle'; paint(); } }
 
   return {
+    free() {
+      dead = true;
+      clearTimeout(watch); clearTimeout(holdT); clearTimeout(openT);
+      rest.free(); shaker.free(); swipe.drop();
+      run = null; wrote = {}; side = 'idle';
+    },
     view,
     run(next) {
       if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = taleing = false; bow = ''; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
-    page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
+    page(type, payload) { if (!dead && Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
     paint,
     /** 主线的一站是第几站：现在该去的，或者走过的。这一份状态里没有就是 0 */
     stopOf(nodeId) {
@@ -177,18 +187,19 @@ function createHost({ set, page }) {
     quiz(p) { asking = true; page.tell('question', p); },
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
+      if (dead) return;
       const p = payload || {};
       if (type === 'far') { set({ far: !!p.on }); return; }
       if (type === 'next') { page.next(p.from); return; }
       if (type === 'heard') { page.heard(p); return; }
       const early = type === 'open-roll' && p.kind === 'end' && page.miss && page.miss(run);
-      if (early) { opening = 'end'; paint(); page.tellMiss(early); setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
+      if (early) { opening = 'end'; paint(); page.tellMiss(early); clearTimeout(openT); openT = setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
       if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
       if (type === 'mid-seen') page.tell('mid-seen');
       if (type === 'item') page.tell('act', { op: 'item', args: p });
       if (type === 'heal-open') page.tell('heal');
       if (type === 'written') { ink.put(run, p.stop, p.said); wrote[p.stop] = p.said; paint(); }   // 题还盖着，故事底下先摆成写过的那一句
-      if (type === 'open-question') { side = 'opening'; paint(); const go = (from) => { if (side === 'opening') page.tell('question', from && from.length ? { stop: 0, from } : { stop: 0 }); }; if (page.sideFrom) page.sideFrom(go); else go(); }
+      if (type === 'open-question') { side = 'opening'; paint(); const go = (from) => { if (!dead && side === 'opening') page.tell('question', from && from.length ? { stop: 0, from } : { stop: 0 }); }; if (page.sideFrom) page.sideFrom(go); else go(); }
     },
     wait: () => taleing,
     /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从护照回来的再点，就再看护照 */

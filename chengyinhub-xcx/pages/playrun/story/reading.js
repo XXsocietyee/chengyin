@@ -26,7 +26,22 @@ const LAND_MS = 3000      // 落地以后这么久里整章又铺一遍，正在
 const NEXT_MS = 120       // 一段写完，隔一下再写下一段
 const WATCH_MS = 1000     // Skyline 多久看一次有没有该出没出的段
 
+// 退出页面时回收这一次的弹簧和等待中的回调。临时隐藏不调用。
+function dropHero(page) {
+  const h = page._heroAt
+  if (!h) return
+  page._heroAt = null
+  clearTimeout(h.open); clearTimeout(h.end)
+  if (h.clear) h.clear()
+}
+
 const methods = {
+  _readingOff() {
+    clearInterval(this._inkT); clearInterval(this._firstT)
+    clearTimeout(this._penT); clearTimeout(this._narrOnT)
+    if (this._inkTimers) { this._inkTimers.forEach(clearTimeout); this._inkTimers.clear() }
+    dropHero(this)
+  },
   /* ---------- 出字 ---------- */
   /** 新开一章、重进：第一段也按主题出字，不直接是写好的。r = 这一段原来的动效 */
   _firstFx(fx, item, i) {
@@ -59,7 +74,10 @@ const methods = {
   /** 这一段开始写了：写完换回一整段系统的字 */
   _inkDone(i, p) {
     if (!p.ink || !p.chars) return
-    setTimeout(() => this._inkPlain([i], p.text), spend(p, this.data.mk))
+    if (this._playLeft || this._playDisposed) return
+    const timers = this._inkTimers || (this._inkTimers = new Set()), text = p.text
+    const timer = setTimeout(() => { timers.delete(timer); this._inkPlain([i], text) }, spend(p, this.data.mk))
+    timers.add(timer)
   },
   _inkPlain(list, text) {
     if (this._playDisposed) return
@@ -186,8 +204,10 @@ const methods = {
   /** Skyline 没有 this.animate，点开大图这一段走 worklet。true = 接走了；别的机器、减弱动态照原来的 */
   _heroGrow(from) {
     if (this.renderer !== 'skyline' || !wx.worklet || !this.applyAnimatedStyle || this.data.reducedMotion || !from || !from.width || !wx.worklet.spring) return false
+    if (this._playLeft || this._playDisposed) return false
+    dropHero(this)
     const mine = this._heroAt = {}, open = () => { if (this._heroAt === mine && !this._playDisposed && this.data.heroBox.show && !this.data.heroBox.on) this.setData({ 'heroBox.on': true }) }
-    setTimeout(open, 300)   // 量不到、绑不上，图也要出来
+    mine.open = setTimeout(open, 300)   // 量不到、绑不上，图也要出来
     wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
       const to = res && res[0], W = wx.worklet
       if (this._heroAt !== mine || this._playDisposed || !this.data.heroBox.show || this.data.heroBox.on) return
@@ -195,8 +215,13 @@ const methods = {
       const px = W.shared(0), py = W.shared(0)
       const up = grow(px, py, from.left + from.width / 2 - (to.left + to.width / 2), from.top + from.height / 2 - (to.top + to.height / 2), from.width / to.width)
       this.applyAnimatedStyle('.lbx__img', up, { immediate: true }, (r) => {
+        mine.clear = () => {
+          if (W.cancelAnimation) try { W.cancelAnimation(px); W.cancelAnimation(py) } catch (e) { /* 页面已卸载 */ }
+          if (r && r.styleId != null && this.clearAnimatedStyle) try { this.clearAnimatedStyle('.lbx__img', [r.styleId], () => {}) } catch (e) { /* 已经关掉了 */ }
+        }
+        if (this._heroAt !== mine || this._playDisposed || !this.data.heroBox.show) { mine.clear(); return }
         open(); px.value = W.spring(1, { stiffness: 230, damping: 20, mass: 1 }); py.value = W.spring(1, { stiffness: 179.4, damping: 17.6, mass: 1 })
-        setTimeout(() => { if (this._heroAt === mine && !this._playDisposed && r && this.clearAnimatedStyle) try { this.clearAnimatedStyle('.lbx__img', [r.styleId], () => {}) } catch (e) { /* 已经关掉了 */ } }, GROW_MS)
+        mine.end = setTimeout(() => { if (this._heroAt === mine) dropHero(this) }, GROW_MS)
       })
     })
     return true

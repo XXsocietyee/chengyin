@@ -22,7 +22,7 @@ const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.net
 function createLook({ world, page }) {
   const air = createAir({ world, page, sky: () => !!page._sky, bank: AIR });
   const back = createBackdrop({ world, page, ground, then: air.sync, bank: BACK });
-  let timers = [], again = [], flat = false;
+  let timers = [], again = [], flat = false, dead = false;
   const sq = ['paper', 'cyber'].includes(page.data.dice.look) ? 3 : CARD.RAD[page.data.dice.look] || 19;
   page._diceSet({ bg: skin(page.data.dice.look, page.data.dice.pal).bg, card: `${CARD.vars(CARD.tint(page.data.dice.look, page.data.dice.pal))};--nr:${sq}px;--ng:${sq > 9 ? 22 : Math.min(5, sq)}px` });   // 大地图底下那张卡，和下一站那张同一身料子
   const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
@@ -33,6 +33,7 @@ function createLook({ world, page }) {
 
   /* ---------- 正文两头 ---------- */
   function put(rects, pet) {
+    if (dead) return;
     const d = page.data, box = rects[0];
     if (!box || !box.height || !d.dice.on) return;
     const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
@@ -47,17 +48,19 @@ function createLook({ world, page }) {
     page.selectAllComponents('.dice-veil').forEach((v) => { if (v.follow) v.follow({ top: page._skyTop, gx: page._skyGx, gy: page._skyGy }); });
   }
   function measure() {
-    if (page._playDisposed || !page.data.chapterFull || page.data.dice.scene === 'quiz') return;   // 题盖着的时候宠物和听读不在，量了也不算数：留着原来的，飞回来那一刻底下就是收好的
+    if (dead || page._playDisposed || !page.data.chapterFull || page.data.dice.scene === 'quiz') return;   // 题盖着的时候宠物和听读不在，量了也不算数：留着原来的，飞回来那一刻底下就是收好的
     const q = page.createSelectorQuery();
     q.select('.chfull').boundingClientRect();
     TOPS.forEach((s) => q.select(s).boundingClientRect());
     q.exec((r) => {
+      if (dead) return;
       const stage = page.selectComponent('#diceStage'), pet = stage && stage.selectComponent && stage.selectComponent('#pet');
       if (!pet || page.data.dice.scene !== 'story' || !pet.createSelectorQuery) { put(r || [], []); return; }
       pet.createSelectorQuery().select('.rp__hit').boundingClientRect().select('.rp__fold').boundingClientRect().exec((p) => put(r || [], p || []));
     });
   }
   function remeasure() {
+    if (dead) return;
     again.splice(0).forEach(clearTimeout);
     AGAIN.forEach((ms) => later(again, measure, ms));
   }
@@ -77,10 +80,11 @@ function createLook({ world, page }) {
   }
 
   return {
-    laid() { back.sync(); remeasure(); },
+    laid() { if (!dead) { back.sync(); remeasure(); } },
     view: remeasure,
     top: () => back.top,
     fall(v) {
+      if (dead) return;
       const down = String(v).startsWith('down');
       if (down === flat) return;
       flat = down;
@@ -89,13 +93,15 @@ function createLook({ world, page }) {
       if (down && page.data.dice.look === 'survival' && !still()) later(timers, () => { if (flat) land(); }, TILT * LAND);
     },
     rise() {
-      if (still()) return;
+      if (dead || still()) return;
       page._dicePageLate = true;
       page._diceSet({ rise: true });
       later(timers, () => { page._dicePageLate = false; page.measureChapter(); }, TITLE);
       later(timers, () => page._diceSet({ rise: false }), RISE);
     },
     free() {
+      if (dead) return;
+      dead = true;
       timers.splice(0).concat(again.splice(0)).forEach(clearTimeout);
       page._dicePageLate = false;
       page._diceDots = null;
