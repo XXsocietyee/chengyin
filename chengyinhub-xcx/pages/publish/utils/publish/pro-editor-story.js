@@ -159,6 +159,9 @@ var VOICE_NAMES = ['规矩', '窗外', '心', '精密', '咔哒'];
 var PLAIN_BLOCKS = {
   // divider 只承载稳定 key;与服务端最小块合同一致。
   divider: function () { return {}; },
+  storyPickup: function (block) {
+    return { storyPickup: true, itemId: block.itemId == null ? block.item?.id : block.itemId };
+  },
   voice: function (block) {
     return Object.assign({ who: VOICE_NAMES.indexOf(block.who) >= 0 ? block.who : VOICE_NAMES[0], content: String(block.content == null ? '' : block.content) }, textPresentation(block), whenOf(block));
   },
@@ -464,6 +467,7 @@ function toPayloadChapter(source) {
     }
     return true;
   }).map(function (block) {
+    if (block.type === 'storyPickup') return { key: block.key, type: block.type, itemId: block.itemId };
     var authored = stripLocalFields(block);
     delete authored.nodeKey;
     delete authored.nodeId;
@@ -848,6 +852,10 @@ function applyStoryCommand(input, command) {
     // 1–6 张的选择器是微信不给的,分次添加才做得到「每张一句话」这件事。
     if (isDreamType(command.mediaType)) {
       var dreamBlock = { key: command.blockKey, type: 'dream', ...(command.title ? { title: command.title } : {}), images: normalizeDreamImages(command.images) };
+      if (command.feedback || command.feedbackImages?.length) {
+        dreamBlock.feedback = command.feedback || '';
+        dreamBlock.feedbackImages = (command.feedbackImages || []).slice(0, 3);
+      }
       draft.chapter.blocks.splice(mediaAt, 0, dreamBlock);
       synchronizeChapter(draft.chapter);
       return { draft: draft, insertedBlockKey: command.blockKey };
