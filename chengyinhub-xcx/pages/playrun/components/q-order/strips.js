@@ -88,6 +88,7 @@ function createStrips(G) {
   const paper = m === 'paper';
   const stone = m === 'survival';
   const neon = m === 'cyber';
+  const soft = m === 'stardust' && G.modern;
   const E = new Float32Array(W * D + 1);
   const rw = G.rw * D;
   const ex = G.rx * D;
@@ -121,7 +122,8 @@ function createStrips(G) {
       return;
     }
     if (!paper && !stone) {
-      c.rect(s, 0.5 + s, W - s * 2, h - 1 - s * 2);
+      if (soft) rr(c, 0, 0.5, W, h - 1, Math.min(5, (h - 1) / 2));
+      else c.rect(s, 0.5 + s, W - s * 2, h - 1 - s * 2);
       return;
     }
     const j = (x, r) => (s ? s * (0.5 + nz(x * 0.9, r) * 1.1) : 0);
@@ -197,6 +199,18 @@ function createStrips(G) {
     c.fillStyle = K.sheet;
     c.fillRect(-P, -P, W + 2 * P, h + 2 * P);
     grain(c, h, i);
+    if (soft) {
+      // 只在纸片贴图生成时柔化上下边，保留原来的相纸颗粒。
+      const fade = c.createLinearGradient(0, 0.5, 0, h - 0.5);
+      const edge = Math.min(0.5, 3 / (h - 1));
+      fade.addColorStop(0, 'rgba(0,0,0,.52)');
+      fade.addColorStop(edge, 'rgba(0,0,0,.92)');
+      fade.addColorStop(1 - edge, 'rgba(0,0,0,.92)');
+      fade.addColorStop(1, 'rgba(0,0,0,.52)');
+      c.globalCompositeOperation = 'destination-in';
+      c.fillStyle = fade;
+      c.fillRect(0, 0, W, h);
+    }
     c.restore();
     if (stone) {
       c.save();

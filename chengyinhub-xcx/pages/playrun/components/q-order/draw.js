@@ -39,7 +39,7 @@ function createOrder(o) {
   };
   const ruler = make(8, 8).ctx;
   const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false, o.dice !== false, data.modern);
-  Object.assign(G, { C, K, make, reduced: !!reduced });
+  Object.assign(G, { C, K, make, reduced: !!reduced, modern: data.modern });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
   const art = paintTool(G);
@@ -233,8 +233,8 @@ function createOrder(o) {
     c.drawImage(p.txt, -P, -P, w, hh);
     if (g.modern && !g.go && g.ph !== 'win') {
       c.save();
-      c.globalAlpha *= 0.5 + lf * 0.5;
-      c.strokeStyle = m === 'stardust' ? '#fff' : C.ink;
+      c.globalAlpha *= mix(m === 'stardust' ? 0.68 : 0.5, 1, lf);
+      c.strokeStyle = m === 'stardust' ? K.text : C.ink;
       c.lineWidth = 2;
       c.lineCap = 'round';
       c.beginPath();
