@@ -39,6 +39,7 @@ window.openComponent = async function openComponent(o) {
   /* ---- 样式 ---- */
   const sheet = document.createElement('style');
   sheet.textContent = `:where(wx-view,wx-scroll-view,wx-host,wx-canvas,wx-button,wx-input,wx-textarea){display:block}
+wx-root-portal{display:contents}
 :where(wx-text){display:inline;white-space:pre-line}
 :where(wx-image){display:inline-block;width:320px;height:240px;overflow:hidden;position:relative}
 wx-image>img{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -47,6 +48,8 @@ wx-canvas>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:b
 :where(wx-scroll-view){overflow:hidden}
 wx-scroll-view::-webkit-scrollbar{display:none}
 :where(wx-button){box-sizing:border-box;position:relative;margin:0 auto;padding:8px 24px;font-size:17px;font-weight:700;line-height:1.41176471;border-radius:4px;text-align:center;overflow:hidden;color:#06ae56;background-color:#f2f2f2}
+:where(wx-slider){display:block;margin:10px 18px;height:28px}
+wx-slider>input{display:block;width:100%;height:100%;margin:0;accent-color:#07c160}
 :where(wx-input){height:1.4rem;overflow:hidden}
 wx-input>input,wx-textarea>textarea{all:unset;display:block;width:100%;height:100%;font:inherit;color:inherit;text-align:inherit;caret-color:transparent}
 [hidden]{display:none!important}
@@ -240,6 +243,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     const { el } = v;
     if (el && el.inst) { const i = el.inst; (i.tree || []).forEach(kill); if (!i.dead) { i.dead = i.live !== undefined; life(i, 'detached'); i.dead = true; R.insts.delete(i); } }
     if (el && el.canvas) R.dropCanvas(el.canvas);
+    if (el && el.portalAnchor) { unmountPortal(el); el.remove(); }
   }
 
   /* ---- 画 ---- */
@@ -296,17 +300,34 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     } finally { inst.drawing = false; }
     if (R.started) flush();
   }
+  // 原位留锚点，根上复用同一棵子树。组件查询和事件冒泡仍沿声明位置走。
+  const parentOf = el => (el.portalAnchor || el).parentElement;
+  function unmountPortal(el) {
+    el.owner.portals.delete(el);
+    el.portalAnchor.remove();
+    el.portalAnchor = null;
+  }
+  function placePortal(el, enabled) {
+    if (enabled && !el.portalAnchor) {
+      el.portalAnchor = document.createComment('root-portal');
+      (el.owner.portals ||= new Set()).add(el);
+      box.appendChild(el);
+    } else if (!enabled && el.portalAnchor) unmountPortal(el);
+    return el.portalAnchor || el;
+  }
   function patchKids(el, olds, news) {
     if (olds === news) return;
     const map = new Map(olds.map((v) => [v.k, v]));
     const same = news.map((v) => { const old = map.get(v.k); if (old && old.t === v.t && (old === v || old.owner === v.owner)) { map.delete(v.k); return old; } return null; });
     map.forEach((v) => { kill(v); v.el.remove(); });
-    let ref = el.firstChild;
+    let prev = null;
     news.forEach((v, i) => {
       const old = same[i];
       if (old) { if (old !== v) patch(old, v); } else born(v);
-      if (v.el === ref) ref = ref.nextSibling;
-      else el.insertBefore(v.el, ref);
+      const node = !v.comp && v.t === 'root-portal' ? placePortal(v.el, v.a.enable ?? true) : v.el;
+      const ref = prev ? prev.nextSibling : el.firstChild;
+      if (node !== ref) el.insertBefore(node, ref);
+      prev = node;
     });
   }
   const LEAFS = {
@@ -328,6 +349,16 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       el.appendChild(im);
     },
     canvas(el) { el.canvas = R.canvas(el.at.type, el.owner.def); el.appendChild(el.canvas); },
+    slider(el) {
+      const f = el.range = document.createElement('input');
+      f.type = 'range';
+      for (const [event, name] of [['input', 'changing'], ['change', 'change']]) {
+        f.addEventListener(event, () => {
+          if (!f.disabled) fire(el, name, { value: f.valueAsNumber });
+        });
+      }
+      el.appendChild(f);
+    },
     input(el) { field(el, 'input'); },
     textarea(el) { field(el, 'textarea'); },
   };
@@ -391,6 +422,9 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (x === was[k]) return;
       if (k === 'class') el.wxClass(x);
       else if (k === 'style') { const css = x === null || x === undefined ? '' : String(x); checkInline(css, v.owner.def.name); el.base = units(css); el.wear(); } else if (k === 'id') el.id = x === undefined ? '' : x;
+      else if (!v.comp && v.t === 'root-portal' && k === 'enable') return; // patchKids 负责移位
+      else if (el.range && ['min', 'max', 'step', 'value', 'disabled'].includes(k)) return; // 界限先于值，避免被旧范围截断
+      else if (el.range && k.startsWith('aria-')) { if (x == null) el.range.removeAttribute(k); else el.range.setAttribute(k, x); }
       else if (k === 'hidden') el.toggleAttribute('hidden', !!x);
       else if (/^(aria-)?role$/.test(k)) el.setAttribute('role', x);
       else if (k.startsWith('aria-')) { if (x === undefined) el.removeAttribute(k); else el.setAttribute(k, x); } else if (def && camel({ [k]: 1 }) && Object.keys(camel({ [k]: 1 }))[0] in def.props) { /* 属性，另外传 */ } else if (def && def.classes.includes(k)) { el.ext = { ...el.ext, [k]: x }; } else if (/^(data-|mark:)/.test(k)) { /* 事件里取 */ } else if (v.t === 'image' && k === 'src') { el.img.src = x || ''; if (x) el.fitImage(); } else if (v.t === 'image' && k === 'mode') el.fitImage();
@@ -398,6 +432,16 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       else if (v.t === 'scroll-view' && k === 'scroll-into-view') settled.push(() => { const to = x && el.querySelector(`#${CSS.escape(x)}`); if (to) el.scrollTop += to.getBoundingClientRect().top - el.getBoundingClientRect().top; });
       else if (def) { if (k !== 'slot') warn(`${v.owner.def.name} 给 <${v.t}> 传了 ${k}，它没有这个属性`); } else if (!SILENT.test(k) && !v.ch.some(([c]) => c === k)) throw nope(`${v.owner.def.name}：截图工具没实现 <${v.t}> 的 ${k}`);
     });
+    if (el.range) {
+      const f = el.range;
+      f.disabled = !!a.disabled;
+      if (!f.min || ['min', 'max', 'step', 'value'].some(k => a[k] !== was[k])) {
+        f.min = a.min ?? 0;
+        f.max = a.max ?? 100;
+        f.step = a.step ?? 1;
+        f.value = a.value ?? 0;
+      }
+    }
     if (v.t === 'scroll-view') { el.style.overflowX = a['scroll-x'] ? 'auto' : 'hidden'; el.style.overflowY = a['scroll-y'] ? 'auto' : 'hidden'; if (!el.heard) { el.heard = true; el.addEventListener('scroll', () => fire(el, 'scroll', { scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, scrollHeight: el.scrollHeight, scrollWidth: el.scrollWidth })); } }
   }
   HTMLElement.prototype.wxClass = function wxClass(x) {
@@ -464,7 +508,16 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     if (/>>>/.test(sel)) throw nope(`选择器 ${sel} 跨组件，截图工具没实现`);
     const s = sel.split(',').map((x) => x.trim());
     const css = s.map((x) => WXSS.tagSel(x)).join(',');
-    return [...(under && !under.inst ? under : inst.el).querySelectorAll(css)].filter((e) => e.owner === inst);
+    const root = under && !under.inst ? under : inst.el;
+    const hits = [...root.querySelectorAll(css)];
+    if (inst.portals) for (const portal of inst.portals) {
+      let parent = parentOf(portal);
+      while (parent && parent !== root) parent = parentOf(parent);
+      if (!parent) continue;
+      if (portal.matches(css)) hits.push(portal);
+      hits.push(...portal.querySelectorAll(css));
+    }
+    return hits.filter((e) => e.owner === inst);
   }
   const rect = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
   R.find = find; R.rect = rect;
@@ -521,13 +574,13 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     const composed = opt.composed || opt.touch;
     if (opt.host && el === R.root.el) log.events.push({ t: Math.round(vt.now()), name, detail: copy(detail) });
     const line = [];
-    for (let e = el; e && e !== box; e = e.parentElement) if (e.on && (composed || e.owner === el.owner)) line.push(e);
+    for (let e = el; e && e !== box; e = parentOf(e)) if (e.on && (composed || e.owner === el.owner)) line.push(e);
     let stop = false;
     let mut = false;
     const call = (e, kind, fn) => {
       if (kind === 'mut-bind') { if (mut) return; mut = true; }
       let tg = el;
-      while (tg && tg.owner !== e.owner) tg = tg.parentElement;
+      while (tg && tg.owner !== e.owner) tg = parentOf(tg);
       const ev = { type: name, timeStamp: Math.round(vt.now()), target: plain(tg || e), currentTarget: plain(e), mark: {}, detail: detail === undefined ? {} : detail, ...(opt.touches || {}) };
       line.forEach((x) => Object.keys(x.at || {}).forEach((k) => { if (k.startsWith('mark:') && !(k.slice(5) in ev.mark)) ev.mark[k.slice(5)] = x.at[k]; }));
       guard(() => {
@@ -550,14 +603,26 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   const point = (x, y) => ({ identifier: 0, pageX: x, pageY: y, clientX: x, clientY: y });
   const at = (x, y) => { let e = document.elementFromPoint(x, y); while (e && !e.owner) e = e.parentElement; return e && box.contains(e) ? e : null; };
   const unhover = (h) => { h.extra = (h.extra || []).filter((c) => c !== h.at['hover-class']); h.wxClass(h.names); };
+  // 脚本的手指不产生浏览器默认动作。只在真正命中滑块时走原生范围与步长。
+  function slide(el, x) {
+    const f = el.range;
+    if (!f || f.disabled || !document.contains(el)) return;
+    const { left, width } = f.getBoundingClientRect();
+    if (!width) return;
+    const last = f.value;
+    f.value = Number(f.min) + (x - left) / width * (f.max - f.min);
+    if (last !== f.value) f.dispatchEvent(new Event('input'));
+  }
   const finger = {
     down(x, y) {
       const el = at(x, y);
       Object.assign(hand, { el, x, y, x0: x, y0: y, t: vt.now(), far: false, hot: null });
       if (!el) return;
       fire(el, 'touchstart', {}, { touch: true, touches: { touches: [point(x, y)], changedTouches: [point(x, y)] } });
+      hand.startValue = el.range && !el.range.disabled ? el.range.value : null;
+      if (hand.startValue !== null) slide(el, x);
       let h = el;
-      while (h && !(h.at && h.at['hover-class'] && h.at['hover-class'] !== 'none')) h = h.parentElement === box ? null : h.parentElement;
+      while (h && !(h.at && h.at['hover-class'] && h.at['hover-class'] !== 'none')) h = parentOf(h) === box ? null : parentOf(h);
       if (h) { hand.hot = h; vt.clear(h.cool); unhover(h); const my = hand.press = {}; vt.setTimeout(() => { if (hand.press === my && hand.hot) { h.extra = [...(h.extra || []), h.at['hover-class']]; h.wxClass(h.names); } }, Number(h.at['hover-start-time'] ?? (h.tag === 'button' ? 20 : 50))); }
       hand.long = vt.setTimeout(() => { if (hand.el === el && !hand.far) { hand.lp = true; const p = { touches: [point(hand.x, hand.y)], changedTouches: [point(hand.x, hand.y)] }; fire(el, 'longpress', { x, y }, { touch: true, touches: p }); fire(el, 'longtap', { x, y }, { touch: true, touches: p }); } }, 350);
       hand.lp = false;
@@ -565,6 +630,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     move(x, y) {
       if (!hand.el) return;
       Object.assign(hand, { x, y, far: hand.far || Math.hypot(x - hand.x0, y - hand.y0) > 10 });
+      if (hand.startValue !== null) slide(hand.el, x);
       fire(hand.el, 'touchmove', {}, { touch: true, touches: { touches: [point(x, y)], changedTouches: [point(x, y)] } });
     },
     up(cancel) {
@@ -576,7 +642,11 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (hot) hot.cool = vt.setTimeout(() => unhover(hot), Number(hot.at['hover-stay-time'] ?? (hot.tag === 'button' ? 70 : 400)));
       const p = { touches: [], changedTouches: [point(x, y)] };
       fire(el, cancel ? 'touchcancel' : 'touchend', {}, { touch: true, touches: p });
-      if (!cancel && !hand.far && !hand.lp && document.contains(el) && !(el.tag === 'button' && el.at.disabled)) { if (el.field && !el.field.disabled) el.field.focus(); fire(el, 'tap', { x, y }, { touch: true, touches: p }); }
+      if (hand.startValue !== null && document.contains(el)) {
+        if (cancel) el.range.value = hand.startValue;
+        else if (!el.range.disabled && el.range.value !== hand.startValue) el.range.dispatchEvent(new Event('change'));
+      }
+      if (!cancel && !hand.far && !hand.lp && document.contains(el) && !(el.tag === 'button' && el.at.disabled) && !el.range?.disabled) { if (el.field && !el.field.disabled) el.field.focus(); fire(el, 'tap', { x, y }, { touch: true, touches: p }); }
     },
   };
   const seek = (sel) => {
@@ -611,7 +681,9 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   host.setAttribute('style', units(o.scene.host === undefined ? 'width:100%;height:100%' : o.scene.host));
   box.appendChild(host);
   // 这几个事件不冒泡，只给真正在动的那个节点
-  ['transitionend', 'animationstart', 'animationiteration', 'animationend'].forEach((n) => host.addEventListener(n, (e) => { if (e.target.on) fire(e.target, n, {}); }));
+  const motion = ['transitionend', 'animationstart', 'animationiteration', 'animationend'];
+  const onMotion = e => { if (e.target.on) fire(e.target, e.type, {}); };
+  motion.forEach(n => box.addEventListener(n, onMotion));
   R.root = { el: host };
   if (def.options.virtualHost) host.style.display = 'contents';
   R.root = make(PACK.root, host, props, [], null);
@@ -649,6 +721,8 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     },
     steps: o.scene.steps || [],
     async ready() { await Promise.all([...box.querySelectorAll('img')].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => {}))); await vt.paint(); R.checkCanvas(); },
-    free() { R.insts.forEach((i) => { if (!i.dead) { life(i, 'detached'); i.dead = true; } }); (R.root.tree || []).forEach(kill); vt.reset(); box.innerHTML = ''; },
+    free() {
+      motion.forEach(n => box.removeEventListener(n, onMotion));
+      R.insts.forEach((i) => { if (!i.dead) { life(i, 'detached'); i.dead = true; } }); (R.root.tree || []).forEach(kill); vt.reset(); box.innerHTML = ''; },
   };
 };
