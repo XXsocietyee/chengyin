@@ -101,7 +101,9 @@
     <view class="dz__k pe pe--blur" wx:if="{{kicker && (!full || !sum)}}">{{kicker}}</view>
     <view class="dz__stage pe pe--fade" catchtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
           hover-class="dz--press" hover-stay-time="60">
-      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError" />
+      <!-- 首次量画布前就定好单骰宽度。116px 的原生画布投影约 74px，点击仍由整块台面接收。 -->
+      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError"
+              style="{{full && diceCount === 1 ? 'width:116px; left:50%; margin-left:-58px' : ''}}" />
       <block wx:else>
         <view class="dzi__dice">
           <view class="dzi__die" wx:for="{{dice}}" wx:key="i">
