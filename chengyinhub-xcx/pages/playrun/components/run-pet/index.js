@@ -19,6 +19,11 @@ const TUCK = 'dice.pet.tuck', mind = { get: () => { try { return !!wx.getStorage
 /* 这些盖着故事时它不说话，存着；收起来 WAIT 毫秒后说 */
 const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200;
 const makeCanvas = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height });
+// 只有故事角宠限两倍。静帧路径忽略倍数参数，角宠减动时也按同一上限取尺寸。
+function sizePet(cv, d, still) {
+  const corner = d.storyCard && d.mode === 'corner' && !d.ball;
+  return sizeCanvas(cv, BOX.w, BOX.h, corner ? 2 : 0, !corner && still);
+}
 /* 复用同名动作的转发。需要等待的动作在未挂载时仍返回 Promise。 */
 const actions = {};
 for (const name of ['act', 'pose', 'hop', 'squash', 'lean', 'put', 'shade', 'say', 'tuck']) {
@@ -116,7 +121,7 @@ Component({
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
         if (core !== this._core || this._measuring !== measure) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
-        this._k = sizeCanvas(cv, BOX.w, BOX.h, 0, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();
+        this._k = sizePet(cv, this.data, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();
       });
     },
     /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
@@ -135,7 +140,7 @@ Component({
       const clk = this._clk, tick = () => { this._raf = clk.raf(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = clk.raf(tick);
     },
     /* 跟不上：画布小一档 */
-    _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizeCanvas(this._cv, BOX.w, BOX.h); this._last = ''; } })); },
+    _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizePet(this._cv, this.data); this._last = ''; } })); },
     _halt() { this._pace().rest(); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
     _frame() {
       if (this._stage && this._onBall() !== this.data.ball) return this._build();

@@ -118,19 +118,20 @@ function cardOfHost(comp) {
   }
   /* kitsB r4:拍照打卡(qa 拍照档)与拍照审核一样是原型的取景卡 .pvpop,不套 .gk--inline 卡框 */
   const card = !!(inline && kit && CARD_TYPES[kit.type]) && !(kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot');
-  const screen = modern && !carol && !inline && !comp._pkHost?.data.inline && (!comp.data.cardInline || kit?.type === 'dailysign');
+  const story = modern && !carol;
+  const screen = story && !inline && !comp._pkHost?.data.inline && (!comp.data.cardInline || kit?.type === 'dailysign');
   const type = kit?.mode === 'd20' ? 'journeycheck' :
     kit?.type === 'photocheck' && kit.mode === 'CARD' ? 'objectcard' : kit?.type || comp.data.cardType;
   const game = screen && FULL_GAMES.includes(type) ? type : '';
-  return { screen, game, card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
+  return { story, screen, game, card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
 /** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
-function pixelRatio() {
+function pixelRatio(story) {
   try {
     const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
     const r = Number(info && info.pixelRatio);
-    return r > 0 ? Math.min(r, 3) : 1;
+    return r > 0 ? Math.min(r, story ? 2 : 3) : 1;
   } catch (e) { return 1; }
 }
 
@@ -400,6 +401,7 @@ Component({
       }
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
+      this._storyWave = c.story;
       if (c.screen && !this.data.screen && this._safeTop) this.setData(this._safeTop);
       if (!!c.screen !== this.data.screen || (c.game || '') !== this.data.game) {
         this.setData({ screen: !!c.screen, game: c.game || '' });
@@ -914,7 +916,7 @@ Component({
               return;
             }
             try {
-              w.stop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box?.left, top: box?.top, dpr: pixelRatio() }, this._press, !!bad, () => { w.stop = null; off(); });
+              w.stop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box?.left, top: box?.top, dpr: pixelRatio(this._storyWave) }, this._press, !!bad, () => { w.stop = null; off(); });
             } catch (e) { off(); }
           });
         } catch (e) { off(); }
