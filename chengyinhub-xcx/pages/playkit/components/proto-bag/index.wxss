@@ -105,6 +105,8 @@
 .pb-grid { display: flex; flex-wrap: wrap; gap: 19rpx; }
 .pb-slot { aspect-ratio: 1; display: flex; justify-content: center; gap: 12rpx; min-width: 0; border-radius: 35rpx; background: rgba(var(--pb-grey), .1); box-shadow: inset 0 0 0 2rpx rgba(var(--pb-grey), .14); transition: transform .12s; } /* ds-ok 原型 .bag2__slot 18px */
 .pb-slot.has { background: rgba(var(--pb-grey), .16); }
+.look-dice .pb-slot--part { background: #fff1bf; } /* ds-ok 零件格浅黄底 */
+.look-dice .pb-slot--part .pb-slot__n { color: #392b14; }
 .is-rm .pb-slot--press { opacity: .72; } /* 平时由 press.wxs 的弹簧挤压 */
 .pb-slot__n { max-width: 90%; line-height: 1.2; } /* ds-ok 原型 12.5px */
 /* 物品格:预渲染静帧(原型 itile--3d 58px)/ 商家图 / 字块(原型 .itile 44px) */
