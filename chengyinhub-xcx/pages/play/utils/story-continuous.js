@@ -42,7 +42,7 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice) {
     text(card.description || card.sub)
     list.forEach(n => {
       if (!n.done || n.locked || !sameId(n.chapterId, card.id)) return
-      items.push({ kind: 'stopdone', nodeId: n.nodeId })
+      items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))
       text(n.story)
     })
   }
@@ -56,7 +56,7 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice) {
     if (b.type === 'node') {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
-      items.push(dice ? { kind: 'stopdone', nodeId: n.nodeId } : doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
+      items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       const from = items.length
       if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       for (let k = from; k < items.length; k += 1) items[k].say = true

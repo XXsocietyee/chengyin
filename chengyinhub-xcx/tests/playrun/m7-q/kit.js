@@ -71,10 +71,10 @@ async function open(o) {
     /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
     async give(kind, ok) {
       const K = KINDS[kind], list = w.step && K.steps ? K.steps[ok ? 'right' : 'wrong'] : [K[ok ? 'right' : 'wrong']]
-      for (const a of list) { const q = w.shell._m.view().receipt.seq, id = (w.shell._m.view().data || {}).stepId; w.answer(a); await w.until(() => { const v = w.shell._m.view(); return v.receipt.seq > q && v.ph !== 'judging' && v.ph !== 'wrong' || v.ph === 'read' || v.ph === 'right' || v.data && v.data.stepId !== id }, kind + (ok ? ' 判对' : ' 判错'), 8000) }
+      for (const a of list) { const q = w.shell._m.view().receipt.seq, id = (w.shell._m.view().data || {}).stepId; w.answer(a); await w.until(() => { if (!w.shell) return true; const v = w.shell._m.view(); return v.receipt.seq > q && v.ph !== 'judging' && v.ph !== 'wrong' || v.ph === 'read' || v.ph === 'right' || v.data && v.data.stepId !== id }, kind + (ok ? ' 判对' : ' 判错'), 8000) }
     },
     get step() { return !!(w.shell && w.shell._m.view().data || {}).step },
-    async go() { await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); w.shell.onNext() },
+    async go() { if (!w.shell) return; await w.until(() => !w.shell || w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); if (w.shell) w.shell.onNext() },
     paras: () => page.data.chapterParas || [],
   }))
   const enter = w.enter; w.enter = async () => { await enter(); require(path.join(X, 'pages/play/utils/story-resume.js')).patch(page._runSessionScope(), { intro: true }) }   // 开场页看过了

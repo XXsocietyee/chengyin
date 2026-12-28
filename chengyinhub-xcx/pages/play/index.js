@@ -4400,8 +4400,7 @@ Page({
             else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '', n);   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
-          if (diceCards && !readOnly) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
-          else if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
+          if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
@@ -4483,7 +4482,7 @@ Page({
       const chapId = this.data.chapter && this.data.chapter.id;
       nodes.forEach((n) => {
         if (!n.done || (chapId != null && String(n.chapterId) !== String(chapId))) return;
-        if (diceCards && !n.locked && chapId != null) items.push({ kind: 'stopdone', nodeId: n.nodeId, mood: curMood });
+        if (diceCards && !n.locked && chapId != null) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId)));
         if (n.story) push(n.story, '', readOnly && diceCards);
       });
       /* 没有块流就没有「节点在哪一块」可对:正开着的内嵌玩法只能接在末尾。下面那条兜底要求
