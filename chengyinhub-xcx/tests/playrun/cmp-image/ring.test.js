@@ -9,7 +9,15 @@ const { bundle } = require('../../../scripts/dice-shot/bundle.js');
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], at = process.argv.indexOf('--speed');
 const PLAIN = 'float SR(vec2 q,float r){return (1.-r)*56.-8.+TH;}';
 const code = (dir) => { const f = path.join(__dirname, 'ring-page.js'); if (!dir) return bundle(f, 'RING'); const fs = require('node:fs'), to = path.join(path.resolve(dir), 'tests/playrun/cmp-image/ring-page.js'); fs.copyFileSync(f, to); try { return bundle(to, 'RING'); } finally { fs.unlinkSync(to); } };
-const page = async (b, js) => { const p = await b.newPage(); await p.setContent('<body></body>'); await p.addScriptTag({ content: js }); return p; };
+const page = async (b, js, before) => { const p = await b.newPage(); await p.setContent('<body></body>'); if (before) await before(p); await p.addScriptTag({ content: js }); return p; };
+const patchSr = (plain) => {
+  const re = /float SR\(vec2 q,float r\)\{.*\}(?=\n)/, orig = WebGLRenderingContext.prototype.shaderSource;
+  window.__ringSrPatched = 0;
+  WebGLRenderingContext.prototype.shaderSource = function (shader, src) {
+    if (typeof src === 'string' && re.test(src)) { window.__ringSrPatched += 1; src = src.replace(re, plain); }
+    return orig.call(this, shader, src);
+  };
+};
 
 (async () => {
   if (at > 0) {
@@ -18,11 +26,12 @@ const page = async (b, js) => { const p = await b.newPage(); await p.setContent(
     }
     return;
   }
-  const js = code(), web = js.replace(/float SR\(vec2 q,float r\)\{.*\}(?=\n)/, PLAIN), b = await chromium.launch({ args: GL }), [M, P] = await Promise.all([page(b, js), page(b, web)]);
+  const js = code(), b = await chromium.launch({ args: GL }), [M, P] = await Promise.all([page(b, js), page(b, js, (p) => p.evaluate(patchSr, PLAIN))]);
   let bad = 0;
   for (const l of LOOKS) {
     assert.equal(await M.evaluate((x) => RING.low(x), l), false, '用了扩展');
     const [m, w] = await Promise.all([M.evaluate((x) => RING.look(x), l), P.evaluate((x) => RING.look(x, true), l)]);
+    assert.ok(await P.evaluate(() => window.__ringSrPatched > 0), '原型 shader 的 SR 未被替换');
     for (const k of Object.keys(w)) {
       const ok = m[k].wave <= w[k].wave * 1.25 + 1.5 && Math.abs(m[k].mean - w[k].mean) < 6; if (!ok) bad += 1;
       console.log(ok ? '过' : '没过', l, k, `起伏 小程序 ${m[k].wave.toFixed(1)} 原型 ${w[k].wave.toFixed(1)}，平均 ${m[k].mean.toFixed(1)} 对 ${w[k].mean.toFixed(1)}`);
