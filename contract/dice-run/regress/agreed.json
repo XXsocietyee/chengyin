@@ -183,6 +183,14 @@
   "why": "连线、排序每开一局打乱一次先后（业主 12-28 第 14 项）；圣诞颂歌不动，存着的旧局照旧"
  },
  {
+  "kind": "shuffled",
+  "path": "$[*].reviews.6.question.items",
+  "theme": "rules",
+  "step": "045 sort 答对",
+  "contract": "",
+  "why": "排序题回顾沿用本局开场顺序，只允许相同条目换序"
+ },
+ {
   "kind": "added",
   "path": ".questionOpeningSeed",
   "contract": "",
