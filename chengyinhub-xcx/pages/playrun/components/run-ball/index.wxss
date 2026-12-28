@@ -41,6 +41,9 @@
 .rb--cyber .rb__ph { border-width: 1.5px; border-radius: 2px; box-shadow: 0 0 8px var(--ink); }
 .rb--cyber .rb__ph1 { left: 3px; top: 7px; width: 15px; height: 12px; border-radius: 0; border: 1px solid var(--ink); border-width: 1px 0; box-sizing: border-box; background: transparent; }
 .rb--cyber .rb__ph2 { left: 3px; top: 28px; width: 9px; height: 1px; border-radius: 0; }
-/* 半分钟都没连上才出 */
-.rb__btn { position: absolute; z-index: 46; left: 50%; width: 168px; height: 52px; margin-left: -84px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 17px; font-weight: 600; } /* ds-ok */
-.rb__btn--on { transform: scale(.97); }
+/* 在原摇动提示的位置操作，避开数字和宠物气泡。 */
+.rb__actions { position: absolute; z-index: 46; left: 12px; right: 12px; display: flex; justify-content: center; }
+.rb__btn { width: 168px; height: 52px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 17px; font-weight: 600; }
+.rb__again { width: 112px; margin-left: 8px; }
+.rb__btn--on { transform: scale(.97); opacity: .8; }
+.rb--reduced .rb__btn--on { transform: none; }
