@@ -16,21 +16,31 @@ const methods = {
     const { root, beats } = storyCorridor.parse(this.data.formData.journeyStory);
     this._corridorBroken = !root;
     this._corridorChapter = index;
+    if (!this.data.storyCarol) this._corridorCount = beats.length;
     this._corridor = beats.map((b) => Object.assign({}, b));
     this._corridorRender();
     this.setData({ chapterVoiceOn: this._corridor.some((b) => this._corridorMine(b)), 'corridorView.more': -1 });
   },
   // 一条语音归哪一章 = 它挂的站在哪一章;没挂站的旧数据归第一章
-  _corridorMine(b) {
+  _corridorMine(b, index = this._corridorChapter) {
     const chapters = this.data.formData.chapters || [];
     const at = chapters.findIndex((c) => ((c && c.nodes) || []).some((n) => Number(n.id) === Number(b.nodeId)));
-    return Math.max(0, at) === this._corridorChapter;
+    if (at < 0 && !this.data.storyCarol && b.chapterId != null) {
+      const owner = chapters.findIndex(c => c && String(c.id) === String(b.chapterId));
+      if (owner >= 0) return owner === index;
+    }
+    return Math.max(0, at) === index;
   },
   onChapterVoiceSwitch(e) {
     const on = !!(e && e.detail && e.detail.value);
     if (on && this._corridorBroken) { cyToast('剧情配置读不出来，先别改沿途语音'); this.setData({ chapterVoiceOn: false }); return; }
     if (on && !(this._corridor || []).some((b) => this._corridorMine(b))) {
       if (!this._corridorHere().length) { cyToast('先给本章加一个地点'); this.setData({ chapterVoiceOn: false }); return; }
+      if (!this.data.storyCarol && this._corridor.length >= storyCorridor.MAX) {
+        cyToast('沿途语音最多 ' + storyCorridor.MAX + ' 条');
+        this.setData({ chapterVoiceOn: false });
+        return;
+      }
       this.addCorridorBeat();
     }
     this.setData({ chapterVoiceOn: on });
@@ -38,6 +48,10 @@ const methods = {
   _corridorHere() { return storyCorridor.stationsOf([(this.data.formData.chapters || [])[this._corridorChapter]]); },
   _corridorKept() { return this.data.chapterVoiceOn ? this._corridor : (this._corridor || []).filter((b) => !this._corridorMine(b)); },
   _chapterVoiceReady() {
+    if (!this.data.storyCarol && this.data.chapterVoiceOn && !(this._corridor || []).some(b => this._corridorMine(b))) {
+      cyToast('沿途语音：请添加一条语音或关闭开关');
+      return false;
+    }
     const errs = storyCorridor.issues(this._corridorKept() || []);
     if (errs.length) { this._corridorRender(errs); cyToast('沿途语音：' + errs[0].message); }
     return !errs.length;
@@ -88,7 +102,7 @@ const methods = {
     const b = this._corridor[i], id = b && b.id;
     pickLocation({ latitude: b && b.lat, longitude: b && b.lng, onPick: (poi) => {
       const j = (this._corridor || []).findIndex((x) => x.id === id);
-      if (this._unloaded || j < 0) return;
+      if (this._unloaded || j < 0 || (!this.data.storyCarol && this._corridor[j] !== b)) return;
       this._corridorPatch(j, (x) => { x.lat = Number(poi.latitude); x.lng = Number(poi.longitude); });
     } });
   },
@@ -109,14 +123,16 @@ const methods = {
     if (field === 'text' && b.aiVoice) { delete b.audioUrl; delete b.aiVoice; this._corridorRender(); }   // 改了字,旧配音就不对了
   },
   uploadCorridorAudio(e) {
-    const i = Number(e.currentTarget.dataset.i), id = (this._corridor[i] || {}).id;
+    const i = Number(e.currentTarget.dataset.i), target = this._corridor[i];
+    if (!target) return;
+    const id = target.id;
     if (typeof wx.chooseMessageFile !== 'function') return;
     wx.chooseMessageFile({ count: 1, type: 'file', extension: ['mp3', 'm4a', 'aac'], success: (res) => {
       const f = res && res.tempFiles && res.tempFiles[0];
       if (!f || this._unloaded) return;
       getApp().getUploadClient().uploadOne(f.path, { fileSize: f.size, timeoutMs: 60000, formData: { fileName: 'beat.mp3', fileType: 'mp3' }, onDone: (up) => {
         const j = (this._corridor || []).findIndex((x) => x.id === id);
-        if (this._unloaded || j < 0) return;
+        if (this._unloaded || j < 0 || (!this.data.storyCarol && this._corridor[j] !== target)) return;
         if (!up.ok || !up.data || !up.data.assetId) { cyToast(up.msg || '录音上传失败，请重试'); return; }
         this._corridorPatch(j, (x) => { x.audioUrl = 'media-asset:' + up.data.assetId; delete x.aiVoice; });
       } });
@@ -131,7 +147,7 @@ const methods = {
       url: '/api/topic/cast/voice', method: 'GET', autoErrorToast: false,
       data: { topicId: this.data.editingTopicId, beatId: b.id },
       success: (res) => {
-        if (this._unloaded || token !== this._corridorGenToken) return;
+        if (this._unloaded || token !== this._corridorGenToken || (!this.data.storyCarol && !this._corridor.includes(b))) return;
         const url = res && Number(res.code) === 200 && res.data && res.data.url;
         if (!url) { cyToast((res && res.msg) || '配音没有生成，请稍后再试'); return; }
         const j = (this._corridor || []).findIndex((x) => x.id === b.id);
