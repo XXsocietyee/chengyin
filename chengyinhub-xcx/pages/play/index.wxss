@@ -2650,7 +2650,8 @@ page { background: var(--cy-color-bg-page); }
 .tp { text-align: left; padding: 0 30px 34px; white-space: pre-wrap; font: 600 19px/1.6 "CyWenKai", "Kaiti SC", "STKaiti", serif; }
 .look--paper .tp { font-weight: 400; }
 .tp__option { min-height: 52px; display: flex; align-items: center; border-bottom: 1.5px solid rgba(255,255,255,.38); transition: opacity 350ms; }
-.tp__said { color: #ffc46b; margin-bottom: 22px; }
+.tp__said { margin-bottom: 22px; }
+.look--stardust .tp__said { color: #ffc46b; }
 .look--paper .tp__said { color: #f0a58f; }
 .look--survival .tp__said { color: #ff8a3c; }
 .look--cyber .tp__said { color: #f4e800; }
