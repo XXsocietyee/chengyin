@@ -391,7 +391,7 @@ test('题里球演到一半组件坏了：给静态画面，补完还是那道�
   await t.wait();
   const at = t.s;
   t.go({ type: 'broken', part: 'run-ball' });
-  assert.deepEqual([t.v.still.do, t.v.still.btn], ['heal', '再试一次']);
+  assert.deepEqual([t.v.still.do, t.v.still.btn], ['heal', '恢复']);
   const sent = t.sent.length;
   await t.press('still', 'heal');
   assert.deepEqual([t.v.scene, t.v.step, t.v.still, t.s.run.stat.hp], ['quiz', 'ball', null, 0]);
