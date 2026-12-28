@@ -62,9 +62,23 @@ function send(page, req, s, e) {
   } catch (err) { end() }
 }
 
-function flush(page, req) {
+// 续玩时 nodes 先到，不能凭旧开题编号认定当前排序题。等本局站位和实际亮出的题面都匹配。
+function canReplaySort(page, s, e) {
+  const q = page._quizNow, run = page._runPanels?.run || page._diceStage?.data?.run
+  if (!q?.up || q.done || q.shut || q.folded || q.entrySource !== page._entrySource ||
+      !sameQuestion(e, q) || q.kit.finished || q.kit.passed || q.kit.terminal) return false
+  const node = page.data.nodes[find(page, q.nodeId)]
+  return node && !node.done && !node.locked && id(run?.sessionId) === id(s.routeSessionId) &&
+    id(run.road?.nodeId) === q.nodeId && run.road.now === q.stop && run.judges?.[q.stop]?.result !== 'solved'
+}
+
+function flush(page, req, sortOnly = false) {
   const s = scope(page)
-  if (s && !page.data.netOff) pending(s).forEach(e => send(page, req, s, e))
+  if (!s || page.data.netOff) return
+  for (const e of pending(s)) {
+    const sort = !page._entryPlain && e.kit === 'sort'
+    if (sort ? canReplaySort(page, s, e) : !sortOnly) send(page, req, s, e)
+  }
 }
 
 const sameGame = (e, q) => e.nodeId === q.nodeId && e.kit === q.kit.type && String(e.gameId) === String(q.kit.sessionId)
@@ -133,6 +147,7 @@ function retry(page, kit) {
 function shown(page, req, q) {
   if (q.kit.judge === false || q.type === 'branch') return
   q.entrySource = page._entrySource
+  if (q.type === 'sort' && !page._entryPlain) flush(page, req, true)
   const row = (page.data.nodes || [])[find(page, q.nodeId)] || {}
   const reopen = page._entryReopen === q.nodeId
   if (reopen) page._entryReopen = null
@@ -184,6 +199,7 @@ function hide(page) {
 function panel(page, req) {
   const d = page.data, p = d.playKit || {}, k = p.kit, active = d.advancedPlay || {}
   const nodeId = String((active.node || {}).nodeId || '')
+  if (p.told && d.modern && !d.carol && d.chapterFull && active.show && nodeId === String(p.told.node) && page._leadLay) page._leadLay()
   const inline = k && !p.show && !p.card && d.chapterFull && k.present === 'inline'
   if (!k || k.type !== 'qa' || k.mode !== 'pick' || !k.imageUrl || k.audioUrl || k.referenceUrl ||
       k.judge === false || k.finished || k.terminal || k.passed || !k.sessionId || !active.show ||
