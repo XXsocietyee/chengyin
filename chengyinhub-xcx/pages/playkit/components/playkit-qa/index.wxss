@@ -102,6 +102,16 @@
   color: var(--gk-ink);     /* 原型 gameskin:星尘 .gin 顶沿 1px 高光 / 纸本底沿一道墨线,与选项行同一组 */
 }
 
+.crafted .tag {display:flex;flex-direction:column;justify-content:flex-end;width:78%;min-height:440rpx;padding:112rpx 36rpx 100rpx;margin:32rpx auto;transform-origin:50% 12%}
+.tag-type {display:flex;flex-wrap:wrap;justify-content:center;min-height:72rpx;border-bottom:3rpx solid var(--hi);font-family:serif;font-weight:700}
+.tag-letter {white-space:pre;animation:tagType .16s ease-out}
+.tag-miss {align-self:flex-start;position:relative;font-size:var(--cy-type-body);line-height:1.5;opacity:.76}
+.tag-miss::after {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--cy-color-status-danger);transform-origin:left;animation:tagStrike .32s ease-out}
+.crafted.lit .seal {animation:tagType .34s cubic-bezier(.2,1.5,.5,1)}
+.still .tag-letter,.still .tag-miss::after,.crafted.still .seal {animation:none}
+@keyframes tagType {from{opacity:.3;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
+@keyframes tagStrike {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
 /* 选项 = 试玩台 .qaopt 的细线文字行(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的白色整卡)。
    没选是灰字;选中往右让一截、加粗、尾巴亮一个小方块;对 = 成功绿(status-success),错 = 危险红(status-danger),只染字和方块。
    「往右让一截」原型用 padding-left 过渡;这里改成文字那块 translateX —— 布局属性每帧重排(motion ratchet)。 */

@@ -64,7 +64,7 @@ Component({
   },
   observers: {
     failureSeq(value) {
-      if (!value || this.data.passed || this.data.finished) return;
+      if ((this.data.art && value === this._failure) || !value || this.data.passed || this.data.finished) return;
       this._submittedAt = 0;
       if (this.data.submitting) this.setData({ submitting: false });
     },
@@ -121,6 +121,11 @@ Component({
         const goal = cfg.goals[i];
         if (!g.label) g.label = cfg.items.find(t => t.id === (goal.need || goal.keep))?.name || '';
       });
+      if (this.data.art && this.data.passed && v.goalCount === 1) {
+        // 只在已通过的单目标交换中，把实际交出去的物品摆到对面。
+        const trade = v.offers.find(o => o.used && o.get === cfg.goals[0].need);
+        if (trade) v.given = trade.giveName;
+      }
       // 预演顺序只是组件内部状态(界面渲染的是 v),不走 setData
       this._order = order;
       this.setData({ v, goalText: (v.goals || []).map((g) => g.label).filter(Boolean).join('、') });
@@ -129,6 +134,7 @@ Component({
     _locked() {
       if (this.data.passed || this.data.finished) return true;
       if (this.data.submitting) {
+        if (this.data.art) return true;
         if (this._submittedAt > 0 && Date.now() - this._submittedAt >= 1500) {
           this._submittedAt = 0;
           this.setData({ submitting: false });
@@ -159,6 +165,7 @@ Component({
       const d = this.data;
       if (d.art && (!d.show || !this._signature || !d.v.canSubmit || (d.v.goalCount && !d.v.allMet))) return;
       if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
+      this._failure = d.failureSeq;
       this._submittedAt = Date.now();
       this.setData({ submitting: true });
       this.triggerEvent('submit', { order: (this._order || []).slice() });

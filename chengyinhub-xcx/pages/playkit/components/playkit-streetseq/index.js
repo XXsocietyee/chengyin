@@ -6,6 +6,36 @@ const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { toList } = require('../../utils/kit-list.js');
 
+// 只用玩家已走的步。地标无方位时沿路排列，不猜终点或错误步。
+function road(steps, k) {
+  let x = 0, y = 0, turn = -90;
+  const points = [{ x, y }], rose = D.rose(8);
+  const segments = [{ angle: -90, length: .7 }];
+  for (const s of steps) {
+    const id = s.deg == null ? s.id : D.dirOf(s.deg, k.directions);
+    const compass = rose.findIndex(p => p.id === id);
+    if (k.mode !== 'tap' && compass >= 0) turn = compass * 45 - 90;
+    else if (id === 'L' || id === 'R') turn += id === 'L' ? -90 : 90;
+    segments.push({ angle: turn, length: 1 });
+  }
+  segments.forEach(s => {
+    const a = s.angle * Math.PI / 180;
+    x += Math.cos(a) * s.length;
+    y += Math.sin(a) * s.length;
+    points.push({ x, y });
+  });
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const w = Math.max(...xs) - left, h = Math.max(...ys) - top;
+  const unit = 78 / Math.max(4, w, h);
+  return segments.map((s, i) => ({
+    i, angle: s.angle, width: unit * s.length,
+    x: 50 + (points[i].x - left - w / 2) * unit,
+    y: 50 + (points[i].y - top - h / 2) * unit,
+    delay: Math.round(1400 * i / segments.length),
+  }));
+}
+
 Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   properties: { art: String },
@@ -19,9 +49,12 @@ Component({
     _okText() { return '走对了'; },
     _paint(kit, first) {
       const heading = kit.mode !== 'tap';
+      if (this.data.art && (first || kit.failureSeq !== this._failure || (kit.attempts || 0) !== this._seen)) {
+        this._sending = false;
+        this._failure = kit.failureSeq;
+      }
       if (first) { this._fb = false; this._steps([]); }
-      else if (this.data.art && kit.passed) this.setData({ walking: true });
-      else if ((kit.attempts || 0) !== this._seen) this._steps([]);
+      else if (!this.data.art && (kit.attempts || 0) !== this._seen) this._steps([]);
       const sensor = heading && !this._fb && !kit.finished && !(this.data.art && kit.passed);
       this.setData({ sensor, pads: heading ? D.rose(kit.directions) : toList(kit.icons) });
       this._steps(this._st || [], kit.length);
@@ -33,7 +66,7 @@ Component({
       this._st = steps;   // 已走的步只在逻辑里用;读屏进度挂在每个格子上(死数据字段门禁:只进 aria 不算渲染)
       this.setData({ dots });
       if (this.data.art) this.setData({
-        walking: !!this.data.k.passed,
+        walking: !!(this.data.k.passed || this._sending), path: road(steps, this.data.k),
         trail: steps.map(s => s.deg == null ? (this.data.pads.find(p => p.id === s.id) || {}).label : D.DIR_ZH[D.dirOf(s.deg, this.data.k.directions)]),
       });
     },
@@ -60,15 +93,16 @@ Component({
     },
     _push(step) {
       if (!this._ready()) return;
-      if (this.data.art && (!this.data.show || this._st.length >= this.data.k.length)) return;
+      if (this.data.art && (this._sending || !this.data.show || this._st.length >= this.data.k.length)) return;
       const steps = (this._st || []).concat([step]);
       this._steps(steps);
       if (this.data.art) return;
       if (steps.length >= this.data.k.length) this._send('submit', D.streetPayload(steps, this.data.sensor));
     },
-    onUndo() { if (this.data.art && this._ready()) this._steps(this._st.slice(0, -1)); },
+    onUndo() { if (this.data.art && !this._sending && this.data.show && this._ready()) this._steps(this._st.slice(0, -1)); },
     onConfirm() {
-      if (!this.data.art || !this.data.show || !this._ready() || !this._st.length || this._st.length !== this.data.k.length) return;
+      if (!this.data.art || !this.data.show || this._sending || !this._ready() || !this._st?.length || this._st.length !== this.data.k.length) return;
+      this._sending = true;
       this.setData({ walking: true });
       this._send('submit', D.streetPayload(this._st, this.data.sensor));
     },
@@ -84,6 +118,9 @@ Component({
     onRelease() { clearTimeout(this._holdT); if (this.data.holding) this.setData({ holding: false }); },
     onPad(e) { this._push({ id: e.currentTarget.dataset.id }); },
     onReset() { if (!this._busy) this._steps([]); },
-    onFallback() { this._fb = true; this._stop(); this._steps([]); this.setData({ sensor: false }); },
+    onFallback() {
+      if (this.data.art && (this._sending || !this._ready())) return;
+      this._fb = true; this._stop(); this._steps([]); this.setData({ sensor: false });
+    },
   },
 });

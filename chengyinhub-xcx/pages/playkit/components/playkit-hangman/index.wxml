@@ -59,8 +59,8 @@
       </view>
 
       <!-- 内嵌(原型 inlineShell):「提交」排在卡里、判定那一块(.gres)在它下面 —— 原型 api.bad 把 .gres 追加在卡的最后,出现 / 淡出都不顶动上面的东西 -->
-      <view wx:if="{{inline && !solved && !poolOn}}" class="g-btn gk-btn hm__cta--in {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
-            aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
+      <view wx:if="{{!solved && ((inline && !poolOn) || (art && poolOn))}}" class="g-btn gk-btn hm__cta--in {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
+            aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : (art ? '确认' : '提交'))}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : (art ? '确认' : '提交'))}}</view>
       <!-- 判错(原型 api.bad 的 .gres.bad):56px 点阵 ✗ + 一句,2.2s 开始淡、2.7s 收掉;键盘与字母池两种输入共用这一处 -->
       <block wx:for="{{[errSeq]}}" wx:for-item="errKey" wx:key="*this">
       <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && errOn}}">
@@ -81,5 +81,5 @@
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
   <view wx:if="{{!solved && !inline && !poolOn}}" class="g-btn gk-btn {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
-        aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
+        aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : (art ? '确认' : '提交'))}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : (art ? '确认' : '提交'))}}</view>
 </cy-play-stage>

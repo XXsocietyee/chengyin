@@ -19,7 +19,8 @@
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <view class="hd__frame {{art ? 'dice-hero' : ''}}" bindtouchstart="beam" bindtouchmove="beam">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
-        <view wx:if="{{art && imageUrl && !won}}" class="beam" style="left:{{torch ? torch.x : 50}}%;top:{{torch ? torch.y : 50}}%"></view>
+        <view wx:if="{{art && imageUrl}}" class="beam {{won ? 'bright' : ''}}" style="left:{{torch ? torch.x : 50}}%;top:{{torch ? torch.y : 50}}%"></view>
+        <view wx:if="{{art && spot}}" class="hd__ring spot" style="left:{{spot.x}}%;top:{{spot.y}}%" aria-hidden="true"></view>
         <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
               style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
       </view>
@@ -28,6 +29,10 @@
     <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
     </view>
 
+    <view wx:if="{{art && imageUrl && !won && (!maxTries || used < maxTries)}}" class="acts">
+      <view class="sbtn2 pri {{!spot || submitting ? 'sbtn2--off' : ''}}" bindtap="onConfirm" hover-class="pressed" hover-start-time="0"
+            aria-role="button" aria-label="确认" aria-disabled="{{!spot || submitting}}">确认</view>
+    </view>
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>

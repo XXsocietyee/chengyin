@@ -74,12 +74,18 @@ Component({
   observers: {
     'show, imageUrl, art'() {
       if (!this.data.art && !this._frame) return;
+      const key = this.data.show && this.data.art && this.data.imageUrl;
+      if (key && key === this._sceneKey && this._frame) return;
+      this._sceneKey = key;
+      this._spot = this._pendingRing = null;
+      this._tap = null;
       this._frame = this.data.art ? {} : null;
+      if (this.data.spot) this.setData({ spot: null });
       this._beamRect = null;
       if (this.data.torch) this.setData({ torch: null });
     },
     failureSeq: function (value) {
-      if (!value || !this.data.submitting) return;
+      if (!value || !this.data.submitting || (this.data.art && value === this._failure)) return;
       this._dropPending();
       this.setData({ submitting: false });
     },
@@ -99,6 +105,7 @@ Component({
       this._served = served;
       if (!this._begun) {
         this._begun = true;
+        if (this.data.art) this._seenUsed = this.data.used;
         this.setData({ rings: [], foundCount: served, submitting: false, won: false, gres: null });
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();
@@ -108,6 +115,7 @@ Component({
         return;
       }
       if (served === this.data.foundCount) {
+        if (this.data.art) return;
         if (this.data.submitting) this.setData({ submitting: false });
         return;
       }
@@ -123,7 +131,7 @@ Component({
       const seen = this._seenUsed;
       this._seenUsed = now;
       if (seen == null || now <= seen || !this.data.show) {
-        if (this.data.submitting && this.data.show) this.setData({ submitting: false });
+        if (!this.data.art && this.data.submitting && this.data.show) this.setData({ submitting: false });
         return;
       }
       // 没点中(服务端记了一次失手):那一圈散掉。原型第三次没中给一句红字提示(api.bad('提示：…'))——
@@ -132,6 +140,7 @@ Component({
       if (this.data.submitting) this.setData({ submitting: false });
       // 作者没写提示也照原型 api.bad 那一下:✗ + 重震 + 红波(只是不出那一句)
       if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '', { stay: true });
+      else if (this.data.art) stageWave(this, true);
     },
     imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },
@@ -198,9 +207,12 @@ Component({
       const owner = turn && this.selectOwnerComponent?.();
       const focus = owner && owner._focusKit;
       if (this.data.submitting || this.data.won || (turn && !this.data.imageUrl)) return;
+      const tap = this._tap = {};
+      const previous = this._spot;
+      if (turn) this._spot = null;
       const q = wx.createSelectorQuery().in(this);
       q.select('.hd__frame').boundingClientRect((rect) => {
-        if (this.data.submitting || (!turn && this._frame) || (turn && (turn !== this._frame || !focus || owner._focusKit !== focus || !this.data.show || this.data.won))) return;
+        if ((turn && this._tap !== tap) || this.data.submitting || (!turn && this._frame) || (turn && (turn !== this._frame || !focus || owner._focusKit !== focus || !this.data.show || this.data.won))) return;
         const t = (e.touches && e.touches[0]) || e.detail || {};
         const p = toPercent(t.clientX != null ? t.clientX : t.x,
                             t.clientY != null ? t.clientY : t.y, rect);
@@ -208,6 +220,25 @@ Component({
         if (!p) {
           return;
         }
+        if (turn) {
+          const same = previous && previous.p.x === p.x && previous.p.y === p.y;
+          this._spot = same ? null : { p, turn, focus };
+          this.setData({ torch: p, spot: same ? null : p });
+          return;
+        }
+        this._submitPoint(p);
+      }).exec();
+    },
+    onConfirm() {
+      const s = this._spot, d = this.data;
+      if (!s || s.turn !== this._frame || this.selectOwnerComponent?.()?._focusKit !== s.focus ||
+          !d.show || !d.imageUrl || d.submitting || d.won || (d.maxTries && d.used >= d.maxTries)) return;
+      this._spot = this._tap = null;
+      this._failure = d.failureSeq;
+      this.setData({ spot: null });
+      this._submitPoint(s.p);
+    },
+    _submitPoint(p) {
         this._seq = (this._seq || 0) + 1;
         const id = 'r' + this._seq;
         this._pendingRing = id;
@@ -218,7 +249,6 @@ Component({
         this.setData({ submitting: true, rings: (this.data.rings || []).concat([ring]) });
         if (pop) this._armRing(id);
         this.triggerEvent('submit', p);
-      }).exec();
     },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },

@@ -173,6 +173,7 @@ Component({
   lifetimes: { detached() { this._endDrag(); gkResult.clearTimers(this); clearTimeout(this._sendT); } },
   observers: {
     failureSeq: function (value) {
+      if (this.data.art && (!this._pending || value === this._failure)) return;
       if (!value || this.data.locked) return;
       this._pending = false; clearTimeout(this._sendT);
       if (this.data.submitting) this.setData({ submitting: false });
@@ -182,6 +183,7 @@ Component({
       const result = resultLine({ submitted, tier, guess, answer, reveal, unit });
       const retry = retryLine({ submitted, tier, attempts });
       // 只认本机刚交上去的那一次回执(重进页面带着旧回执不再震)
+      if (this.data.art && this._pending && Number(attempts) === (this._seenAttempts || 0) && !result) return;
       const fresh = !!this._pending && Number(attempts) > (this._seenAttempts || 0);
       if (fresh) { this._pending = false; clearTimeout(this._sendT); }
       this._seenAttempts = Number(attempts) > 0 ? Number(attempts) : 0;
@@ -191,16 +193,36 @@ Component({
       this.setData({ used: usedTries(attempts, tier), submitting: false, result, locked: !!result || (!reset && this.data.locked) });
       // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场与 ✓ / ✗ 的点阵才会再演一遍(连错 / 错后对)
       if (fresh && this.data.gres) this.setData({ gres: null });
-      if (result) { gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') }); if (fresh) stageWave(this, false); }   // 原型 result '猜 ' + r.value + d.unit
+      if (this.data.art && fresh && (retry || result?.miss)) {
+        this._missed?.add(this._index);
+        this.setData({ moved: false });
+        this._paint(this._index);
+      }
+      if (this.data.art && result?.miss) {
+        gkResult.bad(this, this.data.feedback || result.head, { silent: !fresh, stay: true });
+      } else if (result) { gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') }); if (fresh) stageWave(this, false); }   // 原型 result '猜 ' + r.value + d.unit
       else if (fresh && retry) { gkResult.bad(this, this.data.feedback || retry.head, { stay: true }); stageWave(this, true); }
       else if (reset) gkResult.reset(this);
       // L02-042
       if (result && this._ticks) this._paint(nearestIndex(this._ticks, guess));
     },
     'show, min, max': function (show, min, max) {
+      if (!show && this.data.art) { this._pending = false; clearTimeout(this._sendT); this._endDrag(); }
       if (!show) { this._begunSig = null; this._rect = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       const ticks = buildTicks(min, max);
       const sig = min + ':' + max;
+      if (this.data.art && this._begunSig !== sig) {
+        this._missed = new Set();
+        if (this._retry) this._missed.add(nearestIndex(ticks, this.data.guess));
+        const wave = Array.from({ length: 32 }, (_, i) => ({
+          i, height: Math.round(8 + 80 * Math.sin(i * Math.PI / 31) * Math.abs(Math.sin(i * .56))),
+        }));
+        this.setData({ wave });
+        this._paintSig = null;
+        this._pending = false;
+        clearTimeout(this._sendT);
+      }
+      if (this.data.art && this._pending) return;
       /* 真机 1219 R2(K-R2-1):页面每回写一次 kit,这条观察器都会再跑(同值也跑)。以前每次都把滑钮拽回开局 / 上次的数,
          页面回写得勤(回执、提示面板、failureSeq)时滑条像是冻住了。同一量程只在第一次摆位,之后留在玩家拖到的地方。 */
       // 轨的位置每次打开重量一次(第一下按下时量:开场动画还在走的时候量出来是歪的),量过就缓存
@@ -213,7 +235,8 @@ Component({
       if (!keep) {
         const back = !!(this.data.result || this._retry);
         this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks));
-        if (back !== this.data.moved) this.setData({ moved: back });
+        const moved = this.data.art ? ticks.length === 1 && !this.data.result : back;
+        if (moved !== this.data.moved) this.setData({ moved });
       }
       // L02-036
       if (this._begunSig === sig) return;
@@ -232,12 +255,20 @@ Component({
       const last = Math.max(0, t.length - 1);
       const k = Math.max(0, Math.min(last, Number(i) || 0));
       this._index = k;
+      if (this.data.art) {
+        const scale = [];
+        for (let j = Math.max(0, k - 20); j <= Math.min(last, k + 20); j++) {
+          scale.push({ j, left: 50 + (j - k) * 2.5, label: j % 10 ? '' : fmt(t[j]), miss: this._missed?.has(j) || false });
+        }
+        this.setData({ scale, ratio: last ? Number((k / last).toFixed(4)) : 0, curText: fmt(t[k]) });
+        return;
+      }
       this.setData({ ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
     },
 
     onSlide(e) {
       const i = Number(e.detail && e.detail.value) || 0;
-      if (i === this._index) return;
+      if (i === this._index || (this.data.art && this._pending)) return;
       // L02-042
       if (this.data.locked) { this._paint(this._index); return; }
       this._paint(i);
@@ -266,6 +297,11 @@ Component({
     },
     _slideTo(x) {
       if (this.data.locked || !this._rect || !Number.isFinite(x)) return;
+      if (this.data.art) {
+        const i = this._origin + Math.round((this._startX - x) * 40 / this._rect.width);
+        this.onSlide({ detail: { value: Math.max(0, Math.min(this._lastIndex, i)) } });
+        return;
+      }
       this.onSlide({ detail: { value: xToIndex(x, this._rect, this._lastIndex, this._thumbW) } });
     },
     // 按在轨上 = 跳到那一格;横拖跟手;松手落在最后一格。locked(交过)一律不接
@@ -273,6 +309,7 @@ Component({
       if (this.data.locked || !this._ticks) return;
       this._drag = true; holdBackWhileDragging(true);   // 真机 z36 Q76:从左缘起手的拖动别被安卓认成返回把玩法关掉(utils/native-back-guard.js)
       this._lastX = touchX(e);
+      if (this.data.art) { this._origin = this._index; this._startX = this._lastX; }
       if (this._rect) this._slideTo(this._lastX); else this._measure();
     },
     onTrackMove(e) {
@@ -291,13 +328,15 @@ Component({
 
     onSubmit() {
       if (this.data.locked || this.data.submitting || !this.data.moved) return;
+      if (this.data.art && (!this.data.show || this._pending)) return;
+      this._failure = this.data.failureSeq;
       const guess = (this._ticks || [])[this._index];
       if (guess == null) return;
       this._pending = true;
       this.setData({ submitting: true });
       // 回执一直不来(网络悬着 / 玩法面板进了待确认而故事流里看不见)就把按钮还给玩家;重复提交由 cy-advanced-game 挡
       clearTimeout(this._sendT);
-      this._sendT = setTimeout(() => { this._sendT = null; this._pending = false; if (this.data.submitting) this.setData({ submitting: false }); }, 10000);
+      if (!this.data.art) this._sendT = setTimeout(() => { this._sendT = null; this._pending = false; if (this.data.submitting) this.setData({ submitting: false }); }, 10000);
       this.triggerEvent('submit', { guess });
     },
     /* 真机 z31(爷爷的画):故事流刚滚过(惯性还没停)时第一下「就猜这个」被系统拿去停滚动,tap 不派发,要点第二下。
