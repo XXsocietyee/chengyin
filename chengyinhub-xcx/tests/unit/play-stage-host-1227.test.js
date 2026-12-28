@@ -84,9 +84,14 @@ function runChecks() {
         assert.ok(stage.data.palShown && stage.selectComponent('#resultPet'))
         assert.equal(stage.data.outcomeCard, null)
         const controls = child.__i.find(n => n.at['aria-label'] === '继续')
-        assert.equal(controls.length, 1)
-        assert.ok(controls[0].at.class.split(' ').includes(selector.split('.').at(-1)))
-        assert.ok(hidden.has(selector))
+        // 12 月 27 日真机反馈：全屏只留台面一个「继续」。九宫格和扫码已从模板移除旧按钮。
+        if (type === 'bingo' || type === 'scan') {
+          assert.equal(controls.length, 0)
+        } else {
+          assert.equal(controls.length, 1)
+          assert.ok(controls[0].at.class.split(' ').includes(selector.split('.').at(-1)))
+          assert.ok(hidden.has(selector))
+        }
         assert.equal(stage.__i.find(n => n.at.catchtap === 'onResultTap').length, 1)
         if (start) assert.deepEqual(actions(), cached ? ['settled'] : [action, 'settled'])
         stage.onResultTap()

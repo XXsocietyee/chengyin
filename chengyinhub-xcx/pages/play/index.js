@@ -8656,7 +8656,7 @@ Page({
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
   _triggerCelebration(moment) {
-    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
+    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this._holdBadgeNext(); this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
     if ((this.data.dice || {}).on && !/finish/.test(moment)) return;   // 开了掷骰的：题自己答对时已经庆祝过，到站不再落彩片
     this._celebrationSeq = (this._celebrationSeq || 0) + 1;
     this.setData({ celebrationEvent: moment + ':' + this._celebrationSeq });
