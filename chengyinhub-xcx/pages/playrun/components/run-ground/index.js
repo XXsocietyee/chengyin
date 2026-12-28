@@ -11,7 +11,8 @@
      cover(颜色, ms)  掷骰时整块后面垫一层天色，用几毫秒垫上，挡住故事页；给空就用几毫秒收掉。城和地照旧画在它前面
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
-const { theme } = require('./themes.js');
+const { theme, rgba } = require('./themes.js');
+const { rng } = require('./noise.js');
 const { createSheets } = require('../run-pet/sheets.js'), { take } = require('../run-pet/pool.js');
 const { store } = require('../run-pet/store.js'), { still } = require('../run-pet/still.js');
 const { idOf } = require('../run-pet/pets.js');
@@ -23,18 +24,28 @@ const { pickCanvas, moveScale, stillScale, pace, freeCanvas } = require('../../c
 const { view } = require('../run-pet/space.js'), sky = require('../run-pet/sky.js');
 const NO = () => Promise.resolve(false), HEAD = 150;
 
+// 原生画布外的星空用普通视图，避免挡住顶栏。
+function skyPoints() {
+  const r = rng(3);
+  return Array.from({ length: 22 }, (_, i) => {
+    const size = r() < .8 ? 1 : 2;
+    return { i, style: `left:${r() * 100}%;top:${r() * 100}%;width:${size}px;height:${size}px;opacity:${.25 + r() * .55}` };
+  });
+}
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 const { readBig } = require('../../core/measure.js');
 Component({
   properties: {
+    head: Number, tray: Number, raised: Number, shift: Number,
     pet: { type: String, value: 'peng' },
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, veiled: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, bye: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
+  data: { skyHeight: 0, skyPoints: [], extension: '', line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, bye: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
   observers: {
+    'head, tray, raised, shift'() { if (this._s && this.data.scene && this.data.mode !== 'duel') this._size(); },
     'show, pet': function () { if (this._on) this._build(); },
-    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
+    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); if (this.data.tray) this._place(); this._run(); } },
     mode(m) { if (this._s) { this._s.setMode(m); this._sky(); this._size(); this._run(); } },
     reduced(b) { if (this._s) { this._s.setReduced(b); this._run(); } }
   },
@@ -43,7 +54,7 @@ Component({
   methods: {
     _build() {
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
-      const win = wx.getWindowInfo(); this._w = win.windowWidth; this._h = win.windowHeight;
+      const win = wx.getWindowInfo(); this._inset(win); this._w = win.windowWidth; this._h = win.windowHeight;
       readBig(); this._inked = false; this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, roof: this._roof, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
@@ -53,7 +64,7 @@ Component({
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; this._bare(); },
+    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = this._canvasNode = null; this._key = ''; this._off = this._rest = false; this._bare(); },
     _bare() { this._spot = null; if (this.data.line) this.setData({ line: '', lines: [], bye: false }); },
     /* 只是跟着身子挪：Skyline 在渲染层挪，别处只发位置那两样，不把整句再发一遍 */
     _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || d.bye || v.line !== d.line || a.box !== this._box || (v.tag || '') !== d.tag || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },
@@ -65,26 +76,66 @@ Component({
       this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tag: v.tag || '', tap: !!v.tap, more: !!v.more, pre: up || (d.pre && !!v.line), bye: false }, () => { if (p && this._spot === p) { sky.tie(this, '.rg__say', sky.spot, p); sky.tie(this, '.rg__tip', sky.tip, p); } });
       if (up) s.soon(() => { if (this._s === s && this.data.pre) this.setData({ pre: false }); });
     },
-    /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
-    _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: (this.data.reduced ? stillScale : moveScale)(this._w, this._h - top) }; },
-    _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
+    // 只裁原生画布，镜头、脚底和触点仍按整屏计算。键盘抬起地面时抵消这段位移。
+    _fit() {
+      const d = this.data, H = this._h, scale = d.reduced ? stillScale : moveScale;
+      if (d.scene && d.tray && d.mode !== 'duel') {
+        const top = Math.ceil(d.head + d.shift), low = Math.max(d.tray + this._safe, d.raised);
+        const h = Math.max(1, Math.floor(Math.min(H, H - low + d.shift) - top));
+        return { top, h, k: scale(this._w, H) };
+      }
+      const top = d.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, H).hor - HEAD)) : 0;
+      if (!top) this._full = true;
+      return { top, h: H - top, k: scale(this._w, H - top) };
+    },
+    _place() {
+      const f = this._fit(), area = `top:${f.top}px;height:${f.h}px`, d = this.data;
+      const floor = d.scene && d.tray && d.mode !== 'duel' && theme(d.look, d.pal, d.mode, true).floor;
+      let extension = '';
+      if (floor) {
+        const H = this._h, start = view(d.raised ? 'chat' : d.mode, this._w, H, true).hor - H * .08;
+        const at = n => (start + n * (H - start)) * 100 / H + '%';
+        extension = `background-image:linear-gradient(to bottom,${rgba(floor[0], 0)} ${at(0)},${rgba(floor[0], .45)} ${at(.1)},${floor[0]} ${at(.22)},${floor[1]})`;
+      }
+      if (area !== d.area || extension !== d.extension) this.setData({ area, extension, skyHeight: f.top, skyPoints: floor ? (d.skyPoints.length ? d.skyPoints : skyPoints()) : [] });
+      return f;
+    },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
     /* 三层都换上了，台上正静着 */
     onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); this.triggerEvent('ground'); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
+    _inset(win) {
+      this._safe = win.safeArea ? Math.max(0, (win.screenHeight || win.windowHeight) - win.safeArea.bottom) : 0;
+    },
     _measure() {
       const s = this._s; if (!s) return; this.createSelectorQuery().select('.rg').boundingClientRect().exec(r => {
-        if (s !== this._s) return; const b = r && r[0]; if (b && b.width && b.height) { this._w = b.width; this._h = b.height; this._x = b.left; this._y = b.top; s.resize(b.width, b.height); this._place(); }
-        if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
+        if (s !== this._s) return; if (this.data.scene) this._inset(wx.getWindowInfo()); const b = r && r[0]; if (b && b.width && b.height) { this._w = b.width; this._h = b.height; this._x = b.left; this._y = b.top; s.resize(b.width, b.height); this._place(); }
+        if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { this._canvasNode = null; if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });
     },
     _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; if (!this._less) this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
     /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
     _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
-    _run() { if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); if (!this._veil) this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
-    _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
+    _run() {
+      if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest || this._tick) return;
+      this._s.resume();
+      const cv = this._cv, tick = () => {
+        if (this._tick !== tick) return; // 取消前已出队的帧不能接管新一轮
+        this._raf = cv.requestAnimationFrame(tick);
+        if (!this._veil) this._pace().frame(Date.now());
+        this._frame();
+      };
+      this._tick = tick;
+      this._raf = cv.requestAnimationFrame(tick);
+    },
+    _halt() {
+      this._tick = null;
+      this._pace().rest();
+      if (this._raf != null && this._cv) this._cv.cancelAnimationFrame(this._raf);
+      this._raf = null;
+    },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; if (this._veil && this._inked) return; this._inked = true; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
@@ -106,7 +157,7 @@ Component({
     zoom() { return this._f ? this._f.k : 0; },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
-    flush() { if (this._raf) this._frame(); },
+    flush() { if (this._tick) this._frame(); },
     /* 上面整个盖着（进场还没让开）：照样往前走，只是不画；第一格画一次，把用到的都备好。掀开那一下补上现在这一格 */
     veil(on) { on = !!on; if (!!this._veil === on) return; this._veil = on; this._pace().rest(); if (!on && this._s) this._s.repaint(); },
     /* 上面盖着面板：钟和画面一起停在这一格 */

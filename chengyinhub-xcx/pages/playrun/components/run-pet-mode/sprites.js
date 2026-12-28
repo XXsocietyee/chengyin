@@ -15,9 +15,28 @@ const trace = (x, p) => p.forEach((o, i) => (i ? x.lineTo(o[0], o[1]) : x.moveTo
 const half = p => p.reduce((h, o) => { for (let n; (n = h.length) > 1 && (h[n - 1][0] - h[n - 2][0]) * (o[1] - h[n - 2][1]) <= (h[n - 1][1] - h[n - 2][1]) * (o[0] - h[n - 2][0]);) h.pop(); h.push(o); return h; }, []), hull = p => { p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); return half(p).concat(half(p.reverse())); };
 function createSprites(make, on) {
   const pool = {}, urls = {}, bad = {};   // bad：哪一张没取到，什么时候再试
+  const pending = new Set();
+  const release = im => {
+    pending.delete(im);
+    im.onload = im.onerror = null;
+    im.src = '';
+  };
   const get = (key, w, h, src, paint) => {
     if (pool[key] && !(bad[key] <= Date.now())) return pool[key]; const c = pool[key] || (pool[key] = make(w, h)), x = c.getContext('2d'); if (!src) { paint(x); return c; } let n = bad[key] ? 1 : 0; delete bad[key];
-    const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { if (pool[key] === c && !n++) { im.src = ''; im.src = src; return; } if (pool[key] === c) bad[key] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = src; return c;
+    const im = c.createImage();
+    pending.add(im);
+    im.onload = () => {
+      if (!pending.has(im)) return;
+      try { paint(x, im); on(); } finally { release(im); }
+    };
+    im.onerror = () => {
+      if (!pending.has(im)) return;
+      if (!n++) { im.src = ''; im.src = src; return; }
+      bad[key] = Date.now() + 5000;
+      release(im);
+    };
+    im.src = src;
+    return c;
   };
   const cell = (x, im, a, f, dx, dy, w) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); const b = boxOf(cw, ch), k = w / NARROW.w; x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx + (NARROW.w - b.w) / 2 * k, dy + (NARROW.foot - b.foot) * k, b.w * k, b.h * k); };
   return {
@@ -58,7 +77,12 @@ function createSprites(make, on) {
       const W = tall ? 200 : 300, H = tall ? 270 : 200; z = Math.min(z || 1, 4);
       return get(['stamp', src, n].join(), Math.round(W * z), Math.round(H * z), src, (x, im) => { x.scale(z, z); x.drawImage(im, 0, 0, W, H); x.translate(W * .7, H * (tall ? .8 : .32)); x.rotate(-.22); x.globalAlpha = .86; x.strokeStyle = x.fillStyle = INK.stamp; [[40, 4], [32, 2]].forEach(([r, w]) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }); x.font = '700 30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 0, 2); });
     },
-    free() { Object.keys(pool).forEach(k => { pool[k].width = pool[k].height = 1; delete pool[k]; }); }
+    free() {
+      pending.forEach(release);
+      Object.keys(pool).forEach(k => { pool[k].width = pool[k].height = 1; delete pool[k]; });
+      Object.keys(urls).forEach(k => { delete urls[k]; });
+      Object.keys(bad).forEach(k => { delete bad[k]; });
+    }
   };
 }
 module.exports = { shine, fill, hull, createSprites };
