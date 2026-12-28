@@ -87,7 +87,7 @@
         <view class="pb-pips" wx:if="{{counts.pips}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="k" class="pb-pip {{item.on ? 'on' : ''}}"></view></view>
       </view>
       <view class="pb-grid" aria-label="随身物品 {{counts.items}} 件">
-        <view wx:for="{{gridItems}}" wx:key="id" class="pb-slot has" data-id="{{item.tap || item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
+        <view wx:for="{{gridItems}}" wx:key="id" class="pb-slot has{{dice && item.part && !carol ? ' pb-slot--part' : ''}}" data-id="{{item.tap || item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
           <view wx:if="{{item.carol}}" class="pb-art pb-art--3d" aria-hidden="true"><cy-carol-item item="{{item.id}}" size="{{143}}" flat delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view><!-- 圣诞颂歌:格子里的东西轻轻漂着,每格错开 -->
           <image wx:elif="{{item.fx && (item.image || item.art)}}" class="pb-art {{item.image && !item.part ? 'pb-art--img' : ''}}" src="{{item.image || item.art}}" mode="{{item.image && !item.part ? 'aspectFill' : 'aspectFit'}}" data-id="{{item.id}}" data-src="{{item.image || item.art}}" binderror="onRunArtError" aria-hidden="true" />
           <image wx:elif="{{item.image}}" class="pb-art pb-art--img" src="{{item.image}}" mode="aspectFill" aria-hidden="true" />
@@ -114,12 +114,12 @@
           </view>
         </scroll-view>
       </view>
-      <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">{{dice ? '还没有' : '背包还是空的'}}</text><text wx:if="{{!dice}}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
+      <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">背包还是空的</text><text wx:if="{{!dice}}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
     </view>
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
     <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' && tabs[tabIndex].key !== 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues' || tabs[tabIndex].key === 'cast'}}">
       <!-- 掷骰局(原型 .bag2__task):这一章每站一行;归零时最上面多一行恢复 -->
-      <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view></view>
+      <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view><image wx:if="{{dice && item.mineImg}}" class="pb-row__art" src="{{item.mineImg}}" mode="aspectFit" aria-label="你选的图片" /></view>
       <slot name="tasks" /></view>
     <view wx:if="{{tabs[3]}}" class="pb-pane {{tabs[tabIndex].key === 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'cast'}}"><slot name="cast" /></view>
     </view>

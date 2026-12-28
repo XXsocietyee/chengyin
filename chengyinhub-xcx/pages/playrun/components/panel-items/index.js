@@ -1,7 +1,7 @@
-// 把一局掷骰变成现有面板认得的行
 const { petOf } = require('../../core/pet.js');
 const { statRows, nameOf, hpLine } = require('./stat.js');
 
+const { ON } = require('../run-pet-mode/lines.js');
 const { src } = require('../run-pet-mode/art.js');
 
 const CAP = 6; // 合同第 3 节
@@ -26,14 +26,15 @@ const walk = (run, nodes) => nodes.map((n, i) => {
 const nameAt = (stops, stop) => (stops.find((s) => s.stop === stop) || { name: '' }).name;
 const photos = (run, nodes) => walk(run, nodes).filter((s) => s.pic).map((s) => ({ id: s.pic, name: s.name, photo: s.pic, run: true }));
 
-// 三栏各放各的：物品是拿在手里的，线索是故事给的，任务是要做的。答案、配图、照片哪栏都不进；归零不算任务，单放在三栏外面
 const ORDER = { now: 0, wait: 1, done: 2 };
 function bag(base, run, { nodes, chapterId, art }) {
   const stops = walk(run, nodes);
   const mine = run.items.map((i) => {
-    const part = i.from === 'part', fx = i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : part ? `第 ${i.stop} 站用` : '纪念品，不能使用'; // part：宠物路上挖到的零件，丢不掉、用不了
-    return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img || (part ? src(null, `p:${i.id}`) : undefined), art: i.img || part ? '' : art(i.name), fx, effectText: fx, content: TIP[i.id],
-      from: nameAt(stops, i.stop).slice(0, 8), slotCost: kept(i) ? 0 : 1, canUse: !!i.stat, canDiscard: !part && !kept(i), canClaim: true, ...(part && { part }) };
+    const part = i.from === 'part', leg = run.leg;
+    const target = part && leg && leg.stop === i.stop && leg.part === i.id && (ON[leg.thing] || leg.word);
+    const fx = part ? `第 ${i.stop} 站用` : i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : '纪念品，不能使用';
+    return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img || (part ? src(null, `p:${i.id}`) : undefined), art: i.img || part ? '' : art(i.name), fx, effectText: fx, content: target ? `装到${target}上。` : TIP[i.id],
+      from: part ? '路上' : nameAt(stops, i.stop).slice(0, 8), slotCost: kept(i) ? 0 : 1, canUse: !part && !!i.stat, canDiscard: !part && !kept(i), canClaim: true, ...(part && { part }) };
   });
   const own = base.inventoryEnabled ? base : {};
   const notes = [run.clue, run.side && run.side.gift].filter(Boolean);
@@ -71,10 +72,10 @@ function clueRows(run, nodes, clues) {
   ];
 }
 
-// 不是这一局的给 null
+// 仅处理本局物品
 function itemAct(run, id, op, names) {
   const it = run.items.find((i) => idOf(i) === id);
-  if (!it) return null;
+  if (!it || (it.from === 'part' && op !== 'RECEIVE')) return null;
   if (op === 'USE' && run.stat[it.stat] >= run.caps[it.stat]) return { say: hpLine('{hp}已经是满的', nameOf(it.stat, names)) };
   if (op === 'RECEIVE' && bagged(run) >= CAP) return { say: '背包满了，先用掉或丢掉一件' };
   return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop, ...(it.from && { from: it.from }) } };
