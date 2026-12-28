@@ -1,4 +1,5 @@
-const BRAND = '#FFFFFF';
+const { ROUTE_COLORS, ROUTE_BORDER_COLOR } = require('../../../utils/play-visual-tokens.js');
+const BRAND = ROUTE_COLORS[0];
 const { getPlayMapState } = require('../../../utils/play-state-contract.js');
 const { readFontScale, mapFontSize } = require('../../../utils/font-scale.js');
 const { drawPlayStateMarker, drawNumberedMarker } = require('../../../utils/play-marker-draw.js');
@@ -76,7 +77,7 @@ async function stopIcons(g, save, look) {
   const target = await save();
   g.clearRect(0, 0, 108, 108);
   g.beginPath(); g.arc(54, 54, 52, 0, 7); g.fillStyle = '#2f7bff'; g.fill();
-  g.beginPath(); g.arc(54, 54, 30, 0, 7); g.fillStyle = '#fff'; g.fill();
+  g.beginPath(); g.arc(54, 54, 30, 0, 7); g.fillStyle = BRAND; g.fill();
   return { target, player: await save() };
 }
 
@@ -289,19 +290,19 @@ Component({
         drawPlayStateMarker(g, S, 'restricted');  this._icons.restricted = await save();
         g.clearRect(0, 0, S, S);
         g.beginPath(); g.arc(S / 2, S / 2, 34, 0, 7); g.fillStyle = 'rgba(17,17,17,.28)'; g.fill();
-        g.beginPath(); g.arc(S / 2, S / 2, 20, 0, 7); g.fillStyle = '#FFFFFF'; g.fill();
-        g.lineWidth = 8; g.strokeStyle = '#111111'; g.stroke();
+        g.beginPath(); g.arc(S / 2, S / 2, 20, 0, 7); g.fillStyle = BRAND; g.fill();
+        g.lineWidth = 8; g.strokeStyle = ROUTE_BORDER_COLOR; g.stroke();
         this._icons.player = await save();
         g.clearRect(0, 0, S, S);
-        g.beginPath(); g.arc(S / 2, S / 2, 30, 0, 7); g.fillStyle = '#111111'; g.fill(); /* ds-ok 队伍图钉底圆,canvas 拿不到 var() */
+        g.beginPath(); g.arc(S / 2, S / 2, 30, 0, 7); g.fillStyle = ROUTE_BORDER_COLOR; g.fill(); /* ds-ok 队伍图钉底圆,canvas 拿不到 var() */
         this._icons.team = await save();
         // S2 方向箭头(简单三角,尖端朝上/正北;实际朝向由 marker.rotate=bearing 顺时针转出)
         g.clearRect(0, 0, S, S);
         g.beginPath();
         g.moveTo(S / 2, 6); g.lineTo(S - 22, S - 16); g.lineTo(S / 2, S - 32); g.lineTo(22, S - 16);
         g.closePath();
-        g.fillStyle = '#111111'; g.fill();
-        g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; g.stroke();
+        g.fillStyle = ROUTE_BORDER_COLOR; g.fill();
+        g.lineWidth = 4; g.strokeStyle = BRAND; g.stroke();
         this._icons.arrow = await save();
         SHARED_ICONS.base = Object.assign({}, this._icons);
         this._iconCanvas = { g, S, save };
