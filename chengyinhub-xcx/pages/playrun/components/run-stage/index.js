@@ -191,7 +191,7 @@ Component({
       }
       if (next !== leaf) this.setData({ leaf: next });
       this._reads = reads;
-      this._ring();
+      this._ring(bookReady);
       this._watch();
       this._warm();
     },
@@ -288,12 +288,14 @@ Component({
     },
 
     /* ---------- 钟 ---------- */
-    _ring() {
+    _ring(bookReadyArg) {
       if (this._away) return;
       const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map(({ name }) => ({ key: `mount:${this._s.visit}:${name}`, ms: name === 'run-passport' ? BOOK : name === 'run-map' ? MAP : MOUNT, part: name })));
-      if (this._s && this._s.scene === 'passport' && this.data.d && this.data.d['run-passport'] && !this.data.bookReady) {
+      const ready = typeof bookReadyArg === 'boolean' ? bookReadyArg : this.data.bookReady;
+      const bookData = this.data.d && this.data.d['run-passport'];
+      if (this._s && this._s.scene === 'passport' && bookData && !bookData.wait && !ready) {
         if (!this._bookPoll) this._bookPoll = setInterval(() => {
-          if (!this._s || this._s.scene !== 'passport' || !this._live) { clearInterval(this._bookPoll); this._bookPoll = 0; return; }
+          if (!this._s || this._s.scene !== 'passport' || !this._live || this._away) { clearInterval(this._bookPoll); this._bookPoll = 0; return; }
           if (typeof this.selectComponent === 'function' && this.selectComponent('#run-passport')) {
             clearInterval(this._bookPoll); this._bookPoll = 0;
             this._paint();
