@@ -29,7 +29,12 @@ function createAir({ world, page, sky, bank }) {
   const canvas = (w, h) => { const c = K.canvasOf(w, h); mine.push(c); return c; };
   const drop = (c) => { K.drop(c); mine = mine.filter((x) => x !== c); };
   const save = (c, jpg, keep) => new Promise((ok, no) => {
-    wx.canvasToTempFilePath({ canvas: c, fileType: jpg ? 'jpg' : 'png', quality: 0.94, success: (r) => { if (!keep) drop(c); ok(r.tempFilePath); }, fail: no });
+    const id = job;
+    wx.canvasToTempFilePath({ canvas: c, fileType: jpg ? 'jpg' : 'png', quality: 0.94, success: (r) => {
+      if (id !== job) { no(new Error('换了')); return; }
+      if (!keep) drop(c);
+      ok(r.tempFilePath);
+    }, fail: no });
   });
   const rest = () => new Promise((ok) => { timer = setTimeout(ok, GAP); });
 

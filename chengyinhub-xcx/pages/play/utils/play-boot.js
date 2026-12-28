@@ -40,10 +40,14 @@ function onScroll(page, e) {
 
 function loadKit(page, n) {
   n = n || 0;
-  if (page.data.kitReady) return;
-  const done = () => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true }); };
-  if (typeof require.async !== 'function') { setTimeout(done, 0); return; }
-  require.async('../../playkit/utils/reading-motion.js').then(done, () => { if (n < 3) setTimeout(() => loadKit(page, n + 1), 800); else { kitFail(page, n); done(); } });
+  if (page._playLeft || page._playDisposed || page.data.kitReady) return;
+  const done = () => { if (!page._playLeft && !page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true }); };
+  if (typeof require.async !== 'function') { page._kitLoadT = setTimeout(done, 0); return; }
+  require.async('../../playkit/utils/reading-motion.js').then(done, () => {
+    if (page._playLeft || page._playDisposed) return;
+    if (n < 3) page._kitLoadT = setTimeout(() => loadKit(page, n + 1), 800);
+    else { kitFail(page, n); done(); }
+  });
 }
 
 // r17-L04:分包重试用尽(之后照样放行 kitReady)先留痕:kit_fail{subpkg_load} + 实时日志;只记录,不改行为
@@ -61,9 +65,17 @@ function loadProbe(page) {
   require.async('../../playkit/utils/perf-probe.js').then((m) => { if (!page._playDisposed) { page._pp = m; m.attach(page); } }, () => {});
 }
 
-/** 页面走了：天上漂浮物的钟停掉 */
+/** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
-  page._playLeft = true; if (page._skyOff) page._skyOff();
+  page._playLeft = true;
+  clearTimeout(page._kitLoadT); clearTimeout(page._kitGraceT); clearTimeout(page._bootHoldT);
+  if (page._enter && page._enter.off) {
+    try { page._enter.off(); } catch (e) { /* 进场画布已拆 */ }
+    page._enter = null;
+  }
+  page._enterOn = false;
+  if (page._skyOff) page._skyOff();
+  if (page._readingOff) page._readingOff();
 }
 
 function boot(page) {

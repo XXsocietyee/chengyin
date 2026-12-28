@@ -18,6 +18,7 @@ const fmt = (g) => g.x.toFixed(1) + ',' + g.y.toFixed(1)
 
 const methods = {
   _tiltStart() {
+    if (this._playLeft || this._playDisposed) return   // onShow 先重开传感器，随后才复位 _themeHidden
     if (this.data.reducedMotion || !this.data.lookOn || !this.data.chapterFull || this.data.carol) return
     if (PF.has('tilt')) return
     if (this._lowBat) return   // r17-L33:低电量不开陀螺仪
@@ -26,7 +27,8 @@ const methods = {
     if (this._tiltCb) { wx.startDeviceMotionListening({ interval: 'ui', fail: () => {} }); return }
     this._tiltRaw = { x: 0, y: 0 }
     this._tiltAt = -TILT_MS
-    this._tiltCb = (res) => {
+    const cb = this._tiltCb = (res) => {
+      if (this._tiltCb !== cb || this._playLeft || this._themeHidden) return
       if (this._playDisposed || this.data.reducedMotion || !this.data.chapterFull) { this._tiltStop(); return }
       this._tiltRaw = target(res)   // 星场画布(play-look _protoWorldFrame)每帧读
       const now = Date.now(), s = fmt(this._tiltRaw)
@@ -36,7 +38,7 @@ const methods = {
       if (this._skyTilt) this._skyTilt(s)   // Skyline:WXS 不插值,目标交给 worklet 共享变量(story-sky.js)
     }
     wx.onDeviceMotionChange(this._tiltCb)
-    wx.startDeviceMotionListening({ interval: 'ui', fail: () => this._tiltStop() })
+    wx.startDeviceMotionListening({ interval: 'ui', fail: () => { if (this._tiltCb === cb) this._tiltStop() } })
   },
   _tiltStop() {
     if (!this._tiltCb) return

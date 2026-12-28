@@ -57,19 +57,68 @@ function skyOn(page) {
   return !!(page && page.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && typeof page.applyAnimatedStyle === 'function');
 }
 
+const gone = (page) => page._playLeft || page._playDisposed;
+const inactive = (page) => gone(page) || page._themeHidden;
+
+function cancel(value) {
+  if (!value) return;
+  try { wx.worklet.cancelAnimation(value); } catch (e) { /* 老基础库没有 */ }
+}
+
+// 屏外节点的查询可能一直不回。原生端只拿到这个转发函数，断开时放掉页面闭包。
+function relay(job, id) {
+  return (result) => { if (job.receive) job.receive(result, id); };
+}
+function detach(job) {
+  if (!job) return;
+  job.receive = null;
+  clearTimeout(job.timer);
+}
+
+// 只解除本次绑定。节点重挂、退页后才收到的 styleId 也要交还，不能清掉新绑定。
+function unbindStyle(page, sel) {
+  const slots = page._skyStyles, slot = slots && slots[sel];
+  if (!slot) return;
+  delete slots[sel];
+  clearTimeout(slot.timer);
+  cancel(slot.motion);
+  slot.clear();
+}
+function bindStyle(page, sel, updater, options, motion) {
+  if (gone(page)) return;
+  unbindStyle(page, sel);
+  const slots = page._skyStyles || (page._skyStyles = {});
+  const slot = slots[sel] = { motion, clear() {
+    if (slot.id == null || !page.clearAnimatedStyle) return;
+    try { page.clearAnimatedStyle(sel, [slot.id], () => {}); } catch (e) { /* 节点已换 */ }
+  } };
+  page.applyAnimatedStyle(sel, updater, options || {}, (res) => {
+    slot.id = res && res.styleId;
+    if (slots[sel] !== slot) slot.clear();
+  });
+  return slot;
+}
+
+function stopDots(page) {
+  cancel(page._skyClock);
+  if (page._skyClock) page._skyAt = page._skyClock.value;   // 换外观或切回前台时接着走
+  page._skyClock = null;
+  page._skyDotsKey = '';
+  for (let i = 0; i < page._skyDotCount; i += 1) unbindStyle(page, '#wfx-' + i);
+  page._skyDotCount = 0;
+}
+
 /** r17-L20(c4 P1-3):Skyline 没有 this.animate(WebView 专用),原来几处转场直接一帧跳过去。改走 worklet
  *  (worklet.html:shared + timing + applyAnimatedStyle,在 UI 线程跑),时长 / 曲线与 WebView 那一路相同;
  *  走完 clearAnimatedStyle 放开,下次重挂(节点被 wx:if 重建也不留旧绑定)。不支持就返回 false,调用方当作「直接出现」(与减弱动态同)。 */
 function skyTween(page, sel, mk, ms) {
-  if (!skyOn(page)) return false;
-  const W = wx.worklet, key = '_skyTw' + sel;
-  const clear = () => { const id = page[key]; page[key] = null; if (id != null && page.clearAnimatedStyle) try { page.clearAnimatedStyle(sel, [id], () => {}); } catch (e) { /* 节点已换 */ } };
+  if (!skyOn(page) || gone(page)) return false;
+  const W = wx.worklet;
   try {
     const p = W.shared(0);
-    clear();
-    page.applyAnimatedStyle(sel, mk(p), { immediate: true }, (r) => { page[key] = r && r.styleId; });
+    const slot = bindStyle(page, sel, mk(p), { immediate: true }, p);
     p.value = W.timing(1, { duration: ms, easing: W.Easing.out(W.Easing.quad) });
-    setTimeout(() => { if (!page._playDisposed) clear(); }, ms + 60);
+    slot.timer = setTimeout(() => { if (page._skyStyles[sel] === slot) unbindStyle(page, sel); }, ms + 60);
     return true;
   } catch (e) { return false; }
 }
@@ -167,7 +216,7 @@ const methods = {
   },
   /** 逻辑层:等同 WebView 下 story-lines.wxs 转进来的 onChapterScroll */
   _skyScrollJS(top, h) {
-    if (this._playDisposed || !this.data.chapterFull) return;
+    if (inactive(this) || !this.data.chapterFull) return;
     if (this._tailBare) h = this._tailBare(h);
     this.onChapterScroll({ detail: { scrollTop: top || 0, scrollHeight: h } });
     if (this._dicePicMoved) this._dicePicMoved();
@@ -177,17 +226,17 @@ const methods = {
   },
   /** 记住视口里有哪些 .st-line(列表项进出视口时回调);行变了就落定一次 */
   _skyWatch() {
-    if (!this._sky || this._playDisposed || typeof this.createIntersectionObserver !== 'function') return;
+    if (!this._sky || inactive(this) || typeof this.createIntersectionObserver !== 'function') return;
     this._skyUnwatch();
     this._skySeen = {};
-    const io = this.createIntersectionObserver({ observeAll: true, thresholds: [0] });
-    io.relativeToViewport({ top: 300, bottom: 300 }).observe(LINE_SEL, (res) => {   // 上下各放 300px:快滑时擦边进屏的行也先登记
-      if (!res || !res.id || this._playDisposed) return;
+    const io = this._skyIO = this.createIntersectionObserver({ observeAll: true, thresholds: [0] });
+    const observer = this._skyObserver = { receive: (res) => {
+      if (!res || !res.id || io !== this._skyIO || inactive(this)) return;
       if (res.intersectionRatio > 0) this._skySeen[res.id] = 1; else delete this._skySeen[res.id];
       clearTimeout(this._skyWatchT);
-      this._skyWatchT = setTimeout(() => { if (!this._playDisposed) this._settleStory(); }, 60);
-    });
-    this._skyIO = io;
+      this._skyWatchT = setTimeout(() => { if (!inactive(this)) this._settleStory(); }, 60);
+    } };
+    io.relativeToViewport({ top: 300, bottom: 300 }).observe(LINE_SEL, relay(observer));
     // 真机 z29 Q58:首次进章正文空白、开过一次玩法才出字 —— 观察器挂上时行还在章节入场的「居中定格」(位移 / 其余块藏着),
     // 入场结束(chEnter 清空)只动 transform 不改布局,观察器不再回调,_skySeen 一直是空的;开玩法时 measureChapter 重挂才出字。
     // 兜底:挂上后 450ms 与入场兜底时长(2.6s)之后各补量一次 —— 门 / 入场还在就跳过;否则从第一段没显形的行起逐行单独量
@@ -200,13 +249,25 @@ const methods = {
     if (this._skyProbeT) { clearTimeout(this._skyProbeT); this._skyProbeT = 0; }
     if (this._skyProbeT2) { clearTimeout(this._skyProbeT2); this._skyProbeT2 = 0; }
     if (this._skyScrollProbeT) { clearTimeout(this._skyScrollProbeT); this._skyScrollProbeT = 0; }
-    if (this._skyIO) { try { this._skyIO.disconnect(); } catch (e) { /* 已断开 */ } this._skyIO = null; }
+    const io = this._skyIO;
+    this._skyIO = null;
+    detach(this._skyObserver);
+    if (io) { try { io.disconnect(); } catch (e) { /* 已断开 */ } }
+    if (this._skyProbes) { this._skyProbes.forEach(detach); this._skyProbes.clear(); }
+    if (inactive(this)) detach(this._skyMeasure);
+    if (this._themeHidden && !gone(this)) {
+      stopDots(this);
+      for (const axis of [this._skyGx, this._skyGy]) {
+        if (axis) { cancel(axis); axis.value = 0; }
+      }
+    }
   },
   /** 观察器之外补量在屏行(见 _skyWatch 注释;滑停时也补,见 _skyScrollJS);只在 Skyline 故事流、门与入场都收起时。
    *  top / h(滑停时传入)= 当前滚动位置:按滚动比例与观察器登记的最远一行两个锚各量一圈(见下);不传 = 从第一段没显形的行起量 12 行 */
   _skyProbe(top, h) {
     const d = this.data || {};
-    if (!this._sky || this._playDisposed || !d.chapterFull || (d.chapterGate && d.chapterGate.show) || d.chEnter) return;
+    const io = this._skyIO, stale = () => inactive(this) || io !== this._skyIO;
+    if (!this._sky || stale() || !d.chapterFull || (d.chapterGate && d.chapterGate.show) || d.chEnter) return;
     const lines = d.chapterParas || [];
     const seen = this._skySeen || (this._skySeen = {});
     const pick = [];
@@ -224,20 +285,25 @@ const methods = {
     }
     const ids = pick.slice(0, 40).map((i) => rowId(lines[i], i, true));
     if (!ids.length) return;
-    this.createSelectorQuery().select('.chfull__scroll').boundingClientRect().exec((r) => {
+    const probes = this._skyProbes || (this._skyProbes = new Set()), job = {};
+    let added = 0, left = ids.length;
+    const done = () => {
+      detach(job); probes.delete(job);
+      if (added && !stale()) this._settleStory();
+    };
+    probes.add(job);
+    job.receive = (r) => {
       const box = r && r[0];
-      if (!box || !box.height || this._playDisposed) return;
-      let added = 0, left = ids.length;   // added = 量到在屏的行数(新登记或已登记都算:已登记却没显形的也要再落定一次)
-      const done = () => { if (--left === 0 && added && !this._playDisposed) this._settleStory(); };
-      ids.forEach((id) => {
-        this.createSelectorQuery().select('#' + id).boundingClientRect().exec((q) => {
-          const rc = q && q[0];
-          if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height) { seen[id] = 1; added += 1; }
-          done();
-        });
-      });
-      setTimeout(() => { if (left > 0 && added && !this._playDisposed) { left = -1; this._settleStory(); } }, 300);   // 有行没渲染、永不回调:300ms 后按已量到的落定
-    });
+      if (!box || !box.height || stale()) { done(); return; }
+      job.receive = (q, id) => {
+        const rc = q && q[0];
+        if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height) { seen[id] = 1; added += 1; }
+        if (--left === 0) done();
+      };
+      job.timer = setTimeout(done, 300);   // 行没渲染、永不回调:按已量到的落定
+      ids.forEach((id) => this.createSelectorQuery().select('#' + id).boundingClientRect().exec(relay(job, id)));
+    };
+    this.createSelectorQuery().select('.chfull__scroll').boundingClientRect().exec(relay(job));
   },
   /** _settleStory 用:Skyline 下只量在屏的行(按文档顺序,alignRows 按 id 对回下标);WebView 返回 null = 照旧 selectAll */
   _skyLineIds(lines, chapterFull) {
@@ -249,69 +315,83 @@ const methods = {
   },
   /** 量一次各背景层与滚动框的高度,给每层挂 applyAnimatedStyle。外观 / 章节换了、量过的高度变了才重挂。 */
   _skyBind() {
-    if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('bgfx') || !this.data.chapterFull) return;
+    if (!this._sky || inactive(this) || this.data.reducedMotion || PF.has('bgfx') || !this.data.chapterFull) return;
     const W = wx.worklet;
     if (!this._skyTop) { this._skyTop = W.shared(0); this._skyGx = W.shared(0); this._skyGy = W.shared(0); this._skyBound = {}; }
-    const q = this.createSelectorQuery();
+    const bound = this._skyBound, q = this.createSelectorQuery();
     q.select('.chfull__scroll').boundingClientRect();
     LAYERS.forEach(([id]) => q.select('#' + id).fields({ id: true, dataset: true, size: true }));
-    q.exec((res) => {
+    detach(this._skyMeasure);
+    const job = this._skyMeasure = { receive: (res) => {
+      detach(job);
       const box = res && res[0];
-      if (!box || !box.height || this._playDisposed) return;
+      if (!box || !box.height || inactive(this) || bound !== this._skyBound) return;
       LAYERS.forEach(([id, move], n) => {
         const r = res[n + 1];
-        if (!r) { delete this._skyBound[id]; return; }
+        if (!r) { unbindStyle(this, '#' + id); delete bound[id]; return; }
         const ds = r.dataset || {};
         const span = move ? Math.max(0, (r.height || 0) - box.height) : 0;
         const k = ds.k ? Number(ds.k) : 1, loop = Number(ds.loop) === 1, tx = Number(ds.tx) || 0, ty = Number(ds.ty) || 0;
         const key = [span, k, loop, tx, ty].join(',');
         if (this._skyBound[id] === key) return;
         this._skyBound[id] = key;
-        this.applyAnimatedStyle('#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
+        bindStyle(this, '#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
       });
-    });
+    } };
+    q.exec(relay(job));
     this._skyDots();
   },
   /** 字后漂浮物:wfxKind / wfxDots 换了(play-look 设完回调)或量完一次时调用。同一种天气只挂一次。 */
   _skyDots() {
-    if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('wfx')) return;
+    if (!this._sky || inactive(this)) return;
     const kind = this.data.wfxKind || '', dots = this.data.wfxDots || [];
-    if (!kind || !dots.length || !this.data.chapterFull || (this.data.wfxOff && kind !== 'star') || this._skyDotsKey === kind + ':' + dots.length) return;   // 同 index.wxml .wfx 的 wx:if:节点不在就不挂(真机「applyAnimatedStyle can not find corresponding nodes」)
+    // 同 index.wxml .wfx 的 wx:if:节点不在就不挂
+    if (this.data.reducedMotion || PF.has('wfx') || !kind || !dots.length || !this.data.chapterFull || (this.data.wfxOff && kind !== 'star')) { stopDots(this); return; }
+    if (this._skyDotsKey === kind + ':' + dots.length) return;
+    stopDots(this);
+    this._skyDotCount = dots.length;
     const W = wx.worklet;
     if (!this._skyClock) { const s = this._skyAt || 0; this._skyClock = W.shared(s); this._skyClock.value = W.timing(s + 1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || {}, H = win.windowHeight || 844;
     this._skyDotsKey = kind + ':' + dots.length;
     dots.forEach((d, i) => {
       const sp = dotSpec(kind, d.z);
-      if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
+      if (sp) bindStyle(this, '#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
   },
   /** 页面走了、外观换了:漂浮物的钟一走 11 天,不停的话界面线程还在每帧改已经拆掉的节点 */
   _skyOff() {
-    if (!this._skyClock) return;
-    try { wx.worklet.cancelAnimation(this._skyClock); } catch (e) { /* 老基础库没有 */ }
-    this._skyAt = this._skyClock.value; this._skyClock = null; this._skyDotsKey = '';   // 换外观时新的一只接着走,不跳
+    stopDots(this);
+    if (!gone(this)) return;
+    if (this._skyUnwatch) this._skyUnwatch();
+    Object.keys(this._skyStyles || {}).forEach((sel) => unbindStyle(this, sel));
+    cancel(this._skyGx); cancel(this._skyGy);
+    this._skyTop = this._skyGx = this._skyGy = this._skyCurl = this._skyBound = this._skySeen = null;
   },
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
-  _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyOff(); this._skyDotsKey = ''; },
+  _skyReset() {
+    detach(this._skyMeasure);
+    if (this._skyBound) { LAYERS.forEach(([id]) => unbindStyle(this, '#' + id)); this._skyBound = {}; }
+    stopDots(this);
+  },
   /** 纸本卷边:_paperTick 每拍算好的三个数。Skyline 写共享变量,界面那边自己画;返回 false = 不是 Skyline,照旧 setData。节点会重建,每次开始滑重挂一次 */
   _skyPaper(b, t, lift) {
-    if (!this._sky || typeof this.applyAnimatedStyle !== 'function') return false;
+    if (!this._sky || gone(this) || typeof this.applyAnimatedStyle !== 'function') return false;
     const { shared } = wx.worklet;
     const g = this._skyCurl || (this._skyCurl = { b: shared(0), t: shared(0), lift: shared(0), on: false });
     if (!b && !t && !lift) { g.on = false; g.b.value = g.t.value = g.lift.value = 0; return true; }
     if (!g.on) {
       g.on = true;
-      this.applyAnimatedStyle('.plift', fadeUpdater(g.lift));
-      this.applyAnimatedStyle('.pcurl--t', curlUpdater(g.t));
-      this.applyAnimatedStyle('.pcurl--b', curlUpdater(g.b));
+      bindStyle(this, '.plift', fadeUpdater(g.lift));
+      bindStyle(this, '.pcurl--t', curlUpdater(g.t));
+      bindStyle(this, '.pcurl--b', curlUpdater(g.b));
     }
     g.b.value = b; g.t.value = t; g.lift.value = lift;
     return true;
   },
   /** tilt.js 每次写目标 "x,y"(已按 0.1 取整)时调用;空 / 减弱动态 = 归零 */
   _skyTilt(s) {
-    if (!this._sky || !this._skyGx) return;
+    if (!this._sky || gone(this) || !this._skyGx) return;
     const a = String(s || '').split(',');
     const x = a.length < 2 ? 0 : Math.max(-1, Math.min(1, Number(a[0]) || 0));
     const y = a.length < 2 ? 0 : Math.max(-1, Math.min(1, Number(a[1]) || 0));
@@ -322,4 +402,4 @@ const methods = {
   },
 };
 
-module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, skyFade, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };
+module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, skyFade, bindStyle, unbindStyle, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };
