@@ -197,6 +197,7 @@ Component({
     /* ⚠️ 派生数据必须换个键名。写回被 observer 监听的那个属性(options)
        会自己触发自己,死循环把运行时打挂 —— 截图跑到第 8 张 DevTools
        直接断连,就是这么来的,而且控制台一条错都没有。 */
+    sameLead: false, sameHeading: false, confirmFallback: false,
     optionList: [],
     imgFailed: false,
     picGrid: false,
@@ -242,6 +243,9 @@ Component({
     kgOn: false,
   },
   observers: {
+    'show, art, mode, title, lead, ctaLabel, inline'() {
+      if (this._mounted) this._syncQuestion();
+    },
     'show, art, inline, mode, poolOn, still': function () {
       if (this._mounted) this._syncDock();
     },
@@ -393,6 +397,7 @@ Component({
     /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
     ready() {
       if (this.data.still) return;
+      this._syncQuestion();
       const rows = optionRows(this.data.options);
       if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this._syncProps(true, rows, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
     },
@@ -414,6 +419,21 @@ Component({
     },
   },
   methods: {
+    // 选项题没有 art。整屏台面不显示 shellHead，不能凭宿主传入的站名删题干。
+    _syncQuestion() {
+      const d = this.data;
+      const host = this.selectOwnerComponent?.()?.data;
+      const fallback = d.show && !d.art && !d.still && d.mode === 'pick' && host?.modern === true && !host.carol;
+      const stage = fallback && d.inline && this.selectComponent?.('#cy-play-stage')?.data;
+      const heading = stage?.card ? stage.cardLabel : '';
+      const sameHeading = !!d.title && heading === d.title;
+      const line = text => String(text || '').trim().replace(/\s+/g, ' ');
+      const sameLead = fallback && !!d.lead && (line(d.title) === line(d.lead) || heading === d.lead);
+      const confirmFallback = fallback && d.ctaLabel === '提交';
+      if (sameLead !== d.sameLead || sameHeading !== d.sameHeading || confirmFallback !== d.confirmFallback) {
+        this.setData({ sameLead, sameHeading, confirmFallback });
+      }
+    },
     // 整屏文字题的输入和确认同层，避开台面入场变换和 Skyline 的滚动裁切。
     _syncDock() {
       const d = this.data;

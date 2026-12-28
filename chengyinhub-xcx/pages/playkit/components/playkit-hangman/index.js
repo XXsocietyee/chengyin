@@ -101,6 +101,7 @@ Component({
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: { stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+    modernFallback: false, fallbackTitle: '',
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
@@ -115,6 +116,9 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
+    'show, art, inline, title, inputMode'() {
+      if (this._mounted) this._syncQuestion();
+    },
     'show, art, inputMode, solved'(show, art, mode, solved) {
       const stillKeys = !!art && mode === 'keyboard' && art.includes('still');
       if (stillKeys !== this.data.stillKeys) this.setData({ stillKeys });
@@ -254,7 +258,12 @@ Component({
     },
   },
   lifetimes: {
+    ready() {
+      this._mounted = true;
+      this._syncQuestion();
+    },
     detached() {
+      this._mounted = false;
       this._closed = true;
       clearTimeout(this._releaseT);
       this._keyHeight = 0;
@@ -265,6 +274,20 @@ Component({
     },
   },
   methods: {
+    _syncQuestion() {
+      const d = this.data;
+      const host = this.selectOwnerComponent?.()?.data;
+      const modernFallback = d.show && !d.art && host?.modern === true && !host.carol;
+      const stage = modernFallback && d.inline && this.selectComponent?.('#cy-play-stage')?.data;
+      // 整屏仍用完整题干。内嵌卡名相同时只去掉副本，保留作者单独填写的题干。
+      const heading = stage?.card ? stage.cardLabel : '';
+      const prompt = modernFallback && typeof host.kit?.prompt === 'string' ? host.kit.prompt : '';
+      const title = d.title?.trim() && d.title !== heading ? d.title : prompt;
+      const fallbackTitle = modernFallback && title !== heading ? title : '';
+      if (modernFallback !== d.modernFallback || fallbackTitle !== d.fallbackTitle) {
+        this.setData({ modernFallback, fallbackTitle });
+      }
+    },
     _keyboard() { return !!this.data.art && this.data.inputMode === 'keyboard'; },
     _height() {
       try { return wx.getWindowInfo().windowHeight || 0; } catch (e) { return 0; }
