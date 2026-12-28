@@ -347,6 +347,7 @@ if (typeof Component === 'function') Component({
       this._flown = this._flown || {};
       this._flown[key] = true;
       clearTimeout(this._flyT);
+      this._stamping(true);
       const fly = { fam: model.fam, pinStyle: model.pinStyle, pinIc: model.pinIc, weatherName: model.weatherName, key: row.key, name: row.name, no: row.no, pic: row.pic, city: row.city, sky: row.sky || '', line: row.line || 1 };
       if (this.data.reducedMotion) {
         this.setData({ fly, flyPhase: 'marked', flyTo: '' });
@@ -366,6 +367,12 @@ if (typeof Component === 'function') Component({
         }, 520);
       }, 32);
       return true;
+    },
+    // 这一枚还在屏上：「获得」、飞进背包的那样、宠物的话都等它走完
+    _stamping(on) {
+      const page = this._stampPage || hostPage(this);
+      this._stampPage = on ? page : null;
+      if (page) page._stampFly = on;
     },
     flyCarol(item) {
       if (!this._attached || this.data.reducedMotion || this.data.fly || !item) return;
@@ -414,6 +421,8 @@ if (typeof Component === 'function') Component({
       if (!this._attached) return;
       this.setData({ fly: null, flyPhase: 'drop', flyTo: '' });
       const v = this._dropHold; this._dropHold = null; if (v) this._dropIn(v);
+      const page = this._stampPage; this._stamping(false);
+      if (page && page._resumeStoryMoments) page._resumeStoryMoments();
     },
   },
   pageLifetimes: {
@@ -434,7 +443,7 @@ if (typeof Component === 'function') Component({
       this._readReadingBig();
     },
     detached() {
-      this._attached = false;
+      this._attached = false; this._stamping(false);
       clearTimeout(this._enterT);
       clearTimeout(this._sheetT);
       clearTimeout(this._flyT);

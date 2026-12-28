@@ -144,7 +144,7 @@ function create(page, put, soon) {
   const still = () => page.data.reducedMotion, calm = () => (still() ? 'transition:none' : '')
   const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
   const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : ''),
-    wait: () => !!(page._chapterBlocked && page._chapterBlocked()) || page.data.badgeNextHeld || !!page.data.storyCue || !!page._gainTimer })
+    wait: () => !!(page._chapterBlocked && page._chapterBlocked()) || page.data.badgeNextHeld || !!page.data.storyCue || !!page._gainTimer || !!page._stampFly })
 
   /** 设置、背包这些浮在宠物模式上面时，它停在那一格；收起来接着走。开关面板的地方很多，所以在宠物模式里每 0.1 秒看一眼 */
   function watch(mine) {
@@ -428,7 +428,7 @@ function create(page, put, soon) {
   /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
   page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
   /** 题还开着、收着题，或者得星掉心正在演：「获得」等它们完了再出，同一刻只演一样 */
-  page._gainBusy = () => { if (page.data.badgeNextHeld || page.data.storyCue) return true; const c = page._diceStage, f = c && c.data.d && c.data.d['run-feel']; const m = scene === 'pet' && part('#run-pet-mode'); return !!c && (page.data.dice.scene === 'quiz' || !!(f && f.event)) || !!(m && m.busy && m.busy()) }
+  page._gainBusy = () => { if (page.data.badgeNextHeld || page.data.storyCue || page._stampFly) return true; const c = page._diceStage, f = c && c.data.d && c.data.d['run-feel']; const m = scene === 'pet' && part('#run-pet-mode'); return !!c && (page.data.dice.scene === 'quiz' || !!(f && f.event)) || !!(m && m.busy && m.busy()) }
   function take({ stop, part: id, art }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
