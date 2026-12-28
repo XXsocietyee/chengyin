@@ -57,6 +57,7 @@ Component({
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false }, // 故事流内嵌:取景收成流里一块,不接真 AR(xr-frame 要整窗画布)
     show: { type: Boolean, value: false },
+    scanned: { type: Boolean, value: false },
     sessionId: { type: null, value: '' },
     // ⚠️ 默认值只在**没传**这个属性时生效。分发器一律传 kit.title,商家没填就是 ''
     // —— 那会把这一行顶掉,而不是回落到默认。所以回落放在 titleText 上。
@@ -92,6 +93,7 @@ Component({
     // 「相机错过一次」是纯内部状态,走实例字段 —— setData 里养一个 wxml 不读的字段,
     // 就是死数据字段门禁(U4)点名的写法。
     camLive: false,
+    sheet: 0, sheetIn: false,
     scanMatched: false,
     overlayW: '60%',
     // 显形的那一下:先以透明、略小的样子挂上,下一拍再切到位,transition 才有起点。
@@ -111,6 +113,10 @@ Component({
   },
   observers: {
     'show, sessionId': function () {
+      if (!this.data.carol && this._scanEpoch && this._shown === this.data.show && this._session === this.data.sessionId) return;
+      this._shown = this.data.show;
+      this._session = this.data.sessionId;
+      this._dropSheet();
       this._scanEpoch = (this._scanEpoch || 0) + 1; this._scanning = false; this._lastCode = '';
       clearTimeout(this._sweepTimer); this._sweepTimer = null;
       this._setVerdict('');
@@ -143,6 +149,9 @@ Component({
       if (url) this._setVerdict('win');
       this._refreshAr();
     },
+    'show, scanned': function (show, scanned) {
+      if (show && scanned && !this.data.carol) this._setVerdict('win');
+    },
     'arMode': function () { this._refreshAr(); },
     /* 普通三档:服务端的回执(那句话 / 图 / 语音)到了 = 原型 api.ok。这一局里刚扫的那次震一下、台面亮判定圈;
        重开时回执已在就安静地摆着。显形档不走这条(它的回报是镜头里浮出来的东西)。 */
@@ -167,6 +176,8 @@ Component({
       this._scanEpoch = (this._scanEpoch || 0) + 1;
       clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
       this._overTimer = this._arTimer = this._codeTimer = this._sweepTimer = null;
+      clearTimeout(this._sheetTimer);
+      this._read = null;
       gkResult.clearTimers(this);
     },
   },
@@ -181,26 +192,69 @@ Component({
      * 取消扫码不报错:那是玩家改主意,不是出事。
      */
     onScan() {
-      if (this._scanning || this.data.sweeping || this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;   // 已经扫过了
+      if (this._scanning || this.data.sheet || this.data.scanned || this.data.sweeping || this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;   // 已经扫过了
       const app = getApp(), owner = app.getUserID(), generation = app._loginEpoch;
       const sessionId = this.data.sessionId, epoch = this._scanEpoch;
       const current = () => this.data.show && epoch === this._scanEpoch && sessionId === this.data.sessionId
         && owner === app.getUserID() && generation === app._loginEpoch;
+      if (!this.data.carol) this._setVerdict('');
       this._scanning = true;
+      const read = (res) => {
+        if (!current() || this._read !== read) return;
+        const code = String((res && res.result) || '').trim();
+        if (!code && this.data.sheet) return;
+        this._read = null;
+        this._scanning = false;
+        if (!code) { this._setVerdict('fail'); cyToast('没读到码'); return; }
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._scannedEpoch = epoch;
+        this.triggerEvent('scanned', { code });
+        if (current()) this._sweep(epoch);
+      };
+      this._read = read;
+      this._currentScan = current;
+      if (this.data.camLive && !this.data.inline && !this.data.carol) {
+        const sheet = this._sheetSeq = (this._sheetSeq || 0) + 1;
+        this.setData({ sheet, sheetIn: !!this.data.reducedMotion });
+        if (!this.data.reducedMotion) this._sheetTimer = setTimeout(() => {
+          if (this.data.sheet === sheet) this.setData({ sheetIn: true });
+        }, 30);
+        return;
+      }
       wx.scanCode({
-        onlyFromCamera: false,
-        success: (res) => {
-          if (!current()) return;
-          this._scanning = false;
-          const code = String((res && res.result) || '').trim();
-          if (!code) { this._setVerdict('fail'); cyToast('没读到码'); return; }
-          motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-          this._scannedEpoch = epoch;   // 这一局里扫过:回执到了算「刚做成」
-          this.triggerEvent('scanned', { code: code });
-          this._sweep(epoch);   // 先交码,再演扫描线:呈现不挡提交
-        },
-        fail: () => { if (current()) this._scanning = false; },
+        onlyFromCamera: false, success: read,
+        fail: () => { if (current() && this._read === read) { this._read = null; this._scanning = false; } },
       });
+    },
+    onSheetCode(e) {
+      if (this._read && this.data.sheet && e.currentTarget.dataset.sheet === this.data.sheet) this._read(e.detail);
+    },
+    onSheetError(e) {
+      if (!this.data.sheet || e.currentTarget.dataset.sheet !== this.data.sheet || !this._read) return;
+      const current = this._currentScan;
+      if (!current()) return;
+      this._dropSheet();
+      this._camErr = true;
+      this.setData({ camLive: false }, () => { if (current()) this.onScan(); });
+    },
+    _dropSheet() {
+      clearTimeout(this._sheetTimer);
+      this._read = null;
+      this._scanning = false;
+      if (this.data.sheet) this.setData({ sheet: 0, sheetIn: false, scanMatched: false });
+    },
+    closeSheet() {
+      if (!this.data.sheet) return;
+      clearTimeout(this._sheetTimer);
+      this._read = null;
+      this.setData({ sheetIn: false });
+      const finish = () => {
+        const win = this.data.scanMatched;
+        this._dropSheet();
+        if (win) this._setVerdict('win');
+      };
+      if (this.data.reducedMotion) finish();
+      else this._sheetTimer = setTimeout(finish, 420);
     },
 
     /** 扫中、等服务端回执的那几秒:扫描线扫下来(纯呈现,判定只认服务端回来的 reply / 图 / 语音)。 */
@@ -211,9 +265,11 @@ Component({
         this._sweepTimer = null;
         if (epoch === this._scanEpoch && this.data.sweeping) {
           this.setData({ sweeping: false });
-          if (!(this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl)) this._setVerdict('fail');
+          if (this.data.scanned || this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;
+          if (this.data.sheet) this.closeSheet();
+          this._setVerdict('fail');
         }
-      }, SWEEP_HOLD_MS);
+      }, this.data.sheet ? 6000 : SWEEP_HOLD_MS);
     },
 
     /** 显形档的页内取景:camera 逐帧回调同一个码,所以同一串码只交一次。
@@ -313,9 +369,18 @@ Component({
       this.triggerEvent('audio', { playing: this.data.playing });
     },
     _setVerdict(next) {
+      if (next === 'win' && this.data.sheet) {
+        this._read = null;
+        if (this.data.scanMatched) return;
+        clearTimeout(this._sheetTimer);
+        this.setData({ scanMatched: true, sheetIn: true });
+        if (this.data.reducedMotion) this.closeSheet();
+        else this._sheetTimer = setTimeout(() => this.closeSheet(), 350);
+        return;
+      }
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
-    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
+    onClose() { this._dropSheet(); clearTimeout(this._sweepTimer); this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

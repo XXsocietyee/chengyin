@@ -292,6 +292,7 @@ Component({
     onShoot() {
       // R11 g1 F3:只认服务端 passed。flagged 是留给商家的痕迹,不是「这一站定了」
       if (this.data.busy || this.data.judging || this.data.sending || this.data.passed) return;
+      if (!this.data.cameraOnly && this.data.verdictKind === 'no') this._setVerdict('');
       if (this.data.pendingPath) { this._submitPending(); return; }
       if (this.data.resubmit) { this.setData({ uploadFail: '', resubmit: false }); this.triggerEvent('resubmit'); return; }
       if (this.data.uploadFail) this.setData({ uploadFail: '' });
@@ -441,6 +442,7 @@ Component({
     },
     _keepShot(tempFilePath, size) {
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去
+      if (!this.data.cameraOnly && this.data.verdictKind === 'no') this._setVerdict('');
       this._pendingSize = size;
       // 拍下那一下:轻震 + 照片闪亮缩回(原型 take:vibrate(12) + .pv.taken img 的 pvSnap .45s)
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });

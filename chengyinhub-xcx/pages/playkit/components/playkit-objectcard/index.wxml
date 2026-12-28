@@ -75,12 +75,6 @@
         </view>
       </block>
       <view class="oc__saved" wx:if="{{cardView.generating}}">3D 生成中，稍后在藏品册里转着看</view>
-      <view class="oc__outcome" wx:if="{{passed && outcomeCard}}" aria-role="status">
-        <view class="oc__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
-        <view class="oc__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-          <image class="oc__outcome-img" wx:for="{{outcomeCard.imageRows}}" wx:key="i" src="{{item.src}}" mode="aspectFill" />
-        </view>
-      </view>
       <!-- 原型 api.ok + .aicard:绿勾、一句、AI 生成标识、继续 -->
       <view class="gres pk-in gres--ok" aria-role="status">
         <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
@@ -95,6 +89,9 @@
       <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(pillReady) ? 0 : 1}}" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
+  <cy-play-stage id="cy-play-stage" class="oc__outcome" show="{{show}}" self-result="{{true}}"
+                 outcome-rules="{{outcomeCard ? {pass: outcomeCard, fail: outcomeRules.fail} : outcomeRules}}"
+                 style="pointer-events:none;--pk-back-display:none;--pk-world-display:none;--pk-stage-bg:transparent" />
 </view>
 
 <!-- 绿色液体扫屏(原型 liquidWash '生成藏品卡'):快门之后整屏涨绿等服务端,回执到了淡出。WXS 弹簧,只动 transform / opacity -->
