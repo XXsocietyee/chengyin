@@ -2,6 +2,7 @@ const protoWorld = require('./proto-world.js');
 // 主题画面风格在玩家页的两个入口(theme-look.js 读 / look-transition 转场)。从 index.js 抽出:
 // 那个文件的 UI 门禁基线按行号登记,新方法放这里,index.js 只留单行挂钩,行号不动。
 const themeLook = require('./theme-look.js');
+const { LEGACY_ALIAS } = require('../../../utils/chapter-atmosphere.js');
 const mapStyle = require('../../../utils/map-style.js');
 const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
@@ -97,7 +98,7 @@ function methods() {
     _applyLook(raw, run) {
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
       const look = Object.assign(themeLook.normalizeLook(raw), raw ? {} : { legacy: true });
-      if (run && run.enabled) look.dice = true;   // 开了掷骰:主色跟掷骰那一层(look-colors.js、look-tokens.wxss 的 look-dice)
+      if (run?.enabled === true && !this.data.carol && !themeLook.isXmas(look) && !require('../../../utils/xmas-gate.js').isCarol(this.data.topicId)) look.dice = true;   // 开了掷骰:主色跟掷骰那一层(look-colors.js、look-tokens.wxss 的 look-dice)
       const was = this._lookKey;
       this._look = look;
       this._lookKey = JSON.stringify(look);
@@ -105,7 +106,7 @@ function methods() {
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
       this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look) + (look.dice ? (/\blook-palette--/.test(themeLook.lookClass(look)) ? '' : ' look-palette--default') + ' look-dice' : ''), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, ...(look.dice && was === this._lookKey && this.data.worldFit ? {} : { ...(this.data.worldFit ? { worldFit: '' } : {}), lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), ...(look.dice ? { lookCity: '', lookCityVideo: '' } : {}) }), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL' && !(look.dice && was === this._lookKey && this.data.worldFit), worldBg: look.dice && was === this._lookKey ? this.data.worldBg || '' : '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: (this._diceDots || protoWorld.dotsFor)(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       if (this._skyIco) this._skyIco();   // Skyline:图标是预上色的 SVG,外观换了重算颜色(story-sky.js)
-      paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
+      if (!look.dice) paperFont.ensurePaperFont(this.data.lookClass);   // 掷骰字体等 _diceBoot 核对本次 /nodes 后再取
       this._applyMapLook(look);
       this._syncCityFrame();
     },
@@ -162,9 +163,15 @@ function methods() {
       const later = typeof wx !== 'undefined' && wx.nextTick ? wx.nextTick : (fn) => setTimeout(fn, 0);
       later(() => { if (!this._playDisposed) this.setData(patch); });
     },
-    /** 主题配色设了就统一用它,没设(老主题)各章沿用自己的章节配色。 */
+    /** 掷骰阅读面保留章色；没配或无效时沿用主题。 */
     _themePalette(chapterPreset) {
-      return (this._look && this._look.palette) || chapterPreset;
+      const look = this._look;
+      if (look && look.dice && !look.legacy && !this.data.carol && !themeLook.isXmas(look)) {
+        const value = String(chapterPreset || '').trim().toUpperCase();
+        const palette = LEGACY_ALIAS[value] || value;
+        if (themeLook.PALETTES.some(pair => pair[0] === palette)) return palette;
+      }
+      return (look && look.palette) || chapterPreset;
     },
     /** 第 i 章的时间段 + 天气类(theme-look chapterLook:章节设了用章节的,否则用主题的 tod / weather)。
      *  proto-1208 theme 车道:所有风格都有(原先只有末世的时间段);老主题(没配风格)不加。 */
@@ -176,12 +183,15 @@ function methods() {
     },
     /** 当前章节的天气(读章节类里的 look-wx--*,与 _chapterTime 同源);没设 = ''。 */
     _chapterWeather() {
-      const m = /look-wx--(\w+)/.exec(String(((this.data || {}).chapter || {}).atmosphereClass || ''));
+      const d = this.data || {};
+      const tone = d.dice && d.dice.on && !d.carol && d.chapterFull && d.storyTone;
+      const m = /look-wx--(\w+)/.exec(String(tone || (d.chapter || {}).atmosphereClass || ''));
       return m ? m[1].toUpperCase() : '';
     },
     /** 换章后字后漂浮物跟着本章天气换(最多每 300ms 看一次)。 */
     _syncChapterWx(now) {
-      const look = this._look;
+      const d = this.data;
+      const look = d.chapterFull && d.dice && d.dice.on && !d.carol && this._storyBase === this._look && this._storyLook || this._look;
       if (!look || look.legacy || now - (this._wxSyncAt || 0) < 300) return;
       this._wxSyncAt = now;
       const kind = protoWorld.particlesFor(look, this._chapterWeather());

@@ -128,3 +128,18 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .oc__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+
+.oc-sc.oc-full { min-height: 100vh; overflow: hidden; background: #fff; }
+.oc-full .oc__tank, .oc__water { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.oc__tank { display: flex; align-items: center; justify-content: center; }
+.oc__water { background: #0b0b0c; transition: transform 0s linear; }
+.oc__wave { position: absolute; top: -24rpx; height: 26rpx; width: 200%; background: radial-gradient(ellipse at 50% 100%, #0b0b0c 69%, transparent 71%) 0 0 / 25% 100%; animation: ocWave 4s linear infinite; }
+.oc__wave--back { opacity: .55; animation: ocWave 6s linear infinite reverse; }
+@keyframes ocWave { to { transform: translateX(-50%); } }
+.oc--reduced .oc__wave { animation: none; }
+.oc--reduced .oc__wave, .oc-full .oc__k { display: none; }
+.oc-full .oc__t, .oc__clock { position: relative; text-align: center; color: #fff; mix-blend-mode: difference; text-shadow: 0 1px 4px #555; }
+.oc-full .oc__t { padding: 0; z-index: 1; }
+.oc__clock { font-weight: 900; font-size: var(--cy-play-display-2xl); font-family: var(--gk-num-font, sans-serif); font-variant-numeric: tabular-nums; }
+.oc-full .oc__done { color: #0b0b0c; }
+.oc-full .g-btn, .oc-full .oc__go { background: #0b0b0c; color: #fff; border: 2rpx solid #fff; }

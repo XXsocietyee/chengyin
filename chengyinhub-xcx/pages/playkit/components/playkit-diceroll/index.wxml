@@ -96,7 +96,7 @@
 </cy-play-stage>
 
 <cy-play-stage wx:else id="cy-play-stage" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="dz {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+  <view hover-class="dz--press" hover-start-time="0" hover-stay-time="60" bindtap="onRoll" class="dz {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
     <view class="dz__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
     <view class="dz__stage pe pe--fade" bindtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
           hover-class="dz--press" hover-stay-time="60">
@@ -112,7 +112,7 @@
     </view>
     <view class="dz__out" aria-live="polite">
       <view class="dz__sum" wx:if="{{sum}}">{{sum}}</view>
-      <view class="dz__sub" wx:else>{{sub}}</view>
+      <view class="dz__sub" wx:else>{{rolling || throwing ? '滚着呢' : '摇一摇手机'}}</view>
     </view>
     <!-- 原型 api.ok:点阵勾 + 一句;整屏不收卡 -->
     <view class="gk-res dz__res pk-in" wx:if="{{done}}" aria-role="status">
