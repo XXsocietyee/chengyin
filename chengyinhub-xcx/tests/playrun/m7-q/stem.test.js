@@ -18,7 +18,7 @@ for (const dice of [false, true]) {
   })
   test(who + '剧情走到只有一个选项的段，再走到结尾，下一站能走', async (t) => {
     const w = await go(t, { dice, kinds: ['story'], single: true }); await w.give('story', false)
-    assert.equal(w.kit.quiz, 'on'); assert.equal(w.shell.data.q.options.length, 1); assert.equal(w.ph, 'play')
+    assert.equal(w.kit.quiz, 'told'); assert.equal(require('./told.js').options(w).length, 1); assert.equal(w.kit.kit.writable, true)
     w.answer({ index: 0 }); await w.go(); await w.until(() => w.done.has(1) && w.page.data.nodes[0].done && !w.page.data.advancedPlay.show, '走完'); await w.start(2)   // 判对那一刻就交站了，页面收完题才算走完
   })
 }

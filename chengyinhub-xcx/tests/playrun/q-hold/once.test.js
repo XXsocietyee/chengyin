@@ -9,8 +9,8 @@ async function done(t, reply, late) {
   w.app.sendRequest = (r) => send(/advanced\/(action|state)/.test(r.url) ? Object.assign({}, r, { success: (x) => { const v = JSON.parse(JSON.stringify(x)), s = ((v.data.playKit || {}).branch || {}).currentStep; if (s && s.terminal) { s.title = ''; s.body = BODY } r.success(v) } }) : r)
   const tail = () => assert.equal(w.page._quizTail({ kind: 'win', text: reply, images: [] }), true, '结果反馈没接住')   // r5-player-runtime.js 判完那一次就是这么交过来的
   await w.opening(); await w.start(1); await w.give('story', false); await w.give('story', true); if (!late) tail(); await w.go()
-  if (late) { await w.until(() => w.page._quizLast, '收了'); tail() }
-  await w.until(() => w.done.has(1) && w.scene === 'story', '第一站走完'); return w
+  if (late) { await w.until(() => w.done.has(1) && w.page._quizLast, '收了'); tail() }
+  await w.until(() => w.done.has(1) && w.scene === 'story' && w.paras().some(p => p.kind === 'stopdone') && w.page.data.dice.echo[9001], '第一站走完'); return w
 }
 const bare = (s) => s.replace(/[\s。！]+$/, '')
 /** 屏上「进来吧」出了几遍：做完那一行里的结局正文，加后面的段落 */

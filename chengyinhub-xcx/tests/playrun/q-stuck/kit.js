@@ -72,7 +72,10 @@ function layers(w) {
     up.push('故事')
     const seen = w.box.rows().filter((r) => !r.old && r.y + r.h > w.box.top && r.y < w.box.top + VH)
     if (seen.some((r) => r.p.kind === 'kit') && k.kit && !k.quiz) up.push('老面板')
-    seen.filter((r) => r.p.kind === 'game').forEach((r) => up.push('卡' + (Number(r.p.nodeId) - 9000)))
+    seen.filter(r => r.p.kind === 'game').forEach(r => {
+      const inline = (r.p.told || k.told) && require('../m7-q/told.js').inlineRow(w, r.i)
+      up.push(inline ? '正文选择' : '卡' + (Number(r.p.nodeId) - 9000))
+    })
   }
   const c = w.shell; if (c && c.data.on) up.push('题')
   return up.length ? up : ['空']

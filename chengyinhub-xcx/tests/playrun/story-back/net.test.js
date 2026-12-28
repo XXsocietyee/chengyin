@@ -18,23 +18,29 @@ async function start(t, kind, o) {
   w.net = (on, told) => { w.off = !on; if (told !== false) p.setData({ netOff: !on }) }
   await w.opening(); await w.start(1); return w
 }
-const kept = (w, why) => { assert.deepEqual([...new Set(w.bad)], [], why + '：盖在题上'); assert.deepEqual(over(w), []); assert.equal(w.page.data.advancedPlay.show, true, '玩法被关了'); assert.equal(w.kit.quiz, 'on'); assert.equal(w.page.data.quiz.veil, true, '故事叠出来了'); assert.deepEqual(w.toasts.filter((x) => /网|再交/.test(x)), []) }
+const kept = (w, why) => { assert.deepEqual([...new Set(w.bad)], [], why + '：盖在题上'); assert.deepEqual(over(w), []); assert.equal(w.page.data.advancedPlay.show, true, '玩法被关了'); if (w.kit.kit.type === 'branch') {
+    assert.equal(w.kit.quiz, 'told'); assert.equal(w.page.data.quiz.veil, false); assert.equal(w.shell, null)
+    assert.ok(w.kit.told.text && require('../m7-q/told.js').options(w).length)
+  } else { assert.equal(w.kit.quiz, 'on'); assert.equal(w.page.data.quiz.veil, true, '故事叠出来了') }
+   assert.deepEqual(w.toasts.filter((x) => /网|再交/.test(x)), []) }
 /** 每种题第一份答案：对的那一份（一步一判的是第一步） */
 const first = (k) => (KINDS[k].steps ? KINDS[k].steps.right[0] : KINDS[k].right)
 /** 逐项判、整份交各最多一次（选字、排序一次就全对，判完外壳接着交整份） */
 const once = (w) => { const n = Object.values(w.got); assert.ok(n.length && n.every((x) => x === 1), JSON.stringify(w.got)) }
-const judged = (w) => { const v = w.shell && w.shell._m.view(); return !!v && v.ph !== 'judging' && v.ph !== 'off' }
+const held = w => w.kit.told ? w.page.data.netOff && w.kit.told.pick === first('story').index : w.ph === 'off' && w.shell.data.st.off
+const judged = (w) => { if (w.kit.told) return w.kit.told.prev.length === 1 && w.kit.kit.writable
+  const v = w.shell && w.shell._m.view(); return !!v && v.ph !== 'judging' && v.ph !== 'off' }
 
 for (const kind of Object.keys(KINDS)) {
   test(kind + '：交的那一刻断网，网好了自己交上，不用点，只算一次', async (t) => {
-    const w = await start(t, kind); w.net(false); w.answer(first(kind)); await w.until(() => w.ph === 'off' && w.shell.data.st.off, '给「再交一次」', 3000); await sleep(400); assert.equal(w.ph, 'off'); kept(w, '断着')
+    const w = await start(t, kind); w.net(false); w.answer(first(kind)); await w.until(() => held(w), '给「再交一次」', 3000); await sleep(400); assert.ok(held(w)); kept(w, '断着')
     const n = w.posts; await sleep(300); assert.equal(w.posts, n, '报了断网还一直发')
     w.net(true); await w.until(() => judged(w), '自己交上', 3000); await sleep(300); once(w); kept(w, '回来'); assert.ok(new Set(said(w).map((s) => s[1].idempotencyKey)).size <= 1)
   })
   test(kind + '：断着切后台再回来，网好了连点三下，只算一次', async (t) => {
-    const w = await start(t, kind), p = w.page; w.net(false); w.answer(first(kind)); await w.until(() => w.ph === 'off', '给「再交一次」', 3000)
-    p.onHide(); await sleep(100); p.onShow(); await sleep(100); assert.equal(w.ph, 'off', '题还在'); kept(w, '后台回来')
-    w.net(true); for (let i = 0; i < 3; i += 1) w.shell.onRetry(); await w.until(() => judged(w), '交上', 3000); await sleep(400); once(w); kept(w, '点了三下')
+    const w = await start(t, kind), p = w.page; w.net(false); w.answer(first(kind)); await w.until(() => held(w), '给「再交一次」', 3000)
+    p.onHide(); await sleep(100); p.onShow(); await sleep(100); assert.ok(held(w), '题还在'); kept(w, '后台回来')
+    w.net(true); for (let i = 0; i < 3; i += 1) { if (kind === 'story') w.answer(first(kind)); else w.shell.onRetry() } await w.until(() => judged(w), '交上', 3000); await sleep(400); once(w); kept(w, '点了三下')
   })
 }
 test('微信没报断网、就是发不出去：隔一阵自己再交', async (t) => {

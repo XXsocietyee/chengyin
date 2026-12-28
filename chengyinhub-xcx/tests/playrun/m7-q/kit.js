@@ -29,8 +29,10 @@ function game(page, app) {
 
 async function open(o) {
   o = Object.assign({ dice: false, topic: o && o.dice ? 1 : 9, kinds: ['choice'] }, o)
+  const story = o.kinds.includes('story')
+  let started = false
   const s = server(o), body = (d) => {
-    if (!o.dice) d.routeState.sessionId = '71'; if (o.body) o.body(d)
+    if (!o.dice || story && started) d.routeState.sessionId = '71'; if (o.body) o.body(d)
     if (!o.placed) d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))   // placed：真路线那样，站要走到，不是故事里的玩法
     d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c); if (o.question) n.question = o.question })
   }
@@ -61,15 +63,51 @@ async function open(o) {
     old: () => { const k = page.data.playKit || {}; return !!k.kit && !k.quiz },
     read(n) { page._autoInline(9000 + n) }, card(n) { page.openKitStart({ currentTarget: { dataset: { nodeid: 9000 + n, origin: 'story' } } }) },
     at: (n) => w.until(() => w.paras().some((p) => p.kind === 'game' && String(p.nodeId) === String(9000 + n)), '故事铺到第 ' + n + ' 站', 6000),
-    async start(n) { await w.at(n); w.read(n); await sleep(60); page.onStoryTap({}); await w.until(() => w.ph === 'play', '题打开', 6000) },
-    answer(a) { w.shell.onAnswer({ detail: { answer: a } }) },
+    async start(n) {
+      const inline = o.kinds[(n - 1) % o.kinds.length] === 'story'
+      await w.at(n)
+      if (inline) {
+        if (page.data.chapterGate.show) page.continueChapterGate()
+        await w.until(() => !page.data.chapterGate.show, '章门放行')
+      }
+      w.read(n); await sleep(60); page.onStoryTap({})
+      if (inline) {
+        await w.until(() => w.kit.told?.node === String(9000 + n) && w.kit.kit.writable, '正文能点', 6000)
+        return
+      }
+      await w.until(() => w.ph === 'play', '题打开', 6000)
+    },
+    answer(a) { if (w.kit.told) return require('./told.js').pick(w, a.index); w.shell.onAnswer({ detail: { answer: a } }) },
     /** 掷骰的局里走到故事能读：开局、分点 */
     async opening() {
       await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
       await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.until(() => w.scene === 'story' || w.stage.c.data.d['run-points'], '分完'); if (w.scene !== 'story') await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事'); await w.until(() => !['dice', 'fly'].includes(w.page.data.order), '路线图放完')
+      // 开局前没有局号。开局后的节点响应要像真实路线一样携带有效局号。
+      if (story && !page.data.routeSessionId) {
+        started = true
+        page.loadData()
+        await w.until(() => page.data.routeSessionId && page.data.chapterFull, '新局路线')
+      }
     },
     /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
     async give(kind, ok) {
+      if (kind === 'story') {
+        // 终步会自行到站。在真实 setData 那一拍读取回执，不能靠轮询撞上那一帧。
+        const { token } = w.kit.told, set = page.setData
+        let timer
+        try {
+          await new Promise((resolve, reject) => {
+            timer = setTimeout(() => reject(new Error('没有收到服务端续写')), 60000)
+            page.setData = function (patch, cb) {
+              const result = set.call(this, patch, cb)
+              if (w.kit.told?.token > token) resolve()
+              return result
+            }
+            w.answer(KINDS.story[ok ? 'right' : 'wrong'])
+          })
+        } finally { clearTimeout(timer); page.setData = set }
+        return
+      }
       const K = KINDS[kind], list = w.step && K.steps ? K.steps[ok ? 'right' : 'wrong'] : [K[ok ? 'right' : 'wrong']]
       for (const a of list) { const q = w.shell._m.view().receipt.seq, id = (w.shell._m.view().data || {}).stepId; w.answer(a); await w.until(() => { if (!w.shell) return true; const v = w.shell._m.view(); return v.receipt.seq > q && v.ph !== 'judging' && v.ph !== 'wrong' || v.ph === 'read' || v.ph === 'right' || v.data && v.data.stepId !== id }, kind + (ok ? ' 判对' : ' 判错'), 8000) }
     },

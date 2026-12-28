@@ -20,6 +20,23 @@ async function walk(t, kind, o) {
   const see = () => { if (!first) return; log.push([mark, Date.now() - first, shown(w.page.data, true), shown(w.page.data, false)]) }
   if (o && o.card) { await w.at(1); w.page.startGame(w.page.data.nodes[0]); await w.until(() => w.ph === 'play', '题打开', 6000) } else await w.start(1)
   first = Date.now(); const timer = setInterval(see, 5); t.after(() => clearInterval(timer))   // 时间走得快十倍：页面里的 50 毫秒
+  if (kind === 'story') {
+    see()
+    for (const [phase, final] of [['first', false], ['last', true]]) {
+      mark = phase
+      await w.give(kind, final)
+      assert.equal(w.shell, null)
+      assert.equal(w.page.data.quiz.veil, false)
+      see()
+      await sleep(150)
+    }
+    await w.until(() => w.done.has(1) && w.paras().some(p => p.kind === 'stopdone'), '续写到完成行')
+    clearInterval(timer)
+    for (const phase of ['open', 'first', 'last']) assert.ok(log.some(x => x[0] === phase))
+    assert.ok(log.filter(x => x[0] === 'last').length > 20)
+    assert.deepEqual(log.filter(x => x[2] !== 1 || x[3] !== 1), [], '剧情选择把正文盖住了')
+    return
+  }
   await w.until(() => w.page.data.quiz.veil, '故事收起'); mark = 'cover'
   await sleep(60); if (o && o.ball) {        // 心没了：球盖上来，补满再回到题
     mark = 'ball'; w.call('GET', '/dev/wrong', { topicId: 1, stop: 1, kind }); w.answer(KINDS[kind].wrong); await w.until(() => w.run.zero.includes('hp'), '心没了'); w.shell.kids[Object.keys(w.shell.kids).find((k) => /^q-/.test(k))].triggerEvent('feel', { name: 'wrong' })
@@ -32,7 +49,7 @@ async function walk(t, kind, o) {
   assert.deepEqual(held.filter((x) => x[2] || x[3]), [], '故事露出来了')
   await w.until(() => shown(w.page.data, true) === 1 && shown(w.page.data, false) === 1, '点了继续，故事回来')
 }
-for (const kind of Object.keys(KINDS)) for (const look of ['stardust', 'paper', 'survival', 'cyber']) test(`${kind}（${look}）：开场、答错、答对，一直到点「继续」，每 50 毫秒故事那层都是 0`, (t) => walk(t, kind, { lookClass: 'look--' + look + ' look-dice' }))
+for (const kind of Object.keys(KINDS)) for (const look of ['stardust', 'paper', 'survival', 'cyber']) test(kind === 'story' ? `story（${look}）：两次选择到完成，正文始终可见` : `${kind}（${look}）：开场、答错、答对，一直到点「继续」，每 50 毫秒故事那层都是 0`, (t) => walk(t, kind, { lookClass: 'look--' + look + ' look-dice' }))
 for (const kind of Object.keys(KINDS)) test(kind + '：量不到自己那几段正文，也一样', (t) => walk(t, kind, { blind: true }))
 for (const blind of [false, true]) test('从老卡「开始任务」进来' + (blind ? '、又量不到正文' : '') + '，也一样', (t) => walk(t, 'choice', { card: true, blind }))
 

@@ -8,7 +8,10 @@ const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空']
 async function ready(t, o, at) {
   const w = await start(Object.assign({ jump: true, cut: true }, o)); t.after(() => w.close()); await w.opening(); w.clear(); w.jumpy = true
   for (let n = 1; n <= at; n += 1) {
-    const kind = o.kinds[(n - 1) % o.kinds.length]; await w.start(n); if (kind === 'story') await w.give(kind, false); w.deaf = n === at; await w.give(kind, true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); w.deaf = false
+    const kind = o.kinds[(n - 1) % o.kinds.length]; await w.start(n); if (kind === 'story') await w.give(kind, false); w.deaf = n === at; await w.give(kind, true)
+    if (kind === 'story') { assert.equal(w.kit.quiz, 'told'); assert.ok(w.kit.kit.ended && w.kit.told.text) }
+    else await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000)
+    w.deaf = false
     if (n < at) { w.shell.onNext(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await w.door() } }
   }
   return w
@@ -16,7 +19,10 @@ async function ready(t, o, at) {
 /** 每 50 毫秒看一眼，再加每一次 setData 之后看一眼：一帧都不放过 */
 async function next(w, at, lag) {
   const once = new Set(), set = w.page.setData; w.page.setData = (p, cb) => { set(p, cb); const d = w.page.data, k = d.playKit || {}; if (d.sheet && d.sheet.show) once.add('老卡'); if (k.kit && !k.quiz && k.show) once.add('老面板') }
-  w.lag = lag; const f = w.film(); w.shell.onNext(); const shown = () => w.page.data.chapterParas.some((p) => p.kind === 'game' && String(p.nodeId) === String(9001 + at)) && w.page.data.nodes.some((n) => n.done && n.nodeId === 9000 + at)
+  w.lag = lag; const f = w.film()
+  if (w.kit.told) assert.equal(w.shell, null)
+  else w.shell.onNext()
+  const shown = () => w.page.data.chapterParas.some((p) => p.kind === 'game' && String(p.nodeId) === String(9001 + at)) && w.page.data.nodes.some((n) => n.done && n.nodeId === 9000 + at)
   await w.until(shown, '下一站的卡', lag * 3 / 10 + 3000); await sleep(150); f.stop(); return { l: f.l, once: [...once] }
 }
 const WX = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(WX)[1] + ') }'), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><block wx:if="\{\{!dice\.way\}\}">\s*<view wx:if="\{\{!\(\(dice/), IN = IF(/<view wx:if="\{\{([^"]*)\}\}" class="nxd" style="position:relative/), ROW = (d, p) => OUT(d, p) && IN(d, p)

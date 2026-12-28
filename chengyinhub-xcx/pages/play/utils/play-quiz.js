@@ -449,17 +449,17 @@ function armExpiry(page, scope) {
 }
 
 // 迟到的点击和淡出回调不能跨章、换局或替别人落笔。
-function toldKey(page, id) {
+function toldKey(page, id, load = page._playLoadEpoch) {
   const d = page.data
-  return JSON.stringify([page._playLoadEpoch, page._playOwner, page._playLoginContext?.generation,
+  return JSON.stringify([load, page._playOwner, page._playLoginContext?.generation,
     d.topicId, d.activityId, d.routeSessionId, d.chapter?.id, id])
 }
-function toldScope(page, id) {
+function toldScope(page, id, hold = false) {
   const d = page.data, r = page._routeState, n = d.nodes?.find(x => str(x.nodeId) === id)
   if (!d.modern || d.carol || d.isPreview || d.isMock ||
       !d.chapterFull || d.storyMap || d.chapterGate?.show || d.lead?.ended || d.leadSpectator || page._playDisposed || page._themeHidden ||
       page._chapterReadCursor || page._chapterTrailNext || page._routeOfflineCopy || d.routeCopy ||
-      d.storyExpired || d.storyOffline || d.netOff || page._netTypeOff || page._playable === false ||
+      d.storyExpired || d.storyOffline || !hold && (d.netOff || page._netTypeOff) || page._playable === false ||
       page._passExpiresAt && toTimestamp(page._passExpiresAt) <= Date.now() ||
       !n || n.done || n.locked || n.playable === false || n.history || n.readOnly || n.paused || n.skipped || n.expired || n.ahead ||
       str(n.chapterId) !== str(d.chapter?.id) || str(d.nextNode?.nodeId) !== id ||
@@ -690,7 +690,7 @@ function methods(req) {
   onToldPick(e) {
     const { token, index } = e.currentTarget.dataset, p = this.data.playKit, k = p.kit, t = p.told
     if (!t || token !== t.token || !this.data.advancedPlay.show || this._quizNode() !== t.node ||
-        this._toldScope !== toldScope(this, t.node) || k.type !== 'branch') return
+        this._toldScope !== toldScope(this, t.node, true) || k.type !== 'branch') return
     const game = this._advancedGameComponent(), g = game?.data, v = g?.state
     if (!v || !exactId(k.sessionId) || v.sessionId !== k.sessionId || integer(k.version) === '' ||
         v.nodeId != null && str(v.nodeId) !== t.node || g.loading || g.acting || g.readingBack ||
@@ -701,15 +701,20 @@ function methods(req) {
       return
     }
     if (k.terminal) {
-      if (k.canRetry) this.onPlayKitAction({ detail: { type: 'branch', action: 'retry' } })
+      if (k.canRetry && toldScope(this, t.node)) this.onPlayKitAction({ detail: { type: 'branch', action: 'retry' } })
       return
     }
-    const branch = k.feedback ? v.branch : v.playKit?.branch, step = branch?.currentStep, o = k.options[index]
-    if (k.ended || !k.writable || t.pick != null && t.fail === k.failureSeq ||
-        !k.feedback && v.status !== 'RUNNING' || k.feedback && !feedbackWritable(v, k) ||
-        v.deadlineAt && Number(v.deadlineAt) <= Date.now() + (game._clockOffset || 0) ||
-        !step || branch.ended || branch.writable === false || step.terminal || step.id !== k.stepId ||
-        !Number.isInteger(index) || !o?.id || step.options?.[index]?.id !== o.id) return
+    const o = k.options[index]
+    if (!Number.isInteger(index) || !o?.id || t.pick != null && t.fail === k.failureSeq) return
+    const writable = (kit, view) => {
+      const branch = kit.feedback ? view.branch : view.playKit?.branch, step = branch?.currentStep
+      return !kit.ended && kit.writable && !kit.terminal && kit.stepId === k.stepId &&
+        (kit.feedback ? feedbackWritable(view, kit) : view.status === 'RUNNING') &&
+        !(view.deadlineAt && Number(view.deadlineAt) <= Date.now() + (game._clockOffset || 0)) &&
+        step && !branch.ended && branch.writable !== false && !step.terminal && step.id === kit.stepId &&
+        kit.options?.[index]?.id === o.id && step.options?.[index]?.id === o.id
+    }
+    if (!writable(k, v)) return
     const ms = this.data.reducedMotion ? 0 : 380
     this.setData({ 'playKit.told': { ...t, pick: index, fail: k.failureSeq, until: Date.now() + ms, cut: !ms } })
     clearTimeout(this._quizT)
@@ -718,7 +723,38 @@ function methods(req) {
       if (now.told?.token === token && now.told.fail === now.kit.failureSeq && this._toldScope === toldScope(this, t.node))
         this.setData({ 'playKit.told.cut': true })
     }, ms)
-    this.onPlayKitAction({ detail: { type: 'branch', action: 'choose', detail: { index, optionId: o.id } } })
+    // 断网时只记本次点击。恢复后重验站点、会话和选项，发过的只能按原请求重交。
+    clearTimeout(this._toldRetry)
+    const active = this.data.advancedPlay, version = k.version
+    const session = toldKey(this, t.node, this._playLoadStarted)
+    const send = (sent, delay) => {
+      const { told, kit } = this.data.playKit
+      if (this._playDisposed || told?.token !== token || told.pick !== index || !this.data.advancedPlay.show ||
+          active !== this.data.advancedPlay || session !== toldKey(this, t.node, this._playLoadStarted) ||
+          game !== this._advancedGameComponent() ||
+          kit.sessionId !== k.sessionId || kit.version !== version || kit.type !== 'branch') return
+      const retry = () => { this._toldRetry = setTimeout(() => send(sent, Math.min(delay * 2, 4000)), delay) }
+      if (this._themeHidden || this.data.netOff || this._netTypeOff) return retry()
+      const live = g.state
+      const scope = toldScope(this, t.node)
+      if (!scope || live?.sessionId !== k.sessionId || live.version !== version ||
+          live.nodeId != null && str(live.nodeId) !== t.node || !writable(kit, live)) return
+      // 暂停会作废旧回调。只在原页面、原加载、原步仍有效时续交手里的这一笔。
+      this._toldScope = scope
+      if (g.acting || g.readingBack || g.loading) return retry()
+      if (sent) {
+        const command = game._replayCommand
+        if (!g.originalRetryable || !game.canReplayOriginal() || command?.action !== 'CHOOSE' ||
+            command.sessionId !== kit.sessionId || command.version !== version || command.payload.optionId !== o.id) return
+        this.setData({ 'playKit.told.fail': kit.failureSeq })
+        game.resubmitOriginal()
+      } else {
+        if (told.fail !== kit.failureSeq || g.unknown && !g.originalRetryable) return
+        this.onPlayKitAction({ detail: { type: 'branch', action: 'choose', detail: { index, optionId: o.id } } })
+      }
+      this._toldRetry = setTimeout(() => send(true, Math.min(delay * 2, 4000)), sent ? delay : 800)
+    }
+    send(false, 300)
   },
   _toldTake(state, settled) {
     const k = state.kit, d = this.data, p = d.playKit, node = this._quizNode()
@@ -755,10 +791,29 @@ function methods(req) {
     this._toldToken = token
     const told = { node, text, prev, token }
     if (picked && !moved && k.version === p.kit.version) Object.assign(told, { pick: old.pick, fail: k.failureSeq, until: old.until, cut: old.cut })
-    if (!k.terminal && k.ended && state.readyForBase && scope === toldScope(this, node)) {
+    const ended = !k.terminal && k.ended && scope === toldScope(this, node)
+    if (ended) this._quizRest(this._quizKey(k))
+    if (ended && state.readyForBase && (!old || !p.readyForBase)) {
+      const stop = d.dice.on && this._dice?.stopOf(node)
+      if (stop && prev.length) {
+        const said = prev.map(({ line }, i) => ({ text: line, after: i === prev.length - 1 ? text.split('\n') : [] }))
+        this._dice.act('written', { stop, said })
+      }
       const said = { lines: [text], told: true }
+      this._quizSaid = { ...this._quizSaid, [node]: said }
+      const run = toldKey(this, node, null)
+      this._quizLast = { nodeId: node, at: Date.now(), current: () => !this._playDisposed &&
+        run === toldKey(this, node, null) && this._isPlayAccountCurrent() && (!this._quizNode() || this._quizNode() === node) }
       this._noteMine(node, { said })
-      if (old && !p.readyForBase) setTimeout(() => {
+      // 到站前页面会先收掉 playKit。把已确认的文字留在同一段，直到回执重铺正文。
+      const at = d.chapterParas.findIndex(p => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === node)
+      if (at >= 0) {
+        const lines = []
+        prev.forEach(row => lines.push(row.text, row.line))
+        lines.push(text)
+        this.setData({ ['chapterParas[' + at + '].told']: true, ['chapterParas[' + at + '].text']: lines.filter(Boolean).join('\n') })
+      }
+      setTimeout(() => {
         if (this.data.playKit.told?.node === node && this.data.playKit.kit.sessionId === k.sessionId &&
             this.data.advancedPlay.show && scope === toldScope(this, node) && !this._advancedReadyIntent)
           this.continueStoryGame()
@@ -908,6 +963,7 @@ function methods(req) {
       if (this._playDisposed || !k.quiz || !k.kit || this._quizKey(k.kit) !== key) return
       if (!this._quizWaits()) { this._quizIdle = ''; this._quizBack(false); return }
       this._quizRest(key)
+      if (k.told && this._toldScope !== toldScope(this, k.told.node)) return
       this._quizPush()
     }, ms == null ? LEFT_MS : ms)
   },
@@ -929,7 +985,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
+  _quizFree() { clearTimeout(this._toldRetry); this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!this.data.playKit?.told || !!(this.data.dice || {}).on && this._quizOn() },
