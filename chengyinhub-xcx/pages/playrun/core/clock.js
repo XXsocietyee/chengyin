@@ -50,16 +50,29 @@ function build(now, raf, caf, canvas) {
   return clock;
 }
 
-// 真机：用画布自己的 requestAnimationFrame；没有画布时退回 16ms 定时器
+// 真机：用画布自己的 requestAnimationFrame；没有画布时退回 16ms 定时器。later 用单个 setTimeout 等到点，不占帧
 function canvasClock(canvas) {
   const t0 = Date.now();
   const has = canvas && typeof canvas.requestAnimationFrame === 'function';
-  return build(
+  const clk = build(
     () => Date.now() - t0,
     has ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16),
     has ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id),
     canvas,
   );
+  const laterIds = new Set();
+  const baseFree = clk.free;
+  clk.later = (ms, fn) => {
+    const id = setTimeout(() => { laterIds.delete(id); fn(); }, Math.max(0, ms));
+    laterIds.add(id);
+    return () => { laterIds.delete(id); clearTimeout(id); };
+  };
+  clk.free = () => {
+    laterIds.forEach((id) => clearTimeout(id));
+    laterIds.clear();
+    baseFree();
+  };
+  return clk;
 }
 
 // 检查和截图：adv(ms) 才往前走，一格 frame 毫秒

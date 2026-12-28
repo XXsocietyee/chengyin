@@ -68,7 +68,9 @@ function createPoints(o) {
     dust.smash(); cue('pet', 'hop', 1); io.feel('slam');
     run();
   }
-  const run = () => { last = clock.now(); if (!raf) raf = clock.raf(loop); };
+  const IDLE_NAP_MS = 12000;
+  let lastAct = 0;
+  const run = () => { last = lastAct = clock.now(); if (!raf) raf = clock.raf(loop); };
   /* 一颗图形蹦出来；它的数字跟着一下一下数上去 */
   function pop() { io.feel('tick'); set({ cols: cols(count) }); }
   function add1(k) { count[k]++; io.feel('drag'); set({ cols: cols(count) }); }
@@ -94,17 +96,23 @@ function createPoints(o) {
       if (st !== 'back') cue('pet', 'place', { d: q.from.d + (q.mid.d - q.from.d) * k, x: q.from.x + (q.mid.x - q.from.x) * k }); if (k === 1) walk = null;
     }
     hint(); odd = 1 - odd; const was = !dust.quiet; for (let i = 0; i < rush && dust; i++) dust.step(dt);
-    if (dust) { if (was || !dust.quiet || odd) io.paint(dust); raf = clock.raf(loop); }      // 只剩三颗自己轻轻动时，隔一格画一次
+    if (dust) {
+      if (was || !dust.quiet || odd) io.paint(dust);
+      const hintActive = st === 'free' && !touched && (n - live0) < (SWAY + IDLE) * SHOWS;
+      const canNap = st === 'free' && dust.quiet && !walk && !hintActive && (n - lastAct) >= IDLE_NAP_MS;
+      if (!canNap) raf = clock.raf(loop);
+    }      // 只剩三颗自己轻轻动时，隔一格画一次；停着超过 12 秒就停在那一格，碰一下接着动
     flush();
   }
   const rest = () => { if (raf) clock.caf(raf); raf = 0; dust = null; };
-  const hurry = () => { if (st === 'pour') { rush = 4; L.hurry(); } };
-  const touch = () => { touched = true; set({ hot: false, sway: false }); };
+  const hurry = () => { if (st === 'pour') { rush = 4; L.hurry(); run(); } };
+  const touch = () => { touched = true; set({ hot: false, sway: false }); if (dust && !raf) run(); else lastAct = clock.now(); };
 
   function change(q) {
     if (D.same(v, q)) return false;
     if (v.luck !== q.luck) cue('die', 'preview', q.luck);
     v = q; io.feel('drag');
+    if (dust && !raf) run(); else lastAct = clock.now();
     return true;
   }
   /* 手拿着第 j 个：分界跟着手走，把手最多偏开大半格；到头了只让出一点点，那一段压一下。没过线就不送界面，把手由渲染层挪（同一条式子：drag.wxs、sky.js） */
