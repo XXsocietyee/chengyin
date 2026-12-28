@@ -9,7 +9,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('K8 章末一行「轻点 · 去下一站 X / 下一章」:不是按钮组件,复用 .nxd 行,点它与点屏同一出口', () => {
   const w = read('pages/play/index.wxml')
-  const row = w.match(/<view wx:if="\{\{!\(\(dice\.end \|\| dice\.plain\) && allDone\) && !chapter\.ending && !isPreview && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)\}\}" class="nxd"[^>]*catchtap="onStoryDone"[^>]*>([\s\S]*?)<\/view><\/view>/)
+  const row = w.match(/<view wx:if="\{\{!\(\(dice\.end \|\| dice\.plain\) && allDone\) && !chapter\.ending && !isPreview && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)[^"]*\}\}" class="nxd"[^>]*catchtap="onStoryDone"[^>]*>([\s\S]*?)<\/view><\/view>/)
   assert.ok(row, '章末提示行')
   assert.match(row[1], /轻点 · \{\{nextNode\.name \? '去下一站 ' \+ nextNode\.name : '下一章'\}\}/)
   assert.doesNotMatch(row[0], /cy-btn/)
@@ -353,7 +353,7 @@ test('业主 12-21 西安 / 上海圣诞颂歌:章在未完成的树站截断时
 })
 
 test('12-21 热修:点圣诞树站卡 /「我已到达」走地图同一张到站半屏(openSheet),不进 startStoryGame(有坐标的站在那里直接 return)', () => {
-  const pops = read('pages/play/utils/play-stage-pops.js')
+  const pops = read('subpackagePass/play/utils/play-stage-pops-acts.js')
   const i = pops.indexOf('if (this.data.carol || (entry && entry.sheet)) return this.openSheet(node);')
   const j = pops.indexOf("if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }")
   assert.ok(i > 0 && j > i, '圣诞颂歌先分流到 openSheet,再轮到故事玩法入口')
@@ -477,7 +477,7 @@ test('z54 Q111c 结局链两屏:结局 ‹ / 返回离开;完成面板 ‹ / 返
   assert.doesNotMatch(w, /finale\.show|closeFinale/)
   assert.match(w, /<cy-back-guard show="\{\{previewEnding\.show && previewEnding\.real\}\}" bind:back="goBackDetail" \/><cy-back-guard show="\{\{showFinish && previewEnding\.real && !finAll\}\}" bind:back="backToEnding" \/>/)
   assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{showFinish && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:122;[^"]*--cyb-bg:rgba\(0,0,0,\.36\)" bindtap="backToEnding" aria-role="button" aria-label="返回"/, '‹ 压过天空顶条(.finsheet__band z121),深色圆底')
-  assert.match(w, /!sheet\.show && !previewEnding\.show && !xmasFinale\.show\}\}" bind:back="openLeaveConfirm"/)
+  assert.match(w, /!sheet\.show && !previewEnding\.show && !xmasFinale\.show && !nodeFailure\}\}" bind:back="openLeaveConfirm"/)
 })
 
 test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvancedClose)与整页守卫(openLeaveConfirm,内嵌玩法)都先走 _passBackContinue', () => {

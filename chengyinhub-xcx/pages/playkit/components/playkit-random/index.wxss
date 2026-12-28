@@ -112,7 +112,7 @@
 .rd__page { position: absolute; height: 100%; box-sizing: border-box; padding: 48rpx; background: #fff; color: #0b0b0c; line-height: 1.65; transform-origin: left; animation: rdOpen .9s cubic-bezier(.55,.03,.25,1); }
 .rd__page .gk__t { color: inherit; padding-right: 0; }
 @keyframes rdOpen { from { transform: perspective(1600rpx) translateX(100%) rotateY(-180deg); opacity: 0; } 48% { opacity: 0; } }
-.rd--reduced .rd__page, .rd--reduced .rd__wash { animation: none; }
+.rd--reduced .rd__page, .rd--reduced .rd__wash, .rd--reduced .deck__fold { animation: none; }
 
 .deck { box-sizing: border-box; position: relative; display: flex; height: 100vh; overflow: hidden; align-items: center; justify-content: center; flex-direction: column; gap: 38rpx; padding: var(--pk-top, 106rpx) 40rpx calc(64rpx + env(safe-area-inset-bottom)); color: #fff; background: #0b6adc; }
 .deck--0 { background-color: #0b6adc; }

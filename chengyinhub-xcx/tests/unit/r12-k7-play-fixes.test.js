@@ -98,14 +98,15 @@ test('N1:点中一项就高亮那一项;押定时发出去的就是它', () => {
   assert.equal(ctx.data.committed, true)
   assert.deepEqual(events.pop(), { name: 'submit', detail: { key: 'B', index: 1 } })
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxml'), 'utf8')
-  assert.doesNotMatch(wxml, /pd__seal|pd__ring/)
+  assert.doesNotMatch(wxml, /pd__ring/)
+  assert.match(wxml, /wx:if="\{\{item\.sel && committed && myOptionKey\}\}" class="pd__seal"/, '整屏的印只在服务端记下以后盖')
   assert.match(wxml, /: \(waitLabel \? '已记下你的预测 · ' \+ waitLabel : '已记下你的预测'\)\}\}/)   // 2026-12-08 proto/kitsA:没有可信时间时不留一个悬着的「 · 」   // 2026-12-07 kitsB:原型 api.ok('已记下你的预测 · ' + due)
 })
 
 test('N1:重进时服务端已记下本人选项 ⇒ 那一项高亮、已记下、不能再选', () => {
   const config = loadComponent('pages/playkit/components/playkit-predict/index.js')
-  const { ctx } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], myOptionKey: 'B', reducedMotion: false }, {})
-  observe(config, ctx, 'myOptionKey', true)
+  const { ctx } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], myOptionKey: 'B', reducedMotion: false, show: true }, {})
+  observe(config, ctx, 'closeAtHour', true)
   assert.equal(ctx.data.picked, 1)
   assert.equal(ctx.data.committed, true)
   assert.equal(ctx.data.cards[1].sel, true)

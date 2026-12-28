@@ -200,7 +200,7 @@ test('★拍物成卡那一屏:不用 Behavior、不加 keyframes、减弱动效
   const wxml = read(dir + 'index.wxml')
   assert.ok(!/\bbehaviors\s*:/.test(js), '组件里别用 Behavior:node 单测环境没有全局 Behavior')
   assert.ok(!/@keyframes/.test(wxss), '仓内 keyframes 只减不增:点阵与上移用 canvas 画')
-  assert.ok(/class="oc \{\{reducedMotion \? 'oc--reduced' : ''\}\}/.test(wxml), '减弱动效类必须挂在组件自己的外层')
+  assert.ok(/class="oc \{\{[^}]*\}\} \{\{reducedMotion \? 'oc--reduced' : ''\}\}/.test(wxml), '减弱动效类必须挂在组件自己的外层')
   assert.ok(/<canvas type="2d" id="ocStage"/.test(wxml), '点阵要画在 2d canvas 上')
 })
 
@@ -244,7 +244,7 @@ test('★拍物成卡是整屏不是弹窗:无抓手、无角标、底色铺满�
   const rule = (sel) => ((wxss.match(new RegExp('\\n' + sel.replace(/\./g, '\\.') + ' \\{([^}]*)\\}')) || [])[1] || '')
   assert.match(rule('.oc'), /background: var\(--cy-color-bg-surface-subtle\)/, '面板外露的是遮罩，看着还是弹窗')
   assert.ok(!/border-radius/.test(rule('.oc__sheet')), '面板还带顶部圆角')
-  assert.match(wxml, /class="oc__sheet" style="top:\{\{topSafe\}\}px"/, '内容区不能越过胶囊')
+  assert.match(wxml, /class="oc__sheet" style="top:\{\{topSafe\}\}px;/, '内容区不能越过胶囊')
   // 2026-12-07 kitsB:原型 .pvpop__card 34px 整块圆角(业主「与 HTML 完全一致」);原型四角取景框是 .oc__c,不是旧的白色角标
   assert.match(rule('.oc__vf'), /border-radius: var\(--oc-vf-r\)/, '取景框要整块圆角')
   assert.match(wxss, /--oc-vf-r: 65rpx;/)

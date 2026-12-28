@@ -190,7 +190,7 @@ test('L02-152 (owner A): bingo cell text and the how-to line follow the look', (
   assert.match(body('.bg__c'), /color: var\(--gk-ink\)/);
   assert.match(body('.bg__n'), /color: var\(--gk-mute\)/);
   assert.match(wxml, /<view class="sub c" wx:if="\{\{panel(?: && !cells\[panel\.i\]\.filled)?\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
-  assert.doesNotMatch(css, /#3c4043|solid #000|0 #000/);
+  assert.doesNotMatch(css.replace(/\.bg--full [^{}]*\{[^}]*\}/g, ''), /#3c4043|solid #000|0 #000/);   // 整屏那一版是九月定稿自己的粗黑框
 });
 
 test('L02-161 (owner B): the blind-taste hint is no longer built, bound or declared; the page is unchanged', () => {

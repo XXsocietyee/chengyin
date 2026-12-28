@@ -37,7 +37,7 @@ test('Batch 5 #1: lostScene (#lost-*) renders visibly from _diceShowLostScene, g
   assert.match(body, /wx:for="\{\{dice\.lostLines\}\}"/);
   assert.match(body, /id="lost-line-\{\{index\}\}"/);
   assert.match(body, /\{\{item\.text\}\}/);
-  assert.match(body, /wx:if="\{\{dice\.lostScene\.seen && dice\.lostScene\.bagItem && dice\.lostScene\.bagItem\.name\}\}"[^>]*id="lost-item"/);
+  assert.match(body, /id="lost-item"[^>]*><text wx:if="\{\{dice\.lostScene\.seen && dice\.lostScene\.bagItem && dice\.lostScene\.bagItem\.name\}\}">获得 \{\{dice\.lostScene\.bagItem\.name\}\}<\/text>/);
 
   const methods = diceRun.methods(() => Promise.resolve({}), { toast() {} });
   const ctx = {
@@ -93,7 +93,7 @@ test('Batch 5 #2: lastLine (#last-*) renders visibly with passport label 阿蓬�
 
 test('Batch 5 #3: bag button red badge at line 207 includes !carol && castUnread, leaves Carol unchanged', () => {
   const lines = WXML.split('\n');
-  const line207 = lines[206];
+  const line207 = lines.find((l) => l.includes('id="storyBag"'));
   const carol = line207.match(/<block wx:if="\{\{carol \|\| !castUnread\}\}"><text class="pbag-n" wx:if="\{\{([^}]+)\}\}" aria-hidden="true">\{\{([^}]+)\}\}<\/text><\/block>/);
   const modern = line207.match(/<text wx:else class="pbag-n" aria-hidden="true">\{\{([^}]+)\}\}<\/text>/);
   assert.ok(carol && modern, 'line 207 must contain both Carol and modern .pbag-n badges');

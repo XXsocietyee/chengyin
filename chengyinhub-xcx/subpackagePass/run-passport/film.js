@@ -26,7 +26,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
   let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, spent = false, idle0 = 0, fall = still ? Infinity : 0, up = null; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
 
   // 手翻那一段没有自己的长短，停住就是
-  const name = () => steps[s.i][0], long = () => (name() === 'tally' ? 0 : open && name() === 'home' ? (still ? book.ms.home / 2 : T.home.shut) : book.ms[name()]), rest = () => ({ at: hand.at, items: fall }), turning = () => s.hold && name() === 'tally';
+  const name = () => steps[s.i][0], long = () => (name() === 'tally' ? 0 : open && name() === 'home' ? (still ? book.ms.home / 2 : T.home.wait) : book.ms[name()]), rest = () => ({ at: hand.at, items: fall }), turning = () => s.hold && name() === 'tally';
   // 打点：一段动起来到停下。手翻也算一段
   const note = (now, gap) => { const what = over ? '' : turning() ? (hand.busy ? 'hand' : '') : s.hold ? '' : name(); if (mark && mark.name !== what) { on.time({ ...mark, to: Math.round(now) }); mark = null; } if (what && !mark) mark = { name: what, from: Math.round(now), worst: 0 }; else if (mark) mark.worst = Math.max(mark.worst, Math.round(gap)); };
   const say = (v) => { if (v !== btn) { btn = v; on.button(v); } };

@@ -42,7 +42,7 @@ test('每一项在调用处都有闸', () => {
   assert.match(wxs, /!FX\.on && !off\('wfx'\)/);
   const wxml = read('pages/play/index.wxml');
   assert.match(wxml, /data-pf="\{\{pfOff\}\}"/);
-  assert.match(wxml, /<view class="chfull \{\{pfCls\}\} /);
+  assert.match(wxml, /<view class="chfull [^"]*\{\{pfCls\}\} /);
   assert.match(read('pages/play/index.js'), /\.\.\.perfFlags\.data,/);
   assert.match(read('pages/play/utils/tilt.js'), /if \(PF\.has\('tilt'\)\) return\n/);
   const look = read('pages/play/utils/play-look.js');

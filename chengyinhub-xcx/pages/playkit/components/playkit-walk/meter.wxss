@@ -19,6 +19,7 @@
 }
 .meter__digits--long { font-size: 64rpx; }
 .meter__pm { flex: none; width: 44px; height: 44px; font-size: 24px; font-weight: 300; }
+.meter__minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background: currentColor; }
 .meter__track { margin-top: 12px; border-radius: 5px; background: rgba(245,159,0,.16); }
 .meter__fill { height: 5px; border-radius: 5px; background: #f5a200; transform-origin: left; transition: transform .5s cubic-bezier(.3,.9,.3,1); }
 .pk--reduced .meter__fill { transition: none; }

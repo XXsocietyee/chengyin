@@ -239,7 +239,7 @@ const MATRIX = [
   ['pages/publish/fabu/theme-fe-visit.js', "url: '/api/topic/free-explore/visit-config', method: 'GET'", 'required', 'publisher', 'self-publisher'],
   // unknown 回执的权威回读：与 play/index 同一接口、同一 session 参数，权限档位一致。
   ['pages/play/merchant/index.js', "url: '/api/play/nodes'", 'required', 'member', 'current-session'],
-  ['pages/play/utils/theme-backpack.js', "req('/api/play/theme/state'", 'required', 'member', 'current-session'],
+  ['subpackagePass/play/utils/theme-backpack-ops.js', "req('/api/play/theme/state'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/route-state'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/club/lead/team-progress'", 'required', 'leader/paid-member', 'activity-lead-access'],
   ['pages/play/index.js', "req('/api/play/companionLine'", 'required', 'member', 'current-session'],
@@ -385,9 +385,9 @@ const MATRIX = [
   ['pages/index/index.js', "url: '/api/festival/calendar'", 'optional', 'visitor/member', 'public-festival-calendar'],
   ['subpackageRoam/official-routes/index.js', "url: '/api/festival/calendar'", 'optional', 'visitor/member', 'public-festival-calendar'],
   ['pages/playkit/utils/festival-overlay.js', "req('/api/festival/overlay'", 'optional', 'visitor/member', 'public-festival-calendar'],
-  ['pages/play/utils/play-hud-overlays.js', "req(base, 'GET'", 'required', 'member', 'self-account'],
-  ['pages/play/utils/play-hud-overlays.js', "req(base + '/leaderboard'", 'required', 'member', 'self-account'],
-  ['pages/play/utils/play-hud-overlays.js', "req('/api/play/contact'", 'required', 'member', 'self-account'],
+  ['subpackagePass/play/utils/play-hud-overlays-acts.js', "req(base, 'GET'", 'required', 'member', 'self-account'],
+  ['subpackagePass/play/utils/play-hud-overlays-acts.js', "req(base + '/leaderboard'", 'required', 'member', 'self-account'],
+  ['subpackagePass/play/utils/play-hud-overlays-acts.js', "req('/api/play/contact'", 'required', 'member', 'self-account'],
   // 2026-10-30 #686 故事流顶栏:案件册(进页静默探测 + 打开)与各站奖励,ApiPlayJourneyReadController 按当前会员读本人本局,同 /ending 档。
   ['pages/play/utils/play-topbar.js', "req('/api/play/journey/casebook'", 'required', 'member', 'current-session'],
   ['pages/play/utils/play-topbar.js', "req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true).then", 'required', 'member', 'current-session'],

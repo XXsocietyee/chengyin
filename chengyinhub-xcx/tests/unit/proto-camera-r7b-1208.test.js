@@ -40,7 +40,7 @@ test('故事流:拍照站只放一行链接(playKit.cam),不是带封面的入�
   // 1.06 业主:「故事流里的相机是一张卡或立体物件,不是一行字」—— 卡 = 立体相机图 + 玩法名 + 站名 + 「打开相机」
   // routes16 N5:立体相机图是圣诞颂歌的美术,其它路线用插图(cy-illus)
   assert.match(w, /<view wx:if="\{\{playKit\.cam\}\}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart"[^>]*><view class="chfull__camcard">[\s\S]*?<image wx:if="\{\{carol\}\}" class="chfull__camcard-art"[^>]*\/><cy-illus wx:else [^>]*\/>[\s\S]*?\{\{playKit\.cardLabel\}\}[\s\S]*?\{\{advancedPlay\.node\.name\}\}[\s\S]*?\{\{playKit\.kit\.passed \? '已完成' : '打开相机'\}\}<\/view><\/view><\/view>/)
-  assert.match(read('pages/play/utils/play-stage-pops.js'), /node\.done \|\| \/拍\/\.test\(kitTypeLabel\(node\)\)\) \{ this\.startStoryGame\(e\); return; \}/, '拍照站不弹「嵌入 / 全屏」开始卡')
+  assert.match(read('subpackagePass/play/utils/play-stage-pops-acts.js'), /node\.done \|\| \/拍\/\.test\(kitTypeLabel\(node\)\)\) \{ this\.startStoryGame\(e\); return; \}/, '拍照站不弹「嵌入 / 全屏」开始卡')
 })
 
 test('旧版拍照题 / 站点照片凭证:开取景层(upload-direct),提交后才回调原来那条上传后的逻辑', () => {

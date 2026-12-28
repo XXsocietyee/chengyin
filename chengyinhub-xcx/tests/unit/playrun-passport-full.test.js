@@ -176,7 +176,7 @@ test('护照自己的文件不去别的分包拿东西；颜色和掷骰分包�
 test('没下完先是两面空纸，不是空屏；等着备的时候不露，也不催；四套纸色和护照自己的一样；护照抛的错总控认得出', () => {
   const fs = require('node:fs'), at = path.resolve(__dirname, '../../pages/playrun/components/run-stage'), read = (n) => fs.readFileSync(path.join(at, n), 'utf8'), json = JSON.parse(read('index.json')), css = read('index.wxss'), js = read('index.js'), { blank } = require(path.join(DIR, 'skins/passport.js'));
   assert.deepEqual([json.usingComponents['run-passport'], json.componentPlaceholder['run-passport']], ['/subpackagePass/run-passport/index', 'view']); assert.match(read('index.wxml'), /<run-passport [^>]*class="rs__book rs__book--\{\{d\['run-passport'\]\.wait \? 'off' : look\}\}"/);
-  assert.match(css, /\.rs__book \{[^}]*width: 92%; height: \d+rpx/); assert.match(css, /\.rs__book--off \{ opacity: 0/); Object.entries(blank).forEach(([k, [a, b]]) => assert.ok(css.includes(`.rs__book--${k} { background: linear-gradient(${a} 50%, ${b} 50%); }`), k));
+  assert.match(css, /\.rs__book \{[^}]*width: 92%; height: \d+rpx/); assert.match(css, /\.rs__book--off \{ opacity: 0/); assert.match(css, /\.rs__book--stardust \{ background: transparent;/, '星尘等第一帧，底下留着星空'); Object.entries(blank).filter(([k]) => k !== 'stardust').forEach(([k, [a, b]]) => assert.ok(css.includes(`.rs__book--${k} { background: linear-gradient(${a} 50%, ${b} 50%); }`), k));
   assert.match(fs.readFileSync(path.join(DIR, 'index.js'), 'utf8'), /virtualHost: true/, '真组件自成一层的话，空纸会垫在它底下'); assert.match(js, /filter\(\(p\) => !p\.data\.wait\)/);
   const re = new RegExp(/const m = \/(.+)\/\.exec/.exec(js)[1]); assert.equal(re.exec('at subpackagePass/run-passport/index.js:9')[1], 'run-passport'); assert.equal(re.exec('at pages/playrun/components/run-duel/index.js:9')[1], 'run-duel');
 });

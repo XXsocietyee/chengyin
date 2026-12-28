@@ -2,9 +2,9 @@
 <view class="meter__lcd pe pe--up">
   <view class="meter__label">{{mode === 'goal' ? '今日目标' : '还差'}}</view>
   <view class="meter__row">
-    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="-1" catchtap="onStep" aria-role="button" aria-label="减少 500 步" hover-class="meter__down" hover-start-time="0">−</view>
+    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="-1" catchtap="onStep" aria-role="button" aria-label="减少 500 步" hover-class="meter__down" hover-start-time="0"><view class="meter__minus" aria-hidden="true"></view></view>
     <text class="meter__digits {{(mode === 'goal' ? lcd.goal.length > 5 : lcd.left.length > 8) ? 'meter__digits--long' : ''}}" aria-live="polite">{{mode === 'goal' ? lcd.goal : lcd.left}}</text>
-    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="1" catchtap="onStep" aria-role="button" aria-label="增加 500 步" hover-class="meter__down" hover-start-time="0">+</view>
+    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="1" catchtap="onStep" aria-role="button" aria-label="增加 500 步" hover-class="meter__down" hover-start-time="0"><cy-icon name="plus" size="40" /></view>
   </view>
   <view class="meter__unit">{{mode === 'goal' ? '每格 500 步' : '步'}}</view>
   <block wx:if="{{mode !== 'goal'}}">

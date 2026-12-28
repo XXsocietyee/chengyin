@@ -28,7 +28,7 @@ test('猜数字:滑轨没有「已滑过」的填色,圆钮光圈读 --gk-hi;交
   assert.match(css, /\.est__thumb::before \{[^}]*opacity: \.28;/, '原型 0 0 0 5px color-mix(--gk-hi 28%)');
   assert.doesNotMatch(css, /--lk-a-rgb/, '光圈不是外观强调色');
   // 真机 z31 Q63:acts 行加了 capture-bind(惯性中被吞的第一下也认),行与钮都还在、都不带 wx:if —— 交过之后「就猜这个」不撤
-  const acts = wxml.match(/<view class="acts"([^>]*)>\s*(<view class="sbtn2 pri[^>]*>)就猜这个<\/view>/);
+  const acts = wxml.match(/<view class="acts"([^>]*)>\s*(<view class="sbtn2 pri[^>]*>)\{\{art \? '确认' : '就猜这个'\}\}<\/view>/);
   assert.ok(acts, 'acts 行里第一颗就是「就猜这个」');
   assert.doesNotMatch(acts[1], /wx:if/, 'acts 行不按交没交显隐');
   assert.doesNotMatch(acts[2], /wx:(?:if|elif)/, '「就猜这个」交过之后不撤');
@@ -67,7 +67,7 @@ test('预测:押定之后选项不变淡、「就选它」不撤;选项逐行入
   assert.match(css, /\.pd--in \.opt\.pd__o1 \{ transition-delay: \.05s; \}/);
   assert.match(wxml, /class="opt pd__o\{\{index\}\} /);
   assert.match(css, /\.pd \.pd__i--pop \{ transform: scale\(\.6\); transition: none; \}/);
-  assert.doesNotMatch(css, /@keyframes/);
+  assert.doesNotMatch(css.replace(/@keyframes pd-seal/g, ''), /@keyframes/, '只多整屏盖印那一下');
 
   const def = load('predict');
   const c = { data: Object.assign({}, def.data, { reducedMotion: false, options: [{ key: 'A', label: 'a' }, { key: 'B', label: 'b' }], closeAtHour: -1, revealDays: -1, revealHour: -1, shopAnswers: true, myOptionKey: '', closed: false, skipped: false }),

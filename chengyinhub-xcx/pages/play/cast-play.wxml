@@ -75,7 +75,7 @@
         <view class="cast-bio {{item.fresh ? 'is-fresh' : ''}}" wx:for="{{cast.card.unlocked}}" wx:key="text">{{item.text}}</view>
       </view>
     </scroll-view>
-    <view wx:if="{{cast.card.conversations.length}}" class="cast-action" bindtap="openCastLog" aria-role="button" aria-label="{{cast.card.unread ? '看对话，未读' + cast.card.unread + '条' : '看对话'}}" hover-class="cy-pressed" hover-start-time="0">看对话<text wx:if="{{cast.card.unread}}" class="pb-cast__dot">{{cast.card.unread}}</text></view>
+    <view wx:if="{{cast.card.conversations[0]}}" class="cast-action" bindtap="openCastLog" aria-role="button" aria-label="{{cast.card.unread ? '看对话，未读' + cast.card.unread + '条' : '看对话'}}" hover-class="cy-pressed" hover-start-time="0">看对话<text wx:if="{{cast.card.unread}}" class="pb-cast__dot">{{cast.card.unread}}</text></view>
   </view>
   <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
     <block wx:if="{{cast.card.log}}">

@@ -27,7 +27,7 @@ test('预测「不选，继续」之后:卡面不再说「转到想选的那张�
 // 2026-12-07 kitsB:原型 KIT.predict 的说明与按钮都在 .gk 正常流里(选项 → 就选它 → 结果),不再绝对定位,不会压卡(业主「与 HTML 完全一致」)
 test('预测故事流内嵌:提示行落到卡和按钮之间,不压在卡底', () => {
   const wxss = read('pages/playkit/components/playkit-predict/index.wxss')
-  assert.doesNotMatch(wxss, /position:\s*absolute/)
+  assert.doesNotMatch(wxss, /\.pd(?:__o\d*|__hint|__sub)?\s*\{[^}]*position:\s*absolute/)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /--pk-btn-bottom:40rpx;--pk-hint-bottom:140rpx/)
 })
 

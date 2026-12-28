@@ -26,7 +26,6 @@
     <view class="bl__sub" wx:elif="{{!full}}">倾斜手机，或点下面的方向键 · 0 / {{goal}}</view>
     <view class="bl__sub" wx:if="{{challenge.disabledReason}}">{{challenge.disabledReason === 'CHALLENGE_LIMIT' ? '挑战次数已用完' : challenge.disabledReason}}</view>
     <view class="bl__sub" wx:if="{{timed && (inline || !running && !gres)}}">{{seconds}} 秒内撞满</view>
-    <view class="bl__sub" wx:if="{{full && !timed && !challenge && !gres && !skipped}}">不限时，撞满为止</view>
     <view class="bl__sub bl__notice" wx:if="{{localNotice && !awaitingResult && !(challenge && (challenge.success || challenge.disabledReason))}}">{{localNotice}}</view>
     <view class="bl__sub" wx:if="{{skipped}}">这一站已跳过</view>
 

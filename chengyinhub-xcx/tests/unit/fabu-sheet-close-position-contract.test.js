@@ -83,7 +83,8 @@ function assertSingleTitle(source) {
 
 function assertChapterHeader(source) {
   assert.doesNotMatch(source, /bindtap="cancelChapter"[^>]*>取消</, '左上的「取消」被加回来了');
-  assert.match(source, /class="cs-close cs-exit"[^>]*bindtap="cancelChapter"[^>]*>退出<\/view>\s*<view class="tit">[^<]*<\/view>\s*<view class="node-sheet__done" bindtap="confirmChapter"[^>]*>完成<\/view>/, '章节设置必须是左退出、中标题、右完成(与其他编辑页同一颗黑色完成)');
+  assert.match(source, /class="cs-close cs-exit"[^>]*bindtap="cancelChapter"[^>]*>退出<\/view>\s*<view class="tit [^"]*">[^<]*<\/view>\s*<view class="node-sheet__done" wx:if="\{\{storyCarol\}\}" bindtap="confirmChapter"[^>]*>完成<\/view>/, '章节设置:左退出、中标题;圣诞颂歌照旧右上完成');
+  assert.match(source, /<cy-btn variant="primary" class="ed-foot__b" bindtap="confirmChapter"[^>]*>完成<\/cy-btn>/, '业主 12-27:完成在底部');
   assert.doesNotMatch(source, /class="pc-back"/, '发布确认顶部又退回左上返回箭头');
   // 2026-10-31 业主 P-4(V-25):发布确认整层改成全屏剧情预览 —— 左上 ✕ 退出回配置,右上「完成」= 发布(推翻 L09 的「无 ✕ + 返回修改」)
   assert.doesNotMatch(source, /class="pc-close"/, '旧发布确认的右上 ✕ 不应再出现');

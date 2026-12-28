@@ -243,7 +243,7 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   const nodes = [1, 2, 3, 4].map((i) => ({ nodeId: i, name: i + ' · 站' + i, lat: 31.21 + i * 0.001, lng: 121.43 + i * 0.001 }));
   const page = flyPage(nodes, { nextNode: nodes[2], fmPlayer: null });
   page._flyLayout = RF.layoutFromCoords(nodes.map((n) => [n.lng, n.lat]));
-  assert.equal(page._flatLeg(), 1, 'stopPts[0] 是第 1 站:进第 3 站的那段从 stopPts[1] 起');
+  assert.equal(await page._flatLeg(), 1, 'stopPts[0] 是第 1 站:进第 3 站的那段从 stopPts[1] 起');
   page._storyTop = 5000; page._storyScrollH = 5200;
   assert.equal(page._flatProgress(page._flyLayout, 1), 0, '读到正文末尾也不算走到');
   page._flatImage = (cb) => cb(null);

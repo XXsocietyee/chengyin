@@ -96,7 +96,7 @@ test('三张卡:内嵌时根不带第二层内距 / 底 / 投影,按钮顺排在
     assert.match(body[1], /box-shadow: none;/, name);
     const wxml = kit(name, 'wxml');
     assert.doesNotMatch(wxml, /class="g-btn/, name + ' 的按钮在卡里顺排');
-    assert.match(wxml, /class="gk__k [^"]*"|class="gk__k"/, name + ' 有眉题');
+    if (name !== 'compass') assert.match(wxml, /class="gk__k [^"]*"|class="gk__k"/, name + ' 有眉题');   // 罗盘 12-27:题目就是那一句,不另起眉题
     assert.match(wxml, /catchtap="onClose"[^>]*aria-label="继续"/, name + ' 结果行有「继续」,且不再冒泡到故事流的「点一下继续」(否则一次点击走两遍)');
     assert.match(wxml, /<cy-gk-mark [^>]*size="big"/, name + ' 用点阵勾');
   }
@@ -120,6 +120,6 @@ test('扫码:回执到了才是结果(原型 api.ok),只有这一局里刚扫的
   assert.match(js, /if \(!show \|\| normalizeKind\(kind\) === '显形' \|\| !\(reply \|\| imageUrl \|\| audioUrl\)\) \{\n\s+gkResult\.reset\(this\);\n\s+if \(!show\) this\._setVerdict\(''\);\n\s+return;\n\s+\}/);
   assert.match(js, /const fresh = this\._scannedEpoch === this\._scanEpoch;/);
   assert.match(wxml, /class="\{\{kindKey === '显形' \? 'g-col' : 'gk'\}\} sc /, '显形档的根不变');
-  assert.match(wxml, /class="sbtn2 pri sc__cont" wx:if="\{\{kindKey !== '显形' && \(reply \|\| imageUrl \|\| audioUrl\)\}\}" catchtap="onClose"/, '内嵌也有「继续」');
+  assert.match(wxml, /class="sbtn2 pri sc__cont" wx:if="\{\{\(inline \|\| carol\) && [^"]*\(kindKey !== '显形' && \(reply \|\| imageUrl \|\| audioUrl\)\)\)\}\}" catchtap="onClose"/, '内嵌也有「继续」');
   assert.match(kit('scan', 'wxss'), /\.sc__frame \{[^}]*width: 423rpx; height: 423rpx;[^}]*border-radius: 46rpx;[^}]*background: var\(--gk-tile\);/, '原型 .scan2 220px / 24px / 控件底');
 });

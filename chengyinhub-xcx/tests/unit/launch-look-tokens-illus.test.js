@@ -50,7 +50,7 @@ test('星尘是液态玻璃、末世是磨砂天气玻璃(xfer-20261207 原型 p
 
 test('玩家页引入外观变量;底座不新增 keyframes、不用 color-mix', () => {
   const idx = fs.readFileSync(path.join(XCX, 'pages/play/index.wxss'), 'utf8')
-  assert.ok(idx.startsWith('@import "./look-tokens.wxss";'))
+  assert.ok(/^@import "\.\/nodes-failure\.wxss";\n@import "\.\/look-tokens\.wxss";/.test(idx))
   const illusCss = fs.readFileSync(path.join(XCX, 'pages/playkit/components/cy-illus/index.wxss'), 'utf8')
   for (const css of [TOKENS, illusCss]) {
     assert.doesNotMatch(css, /@keyframes/)

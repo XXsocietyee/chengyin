@@ -31,7 +31,7 @@ test('卡里「要个提示」→ 宿主 hint → 页面开提示弹层(原型 h
   assert.match(read(KIT + 'playkit-qa/index.wxml'), /class="qa__hint" wx:if="\{\{hintOn && !passed && !finished\}\}" bindtap="onHint"/);
   for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify', 'playkit-hangman', 'playkit-estimate']) {   // 真机 1219 R2:猜数字也有
     assert.match(read(KIT + k + '/index.wxml'), /class="gk-hint" wx:if="\{\{hintOn && [^"]*\}\}" bindtap="onHint"/, k);
-    assert.match(read(KIT + k + '/index.js'), /onHint\(\) \{ this\.triggerEvent\('hint'\); \}/, k);
+    assert.match(read(KIT + k + '/index.js'), /onHint\(\) \{[^}]*this\.triggerEvent\('hint'\)/, k);
   }
   // review-1221 K-P2-2:对照 / 猜图 / 找物 / 以物换物 / 混音 / 指认也接上(tests/unit/review1221-kits-hint-row.test.js),6 → 12
   assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 15);   // r17 L14 round-2:卷宗 / 证言 / 街道序列也接上,12 → 15

@@ -89,7 +89,7 @@ test('卡面:末世 = 磨砂玻璃 + 左上切角;互动组内嵌卡按外观取
   assert.match(kit, /\.gk--inl \{[^}]*background-color: var\(--gki-bg, var\(--gkb-bg, transparent\)\);/);
   assert.match(kit, /clip-path: var\(--gk-clip, none\);/);
   for (const k of ['album', 'bingo', 'estimate', 'hidden', 'mixer', 'note', 'predict', 'pricepair', 'profile', 'random']) {
-    assert.match(read('pages/playkit/components/playkit-' + k + '/index.wxml'), /\{\{gkInl \? 'gk--inl' : ''\}\}/, k);
+    assert.match(read('pages/playkit/components/playkit-' + k + '/index.wxml'), /\{\{gkInl \? 'gk--inl' : (?:''|art \? 'opening' : '')\}\}/, k);
     assert.match(read('pages/playkit/components/playkit-' + k + '/index.js'), /behaviors: \[reducedMotionBehavior, gkInline[,\]]/, k);
   }
 });

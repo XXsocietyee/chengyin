@@ -223,7 +223,7 @@ const CANVAS_HIT_CEILING = {
   [`${PLAYRUN}q-choice/index.wxml`]: { n: 1, hits: [['qc__key', 'engine/model.js', 'function choose(i) {', 'g.a.t = i']] },
   [`${PLAYRUN}q-dot/index.wxml`]: { n: 1, hits: [['qd__key', 'engine/model.js', 'function tap(i) {', 'g.moving = true']] },
   [`${PLAYRUN}q-image/index.wxml`]: { n: 1, hits: [['qi__pick', 'engine/model.js', 'function choose(i) {', 'close(S.ring(']] },
-  [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i, direct) {', 'sel = draft ? s : sel === s ? null : s']] },
+  [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i, direct, detached) {', 'sel = direct ? null : s']] },
   [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
   [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
   [`${PLAYRUN}q-table/index.wxml`]: { n: 3, hits: [['qt__key', 'engine/model.js', 'function pick(i, x) {', 'g.sel = i'], ['qt__key', 'engine/model.js', 'function toggle(i) {', 'g.open = '], ['qt__cut', 'engine/model.js', 'function strike(i, on, dir) {', 'r.struck = on']] },

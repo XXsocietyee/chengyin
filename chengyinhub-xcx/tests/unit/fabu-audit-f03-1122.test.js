@@ -1544,7 +1544,7 @@ test('L03-099 编辑器图片按槽位走 img.fit，出错退回原图', () => {
   for (const f of ['index.wxml', 'cast-sheet.wxml']) {
     const src = fs.readFileSync(dir + f, 'utf8')
     for (const m of src.matchAll(/<image\b(?:[^>"]|"[^"]*")*>/g)) {
-      if (/castEdit\.avatarPreview/.test(m[0])) continue // 刚选的本地临时文件
+      if (/castEdit\.avatarPreview|storyArtwork\.(?:main|pv)\.url/.test(m[0])) continue // 主题自己那张定稿大图,画布取不到时原图铺底; // 刚选的本地临时文件
       assert.match(m[0], /img\.fit\(/, f + ': ' + m[0].slice(0, 90))
       assert.match(m[0], /binderror="onImgRenditionError"/, f)
     }

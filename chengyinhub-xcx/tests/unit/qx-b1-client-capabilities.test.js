@@ -39,7 +39,7 @@ test('没有渲染或提交入口的能力不声明:App 传感器、团队共解
 
 test('故事流每一种服务端允许的块类型都有玩家端渲染分支,并在声明里', () => {
   const compiler = read(JAVA + 'service/impl/ChapterFlowCompiler.java')
-  const allowed = (compiler.match(/块类型只允许 ([a-z /]+)"/) || [])[1]
+  const allowed = (compiler.match(/块类型只允许 ([a-zA-Z /]+)"/) || [])[1]
   assert.ok(allowed, '没认出 ChapterFlowCompiler 的块类型白名单')
   const types = allowed.split('/').map(s => s.trim()).filter(Boolean)
   assert.deepEqual([...types].sort(), [...caps.STORY_BLOCKS].sort())

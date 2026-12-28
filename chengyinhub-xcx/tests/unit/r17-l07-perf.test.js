@@ -270,10 +270,11 @@ function loadComp(rel) {
   let def
   const pc = global.Component, pa = global.getApp, pw = global.wx
   global.Component = (o) => { def = o }
+  const pb = global.Behavior; global.Behavior = (b) => b
   global.getApp = () => ({ globalData: {} })
   global.wx = Object.assign({ getStorageSync: () => '', getWindowInfo: () => ({}), getSystemInfoSync: () => ({}) }, pw || {})
   delete require.cache[file]
-  try { require(file) } finally { global.Component = pc; global.getApp = pa; global.wx = pw }
+  try { require(file) } finally { global.Component = pc; global.getApp = pa; global.wx = pw; global.Behavior = pb }
   return def
 }
 function inst(def, data) {

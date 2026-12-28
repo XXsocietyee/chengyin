@@ -89,7 +89,7 @@ const REVIEWED = new Set([
   'components/cy/access-gate/index.js', // onLogin 按钮
   'pages/index/index.js', // 已登录会员 user/info 401 续期
   'pages/play/index.js', // 已登录会员续期;微信运动取 code
-  'pages/play/utils/theme-backpack.js', // 微信运动取 code
+  'subpackagePass/play/utils/theme-backpack-ops.js', // 微信运动取 code(12-27 从 pages/play/utils/theme-backpack.js 搬来)
   'pages/privacy/index.js', // onMediaLogin 按钮
   'pages/club/payout-receiver/index.js', // 已登录主理人确认绑定后取一次性 code,不建号
   'pages/roam/index.js', // requireLogin 写前登录(开局)

@@ -101,8 +101,9 @@ test('★玩法屏的外壳只能三选一,独立壳限定相册、签到与拍�
   const bare = [...shells()].filter(([, v]) => v === 'bare').map(([k]) => k)
   // objectcard 是既有独立全屏相机与揭晓流程，不使用通用玩法台面。
   // 2026-12-07 kitsB:相册改照原型 KIT.album(一张图 + 上一张 / 下一张),进了通用台面 cy-play-stage,不再是独立壳
-  assert.deepEqual(bare.sort(), ['dailysign', 'objectcard'],
-    `独立壳仅允许相册、签到和拍物相机，实际:${bare.join(', ')}\n` +
+  assert.deepEqual(bare.sort(), [],   // 2026-12-27:签到和拍物相机也进了通用台面(共用结果卡),不再有独立壳
+   
+    `不许再有独立壳，实际:${bare.join(', ')}\n` +
     '  自己从零搭 = 退出键/限时条/判定屏各写一份，改一处漏一处。')
 })
 

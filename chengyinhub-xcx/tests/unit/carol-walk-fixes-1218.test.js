@@ -75,7 +75,7 @@ test('1.06z 复查:AI 拍照审核打开相机前先问照片处理同意;骨架
 
 test('业主 12-18:圣诞颂歌不规定路线 —— 主题页不出「路线」页签,故事里不出罗盘与「本章要走 N 站」;上海先改成区域', () => {
   assert.match(read('pages/topic/index/index.js'), /concat\(xmasTicket\.isXmasTopic\(data\.id\) \? \[\] : \[\{ key: '2'/);
-  assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{!carol\}\}" class="fx-story__compass/);
+  assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{modern && dice\.mini && [^"]*\}\}" class="fx-story__compass/);
   assert.match(read('pages/play/index.js'), /this\.data\.lookOn && !chap0\.ending && !this\.data\.carol\) \? flowWalk\.readingRoute/);
   assert.match(read('pages/play/utils/flow-walk.js'), /d\.chapterFull && d\.lookOn && !d\.carol && d\.chapter/);
   const sql = read('../chengyinhub-admin/sql/migration_20261218_xmas_sh_area.sql');

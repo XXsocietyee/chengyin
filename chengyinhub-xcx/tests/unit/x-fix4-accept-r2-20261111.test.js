@@ -35,8 +35,8 @@ test('N-7 玩家页根在 look 下给出 --pk-embed-*;抽卡屏/详情读外观�
     assert.match(t, /--pk-embed-accent:var\(--lk-a\);/)
   }
   const r = read('pages/playkit/components/playkit-random/index.wxss')
-  assert.doesNotMatch(r, /background: #0b6adc;/)
-  assert.doesNotMatch(r, /background: #(e6e3e4|f1f0f0|e0dede);/)
+  assert.doesNotMatch(r.replace(/\.(?:rd__wash|deck)[^{]*\{[^}]*\}/g, ''), /background: #0b6adc;/)   // 12-27 只有整屏海报自己的蓝洗一层
+  assert.doesNotMatch(r.replace(/\.deck__(?:paper|detail) \{[^}]*\}/g, ''), /background: #(e6e3e4|f1f0f0|e0dede);/)
   // 2026-12-07 kitsB:原型 KIT.random 牌面是外观墨色上的玻璃(星尘 .rd2__back / .rd2__front),详情页原型里没有(业主「与 HTML 完全一致」)
   // 2026-12-08 proto/kitsA:原型牌面逐外观换(纸本朱红斜纹 / 末世暗玻璃 / 城市色条),走 --gk-rd-*;没给外观变量时仍是这块墨色玻璃
   assert.match(r, /background-color: var\(--gk-rd-back, rgba\(var\(--lk-ink-rgb, 255, 255, 255\), \.07\)\);/)

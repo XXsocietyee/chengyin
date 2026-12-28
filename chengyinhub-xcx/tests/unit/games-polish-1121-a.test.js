@@ -47,7 +47,7 @@ test('翻卡:牌堆有自己的高度,不塌(以前只剩「换一张 / 就这�
   assert.doesNotMatch(deck, /position:\s*absolute/);
   assert.ok(!/\.dk__actbtn\b/.test(css), '滑动提示按钮已删(按钮,不要滑动 → 点牌即翻)');
   // 2026-12-08 proto/kitsA:原型 KIT.random 这行提示翻开后也留着(结果块排在它下面),不再随 picked 收起
-  assert.match(kit('random', 'wxml'), /<view class="sub c">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
+  assert.match(kit('random', 'wxml'), /<view wx:if="\{\{gkInl\}\}" class="sub c">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
 });
 
 test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底色透明 → 一排空白框)', () => {

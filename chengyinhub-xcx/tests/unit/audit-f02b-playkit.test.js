@@ -269,7 +269,7 @@ test('L02-165: holding the roll button sends no setData per tick; the bar fills 
   const ticks = []; const realSI = global.setInterval; global.setInterval = (fn) => { ticks.push(fn); return 1; };
   try {
     const vm = mount('../../pages/playkit/components/playkit-journey-check/index.js', {});
-    vm.setData({ unknown: false, loading: false, receipt: null, r5: false });
+    vm.setData({ show: true, unknown: false, loading: false, receipt: null, r5: false });
     const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
     vm.onHoldStart();
     ticks[0](); ticks[0](); ticks[0]();
@@ -412,15 +412,15 @@ test('L02-030: ballshake sends nothing for ticks where the ball did not move, an
   const vm = mount('../../pages/playkit/components/playkit-ballshake/index.js', {});
   const attempt = { phase: 'running', lastFrame: Date.now(), startedAt: Date.now() };
   vm._attempt = attempt; vm._current = () => true;
-  vm.setData({ running: true, ball: { x: 100, y: 100 }, hits: 0, goal: 99 });
+  vm.setData({ inline: true, running: true, ball: { x: 100, y: 100 }, hits: 0, goal: 99 });
   Object.assign(vm, { _x: 100, _y: 100, _vx: 0, _vy: 0, _gx: 0, _gy: 0, _r: 20, _w: 375, _h: 600, _hits: 0 });
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
   vm._step();
   assert.equal(patches.length, 0, 'still ball: no setData');
   vm._vx = 5; vm._step();
-  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball']);
+  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball', 'edge', 'trail']);
   vm._x = 10; vm._vx = -5; vm._step();
-  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'hits']);
+  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'edge', 'hits', 'trail']);
   assert.equal(patches[1].hits, 1);
 });
 

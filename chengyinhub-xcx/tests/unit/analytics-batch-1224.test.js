@@ -10,7 +10,7 @@ const PATH = '../../utils/analytics.js';
 const realSet = global.setTimeout;
 beforeEach(() => {
   store = {}; sent = []; user = 'u1'; token = 'T1'; timers = 0;
-  global.wx = { getStorageSync: k => store[k], setStorageSync: (k, v) => { store[k] = v; }, removeStorageSync: k => { delete store[k]; } };
+  global.wx = { getStorageSync: k => store[k], setStorageSync: (k, v) => { store[k] = v; }, removeStorageSync: k => { delete store[k]; }, showToast() {} };
   global.getApp = () => ({ globalData: { siteBaseUrl: 'https://base' }, getAuthorization: () => token, getUserID: () => user, sendRequest: p => sent.push(p) });
   mock.timers.enable({ apis: ['setTimeout'] });
   const fake = global.setTimeout;

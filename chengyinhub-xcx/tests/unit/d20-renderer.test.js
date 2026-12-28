@@ -193,6 +193,7 @@ function mountKit(file, props = {}) {
 test('六面骰:落定只留点数,520ms 后出原型 api.ok 那一行并亮判定圈;内嵌再过 750ms 收成「骰子 n」', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const vm = mountKit('../../pages/playkit/components/playkit-diceroll/index.js', { mode: 'd6', inline: true, show: true, reducedMotion: true, faces: ['买咖啡', '拍招牌', '数梧桐树'] });
+  vm._rollPending = true;   // 自己刚掷的才演;重进时直接是结果
   vm.setProps({ values: [3] });
   assert.equal(vm.data.sum, 3);
   assert.equal(vm.data.done, '', '落定那一拍还没有结果行');
@@ -207,6 +208,7 @@ test('六面骰:落定只留点数,520ms 后出原型 api.ok 那一行并亮判�
   assert.deepEqual([vm.data.sum, vm.data.done, vm.data.won], [0, '', ''], '重新开局:结果行与收起都撤掉');
   // 两颗只报点数怎么来的,不对应任务;整屏不收卡
   const full = mountKit('../../pages/playkit/components/playkit-diceroll/index.js', { mode: 'd6', inline: false, show: true, reducedMotion: true, faces: ['a', 'b', 'c', 'd', 'e', 'f'] });
+  full._rollPending = true;
   full.setProps({ values: [5, 4] });
   t.mock.timers.tick(120);
   assert.equal(full.data.done, '5 + 4，两颗只比大小');
