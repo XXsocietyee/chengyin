@@ -208,7 +208,10 @@ function createStage({ canvas: initial, ...o }) {
     else if (!leaving && warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
     if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
-    view.dz += (cz - away() - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); if (bring) { bring.t += ms / BRING; const u = Math.min(1, bring.t); view.dx = bring.a + (cx - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet && o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });   // 纸本的地和远处的城跟着镜头动
+    // 快停时先按退镜的速度回到原位，越过原位后再缓缓前压。
+    const returning = !still && flow.st === 'roll' && view.dz < 0;
+    view.dz += (cz - away() - view.dz) * soft(dt, cz <= 0 || returning ? 5 : 3.2);
+    if (bring) { bring.t += ms / BRING; const u = Math.min(1, bring.t); view.dx = bring.a + (cx - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet && o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });   // 纸本的地和远处的城跟着镜头动
     charge *= Math.exp(-dt * 1.1); if (flow.held) hotTo = 0.14 + 0.7 * Math.min(1, charge);
     hot += (hotTo - hot) * soft(dt, 13); foe += (foeTo - foe) * soft(dt, 11);
     if ((!win || shared) && flow.st !== 'done') { if (flow.st !== 'roll' && flow.st !== 'net') die.heat(clamp(hot, 0, 1)); const lull0 = hushed > 600; hushed = flow.st === 'net' && (still || flow.asking === 'accept') ? hushed + ms : 0; if (hushed > 600 || lull0) die.breathe(hushed > 600 ? glow() : null);   // 等服务器久了：位置一点不动，只慢慢明暗。减弱动态时掷出去也是这样，停在手里等
