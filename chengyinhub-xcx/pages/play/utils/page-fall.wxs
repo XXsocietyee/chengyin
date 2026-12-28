@@ -32,7 +32,7 @@ function slats(p) {
 }
 function style(look, p, H, hz, f) {
   // 只有城市的横条借用遮罩，收完交还给正文上沿的渐隐。写空串在真机会把样式表里的遮罩一起抹掉，别的外观一概不碰
-  var still = p <= 0.001, m = look === 'cyber' ? (still ? '' : slats(p)) || 'var(--read-mask, none)' : '';
+  var still = p <= 0.001, m = look === 'cyber' ? (still ? '' : slats(p)) || 'var(--read-mask, var(--mask-full, none))' : '';
   if (still) return masked({ transform: '', opacity: '', filter: '', 'clip-path': '' }, m);
   return masked({
     transform: 'translateY(' + (hz - H).toFixed(1) + 'px) perspective(' + f.toFixed(1) + 'px) translateY(' + (H - hz).toFixed(1) + 'px) rotateX(' + angle(look, p).toFixed(2) + 'deg)',
