@@ -157,6 +157,7 @@ const BUILDERS = {
   sort: (c) => ({
     type: 'sort',
     prompt: orBlank(c.prompt),
+    hasWord: !!txt(c.word),
     items: rotateOne((Array.isArray(c.items) ? c.items : []).map((it, i) => ({
       id: it.id || ('i' + i), label: orBlank(it.label), img: orBlank(it.img),
     }))),
@@ -216,7 +217,7 @@ const BUILDERS = {
   testimony: (c) => ({ type: 'testimony', speaker: c.speaker || {}, attempts: 0, credibility: num(c.credibility, 3), credibilityMax: num(c.credibility, 3),
     statements: (c.statements || []).filter((s) => !s.hidden).map((s) => ({ id: s.id, text: s.text })),
     evidence: (c.evidence || []).map((e) => ({ id: e.id, label: e.label, owned: true })) }),
-  streetSeq: (c) => ({ type: 'streetseq', mode: c.mode, directions: c.directions, icons: c.icons || [], attempts: 0, sensorFallback: 'tap',
+  streetSeq: (c) => ({ type: 'streetseq', prompt: orBlank(c.prompt), mode: c.mode, directions: c.directions, icons: c.icons || [], attempts: 0, sensorFallback: 'tap',
     pictogram: orBlank(((c.variants || [])[0] || {}).pictogram), length: (((c.variants || [])[0] || {}).answer || []).length }),
   mixer: (c) => ({
     type: 'mixer',
@@ -235,6 +236,7 @@ const BUILDERS = {
   hiddenObject: (c) => ({
     type: 'hidden',
     title: orBlank(c.title),
+    hint: orBlank(c.hint),
     imageUrl: orBlank(c.imageUrl),
     // ★ 只带 label,不带坐标 —— 与玩家侧同一条规矩:坐标是这个玩法唯一的防线
     targets: (Array.isArray(c.hotspots) ? c.hotspots : []).map((h, i) => ({

@@ -1,0 +1,507 @@
+'use strict'
+
+// 只替换微信宿主和传输。每次回包都从字符串重建，不能借用上一个页面的对象。
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { kindOf } = require('../../pages/playrun/components/q-shell/contract')
+const { validateTopicBingo } = require('../../pages/publish/utils/publish/advanced-game-config')
+const storage = new Map()
+const requests = []
+let definition, stack
+const app = {
+  globalData: {}, getUserID: () => 7, getAuthorization: () => '合成',
+  sendRequest(request) { requests.push(request) },
+  getRequestErrorMessage: error => error.message, tips: assert.fail,
+}
+global.getApp = () => app
+global.getCurrentPages = () => stack
+global.Page = global.Component = value => { definition = value }
+global.Behavior = value => value
+global.wx = {
+  getStorageSync: k => storage.get(k),
+  setStorageSync: (k, v) => storage.set(k, structuredClone(v)),
+  removeStorageSync: k => storage.delete(k),
+  getSystemInfoSync: () => ({ windowWidth: 375 }),
+  nextTick: fn => fn(), showToast() {}, pageScrollTo() {},
+  navigateTo(options) {
+    assert.equal(options.url, '/pages/play/index?preview=1')
+    options.success({})
+    options.complete()
+  },
+}
+
+require('../../pages/publish/temp/index')
+const temp = definition
+require('../../pages/publish/fabu/index')
+const fabu = definition
+require('../../pages/play/index')
+const play = definition
+require('../../pages/play/components/advanced-game/index')
+const game = definition
+require('../../pages/publishkit/components/reward-selector/index')
+const selector = definition
+
+test.beforeEach(() => {
+  storage.clear()
+  requests.length = 0
+  stack = []
+  app.chooseImage = assert.fail
+})
+test.afterEach(() => assert.deepEqual(requests.map(r => r.url), []))
+
+const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
+function mount(t, spec) {
+  const page = {
+    ...spec, ...spec.methods, data: structuredClone(spec.data),
+    setData(patch, done) {
+      for (const [path, value] of Object.entries(patch)) {
+        const keys = path.replace(/\[(\d+)\]/g, '.$1').split('.')
+        const key = keys.pop()
+        keys.reduce((obj, part) => obj[part] ??= {}, this.data)[key] = value
+      }
+      done?.call(this)
+    },
+  }
+  t.after(() => { if (!page._disposed && !page._unloaded) page.onUnload?.() })
+  return page
+}
+
+function request(endpoint) {
+  const r = requests.shift()
+  assert.equal(r?.url, '/api/template/' + endpoint)
+  assert.equal(r.method, 'POST')
+  return r
+}
+
+const category = { id: 7, categoryName: '合成类别' }
+function author(t, key, title) {
+  const p = mount(t, temp)
+  p.onTitleChange(event({}, title))
+  p.onDescriptionChange(event({}, title + '描述'))
+  p.updateCategorySelection([category.id], [category])
+  p.addModule(event({ key: 'finish' }))
+  p.pickGame(event({ key, r5: true }))
+  p.onPickPresent(event({}, p.data.presentOptions.findIndex(o => o.key === 'fullscreen')))
+  return p
+}
+
+// 保存后先按真实流程确认归属，退出，再用本人详情重新打开并投稿。
+function roundTrip(t, p, id) {
+  assert.deepEqual(p._collectValidationErrors(false), {})
+  const key = p.data.gameKey
+  const section = p.data.gameSection || 'scan'
+  const input = structuredClone(p.data.advanced[section])
+  p.saveDraft()
+  const write = request('draft')
+  const saved = JSON.parse(write.data)
+  const config = JSON.parse(saved.advancedConfigJson)
+  assert.doesNotMatch(write.data, /"undefined"/)
+  assert.equal(saved.status, 0)
+  assert.equal(saved.title, p.data.formData.title)
+  assert.equal(config[section].enabled, true)
+  assert.equal(config.present, 'fullscreen')
+  checkFields(config[section], input, section)
+  const detail = JSON.stringify({ ...saved, id, canEdit: true, sysCategoryList: [category] })
+  function read() {
+    const r = request('author-myinfo')
+    assert.equal(r.data.id, id)
+    r.success({ code: 200, data: JSON.parse(detail) })
+  }
+  write.success({ code: 200, data: { id } })
+  read()
+  assert.equal(p.data.resultSheet.show, true)
+  p.onUnload()
+
+  const next = mount(t, temp)
+  next._templateId = id
+  next.data.isMyScope = true
+  next.getData()
+  read()
+  assert.equal(next.data.loadError, '')
+  assert.equal(next.data.gameKey, key)
+  assert.equal(next.data.presentChoice, 'fullscreen')
+  if (config.outcomeRules) {
+    assert.deepEqual(next.data.advanced.outcomeRules, config.outcomeRules)
+    for (const k of ['pass', 'fail']) {
+      const rule = config.outcomeRules[k]
+      if (!rule?.reply) continue
+      const row = next.data.r5Editor.fbRows.find(r => r.key === k)
+      assert.deepEqual(row.preview, { text: rule.reply, images: rule.images })
+    }
+  }
+  if (saved.couponId) assert.equal(next.data.rwCoupon, true)
+  if (saved.medalName) assert.equal(next.data.rwMedal, true)
+  checkFields(next.data.advanced[section], input, section)
+  assert.deepEqual(next._collectValidationErrors(false), {})
+  next.publishGame()
+  const publish = request('publish')
+  const body = JSON.parse(publish.data)
+  assert.doesNotMatch(publish.data, /"undefined"/)
+  assert.equal(body.id, id)
+  assert.equal(body.status, 1)
+  assert.equal(body.copyFromTemplateId, id)
+  // 两次写入只有请求元数据、记录标识和空的上传辅助字段不同。
+  assert.deepEqual(content(body), content(saved))
+  publish.success({ code: 200, data: { id } })
+  assert.equal(next.data.resultSheet.show, true)
+  next.onUnload()
+  // 本人列表返回已审核状态，审核过程不在离线测试内。
+  return { ...body, draftStatus: 1, status: 1 }
+}
+
+function content(row) {
+  const fields = { ...row, advancedConfigJson: JSON.parse(row.advancedConfigJson) }
+  for (const key of ['id', 'copyFromTemplateId', 'requestId', 'status']) delete fields[key]
+  for (const key of ['interactionType', 'audioFileName', 'audioFormat']) {
+    if (fields[key] === '') delete fields[key]
+  }
+  return fields
+}
+
+// 空的可选项会被序列化器移除。逐项核对作者填过的值，包括数组顺序和嵌套字段。
+function checkFields(actual, expected, path) {
+  if (expected === '' || expected == null || actual === expected) return
+  if (typeof expected !== 'object') return assert.deepEqual(actual, expected, path)
+  if (Array.isArray(expected)) {
+    if (!expected.length) return
+    assert.equal(actual?.length, expected.length, path)
+  }
+  for (const [k, v] of Object.entries(expected)) checkFields(actual?.[k], v, path + '.' + k)
+}
+
+function preview(t, row) {
+  const editor = mount(t, fabu)
+  const paragraphs = [row.title + '甲', row.title + '乙']
+  const blocks = paragraphs.map((content, i) => ({ key: 'p' + i, type: 'text', content }))
+  Object.assign(editor.data.formData, {
+    productType: 1, name: '合成主题', look: { style: 'PAPER', palette: 'WHITE' },
+    chapters: [{ id: 1, _localId: 'c1', name: '合成章', nodes: [], blocks }],
+  })
+  editor.openStoryEditor(event({ index: 0 }))
+  // 扫码是地点的参与方式，不能当作无地点的故事玩法。
+  const scan = row.validationMethod === 4
+  editor.insertStoryNodeAt(event({ kind: scan ? 'place' : 'game', index: 2 }))
+  if (scan) {
+    const read = requests.shift()
+    assert.equal(read.url, '/api/role/info')
+    read.success({ code: 200, data: { permission: { maxNodesPerTheme: 9 } } })
+    editor.setData({ 'nodesForm.latitude': '1', 'nodesForm.longitude': '1', 'nodesForm.address': '合成地点' })
+  }
+  editor.setData({ nodeSheetView: 'games' })
+  editor.getTempList()
+  request('my-list').success({ code: 200, data: { rows: [structuredClone(row)] } })
+  assert.equal(editor.data.tempListState, 'ready')
+  editor.selectTemp(event({ id: row.id, source: 'mine' }))
+  editor.confirmTemp()
+  if (scan) editor.confirmNode()
+  // 主题重开只保留绑定 ID，玩法内容必须从本人详情取回。
+  const draft = JSON.stringify(editor._buildSubmitPayload({ draft: true }))
+  editor.onUnload()
+  const { chapters, ...topic } = JSON.parse(draft)
+  const [{ nodes, ...chapter }] = chapters
+  const cmsTopicNodeList = nodes.map(n => {
+    assert.equal(n.templateId, row.id)
+    delete n.templateInfo
+    return { ...n, id: 99 }
+  })
+  const reopened = mount(t, fabu)
+  assert.equal(reopened.applyEditingTopic({ topic, chapters: [{ ...chapter, cmsTopicNodeList }] }), true)
+  if (nodes.length) {
+    const detail = request('author-myinfo')
+    assert.equal(Number(detail.data.id), row.id)
+    detail.success({ code: 200, data: structuredClone(row) })
+  }
+  reopened.openStoryEditor(event({ index: 0 }))
+  const player = mount(t, play)
+  player.route = 'pages/play/index'
+  player.setData({ isPreview: true, reducedMotion: true })
+  stack = [reopened, player]
+  reopened.previewStoryChapter()
+  assert.equal(player.data.storyIntro.show, true)
+  player.startStoryIntro()
+  assert.equal(player.data.chapterGate.show, true)
+  player.continueChapterGate()
+  const paras = player.data.chapterParas
+  assert.deepEqual(paras.filter(p => p.kind === 'text').map(p => p.text), paragraphs)
+  if (paras[2]?.kind === 'dream') {
+    player.openAlbum(event({ i: 2 }))
+    assert.equal(player.data.album.show, true)
+    return { type: 'album', ...player.data.album }
+  }
+  assert.equal(reopened.data.formData.chapters[0].nodes[0].templateId, row.id)
+  const [node] = player.data.nodes
+  assert.equal(node.hasGame, true)
+  assert.equal(node.gameTitle, row.title)
+  player.setData({ advancedPlay: { show: true, node } })
+  const component = connect(t, player, node)
+  component.setData({ preview: true })
+  component.start()
+  return player.data.playKit.kit
+}
+
+function fields(p, values) {
+  for (const [path, value] of Object.entries(values)) {
+    if (path === 'frameUrl') {
+      app.chooseImage = done => done([value])
+      p.uploadPhotoFrame()
+      continue
+    }
+    const parts = path.split('.')
+    const field = parts.pop()
+    const section = [p.data.gameSection || 'scan', ...parts].join('.')
+    const numeric = typeof value === 'number' ? '1' : '0'
+    p.onAdvancedField(event({ section, field, numeric }, String(value)))
+  }
+}
+function labels(p, list, values, field = 'label') {
+  const path = p.data.gameSection + '.' + list
+  values.forEach((v, index) => p.updateAdvancedRow(event({ path, index, field }, v)))
+}
+function choice(p, images) {
+  labels(p, 'options', ['甲', '乙'])
+  p.pickCorrectQaOption(event({ index: 1 }))
+  labels(p, 'options', ['回话甲', '回话乙'], 'fb')
+  images?.forEach((url, index) => {
+    app.chooseImage = done => done([url])
+    p.qzOptionImg(event({ index }))
+  })
+}
+function branch(p) {
+  p.updateBranchStep(event({ index: 0, field: 'body' }, '合成开头'))
+  for (const [optionindex, label] of ['甲', '乙'].entries()) {
+    p.addBranchStep()
+    const index = optionindex + 1
+    p.updateBranchStep(event({ index, field: 'body' }, '合成结尾' + label))
+    const nextStepId = p.data.advanced.branch.steps[index].id
+    for (const [field, v] of Object.entries({ label, nextStepId })) {
+      p.updateBranchOption(event({ stepindex: 0, optionindex, field }, v))
+    }
+  }
+}
+function barter(p) {
+  labels(p, 'items', ['甲物', '乙物'], 'name')
+  labels(p, 'goals', ['乙物'])
+  p.bxStartAdd()
+  p.bxGoalItem(event({ index: 0 }, 1))
+  for (const index of [0, 1]) {
+    p.bxOfferPick(event({ index, side: 'give' }, index))
+    p.bxOfferPick(event({ index, side: 'get' }, 1 - index))
+  }
+}
+function deduction(p, values) {
+  for (const [f, value] of Object.entries(values)) p.onDkText(event({ section: p.data.gameSection, f }, value))
+}
+
+// 题型、创作入口、表单输入、玩家应收到的公开字段。答案只在作者存读时核对。
+const cases = [
+  ['choice', 'qaPick', { title: '选择甲' }, { type: 'qa', mode: 'pick', title: '选择甲', options: [{ t: '甲' }, { t: '乙' }] }, p => choice(p)],
+  ['image', 'qaPick', { title: '选图乙' }, { type: 'qa', title: '选图乙', options: [{ img: '/a.png' }, { img: '/b.png' }] },
+    p => choice(p, ['/a.png', '/b.png'])],
+  ['spell', 'hangman', { prompt: '补字丙' }, { type: 'hangman', title: '补字丙', inputMode: 'pool', slots: [{ kind: 'BLANK' }, { kind: 'BLANK' }] }, p => {
+    p.qzHangmanAnswer(event({}, '甲乙'))
+    p.qzHangmanPool(event({}, '丙 甲 丁 乙'))
+    p.qzHangmanPoolBlur()
+  }],
+  ['order', 'sort', { prompt: '排序丁', word: '合成' }, { type: 'sort', prompt: '排序丁', hasWord: true, items: [{ label: '乙' }, { label: '丙' }, { label: '甲' }] },
+    p => labels(p, 'items', ['甲', '乙', '丙'])],
+  ['match', 'match', { prompt: '连线戊' }, { type: 'match', prompt: '连线戊', left: [{ label: '甲' }, { label: '乙' }], right: [{ label: '丁' }, { label: '丙' }] }, p => {
+    labels(p, 'left', ['甲', '乙'])
+    labels(p, 'right', ['丙', '丁'])
+  }],
+  ['sorting', 'classify', { prompt: '分类己' }, { type: 'classify', prompt: '分类己', bins: [{ label: '一' }, { label: '二' }], items: [{ label: '甲' }, { label: '乙' }] }, p => {
+    labels(p, 'bins', ['一', '二'])
+    labels(p, 'items', ['甲', '乙'])
+  }],
+  ['story', 'branch', {}, { type: 'branch', body: '合成开头', options: [{ t: '甲' }, { t: '乙' }] }, branch],
+
+  ['C01', 'qaText', { title: '合成问答', answerText: '甲丙' }, { type: 'qa', mode: 'type', title: '合成问答' }],
+  ['C02', 'hangman', { prompt: '合成键盘' }, { type: 'hangman', title: '合成键盘' }, p => {
+    p.qzHangmanAnswer(event({}, '丙丁戊'))
+    p.qzHangmanPool(event({}, ''))
+    p.qzHangmanPoolBlur()
+  }],
+  ['C03', 'estimate', { title: '合成数', min: 3, max: 80, unit: '件', answer: 31, tolerance: 2 }, { type: 'estimate', title: '合成数', min: 3, max: 80, unit: '件' }],
+  ['C04', 'hidden', { title: '合成图', hint: '提示丙', imageUrl: '/c.png', maxTries: 4 }, { type: 'hidden', hint: '提示丙', imageUrl: '/c.png', maxTries: 4, targets: [{ label: '甲' }, { label: '乙' }, { label: '丙' }] },
+    p => labels(p, 'hotspots', ['甲', '乙', '丙'])],
+  ['C05', 'mixer', { title: '合成轨', captionBefore: '前', captionAfter: '后', wrongReply: '再选' }, { type: 'mixer', captionBefore: '前', captionAfter: '后', tracks: [{ label: '甲轨' }, { label: '乙轨' }] }, p => {
+    labels(p, 'tracks', ['甲轨', '乙轨'])
+    p.mxAnswer(event({}, 1))
+  }],
+  ['C06', 'barter', { title: '合成交换' }, { type: 'barter', title: '合成交换', items: [{ name: '甲物' }, { name: '乙物' }], goals: [{ label: '乙物' }] }, barter],
+  ['C07', 'testimony', {}, { type: 'testimony', speaker: { name: '合成角色' }, statements: [{ text: '甲句' }, { text: '乙句' }] },
+    p => deduction(p, { speaker: '合成角色', statements: '甲句｜追问甲｜甲证\n乙句｜追问乙\n+丙句', evidence: '甲证\n乙证' })],
+  ['C08', 'streetSeq', {}, { type: 'streetseq', prompt: '合成序列', mode: 'tap', pictogram: '/d.png', length: 3, icons: [{ label: '方' }, { label: '圆' }] },
+    p => deduction(p, { prompt: '合成序列', variants: '/d.png 方 圆 方' })],
+
+  ['D01', 'countdown', { kicker: '合成倒数', seconds: 45, doneText: '计时结束' }, { type: 'countdown', seconds: 45, doneText: '计时结束' }],
+  ['D02', 'react', { kicker: '合成反应', rounds: 4, goalMs: 410 }, { type: 'reaction', rounds: 4, goalMs: 410 }],
+  ['D03', 'stopwatch', { kicker: '合成停表', targetSeconds: 7, toleranceMs: 220, tries: 2 }, { type: 'stopwatch', targetSeconds: 7, toleranceMs: 220, tries: 2 }],
+  ['D04', 'random', { deckName: '合成卡组' }, { type: 'random', deckName: '合成卡组', cards: [{ title: '合成卡', body: '合成内容' }] }, p => {
+    labels(p, 'items', ['合成卡'])
+    labels(p, 'items', ['合成内容'], 'content')
+  }],
+  ['D05', 'coin', { kicker: '合成硬币', 'heads.action': '正面动作', 'tails.action': '反面动作' }, { type: 'coinflip', headsAction: '正面动作', tailsAction: '反面动作' }],
+  ['D06', 'dice', { kicker: '合成骰子' }, { type: 'diceroll', faces: ['一', '二', '三', '四', '五', '六'] },
+    p => Array.from('一二三四五六').forEach((v, index) => p.onDiceFace(event({ index }, v)))],
+  ['D07', 'predict', { question: '合成预测', hint: '合成提示', closeAtHour: 17 }, { type: 'predict', question: '合成预测', closeAtHour: 17, options: [{ label: '甲' }, { label: '乙' }] },
+    p => labels(p, 'options', ['甲', '乙'])],
+  ['D08', 'shake', { kicker: '合成弹球', goal: 26, seconds: 19 }, { type: 'ballshake', goal: 26, timed: true, seconds: 19 },
+    p => p.onAdvancedSubToggle(event({ key: 'ballShake.timed' }, true))],
+  ['D09', 'quiet', { kicker: '合成安静', sub: '合成副句', seconds: 11 }, { type: 'quiethold', sub: '合成副句', seconds: 11 }],
+  // D10 在主题里单独保存。
+  ['D11', 'dailySign', { signer: '落款甲' }, { type: 'dailysign', signer: '落款甲', lines: ['合成甲', '合成乙'] }, p => {
+    p.addDailyPoem()
+    p.updateDailyPoem(event({ index: 0 }, '合成甲\n合成乙'))
+  }],
+  ['D12', 'blindTaste', { title: '合成盲品', hint: '合成提示', steps: '合成步骤' }, { type: 'blindtaste', steps: '合成步骤', options: [{ label: '甲味' }, { label: '乙味' }] },
+    p => labels(p, 'options', ['甲味', '乙味'])],
+  ['D13', 'steps', { goal: 3200 }, { type: 'walk', goal: 3200 }],
+  ['D14', 'compass', { kicker: '合成方向', bearing: 0, tolerance: 12, holdSeconds: 4, hint: '方向甲' }, { type: 'compass', bearing: 0, tolerance: 12, holdSeconds: 4, hint: '方向甲' }],
+  ['D15', 'shout', { kicker: '合成声音', seconds: 7 }, { type: 'shout', seconds: 7 }],
+  ['D16', 'check', { skill: '合成能力', successText: '检定甲', failText: '检定乙' }, { type: 'journeycheck', skill: '合成能力', successText: '检定甲', failText: '检定乙' }],
+  ['D17', 'typeIn', { title: '合成输入', target: 'A12', seconds: 16 }, { type: 'typein', target: 'A12', seconds: 16 }],
+  ['D18', 'scan', { reply: '扫码回复' }, { type: 'scan', kind: '文字', reply: '扫码回复' }],
+  ['D19', 'profile', { title: '合成建档', lead: '资料甲' }, { type: 'profile', lead: '资料甲', questions: [{ label: '合成问题' }] },
+    p => labels(p, 'questions', ['合成问题'])],
+  ['D20', 'note', { title: '合成留言', prompt: '留言甲', maxLength: 32 }, { type: 'note', prompt: '留言甲', maxLength: 32 }],
+  ['D21', 'photoCheck', { title: '合成拍照', frameUrl: '/g.png', frameOpacity: 52, requirement: '样例甲', shotNote: '拍照甲' }, { type: 'photocheck', frameUrl: '/g.png', frameOpacity: 52, shotNote: '拍照甲' }],
+  ['D22', 'objectCard', { title: '合成物卡', frameUrl: '/h.png', frameOpacity: 36, requirement: '样例乙', cardTitle: '合成卡名' }, { type: 'photocheck', frameUrl: '/h.png', frameOpacity: 36, mode: 'CARD', cardTitle: '合成卡名' }],
+  ['D23', 'album', {}, { type: 'album', images: [{ url: '/e.png', line: '配文甲' }, { url: '/f.png', line: '配文乙' }] }, p => {
+    for (const [index, url] of ['/e.png', '/f.png'].entries()) {
+      app.chooseImage = done => done([url])
+      p.chooseAlbumImage(event({}))
+      p.onAlbumLine(event({ index }, ['配文甲', '配文乙'][index]))
+    }
+  }],
+]
+
+for (const [i, [id, key, inputs, expected, edit]] of cases.entries()) {
+  test('F20/F21/F206/F207 ' + id + ' ' + key, t => {
+    const p = author(t, key, '合成' + id)
+    if (key === 'scan') assert.equal(p.data.formData.validationMethod, 4)
+    else assert.equal(p.data.gameKey, key)
+    fields(p, inputs)
+    edit?.(p)
+    const row = roundTrip(t, p, 100 + i)
+    const kit = preview(t, row)
+    checkFields(kit, expected, id)
+    if (inputs.kicker) assert.equal(kit.kicker, inputs.kicker)
+    if (inputs.title) assert.equal(kit.title, inputs.title)
+    if (id !== 'D23') assert.equal(kit.present, 'fullscreen')
+    if (i < 7) {
+      assert.equal(kindOf(kit, 'paper'), id)
+      assert.equal(kindOf(kit, 'survival'), id === 'choice' ? 'choice-dot' : id)
+    }
+    if (id === 'spell') assert.deepEqual(kit.pool.slice().sort(), Array.from('甲乙丙丁').sort())
+    if (id === 'C02') assert.equal(kit.inputMode, undefined)
+    assert.doesNotMatch(JSON.stringify(kit), /"(answer|answerText|answerOrder|word|pairs|correct|hotspots|accept|wrongReply)":/)
+  })
+}
+
+// 模拟服务端公开回包，只交付本次结果或格名，不把模板答案交给玩家。
+function connect(t, player, node) {
+  const component = mount(t, game)
+  component.setData({ show: true, node })
+  component.triggerEvent = (name, detail) => {
+    if (name === 'session') player.onAdvancedSession({ detail })
+  }
+  return component
+}
+function session(t, player, node) {
+  player.setData({ isPreview: true, reducedMotion: true, advancedPlay: { show: true, node } })
+  const component = connect(t, player, node)
+  return view => component.hydrate({
+    nodeId: node.nodeId, sessionId: 11, status: 'RUNNING', ...structuredClone(view),
+  })
+}
+
+test('F21/F207 D10 bingo 按主题存九格，退出再读，玩家得到按位置排列的格名', t => {
+  const editor = mount(t, fabu)
+  const expected = []
+  for (const [index, pos] of [0, 1, 2, 5, 4, 3, 6, 7, 8].entries()) {
+    const cell = { label: '合成格' + index, feedbackText: '合成反馈' + index, couponId: 200 + index }
+    expected[pos] = cell
+    editor.onBingoLabelInput(event({ index }, cell.label))
+    editor.onBingoFeedbackInput(event({ index }, cell.feedbackText))
+    editor.onBingoCouponChange({ ...event({ index }), detail: { couponId: cell.couponId } })
+  }
+  const draft = JSON.stringify(editor._buildSubmitPayload({ draft: true }))
+  editor.onUnload()
+  const next = mount(t, fabu)
+  next.applyEditingTopic({ topic: JSON.parse(draft), chapters: [], tickets: [] })
+  assert.deepEqual(next._bingoCellsByPosition(), expected)
+  const { bingo } = JSON.parse(next._buildSubmitPayload().completeRuleJson)
+  assert.deepEqual(bingo, { enabled: true, cells: expected })
+  assert.equal(validateTopicBingo(bingo), '')
+  const labels = bingo.cells.map(c => c.label)
+  const player = mount(t, play)
+  const receive = session(t, player, { nodeId: 10 })
+  receive({ version: 1, playKit: { bingo: { labels, cellSpecs: labels.map(t => ({ t })) } } })
+  const kit = player.data.playKit.kit
+  assert.equal(kit.type, 'bingo')
+  assert.deepEqual(kit.labels, expected.map(c => c.label))
+  assert.deepEqual(kit.cellSpecs.map(c => c.t), kit.labels)
+})
+
+for (const id of [201, 202, 203, 204]) {
+  test('F' + id + '/F205 文字问答投稿、退出、回读与玩家反馈', t => {
+    const p = author(t, 'qaText', '合成反馈' + id)
+    fields(p, { title: '合成问题' + id, answerText: '合成输入' + id })
+    const key = id === 204 ? 'fail' : 'pass'
+    const target = { key, path: 'outcomeRules.' + key }
+    p.toggleOutcomeFeedback(event(target, true))
+    p.inputOutcomeReply(event(target, '初稿'))
+    p.previewOutcome(event(target))
+    const card = () => p.data.r5Editor.fbRows.find(r => r.key === key).preview
+    assert.equal(card().text, '初稿')
+    const reply = '回话' + id
+    p.inputOutcomeReply(event(target, reply))
+    assert.equal(card().text, reply)
+    const images = [1, 2, 3].map(i => 'media-asset:' + (10 * id + i))
+    app.chooseImage = (done, count) => {
+      assert.equal(count, 3)
+      done(images.slice())
+    }
+    p.uploadOutcomeImage(event(target))
+    app.chooseImage = assert.fail
+    p.uploadOutcomeImage(event(target))
+    assert.deepEqual(card(), { text: reply, images })
+    if (id === 202) {
+      p.onToggleCoupon(event({}, true))
+      const picker = mount(t, selector)
+      picker.triggerEvent = (name, detail) => {
+        if (name === 'change') p.onRewardCouponChange({ detail })
+      }
+      picker.openSelector()
+      const list = requests.shift()
+      assert.equal(list.url, '/api/coupon/mypublishlist')
+      list.success({ code: 200, data: [{ id: 8, name: '合成券', couponType: 1 }] })
+      list.complete()
+      picker.chooseCoupon(event({ item: picker.data.visibleCoupons[0] }))
+      assert.equal(p.data.selectedCouponName, '合成券')
+    }
+    if (id === 203) {
+      p.onToggleMedal(event({}, true))
+      app.chooseImage = done => done(['media-asset:9'])
+      p.uploadMedal()
+      p.onMedalNameInput(event({}, '合成章'))
+      p.onMedalStyle(event({}, 1))
+    }
+    const row = roundTrip(t, p, id)
+    assert.equal(preview(t, row).title, '合成问题' + id)
+    const { qa, outcomeRules } = JSON.parse(row.advancedConfigJson)
+    assert.deepEqual(outcomeRules[key], { reply, images })
+    const player = mount(t, play)
+    const node = player.normNode({ nodeId: id, couponId: row.couponId, medalImg: row.medalImg,
+      medalName: row.medalName, medalStyle: row.medalStyle }, 0, 1)
+    assert.equal(node.couponId, id === 202 ? 8 : 0)
+    if (id === 203) assert.deepEqual([node.medalImg, node.medalName, node.medalStyle], ['media-asset:9', '合成章', 'enamel'])
+    const receive = session(t, player, node)
+    const view = { config: { outcomeRulesVersion: outcomeRules.version }, playKit: { qa: { mode: qa.mode, title: qa.title } } }
+    receive({ ...view, version: 1 })
+    assert.equal(player.data.r5Verdict.show, false)
+    receive({ ...view, version: 2, outcomeFeedback: { outcome: key.toUpperCase(), ...outcomeRules[key] } })
+    const result = player.data.r5Verdict
+    assert.deepEqual([result.show, result.kind, result.text, result.images], [true, id === 204 ? 'fail' : 'win', reply, images])
+  })
+}
