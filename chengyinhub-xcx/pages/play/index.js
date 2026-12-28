@@ -5115,7 +5115,7 @@ Page({
   },
   continueChapterGate() {
     this._chapterTap();   // r17-L04:每次点「继续」都留痕(被挡住的写 blocked 原因码,3 秒内被挡 3 次再记 tap_dead);只记录,不改行为
-    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) return this.setData({ chapterGate: { show: false } }, () => { if (this._chapterEndThen) this._chapterEndThen(); if (!this.data.chapterGate.show) this._orderDone('gate'); });   // routes16 五轮:只放了「第 N 章完成」那一屏
+    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) { const lead = !!(this._chapterEndThen && this._orderLeads && this._orderLeads()); return this.setData({ chapterGate: { show: false } }, () => { if (lead) this._lead = true; if (this._chapterEndThen) this._chapterEndThen(); if (!this.data.chapterGate.show) this._orderDone('gate'); }); }   // routes16 五轮:只放了「第 N 章完成」那一屏；掷骰局直接接上第二章章名(chLead,不经 chWait/.is-set 空等)
     // P-08:等待放行屏上不会有 continue;这里只是兜底,仍被挡着就留在等待屏上
     if (this.data.chapterGate.held) {
       if (this._leadHolds((this.data.chapter || {}).id)) return;
