@@ -752,6 +752,11 @@ function methods(req) {
     _castShowBill(fromMenu) {
       const bill = playbill(this._cast, this._castProfile, this.data.topicName);
       if (!bill) { this._castContinue(); return; }
+      const { dice, carol } = this.data;
+      if (fromMenu && !carol && dice && dice.on) {
+        const name = dice.name || '阿蓬';
+        bill.rows.unshift({ a: name === '阿蓬' ? '蓬' : name[0], t: name, d: '城瘾居民' });
+      }
       this.setData({ 'cast.bill': Object.assign({ show: true, menu: !!fromMenu }, bill), sessionToolsOpen: false });   // 卡自己长出来(list-sheet)
     },
     /** ⋯ 菜单「人物表」 */

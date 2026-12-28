@@ -202,6 +202,12 @@ function viewOwner(p, session, view) {
 function refreshBagRoute(p, bag) {
   return (!bag || bag.current()) && p.refreshRouteState();
 }
+function matchesPlayerBag(p, session, v) {
+  return session === bagId(v.sessionId) && (v.scope == null || v.scope === 'PLAYER') &&
+    (v.topicId == null || String(v.topicId) === String(p.data.topicId)) &&
+    (v.activityId == null || String(v.activityId) === String(p.data.activityId || 0)) &&
+    Number.isSafeInteger(v.version) && v.version >= ((p._routeState || {}).version || 0);
+}
 function inventory(p, redraw, incoming, first) {
   const last = p._inventory, route = bagSession(p), session = route || first || '';
   if (last && route) last.early = false;
@@ -237,10 +243,7 @@ function inventory(p, redraw, incoming, first) {
     current: () => p._inventory === bag && owner === bagOwner(p) && p._isPlayAccountCurrent(),
     accepts(v) {
       const run = p._bagRun && p._bagRun.run;
-      return bag.current() && session === bagId(v.sessionId) && (v.scope == null || v.scope === 'PLAYER') &&
-        (v.topicId == null || String(v.topicId) === String(p.data.topicId)) &&
-        (v.activityId == null || String(v.activityId) === String(p.data.activityId || 0)) &&
-        Number.isSafeInteger(v.version) && v.version >= ((p._routeState || {}).version || 0) &&
+      return bag.current() && matchesPlayerBag(p, session, v) &&
         !(run && bagId(run.sessionId) === session && v.version < run.stateVersion) &&
         !(p._themeRaw && bagId(p._themeRaw.sessionId) === session && v.version < p._themeRaw.version);
     },
@@ -301,7 +304,7 @@ function retainBag(p) {
       if (patch.themeBag && retry && retry.epoch) patch.themeBag.retryEpoch = retry.epoch;
     }
     const result = rawSet.call(p, patch, cb);
-    if (dice && patch.themeBag && p._moments) p._resumeStoryMoments();
+    if (p._moments && patch.themeBag) p._resumeStoryMoments();
     if (p._themeView && p.data && p.data.themeBag) retainRaw(p.data.themeBag, p._themeView);
     const shown = p.data.themePendingClaim;
     if (dice && (!shown || (patch.themeBag && p._claimKey !== claimKey(p, shown.source)))) p._claimKey = null;
@@ -369,11 +372,11 @@ function bagApi(req) {
       return diceBag(this.data) ? pickup.project(this, next) : next;
     },
     _storyItem(id) {
-      if (!diceBag(this.data) || !id) return null;
-      const bound = this._bagRun, session = bagSession(this);
+      if (this.data.carol || !id) return null;
+      const dice = diceBag(this.data), bound = this._bagRun, session = bagSession(this);
       if (!session || !this._isPlayAccountCurrent || !this._isPlayAccountCurrent() || this.data.themeBagUnknown) return null;
       if (bound) {
-        if (bound.owner !== bagOwner(this, session) || bagId(bound.run.sessionId) !== session) return null;
+        if (!dice || bound.owner !== bagOwner(this, session) || bagId(bound.run.sessionId) !== session) return null;
         const item = (bound.run.items || []).find(x => pickup.idOf(x) === id);
         if (item) {
           if (item.in !== 'bag' || item.from === 'mid' || item.from === 'part') return null;
@@ -382,8 +385,14 @@ function bagApi(req) {
         }
       }
       const bag = this._inventory, raw = this._themeRaw;
-      if (!bag || !raw || bag.confirmed !== raw || !bag.accepts(raw) || raw.inventoryEnabled !== true ||
-          this._themePending || raw.status !== 'ACTIVE') return null;
+      if (!raw || raw.inventoryEnabled !== true || this._themePending || raw.status !== 'ACTIVE') return null;
+      if (dice || bag) {
+        if (!bag || bag.confirmed !== raw || !bag.accepts(raw)) return null;
+      } else {
+        // 普通局只读本人的背包回包，不把正文标记当成物品，也不切换背包的读写方式。
+        if (this._themeView !== raw || this._themeOwner !== bagOwner(this, session) ||
+            !matchesPlayerBag(this, session, raw)) return null;
+      }
       return (raw.contents || []).find(x => x.kind === 'ITEM' && !x.pending && Number.isSafeInteger(x.quantity) && x.quantity > 0 && pickup.idOf(x) === id);
     },
     _freeBagJob() {
@@ -431,7 +440,10 @@ function bagApi(req) {
       retry.used = true;
       return true;
     },
-    closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
+    closeThemeBackpack() {
+      this.setData({ themeBackpackOpen: false });
+      if (this._moments) this._resumeStoryMoments();
+    },
     closeThemeCostChoice() { this.setData({ themeCostChoice: null }); },
     closeThemeQuestChoice() { this.setData({ themeQuestChoice: null }); },
     closeThemeRewardPreview() { this._themePreviewSequence = (this._themePreviewSequence || 0) + 1; this.setData({ themeRewardPreview: null }); },
@@ -468,7 +480,14 @@ function gainCards(prev, next) {
   return fresh(next.items).map(x => card(x, (x.effectText || '随身物资') + ' · 已装进背包')).concat(fresh(next.pendingRows).map(x => card(x, '背包满了，先放在待领取')));
 }
 /* 没开掷骰:只提示第一件 */
-function gainCard(prev, next) { return gainCards(prev, next)[0] || null; }
+function gainCard(prev, next, page) {
+  if (page && page._moments && !page.data.carol && !diceBag(page.data)) {
+    // 正文标记由阅读进度触发，其他新物品仍按原顺序提示。
+    const marks = page._moments.marks;
+    next = { ...next, items: next.items.filter(x => !marks.some(m => m.id && m.id === pickup.idOf(x))) };
+  }
+  return gainCards(prev, next)[0] || null;
+}
 
 const BASE_BAG_TABS = [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }];
 

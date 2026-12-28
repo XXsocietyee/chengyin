@@ -62,7 +62,7 @@
 </proto-sheet>
 </block>
 <block wx:elif="{{cast.on && cast.card.show && cast.card.met}}">
-  <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log}}" catchtouchmove="noop">
+  <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log || cast.card.out}}" style="{{cast.card.log || cast.card.out ? 'pointer-events:none' : ''}}" catchtouchmove="noop">
     <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}">
       <image wx:if="{{cast.card.face.url}}" class="cast-portrait" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view wx:else class="cast-portrait" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>

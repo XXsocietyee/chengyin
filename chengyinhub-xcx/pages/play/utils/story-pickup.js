@@ -56,6 +56,7 @@ function reserved(p, id) {
 // 标记只指定编号。物品必须已由本局回包确认入包，不能用正文、缓存或待领取行补发。
 function confirmed(p, id) {
   if (!id || reserved(p, id) || !p._storyItem) return null;
+  if (!(p.data.dice && p.data.dice.on) && !p._themeRaw) return null;
   return p._storyItem(id);
 }
 function find(p, run, id) {

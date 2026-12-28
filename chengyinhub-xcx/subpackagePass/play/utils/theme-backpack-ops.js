@@ -134,7 +134,7 @@ function methods(deps) {
       const bare = present(view, this.data.nodes), next = this._bagRun ? this._bagView(bare) : bare;
       if (!this._bagRun && this._bagBare) Object.assign(next, { taskRows: null, healRow: null });
       if (this._bagRun) { if (!quiet && previous.sessionId === view.sessionId) this._showGains(gainCards(previous, next)); }
-      else if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next); if (r) this.setData({ pReward: r }); }
+      else if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next, this); if (r) this.setData({ pReward: r }); }
       if (previous.sessionId && previous.sessionId !== view.sessionId) this.setData({ themeRecoveryText: '', themeQuestReceiptText: '' });
       const sameRound = previous.sessionId === view.sessionId && previous.world && view.world && previous.world.round === view.world.round;
       const acceptKeys = sameRound && this._themePlanAcceptanceDirty ? this.data.themePlanAcceptKeys || [] : view.world && view.world.ownAcceptance && view.world.ownAcceptance.planKeys || [];

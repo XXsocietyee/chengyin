@@ -142,7 +142,6 @@ function methods(req) {
     _readStoryMoments(box, rows) {
       if (this.data.carol) return;
       chapterSwitch.watch(this, box.height);
-      if (!this.data.dice || !this.data.dice.on) return;
       const q = this._moments;
       if (!q || !live(this, q) || (!q.marks.length && !q.gains.length)) return;
       const y = this._storyTop || 0, n = this.data.chapterParas.length;
