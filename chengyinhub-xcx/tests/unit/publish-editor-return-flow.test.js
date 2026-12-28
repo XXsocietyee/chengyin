@@ -11,6 +11,7 @@ function loadPage(relativePath, wx, transform = source => source) {
   let definition = null
   const source = transform(fs.readFileSync(filename, 'utf8'))
   const sandbox = {
+    clearTimeout() {},
     Page(config) { definition = config },
     getApp() {
       return {

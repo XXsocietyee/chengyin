@@ -26,7 +26,7 @@ const SAY = {
   lead: () => '跟我摇骰子\n决定你的点数',
   sayStart: need => '掷到 ' + need + '，我给你看样东西。',
   sayMid: () => '那边好像有东西，要不要看看？',
-  sayEnd: () => '这回，我可不让你。',
+  sayEnd: () => '最后一次，我陪你掷。',
   miss: () => '{pet}绕了一圈回来，什么也没找着。',
 };
 const TEXT_MAX = 600;

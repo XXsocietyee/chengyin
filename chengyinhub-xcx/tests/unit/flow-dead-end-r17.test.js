@@ -1,6 +1,7 @@
 // r17-L03(路线图 #3 / c6-C2):故事流渲染不变量 flow_dead_end。
 // 章在未完成的站截断时,流末必须有下一步:这一站的站卡,或者能点、点了有去处的章末「轻点 · 去下一站」。
 // 12-21 圣诞颂歌事故(西安 / 上海第 2 章)就是两样都没有:正文画到截断处,下面一片空。
+require('../helpers/loaded-acts.js');
 const assert = require('node:assert/strict')
 const { test, beforeEach } = require('node:test')
 const fs = require('node:fs')

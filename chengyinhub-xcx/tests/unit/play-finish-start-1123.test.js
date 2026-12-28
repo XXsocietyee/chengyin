@@ -1,6 +1,7 @@
 // 2026-11-23 业主实走(路线 9913101 外滩回执)后批准的四项:
 //   1 通关屏用路线自己的勋章(图 + 名),通用旗子只作兜底;2 答对后的柠檬绿卡通对勾 → 跟外观的「通过」章;
 //   3 地点卡「开始任务」不再多弹一张同图同名的开始卡;4 首站定位在打开题目之前问。
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')

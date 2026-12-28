@@ -1,5 +1,6 @@
 'use strict';
 // r17 Test B(DevTools,r17 jar)七条小修 + 业主 12-23 分享默认图 / 分享标题不留空 / 占位图换新。
+require('../helpers/loaded-acts.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

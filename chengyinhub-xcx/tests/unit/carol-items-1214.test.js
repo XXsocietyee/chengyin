@@ -1,6 +1,7 @@
 'use strict'
 /* 圣诞颂歌 · 边走边拾 + 单页收尾(业主 2026-12-14 第五版原型 proto-carol-items)。
  * 纯逻辑(排程触发 / 补发 / 补齐 / 背包与分享锁)+ 接线契约(到站弹窗无扫码、拾得卡、单页收尾、留一句、分享锁、素材走 OSS)。 */
+require('../helpers/loaded-acts.js');
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')

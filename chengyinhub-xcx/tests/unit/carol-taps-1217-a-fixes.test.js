@@ -5,6 +5,7 @@
 //   A8 新人券在途不能付款                        A9 套券失败原文过售止 / 字段名转写
 //   A10「重新开始」改「不再提示」               A11 续玩记录按账号        A12 后台播放器被接走转暂停;栈里有游玩页就回去
 //   A13 开场片「跳过」+ 未就绪 5 秒看门狗        A14 开放闸用服务端时间    A15 同一混音不换源重播    A16 远端新城先等清单
+require('../helpers/loaded-acts.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -1,5 +1,6 @@
 'use strict';
 // 2026-11-26:仍在的 L02 —— 卸载后还在 setData 的计时器,以及只按主题分键、换号会串的缓存。
+require('../helpers/loaded-acts.js');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createPlayTrail, STORE_KEY } = require('../../pages/play/utils/play-trail.js');

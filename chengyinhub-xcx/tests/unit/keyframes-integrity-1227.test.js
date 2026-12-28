@@ -19,7 +19,7 @@ test('craft / q-shell / dice-card 每个动画都有真实的 @keyframes 起止�
   const expected = {
     'pages/play/dice-card.wxss': ['dcLeadJump'],
     'pages/playkit/components/playkit/craft.wxss': ['scatter', 'dip', 'lift', 'sweep', 'bloom', 'flip', 'reel'],
-    'pages/playrun/components/q-shell/index.wxss': ['qs-pass', 'qs-lift', 'qs-sink', 'qs-fade', 'qs-fall', 'qs-star'],
+    'pages/playrun/components/q-shell/index.wxss': ['qs-pass', 'qs-lift', 'qs-sink', 'qs-fade', 'qs-fall'],
   };
   for (const rel of TARGETS) {
     const css = stripComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));

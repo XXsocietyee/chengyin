@@ -514,7 +514,7 @@ Page({
   _routeState: normalizeRouteState(null),
 
   data: {
-    mapBusy: false,
+    mapBusy: false, badgeNextHeld: false,
     ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...diceRun.data, ...playOrder.data, ...playQuiz.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
@@ -5210,7 +5210,7 @@ Page({
         // 不再落 registered=false 的「你还没有报名这个场次」——自玩没有报名这个动作,那句指引是错的。
         const needPass = () => that.setData({ loading: false, emptyTip: app.getRequestErrorMessage(res, '请先购买自玩通行证后再开始'), emptyKind: 'needPass' });
         // FE-STORY 7.4:自由探索票过期后,过期前到访过的章节仍可读 —— 先读只读历史,不是自由探索 / 读不到再落 needPass
-        that._loadFeExpiredHistory(isCurrent).then((shown) => { if (!shown && isCurrent()) needPass(); });
+        that._loadFeExpiredHistory(isCurrent).then((shown) => { if (!shown && isCurrent()) { nodesFailure.forgetFree(that); needPass(); } });
         return;
       }
       if (res.code != 200 && res.code != '200') {
@@ -9946,10 +9946,12 @@ Page({
     this._afterEndingChapter = () => { if (current()) after(); };
     this.stopAudio();
     const built = Object.assign(this.buildChapter({ chapters: [chapter] }, this.data.nodes), { ending: true, idxLabel: '结局' });
-    if (this.data.carol) this._prepareCarolEnding(built, current);
-    this.setData({ chapter: built, chapterGameAnchor: '', themeBackpackOpen: false,
+    // 结局片的准备在分包里，刚重进时可能还没下完，等它再开演
+    const show = () => this.setData({ chapter: built, chapterGameAnchor: '', themeBackpackOpen: false,
       sessionToolsOpen: false, 'sheet.show': false, advancedPlay: { show: false, node: null },
       playKit: { show: false, kit: null, readyForBase: false } }, () => { if (current()) { if (this._carolCinema) this._openCarolEnding(); else this.openChapterFull(); } });
+    const film = this.data.carol && this._prepareCarolEnding(built, current);
+    if (film && film.then) film.then(() => { if (current()) show(); }); else show();
   },
   continueLifeEnding() {
     const scope = this._lifeEndingShownScope;

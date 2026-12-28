@@ -1,5 +1,6 @@
 'use strict'
 // proto/sheetsA-r8:到站不再是纯黑空卡 —— 玩法铺进故事流(present:inline),仍出现的站点卡按外观换皮,卡头去掉「N · 」
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')

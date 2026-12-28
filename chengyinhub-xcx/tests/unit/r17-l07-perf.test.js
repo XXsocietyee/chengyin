@@ -1,5 +1,6 @@
 'use strict'
 // r17-L07(路线图 #7,c5 性能审查 P0/P1):解码路径更新、玩法预发、前几章封顶、出发前底图临时文件、组件 pageLifetimes.hide。
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')

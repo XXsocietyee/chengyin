@@ -1,6 +1,7 @@
 'use strict'
 // proto/mapsheet-r7(REVIEW-r7 #2 / #9):游玩中点左上罗盘 = 原型 mapPopup 底部卡(导航 · 第 N 站 / 转向行 / 嵌入地图 + 跟随 / 米数 · 分钟 · 站名 / 导航去这里 · 好的),
 // 不再开全屏星空大地图;烘图底图没到也画嵌入地图;原来的全程大地图从卡里「全程」进。
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')

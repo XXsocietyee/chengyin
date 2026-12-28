@@ -1,5 +1,6 @@
 'use strict';
 // z54 业主(Q110i / Q110j,消失的她 结局 j7/j9):结局一屏不滚、顶上不留黑带、主视觉用真图不用字形徽章、有 ‹ 且第一下安卓返回就生效。
+require('../helpers/loaded-acts.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

@@ -1,4 +1,5 @@
 'use strict';
+require('../helpers/loaded-acts.js');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const historyView = require('../../pages/play/utils/play-history.js');

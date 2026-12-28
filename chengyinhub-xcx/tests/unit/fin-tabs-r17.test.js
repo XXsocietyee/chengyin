@@ -1,5 +1,6 @@
 'use strict'
 // z55 结算分页条:用规范组件 cy-tabs;没有内容的那一页不出签;点签换页并收起半屏
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')

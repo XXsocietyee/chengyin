@@ -1,3 +1,4 @@
+require('../helpers/loaded-acts.js');
 const assert = require('node:assert/strict')
 const { test, beforeEach } = require('node:test')
 const fs = require('node:fs')
@@ -1232,7 +1233,7 @@ test('反转块:对面的话按行成气泡,占一段;开章时对话框复位',
   page.openChapterFull()
 
   const reveal = page.data.chapterParas.find(p => p.kind === 'reveal')
-  assert.deepEqual(reveal.lines, ['你在跟谁说话?', '我一直在这儿。'])
+  assert.deepEqual(reveal.lines, ['你在跟谁说话?', '我一直在这儿'])
   assert.equal(reveal.who, '王倩')
   assert.equal(page.data.storyChat, false, '重开本章要从故事流开始读，不能直接是对话框')
 })

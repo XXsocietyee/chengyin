@@ -150,7 +150,7 @@ function methods(deps) {
           this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
           break;
         }
-        if (api._ringCarol.call(this)) break;
+        if (this._ringCarol()) break;
       }
       if (!queue.length) this.setData({ carolWaiting: false });
     },

@@ -144,7 +144,7 @@ const face = (d) => ({ num: String(d.kind === 'start' ? d.n : d.total), word: d.
 const lines = (...all) => all.reduce((a, x) => a.concat(String(x || '').split('\n')), []).filter(Boolean)
 const btn = (t, op, arg) => ({ t, op, arg })
 const cure = (run, k) => ((run.healTo || {}).ball ? [k, undefined, 2] : k)   // 按钮版摇不了：点一下补一颗，照合同记 2
-const END = '这回，我可不让你。'   // 作者没写结尾那句，服务器就不给 say.end。抄自 run-duel/engine/beat.js 的 SAY.end
+const END = '最后一次，我陪你掷。'   // 作者没写结尾那句，服务器就不给 say.end。抄自 run-duel/engine/beat.js 的 SAY.end
 
 /** 支线的题：只有「选一个」能用按钮答，别的题型不出按钮（支线不做也走得完） */
 function sideAsk(side) {

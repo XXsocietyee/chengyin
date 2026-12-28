@@ -68,7 +68,7 @@ function loadFabu(src) {
   }, { filename: file });
 
   const page = Object.assign({}, definition, {
-    data: {},
+    data: { storyEditor: {}, storyPreviewPop: {} },
     setData(patch, callback) {
       Object.keys(patch).forEach((key) => {
         if (key.indexOf('.') < 0) { page.data[key] = patch[key]; return; }

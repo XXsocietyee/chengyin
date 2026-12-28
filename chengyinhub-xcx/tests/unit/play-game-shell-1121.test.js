@@ -1,5 +1,6 @@
 // 玩法外壳(2026-11-21 业主:「游戏要顺滑,主题要一致自然」):整屏玩法的抬头 / 引子、玩完才出的「继续故事」、
 // 结果屏的故事口吻与淡出回到故事流。纯函数在 pages/play/utils/game-shell.js,组件行为用假 Component 跑真实定义。
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')

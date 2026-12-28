@@ -26,7 +26,7 @@ for (const [name, midAt] of [['故事页', place.midAt], ['按钮版', plain.mid
 }
 
 test('作者没写结尾那句：文字版和按钮版都说宠物自己的话', () => {
-  const end = '这回，我可不让你。';
+  const end = '最后一次，我陪你掷。';
   const r = { phase: 'ROAD', canRoll: 'end', zero: [], place: {}, road: { over: true }, end: null, say: { lead: '', start: '', mid: '' } };
   assert.deepEqual(plain.due(r).text, [end]);
   assert.deepEqual(plain.due({ ...r, say: { ...r.say, end: '来吧。\n别躲。' } }).text, ['来吧。', '别躲。']);
@@ -64,6 +64,6 @@ test('编辑页：那一块改短了，段号对不上要重选', () => {
 
 test('编辑页：结尾那句的默认和手机说的一样，没改就不写进去', () => {
   const m = form.read(saved(), STOPS);
-  assert.equal(m.sayEnd, '这回，我可不让你。');
+  assert.equal(m.sayEnd, '最后一次，我陪你掷。');
   assert.equal(form.write(m).sayEnd, '');
 });

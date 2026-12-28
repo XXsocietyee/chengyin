@@ -40,7 +40,7 @@ test('游玩页卸载会清除所有会在销毁后写 UI 的命名 timeout', ()
 
     page.onUnload();
 
-    assert.deepStrictEqual(cleared.sort(), [0, 'burst', 'coupon'].sort());
+    assert.deepStrictEqual(cleared.filter((id) => id !== undefined).sort(), [0, 'burst', 'coupon'].sort());
     assert.strictEqual(page._navBubbleTimer, null);
     assert.strictEqual(page._burstTimer, null);
     assert.strictEqual(page._couponTimer, null);

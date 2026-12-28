@@ -77,6 +77,11 @@ function paragraphs(d) {
   return result
 }
 
+function forgetFree(page) {
+  const key = freeCache.keyOf(page._runSessionScope())
+  if (key) try { wx.removeStorageSync(key) } catch (_) {}
+}
+
 function receive(page, r) {
   const d = page.data
   if (d.isPreview || d.isMock || d.carol || isCarol(d.topicId) || r.offlineCopy) return false
@@ -86,8 +91,8 @@ function receive(page, r) {
       denied(r.data) || r.refused || /无权限|无权访问|禁止访问|未报名|权限不足/.test(r.msg || '')) {
       const scope = page._runSessionScope()
       routeCache.forget(scope)
-      const key = freeCache.keyOf(scope)
-      if (key) try { wx.removeStorageSync(key) } catch (_) {}
+      // 票过期（402）先留着：过期的集章册要靠它认出锁着的章，只读历史也读不到时页面再叫 forgetFree
+      if (Number(r.code) !== 402 || temporary(r)) forgetFree(page)
     }
     if (r.netFail) {
       page.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' })
@@ -139,4 +144,4 @@ function rejected(page, err, received) {
   return true
 }
 
-module.exports = { failed, receive, rejected }
+module.exports = { forgetFree, failed, receive, rejected }

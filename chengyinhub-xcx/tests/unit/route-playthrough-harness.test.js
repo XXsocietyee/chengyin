@@ -6,6 +6,7 @@
  * 结局章按结局播放时章末必须恰好一个「完成」。
  * 负对照:把 12-21 颂歌热修那一行章末「轻点」从 WXML 里去掉,深圳 9920901 第 3 章整章读完必须当场报死路。
  * 覆盖写到 ci/route-playthrough/out/mini-coverage.json(不入库;docs/delivery/r17/L26.md 的表从这里汇总)。 */
+require('../helpers/loaded-acts.js');
 const assert = require('node:assert/strict');
 const { test, mock, before, after } = require('node:test');
 const fs = require('node:fs');

@@ -1,6 +1,7 @@
 'use strict'
 
 /* 圣诞寻树 · 城市路线地图(subpackageJourney/pages/xmas)与玩家页收尾(pages/play/utils/xmas-play.js)的纯逻辑。 */
+require('../helpers/loaded-acts.js');
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
