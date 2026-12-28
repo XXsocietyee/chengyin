@@ -103,6 +103,11 @@ function hangmanStationText(kit, node, fallbackTitle) {
   const k = kit || {};
   const title = String(n.question || '').trim() || k.title || fallbackTitle || '';
   const feedback = k.solved === true ? stripLeadingHandMark(String(k.feedback || n.passText || '').trim()) : '';
+  // 会话缺题干时只补本站公开的题干。保留原 title，避免改变旧版显示和键盘草稿的识别键。
+  const prompt = n.advancedConfig?.hangman?.prompt;
+  if (!(typeof k.prompt === 'string' && k.prompt.trim()) && typeof prompt === 'string' && prompt.trim()) {
+    return { title, feedback, prompt };
+  }
   return { title, feedback };
 }
 
