@@ -1347,7 +1347,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <text wx:else>已到达当前最高里程碑</text>
       </view>
       <view class="finish-milestone__rail">
-        <view class="finish-milestone__progress" style="width:{{milestone.progress}}%"></view>
+        <view class="finish-milestone__progress" style="width:100%;transform:scaleX({{(milestone.progress || 0) / 100}})"></view>
         <view class="finish-milestone__tier finish-milestone__tier--{{item.state}}" wx:for="{{milestone.tiers || []}}" wx:key="value">
           <view class="finish-milestone__dot"></view><text>{{item.value}}</text>
         </view>

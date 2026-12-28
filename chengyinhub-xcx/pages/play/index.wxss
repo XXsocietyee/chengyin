@@ -687,7 +687,7 @@ page { background: var(--cy-color-bg-page); }
 .finish-milestone__head text:first-child{ color:var(--cy-color-play-story-text); font-size:var(--cy-type-label); font-weight:700; }
 .finish-milestone__rail::before{ content:''; top:9rpx; height:4rpx; background:var(--cy-color-play-story-accent-soft); }
 .finish-milestone__progress, .finish-milestone__tier--past .finish-milestone__dot, .finish-milestone__tier--current .finish-milestone__dot { background: var(--cy-color-play-story-accent); }
-.finish-milestone__progress{ position:absolute; left:0; top:9rpx; height:4rpx; transition:width var(--cy-motion-slow) var(--cy-ease-out); }
+.finish-milestone__progress{ position:absolute; left:0; top:9rpx; height:4rpx; transform-origin:left center; transition:transform var(--cy-motion-slow) var(--cy-ease-out); }
 .finish-milestone__dot{ width:20rpx; height:20rpx; box-sizing:border-box; border:4rpx solid var(--cy-color-play-story-page); background:var(--cy-color-play-story-accent-fade); }
 .finsheet__result, .finish-milestone__tier--current { color: var(--cy-color-play-story-accent); font-weight: 700; }
 .finish-milestone__tier--current .finish-milestone__dot{ box-shadow:0 0 0 8rpx var(--cy-color-play-story-accent-soft); } /* ds-ok Figma 实测(用户裁决字面值) */
