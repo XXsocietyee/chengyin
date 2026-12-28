@@ -1,6 +1,6 @@
 'use strict'
 /* 恢复球的物理和数数。纯计算：固定步长 1/120 秒，时间从 0 数。随机数从外面给。
-   只有摇手机推得动球；不摇就慢慢停住。球碰一次屏幕边算 1，碰到一颗小心算 2。没被摇动的碰撞一下不算；
+   摇手机推球，感应不可用时可以点按推球。球碰一次屏幕边算 1，碰到一颗小心算 2。没有施力的碰撞一下不算；
    两次至少隔 GAP 毫秒，同一条边要离开 AWAY 再回来才算下一次。 */
 const STEP = 1000 / 120, VMAX = 2300, SLOW = 0.78, BACK = 0.93, GAP = 120, AWAY = 22, REST = 26, DROP = 2.4, HIT = 80, BIT = 21
 /* 摇一下的力 → 推多快：轻轻摇也走得动，猛摇不会快得看不清。a 是去掉重力的加速度（米/秒²），dt 秒 */
@@ -66,6 +66,15 @@ function createBounce({ box, start, pet, need, left, keep, rnd, on }) {
   S.place = (p) => Object.assign(P, p)
   /** 手机这一下的加速度（去掉重力，米/秒²），往右、往上为正；离上一下 dt 秒。摇得动才回 true */
   S.shake = (x, y, dt) => { const p = Number.isFinite(x) && Number.isFinite(y) && shove(-x, y, clamp(dt, 0.004, 0.06)); if (!p || S.over) return false; const o = b.vx * p[0] + b.vy * p[1] < 0 ? LOSS : 1; b.vx += p[0] * o; b.vy += p[1] * o; cap(); S.live = true; S.fresh = false; return true }
+  // 点按只给球初速度；仍由场地碰撞、离边和间隔决定计数。
+  S.tap = () => {
+    if (S.over) return
+    const right = S.live ? b.vx >= 0 : b.x < (X0 + X1) / 2
+    const down = S.live ? b.vy >= 0 : b.y < (Y0 + Y1) / 2
+    b.vx = right ? 1250 : -1250
+    b.vy = down ? 640 : -640
+    S.live = true; S.fresh = false
+  }
   /** 过了 ms 毫秒。切后台回来、掉帧，最多补 80 毫秒 */
   S.advance = (ms) => { acc += clamp(Number(ms) || 0, 0, 80); while (acc >= STEP) { acc -= STEP; step(STEP / 1000) } }
   return S
