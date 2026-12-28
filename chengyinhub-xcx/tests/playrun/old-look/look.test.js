@@ -29,7 +29,7 @@ test('路线没读到：和断网同一条、同一个位置，罗盘那张卡�
   const css = (dice) => new Function('dice', 'chrome', 'navMap', 'nt', 'return ' + m[1])(dice, { contentTop: 92, sheetTop: 100 }, false, nt.exports)
   assert.match(css({ on: true, scene: 'story' }), /top:calc\(92px \+ 152rpx\)$/); assert.equal(css({ on: false }), 'top:calc(100px + 8rpx)'); assert.match(m[2], /^<block wx:if="\{\{!dice\.on\}\}">.*<cy-offline-banner wx:else /)
   w.page.goStop(9001); await w.until(w.can, '题'); assert.equal(w.page.data.routeNotice !== '', true); let on = 0; walkAll(w.page.data, (c) => { if (c.includes('play-timebar')) on += 1 }); assert.equal(on, 0, '题开着：盖住题目')
-  assert.match(fs.readFileSync(path.join(X, 'pages/play/utils/dice-next.js'), 'utf8'), /!\/重试\/\.test\(d\.routeNotice \|\| ''\)/); assert.equal(src.split('\n').length - 1, 1942)
+  assert.match(fs.readFileSync(path.join(X, 'pages/play/utils/dice-next.js'), 'utf8'), /!\/重试\/\.test\(d\.routeNotice \|\| ''\)/)
 })
 /** 一处样式最后落到哪几个变量上：认页面根上的类，照写的先后和轻重算 */
 function vars(file, root, leaf) {

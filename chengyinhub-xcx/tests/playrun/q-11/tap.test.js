@@ -8,7 +8,7 @@ const DIR = path.join(__dirname, '../../../pages/playrun/components');
 const touchable = (kind, cls) => !String(cls).split(/\s+/).some((c) => c && new RegExp(`\\.${c}\\s*\\{[^}]*pointer-events\\s*:\\s*none`).test(fs.readFileSync(path.join(DIR, kind, 'index.wxss'), 'utf8')));
 const finger = async (P, kind, key, p) => { P.down(p); await P.go(60); P.up(p); if (touchable(kind, key.n.at.class)) P.env.tap(P.kid(), (n) => n === key.n); await P.go(200); };
 const reader = async (P, key) => { P.env.tap(P.kid(), (n) => n === key.n); await P.go(200); };
-const open = async (name, look, fn) => { const P = await ready(name, look, 16); try { await fn(P); } finally { P.free(); } };
+const open = async (name, look, fn, more) => { const P = await ready(name, look, 16, more); try { await fn(P); } finally { P.free(); } };
 
 for (const look of ['stardust', 'survival']) {
   test(`圆点 ${look}：手指点一下圆不交，读屏点一下照样交`, () => open('choice-dot', look, async (P) => {
@@ -48,19 +48,17 @@ for (const look of ['paper', 'stardust', 'survival', 'cyber']) {
     assert.ok(P.asked(), '读屏捋不了');
   }));
 
-  test(`分类 ${look}：没划线先点中间一句不分边；划满以后手指点句换边、点题头不交；读屏照样能交`, () => open('sorting', look, async (P) => {
+  test(`分类 ${look}：手指点句子左右半边就分边，再点另一边换过去；点题头不交；分完点「确认」才交`, () => open('sorting', look, async (P) => {
     const m = () => P.kid()._e.model, sides = () => m().G.L.rows.map((r) => r.side);
-    const mid = (i) => { const r = m().G.L.rows[i]; return [195, (r.y0 + r.y1) / 2 - m().G.scroll]; };
-    await finger(P, 'q-sorting', P.keys()[3], mid(2));
-    assert.deepEqual(sides(), [0, 0, 0, 0]);
-    for (let i = 0; i < 4; i += 1) await reader(P, P.keys()[i + 1]);
-    assert.ok(sides().every((s) => s), '读屏分不了边');
-    const was = sides();
-    await finger(P, 'q-sorting', P.keys()[2], mid(1));
-    assert.deepEqual(sides(), was.map((s, i) => (i === 1 ? -s : s)), '划满以后手指点句子没换边');
+    const at = (i, x) => { const r = m().G.L.rows[i]; return [x, (r.y0 + r.y1) / 2 - m().G.scroll]; };
+    for (let i = 0; i < 4; i += 1) await finger(P, 'q-sorting', P.keys()[i + 1], at(i, i % 2 ? 100 : 290));
+    const was = sides(); assert.ok(was.every(Boolean), '点了句子没分边');
+    assert.deepEqual(was, [-was[1], was[1], -was[1], was[1]], '左右半边分到了同一边');
+    await finger(P, 'q-sorting', P.keys()[2], at(1, 290));
+    assert.deepEqual(sides(), was.map((s, i) => (i === 1 ? -s : s)), '点另一半没换边');
     await finger(P, 'q-sorting', P.keys()[0], [195, m().G.L.top + 6 - m().G.scroll]); await P.go(2000);
     assert.equal(P.asked(), undefined, '手指点题头就交了');
-    await reader(P, P.keys()[0]); for (let n = 0; n < 12; n += 1) { m().tap(-1); await P.go(250); }
-    assert.ok(P.asked(), '读屏分不开');
-  }));
+    P.s.onGo(); await P.go(3000);
+    assert.ok(P.asked(), '点了确认没交');
+  }, { modern: true }));
 }

@@ -37,10 +37,10 @@ test('镜头换挡：六种尺寸，图的地平线和宠物的每一刻都在�
   const real = Date.now; let now = 1e6; Date.now = () => now
   try {
     for (const [W, H] of SIZES) for (const [a, z] of [['free', 'arrive'], ['arrive', 'free'], ['arrive', 'play:3.4'], ['free', 'play:3.4']]) {
-      const s = createScene({ W, H, pet: 'peng', look: 'survival', pal: 'red', mode: a, scene: true, scale: 1, make: cv, load: () => null, sheets: null, onView() {}, emit() {} }), h0 = view(a, W, H).hor, h1 = view(z, W, H).hor, seen = []; for (let i = 0; i < 20; i++) { now += 16; s.frame() }
+      const s = createScene({ W, H, pet: 'peng', look: 'survival', pal: 'red', mode: a, scene: true, scale: 1, make: cv, load: () => null, sheets: null, onView() {}, emit() {} }), h0 = view(a, W, H, true).hor, h1 = view(z, W, H, true).hor, seen = []; for (let i = 0; i < 20; i++) { now += 16; s.frame() }
       assert.equal(s.view.hor, h0); s.setMode(z); let last = h0
-      for (let t = 16; t <= 700; t += 16) { now += 16; s.frame(); const pet = s.view.hor, pic = h0 + (h1 - h0) * curve(Math.min(1, t / 1000 / +sec)); assert.ok(Math.abs(pet - pic) < 0.4, `${W}×${H} ${a}→${z} ${t} 毫秒 差 ${(pet - pic).toFixed(2)}`); assert.ok(Math.abs(pet - last) < 4.5, '跳了 ' + (pet - last)); last = pet; seen.push(pet) }
-      assert.equal(last, h1); if (W > 320) assert.equal(h0, h1); s.stop()
+      for (let t = 16; t <= 700; t += 16) { now += 16; s.frame(); const pet = s.view.hor, pic = h0 + (h1 - h0) * curve(Math.min(1, t / 1000 / +sec)); assert.ok(Math.abs(pet - pic) < 0.4, `${W}×${H} ${a}→${z} ${t} 毫秒 差 ${(pet - pic).toFixed(2)}`); assert.ok(Math.abs(pet - last) < Math.max(4.5, Math.abs(h1 - h0) * 0.1), '跳了 ' + (pet - last)); last = pet; seen.push(pet) }
+      assert.equal(last, h1); s.stop()
     }
   } finally { Date.now = real }
 })

@@ -47,7 +47,7 @@ function phone(TRIP) {
     i.setData = (x, cb) => { if (group) { Object.assign(group.x, x); group.cb = group.cb || !!cb; } else sent(x, !!cb); set(x); if (cb) add(TRIP, cb, 's'); };
     // 和微信一样：里面几次合成一帧，算一次
     i.groupSetData = (fn) => { if (group) { fn(); return; } const g = group = { x: {}, cb: false }; try { fn(); } finally { group = null; } if (Object.keys(g.x).length) sent(g.x, g.cb); };
-  }, measure: (i, sel, t) => (t === 'rect' ? { left: 0, top: 0, width: 390, height: 60, bottom: 60 } : { node: canvas(sel), width: 390, height: 700 }) });
+  }, measure: (i, sel, t) => (t === 'rect' ? sel === '.qso' ? { left: 0, top: 0, width: 390, height: 844, bottom: 844 } : { left: 0, top: 0, width: 390, height: 60, bottom: 60 } : { node: canvas(sel), width: 390, height: 700 }) });
   const q0 = P.env.query; P.env.query = (i) => { const q = q0(i), ex = q.exec; q.exec = (cb) => { P.trips.push(['query', now]); add(TRIP, () => ex(cb), 'q'); }; return q; };
   P.open = (name, from, look, more) => {
     P.name = name; P.kit = Object.assign(clone(KITS[name].kit), { sessionId: `f${id += 1}` }); P.st = { run: Object.assign(run(), { words: [] }), stop: 3 };

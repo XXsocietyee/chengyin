@@ -131,7 +131,7 @@ function createScene(o) {
     const t = now(), dt = clamp((t - lt) / 1000, 0, .09); lt = t;
     for (let g = 0; g < 50; g++) { let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
     if (off) { const u = clamp((t - off.t) / off.ms, 0, 1), e = 1 - Math.pow(1 - u, 3); sink = off.from + (off.to - off.from) * e; if (u >= 1) { const f = off.end; off = null; f(); } }
-    if (born == null && ground.work(BAKE)) { born = t; ver++; readyPad(pad, goal.tall * 1.15); fx.ready(T, FUR[idOf(o.pet)], ...(o.scene ? [WATER] : [])); }
+    if (born == null && ground.work(BAKE)) { born = t; ver++; readyPad(pad, goal.tall * 1.15); fx.ready(T, FUR[idOf(o.pet)], ...(T.kind === 'pic' && LAND[T.look] ? [LAND[T.look].g1 || LAND[T.look].lit] : []), ...(o.scene ? [WATER] : [])); }
     const moving = !!shift; if (moving) { const u = Math.min(1, (t - shift.t) / SHIFT); if (u < 1) v = L.mixView(shift.v, goal, ease(u)); else { v = { ...goal }; shift = null; } }
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */

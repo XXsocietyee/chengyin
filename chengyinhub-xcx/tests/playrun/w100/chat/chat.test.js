@@ -17,7 +17,7 @@ test('星尘：掷骰还是月面，宠物模式是星空', () => {
   assert.equal(theme('stardust', 'default', 'duel').kind, 'pic'); assert.equal(theme('stardust', 'default', 'arrive', true).kind, 'space'); assert.equal(theme('paper', 'default', 'free', true).kind, 'pic')
 })
 test('打字、有对话、等它回话、刚回完那几秒：地上都不画脚印圈', () => {
-  assert.match(read(C + 'run-pet-mode/index.js'), /this\.tell\('tidy', !!\(d\.typing \|\| d\.log\.length \|\| t && t\.busy \|\| n - \(this\.askAt \|\| -1e9\) < 5000\)\)/)
+  assert.match(read(C + 'run-pet-mode/index.js'), /this\.tell\('tidy', !!\(d\.typing \|\| d\.log\.length \|\| t && t\.busy \|\| n - \(this\.askAt \|\| -1e9\) < 5000\), !!d\.typing\)/)
 })
 test('星尘五种配色的宠物模式都在星空里：顶上那条按黑的算，状态栏用白字', () => {
   const { petKit } = require(path.join(X, 'pages/playrun/entry.js')), dark = petKit.tones('stardust', 'default').top

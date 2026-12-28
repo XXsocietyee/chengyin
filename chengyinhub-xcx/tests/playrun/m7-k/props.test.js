@@ -14,7 +14,7 @@ function rig(base) {
   return { d, pet: create(page, (p) => Object.assign(d.dice, p), Promise.resolve({ pets, things, ink, art })), run: { sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, thing: 'radio' } } }
 }
 test('清单里有地址：卡片右边是这一站的收音机，念得出名字；这一段没有东西就收掉', async () => {
-  const r = rig('https://x/g/'); await null; await null; r.pet.run(r.run); await new Promise((f) => setTimeout(f, 5))
+  const r = rig('https://x/g/'); await null; await null; r.pet.run(r.run); await new Promise((f) => setTimeout(f, 560))   // 换站后半秒才换上
   assert.equal(r.d.dice.at, 9001); assert.equal(r.d.dice.obj, 'https://x/g/pic/o-radio-all.webp'); assert.equal(r.d.dice.what, '收音机'); assert.match(r.d.dice.room, /padding-right:104px/)
   r.pet.run({ ...r.run, leg: null }); assert.equal(r.d.dice.at, 0); r.pet.free()
 })

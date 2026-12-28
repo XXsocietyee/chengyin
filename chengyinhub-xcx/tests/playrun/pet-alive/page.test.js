@@ -12,7 +12,7 @@ async function story(t, reads) {
     const a = { src: '', play: () => log.push('放 ' + a.src.slice(10, 11)), pause: () => log.push('停'), stop: () => {}, destroy() {}, onEnded() {}, onError() {} }
     p._storyNarration = createStoryNarration({ wx: {}, createAudio: () => a }); p.setData({ chapterParas: ['a', 'b', 'c'].map((n) => ({ text: n, voiceKey: 'k' + n, narrationVoice: at(n) })) }); p._storyNarration.reveal([{ key: 'kb', url: at('b') }]); log.length = 0
   }
-  const go = async () => { p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => w.scene === 'pet', '宠物模式') }, back = async () => { p.openLeaveConfirm(); await w.until(() => w.scene === 'story', '回故事') }
+  const go = async () => { p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => w.scene === 'pet', '宠物模式') }, back = async () => { p.onDicePet({ currentTarget: { dataset: { do: 'close' } } }); await w.until(() => w.scene === 'story', '回故事') }
   const voice = () => p.data.dice.page.petMode.voice || '', ask = (what) => p.onDicePage({ detail: { type: 'pet.story', payload: { do: what } } })
   return { w, p, log, go, back, voice, ask, sn: p._storyNarration }
 }

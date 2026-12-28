@@ -37,16 +37,17 @@ const DO = {
     for (let k = 0; k < 4; k += 1) { const s = game.model.order().indexOf('a' + (k + 1)); if (s !== k) await drag(P, line([250, mid(s)], [258, mid(k)], 20), 24); await P.go(400); }
     const t = g.tool; await drag(P, line([t.x, t.y - 6], [t.x, g.end + 40], 60), 25);
   },
-  async sorting(P) {   // 线从每句旁边绕过去，划到底，再往下拉开
-    for (let round = 0; round < 3 && P.s._m.view().ph !== 'read'; round += 1) {
-      const e = P.kid()._e; if (!e) return; const G = e.model.G; if (G.ph !== 'draw' && G.ph !== 'pull') { await P.go(1500); continue; }
+  async sorting(P) {   // 按住线头从每句旁边绕过去，松手不交；点「确认」才交，错的一轮接着划
+    for (let round = 0; round < 6 && P.s._m.view().ph !== 'read'; round += 1) {
+      const e = P.kid()._e; if (!e) return; const G = e.model.G; for (let k = 0; k < 60 && G.demo; k += 1) await P.go(100);
+      if (G.ph !== 'draw') { await P.go(1500); continue; }
       const right = (id) => (KITS.sorting.answer.placement[id] === ['b1', 'b2', 'b3'][G.round] ? 1 : -1), at = (p) => [p[0], p[1] - G.scroll];
-      const pts = [at(G.tip)];
+      const pts = [at(G.dot)];
       G.L.rows.forEach((r, i) => { if (i < G.lock) return; const x = r.cx + right(r.id) * (r.w / 2 + 25); pts.push(at([x, r.y0 - 4]), at([x, r.y1 + 4])); });
       pts.push([pts[pts.length - 1][0], G.L.rows[G.L.rows.length - 1].y1 + 60 - G.scroll]);
-      await drag(P, through(pts, 10), 16); await wait(P, 800);
-      if (G.ph === 'pull') await drag(P, line([120, 480], [385, 480], 30), 30);
-      await wait(P, 4000);
+      const was = P.seenAsk; await drag(P, through(pts, 10), 16); await wait(P, 1500);
+      assert.equal(P.seenAsk, was, '松手就交了');
+      P.s.onGo(); await wait(P, 5000);
     }
   },
   async match(P) {   // 右边那条拖到对的那一行，往左碰上
@@ -66,7 +67,7 @@ const KINDS = { choice: ['paper', 'cyber'], 'choice-dot': ['stardust', 'survival
 
 for (const [name, looks] of Object.entries(KINDS)) for (const look of looks) {
   test(`手势走完：${name} ${look}`, async () => {
-    const P = await ready(name, look, 16);
+    const P = await ready(name, look, 16, name === 'sorting' ? { modern: true } : null);
     try {
       await DO[name](P); await wait(P, 4000);
       if (name === 'story' && !P.done) { P.kit = { ...P.kit, version: 2, ended: true, title: '', body: '她来了。' }; P.s.setProps(P.props()); }

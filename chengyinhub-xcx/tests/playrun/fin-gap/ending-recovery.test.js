@@ -206,7 +206,7 @@ test('手写画布查询失联时显示原文，迟到的画布不能盖回去',
 
 test('画布上下文抛错也显示文字，不重复触发章末动作', () => {
   const c = component(path.resolve(__dirname, '../../../pages/playrun/components/story-ending/index'))
-  c._screen = { dpr: 1 }; c._ink = { w: 80, h: 40 }
+  c._screen = { dpr: 1 }; c._ink = { w: 80, h: 40 }; c._live = true; c._flow = { s: { at: 'show' }, stop() {}, free() {} }
   const node = { getContext() { throw new Error('unavailable') } }
   c.createSelectorQuery = () => ({ select() { return this }, fields() { return this }, exec(cb) { cb([{ node }]) } })
   c._paintAll()

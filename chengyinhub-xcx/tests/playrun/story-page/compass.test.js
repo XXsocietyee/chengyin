@@ -15,7 +15,7 @@ for (const dice of [true, false]) {
       if (dice) {   // 开了掷骰：画的那张路线图，卡上是下一站
         assert.deepEqual([p.data.storyMap, p.data.dice.map.flat, p.data.mapPopup.show], [true, true, false]); assert.ok(p.data.dice.map.k && p.data.dice.map.name && !p.data.dice.map.lat); p.closeStoryMap(); assert.deepEqual([p.data.storyMap, p.data.dice.map], [false, null])
       } else {
-        assert.equal(p.data.mapPopup.show, true, '出导航卡'); assert.equal(p.data.storyMap, false)
+        await w.until(() => p.data.mapPopup.show, '出导航卡'); assert.equal(p.data.storyMap, false)
         const s = p.data.mapPopup.info.stop; assert.ok(s.num >= 1 && s.name, '第几站、站名'); assert.ok(!s.lat); p.closeMapPopup(); assert.equal(p.data.mapPopup.show, false)
       }
       assert.equal(p.data.chapterFull, true); assert.equal(p._storyTop, 640); assert.equal(p.data.chapterParas.length, words)

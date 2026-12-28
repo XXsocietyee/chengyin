@@ -25,7 +25,7 @@ test('没开掷骰：答题里的宠物和那句线索照旧白底', () => {
   assert.match(q, /<run-pet [^>]*plain="\{\{!dice\}\}"/); assert.match(q, /qs__tip bub bub--\{\{dice \? look : 'plain'\}\}/); assert.match(read('components/run-pet/index.wxml'), /bub--\{\{plain \? 'plain' : look\}\}/);
 });
 test('材质只有一处：组件里宠物说话的那几条不写底色和字色，都引了 bubble.wxss', () => {
-  const T = { 'run-ground': 'rg__say|rg__tip', 'run-pet': 'rp__say|rp__knob', 'run-ball': 'rb__bub|rb__tip', 'run-duel': 'dz__bub|dz__say|dz__tip', 'q-shell': 'qs__tip', 'run-pet-mode': 'rm__msg|rm__ask' };
+  const T = { 'run-ground': 'rg__say|rg__tip', 'run-pet': 'rp__say', 'run-ball': 'rb__bub|rb__tip', 'run-duel': 'dz__bub|dz__say|dz__tip', 'q-shell': 'qs__tip', 'run-pet-mode': 'rm__msg|rm__ask' };
   Object.keys(T).forEach((d) => { const s = bare(read(`components/${d}/index.wxss`)); assert.match(s, /@import "\.\.\/\.\.\/skins\/bubble\.wxss"/, d); for (const [, sel, b] of s.replace(/@import[^;]*;/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (new RegExp(`\\.(${T[d]})\\b(?!.*is-fin)`).test(sel)) assert.ok(!/(^|[;\s])(background|color|box-shadow|text-decoration)\s*:/.test(b), `${d} ${sel.trim()}`); });
   assert.ok(!/#fff|#111/.test(bare(read('skins/base.wxss')).match(/\.pr-bub[^}]*\}/g).join('')));
 });

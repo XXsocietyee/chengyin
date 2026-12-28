@@ -37,7 +37,7 @@ test('L5-053 本章没有下一站：头上的纸拿掉', async () => {
   const page = { data: d, setData() {}, _diceStage: { tell() {}, selectComponent: (s) => (s === '#pet' ? actor : null) } }
   const kit = { pets: require(path.join(X, 'pages/playrun/components/run-pet/pets.js')), things: { ON: {} }, ink: {}, art: { petArt: () => ({ url: '' }) }, paper: (p) => 'paper-' + p }
   const pet = create(page, (p) => Object.assign(d.dice, p), Promise.resolve(kit)); await sleep(5)
-  pet.run({ sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, paper: 'card' } }); pet.view({ scene: 'story' }); await sleep(5); assert.equal(carried.at(-1), 'paper-card')
+  pet.run({ sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, paper: 'card' } }); pet.view({ scene: 'story' }); await sleep(560); assert.equal(carried.at(-1), 'paper-card')
   d.nextNode = null; pet.locate(); assert.equal(carried.at(-1), ''); pet.free()
 })
 

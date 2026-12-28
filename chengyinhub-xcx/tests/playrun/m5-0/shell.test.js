@@ -9,7 +9,7 @@ const { stale } = require('./wire.js');
 const eq = assert.deepStrictEqual; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
 // 真题组件并进来以后，这份检查仍用占位题：查的是外壳，不是题
 const SH = 'pages/playrun/components/q-shell';
-const { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]);   // 各题自己的时机不影响这里
+const { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]); PET.spell = { sheet: () => null };   // 各题自己的时机不影响这里
 
 function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) { const x = { at: now + Math.max(0, ms), fn }; L.push(x); return () => { L = L.filter((y) => y !== x); }; }, go(ms) { const end = now + ms; for (let g = 0; g < 9999; g++) { const x = L.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]; if (!x) break; L = L.filter((y) => y !== x); now = Math.max(now, x.at); x.fn(); } now = end; }, left: () => L.length }; }
 /** 一页：故事页该做的事都在这里（见 HOOK.md） */

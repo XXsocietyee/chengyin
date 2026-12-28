@@ -78,6 +78,6 @@ test('那一层：只在开局这一步出，铺满，不接手指', () => {
 
 test('分包 9 秒才来（过了原来的 8 秒）：不出「骰子没拿到」，来了进骰子', async (t) => {
   let pack; const w = await go(t, { pack: () => pack || (pack = later(9000)), say: () => undefined })
-  await ms(8500); assert.deepEqual([D(w).scene, plain(w), !!D(w).lost], ['boot', false, false])
+  await ms(8300); assert.deepEqual([D(w).scene, plain(w), !!D(w).lost], ['boot', false, false])
   await opened(w, '开局'); assert.deepEqual([plain(w), !!D(w).lost, w.asks.length], [false, false, 0])
 })

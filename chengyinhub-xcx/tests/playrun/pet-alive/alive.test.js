@@ -4,6 +4,7 @@ const test = require('node:test'), A = require('node:assert/strict'), fs = requi
 const { XCX, RUN, LEG, open } = require('../fast/lib.js'), { createEnv } = require('../pet/lib/host.js')
 const C = path.join(XCX, 'pages/playrun/components'), M = path.join(C, 'run-pet-mode'), read = (f) => fs.readFileSync(path.join(C, f), 'utf8')
 const move = require(path.join(M, 'move.js')), kit = require(path.join(M, 'games/_kit.js')), G = require(path.join(M, 'games/index.js'))
+test.before(() => G.load())
 const span = (l) => Math.max(...l) - Math.min(...l), close = (a, b, d, m) => A.ok(Math.abs(a - b) <= d, `${m || ''} ${a} ≠ ${b}`)
 const has = (x, c) => String((x.node('rm__part') || { at: {} }).at.class).split(/\s+/).includes(c)
 
@@ -49,7 +50,7 @@ test('L5-264：到站那颗圆钮 1.5 秒跳一下，9 像素歪 -7 度再 4 像
   const y = await open('turn'); y.i.props({ reduced: true }); await y.wait(50); was = y.s.data.beat; await y.wait(4000); A.equal(y.s.data.beat, was)
 })
 test('L5-530：手里那张纸上下轻轻浮；减弱动态不动', () => {
-  const g = G.get('toss'), at = (still) => { let s = g.start({ w: 390, h: 844, seed: 1, reduced: still, leg: { play: 'toss', thing: 'mailbox', carry: 'letter' } }), l = []; s = g.input(s, { type: 'down', x: 195, y: 700, t: 0 }); s = g.input(s, { type: 'cancel' }); for (let i = 0; i < 200; i++) { s = g.step(s, 16); const q = g.view(s).things.find((p) => p.id === 'i1'); l.push(kit.C.box(s.cam, q).y) } return l }
+  const g = G.get('toss'), at = (still) => { let s = g.start({ w: 390, h: 844, seed: 1, reduced: still, leg: { play: 'toss', thing: 'mailbox', carry: 'letter' } }), l = []; s = g.input(s, { type: 'down', x: 195, y: 700, t: 0 }); s = g.input(s, { type: 'cancel' }); for (let i = 0; i < 200; i++) { s = g.step(s, 16); const q = g.view(s).things.find((p) => p.id === 'i1'); l.push(require(path.join(M, 'cam.js')).box(s.cam, q).y) } return l }
   const l = at(false); A.ok(span(l) > 8 && span(l) < 20, '浮了 ' + span(l)); const s = at(true); A.ok(span(s) < 1e-6)
 })
 test('L5-475：被水滴砸到、水滴落地，溅的是水花；地面、星尘都看得见', async () => {

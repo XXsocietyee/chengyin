@@ -20,7 +20,7 @@ try {
 }
 const { X, open, opening, sleep } = require('../m7-bag/kit.js')
 const read = file => W.parse(fs.readFileSync(path.join(X, 'pages', file + '.wxml'), 'utf8'))
-const story = read('play/index'), top = read('play/dice-top'), mode = read('playrun/components/run-pet-mode/index')
+const card = fs.readFileSync(path.join(X, 'pages/play/dice-card.wxml'), 'utf8'), top = read('play/dice-top'), mode = read('playrun/components/run-pet-mode/index')
 function buttons(tpl, data) {
   const nodes = []
   W.walk(W.expand(tpl, data), n => { if (n.at && n.at.bindtap) nodes.push(n) })
@@ -44,11 +44,8 @@ async function station(t) {
   return w
 }
 function enter(p) {
-  const storyButtons = buttons(story, {
-    ...p.data, plim: { head: x => x, end: () => true, go: () => false }, img: { one: x => x, fit: x => x },
-    lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, ring: { svg: () => '' }
-  })
-  tap(p, storyButtons.find(n => n.at['data-do'] === 'open'))
+  assert.match(card, /class="dc-petap"[^>]*data-do="open"[^>]*onDicePet/)   // 站点卡上那只宠物
+  p.onDicePet({ currentTarget: { dataset: { do: 'open' } } })
 }
 function position(p, latitude) {
   p.setData({ nextNode: { ...p.data.nextNode, lat: 1, lng: 1 }, 'flowCompass.state': 'far' })

@@ -3,7 +3,7 @@
 // 支线那道题：run.side 原样过 contract.sideKit(run)，在真的外壳里点着做完。选择、选字、剧情三种；答完那句话只从 run.side.reply 来。
 const assert = require('assert'), eq = assert.deepStrictEqual;
 const { load } = require('./load.js'), { world } = require('./wx.js'), { run, check } = require('./kits.js');
-const C = require('../../../pages/playrun/components/q-shell/contract.js'), { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]);
+const C = require('../../../pages/playrun/components/q-shell/contract.js'), { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]); PET.spell = { sheet: () => null };
 const SH = 'pages/playrun/components/q-shell', REPLY = '它把头搁在你脚上。'; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
 const Q = {
   qa: { kind: 'choice', kit: 'qa', config: { mode: 'PICK', title: '纸条上少了哪一样？', options: [{ id: 'a', label: '一把椅子' }, { id: 'b', label: '一盏灯' }, { id: 'c', label: '一串脚印' }] } },

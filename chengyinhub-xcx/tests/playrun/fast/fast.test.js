@@ -30,7 +30,7 @@ test('恢复球、扣点：按下去有反应，动的时候不新开画布', as
 /* ---------- 每个能点的都有按下的样子；看不见的层不吃点击 ---------- */
 const FILES = ['run-pet-mode', 'run-ground', 'run-pet', 'run-ball', 'run-feel']
 /** 自己画按下样子的：在画布里、或者换成别的类。恢复球那一层只挡手指，本来就没反应 */
-const OWN = { 'run-pet-mode': { rm__touch: 'hitOn', 'rm__btn {{btn.cls}}': 'is-down' }, 'run-ground': { rg__pad: 'press' }, 'run-ball': { rb: 'noop' }, 'run-pet': {} }
+const OWN = { 'run-pet-mode': { rm__touch: 'hitOn', 'rm__btn {{btn.cls}}': 'is-down', rm__in: 'typing' }, 'run-ground': { rg__pad: 'press' }, 'run-ball': { rb: 'noop' }, 'run-pet': {} }
 const tags = (f) => read(f + '/index.wxml').replace(/<!--[\s\S]*?-->/g, '').match(/<[a-z][\w-]*(?:"[^"]*"|[^>"])*>/g)
 function pressed(f, list) {
   const bad = []; list.filter((t) => /(?:bind|catch):?(?:tap|touchstart)=/.test(t)).forEach((t) => {
@@ -39,7 +39,7 @@ function pressed(f, list) {
   }); return bad
 }
 test('能点的都有按下的样子；少了一个就红', () => { FILES.forEach((f) => assert.deepEqual(pressed(f, tags(f)), [])); assert.equal(pressed('run-pet-mode', ['<view class="rm__tab" bindtap="close">']).length, 1) })
-const FULL = /(?=[^}]*position:\s*absolute)(?=[^}]*(?:right:\s*0|width:\s*100%))(?=[^}]*(?:bottom:\s*0|height:\s*100%))/
+const FULL = /(?=[^}]*position:\s*absolute)(?=[^}]*(?:right:\s*0|width:\s*100%))(?=[^}]*(?:height:\s*100%|top:\s*0[^}]*bottom:\s*0|bottom:\s*0[^}]*top:\s*0))/
 function eats(f, list, css) {
   const rule = (c) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === '.' + c)).map((m) => m[2]).join(';'), bad = []
   list.slice(1).forEach((t) => { if (/(?:bind|catch):?(?:tap|touch)/.test(t) || /^<(?:run-|slot|block)/.test(t)) return; const c = ((/ class="([^"]*)"/.exec(t) || [])[1] || '').split(/[\s{]/)[0], r = c && rule(c); if (r && FULL.test(r + '}') && !/pointer-events:\s*none/.test(r)) bad.push(f + ' ' + c) }); return bad

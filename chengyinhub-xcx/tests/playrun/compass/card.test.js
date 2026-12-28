@@ -42,7 +42,7 @@ test('字都不小于 13，没有 fixed、clip-path、currentColor、混合模�
 })
 test('真页面，没开掷骰：dice 一个字段都不多，罗盘还是原来那一下', async (t) => {
   const w = await open({ dice: false, topic: 9 }); t.after(() => w.close()); await w.enter(); await w.until(() => w.page.data.chapterFull, '故事'); await sleep(300)
-  assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
+  assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(w.page._next); w.page.onNavTap(); await w.until(() => w.page.data.mapPopup.show, '导航卡')
 })
 for (const legacy of [false, true]) test(legacy ? '旧罗盘回退：读到正文自己出一次；goStop 接住' : '真页面：章首卡打开本站位置，罗盘不重复出现', async (t) => {
   const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.latitude = 1 + i / 500; n.longitude = 2; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page

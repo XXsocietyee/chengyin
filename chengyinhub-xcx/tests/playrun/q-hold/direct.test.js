@@ -125,7 +125,7 @@ test('整屏逐字：每包慢 300ms，错后刷新一次，答对后乱序与�
   await w.until(() => m.stage.data.resultAction, '判对')
   assert.equal(w.count(), 2)
   const reply = w.game.data.state.outcomeFeedback.reply
-  assert.equal(m.stage.data.outcomeCard.reply, reply)
+  assert.equal(m.child.data.passShown, reply)
   assert.equal(w.game.hydrate(stale), false)
   const snapshot = structuredClone(w.game.data.state)
   delete snapshot.outcomeFeedback
@@ -134,7 +134,7 @@ test('整屏逐字：每包慢 300ms，错后刷新一次，答对后乱序与�
   p.loadData(false)
   await sleep(550)
   reading(w, m)
-  assert.equal(m.stage.data.outcomeCard.reply, reply)
+  assert.equal(m.child.data.passShown, reply)
   w.deaf = true
   m.stage.onResultTap()
   await sleep(100)

@@ -15,7 +15,7 @@ test('分点以前没有东西可看也不报错；开局分点以后背包、�
   await opening(w)
   assert.deepEqual([d(w).bagRunOn, seen(w, bagButton), seen(w, clueRow), seen(w, 'openCasebook'), seen(w, photoRow)], [true, 1, 1, 0, 1])
   w.page.openThemeBackpack(); assert.equal(d(w).themeBackpackOpen, true); assert.deepEqual(w.stats(), [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck]); assert.deepEqual(w.items(), [])
-  assert.match(text(rig.bagOf(w.page).tree()), /还没有/)
+  assert.match(text(rig.bagOf(w.page).tree()), /背包还是空的/)
   w.page.closeThemeBackpack(); w.page.openClueDrawer(); assert.deepEqual([d(w).clueDrawer.show, d(w).clueDrawer.rows], [true, []]); assert.match(text(sheet(d(w).clueDrawer.rows, '空的')), /空的/); w.page.closeClueDrawer()
   w.page.openEvidenceCards(); assert.deepEqual([d(w).evidence.show, d(w).evidence.count], [true, 0]); assert.match(text(sheet(d(w).evidence.rows, '空的')), /空的/)
 })

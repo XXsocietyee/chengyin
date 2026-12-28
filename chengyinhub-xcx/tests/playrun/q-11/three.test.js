@@ -31,7 +31,7 @@ test('L3-097 / L4-078：圆点胀破、末世写完各发一个两连震', () =>
 
 test('L2-075 / L5-054：宠物收着不来，「继续」不让位，不出线索条', () => {
   const m = comp('q-shell'), got = [];
-  const me = (tucked) => Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _tip: () => got.push('tip'), _m: { view: () => ({ ph: 'read', kind: 'order' }) }, _clk: { now: () => 0 }, _stand: { low: true, goRight: 98, by: 0.5, right: 4, bottom: 0 }, data: { kind: 'order', q: null, reply: [1] }, properties: { pet: 'peng', run: {}, data: {} }, setData: (p) => got.push(Object.keys(p)[0]), selectComponent: () => ({ tucked: () => tucked, good: () => got.push('good'), bad: () => got.push('bad') }) });
+  const me = (tucked) => Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _tip: () => got.push('tip'), _m: { view: () => ({ ph: 'read', kind: 'order' }) }, _clk: { now: () => 0 }, _stand: { low: true, goRight: 98, by: 0.5, right: 4, bottom: 0 }, data: { kind: 'order', q: {}, reply: [1] }, properties: { pet: 'peng', run: {}, data: {} }, setData: (p) => got.push(Object.keys(p)[0]), selectComponent: () => ({ tucked: () => tucked, good: () => got.push('good'), bad: () => got.push('bad') }) });
   me(true)._pet({ m: 'good', first: true }); assert.deepEqual(got, []);
   const bad = me(true); bad._m = { view: () => ({ ph: 'play', kind: 'order' }) }; bad._pet({ m: 'bad', nth: 2 }); assert.deepEqual(got, []);
   me(false)._pet({ m: 'good', first: true }); assert.deepEqual(got, ['view.right', 'good']);
@@ -39,7 +39,7 @@ test('L2-075 / L5-054：宠物收着不来，「继续」不让位，不出线�
 
 test('L5-064 减弱动态答对：宠物不等', () => {
   const m = comp('q-shell'); let a;
-  const me = Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _m: { view: () => ({ ph: 'read' }) }, _clk: { now: () => 0 }, _stand: { low: false, by: 0.9, right: 4, bottom: 0 }, data: { kind: 'order', q: null, reply: [1] }, properties: { pet: 'peng', reduced: true, run: {}, data: {} }, setData() {}, selectComponent: () => ({ good: (x) => { a = x; } }) });
+  const me = Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _m: { view: () => ({ ph: 'read' }) }, _clk: { now: () => 0 }, _stand: { low: false, by: 0.9, right: 4, bottom: 0 }, data: { kind: 'order', q: {}, reply: [1] }, properties: { pet: 'peng', reduced: true, run: {}, data: {} }, setData() {}, selectComponent: () => ({ good: (x) => { a = x; } }) });
   me._pet({ m: 'good', first: true }); assert.equal(a.at, 0);
 });
 
@@ -53,7 +53,7 @@ test('L5-119 选图：垂头到缩回；又圈对马上缩', () => {
 
 test('L5-124 排序出提示那一次，重新拿工具也抬头', () => {
   const m = comp('q-shell'); let sad = 0;
-  const me = Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _tip() {}, _m: { view: () => ({ ph: 'play', kind: 'order' }) }, _clk: { now: () => 100 }, _petBox: { H: 800 }, _boxFor: () => ({ top: 200, h: 60, H: 300, n: 4 }), data: { kind: 'order', q: null, area: { w: 390, h: 844, top: 180, bottom: 806 } }, properties: { pet: 'peng', run: { stat: { hp: 3 } }, data: { hintOn: true } }, setData() {}, selectComponent: () => ({ bad: () => {} }) });
+  const me = Object.assign({}, m, { _off() {}, _later: (k, ms, fn) => fn(), _tip() {}, _m: { view: () => ({ ph: 'play', kind: 'order' }) }, _clk: { now: () => 100 }, _petBox: { H: 800 }, _boxFor: () => ({ top: 200, h: 60, H: 300, n: 4 }), data: { kind: 'order', q: {}, area: { w: 390, h: 844, top: 180, bottom: 806 } }, properties: { pet: 'peng', run: { stat: { hp: 3 } }, data: { hintOn: true } }, setData() {}, selectComponent: () => ({ bad: () => {} }) });
   me._pet({ m: 'bad', nth: 2 }); sad = me._sad; assert.ok(sad > 100, String(sad));
 });
 

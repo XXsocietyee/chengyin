@@ -57,7 +57,7 @@ test('这一章走完：罗盘下写「本章走完」，进了下一章就收�
   await walk(w, () => w.done.size === 2); await w.until(() => d().dice.walked === '本章走完', '本章走完')
   w.page.onStoryDone(); await w.until(() => d().chapter.id === 702, '第二章'); await w.until(() => d().dice.walked === '', '收掉')
   const walked = (dice) => pick(page(playWxml())({ ...d(), nextNode: { nodeId: 1 }, storyDistText: '80 米', flowCompass: { state: '' }, dice }), 'compass__dist').map((n) => JSON.stringify(n))
-  const on = walked({ ...d().dice, bar: '', walked: '本章走完' }), off = walked({ on: false }); assert.equal(on.length, 1); assert.match(on[0], /本章走完/); assert.doesNotMatch(on[0], /80 米/); assert.equal(off.length, 1); assert.match(off[0], /80 米/); assert.doesNotMatch(off[0], /本章走完/)
+  const on = walked({ ...d().dice, bar: '', seat: null, walked: '本章走完' }), off = walked({ on: false }); assert.equal(on.length, 1); assert.match(on[0], /本章走完/); assert.doesNotMatch(on[0], /80 米/); assert.equal(off.length, 1); assert.match(off[0], /80 米/); assert.doesNotMatch(off[0], /本章走完/)
 })
 
 test('宠物的长话一个字不省：一个框最多四行，放不下的接着说下一句，连起来还是原话，不出屏', () => {

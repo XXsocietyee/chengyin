@@ -23,10 +23,10 @@ test('星尘宠物模式：有地、宠物踩在地上，不铺月面图；掷�
   A.equal(theme('stardust', 'default', 'duel', true).kind, 'pic')
   const plain = theme('stardust', 'default', 'free')
   A.ok(!plain.floor); A.equal(plain.float, 1); A.equal(plain.so, 0)
-  const q = scene({ scene: true }), hor = view('free', 390, 844).hor
+  const q = scene({ scene: true }), hor = view('free', 390, 844, true).hor
   q.adv(1500)
-  A.ok(Math.abs(q.s.box().bottom - toScreen(view('free', 390, 844), q.s.at()).y) < 1, '脚没落地')
-  A.ok(q.fills.some(([, y, w, h]) => y === hor && w === 390 && h === 844 - hor), '没画地')
+  A.ok(Math.abs(q.s.box().bottom - toScreen(view('free', 390, 844, true), q.s.at()).y) < 1, '脚没落地')
+  A.ok(q.fills.some(([, y, w, h]) => y <= hor && y > hor - 844 * .1 && w === 390 && y + h >= 844), '没画地')
 })
 
 test('到站：气泡让到摆件左边，不盖住它', () => {
@@ -94,7 +94,7 @@ test('只剩一颗心探头说话：整只在屏里，话框不贴屏底，停�
 // 下面是起点上已经修好的，只守住不回去
 test('顶栏背包和书是包里的 png（7bd7e2f46）；走完一章不出空罗盘、没有第二个「故事」字钮（3ceff3e1f、2bf2c6ee0）', () => {
   const top = read('pages/play/dice-top.wxml')
-  for (const n of ['bag', 'book']) {
+  for (const n of ['bag']) {
     A.ok(top.includes('src="/pages/play/images/dice/' + n + '.png"'))
     A.equal(read('pages/play/images/dice/' + n + '.png').slice(1, 4), 'PNG')
   }

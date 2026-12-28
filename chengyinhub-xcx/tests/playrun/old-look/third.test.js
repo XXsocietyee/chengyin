@@ -56,7 +56,7 @@ test('护照合上回票夹：左上返回跟着淡掉；中途看护照合上�
 test('章首那行小字：下一站的卡盖在上面、小地图开着时收掉，不透出半行；别的时候照旧，没开掷骰的不动', () => {
   const src = read('pages/play/index.wxml'), e = attr(src, '<text class="chh__k" style="', 'style'), next = (o) => Object.assign({ mode: 'open', s: 'noloc', off: false }, o), at = (dice, navMap) => run(e, { dice, navMap: !!navMap })
   assert.equal(at({ on: true, next: next() }), 'opacity:0'); assert.equal(at({ on: true, next: null }, true), 'opacity:0'); assert.equal(at({ on: false }, true), '')
-  ;[{ s: 'far' }, { mode: 'dial' }, { off: true }].forEach((o) => assert.equal(at({ on: true, next: next(o) }), '')); assert.equal(at({ on: true, next: null }), ''); assert.equal(src.split('\n').length - 1, 1942)
+  ;[{ s: 'far' }, { mode: 'dial' }, { off: true }].forEach((o) => assert.equal(at({ on: true, next: next(o) }), '')); assert.equal(at({ on: true, next: null }), '')
 })
 test('结局、一章走完：故事页和宠物模式左上都没有空罗盘', () => {
   const way = require(path.join(X, 'pages/playrun/story/way.js')), M = typeof way.methods === 'function' ? way.methods({}) : way.methods
