@@ -22,7 +22,14 @@ function cards(d) {
   return enabled(d) ? list.map(c => c && c.title ? { ...c, title: text(c.title) } : c) : list
 }
 
+// 只在故事流已放行的当前节点自动开局。选项必须等会话返回。
 function row(p, data) {
+  if (p.kind === 'game' && data.modern && !data.carol && !p.sheet && String(p.nodeId) === String(data.nextNode?.nodeId)) {
+    const n = data.nodes.find(x => String(x.nodeId) === String(p.nodeId)), c = n?.advancedConfig
+    if (n && !n.done && !n.locked && !n.ahead && !n.paused && !n.skipped && !n.readOnly && !n.history &&
+        n.hasAdvanced && c?.branch?.enabled && !c.qa?.enabled && !data.storyExpired && !data.storyOffline)
+      return { ...p, auto: true, told: true }
+  }
   if (!enabled(data)) return p
   if (p.kind === 'optional') return { ...p, lines: p.lines.map(text), peek: text(p.peek) }
   if (p.kind === 'reveal') return { ...p, lines: p.lines.map(text) }

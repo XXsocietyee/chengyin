@@ -225,6 +225,13 @@ function card(page, n, done, frozen, para) {
   const config = n.advancedConfig || {}
   const passedPick = config.qa && (review ? pickKind(review.kind) : !done && tries && branchOf(config))
   const art = remote && !skipped ? preview(n, review && review.kind === 'story', passedPick) : {}
+  // 回看仍走原凭据检查。只把走过的句子放回正文，不把未选项交给模板。
+  if (review?.kind === 'story' && review.question && Array.isArray(review.selection?.ids)) {
+    const q = review.question
+    art.told = (q.steps || [q]).map((step, i) => ({
+      step: step.step, text: step.text, line: list(step.options).find(o => o.id === review.selection.ids[i])?.text
+    }))
+  } else if (done && config.branch?.enabled && !config.qa?.enabled && !skipped) art.told = []
   const count = tries ? '试了 ' + tries + ' 次' : ''
   const echo = (d.dice && d.dice.echo && d.dice.echo[n.nodeId]) || (para && para.echo) || null
   const echoText = text(echo && echo.answer) ? echo.answer.trim() : text(para && para.mine) ? para.mine.trim() : ''
@@ -232,7 +239,7 @@ function card(page, n, done, frozen, para) {
   const result = review ? review.resultText : echoText
   const confirmed = done && n.done === true && !n.locked && !d.netOff
   const doneLabel = confirmed && !review && !result ? '已完成' : ''
-  return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
+  return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, ...(art.told && { told: art.told }), type: art.type || '', bits: art.bits || [], holes: art.holes || [],
     addr: !remote && !placed(n) && visible(n) || '',
     place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,
     fold: !!(done && same((page._quizLaid || {}).id, n.nodeId)), result: [result, count].filter(Boolean).join(' · '),
@@ -374,6 +381,9 @@ const methods = {
     if (!pending(this)) put(ch, pick(d))
     else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) { const old = seat || d.dice.seat; hold = d.dice.on && old && old.h ? old : null; seat = null }
     const patch = { leads, cards: cards(this, seat) }
+    const target = seat || d.dice.seat
+    if (target && (same(d.playKit?.told?.node, target.id) ||
+      list(d.chapterParas).some(p => p.told && same(p.nodeId, target.id)))) seat = null
     // 还在读上一站的回复：下一站的卡先不出，位置照占着，不然正文没接长页面会跳
     if (seat !== undefined) patch.seat = hold ? Object.assign({}, hold, { see: false }) : seat
     paint(this, patch)

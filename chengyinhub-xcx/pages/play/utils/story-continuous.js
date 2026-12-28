@@ -58,7 +58,8 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice) {
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       const from = items.length
-      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
+      const said = mine?.[String(n.nodeId)]?.said
+      if (bk || dice && said?.told) saidParas(said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       for (let k = from; k < items.length; k += 1) items[k].say = true
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
@@ -180,8 +181,8 @@ function saidParas(s, story, end, add) {
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || ''), echo = v && v.echo, said = echo && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
-  if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
+  const img = String((v && v.img) || ''), echo = v && v.echo, said = (echo || v?.said?.told) && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
+  if (nodeId == null || nodeId === '' || (!t && !img && !echo && !said)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
   all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null, said ? { said } : null)
@@ -210,7 +211,11 @@ function kitMine(kit, action, detail) {
 const methods = {
   /** 提交那一刻记下玩家自己的答案(试玩 / 演示不记) */
   _noteMine(nodeId, v) { if (!this.data.isPreview && !this.data.isMock && v) noteMine(this._runSessionScope(), nodeId, v) },
-  _noteKitMine(kit, action, detail) { if (action === 'textconfirm' && kit) this._noPhotoSession = String(kit.sessionId); if (action === 'submit' || action === 'choose' || action === 'textconfirm') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail)) },
+  _noteKitMine(kit, action, detail) {
+    if (action === 'choose' && this.data.playKit?.told) return
+    if (action === 'textconfirm' && kit) this._noPhotoSession = String(kit.sessionId)
+    if (action === 'submit' || action === 'choose' || action === 'textconfirm') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail))
+  },
   /** 旧题卡:选项题记选项文字,填空记原文 */
   _legacyMine(g, answer) { const o = Number(g && g.vm) === 3 && ((g && g.opts) || []).find((x) => x && sameId(x.k, answer)); return o ? { t: String(o.v || o.k || ''), img: o.v ? '' : o.img || '' } : { t: String(answer || '') } },
   _mineFor(nodeId) { return this.data.isPreview ? null : mineMap(this._runSessionScope())[String(nodeId)] || null },
