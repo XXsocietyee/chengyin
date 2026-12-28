@@ -77,7 +77,6 @@ Component({
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
     stopLook: { type: String, value: '' },
-    stopVisible: { type: Boolean, value: true },
     stopCard: { type: String, value: '' },
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
@@ -149,7 +148,7 @@ Component({
   data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }] },
   // L10-034:页面一次 setData 同时改 nodes/player/target/compact 时只重建一次(原来每个属性各自重建)。
   observers: {
-    'subkey, layerStyle, tone, stopVisible': function () {
+    'subkey, layerStyle, tone': function () {
       if (this.data.stopCard && this.data.stopStyle) this._stopRestyle();
     },
     'stopCard, stopLook, target': function () {
@@ -177,7 +176,14 @@ Component({
     },
     // 卸载时清掉 dropIn 挂起的定时器,避免组件销毁后 setTimeout 仍触发 setData
     ready() { if (this.data.stopCard) this._stopMounted(this._stopToken); },
-    detached() { this._mapGone = true; clearTimeout(this._stopTimer); this._stopToken = 0; clearTimeout(this._styleLoadTimer); if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; } }
+    detached() {
+      this._mapGone = true;
+      clearTimeout(this._stopTimer);
+      clearTimeout(this._styleLoadTimer);
+      if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; }
+      if (this.data.stopCard) this.triggerEvent('stopguard', { token: this._stopToken, hold: false });
+      this._stopToken = 0;
+    }
   },
   methods: {
     _stopLock() {
@@ -200,13 +206,13 @@ Component({
     },
     _stopRestyle() {
       const d = this.data, old = d.stopStyle;
-      if (!old || this._mapGone || this._stopToken || !d.stopVisible || !d.mapInstances.length) return;
+      if (!old || this._mapGone || this._stopToken || !d.mapInstances.length) return;
       if (old.subkey === d.subkey && old.layerStyle === d.layerStyle && old.tone === d.tone) return;
       const generation = this._mapGeneration = (this._mapGeneration || 0) + 1;
       this._fitRendered = false;
       clearTimeout(this._styleLoadTimer);
       this.setData({ mapInstances: [], mapLoaded: false }, () => wx.nextTick(() => {
-        if (this._mapGone || generation !== this._mapGeneration || !this.data.stopVisible) return;
+        if (this._mapGone || generation !== this._mapGeneration) return;
         this._stopLock();
         const token = this._stopToken;
         this._styleVisibleAt = this.data.tone === '2077' ? Date.now() + 3500 : 0;

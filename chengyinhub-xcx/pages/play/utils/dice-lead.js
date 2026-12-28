@@ -527,7 +527,7 @@ function track(page, put) {
       }
     }
     const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
-    put({ maps, mini: maps && above && observedStation ? lead : null })
+    put({ maps: maps || !!(d.mapBusy && d.dice.maps), mini: maps && above && observedStation ? lead : null })
   }
   let timer = null
   if (page.data.dice.on) timer = setInterval(sync, 100)
