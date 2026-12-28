@@ -158,11 +158,14 @@
   font-size: 33rpx;
   font-weight: 500;
   border-color: #1c1c1c;
-  transition: transform .18s ease, color .18s ease;
+  transition: color .18s ease;
 }
 .bt--full .bt__opt-k { color: #888; font: normal 23rpx/1 monospace; }
 .bt--full .bt__opt-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.bt--full .bt__opts.is-open .bt__opt.is-on { transform: translateX(15rpx); color: #fff; font-weight: 700; }
+.bt--full .bt__opt-k, .bt--full .bt__opt-t { transition: transform .18s ease; }
+.bt--full.bt--reduced .bt__opt-k, .bt--full.bt--reduced .bt__opt-t { transition: none; }
+.bt--full .bt__opts.is-open .bt__opt.is-on { transform: none; color: #fff; font-weight: 700; }
+.bt--full .bt__opt.is-on .bt__opt-k, .bt--full .bt__opt.is-on .bt__opt-t { transform: translateX(15rpx); }   /* 只移字，行线不动 */
 .bt--full .bt__opt.is-on::after { background: #fff; }
 .bt--full.bt--reduced .bt__opt { transition: none; }
 .bt__confirm {
