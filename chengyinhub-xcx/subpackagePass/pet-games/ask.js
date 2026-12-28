@@ -26,7 +26,7 @@ function log(s, me, t, img = '') {
   s.log.push({ id: s.next++, me, t, img });
 }
 /* 它说着话也能接着点，照网页的 chips：st 一直是 you，只有等它开口的那一下是 think */
-function tell(s, say, hit) { if (s.log.length) K.buzz(s, 'tick'); log(s, 0, say); const ms = K.clamp(say.length * 120, 1100, 3400); s.from = s.t; s.talk = s.t + ms; s.prop.hop = .6; K.act(s, 'sniff'); K.later(s, ms, 'said', hit); }
+function tell(s, say, hit) { K.tone(s, 300, .12, .09); if (s.log.length) K.buzz(s, 'tick'); log(s, 0, say); const ms = K.clamp(say.length * 120, 1100, 3400); s.from = s.t; s.talk = s.t + ms; s.prop.hop = .6; K.act(s, 'sniff'); K.later(s, ms, 'said', hit); }
 /* 它开口时左右摇、小跳，说完很快站住，数照网页 askIt 的 step */
 const sway = (s, on) => { const t = Math.min(s.t, s.talk) - s.from; return s.reduced || !s.talk ? [0, 0] : [Math.sin(t / 90) * .045 * (on ? 1 : Math.exp((s.talk - s.t) / 158)), on ? Math.abs(Math.sin(t / 130)) * .22 : 0]; };
 module.exports = Object.assign(K.define('ask', {
@@ -34,14 +34,23 @@ module.exports = Object.assign(K.define('ask', {
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = valid(a.items, 'q').map(({ q, say, back }) => ({ t: q, say, back }));
     K.place(s, D, c.w * .1 * D / c.f, z / o.k); K.side(s, D * .97, 1);
-    Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), next: 0, log: [], was: [], back: null, talk: 0, hit: -999, st: 'you' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
+    Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), next: 0, log: [], was: [], shown: [], back: null, talk: 0, hit: -999, st: 'you' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
     open(s) { if (s.open) tell(s, s.open); },
     follow(s, back) { s.st = 'you'; s.back = back; },
-    answer(s, a) { s.st = 'you'; s.back = a.back; if (!s.back) s.source = null; tell(s, a.say, a.hit); },
-    said(s, hit) { if (hit) { K.act(s, 'poke', 700 /* 抖完回到待机，脸朝玩家 */); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
-    more(s) { tell(s, s.more); s.more = ''; }
+    shown(s, say) { tell(s, say); },
+    answer(s, a) {
+      s.tm = s.tm.filter(t => t.name !== 'said');
+      s.st = 'you'; s.back = a.back;
+      if (!s.back) s.source = null;
+      tell(s, a.say, a.hit);
+    },
+    said(s, hit) { if (hit) { K.act(s, 'poke', 700 /* 抖完回到待机，脸朝玩家 */); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && !s.reminded && (s.more || s.hidden)) K.later(s, 500, 'more'); },
+    more(s) {
+      if (!s.more && (!s.hidden || s.bag)) return;
+      tell(s, s.more || '拿件东西给我看看？'); s.more = ''; s.reminded = true;
+    }
   },
   input(s, ev) {
     if (ev.type === 'down') { const c = s.cam, q = s.prop, a = K.C.px(c, q.d, q.x, q.top), b = K.C.px(c, q.d, q.x, 0); if (ev.y > a.y - 12 && ev.y < b.y + 12 && Math.abs(ev.x - b.x) < 80) { q.hop = 1; s.hit = s.t; K.buzz(s, 'press'); } return; }   // 点那样东西，它抖一下
@@ -53,6 +62,7 @@ module.exports = Object.assign(K.define('ask', {
       s.bag = i === 'bag';
       if (!q.say) return;
       s.source = q.key;
+      if ((q.label || q.img) && !s.shown.includes(q.key)) s.shown.push(q.key);
     } else if (!q.say) return K.end(s, true);
     const hit = !local && !s.back;
     const back = s.back ? [] : valid(q.back, 't');
@@ -60,11 +70,13 @@ module.exports = Object.assign(K.define('ask', {
     if (hit) s.question = s.left.splice(i, 1)[0];
     s.back = null;
     if (!s.log.length && s.open) log(s, 0, s.open);
-    s.tm = []; log(s, 1, q.t, q.img); s.st = 'think'; K.buzz(s, 'press');
+    s.tm = s.tm.filter(t => t.name === 'shown'); log(s, 1, q.t, q.img); s.st = 'think'; K.buzz(s, 'press');
     if (local || s.source) { K.act(s, local ? 'sniff' : 'poke'); K.hop(s, local ? 1 : 2); }
-    // 出示后先放出追问。已经追问或物品失效时，清掉还没说的那句。
-    if (q.img && back.length) K.later(s, 450, 'follow', back);
-    K.later(s, q.img ? 700 : 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
+    // 反问先可点，出示物品的回话独立计时。物品失效仍由 refresh 清掉两句。
+    if ((q.img || q.label) && back.length) {
+      K.later(s, 450, 'follow', back);
+      K.later(s, 700, 'shown', q.say);
+    } else K.later(s, q.img || q.label ? 700 : 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
   },
   step() {},
   view(s) {

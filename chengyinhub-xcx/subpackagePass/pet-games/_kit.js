@@ -12,8 +12,8 @@ function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^
 const later = (s, ms, name, arg) => { s.tm.push({ at: s.t + ms, name, arg: arg === undefined ? null : arg }); };
 /* 一下子的事：震动、说话、跳。组件按 i 的先后各演一次 */
 const fx = (s, k, o) => { s.fx.push(Object.assign({ i: ++s.fxi, k }, o)); if (s.fx.length > 40) s.fx.shift(); };
-/* 原型的提示音照抄在各个玩法里；声音这一版不做（业主定的），以后要做只改这一行 */
-const tone = () => {};
+// 玩法只发音高、时长和响度，组件按事件序号交给同一个声音开关。
+const tone = (s, hz, long, loud) => fx(s, 'tone', { hz, long, loud });
 /* 震动只用 core/haptic.js 的 TABLE 里有的名字，轻重照网页的毫秒，整张表在 tests/playrun/pet/notes/m4-h-map.md */
 const buzz = (s, name) => fx(s, 'feel', { name });
 const say = (s, key) => fx(s, 'say', { say: key });

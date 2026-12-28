@@ -62,6 +62,24 @@ const SOUNDS = {
   },
 };
 
+// 宠物模式也只听故事页的「音频」，和题目共用音色、旁白压低、并发上限与静音。
+const PET = {
+  throwBall: [['tock', 620, 0, .08]],
+  catchBall: [['bell', 740, 0, .08, .16]],
+  ballFloor: [['tock', 200, 0, .09]],
+  dieFloor: [['tock', 170, 0, .1]],
+  takePart: [['bell', 659, 0, .08, .2], ['bell', 880, .09, .08, .24]],
+  dig: [['tock', 100, 0, .07], ['hiss', 260, 0, .08]],
+  found: [['bell', 784, 0, .1, .28]],
+  rub: [['hiss', 1600, 0, .07]],
+  land: [['tock', 120, 0, .1], ['tock', 360, .025, .05]],
+  ground: [['tock', 440, 0, .08]],
+  lift: [['bell', 520, 0, .08, .16]],
+  stamp: [['tock', 92, 0, .15], ['tock', 920, .045, .08]],
+  petWin: DONE,
+  petLoss: [['tock', 220, 0, .1]],
+};
+
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const quiet = (p) => { if (p && typeof p.catch === 'function') p.catch(() => {}); };
 
@@ -153,14 +171,18 @@ function createSound(options) {
     try {
       if (!host.on()) return false;
       const look = own(SOUNDS, host.look()) ? host.look() : 'stardust';
-      if (!own(SOUNDS[look], name) || !open()) return false;
+      // 同一帧里的和声、快门双响不能被同名节流吞掉。
+      const tone = name === 'petTone' && o && o.hz > 0 && o.hz <= 20000 && o.long > 0 && o.long <= 2 && o.loud > 0;
+      const notes = tone ? [['bell', o.hz, 0, o.loud, o.long]] :
+        own(PET, name) ? PET[name] : own(SOUNDS[look], name) ? SOUNDS[look][name] : null;
+      if (!notes || !open()) return false;
       if (ctx.state && ctx.state !== 'running') quiet(ctx.resume());
       const now = ctx.currentTime;
-      if (now - last[name] < GAP) return false;
+      if (!tone && now - last[name] < GAP) return false;
       last[name] = now;
       live = live.filter((v) => v.to > now);
       const step = Math.min(OCTAVE, Math.max(0, Number((o || {}).step) || 0)), soft = host.soft() ? SOFT : 1;
-      SOUNDS[look][name].forEach((n) => note(n, look, 2 ** (step / 12), soft));
+      notes.forEach((n) => note(n, look, 2 ** (step / 12), soft));
       return true;
     } catch (e) { return false; }
   }

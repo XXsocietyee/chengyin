@@ -4,6 +4,8 @@
 const { readBig, width } = require('../../core/measure.js'), base = require('../../core/base-behavior.js'), { PETS, petLine } = require('../../core/pet.js'), { speakAs } = require('../run-pet/pets.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
 const C = require('./cam.js'), T = require('./things.js'), { PARTS, RATIO, HELD } = require('./parts.js'), M = require('./move.js'), { createSprites } = require('./sprites.js'), { createWords } = require('./words.js'), { boxOf } = require('../run-ground/things.js'), space = require('../run-pet/space.js'), LENS = require('../run-ground/lens.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), S = require('../scene-pic/scene.js'), I = require('./icons.js'), art = require('./art.js'), Q = require('./asks.js'), { createClock } = require('./clock.js'), { createDie, cube } = require('./die.js'), { FLY } = require('./games/_kit.js'), { skin } = require('../../skins/index.js'), { pickCanvas, moveScale, stillScale } = require('../../core/canvas.js'), { TAG } = require('./ai.js');
 const chat = require('./chat.js');
+const sound = require('../../core/sound.js');
+const tone = (hz, long = .14, loud = .08) => sound.play('petTone', { hz, long, loud });
 let askRound = 0;
 const FRAME = 33, FAST = 16 /* 玩的时候每帧都算，和网页一样跟手；平时两帧一次 */, COME = 6000, HOME = { free: { x: 0, near: .99 }, arrive: { x: -.42, near: 1.02 /* 网页停在这 */ } }, IDLE = 5000, SNACK = 3, CRUMB = '#c98a45' /* ds-ok 饼干的颜色，照原型 pet.js 的 eat() */, FREE = /^(hello|back|chat|near|here|end|eat|full|done)$/;   // 这几句随时说；手碰出来的那些 700 毫秒里只说第一句，照网页
 const LAMP = { paper: 230, survival: 255 };   // 钟面的光偏黄：蓝的这一路原来多亮，它照样吃雾；夜里那两种没有，是白的
@@ -70,8 +72,8 @@ Component({
     },
     /* 回到故事：锚点原样还回去。这一章走完了就带上 end，故事翻到最后 */
     close(more) { if (!this.k) return; const a = (this.data.data || {}).anchor, end = this.data.fin; this.shut(); this.fireDone(Object.assign({ anchor: a, snack: this.snack }, end ? { end } : {}, more)); },
-    /* 带上这一站，故事滚到它；只有玩完这一站从收尾那颗回去的（win）才接着开题 */
-    tapClose() { const l = this.leg(), d = this.data; this.fireFeel('press'); this.close(l && l.stop != null ? { go: l.stop, quiz: d.face === 'end' && !!d.end && d.end.win } : {}); },
+    /* 带上这一站，故事滚到它；只有从收尾按钮回去才接着开题，到站和权限仍由故事页核验 */
+    tapClose() { if (!this.k) return; const l = this.leg(), d = this.data; this.fireFeel('press'); this.close(l && l.stop != null ? { go: l.stop, quiz: d.face === 'end' && !!d.end } : {}); },
     size() {
       const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), m = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null;
       this.bottomInset = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
@@ -143,7 +145,7 @@ Component({
     /* 一样大件：底图加会动的层，绕脚底歪。q 的位置是按路上那一套图算的，这里换成眼下这个角度的。
        转的时候两套图放在同一个框里，都按眼下的角度斜好（sk），走到一半直接换，不叠着 */
     whole(name, q, mv, ms) {
-      const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
+      const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced || !!q.fixed, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
       const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : (v => ({ a: v, b: v, u: 0 }))(T.VIEW[q.side] && T.VIEW[q.side][name] && this.ready(this.faces(name, q.side)) ? q.side : 0) /* 两边的图没到先用正面的 */, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
       const late = u > .5, main = late ? b : a, fm = late ? fb : fa, slope = y => (C.EYE - h * z * tall * c.d1 / q.near / c.f / 2) / (c.d1 / q.near) * Math.tan(y / 100), sk = a === b ? 0 : slope(this.vw.y) - slope(main), date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
       const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z, layers = pics(d.layers, main);
@@ -184,7 +186,7 @@ Component({
       const g = this.bp; if (g) { const m = g.hold && mouth(0), q = m ? { x: b.x, y: m.y } : C.px(c, g.d, g.x, g.y), r = m ? B.R / c.pu * m.H : B.R * c.f / g.d; small('ball', 'x:ball-' + this.ground, q.x, q.y, r * 2, m ? front : Math.min(1.15, C.nearOf(c, g.d)), { rot: g.rot, shadow: m ? 0 : 1 }); }
       /* 饼干翻着跟头送到嘴边，照原型 eat() */
       if (this.bite) { const T = now - this.bite, u = Math.min(1, T / 500), z = T < 500 ? 1 : 1 - (T - 500) / 500, m = mouth(Math.sin(u * Math.PI) * 2.4), s = m.H * .28 * z, sy = Math.abs(Math.sin(1.6 + u * 5)) + .17 * Math.abs(Math.cos(1.6 + u * 5)); if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, m.y - s * (1 - sy) / 2, s, front, { sy }); }
-      if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t > .85, k = hit && t < 1.2 ? Math.exp((.85 - t) * 14) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); q.y += e * (b.bottom - b.h - c.tall * .1 - H * s / 2 - q.y); /* 停在举起的手上面，跳起来也跟着走，矮屏、高个子都不盖住脸 */ room = Math.round(((b.h + c.tall * .1 + (r < 1 ? 1.7 : 1.3) * 2.3 * c.f / 9 + 8) / (b.h / .98) - 1) * 100) / 100; /* 话说在纸的上面，不压着字 */ a.push(this.spot('paper', q.x, q.y, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
+      if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t >= .85, k = hit && t < 1.2 ? Math.exp((.85 - t) * 14) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); q.y += e * (b.bottom - b.h - c.tall * .1 - H * s / 2 - q.y); /* 停在举起的手上面，跳起来也跟着走，矮屏、高个子都不盖住脸 */ room = Math.round(((b.h + c.tall * .1 + (r < 1 ? 1.7 : 1.3) * 2.3 * c.f / 9 + 8) / (b.h / .98) - 1) * 100) / 100; /* 话说在纸的上面，不压着字 */ a.push(this.spot('paper', q.x, q.y, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
       if (room !== (this.high || 0)) this.tell('room', this.high = room);
       this.lay(a.concat(this.words3(p && l && !l.thing && l.word ? { words: [{ id: 'prop', text: l.word, d: p.d, x: p.x, u: l.word.length > 2 ? 4.6 : 6.4 }], walk: L.ROAD + L.REST - p.d } : null, ms))); this.wear(l);
     },
@@ -232,9 +234,9 @@ Component({
     async dig() {
       const id = ++this.job, k = this.k, fast = this.data.reduced, live = () => this.k === k && this.job === id; this.playing = this.digging = 1; const d = LENS.toLand(this.view(), HOME.free).d + 2.4, X = this.data.face === 'arrive' ? -1.4 : 2.8, soil = Object.assign(this.land(d - .4, X + .6), { n: 2, up: .02 });   // 往前两格多、往边上挪一点，土从脚边扬起来，都照原型
       await this.reach(this.land(d, X), 22, live); if (!live()) { this.playing = 0; return; }
-      for (let i = 0; i < 7 && live(); i++) { this.tell('act', 'sniff'); this.tell('squash', -1.4); this.tell('puff', soil); this.fireFeel('tick'); if (!await k.wait(fast ? 10 : i < 6 ? 195 : 130)) break; }
+      for (let i = 0; i < 7 && live(); i++) { this.tell('act', 'sniff'); this.tell('squash', -1.4); this.tell('puff', soil); if (!fast || !i) sound.play('dig'); this.fireFeel('tick'); if (!await k.wait(fast ? 10 : i < 6 ? 195 : 130)) break; }
       if (!live()) { this.playing = 0; return; } this.digging = 0; const l = this.leg(); if (!l) { this.playing = 0; return; }
-      this.hold = null; this.heldAt = k.now(); this.setData({ held: { st: '' } }); this.tell('hop', 2); this.say('dig'); this.fireFeel('hit'); this.last = k.now() - IDLE; this.demoAt = -1e9;
+      this.hold = null; this.heldAt = k.now(); this.setData({ held: { st: '' } }); this.tell('hop', 2); this.say('dig'); sound.play('found'); this.fireFeel('hit'); this.last = k.now() - IDLE; this.demoAt = -1e9;
       await this.tell('to', HOME[this.data.mode], { land: 1, max: 22, tol: 1.65 });   // 离家门口还有一格半就停下举起来，照网页；再远一点 brain 会当它没到家
       if (!live()) return; this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
     },
@@ -242,7 +244,7 @@ Component({
     onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
     body() { const b = this.tell('box'); if (b && b.h) return b; const end = this.data.face === 'end', c = end ? this.cam() : C.make(this.w, this.h, this.data.mode), p = this.tell('at') || (end ? { x: 0, near: 1 } : HOME.free), t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
     take() {
-      const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(); this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: this.hold.a, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w - 48, c.h - 104 - this.bottomInset] }; } this.setData({ held: null }); const w = this.owe; this.owe = null; if (w) { this.tell('act', ...w); this.busyTill = this.k.now() + w[1] + 200; } else this.tell('act', 'poke', 700); this.fireFeel('press'); this.k.after(45, () => this.fireFeel('hit')); this.last = this.k.now();
+      const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(); this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: this.hold.a, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w - 48, c.h - 104 - this.bottomInset] }; } this.setData({ held: null }); const w = this.owe; this.owe = null; if (w) { this.tell('act', ...w); this.busyTill = this.k.now() + w[1] + 200; } else this.tell('act', 'poke', 700); sound.play('takePart'); this.fireFeel('press'); this.k.after(45, () => this.fireFeel('hit')); this.last = this.k.now();
       this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); this.tray();
     },
     /* 收进来的那件的图：「获得」由页面统一提示，和背包得的排一队 */
@@ -304,7 +306,7 @@ Component({
     pt(e) { const t = e.touches && e.touches[0] || e.changedTouches && e.changedTouches[0] || {}; return { x: t.clientX == null ? t.x || 0 : t.clientX, y: t.clientY == null ? t.y || 0 : t.clientY, t: e.timeStamp || 0 }; },
     onDown(e) {
       if (this.coming) return;
-      if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('down', p); return; } if (this.data.face === 'end') return; this.wake();
+      if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('down', p); if (this.gs.id === 'fit') this.draw(0); return; } if (this.data.face === 'end') return; this.wake();
       const b = this.body(), on = p.y > b.top - 6 && p.y < b.bottom + 8 && Math.abs(p.x - b.x) < Math.max(26, b.w) && !this.flying; this.touch = { p, l: p, on, mv: 0, rub: 0, h: [p] }; this.hitOn(p, on);
       if (on && !this.digging) { this.tell('press', p.x, p.y); this.touch.off = this.k.after(330, () => { const t = this.touch; if (!t || t.mv >= 10 || t.rubbing) return; if (this.data.held) this.take(); this.lift(t); }); }
     },
@@ -313,7 +315,7 @@ Component({
       const d = Math.hypot(p.x - t.l.x, p.y - t.l.y); t.mv = Math.max(t.mv, Math.hypot(p.x - t.p.x, p.y - t.p.y)); t.h.push(p); if (t.h.length > 6) t.h.shift(); t.l = p; if (!t.on || this.digging) return;
       if (t.up) return this.tell('hold', p.x, p.y);
       const a = t.h[t.h.length - 2] || p; if (!this.tell('stroke', p.x, p.y, p.x - a.x, p.y - a.y, t.mv < 10)) return; t.rub += d;
-      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; if (!this.data.held) { this.job++; this.playing = 0; } this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; this.fireFeel('tick'); this.tell('tuft', p.x, p.y); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
+      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; if (!this.data.held) { this.job++; this.playing = 0; } this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; sound.play('rub'); this.fireFeel('tick'); this.tell('tuft', p.x, p.y); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
     },
     onUp(e) {
       if (!this.k) return; this.hitOff(); const p = this.pt(e); if (this.gs) { this.feed('up', p); return; } const t = this.touch; this.touch = null; if (!t) return; if (t.off) t.off(); if (!t.up) this.tell('loose');
@@ -323,11 +325,13 @@ Component({
     onCancel() { if (this.gs) { this.feed('cancel', { x: 0, y: 0 }); return; } this.lift0(); },
     lift0() { this.hitOff(); const t = this.touch; this.touch = null; if (t && t.off) t.off(); if (t && t.up) this.drop(t, 0); else if (t) this.tell('loose'); },
     poke(p) {
+      const b = this.body();
+      tone(320 + 480 * clamp((b.bottom - p.y) / b.h, 0, 1));
       const z = this.tell('prod', p.x, p.y), now = this.k.now(); this.taps = now - this.touchAt < 1600 ? this.taps + 1 : 1; this.touchAt = now; this.job++; this.playing = 0;
       if (z === 'head') this.say('head'); else if (z === 'foot') { this.tell('hop', 2); this.say('foot'); } else { this.tell('act', 'poke', 1000); this.tell('hop', this.taps > 2 ? 3 : 0); this.say(this.taps === 1 ? 'poke' : this.taps < 4 ? 'again' : 'lots'); }
       this.fireFeel('press'); this.busyTill = now + 1300;
     },
-    lift(t) { t.up = 1; this.grip = t; this.air = 0; this.want = null; this.job++; this.playing = 0; this.tell('pose', 'cheer', 5); this.tell('hold', t.l.x, t.l.y); this.fireFeel('hit'); this.say('lift'); },
+    lift(t) { sound.play('lift'); t.up = 1; this.grip = t; this.air = 0; this.want = null; this.job++; this.playing = 0; this.tell('pose', 'cheer', 5); this.tell('hold', t.l.x, t.l.y); this.fireFeel('hit'); this.say('lift'); },
     /* 松手：照手指最后那一下的快慢飞出去，落地了才知道是摔了（drop）、飞远了（fly）还是站稳了（land）。p 是 0 就直直放下。
        只看松手前 0.1 秒：手停稳了再松就直着落下（网页会甩出去，那是毛病）。飞着时 this.air 有值，戳它、点地都不打断；最多六秒 */
     async drop(t, p) {
@@ -335,7 +339,7 @@ Component({
       const h = p ? t.h.filter(q => p.t - q.t < 100) : [], a = h[0] || t.l, b = h[h.length - 1] || t.l, T0 = p ? Math.max(.03, (b.t - a.t) / 1000) : Infinity, k = this.k, id = this.air = this.airs = (this.airs || 0) + 1; this.job++; this.playing = 1; let off;
       const r = await Promise.race([this.tell('fling', (b.x - a.x) / T0, (a.y - b.y) / T0), new Promise(go => { off = k.after(6000, go); })]); off(); if (this.air !== id) return;
       const to = this.want; this.air = this.playing = 0; this.want = null; this.out = 1; if (!r || this.k !== k || this.gs || this.data.face === 'end') return;
-      this.fireFeel('hit'); this.tell('act', r === 'drop' ? 'sad' : 'poke', r === 'drop' ? 1100 : 900); this.say(r); this.last = this.busyTill = k.now() + 1000; if (to) this.walk(to); else this.brain(0);
+      sound.play('land'); this.fireFeel('hit'); this.tell('act', r === 'drop' ? 'sad' : 'poke', r === 'drop' ? 1100 : 900); this.say(r); this.last = this.busyTill = k.now() + 1000; if (to) this.walk(to); else this.brain(0);
     },
     tapGround(p) {
       if (this.onProp(p)) {
@@ -347,6 +351,7 @@ Component({
         this.say('far');
       }
       const v = this.view(), f = LENS.focal(this.h), kx = (p.x - this.w / 2) / f, ky = (p.y - v.hor) / f, r = Math.hypot(1, kx); if (ky <= .01 || this.data.face !== 'road' || this.digging || this.data.held || this.data.ballOut) return;
+      sound.play('ground');
       const d = clamp(LENS.EYE / ky * r, 9, 60) / r, to = this.land(d, kx * d); this.tell('halo', Object.assign({ big: this.data.reduced ? 2 : 1 /* 它一下就站上去了，圈大一点才露得出来 */, tap: 1 }, to)); if (this.air) this.want = to; else this.walk(to);
     },
 
@@ -361,14 +366,14 @@ Component({
     },
     /* 扔出去它就追，叼住了跑回来；拎起来、摸着它、开始玩了，球就回托盘。照原型 brain() 的 fetch / back */
     throwBall(vx, vy) {
-      if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const k = this.k, home = () => HOME[this.data.mode]; this.job++; if (this.data.reduced) { this.tell('put', home()); this.fireFeel('press'); this.fetched(); return; }
+      if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const k = this.k, home = () => HOME[this.data.mode]; this.job++; sound.play('throwBall'); if (this.data.reduced) { this.tell('put', home()); this.fireFeel('press'); this.fetched(); return; }
       this.playing = 1; const s = B.start(vx, vy, this.ground === 'stardust'); this.bp = B.step(this.data.face === 'arrive' ? B.aim(s, this.side()) : s, FAST) /* 画比算早一拍，先走一步补上 */; this.setData({ ballOut: true }); this.fireFeel('press');
       const back = this.calls = () => { off(); this.calls = null; if (this.k !== k) return; this.flying = this.bp = null; this.setData({ ballOut: false }); };
       let lt = k.now(); const off = k.every(FAST, () => {
         const n = k.now(), dt = Math.min(100, n - lt), t = this.touch; lt = n; if (this.gs || this.air || t && (t.up || t.rubbing)) return back(); this.playing = 1;
         if (this.bp.hold) { if (this.off(home()) < 1) { back(); return this.fetched(); } return this.tell('to', home(), { land: 1, max: 26, tol: .7 }); }
-        const b = this.bp = B.step(this.bp, dt), at = this.land(b.d, b.x); if (b.hit) this.tell('puff', Object.assign({ n: 1 }, at)); this.tell('to', at, { land: 1, max: 30, tol: .25, chase: 1 });
-        if (b.y < 4.5 && this.off(at) < .8) { this.bp = this.flying = { hold: 1, rot: b.rot }; this.tell('hop', 1); this.fireFeel('tick'); }
+        const b = this.bp = B.step(this.bp, dt), at = this.land(b.d, b.x); if (b.hit) { sound.play('ballFloor'); this.tell('puff', Object.assign({ n: 1 }, at)); } this.tell('to', at, { land: 1, max: 30, tol: .25, chase: 1 });
+        if (b.y < 4.5 && this.off(at) < .8) { this.bp = this.flying = { hold: 1, rot: b.rot }; sound.play('catchBall'); this.tell('hop', 1); this.fireFeel('tick'); }
       });
     },
     /* 到站：球最后停在它站的那一侧、立着的东西前面。x 不出屏幕，也不越过它 */
@@ -379,7 +384,7 @@ Component({
       /* 球还在外面就收回托盘，停下来吃；举着的先收下；正刨着就放下，吃完再刨 */
       if (this.calls) this.calls(); if (this.data.held) this.take(); if (this.digging === 1) { this.digging = 0; (this.todo = this.todo || []).unshift({ k: 'dig' }); }
       this.job++; this.playing = this.pk ? 1 : 0; this.out = 1; this.snack--; const k = this.k; this.bite = k.now(); this.setData({ snack: this.snack }); this.tell('hop', 2); this.tell('act', 'poke', 1100); this.fireFeel('press'); this.busyTill = this.eating = k.now() + 1100;
-      [520, 700, 880].forEach((t, i) => k.after(t, () => { this.tell('squash', -2.4); this.fireFeel('tick'); this.tell('puff', Object.assign({}, this.tell('at') || HOME.free, { n: 2, color: CRUMB, up: .4 })); })); k.after(900, () => this.say('eat')); this.next();
+      [520, 700, 880].forEach((t, i) => k.after(t, () => { tone(240 - i * 40, .1); this.tell('squash', -2.4); this.fireFeel('tick'); this.tell('puff', Object.assign({}, this.tell('at') || HOME.free, { n: 2, color: CRUMB, up: .4 })); })); k.after(900, () => this.say('eat')); this.next();
     },
 
     /* ---------- 小游戏：手势喂进去，view 画出来 ---------- */
@@ -399,23 +404,33 @@ Component({
     draw(ms) {
       if (!this.k) return; const v = this.g.view(this.gs), c = this.cam(), p = v.pet || {};
       const key = (p.pose ? p.pose.join() : p.act) + (p.flip ? 'f' : '') + (p.n || 0); if (key !== this.petKey) { this.petKey = key; if (p.pose) this.tell('pose', p.pose[0], p.pose[1], { flip: p.flip }); else this.tell('act', p.act, 0, { flip: p.flip }); } if (p.pos) this.tell('put', p.pos); { const up = p.lift || 0, flat = /hop|ask|light/.test(this.gs.id); if (up !== this.up0) this.tell('raise', this.up0 = up, flat); }
-      (v.fx || []).forEach(f => { if (f.i <= this.fxAt) return; this.fxAt = f.i; if (f.k === 'feel') this.fireFeel(f.name); else if (f.k === 'say') this.say(f.say); else if (f.k === 'flash') { const n = this.data.flash + 1; this.setData({ flash: n }); this.soon(() => this.setData({ flashGo: n })); } else this.tell(f.k, f.n == null ? f.v : f.n); });
+      (v.fx || []).forEach(f => { if (f.i <= this.fxAt) return; this.fxAt = f.i;
+        if (f.k === 'tone') sound.play('petTone', f);
+        else if (f.k === 'feel') { if (f.name === 'bounce') sound.play('dieFloor'); this.fireFeel(f.name); }
+        else if (f.k === 'say') this.say(f.say); else if (f.k === 'flash') { const n = this.data.flash + 1; this.setData({ flash: n }); this.soon(() => this.setData({ flashGo: n })); } else this.tell(f.k, f.n == null ? f.v : f.n); });
       if (v.die) this.dieGo(v.die);
       const game = this.gs;
       if (game.id === 'fit' && v.hint) v.hint = { ...v.hint, kind: 'side', pull: null };
       if (game.id === 'watch') v.prog = { n: game.st === 'show' ? 1 : 0, of: 1 };
       if (game.id === 'ask') v.prog = { n: game.items.length - game.left.length, of: game.items.length };
       const st = o => { const b = C.box(c, o), z = o.bump ? ' scale(' + (1 + o.bump * .08).toFixed(3) + ',' + (1 - o.bump * .1).toFixed(3) + ')' : ''; return place(b, (o.rot ? ' rotate(' + o.rot + 'rad)' : '') + z) + (o.alpha != null ? ';opacity:' + o.alpha : '') + (o.text ? ';font-size:' + n1(b.h / 1.16) + 'px' : ''); };
+      const all = v.things || [], pic = q => q.img;
+      const layers = all.filter(pic).reduce((l, q) => l.concat(this.item(q, ms || 0)), this.words3(v, ms).concat(this.ring(v.dial)));
+      // 无转轴仍沿用进场换角度，圈心跟随实际显示的那一帧。
+      if (v.hint && game.id === 'turn' && all[0].fixed) {
+        const prop = layers.find(q => q.id === 'prop');
+        if (prop) Object.assign(v.hint.at[0], { x: prop.x, lift: prop.up + prop.scale / 2 });
+      }
       /* 示范的大小照网页的 cue；出来那一下记住走到哪，动画从那里接着走 */
       const h = v.hint, z = h && { turn: [128, 128], tap: [120, 120], up: [62, 62], side: [116, 58] }[h.kind] || [76, 76], pull = h && (h.pull || h.rise && [0, -h.rise]), up = pull && !h.still ? ';animation:none;opacity:' + Math.sin(h.u * Math.PI).toFixed(2) + ';transform:translate(' + n1(pull[0] * h.u) + 'px,' + n1(pull[1] * h.u) + 'px)' : '', go = h && h.ms && !h.still && (this.data.hint && this.data.hint.kind === h.kind && !this.data.hint.still ? this.cueGo : this.cueGo = ';animation-delay:-' + Math.round(h.u * h.ms) + 'ms') || '', hs = h && { kind: h.kind, still: !!h.still, at: h.at.map((q, i) => { const b = C.box(c, q), w = n1(z[0] * (q.far || 1)), e = n1(z[1] * (q.far || 1)); return { i, st: 'left:' + n1(b.x) + 'px;top:' + n1(b.y) + 'px;width:' + w + 'px;height:' + e + 'px;margin:' + -e / 2 + 'px 0 0 ' + -w / 2 + 'px' + (up || go + (h.kind === 'side' ? ';--sway:' + q.sway + 'px' : '')) }; }) }, o = this.data, set = {}, put = (k, x) => { if (JSON.stringify(o[k]) !== JSON.stringify(x)) set[k] = x; };
-      const all = v.things || [], pic = q => q.img; this.lay(all.filter(pic).reduce((l, q) => l.concat(this.item(q, ms || 0)), this.words3(v, ms).concat(this.ring(v.dial)))); const l = this.leg(), hat = l && l.carry ? l.carry + (this.won() ? '*' : '') : '-'; if (hat !== this.cap) { this.cap = hat; this.tell('carry', hat === '-' ? '' : this.won() && this.src('c:' + l.carry) ? this.stamp() : this.src('c:' + l.carry)); } put('things', all.filter(q => !pic(q)).map(q => this.thing(q, st(q))));
+      this.lay(layers); const l = this.leg(), hat = l && l.carry ? l.carry + (this.won() ? '*' : '') : '-'; if (hat !== this.cap) { this.cap = hat; this.tell('carry', hat === '-' ? '' : this.won() && this.src('c:' + l.carry) ? this.stamp() : this.src('c:' + l.carry)); } put('things', all.filter(q => !pic(q)).map(q => this.thing(q, st(q))));
       /* 示范淡进 0.33 秒，淡出 0.2 秒 */
-      const cue = hs && hs.at.length && z[0] !== 76; if (cue || !this.cueOff) this.cueOff = cue ? 0 : o.hint && o.cueOn ? this.gs.t : 0; if (hs && hs.at.length || !this.cueOff || this.gs.t - this.cueOff > 200) { put('hint', hs && hs.at.length ? hs : null); if (!cue) this.cueOff = 0; } put('cueOn', !!(cue && o.hint && this.gs.t > 50));
+      const cue = hs && hs.at.length && z[0] !== 76; if (cue || !this.cueOff) this.cueOff = cue || game.id === 'fit' ? 0 : o.hint && o.cueOn ? this.gs.t : 0; if (hs && hs.at.length || !this.cueOff || this.gs.t - this.cueOff > 200) { put('hint', hs && hs.at.length ? hs : null); if (!cue) this.cueOff = 0; } put('cueOn', !!(cue && o.hint && this.gs.t > 50));
       put('prog', v.prog ? { on: v.prog.n, of: v.prog.of, need: v.prog.need || 0, him: v.prog.him == null ? -1 : v.prog.him, dots: Array.from({ length: v.prog.of }, (_, i) => ({ i })) } : null); put('bar', v.bar == null ? null : Math.round(v.bar * 40) / 40); put('btn', v.btn ? { text: v.btn.text, hold: !!v.btn.hold, cls: (v.btn.hold ? 'is-ink is-hold ' : '') + (v.btn.on ? 'is-down ' : '') + (v.btn.wait ? 'is-wait ' : '') + (h && (h.kind === 'btn' || h.kind === 'hold') ? 'is-hint' + (h.still ? ' is-rest' : '') : '') } : null);
       if (v.log) {
         const pet = this.petId(), turn = this.round + ':' + this.gs.next;
         put('log', v.log.map(q => ({ ...q, t: petLine(q.t, pet) })));
-        const picked = game.back && !game.source && this.answers[game.question];
+        const picked = game.back && this.answers[game.source || game.question];
         const choices = game.bag ? [] : v.options.map((t, i) => ({ i, t: petLine(t, pet), fin: !!v.fin, picked: !!picked && picked.i === i && picked.t === t, turn }));
         for (const { i, label, t, img } of this.g.menu(this.gs, this.askList)) choices.push({ i, t: label || t, img: img || '', turn });
         put('options', choices);
@@ -429,17 +444,36 @@ Component({
       const g = this.gs, k = this.k, same = () => this.k === k && this.gs && this.gs.id === g.id && this.data.dieOn; this.dieOff(); this.dieK = 0; this.dzWait = 1; k.after(1200, () => { if (same() && !this.dz) this.dzWait = 0; });
       this.setData({ dieOn: true }, () => pickCanvas(this, '#die').then(q => {
         if (!same() || this.dz) return; const c = q && q.canvas, W = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-        this.dz = c && createDie({ canvas: c, W: this.w, H: this.h, dpr: W.pixelRatio || 2, hor: this.cam().hor, look: this.ground, pal: this.data.pal, reduced: this.data.reduced, clock: { now: () => k.now(), raf: f => c.requestAnimationFrame(f), caf: i => c.cancelAnimationFrame(i) }, canvas2d: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), onLost: () => this.dieLost(), onHit: h => { this.fireFeel('bounce'); this.tell('puff', Object.assign(C.at(this.cam(), h.d, h.x), { n: 1 })); } }) || null;
+        this.dz = c && createDie({ canvas: c, W: this.w, H: this.h, dpr: W.pixelRatio || 2, hor: this.cam().hor, look: this.ground, pal: this.data.pal, reduced: this.data.reduced, clock: { now: () => k.now(), raf: f => c.requestAnimationFrame(f), caf: i => c.cancelAnimationFrame(i) }, canvas2d: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), onLost: () => this.dieLost(), onHit: h => { sound.play('dieFloor'); this.fireFeel('bounce'); this.tell('puff', Object.assign(C.at(this.cam(), h.d, h.x), { n: 1 })); } }) || null;
         if (!this.dz) this.dzWait = 0;
       }));
     },
-    dieOff() { if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
-    dieLost() { this.dieOff(); this.dieLand(300); },
+    dieOff() { this.roll = null; if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
+    dieLost() {
+      const roll = this.roll;
+      this.dieOff();
+      if (roll && this.gs && this.gs.die.on) {
+        this.roll = roll;
+        this.dieLand(Math.max(0, FLY - (this.gs.t - this.gs.die.t0)));
+      }
+    },
     /* 过 ms 毫秒告诉小游戏：停稳了 */
-    dieLand(ms) { const n = this.dieK; this.k.after(ms, () => { if (this.gs && this.dieK === n) this.gs = this.g.input(this.gs, { type: 'land' }); }); },
+    dieLand(ms) {
+      const roll = this.roll;
+      this.k.after(ms, () => {
+        if (!this.gs || !roll || this.roll !== roll || !this.gs.die.on) return;
+        if (!this.dz && !this.data.reduced) sound.play('dieFloor');
+        this.gs = this.g.input(this.gs, { type: 'land' });
+      });
+    },
     dieGo(d) {
       let z = this.dz; if (z && !z.up && !d.on && !z.put(d)) { this.dieOff(); z = null; }
-      if (d.k !== this.dieK) { this.dieK = d.k; if (z && z.up) z.roll(d.n).then(ok => { if (ok && this.k && this.gs && this.dieK === d.k) this.dieLand(0); }); else this.dieLand(this.data.reduced ? 200 : FLY); }
+      if (d.k !== this.dieK) {
+        this.dieK = d.k;
+        const roll = this.roll = {};
+        if (z && z.up) z.roll(d.n).then(ok => { if (ok && this.k && this.roll === roll) this.dieLand(0); });
+        else this.dieLand(this.data.reduced ? 200 : FLY);
+      }
       if (z && z.up && !z.rolling) z.glow(d.glow);
     },
     /* 地上立着的字。一局完了没倒的跟着倒下去 */
@@ -481,13 +515,19 @@ Component({
         return { ...q, img };
       }).filter(Boolean);
       if (s.source) this.gs = this.g.refresh(s, this.askList, same && offer.waiting);
+      this.hiddenAsk();
+    },
+    hiddenAsk() {
+      const s = this.gs;
+      s.hidden = this.askList.some(q => (q.label || q.img) && q.back && q.back.length && !s.shown.includes(q.key));
     },
     tapOption(e) {
       const g = this.gs, { i, turn } = e.currentTarget.dataset, { run } = this.data;
       if (!g || g.id !== 'ask' || g.st !== 'you' || turn && turn !== this.round + ':' + g.next) return;
       this.feed('pick', { i, list: this.askList });
+      this.hiddenAsk();
       if ((g.bag !== this.gs.bag && this.gs.st === 'you') || this.gs.over) this.fireFeel('press');
-      if (g.back && !g.source && this.gs.st === 'think') this.answers[g.question] = { i, t: g.back[i].t };
+      if (g.back && this.gs.st === 'think') this.answers[g.source || g.question] = { i, t: g.back[i].t };
       // 只有真正消费了一条主问题才上报。出示、追问、收起和结束都不算。
       const stop = g.leg.stop;
       if (this.gs.left.length < g.left.length && Number.isInteger(stop) && stop > 0) {
@@ -513,9 +553,14 @@ Component({
       const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, paper = win && l.carry && !r.keep; if (r.keep) this.keep = this.g.view(this.gs).things.filter(q => q.img === 'x:shot'); const late = paper && !this.data.reduced, { prog, btn } = this.data; this.leave(); this.job++; this.overAt = k.now(); const id = this.job; this.setData({ face: 'end', mode: C.END }); if (late) this.setData({ prog, btn, tail: true });   // 章盖下去以前，按钮和进度点还在，同网页
        this.tell('put', { x: 0, near: 1.01 });   // 原型 near2：Y(.97)
 
+      sound.play(win ? 'petWin' : 'petLoss');
       if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer'); this.tell('hop', 3); this.fireFeel('cheer'); } else this.tell('act', 'sad');   // 网页在玩完那一屏一直做着，不回待机
       this.scene(); if (paper) { this.seal = k.now(); if (this.src('c:' + l.carry)) this.stamp(); }
-      k.after(late ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('win'); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ tail: false, prog: null, btn: null, end: { win, ask: play === 'ask' }, wonPre: win && !this.data.reduced, snack: this.snack }); this.soon(() => this.setData({ wonPre: false })); });
+      if (paper) k.after(late ? 850 : 0, () => {
+        if (this.job !== id) return;
+        this.stage(0); sound.play('stamp'); this.fireFeel('win'); this.tell('squash', -4);
+      });
+      k.after(late ? 1000 : 30, () => { if (this.job !== id) return; if (win) this.say('done'); this.setData({ tail: false, prog: null, btn: null, end: { win, ask: play === 'ask' }, wonPre: win && !this.data.reduced, snack: this.snack }); this.soon(() => this.setData({ wonPre: false })); });
       this.pay(R.finish(this.rw, { play, win, stop: l.stop }, this.data.run));
     },
     /* 等服务器回话：久了能再点一次，回来了才演；人不在那一屏了就在上面飘一下 */

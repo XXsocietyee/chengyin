@@ -16,7 +16,7 @@ module.exports = K.define('hop', {
     land(s) {
       const f = s.fly, p = s.pads[f.i]; s.fly = null; s.pet.d = p[0]; s.pet.x = p[1]; K.squash(s, -3);
       if (f.then === 'bad') { K.tone(s, 150, .5, .22); K.buzz(s, 'stomp'); K.act(s, 'sad'); return K.later(s, 900, 'fin', false); }
-      light(s, f.i); if (f.then === 'shown') return K.later(s, BEAT[s.lv] * .5, 'next', f.arg + 1);
+      light(s, f.i); if (f.then === 'shown') return K.later(s, Math.max(0, f.t0 + BEAT[s.lv] - s.t), 'next', f.arg + 1);
       if (f.then !== 'last') return; if (s.seq.length >= s.need) { K.act(s, 'cheer'); K.later(s, 500, 'fin', true); } else K.later(s, 420, 'grow');
     },
     fin(s, win) { K.end(s, win); }

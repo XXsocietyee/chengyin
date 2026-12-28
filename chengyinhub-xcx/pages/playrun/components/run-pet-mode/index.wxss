@@ -1,8 +1,8 @@
 @import "../../skins/bubble.wxss";
 /* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
-.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--good:#22b455;--bad:#ff3b30;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
 .rm--paper{--r:6px}.rm--cyber{--r:8px}
-.rm--survival{--him:#e8590c;--num:#0b0b0c} /* ds-ok 雪地上的橙，照原型 hands.css 140 行 */
+.rm--survival{--num:#0b0b0c}
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
 .rm__die{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 120px,#000 230px);mask-image:linear-gradient(transparent 120px,#000 230px)} /* ds-ok 遮罩，和地面顶上那一截一起淡进天色 */
 .rm__touch{z-index:1}
@@ -78,7 +78,7 @@
 .rm__pips{display:flex;flex-direction:row;justify-content:center;min-height:14px;margin-bottom:12px}.rm__pips.is-two{justify-content:space-between;padding:0 2px}
 .rm__dots{display:flex;flex-direction:row}
 .rm__pip{width:12px;height:12px;margin:0 4px;border-radius:50%;background:var(--pip);opacity:.25;transition:opacity .25s,transform .25s}
-.rm__pip.is-on{opacity:1}.rm__dots.is-him .rm__pip.is-on{background:var(--him)}
+.rm__pip.is-on{opacity:1}.rm__dots.is-him .rm__pip{background:var(--hot)}
 .rm__bar{height:6px;border-radius:3px;background:var(--bar);overflow:hidden;margin-bottom:12px}
 .rm__fill{width:100%;height:100%;background:var(--pip);transform-origin:0 50%;transition:transform .2s linear}
 /* 玩完 */
