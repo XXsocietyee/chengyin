@@ -3,7 +3,8 @@
 .rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--good:#22b455;--bad:#ff3b30;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
 .rm--paper{--r:6px}.rm--cyber{--r:8px}
 .rm--survival{--num:#0b0b0c}
-.rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
+.rm__scene{z-index:0;pointer-events:none}
+.rm__scene,.rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
 .rm__die{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 120px,#000 230px);mask-image:linear-gradient(transparent 120px,#000 230px)} /* ds-ok 遮罩，和地面顶上那一截一起淡进天色 */
 .rm__touch{z-index:1}
 .rm__img{display:block;width:100%;height:100%}
@@ -41,9 +42,11 @@
 .rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:var(--t15);font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
 .rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--num);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
 /* 底下 */
-.rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
+.rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.rm__rows{display:flex;flex-direction:column-reverse;flex-shrink:0}
+.is-arrive .rm__rows{flex-direction:column}
 .rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:8px}
-.rm__slot{width:52px;height:52px;margin-right:8px}
+.rm__slot{flex-shrink:0;width:52px;height:52px;margin-right:8px}
 .rm__toy{width:52px;height:52px;pointer-events:auto}
 .rm__sp{flex:1}
 .rm__ball{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out,opacity .2s}.rm__ball.is-gone{opacity:0;pointer-events:none;transition:opacity .2s}
@@ -56,14 +59,15 @@
 .rm__luck{transition:opacity .3s,transform .3s}.rm__luck.is-bye{opacity:0;transform:scale(.6)}.rm__ck .rm__star{left:-9px;top:-9px;width:70px;height:70px;background-size:100% 100%}
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
 .rm--cyber .rm__ball .rm__solid{box-shadow:0 0 18px #ff5fbf} /* ds-ok 城市球 */
-.rm__finish{display:block;text-align:center;font-size:var(--t16);margin-bottom:8px}
+.rm__finish{display:block;text-align:center;line-height:20px;font-size:var(--t16)}
+.rm__sp .rm__btn{height:44px;line-height:44px}
 .rm__opt{display:flex;flex-direction:row;align-items:center}
 .rm__shown{width:36px;height:36px;margin-right:6px;vertical-align:middle}
 .rm__dots{max-width:100%}
 .rm__msg{word-break:break-all}
 .rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc)}.rm__part.is-b1{animation:rmNow 1.5s ease-in-out 1}.rm__part.is-b2{animation:rmNow2 1.5s ease-in-out 1}.rm__part.is-rest{animation:none} /* 换着名字才会再播一遍；多久一下由 index.js 的 knock 管 */
-.rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
+.rm__asks{pointer-events:auto}
 /* 问话：一行，放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
 .rm__row{height:44px}
 .rm__ask{padding:0 12.5px}
@@ -117,7 +121,9 @@
 /* 说点别的：那一排的位置换成一格输入框和发送键，键盘起来只抬这一条 */
 .is-typing .rm__asks,.is-typing.is-arrive .rm__tray{visibility:hidden}
 .rm__away{position:absolute;left:0;right:0;top:0;bottom:0;z-index:7}.rm__away.is-press{background:rgba(0,0,0,.06)} /* ds-ok 按下去整块暗一点点 */
-.rm__type{position:absolute;left:16px;right:16px;bottom:0;z-index:8;display:flex;flex-direction:row;transition:transform .25s var(--cy-ease-out)}
+.rm__type{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:row;transition:transform .25s var(--cy-ease-out)}
+.is-arrive .rm__type{bottom:calc(140px + env(safe-area-inset-bottom))}
+.rm.is-typing .rm__type{bottom:0;z-index:8}
 .rm__in{flex:1;width:0;height:44px;margin-right:8px;padding:0 16px;box-sizing:border-box;border-radius:20px;font-size:var(--t16)}
 .rm__send{flex:none;height:44px;line-height:44px;padding:0 18px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15);font-weight:600;transition:transform .12s,opacity .12s}.rm__send.is-wait{opacity:.55}
 .rm--reduced .rm__type,.rm--reduced .rm__send{transition:none}

@@ -5,6 +5,7 @@ const { meters } = require('./play-topbar.js')
 const { canAutoArrive } = require('./play-accuracy.js')
 const { isStaleFix } = require('./play-location-once.js')
 const { id } = require('./orient-score-view.js')
+const { alignRows } = require('./story-rows.js')
 const { petBar, lum } = require('./dice-bar.js')
 
 const STOP = 420        // 手停这么久，脚也停
@@ -148,7 +149,7 @@ function create(page, put, soon) {
     if (mine !== turn) return
     const offer = (d().page.petMode || {}).offer
     if (offer && (!page._loc || isStaleFix(page._loc) || offer.session !== askSession() || offer.themeVersion != null && !currentBag())) locate()
-    const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
+    const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || p.leavePop?.show || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
     if (c && c.freeze) c.freeze(on)
     heard()
     topBar(true)
@@ -211,7 +212,7 @@ function create(page, put, soon) {
     lines = K.pets.createLines(id)
     put({ who: id, name: K.pets.PETS[id].name, face: faceStyle(id, K.art.petArt(id, 'idle', 'small').url, d().look) })
   }
-  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate(); paper() }, () => {})
+  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate(); paper(); if (scene === 'pet' && !closing) petHeader() }, () => {})
 
   // 只保留本次问话可出示的摘要。退出只退订，背包操作仍由背包确认。
   let receipt, waiting, unsubscribe, revision = 0, owner, generation, topic, activity
@@ -290,7 +291,13 @@ function create(page, put, soon) {
     if (at && l && l.thing && K.art.PROP_BASE) put({ at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM })
   }
   /** 先透明，下一拍再按给的样子淡进来 */
-  function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
+  function fadeIn(s) {
+    const mine = turn
+    put({ fade: calm() || HIDE })
+    if (!still()) later(() => {
+      if (mine === turn && !(scene === 'pet' && closing)) put({ fade: (scene === 'pet' ? 'opacity:1;' : '') + 'transition:opacity ' + s + 's' })
+    }, 40)
+  }
   /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
   function under(mine, tries) {
     const c = part('#run-pet-mode'), top = page.data.chrome.contentTop + 64
@@ -318,6 +325,42 @@ function create(page, put, soon) {
   }
   /** 收起来没有：它自己不说，趁它还在的时候记下，下次挂上时给回去 */
   function keep() { if (last) setPage({ petAt: { tucked: tucked = !!last.data.tucked } }) }
+  function petHeader() {
+    if (K) put({ ...petBar(K.ink.bar(d().look, d().pal), d().look), hud: 'is-pt' })
+  }
+  // 朗读段优先。Skyline 只量已渲染行，按 id 找回段落，不能按返回数组的下标猜。
+  let reading
+  function resumeReading(mark) {
+    if (!mark || !page.createSelectorQuery) return
+    const mine = turn, touched = page._storyTouchAt
+    const current = () => !dead && mine === turn && reading === mark && scene === 'story' &&
+      page._storyTouchAt === touched && page.data.chapter?.id === mark.chapter
+    later(() => {
+      const rows = page.data.chapterParas
+      if (!current() || !rows?.length) return
+      const visible = page._skyLineIds && page._skyLineIds(rows, true)
+      const ids = visible?.length ? visible : null
+      const q = page.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true })
+      if (ids) ids.forEach(id => q.select('#' + id).boundingClientRect())
+      else q.selectAll('.chfull__para').boundingClientRect()
+      q.exec(r => {
+        const b = r && r[0]
+        if (!current() || !b?.node?.scrollTo || !(b.height > 0)) return
+        const list = alignRows(rows, ids ? r.slice(1).filter(Boolean) : r[1], true)
+        const top = b.top || 0, height = wx.getWindowInfo && wx.getWindowInfo().windowHeight
+        const aim = height ? height * .38 : top + b.height * .38
+        const held = mark.key && list[rows.findIndex(p => p.voiceKey === mark.key)]
+        const line = held || list.find(p => p && p.bottom > top + b.height * .22 && p.top < top + b.height)
+        if (!line) return
+        const from = b.scrollTop < 1 && page._storyTop > 0 ? page._storyTop : b.scrollTop
+        const target = Math.max(0, Math.min(b.scrollHeight - b.height, from + line.top - aim))
+        if (!(Math.abs(target - from) > 2)) return
+        const opt = { top: target, animated: !still() }
+        if (page._storyTo) page._storyTo(b.node, opt)
+        else b.node.scrollTo(opt)
+      })
+    }, 16)
+  }
   function view(v) {
     const was = scene, to = v.scene === 'quiz' && v.step === 'leave' ? 'story' : v.scene   // 成品图还在往回飞，它已经在角落里了
     if (to === was) return
@@ -328,14 +371,17 @@ function create(page, put, soon) {
     dress()
     if (scene === 'pet') {
       if (askSession()) { locate(); syncItems() }
+      reading = page.data.chapter && { chapter: page.data.chapter.id, key: sound()?.held() }
       closing = false; owe = voice() === 'on'
       if (owe) sound().pause()
       heard()
-      put({ ...(K && petBar(K.ink.bar(d().look, d().pal), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
+      petHeader()
+      put({ soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
       stopItems()
       topBar(false); put({ bar: '', backFx: '' })
+      if (scene === 'story') resumeReading(reading)
       g.skip(1200); later(() => put({ soft: '' }), 400)
       if (owe) later(() => { if (scene === 'story' && voice() === 'off') sound().resume() }, 300)
       owe = false
@@ -363,6 +409,7 @@ function create(page, put, soon) {
     if (closing) return true
     if (scene !== 'pet') return false
     if (!c || !c.data.on) { closing = true; const mine = turn; later(() => { closing = false; if (mine === turn) close() }, 40); return true }   // 刚点开，它还没挂好：等它好了再收，不问要不要离开
+    if (c.chatFold) c.chatFold()
     if (still()) return c.back() === true
     closing = true
     put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', backFx: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样
@@ -386,7 +433,15 @@ function create(page, put, soon) {
     if (w.on && (w.ms || '') !== ms) page.setData({ 'walkPill.ms': ms })
   }
   return {
-    view: told, hush: g.hush, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
+    view: told, hush: g.hush, locate, open, close, pill,
+    back() {
+      if (scene !== 'pet' || page.data.carol) return close()
+      const c = part('#run-pet-mode')
+      if (c && c.chatFold) c.chatFold()
+      page.setData({ 'leavePop.show': true, 'leavePop.keep': true })
+      return true
+    },
+    bag: () => page.openThemeBackpack(),
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       const before = askSession(), previous = run && run.stateVersion
@@ -408,7 +463,7 @@ function create(page, put, soon) {
     },
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
-    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end || p.go != null) reading = null; if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
     avoid() { pet('avoid', []) },
     scroll() { pet('avoid', []); g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },

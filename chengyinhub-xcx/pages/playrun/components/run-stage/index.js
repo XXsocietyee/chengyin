@@ -143,7 +143,7 @@ Component({
       this._v = r.view;
       this._paint();
       this._report();
-      r.tell.forEach((m) => (m.type === 'pet-say' ? this._pet('say', [m.payload.text, { ms: 2600 }]) : this.triggerEvent('page', m)));
+      r.tell.forEach((m) => (m.type === 'pet-say' ? this._pet('say', [m.payload.text, { ms: 2800 }]) : this.triggerEvent('page', m)));
       if (r.ask && this._api) this._ask(r.ask);
     },
     _ask(ask) {

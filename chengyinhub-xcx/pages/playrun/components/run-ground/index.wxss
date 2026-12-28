@@ -2,6 +2,8 @@
 /* 气泡数值照原型 site/pet.css 的 .pm__bub */
 .rg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; transition: background-color .36s; }
 .rg--pic { overflow: visible; }
+.rg__sky { position: absolute; top: 0; width: 100%; overflow: hidden; pointer-events: none; }
+.rg__star { position: absolute; border-radius: 50%; background: #ebe6ff; box-shadow: 0 0 3px #c9d4ff; } /* ds-ok 与 fx.stars 同色 */
 .rg__pad { position: absolute; left: 0; width: 100%; }
 .rg__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .rg--wait .rg__cv, .rg--wait .rg__say { opacity: 0; }

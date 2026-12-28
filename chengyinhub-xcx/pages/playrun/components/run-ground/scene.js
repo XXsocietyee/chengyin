@@ -34,7 +34,7 @@ function createScene(o) {
   const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
   const petMode = () => o.scene && mode !== 'duel';
   let typing = false, speed = 0;
-  const actor = createActor({ clock: now, sheets, idleFirst: petMode(), reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
+  const actor = createActor({ clock: now, sheets, idleFirst: petMode(), standIn: petMode(), reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
   let flat = 0, lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top, crown = size.top / .98;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
@@ -191,7 +191,12 @@ function createScene(o) {
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced && !petMode() ? 0 : sec, rise);
-    if (T.floor) { const g = x.createLinearGradient(0, v.hor, 0, H); T.floor.forEach((c, i) => g.addColorStop(i, rgba(c, rise))); x.fillStyle = g; x.fillRect(0, v.hor, W, H - v.hor); }
+    if (T.floor) {
+      const top = v.hor - H * .08, g = x.createLinearGradient(0, top, 0, H);
+      g.addColorStop(0, rgba(T.floor[0], 0)); g.addColorStop(.1, rgba(T.floor[0], rise * .45));
+      g.addColorStop(.22, rgba(T.floor[0], rise)); g.addColorStop(1, rgba(T.floor[1], rise));
+      x.fillStyle = g; x.fillRect(0, top, W, H - top);
+    }
     // 场景图沿用原来的光影；脚印和雾只取宠物地面的参数。
     const land = petMode() && T.kind === 'pic' && LAND[T.look];
     const tracks = land ? { ...T, sh: land.sh, step: land.step, life: land.life } : T;

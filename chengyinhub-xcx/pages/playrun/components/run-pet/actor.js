@@ -44,6 +44,7 @@ function createActor(opt) {
       if (!sheets.ready('idle')) {
         sheets.keep(target === 'idle' ? ['idle'] : ['idle', target]);
         cur = null;
+        if (o.standIn && sheets.still && sheets.still()) return last = { name: STILL, frame: 0, flip: wantFlip, prev: null, mix: 1 };
         return last = { name: null, frame: 0, flip: false, prev: null, mix: 1 };
       }
       if (!cur || cur.name !== 'idle') { cur = { name: 'idle', flip: false }; t0 = now; }
