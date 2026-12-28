@@ -145,3 +145,17 @@ test('结尾那句：服务器给的是默认的就用网页那句，作者写�
 test('掷出 20：有加成要收才多等 80 毫秒，开局没有加成就不等，和网页一样', () => {
   const wait = k => { const s = go(CASES[k]); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); return s.of('win', 'play')[0].t - s.flow.landed; }; const a = wait('first-20'), b = wait('first-win'), c = wait('mid-20'); assert.ok(Math.abs(a - b) <= 10, a + ' ' + b); assert.ok(c - a >= 80, c + ' ' + a);
 });
+
+test('最后一掷沿用加成行，幸运变淡，差一分最慢', () => {
+  for (const [n, tense] of [[2, .7], [7, 0], [14, 1], [15, 1]]) {
+    const s = go({ kind: 'end', dice: [n], deeds: [1, 2], sideDone: true, stat: { hp: 3, sta: 1, luck: 2 } });
+    s.until('wait');
+    s.flow.cast();
+    s.until('show');
+    assert.deepEqual(s.of('ui', 'row').at(-1).a[2], [1, 2]);
+    assert.equal(s.of('ui', 'dim').length, n === 2 ? 1 : 0);
+    assert.equal(s.of('die', 'land')[0].a[1].tense, tense);
+    assert.equal(s.sent.length, 1);
+    s.stop();
+  }
+});

@@ -8,6 +8,13 @@ const ABC = /^[A-Za-z\u00c0-\u024f]+$/; // 拉丁字母，数字不算
 // 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44。
 // side：左右各让开多少（q-kit/lead.js），没给照原型。给了就先保行数，一行放不下那么多才多排一行
 // few：字少，盘排成两列大块
+// 新版答错后，下方还要放下半尺寸的匾、间距和宠物。
+const clearance = h => h < 620 ? 84 : 108;
+const reserve = h => clearance(h) + 84;
+function stemMax(f, n) {
+  const t = tray(n, { w: f.w, h: f.h, top: 0, trayTop: 0, bottom: 0 });
+  return Math.min(f.qMax, Math.max(44, f.goTop - reserve(f.h) - t.h - 56 - f.qTop));
+}
 function tray(n, area, side, few) {
   if (few && n > 2 && n <= 4) return put(n, area, 2, 12, Math.max(66, Math.min(90, Math.round(76 * (area.h || 844) / 844))));
   let co = n <= 4 ? Math.max(1, n) : n <= 8 ? 4 : n <= 10 ? 5 : 6;
@@ -26,7 +33,7 @@ function put(n, area, co, gap, size) {
   const rows = Math.ceil(n / co);
   // 矮屏先收字块，给下方两行字和匾边留出位置。
   if (area.trayTop != null && rows) {
-    const room = area.bottom - area.trayTop - 14 - 114 - (rows - 1) * 3;
+    const room = area.bottom - area.trayTop - (reserve(area.h) - 16) - (rows - 1) * 3;
     size = Math.max(44, Math.min(size, Math.floor(room / rows)));
   }
   const w = co * size + (co - 1) * gap;
@@ -136,4 +143,4 @@ function Model(data) {
   return me;
 }
 
-module.exports = { Model, tray, board, FIXED };
+module.exports = { Model, tray, board, FIXED, stemMax, clearance };

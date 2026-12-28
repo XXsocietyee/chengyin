@@ -108,3 +108,30 @@ test('星尘的纸和网页一样宽，字还是离屏边 76 以上', () => {
     assert.ok((app.px + 18 * 2) / 2 >= 75)
   }
 })
+
+test('新版选字只在确认时交一次，错字从缩过的缺口飞回上方', () => {
+  for (const dice of [false, true]) {
+    const look = dice ? 'paper' : 'stardust', fit = { k: .6, y: 330 }
+    const data = { ...contract.question(KIT, look, {}), modern: true }
+    const t = open(look, { data, dice, squeeze: () => fit })
+    try {
+      t.pick(KIT.pool[0])
+      t.play.submit()
+      t.pick(KIT.pool[1])
+      assert.equal(t.answers(), 0)
+      t.play.submit()
+      t.play.submit()
+      assert.equal(t.answers(), 1)
+      const [, y] = t.at(0)
+      t.play.apply('wrong', { seq: 1, fail: 0, ok: false, wrong: ['0'] })
+      t.clock.adv(.72)
+      const { L, G } = t.play.state()
+      const start = L.at(0).y + L.size / 2 + G.fly.list[0].dy
+      assert.ok(Math.abs(start - (fit.y + (y - fit.y) * fit.k)) < .01)
+      assert.deepEqual(t.m.picks(), {})
+      assert.ok(t.ui.gaps.every(g => g.rim.includes('stroke-dasharray') && !g.chip))
+      t.clock.adv(1)
+      assert.equal(t.answers(), 1)
+    } finally { t.play.free() }
+  }
+})

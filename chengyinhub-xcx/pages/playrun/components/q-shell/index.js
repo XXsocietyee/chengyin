@@ -129,11 +129,13 @@ Component({
     _flush() {
       if (this._back) return;
       const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
-      if (d.shine && (v.ph !== 'right' || this._lit !== v.receipt)) {
+      if ((d.shine || this._offs.shine) && (v.ph !== 'right' || this._lit !== v.receipt)) {
         this._off('shine');
         this.setData({ shine: null });
       }
-      const was = this._ph; this._ph = v.ph; this._more = null;
+      const was = this._ph;
+      if (v.ph === 'right' && was !== 'right') this._rightAt = this._clk.now();
+      this._ph = v.ph; this._more = null;
       const on = d.dice || n.dice, busy = v.ph === 'judging'; if (v.ph !== 'judging' && v.ph !== 'off') this._re = false;
       const back = on && !busy && this._goNext != null; put('goWait', !!on && busy && !!d.go && this._goNext != null);
       if (v.open && !d.on && ('dice' in n ? n.dice : d.dice) && !this.properties.reduced) { put('thin', true); this._later('thin', 16, () => this.setData({ thin: false })); }   // 压暗那一层 .4 秒慢慢上来（网页 .jn::before），不是一下子
@@ -155,7 +157,7 @@ Component({
       const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const spell = v.kind === 'spell', sheet = spell && petOf('spell').sheet(d.area);
-      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, spell ? sheet : v.kind === 'match' && this._kid() && this._kid().seat ? this._kid().seat() : null) : {};
+      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, spell ? (d.modern ? { tray: true } : sheet) : v.kind === 'match' && this._kid() && this._kid().seat ? this._kid().seat() : null) : {};
       const plaque = d.modern && sheet && v.wrongs && v.phase !== 'right' && L.clearSheet(sheet, f, note);
       put('squeeze', plaque || (note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 }));
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, re: !!on && !!this._re && busy, want: v.want, ask: v.ask, breath: !!on && (busy && v.wait || v.wantSlow || v.askSlow), plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over || v.ph === 'read' ? r : '', over: v.over && !BARE(v.kind) });
@@ -228,7 +230,7 @@ Component({
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
       if (!v.open) { this._up = this._drawn = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._due());
-      const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
+      const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w + (this.data.modern && v.kind === 'spell' ? ':' + v.data.pool.length : '') : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
@@ -240,7 +242,11 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => {
+      const f = this._f, q = this.data.q;
+      const max = q && q.modern && q.kind === 'spell' ? require('../q-spell/model.js').stemMax(f, q.pool.length) : f.qMax;
+      this._qh = Math.min(r.height, max);
+      this.setData({ f: { ...f, qMax: max }, roll: r.height > max + 1, msgTop: L.msgTop(f, this._qh), area: L.under(this.data.bare ? L.whole(f) : L.area(f, this._qh, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -390,8 +396,8 @@ Component({
     _good(x, kind, c, still) {
       const p = this.properties, story = kind === 'story', t0 = this._clk.now(), live = p.modern && !this._m.view().instant;
       const come = () => {
-        const q = this.selectComponent('.qs__pet'), s = this._stand; if (!q || (q.tucked && q.tucked()) || this._m.view().ph !== 'read') return;   // 收着的不来，按钮也不给它让位
-        if (!s) { if (this._clk.now() - t0 < 600) this._later('pet', 16, come); return; }
+        const q = this.selectComponent('.qs__pet'), s = this._stand; if (this._m.view().ph !== 'read' || (q && q.tucked && q.tucked())) return;   // 收着的不来，按钮也不给它让位
+        if (!s || !q) { if (this._clk.now() - t0 < 600 && (q || this.data.pets)) this._later('pet', 16, come); return; }
         if (story) {                                               // 没有对错，不欢呼、不说话：慢慢走来，闻一闻，坐下
           if (s.low) return;
           q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom, slow: c.slow, late: this._clk.now() - t0 - cue.storyDelay(this.data.reply.length, still), then: { act: 'sniff', ms: c.sniff } });
@@ -424,11 +430,16 @@ Component({
       if (this.data.q && this.data.q.modern && !this.data.reduced && !v.instant && v.ph === 'right' && v.kind !== 'story' && at && e.detail.seq === v.receipt.seq) {
         if (this._offs.shine) return;
         this._lit = v.receipt;
-        this.setData({ shine: at });
-        this._later('shine', 620, () => {
-          this.setData({ shine: null });
-          if (this._m.view().receipt === v.receipt) this._finish(e);
-        });
+        // 题自己收场用掉的时间也算在半秒里。重进和减弱动态不等。
+        const show = () => {
+          this.setData({ shine: at });
+          this._later('shine', 620, () => {
+            this.setData({ shine: null });
+            if (this._m.view().receipt === v.receipt) this._finish(e);
+          });
+        };
+        const wait = 500 - (this._clk.now() - this._rightAt);
+        if (wait > 0) this._later('shine', wait, show); else show();
       } else this._finish(e);
     },
     _finish(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },

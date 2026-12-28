@@ -69,6 +69,11 @@ function note(text, f, qh, kind, real, n, box) {
     const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
   }
   // 选字：匾真正的上下沿 box 由题组件量好给来。话压不到匾就什么都不动；压到了把匾往下缩（最小 0.7），字块一个都不挪
+  if (kind === 'spell' && box && box.tray) {
+    // 新版上方是字盘，答错和提示都用原来的滚动区域，最多露两行。
+    const pad = rows < 2 ? 0 : 2;
+    return { rows, plate: rows > 1, long: rows > 2, top: y0 + 4, pad, h: Math.min(2, rows) * LINE + pad * 2, push: 0 };
+  }
   if (kind === 'spell' && box) {
     const long = rows > 2, pad = rows < 2 ? 0 : long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2, top = Math.round(y0 + (rows < 2 ? 10 : long ? 4 : 8));
     const over = Math.max(0, top + h + 6 - box.top), tall = box.foot - box.top, k = Math.max(0.7, 1 - over / tall);
@@ -101,7 +106,7 @@ function buddy(f, spell) {
 }
 
 function clearSheet(sheet, f, note) {
-  const bottom = f.goTop - (f.h < 620 ? 84 : 108) - (note.push || 0);
+  const bottom = f.goTop - require('../q-spell/model.js').clearance(f.h) - (note.push || 0);
   if (!sheet || sheet.foot <= bottom || sheet.foot <= sheet.top) return null;
   const h = sheet.foot - sheet.top, top = sheet.top + (note.fit ? (1 - note.fit.k) * h : 0);
   const k = clamp((bottom - top) / h, 0.5, 1);

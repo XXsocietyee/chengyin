@@ -69,6 +69,7 @@ function layout(f) {
       return {
         answer: labels.join(''),
         photo: shot ? 'width:' + shot.w * k + 'px;height:' + shot.h * k + 'px' : '',
+        corners: require('../q-spell/style.js').paper(C, b.sheet[2] / 2, b.sheet[3] / 2),
         board: 'width:' + b.sheet[2] / 2 + 'px;min-height:' + b.sheet[3] / 2 + 'px;color:' + ink + ';background-color:' + C.bg,
         line: 'width:' + w + 'px;font-size:' + b.ch * (abc ? .35 : .45) + 'px;line-height:' + b.ch / 2 + 'px;' +
           (abc ? 'font-family:' + require('../q-spell/style.js').SANS + ';' : '') + (f.rtl ? 'flex-direction:row-reverse;' : ''),

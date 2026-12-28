@@ -2,7 +2,7 @@
 .qs__b { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 0; transition: transform .25s; }
 .qs__c { position: absolute; }
 .qs__g { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
-.qs__rim { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; border: 2px dashed gold; border-radius: 6px; pointer-events: none; }
+.qs__rim { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; pointer-events: none; }
 .qs__g--on { background: var(--pr-ink); opacity: .12; }
 .qs__t { position: absolute; z-index: 2; transition: opacity .35s, transform .5s var(--cy-ease-type-off); }
 .qs__k { position: absolute; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; transition: opacity .16s, transform .12s; }
@@ -15,10 +15,11 @@
 .qs__k.is-sub, .qs__h.is-sub { font-family: STKaiti, "Kaiti SC", KaiTi, serif; }
 .qs__photo, .qs__print { margin: 32px auto 24px; }
 .qs__photo { display: block; }
-.qs__print { box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
-.qs__line { display: flex; flex-wrap: wrap; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; }
-.qs__print--stardust { border: 8px solid currentColor; box-shadow: 0 4px 12px rgba(0,0,0,.24); background-image: linear-gradient(174deg,#39393b,#29292b 54%,#333335); background-size: 9px 5px; }
+.qs__corners { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.qs__print { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.qs__line { flex-shrink: 0; display: flex; flex-wrap: wrap; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; }
+.qs__print--stardust { box-shadow: inset 0 0 0 3px currentColor,0 4px 12px rgba(0,0,0,.24); background-image: linear-gradient(174deg,#39393b,#29292b 54%,#333335); background-size: 9px 5px; }
 .qs__print--stardust .qs__line { padding: 7px 12px; border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.34); text-shadow: 0 0 4px rgba(255,255,255,.42); }
-.qs__print--paper { background-image: linear-gradient(90deg,rgba(255,255,255,.13) 96%,rgba(128,110,82,.2) 100%); background-size: 32px 100%; }
-.qs__print--survival { border: 3px solid currentColor; box-shadow: inset 0 0 0 3px var(--pr-bg),inset 0 0 0 4px currentColor; text-shadow: 0 1px 1px var(--pr-bg); }
+.qs__print--paper { background-image: linear-gradient(90deg,rgba(255,250,231,.11) 96%,rgba(130,96,54,.24) 100%); background-size: 32px 100%; box-shadow: inset 0 0 18px rgba(139,97,43,.17),0 2px 5px rgba(0,0,0,.13); }
+.qs__print--survival { background-image: linear-gradient(165deg,rgba(155,148,136,.24),rgba(84,79,76,.08) 43%,rgba(129,120,109,.2)); box-shadow: inset 0 0 0 2px currentColor,inset 0 0 0 5px var(--pr-bg),inset 0 0 0 6px currentColor; text-shadow: 0 1px 1px var(--pr-bg); }
 .qs__print--cyber { background-image: linear-gradient(0deg,transparent 94%,rgba(128,128,128,.25) 100%); background-size: 100% 30px; text-shadow: 0 0 3px currentColor,0 0 10px currentColor; }
