@@ -103,6 +103,7 @@
 .qs .qs__go.is-confirm.is-press{transform:scale(.98)}
 .qs__fx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .qs__fx.is-miss{box-shadow:inset 0 0 0 2px #d64940;animation:qs-fade .52s both}
+.is-dot .is-miss{background:#7777;box-shadow:inset 0 0 0 1px #d64940;animation-delay:.6s}
 .is-miss~.qs__kid{animation:qs-sink .48s}
 .is-shine~.qs__kid{animation:qs-lift .62s}
 .qs__light{position:absolute;overflow:hidden}
