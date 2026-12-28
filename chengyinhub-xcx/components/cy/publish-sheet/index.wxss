@@ -13,7 +13,7 @@
   backdrop-filter: blur(var(--cy-space-4));
   -webkit-backdrop-filter: blur(var(--cy-space-4));
   /* P-12:遮罩淡入淡出 200ms(--cy-motion-fade-swap) */
-  transition: opacity var(--cy-motion-fade-swap) var(--cy-ease-out);
+  transition: opacity var(--cy-motion-fade-swap) var(--cy-ease-out), transform var(--cy-motion-fade-swap) var(--cy-ease-out);
 }
 .ps--quick.ps--quick-open .ps__mask { opacity: 1; }
 .ps__quick {
