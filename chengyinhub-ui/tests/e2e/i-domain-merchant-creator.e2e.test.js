@@ -135,10 +135,10 @@ test.describe('I域 — 创作者准入页 (admin)', () => {
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded' })
 
     // 验证操作按钮
-    const approveButton = page.locator('.el-table__body button:has-text("通过")').first()
+    const approveButton = page.locator('.el-table__body button:visible:has-text("通过")').first()
     await expect(approveButton).toBeVisible({ timeout: 5000 })
 
-    const rejectButton = page.locator('.el-table__body button:has-text("驳回")').first()
+    const rejectButton = page.locator('.el-table__body button:visible:has-text("驳回")').first()
     await expect(rejectButton).toBeVisible({ timeout: 5000 })
   })
 

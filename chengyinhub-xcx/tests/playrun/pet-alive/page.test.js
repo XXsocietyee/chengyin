@@ -34,7 +34,7 @@ test('L5-341：收下写「已装进背包」；背包满了写「先放在待�
 })
 test('L5-215：走完一章从宠物模式回去，滚到正文最后，垫的那截不算；没走完不滚；手碰了就不再对', async (t) => {
   const x = await story(t), to = [], box = { scrollTop: 0, height: 800, scrollHeight: 5000, node: { scrollTo: (o) => { to.push(o.top); box.scrollTop = o.top } } }, ask = x.p.createSelectorQuery
-  x.p.createSelectorQuery = () => { const q = { select: (s) => (q.s = s, q), fields: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec: (f) => (q.s === '.chfull__scroll' ? f([box]) : f([null])) }; return q }; x.p.setData({ tail: 200 })
+  x.p.createSelectorQuery = () => { const q = { select: (s) => (q.s = s, q), selectAll: () => q, fields: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec: (f) => (q.s === '.chfull__scroll' ? f([box]) : f([null])) }; return q }; x.p.setData({ tail: 200 })
   const done = async (p) => { await x.go(); to.length = 0; x.w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-pet-mode' } }, detail: p }); await x.w.until(() => x.w.scene === 'story', '回故事') }
   await done({ snack: 2 }); await sleep(150); A.deepEqual(to, []); await done({ snack: 2, end: true }); A.deepEqual(to, [4000]); box.scrollHeight = 5600; await sleep(200); A.deepEqual(to, [4000, 4600], '行排出来以后没再对一次')
   box.scrollHeight = 7000; await done({ end: true }); x.p._storyTouchAt = Date.now() + 5; box.scrollHeight = 9000; await sleep(200); A.deepEqual(to, [6000], '和手抢'); x.p.createSelectorQuery = ask

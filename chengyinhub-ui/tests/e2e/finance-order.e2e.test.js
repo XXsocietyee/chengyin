@@ -117,7 +117,7 @@ test.describe('finance/order 列表页', () => {
     const eyebrownText = await page.locator('.cy-page-header__eyebrow').first().textContent()
     expect(eyebrownText).toContain('资金与售后')
 
-    const titleText = await page.locator('.cy-page-header__title').first().textContent()
+    const titleText = await page.locator('.cy-page-header h1').first().textContent()
     expect(titleText).toContain('订单查询')
   })
 
