@@ -66,7 +66,7 @@ function go(owner) {
 
 function hold(owner) {
   active.delete(owner);
-  if (active.size === 0) stopClock();
+  if (sharedClock && active.size === 0) stopClock();   // 没起过钟（WebView）：没什么可停
 }
 
 function now() {
