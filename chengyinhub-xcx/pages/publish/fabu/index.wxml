@@ -460,7 +460,7 @@
   <view class="story-editor {{popChapter ? 'is-stacked' : ''}}" wx:if="{{storyEditor.show && !runtimeEditor.show}}" catchtouchmove="noop">
     <view class="story-editor__sheet">
     <!-- 顶栏:返回 / 草稿 · 保存状态 / 章节设置;预览、完成在底部 -->
-    <view class="sx-top" style="padding-top: {{chrome.actionTop}}px">
+    <view class="sx-top" style="{{!storyCarol && storyBarStyle ? storyBarStyle : 'padding-top:' + chrome.actionTop + 'px'}}">
       <view class="sx-top__back" bindtap="closeStoryEditor" aria-role="button" aria-label="返回主题" hover-class="cy-pressed" hover-stay-time="80"><view class="slopes-back__ico"></view></view>
       <view class="sx-top__state {{storyCarol ? '' : 'sx-top__center'}}"><text class="sx-top__draft">草稿</text><text wx:if="{{themeSaveLabel}}"> · {{themeSaveLabel}}</text></view>
       <view class="sx-top__icon" data-index="{{storyEditor.chapterIndex}}" bindtap="openChapterSettingsFromStory" aria-role="button" aria-label="章节设置" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="settings" size="40" /></view>
@@ -479,7 +479,8 @@
         <view class="ed-cap__cover {{storyCover ? 'has-img' : ''}}" bindtap="pickStoryCover" aria-role="button" aria-label="换成自己的图" hover-class="cy-pressed" hover-stay-time="80">
           <image wx:if="{{storyCover}}" class="ed-cap__img" src="{{img.fit(storyCover, imgCtx, 'card')}}" data-raw="{{storyCover}}" binderror="onImgRenditionError" mode="aspectFill" />
           <view wx:else class="cy-scene cy-scene--{{storySceneView.style}} cy-scene--{{storySceneView.pal}}" data-scene="{{storyScene}}">
-            <canvas wx:if="{{storySceneView.useCanvas}}" type="2d" id="storySceneCv" class="cy-scene__cv"></canvas>
+            <image wx:if="{{!storyCarol && storySceneView.useCanvas && storyArtwork.main.scene === storyScene}}" class="cy-scene__img" src="{{storyArtwork.main.url}}" mode="aspectFill" aria-hidden="true" />
+            <canvas wx:if="{{storyCarol && storySceneView.useCanvas}}" type="2d" id="storySceneCv" class="cy-scene__cv"></canvas>
             <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{img.fit(storySceneView.img, imgCtx, 'card')}}" data-raw="{{storySceneView.img}}" binderror="onImgRenditionError" mode="aspectFill" />
           </view>
           <text wx:if="{{storyCarol}}" class="ed-cap__tag">章节开始</text>
@@ -1158,11 +1159,12 @@
   <view class="pvl pvl--page play {{storyPreviewPop.lookClass}}" wx:if="{{storyPreviewPop.show}}" catchtouchmove="noop">
     <image wx:if="{{storyPreviewPop.cover}}" class="pvl__scene" src="{{img.fit(storyPreviewPop.cover, imgCtx, 'hero')}}" data-raw="{{storyPreviewPop.cover}}" binderror="onImgRenditionError" mode="aspectFill" aria-hidden="true" />
     <view wx:else class="cy-scene cy-scene--{{storyPreviewPop.sceneView.style}} cy-scene--{{storyPreviewPop.sceneView.pal}}" data-scene="{{storyPreviewPop.scene}}">
-      <canvas wx:if="{{storyPreviewPop.sceneView.useCanvas}}" type="2d" id="storyScenePvCv" class="cy-scene__cv"></canvas>
+      <image wx:if="{{!storyCarol && storyPreviewPop.sceneView.useCanvas && storyArtwork.pv.scene === storyPreviewPop.scene}}" class="cy-scene__img" src="{{storyArtwork.pv.url}}" mode="aspectFill" aria-hidden="true" />
+      <canvas wx:if="{{storyCarol && storyPreviewPop.sceneView.useCanvas}}" type="2d" id="storyScenePvCv" class="cy-scene__cv"></canvas>
       <image wx:if="{{storyPreviewPop.sceneView.img}}" class="cy-scene__img" src="{{img.fit(storyPreviewPop.sceneView.img, imgCtx, 'card')}}" data-raw="{{storyPreviewPop.sceneView.img}}" binderror="onImgRenditionError" mode="aspectFill" />
     </view>
     <view class="pvl__dim"></view>
-    <view class="pvl__top" style="padding-top: {{chrome.actionTop}}px">
+    <view class="pvl__top" style="{{!storyCarol && storyBarStyle ? storyBarStyle : 'padding-top:' + chrome.actionTop + 'px'}}">
       <view class="pvl__x" catchtap="closeStoryPreviewPop" aria-role="button" aria-label="关闭预览" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="36" /></view>
       <text class="pvl__ttl">{{storyPreviewPop.styleLabel}} · {{storyPreviewPop.stageLabel}}</text>
     </view>

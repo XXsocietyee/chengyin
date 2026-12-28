@@ -408,6 +408,7 @@ Page({
     storyTools: [STORY_ADD_ITEMS[0], themeCast.STORY_LINE_ITEM, ...STORY_ADD_ITEMS.slice(1)],
     storyMoreItems: STORY_MORE_ITEMS,
     storyScene: '',
+    storyArtwork: { main: {}, pv: {} },
     storyAbc: ['A', 'B', 'C'],
     storyCaps: { open: '', end: '', next: '' },
     storyGalleryCells: {},
@@ -1316,6 +1317,12 @@ Page({
 
   // 编辑器派生态:有格式的段切成小段、编号列表的序号、字数、封面。只在块变化时算一次。
   // 章节开始卡的画面 = 玩家走到这一章看到的背景:主题外观 + 这一章自己的子样式
+  _storyBarStyle(chrome, menu) {
+    if (!menu || !(menu.bottom > menu.top)) return '';
+    const height = 44;
+    const top = Math.max(0, (menu.top + menu.bottom - height) / 2);
+    return 'box-sizing:content-box;height:' + height + 'px;padding-top:' + top + 'px;padding-right:' + chrome.actionRight + 'px';
+  },
   _storySceneOf(chapter) {
     const look = storyThemeLook.normalizeLook(this.data.formData && this.data.formData.look);
     return look.style + '-' + String((chapter && chapter.atmospherePreset) || look.palette || 'DEFAULT').toUpperCase();
@@ -1387,22 +1394,28 @@ Page({
       return;
     }
     if (!this.createSelectorQuery) return;
-    const sel = isPv ? '#storyScenePvCv' : '#storySceneCv';
+    // 原生画布会越过滚动裁剪和弹层。只在离屏绘制，展示层和自选封面一样用 image。
+    const snapshot = !this.data.storyCarol;
+    const sel = snapshot ? (isPv ? '.pvl--page' : '.ed-cap__cover') : (isPv ? '#storyScenePvCv' : '#storySceneCv');
     const chapter = isPv ? (this.data.popChapter ? this.data.chapterForm : this._storyChapter()) : this._storyChapter();
     const sky = this.data.storyCarol ? {} : storyThemeLook.chapterLook(this.data.formData.look, frame);
     const weather = String(sky.weather || (chapter && chapter.weather) || '').toLowerCase();
     this._loadStorySceneMod('protoWorld').then((protoWorld) => {
       if (!protoWorld || !alive()) return;
-      this.createSelectorQuery().select(sel).fields({ node: true, size: true }).exec((res) => {
+      this.createSelectorQuery().select(sel).fields({ node: !snapshot, size: true }).exec((res) => {
         if (!alive()) return;
         const item = res && res[0];
-        const cv = item && item.node;
-        const W = Math.max(1, Math.round((item && item.width) || 0));
-        const H = Math.max(1, Math.round((item && item.height) || 0));
-        if (!cv || !W || !H) return;
+        if (!item || !item.width || !item.height) return;
+        const W = Math.max(1, Math.round(item.width));
+        const H = Math.max(1, Math.round(item.height));
         const dpr = Math.min(2, (wx.getSystemInfoSync && wx.getSystemInfoSync().pixelRatio) || 1);
-        cv.width = Math.round(W * dpr);
-        cv.height = Math.round(H * dpr);
+        const size = { width: Math.round(W * dpr), height: Math.round(H * dpr) };
+        const cv = snapshot ? wx.createOffscreenCanvas({ type: '2d', ...size }) : item.node;
+        if (!cv) return;
+        if (!snapshot) {
+          cv.width = size.width;
+          cv.height = size.height;
+        }
         const ctx = cv.getContext('2d');
         if (!ctx) return;
         if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1413,16 +1426,30 @@ Page({
         this._storySceneWorlds[key] = world;
         protoWorld.backdrop(world, ctx);
         if (style === 'STARDUST' && typeof protoWorld.draw === 'function') protoWorld.draw(world, ctx, Date.now(), true);
+        const display = () => {
+          if (!snapshot || !alive()) return;
+          const show = url => {
+            if (url && alive()) this.setData({ ['storyArtwork.' + key]: { scene: raw, url } });
+          };
+          wx.canvasToTempFilePath({
+            canvas: cv, fileType: 'png',
+            success: result => show(result.tempFilePath),
+            fail: () => { if (alive() && cv.toDataURL) show(cv.toDataURL('image/jpeg', 0.92)); },
+            complete: () => { cv.width = cv.height = 0; },
+          });
+        };
         if (style === 'SURVIVAL' || weather) {
           this._loadStorySceneMod('weatherLive').then((weatherLive) => {
-            if (!weatherLive || !alive()) return;
+            if (!alive()) return;
+            if (!weatherLive) return display();
             const wxKey = weather || (protoWorld.WEATHER_OF && protoWorld.WEATHER_OF[pal]) || 'storm';
             const off = wx.createOffscreenCanvas ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }) : null;
             const live = weatherLive.create(wxKey, W, H, { sky: style === 'SURVIVAL', light: wxKey === 'rain' || wxKey === 'fog', lite: true, offscreen: off });
             weatherLive.step(live, Date.now(), { reduced: true });
             weatherLive.draw(live, ctx);
+            display();
           });
-        }
+        } else display();
       });
     });
   },
@@ -1919,8 +1946,11 @@ Page({
     if (!item) return cyToast('请重新选择物品');
     const { blockkey: blockKey } = e.currentTarget.dataset;
     const blocks = this._storyChapter().blocks;
+    const current = blockKey && blocks.find(b => b.key === blockKey && b.type === 'storyPickup');
+    if (current && current.itemId === item.id) return;
+    if (storyMoments.usedItems(this.data.formData.chapters).has(item.id)) return cyToast('同一物品只能在故事中放一次');
     if (blockKey) {
-      if (!blocks.some(b => b.key === blockKey && b.type === 'storyPickup')) return;
+      if (!current) return;
       this._pushUndo();
       this._storyCommand({ type: 'updatePlainBlock', blockKey, patch: { itemId: item.id } });
       this._storyUndoBar('已更换物品');
@@ -1928,7 +1958,7 @@ Page({
     }
     const row = this.data.pickupParagraph;
     if (this.data.storySheet !== 'more' || !row) return;
-    const at = blocks.findIndex(b => b.type === 'text' && b.key === row.key && b.content.trim());
+    const at = blocks.findIndex((b, i) => b.key === row.key && storyMoments.canInsert(blocks, i));
     if (at < 0) return cyToast('请先选择正文段落');
     this._storyPendingCaret = null;
     this._storyAddAt = null;
@@ -2155,7 +2185,8 @@ Page({
     try {
       const byStops = Number(form.productType) === 2 && this.data.editScope === 'FULL' && diceRun.runOf(form.journeyRules);
       chapter = this._storyPayloadChapter(byStops ? diceRun.orderChapter(current) : current, i);
-      storyMoments.project(chapter, i, this._storyPickupItems());
+      storyMoments.project(chapter, i, this._storyPickupItems(), null,
+        storyMoments.usedItems(form.chapters.filter((_, at) => at !== i)));
       chapter.id = chapter.id || current._localId || this.data.draftUuid || this._genLocalId();
       const number = this.data.chapterNumbers[i] || (adding ? form.chapters.filter(c => !c.opening && !c.ending).length + 1 : 0);
       if (number && !chapter.opening && !chapter.ending) chapter.idxLabel = '第' + number + '章';
@@ -2370,8 +2401,8 @@ Page({
       this._storyAddAt = anchor.index;
       if (kind === 'more' && !this.data.storyCarol && this.data.editScope === 'FULL') {
         const rows = [];
-        this._storyChapter().blocks.forEach((b, i) => {
-          if (b.type === 'text' && b.content.trim()) rows.push({ key: b.key, index: i, number: rows.length + 1, label: (rows.length + 1) + ' · ' + b.content.trim().slice(0, 32) });
+        this._storyChapter().blocks.forEach((b, i, blocks) => {
+          if (storyMoments.canInsert(blocks, i)) rows.push({ key: b.key, index: i, number: rows.length + 1, label: (rows.length + 1) + ' · ' + b.content.trim().slice(0, 32) });
         });
         const row = rows.filter(r => r.index < anchor.index).pop() || rows[0];
         this.setData({ storySheet: kind, pickupParagraphs: rows, pickupParagraph: row || null });
@@ -3214,6 +3245,7 @@ Page({
     // 不上屏 —— 原来那句唯一的 WXML 用法(「愿意商家参与 / 开放给商家市场」按入口切文案)
     // 已按 0905 用户拍板删掉,再走 setData 就是白渲染一次。放实例属性。
     this._lockClub = !!options.clubId;
+    const chrome = resolveMenuChrome(windowInfo, menuButtonInfo);
     this.setData({
       editingTopicId,
       editLoading: !!editingTopicId,
@@ -3222,7 +3254,8 @@ Page({
       'formData.name': options.templateName ? safeDecode(options.templateName) : '',
       'formData.clubId': options.clubId || '',   // 从俱乐部入口发团:预选并锁定归属
       'editingTicket.mode': entryMode,
-      chrome: resolveMenuChrome(windowInfo, menuButtonInfo),
+      chrome,
+      storyBarStyle: this._storyBarStyle(chrome, menuButtonInfo),
     });
 
     // movable-view y 单位是 px,把行定高按屏宽折算成 px。
