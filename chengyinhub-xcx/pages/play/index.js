@@ -940,7 +940,7 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false; diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
+    this._themeHidden = false; this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
     else if (this._locAsked && !this.data.gpsOk && !this.data.isPreview && !this.data.isMock) this._recheckLocationSetting();   // E-C5 回前台:系统里已开启就静默定位
     if (this._teamTrail && this._watching) this._teamTrail.start();
@@ -1432,6 +1432,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
+    this._endStoryMoments();
     if (this._flyFree) this._flyFree(); this._flatImgObj = null;   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
@@ -2210,6 +2211,7 @@ Page({
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)
           || (!chapterFull && !that.data.chapStory.show)) return;
+        if (chapterFull && !that.data.carol && that.data.dice.on) that._readStoryMoments(box, list);
         // 氛围跟着正文流走:取视口里最靠上那一行的基调。空值不切 —— 作者只在要换的地方
         // 插标记,没标记的段落沿用上一个基调(与原型 n.dataset.cos 的取法一致)。
         if (chapterFull) {
@@ -4316,6 +4318,7 @@ Page({
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
     const wasOpen = this.data.chapterFull && !(this.data.order === 'gate' && !this.data.chapterParas.length);   // 开场前那层空底不算开过
+    this._beginStoryMoments(readOnly);
     const items = [];
     const claims = [];     // 读到了、但服务端还没下发的伏笔 —— 渲染完再认领
     const chap0 = this.data.chapter || {};
@@ -4452,6 +4455,8 @@ Page({
           (b.images || []).filter((im) => im && im.url).forEach((im, i) => {
             items.push({ kind: 'image', text: '', url: String(im.url), altText: i === 0 && typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd });
           });
+        } else if (b.type === 'storyPickup') {
+          this._markStoryMoment(b, items);
         } else if (b.type === 'line' || b.type === 'branch') {
           const beforeLine = items.length;
           const stopCast = this._castBlock(b, items, { mood: curMood, odd: curOdd, vars, readOnly, cond: condOf(b) }) === 'stop';
@@ -4793,6 +4798,7 @@ Page({
     this._syncStatusBar();
   },
   closeChapterFull() {
+    this._endStoryMoments();
     // 收起就停章节音频:它属于这一屏,留在后台继续念会跟节点语音导览抢同一个播放器。
     // 整章旁白('chapter')和故事流音频块('ch<i>')都属于这一屏,收起时一并停。
     this.closeAlbum();
