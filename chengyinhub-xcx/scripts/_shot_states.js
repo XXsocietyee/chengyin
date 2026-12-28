@@ -75,8 +75,8 @@ const THEME_KEYS = { yimao: '一猫三主', chidao: '迟到情书', qifeng: '七
 const KIT_GROUPS = [
   ['问答', ['qaPick', 'qaText', 'music', 'hangman', 'branch', 'blindTaste']],
   ['推理', ['sort', 'match', 'classify', 'barter', 'accusation', 'compare']],
-  ['互动', ['estimate', 'pricePair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'objectCard', 'bingo', 'album', 'musiccorner', 'dailySign', 'diyname', 'slowtask']],
-  ['挑战', ['steps', 'react', 'shake', 'quiet', 'compass', 'shout', 'countdown', 'stopwatch', 'photoCheck', 'qaShot', 'check', 'typeIn', 'silentorder']],
+  ['互动', ['estimate', 'pricePair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'objectCard', 'bingo', 'album', 'dailySign']],
+  ['挑战', ['steps', 'react', 'shake', 'quiet', 'compass', 'shout', 'countdown', 'stopwatch', 'photoCheck', 'qaShot', 'check', 'typeIn']],
   ['决定', ['coin', 'dice', 'd20']],
   ['营销', ['scan']],
 ];
@@ -276,10 +276,7 @@ const SAMPLE = {
 // 编辑器试玩构造器没有的段:走玩家页 pickPlayKit(服务端会话视图 → kit),与真实下发同一条路
 const VIEW_SEG = {
   compare: ['compare', { prompt: '两条时间线，哪几处对不上？', left: { label: '报纸上', items: [{ id: 'l1', time: '1934', text: '大楼落成' }, { id: 'l2', time: '1937', text: '舞厅停业' }] }, right: { label: '门卫的回忆', items: [{ id: 'r1', time: '1934', text: '大楼落成' }, { id: 'r2', time: '1938', text: '舞厅停业' }] } }],
-  musiccorner: ['musicCorner', { title: '治愈音乐角', trackName: '店主的歌单', durationSeconds: 180 }],
-  diyname: ['diyName', { title: '给你的作品起个名字', suggestions: ['梧桐信', '慢邮差'], maxLength: 16 }],
-  slowtask: ['slowTask', { title: '跨日慢任务', waitDays: 1, started: false, claimed: false, daysLeft: 1 }],   // 服务端恒给 waitDays / started / claimed / daysLeft(ARS 2990-3009)
-  silentorder: ['silentOrder', { title: '沉默点单', rule: '不说话，只用手势点一杯咖啡', limitSeconds: 60 }],
+  // 已下线四种旧玩法: musiccorner / diyname / slowtask / silentorder
   objectCard: ['photoCheck', { title: '拍下一件老物件，做成能转着看的藏品卡', mode: 'CARD', cardTitle: '老物件' }],
   album: ['album', { images: [] }],
 };
@@ -369,7 +366,7 @@ function gameMount(kit) {
 }
 
 // 没有对 / 错之分的玩法(抛硬币、音乐角、签到…):只拍 start 与「完成」,wrong 记 n/a
-const NO_VERDICT = ['coin', 'dice', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'countdown', 'random', 'album', 'note', 'profile', 'dailySign', 'diyname', 'scan', 'bingo', 'predict', 'branch'];
+const NO_VERDICT = ['coin', 'dice', 'steps', 'countdown', 'random', 'album', 'note', 'profile', 'dailySign', 'scan', 'bingo', 'predict', 'branch'];
 // 原型里没有判错这一态的玩法(games.js:181 / :193 / :199 只有 api.ok):wrong 记 n/a,不拍(VERDICT 1210-4)
 const NO_WRONG = ['compass', 'shake', 'shout'];
 /** 判完的样子 = 服务端回包把这些字段写回 kit(与 playkit-view 产出的字段同名);组件内部状态不在这里伪造 */
@@ -412,8 +409,6 @@ function verdictPatch(key, phase, kit) {
   const done = { done: true, finished: true, claimed: true, revealed: true, named: true };
   // 完成态的内容按服务端回包补齐(ARS 3436-3451 / PKV),不让完成帧空着
   if (key === 'random') return Object.assign(done, { drawn: [{ id: 'c1', label: '找一扇蓝色的门，拍下来', content: '' }], remaining: Math.max(0, (k.drawCount || 4) - 1) });
-  if (key === 'diyname') return Object.assign(done, { value: (k.suggestions || [])[0] || '梧桐信' });
-  if (key === 'slowtask') return Object.assign(done, { started: true, daysLeft: 0, unlockText: '昨天种下的那句话，今天长出了回音。' });
   if (key === 'note') return Object.assign(done, { mine: (k.presets || [])[0] || '慢一点走' });
   if (key === 'dailySign') return Object.assign(done, { lines: ['今日宜慢行'] });
   if (key === 'album') return Object.assign(done, { images: DEMO_PICS.album.slice(0, 2).map((n) => ({ url: (process.env.PARITY_IMG_BASE || 'http://127.0.0.1:8765/') + n })) });

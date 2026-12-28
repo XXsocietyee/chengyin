@@ -29,9 +29,9 @@ test('主题键对上 _shot_parity.js 的 5 个官方主题', () => {
   for (const name of Object.values(h.THEME_KEYS)) assert.ok(THEMES[name], name);
 });
 
-test('玩法:原型 KIT_GROUPS 的 44 个键,每个都由生产构造器出 kit,且不带答案字段', () => {
-  assert.equal(h.GAME_KEYS.length, 44);
-  assert.equal(new Set(h.GAME_KEYS).size, 44);
+test('玩法:原型 KIT_GROUPS 现存 40 个键(已删 4 种旧玩法),每个都由生产构造器出 kit,且不带答案字段', () => {
+  assert.equal(h.GAME_KEYS.length, 40);
+  assert.equal(new Set(h.GAME_KEYS).size, 40);
   const dispatcher = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'), 'utf8');
   for (const key of h.GAME_KEYS) {
     const kit = h.kitFor(key);

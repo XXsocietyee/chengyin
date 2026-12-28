@@ -205,19 +205,9 @@ test('L02-161 (owner B): the blind-taste hint is no longer built, bound or decla
   assert.ok(view);
 });
 
-test('L02-168 (owner A): diyname, music corner and match keep one declaration per property (no later override blocks)', () => {
+test('L02-168 (owner A): match keeps one declaration per property (no later override blocks)', () => {
   const strip = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '');
   const count = (css, sel) => (css.match(new RegExp('(^|\\n|\\})\\s*' + sel.replace(/[.]/g, '\\.') + '\\s*\\{', 'g')) || []).length;
-  const dn = strip('pages/playkit/components/playkit-diyname/index.wxss');
-  assert.equal(count(dn, '.dn__input'), 1); assert.equal(count(dn, '.dn__chip'), 1);
-  // 2026-12-08 原型对齐(kitsA):原型 .mg-dn__in / .mg-dn__chip 的描边是外观高亮色 var(--acc)、底是灰 12%,不再是调配蓝
-  assert.match(dn, /\.dn__input \{[^}]*border: 3rpx solid var\(--gk-hi\)/);
-  assert.match(dn, /\.dn__chip \{[^}]*border: 2rpx solid var\(--gk-hi\);[^}]*background: var\(--dn-fill\)/);
-  const mc = strip('pages/playkit/components/playkit-musiccorner/index.wxss');
-  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的进度只有波形,波形下面那条 .mc__track 已撤
-  for (const sel of ['.mc__bar--on', '.mc__play', '.mc__pause-bar']) assert.equal(count(mc, sel), 1, sel);
-  assert.equal(count(mc, '.mc__track-fill'), 0);
-  assert.doesNotMatch(mc, /status-info/);
   const ma = strip('pages/playkit/components/playkit-match/index.wxss');
   assert.equal(count(ma, '.ma__card'), 1);
   assert.match(ma, /\.ma__card \{[^}]*position: relative;[^}]*box-shadow: var\(--cy-depth-rest\);/);
@@ -234,24 +224,8 @@ test('L02-171 (owner A): the journey-check verdict button uses the same colours 
   assert.equal(pick(jc, 'color'), pick(g, 'color'));
 });
 
-test('L02-174 (owner A): the music-corner continue button takes its width and gap from a class, not an inline style', () => {
-  const body = read('pages/playkit/components/playkit-musiccorner/body.wxml');
-  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的「继续」是 .sbtn2.pri.w 主胶囊(按过播放才亮),不再是 cy-btn 次按钮;宽度 / 上距仍由类给,不写行内样式
-  assert.match(body, /<view class="mc__go \{\{canGo \? '' : 'mc__go--off'\}\}" bindtap="onGo"/);
-  assert.doesNotMatch(body, /class="mc__go[^>]*style=/);
-  assert.match(read('pages/playkit/components/playkit-musiccorner/index.wxss'), /\.mc__go \{[^}]*width: 100%;[^}]*margin-top: 35rpx;/);
-});
-
-test('L02-185 (owner A): silent-order and time-window colours are declared once, with the value that applies', () => {
+test('L02-185 (owner A): time-window colour is declared once, with the value that applies', () => {
   const strip = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '');
-  const so = strip('pages/playkit/components/playkit-silentorder/index.wxss');
-  for (const sel of ['so__timer', 'so__giveup']) {
-    const rules = so.match(new RegExp('\\.' + sel + '\\s*\\{[^}]*\\}', 'g'));
-    assert.equal(rules.length, 1, sel);
-    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 计时 / 认输读外观强调色(原型 .mg-so__timer / __giveup 的 var(--acc)),仍只声明一次
-    // r7 纸本 P2:原型 var(--acc) 在玩法卡里就是卡面高亮色 --gk-hi(纸本砖红),先读它,再落回章节强调色
-    assert.match(rules[0], /color: var\(--gk-hi, var\(--pk-embed-accent, var\(--cy-color-text-primary\)\)\)/);
-  }
   const tw = strip('pages/playkit/components/playkit-timewindow/index.wxss').match(/\.tw__window\s*\{[^}]*\}/g);
   assert.equal(tw.length, 1);
   assert.match(tw[0], /color: var\(--cy-color-playkit-night\)/);
@@ -268,11 +242,9 @@ test('L02-186 (owner A): dead kit styles and always-empty class expressions are 
   assert.match(ti, /class="terminal \{\{off \? 'ti--' \+ off : ''\}\}/, 'terminal branch keeps its power-off classes');
 });
 
-test('L02-187 (owner A): kits without their own slots drop multipleSlots, and the slow-task comment matches the page', () => {
-  for (const k of ['slowtask', 'steps', 'timewindow']) {
+test('L02-187 (owner A): kits without their own slots drop multipleSlots', () => {
+  for (const k of ['steps', 'timewindow']) {
     const def = defOf('pages/playkit/components/playkit-' + k + '/index.js');
     assert.ok(!def.options || !def.options.multipleSlots, k);
   }
-  const body = read('pages/playkit/components/playkit-slowtask/body.wxml');
-  assert.doesNotMatch(body, /也有可见的直接揭示按钮/);
 });
