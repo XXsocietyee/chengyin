@@ -29,6 +29,7 @@ const allowed = n => n && !n.locked && !skippedOnly(n)
 const visible = n => n && !n.addressHidden && n.address
 const list = a => Array.isArray(a) ? a : []
 const text = s => typeof s === 'string' ? s.trim() : ''
+const mapTitle = n => allowed(n) && placed(n) && text(visible(n)) || ''
 function anywhere(d, n) {
   const chapter = [d.chapter].concat(list(d.chapterCards)).find(c => c && same(c.id, n.chapterId))
   const block = list((chapter || {}).blocks).find(b => b && b.type === 'node' && same(b.nodeId, n.nodeId))
@@ -52,6 +53,8 @@ function clearLeadTimers(page) {
     page._arriveVibrateTimers.forEach(id => clearTimeout(id))
     page._arriveVibrateTimers = null
   }
+  clearTimeout(page._leadPoseT)
+  page._leadState = null
   if (page._roadPickupFlyT) { clearTimeout(page._roadPickupFlyT); page._roadPickupFlyT = null }
   if (page._roadPickupBannerT) { clearTimeout(page._roadPickupBannerT); page._roadPickupBannerT = null }
 }
@@ -225,6 +228,13 @@ function card(page, n, done, frozen, para) {
   const config = n.advancedConfig || {}
   const passedPick = config.qa && (review ? pickKind(review.kind) : !done && tries && branchOf(config))
   const art = remote && !skipped ? preview(n, review && review.kind === 'story', passedPick) : {}
+  // 回看仍走原凭据检查。只把走过的句子放回正文，不把未选项交给模板。
+  if (review?.kind === 'story' && review.question && Array.isArray(review.selection?.ids)) {
+    const q = review.question
+    art.told = (q.steps || [q]).map((step, i) => ({
+      step: step.step, text: step.text, line: list(step.options).find(o => o.id === review.selection.ids[i])?.text
+    }))
+  } else if (done && config.branch?.enabled && !config.qa?.enabled && !skipped) art.told = []
   const count = tries ? '试了 ' + tries + ' 次' : ''
   const echo = (d.dice && d.dice.echo && d.dice.echo[n.nodeId]) || (para && para.echo) || null
   const echoText = text(echo && echo.answer) ? echo.answer.trim() : text(para && para.mine) ? para.mine.trim() : ''
@@ -232,7 +242,8 @@ function card(page, n, done, frozen, para) {
   const result = review ? review.resultText : echoText
   const confirmed = done && n.done === true && !n.locked && !d.netOff
   const doneLabel = confirmed && !review && !result ? '已完成' : ''
-  return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
+  return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, ...(art.told && { told: art.told }), type: art.type || '', bits: art.bits || [], holes: art.holes || [],
+    ...(!remote && !done && { mapTitle: mapTitle(n) }),
     addr: !remote && !placed(n) && visible(n) || '',
     place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,
     fold: !!(done && same((page._quizLaid || {}).id, n.nodeId)), result: [result, count].filter(Boolean).join(' · '),
@@ -280,6 +291,116 @@ function revoke(page) {
   if (!page._playDisposed && d.dice.cards) paint(page, { cards: cards(page) })
 }
 
+// 轨迹只来自本段有效定位，不把目的地方向画成路线。
+function walk(page, m, n, dist) {
+  const d = page.data, run = d.dice.on && (page._runPanels || {}).run
+  const key = [d.topicId, run && run.sessionId || d.routeSessionId, m.ch, m.id].join('/')
+  let st = page._leadState
+  if (!st || st.key !== key) {
+    st = page._leadState = { key, totalM: Math.max(Math.round(dist), 1), points: [] }
+    if (page._roadPickupState) page._roadPickupState.carrying = null
+  }
+  const prog = page._diceLeadProgress({ totalM: st.totalM, remainM: Math.round(dist), prevM: st.prevM, hasLocation: true })
+  if (!prog || prog.mode !== 'live') return
+  const { remainM, arrived, progress: u } = prog
+  Object.assign(m, { remainM, arrived, u, leadText: arrived ? '到了' : '还有 ' + remainM + ' 米' })
+  st.prevM = remainM
+  if (!m.player) return
+  const { latitude, longitude } = page._loc
+  const last = st.points[st.points.length - 1]
+  if (!last || haversine(last.latitude, last.longitude, latitude, longitude) >= 2) {
+    st.points.push({ latitude, longitude })
+    if (st.points.length > 128) st.points.shift()
+  }
+  const ahead = m.path && m.path[0].points[1] || { latitude: +n.lat, longitude: +n.lng }
+  const t = Math.min(1, 18 / Math.max(1, haversine(latitude, longitude, ahead.latitude, ahead.longitude)))
+  if (st.points.length > 1) m.path = (m.path || []).concat({ points: st.points.slice(), color: '#2f7bff', width: 4 })
+  const pet = page._diceStage && page._diceStage.selectComponent && d.dice.scene === 'story' && page._diceStage.selectComponent('#pet')
+  if ((arrived && !st.arrived || !arrived && u >= .5 && !st.sniffed) && !d.reducedMotion) {
+    st.jump = arrived
+    clearTimeout(page._leadPoseT)
+    page._leadPoseT = setTimeout(() => {
+      st.sniff = st.jump = false
+      if (page._leadState === st && !page._themeHidden && !page._playDisposed) page._leadLay()
+    }, arrived ? 900 : 1500)
+  }
+  if (arrived && !st.arrived) {
+    st.arrived = true
+    playArriveVibrate(page)
+    if (pet && pet.hop && !d.reducedMotion) pet.hop(2)
+  } else if (!arrived && u >= .5 && !st.sniffed) {
+    st.pet = null
+    st.sniffed = true
+    st.sniff = !d.reducedMotion
+    if (pet && pet.act && st.sniff) pet.act('sniff', 1500)
+  }
+  if (st.sniff && !arrived && st.pet) m.pet = st.pet
+  else m.pet = { lat: latitude + (ahead.latitude - latitude) * t, lng: longitude + (ahead.longitude - longitude) * t }
+  st.pet = m.pet
+  m.leadJump = !!st.jump
+  m.sniff = !!st.sniff && !arrived
+  if (u >= .5 && page._diceRoadPickup) {
+    const leg = run && run.leg, kit = (page._diceKit || {}).petKit
+    const part = leg && leg.part && run.road && same(run.road.nodeId, m.id) && same(leg.stop, run.road.now)
+    if (part) {
+      const got = list(run.items).find(i => i.from === 'part' && same(i.stop, leg.stop))
+      if (got || list(run.deeds).includes(leg.stop)) {
+        if (st.taking && got) fly(page, st, { ...got, img: st.taking.img })
+        st.taking = false
+      } else if (kit) {
+        const name = kit.things.partName(leg.part)
+        if (name) m.carrying = { id: leg.part, name, part: true, stop: leg.stop, img: kit.things.PN[leg.part] ? kit.art.PROP_BASE + 'pic/p-' + leg.part + '.webp' : '' }
+      }
+    } else {
+      const item = n.roadPickup || n.pickupItem
+      if (item && !st.dug) {
+        st.dug = true
+        st.carrying = page._diceRoadPickup({ type: 'dig', item }).carrying
+      }
+      if (item) m.carrying = st.carrying
+    }
+  }
+  if (st.badge) m.badgeDelta = 1
+}
+
+function fly(page, st, item) {
+  st.badge = true
+  const text = '获得 ' + item.name
+  clearTimeout(page._roadPickupFlyT)
+  clearTimeout(page._roadPickupBannerT)
+  page.setData({ roadPickupBanner: { text, image: item.img || '', flying: !page.data.reducedMotion, badgeDelta: 1 } })
+  page._roadPickupFlyT = setTimeout(() => {
+    if (!page._playDisposed) page.setData({ 'roadPickupBanner.flying': false })
+  }, 900)
+  page._roadPickupBannerT = setTimeout(() => {
+    if (!page._playDisposed) page.setData({ roadPickupBanner: null })
+  }, 2200)
+}
+
+function take(page, m, id) {
+  const st = page._leadState, item = m.carrying, d = page.data
+  if (!st || st.taking || !item || !same(item.id, id) || d.diceReview || !clear(d, true)) return
+  if (page._isPlayAccountCurrent && !page._isPlayAccountCurrent()) return
+  if (item.part) {
+    const run = (page._runPanels || {}).run
+    const stage = page._diceStage && page._diceStage.onAct ? page._diceStage : page.selectComponent('#diceStage')
+    if (d.netOff || !stage || !stage.onAct || !run || !run.leg || run.leg.stop !== item.stop || run.leg.part !== id ||
+      !same(run.road.nodeId, m.id) || !same(run.road.now, item.stop)) return
+    st.taking = item
+    stage.onAct({ detail: { type: 'pet.take', payload: { stop: item.stop, part: id, lead: true } } })
+    return
+  }
+  const pk = page._diceRoadPickup({ type: 'tap', id })
+  st.carrying = pk.carrying
+  if (pk.badgeDelta) {
+    const items = Object.values((d.themeBag || {}).items || {})
+    const row = { ...item, kind: 'ITEM', quantity: 1, initial: item.name[0], image: item.img || item.image || '' }
+    page.setData({ 'themeBag.items': items.concat(row), 'themeBag.counts.items': items.length + 1 })
+    fly(page, st, item)
+  }
+  page._leadLay()
+}
+
 const methods = {
   _refreshDiceReviewCards() {
     if (!this._playDisposed && active(this.data)) paint(this, { cards: cards(this) })
@@ -288,6 +409,7 @@ const methods = {
     const d = this.data, ch = (d.chapter || {}).id
     if (!active(d) || this._playDisposed) return
     if (this._chapterReadCursor) {
+      if (this._leadState) this._leadState.points = []
       const past = cards(this)
       if (d.dice.leads || d.dice.cards || d.dice.seat || d.dice.mini || Object.keys(past).length) {
         paint(this, { leads: null, cards: past, mini: null, seat: null })
@@ -301,7 +423,7 @@ const methods = {
       const isCur = same(id, ch) && !this._playLocationDeclined
       const dist = isCur ? freshDist(d, n, this._loc) : null
       const m = dist != null ? Math.ceil(dist / PACE) : 0
-      const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
+      const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, mapTitle: same(id, ch) ? mapTitle(n) : '', addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
       if (dist != null && m <= 60) {
         leadObj.player = { lat: this._loc.latitude, lng: this._loc.longitude }
         // 只用本段与当前定位相接的路网折线，拒绝把两站间的直线当步行路线。
@@ -315,56 +437,8 @@ const methods = {
         }
       }
       if (isCur && dist != null && typeof this._diceLeadProgress === 'function') {
-        const store = this._leadState || (this._leadState = {})
-        const key = String(n.nodeId)
-        const st = store[key] || (store[key] = { totalM: Math.max(Math.round(dist), 1), prevM: undefined, arrived: false, leadJump: false, dug: false, deposited: false, pickupToast: '', badgeDelta: 0 })
-        const prog = this._diceLeadProgress({ totalM: st.totalM, remainM: Math.round(dist), prevM: st.prevM, hasLocation: true })
-        if (prog && prog.mode === 'live') {
-          const prevArrived = !!st.arrived
-          st.prevM = prog.remainM
-          st.arrived = !!prog.arrived
-          leadObj.remainM = prog.remainM
-          leadObj.u = prog.progress
-          leadObj.arrived = st.arrived
-          leadObj.leadText = st.arrived ? '到了' : '还有 ' + prog.remainM + ' 米'
-          if (st.arrived && !prevArrived) {
-            playArriveVibrate(this)
-            st.leadJump = true
-          }
-          if (st.leadJump) leadObj.leadJump = true
-          if (typeof this._diceRoadPickup === 'function') {
-            if (prog.progress > 0.5 && !st.dug) {
-              st.dug = true
-              this._diceRoadPickup({ type: 'dig', item: n.roadPickup || n.pickupItem || null })
-            }
-            if (prog.progress >= 1 && !st.deposited) {
-              st.deposited = true
-              const pk = this._diceRoadPickup({ type: 'arrive' })
-              if (pk && pk.toast) {
-                st.pickupToast = pk.toast
-                st.badgeDelta = (st.badgeDelta || 0) + (pk.badgeDelta || 0)
-                if (this._roadPickupFlyT) clearTimeout(this._roadPickupFlyT)
-                if (this._roadPickupBannerT) clearTimeout(this._roadPickupBannerT)
-                if (typeof this.setData === 'function') {
-                  this.setData({ roadPickupBanner: { text: pk.toast, flying: true } })
-                  this._roadPickupFlyT = setTimeout(() => {
-                    this._roadPickupFlyT = null
-                    if (!this._playDisposed && this.data.roadPickupBanner && this.data.roadPickupBanner.text === pk.toast) {
-                      this.setData({ roadPickupBanner: { text: pk.toast, flying: false } })
-                    }
-                  }, 900)
-                  this._roadPickupBannerT = setTimeout(() => {
-                    this._roadPickupBannerT = null
-                    if (!this._playDisposed) this.setData({ roadPickupBanner: null })
-                  }, 2200)
-                }
-              }
-            }
-          }
-          if (st.pickupToast) leadObj.pickupToast = st.pickupToast
-          if (st.badgeDelta) leadObj.badgeDelta = st.badgeDelta
-        }
-      }
+        walk(this, leadObj, n, dist)
+      } else if (isCur && this._leadState) this._leadState.points = []
       leads[id] = leadObj
     }
     list(d.chapterPrior).forEach(c => {
@@ -374,6 +448,9 @@ const methods = {
     if (!pending(this)) put(ch, pick(d))
     else if (!same((seat || d.dice.seat || {}).id, this._quizLaid.id)) { const old = seat || d.dice.seat; hold = d.dice.on && old && old.h ? old : null; seat = null }
     const patch = { leads, cards: cards(this, seat) }
+    const target = seat || d.dice.seat
+    if (target && (same(d.playKit?.told?.node, target.id) ||
+      list(d.chapterParas).some(p => p.told && same(p.nodeId, target.id)))) seat = null
     // 还在读上一站的回复：下一站的卡先不出，位置照占着，不然正文没接长页面会跳
     if (seat !== undefined) patch.seat = hold ? Object.assign({}, hold, { see: false }) : seat
     paint(this, patch)
@@ -386,6 +463,7 @@ const methods = {
     if (!allowed(n) || !same(n.chapterId, ch) || !placed(n) || !lead || !same(lead.id, nodeid)) return
     const current = (d.chapter || {}).id
     if (!same(current, ch) || this._chapterReadCursor || !same((pick(d) || {}).nodeId, nodeid)) return
+    if (e.currentTarget.dataset.pickup != null) return take(this, lead, e.currentTarget.dataset.pickup)
     if (e.currentTarget.dataset.mini) {
       if (!d.diceReview && clear(d, true) && same((d.dice.mini || {}).id, nodeid)) this.openStoryMap()
       return

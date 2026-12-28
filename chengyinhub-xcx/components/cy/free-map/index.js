@@ -2,7 +2,7 @@ const BRAND = '#FFFFFF';
 const { getPlayMapState } = require('../../../utils/play-state-contract.js');
 const { readFontScale, mapFontSize } = require('../../../utils/font-scale.js');
 const { drawPlayStateMarker, drawNumberedMarker } = require('../../../utils/play-marker-draw.js');
-const { toneLines, toneCircle, ROAM_3D } = require('../../../utils/map-style.js');
+const { toneLines, toneCircle, ROAM_3D, paletteAccent } = require('../../../utils/map-style.js');
 const TEAM_PIN_NEAR_NODE_M = 40;
 const TEAM_PIN_NUDGE_PX = 42;
 function nearM(lat1, lng1, lat2, lng2) {
@@ -73,6 +73,7 @@ Component({
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
     stopLook: { type: String, value: '' },
+    stopCard: { type: String, value: '' },
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上
@@ -143,6 +144,9 @@ Component({
   data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }] },
   // L10-034:页面一次 setData 同时改 nodes/player/target/compact 时只重建一次(原来每个属性各自重建)。
   observers: {
+    'stopCard, stopLook, target': function () {
+      if (this.data.stopCard || this.data.stopShade) this._mergeLines();
+    },
     'nodes, player, target, compact': function () { this._rebuild(); },
     // L10-141:center / scale 是调用方的属性;组件自己的移动 / 缩放只写内部 _center / _scale,调用方再设一次即同步回来。
     center(v) { if (v) this.setData({ _center: v }); },
@@ -156,6 +160,7 @@ Component({
       }
       if (this.data.tone === '2077' && !this._styleVisibleAt) this._styleVisibleAt = Date.now() + 3500;
       if (this.data.scene === 'explore') { this._icons = {}; return; }
+      if (this.data.stopCard) this._mergeLines();
       this._genIcons().then(() => { if (!this._mapGone) this._rebuild(); });
     },
     // 卸载时清掉 dropIn 挂起的定时器,避免组件销毁后 setTimeout 仍触发 setData
@@ -165,6 +170,22 @@ Component({
     onExitTap() { this.triggerEvent('exit'); },
     _mergeLines() {
       const base = this.data.mapPolyline || [], trail = this.data.trailPolyline || [];
+      const { stopCard, stopLook, tone, palette, target } = this.data;
+      const dark = tone ? tone === 'black' || tone === '2077' : stopLook !== 'paper' && palette !== 'WHITE';
+      if (stopCard && dark && target) {
+        // 原生面压暗底图，路线、标记和腾讯标识仍在上层。范围覆盖本章步行缩放。
+        const points = [[-1,-1],[-1,1],[1,1],[1,-1]].map(([x, y]) => ({
+          latitude: Math.max(-90, Math.min(90, target.lat + y)),
+          longitude: Math.max(-180, Math.min(180, target.lng + x))
+        }));
+        const route = paletteAccent(palette, tone) || '#fff6d8';
+        const lines = base.concat(trail).map(line => ({
+          ...line, zIndex: 5, color: line.color === '#2f7bff' ? '#529aff' : route
+        }));
+        this.setData({ lines, stopShade: [{ points, fillColor: '#090e1cb8', strokeWidth: 0, strokeColor: '#00000000', zIndex: 0 }] });
+        return;
+      }
+      if (this.data.stopShade) this.setData({ stopShade: null });
       this.setData({ lines: toneLines(trail.length ? base.concat(trail) : base, this.data.tone, this.data.palette) });
     },
     // 五种点位态 + 玩家图标离屏生成；定位/离线/打卡失败由地图外的状态卡承载。
