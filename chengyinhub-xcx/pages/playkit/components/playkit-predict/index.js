@@ -29,6 +29,7 @@ const STEP_MS = 40;        // 「先摆到起点、下一拍再放开」的那�
 const OPT_IN_MS = 700;     // 原型 optIn .5s + 末行晚 .15s,留 50ms 收尾
 
 function clearFx(comp) {
+  clearTimeout(comp._spinTimer);
   if (comp._inT) { clearTimeout(comp._inT); comp._inT = null; }
   if (comp._popT) { clearTimeout(comp._popT); comp._popT = null; }
 }
@@ -81,6 +82,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: {
+    center: 0, count: 0,
     cards: [], picked: -1, committed: false, skipping: false, waitLabel: '',
     optIn: '',          // 选项入场的两拍:'pd--pre'(起点)→ 'pd--in'(过渡回原位)→ ''
     popI: -1,           // 刚选中、圆点正在弹的那一行
@@ -88,12 +90,19 @@ Component({
     revealKind: '', revealHead: '', revealText: '',
   },
   lifetimes: { detached() { clearFx(this); } },
+  pageLifetimes: {
+    hide() { this._paused = true; clearTimeout(this._spinTimer); },
+    show() { this._paused = false; this._spin(); },
+  },
   observers: {
     failureSeq: function (value) {
+      if (value === this._failureSeq) return;
+      this._failureSeq = value;
       if (!value || this.data.myOptionKey || this.data.skipped) return;
-      if (this.data.skipping) { this.setData({ skipping: false }); return; }
+      if (this.data.skipping) { this._pending = false; this.setData({ skipping: false }); return; }
       if (!this.data.committed) return;
       // 提交失败:撤回乐观的「已记下」,选项解锁重提
+      this._pending = false;
       this.setData({ committed: false });
       this._paint();
     },
@@ -106,16 +115,21 @@ Component({
         revealHead: reveal.revealHead,
         revealText: reveal.revealText,
       });
-      if (Number(this.data.settleStatus) === 1) setStageVerdict(this, this.data.won ? 'win' : 'fail');
+      if (this.data.myOptionKey && Number(this.data.settleStatus) === 1) setStageVerdict(this, this.data.won ? 'win' : 'fail');
       else setStageVerdict(this, '');
     },
     'show, options, closeAtHour, revealDays, revealHour, shopAnswers, myOptionKey': function (show) {
-      if (!show) { this._entered = false; clearFx(this); return; }
+      if (!show) { this._failureSeq = 0; this._pending = false; this._entered = false; clearFx(this); return; }
       const d = this.data;
       // 第十二轮 k7 N1:服务端已记下本人选的那一项 ⇒ 屏上就是发出去的那个
       const mine = mineIndex(toList(d.options), d.myOptionKey);
       const waitLabel = waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers);
-      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel, popI: -1 });
+      if (mine >= 0 || d.skipped || d.closed && !d.skipping) this._pending = false;
+      if (this._pending) return;
+      const current = d.cards[d.picked];
+      const picked = mine < 0 && !d.closed && !d.skipped && !d.committed && current
+        ? mineIndex(toList(d.options), current.key) : mine;
+      this.setData({ picked, committed: mine >= 0, skipping: false, waitLabel, popI: -1 });
       this._paint();
       // 这一屏刚打开:选项逐行入场一次(原型 optIn)。回执 / 配置再变不重播
       if (!this._entered) { this._entered = true; playEntrance(this); }
@@ -124,6 +138,16 @@ Component({
   methods: {
 
 
+    _spin() {
+      clearTimeout(this._spinTimer);
+      const d = this.data;
+      if (this._paused || !d.show || d.gkInl !== false || d.reducedMotion || d.closed || d.skipped
+          || d.picked >= 0 || d.cards.length < 2) return;
+      this._spinTimer = setTimeout(() => {
+        this.setData({ center: (this.data.center + 1) % this.data.cards.length });
+        this._spin();
+      }, 1600);
+    },
     _paint() {
       const d = this.data;
       const locked = d.committed || d.closed || d.skipped;
@@ -136,7 +160,8 @@ Component({
           sel,
           cls: sel ? 'opt--sel' : (locked ? 'opt--locked' : ''),   // opt--locked 只是个记号:原型押定之后其余选项不变淡
         };
-      }) });
+      }), count: toList(d.options).length, center: d.picked >= 0 ? d.picked : 0 });
+      this._spin();
     },
 
     onPick(e) {
@@ -144,20 +169,28 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       if (!toList(this.data.options)[i]) return;
       const again = this.data.picked === i;   // 原型重点已选的那一行:类没变,圆点不再弹
+      if (again && this.data.gkInl === false) {
+        this.setData({ picked: -1, popI: -1 });
+        this._paint();
+        return;
+      }
       this.setData({ picked: i, popI: again || this.data.reducedMotion ? -1 : i });
       this._paint();
       releaseDot(this);
     },
     onCommit() {
+      if (this._pending || this.data.skipped || this.data.myOptionKey) return;
       // 这一轮已关:不选，继续。服务端复核确实已关才记跳过,0 分、不发这一段的奖励
       if (this.data.closed && !this.data.myOptionKey) {
         if (this.data.skipping) return;
+        this._pending = true;
         this.setData({ skipping: true });
         this.triggerEvent('skip', {});
         return;
       }
-      if (this.data.committed || this.data.picked < 0) return;
+      if (this.data.committed || this.data.picked < 0 || !toList(this.data.options)[this.data.picked]) return;
       // 「做成了」= 押定这一下。它不可逆,给 medium
+      this._pending = true;
       this.setData({ committed: true });
       this._paint();
       stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波
@@ -165,7 +198,7 @@ Component({
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
-    onClose() { setStageVerdict(this, ''); this.triggerEvent('close'); },
+    onClose() { clearFx(this); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });
 

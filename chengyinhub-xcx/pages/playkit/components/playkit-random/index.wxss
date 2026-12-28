@@ -98,3 +98,18 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+
+.rd__canvas { overflow: hidden; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.rd__action, .rd .gres { position: relative; }
+.rd__wash { position: absolute; left: -80%; top: -70%; width: 240%; height: 240%; pointer-events: none; border-radius: 50%; background: #0b6adc; opacity: .8; animation: rdSweep .95s cubic-bezier(.62,.02,.3,1); }
+.rd__wash--1 { background: #f7b326; }
+.rd__wash--2 { background: #dd363c; }
+@keyframes rdSweep { from { transform: scaleX(0); } }
+.rd__cycle { position: relative; align-self: center; padding: 32rpx; font-size: var(--cy-type-button); font-weight: 700; }
+.rd__stack { position: relative; flex: 1; min-height: 440rpx; width: 412rpx; margin: 48rpx auto 72rpx; transform: rotate(-2.2deg); }
+.rd__stack .dk__back { background-color: var(--gk-on, #fff); color: var(--gk-hi, #0b0b0c); font-size: var(--cy-type-sheet-title); font-weight: 800; box-shadow: 14rpx 14rpx #e6e3e4, 28rpx 28rpx #bbb; }
+.rd__stack--open { width: 100%; transform: none; }
+.rd__page { position: absolute; height: 100%; box-sizing: border-box; padding: 48rpx; background: #fff; color: #0b0b0c; line-height: 1.65; transform-origin: left; animation: rdOpen .9s cubic-bezier(.55,.03,.25,1); }
+.rd__page .gk__t { color: inherit; padding-right: 0; }
+@keyframes rdOpen { from { transform: perspective(1600rpx) translateX(100%) rotateY(-180deg); opacity: 0; } 48% { opacity: 0; } }
+.rd--reduced .rd__page, .rd--reduced .rd__wash { animation: none; }

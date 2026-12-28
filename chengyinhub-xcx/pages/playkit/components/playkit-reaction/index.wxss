@@ -98,3 +98,13 @@
 
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):fill-mode 一律按 forwards,结果行入场停在 opacity 1、--fade 淡不掉 → 不做入场 */
 .k--sky .rk__res.pk-in { animation: none; }
+
+.rk-sc.rk-full { min-height: 100vh; }
+.rk-full .rk__k { display: none; }
+.rk-full .rk__t, .rk-full .rk__res { position: relative; z-index: 1; text-align: center; padding: 0; }
+.rk-full .rk__t { pointer-events: none; }
+.rk-full .rk__t, .rk-full .rx__s { color: #fff; }
+.rk__screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #161a21; color: #fff; font-size: var(--cy-type-body); }
+.rk__screen--go { background: #22c55e; color: #0b0b0c; }
+.rk__screen--early { background: #e0464c; }
+.rk__score { font-size: var(--cy-type-display); font-weight: 900; margin-bottom: 24rpx; }

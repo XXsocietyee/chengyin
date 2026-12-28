@@ -157,19 +157,34 @@ Component({
       this._d20Finish(view);
     },
     'show, diceCount, inline, mode': function (show, diceCount) {
-      if (!show) { this._offShake(); return; }
+      if (!show) {
+        this._offShake();
+        if (this.data.mode !== 'd20') {
+          this._stop(); this._stopResult(); clearTimeout(this._rollGuard);
+          this._rollPending = false; this._d6Settled = null; this._pips = '';
+          this.setData({ rolling: false, throwing: false });
+        }
+        return;
+      }
       if (this.data.mode === 'd20') { this._offShake(); return; }
       /* 2026-11-10 业主(round2 待定问题「摇一摇范围」):「掷骰子也可以摇晃的」——
          内嵌那套也接同一个摇一摇识别器(同阈值、同 900ms 防抖),按钮照旧是没有加速度计时的退路。
          此前 2026-09-18「走路误摇」的裁决由这次业主批复推翻;隐藏 / 关掉 / 中断后监听一律撤掉。 */
       this._onShake();
       // 换颗数要把骰子重新摆一遍,但不清掉已经摇出来的结果
-      if (!this.data.sum) this._place(diceCount, []);   // 属性 → 内部 count,单向
+      if (this.data.sum && this.data.done) setStageVerdict(this, 'win');
+      if (!this.data.sum && !this.data.rolling) this._place(diceCount, []);   // 属性 → 内部 count,单向
     },
     values: function (values) { values = toList(values);
+      if (this.data.mode !== 'd20' && this._rollPending && !values.length) return;
+      const requested = this._rollPending;
       this._rollPending = false; clearTimeout(this._rollGuard);  // L02-142
       if (this.data.mode === 'd20') return;
       const list = (values || []).filter((n) => n >= 1 && n <= 6);
+      if (list.length && this._pips === list.join(',')) return;
+      this._pips = list.join(',');
+      this._stop();
+      this._d6Settled = null;
       if (!list.length) {
         const collapsed = !!this.data.won;
         this._stopResult();
@@ -189,6 +204,15 @@ Component({
           ? (taskFor(list, toList(this.data.faces)) || ('掷到 ' + list[0]))
           : (list.join(' + ') + '，两颗只比大小'),
       };
+      if (!requested) {
+        this._stopResult();
+        this.setData({ rolling: false, throwing: false, sum: settled.sum, sub: settled.sub, done: settled.line });
+        if (this._d6) {
+          try { this._d6.settle(list, true); } catch (error) { this.onD6CanvasError(); }
+        }
+        setStageVerdict(this, 'win');
+        return;
+      }
       /* 画布在:骰子落到服务端给的那一面,落定那一刻(onDone)再报和;减少动态效果时直接落定 */
       if (this._d6) {
         this._d6Settled = settled;
@@ -416,7 +440,7 @@ Component({
 
     onRoll() {
       // L02-142
-      if (this.data.rolling || this._rollPending) return;
+      if (this.data.rolling || this._rollPending || this._hidden || (this.data.mode !== 'd20' && this.data.sum)) return;
       this._rollPending = true;
       clearTimeout(this._rollGuard);
       this._rollGuard = setTimeout(() => { this._rollPending = false; if (!this.data.sum) this.setData({ throwing: false }); }, 8000);
@@ -464,6 +488,6 @@ Component({
       if (this._released && Date.now() - this._released < 500) return;
       this.onRoll();
     },
-    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this._stopResult(); setStageVerdict(this, ''); this.triggerEvent('close'); },
+    onClose() { this._offShake(); this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this._stopResult(); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });

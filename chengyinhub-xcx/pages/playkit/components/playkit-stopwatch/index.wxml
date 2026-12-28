@@ -14,7 +14,7 @@
       <text class="swt__c">{{big}}</text>
       <text class="swt__b" aria-hidden="true">{{blur}}</text>
     </view>
-    <view class="sw__b" bindtap="onBtn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-sx=".893" data-sy=".864" hover-class="sw__b--press" hover-stay-time="80"
+    <view wx:if="{{!gres.ok}}" class="sw__b" bindtap="onBtn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-sx=".893" data-sy=".864" hover-class="sw__b--press" hover-stay-time="80"
           aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
