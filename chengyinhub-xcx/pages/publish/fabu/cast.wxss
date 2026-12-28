@@ -36,14 +36,33 @@
 .cast-ident__title { flex: 1; min-width: 0; height: var(--cy-btn-h); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); }
 .cast-ident__sub, .cast-band { font-size: var(--cy-font-caption); color: var(--cy-color-text-secondary); }
 .cast-ident__sub { height: 64rpx; padding-bottom: var(--cy-space-2); }
-.cast-member__scroll { height: calc(80vh - 120rpx); }
-.cast-avatar { display: flex; flex-direction: column; align-items: center; padding: var(--cy-space-4) 0 var(--cy-space-3); }
-.cast-name { height: 64rpx; text-align: center; font-size: var(--cy-font-title); font-weight: 700; }
+.cast-member .node-sheet__top { padding: 0; }
+.cast-member .cast-member__done {
+  min-width: 88rpx;
+  height: 88rpx;
+  padding: 0;
+  justify-content: flex-end;
+  background: transparent;
+  color: var(--cy-color-text-primary);
+  font-weight: 600;
+}
+.cast-member__scroll { height: calc(var(--cy-comp-sheet-full) - 208rpx); }
+.cast-member .node-card { margin-bottom: var(--cy-space-3); padding: var(--cy-space-4); border-radius: 36rpx; }
+.cast-member .node-card__title { font-size: var(--cy-type-button); }
+.cast-avatar { display: flex; flex-direction: column; align-items: center; padding: var(--cy-space-2-5) 0 40rpx; }
+.cast-name { height: 56rpx; text-align: center; font-size: calc(40rpx * var(--cy-type-scale)); font-weight: 700; }
 .cast-jobs, .cast-seg, .cast-intro { margin-top: var(--cy-space-3); }
-.cast-jobs .look-chip { height: 84rpx; }
-.cast-jobs .cast-job { display: block; width: 224rpx; min-width: 0; flex-grow: 1; }
+.cast-jobs { gap: var(--cy-space-2); }
+.cast-jobs .look-chip {
+  flex: 1 0 27%;
+  height: 84rpx;
+  padding: 0 var(--cy-space-2);
+  justify-content: center;
+  font-size: var(--cy-font-body);
+}
+.cast-jobs .cast-job { display: block; flex-basis: 36%; min-width: 0; text-align: center; }
 .cast-seg { display: flex; flex-wrap: wrap; gap: var(--cy-space-1); background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-md); padding: var(--cy-space-1); }
-.cast-seg__item { flex: 1 0 132rpx; line-height: 72rpx; text-align: center; font-size: var(--cy-font-label); border-radius: var(--cy-radius-md); transition: var(--cy-tr-press); }
+.cast-seg__item { flex: 1 0 116rpx; line-height: 72rpx; text-align: center; font-size: var(--cy-font-body); border-radius: var(--cy-radius-md); transition: var(--cy-tr-press); }
 .cast-seg__item.is-on { background: var(--cy-color-bg-surface); font-weight: 700; }
 .cast-intro { flex: 1; min-width: 0; height: 144rpx; line-height: 48rpx; font-size: var(--cy-font-body); }
 .cast-chips { padding: 0 var(--cy-space-3-5) var(--cy-space-3); }

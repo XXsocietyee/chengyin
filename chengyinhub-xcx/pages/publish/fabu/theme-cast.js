@@ -7,6 +7,7 @@ const cyToast = require('../../../utils/toast.js');
 const modal = require('../../../utils/modal.js');
 
 const STORY_LINE_ITEM = { kind: 'line', label: '对白', icon: 'comment' };
+const JOBS = ['店主', '售票员', '邮差', '船长', '医生', '摄影师', '学生', '侦探'];
 const GENDERS = ['女', '男', '不公开'];
 const REC_MAX_MS = 60000;
 const VOICE_CHIPS = storyCast.PRESETS.map((p) => ({ value: p.value, label: p.label })).concat([{ value: 'none', label: '不出声' }]);
@@ -19,6 +20,12 @@ function anchorOf(field) { return MEMBER_ANCHOR[field] || (/^clue\d+$/.test(fiel
 function ttsNotConfigured(res) {
   const data = (res && res.data) || {};
   return data.errorCode === 'CAST_TTS_NOT_CONFIGURED' || Number(res && res.code) === 503;
+}
+
+// 旧线索可以指向仍存在的序章或结局；新介绍只从正文章选。
+function clueRefs(chapters, options) {
+  return (chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id)
+    .concat(options.filter((o) => o.chapterNo).map((o) => o.value));
 }
 
 function introTab(options, clue) {
@@ -47,6 +54,7 @@ const data = {
   castError: { field: '', message: '' },
   castEdit: { show: false, isNew: false, m: null, initial: '', errField: '', errMsg: '', scrollTo: '', recording: false, avatarPreview: '', clueLabels: [], atClueMax: false },
   castGenders: GENDERS,
+  castJobs: JOBS,
   castVoiceChips: VOICE_CHIPS,
   castColors: storyCast.COLORS,
   castClueOptions: [],
@@ -262,16 +270,14 @@ const methods = {
 
   // ── 编辑角色弹窗 ──
   _openMember(member, isNew) {
-    const options = storyCast.clueChapterOptions(this.data.formData.chapters);
-    options.forEach((o, i) => { o.tabLabel = i ? o.label.split(' · ')[0] : '通用'; });
-    const jobs = ((this._castConfig() || {}).cast || []).map((m) => (m.identity || '').trim())
-      .filter((j, i, all) => j && Array.from(j).length <= 6 && all.indexOf(j) === i);
+    const options = storyCast.clueChapterOptions(this.data.formData.chapters, true);
+    storyCast.bindIntroChapters(member, options);
+    options.forEach((o, i) => { o.tabLabel = i ? o.label.split(' · ')[0].replace(/ /g, '') : '通用'; });
     this.setData({
-      castJobs: jobs,
       castClueOptions: options,
       castEdit: Object.assign({}, this.data.castEdit, {
         show: true, isNew, m: member, errField: '', errMsg: '', scrollTo: '', recording: false, initial: storyCast.initialOf(member.name),
-        pickedJob: jobs.includes(member.identity), jobMax: Array.from(member.identity || '').length > 6 ? storyCast.LIMITS.identity : 6,
+        pickedJob: JOBS.includes(member.identity), jobMax: Math.max(6, Array.from(member.identity || '').length),
         tab: 0, rows: introRows(member, options, 0),
         avatarPreview: (this._castAvatarPreview || {})[member.avatarUrl] || (/^https:\/\//.test(member.avatarUrl || '') ? member.avatarUrl : ''),
         clueLabels: (member.clues || []).map((c) => storyCast.clueChapterLabel(options, c.chapterId)),
@@ -290,7 +296,10 @@ const methods = {
       'castEdit.clueLabels': (m.clues || []).map((c) => storyCast.clueChapterLabel(this.data.castClueOptions, c.chapterId)),
       'castEdit.atClueMax': (m.clues || []).length >= storyCast.MAX_CLUES,
     };
-    if (clearField === 'identity') patch['castEdit.pickedJob'] = !!pickedJob;
+    if (clearField === 'identity') {
+      patch['castEdit.pickedJob'] = !!pickedJob;
+      patch['castEdit.jobMax'] = Math.max(6, Array.from(m.identity).length);
+    }
     if (clearField && (this.data.castEdit.errField === clearField || clearField === '*')) Object.assign(patch, { 'castEdit.errField': '', 'castEdit.errMsg': '' });
     this.setData(patch);
   },
@@ -323,10 +332,7 @@ const methods = {
   onCastProfilePick(e) {
     const { field, value } = e.currentTarget.dataset;
     if (field === 'gender' && GENDERS.includes(value)) this._patchMember((m) => { m.gender = value; }, field);
-    if (field === 'identity' && this.data.castJobs.includes(value)) {
-      const picked = !this.data.castEdit.pickedJob || this.data.castEdit.m.identity !== value;
-      this._patchMember((m) => { m.identity = picked ? value : ''; }, field, picked);
-    }
+    if (field === 'identity' && JOBS.includes(value)) this._patchMember((m) => { m.identity = value; }, field, true);
   },
   onCastColor(e) {
     const color = e.currentTarget.dataset.color;
@@ -497,7 +503,7 @@ const methods = {
       return;
     }
     const opt = this.data.castClueOptions[this.data.castEdit.tab];
-    if (opt) this._patchMember((x) => { x.clues = (x.clues || []).concat([{ text: '', chapterId: opt.value }]); }, 'clues');
+    if (opt) this._patchMember((x) => { x.clues = (x.clues || []).concat([{ text: '', chapterId: opt.value, intro: true }]); }, 'clues');
   },
   onCastClueInput(e) {
     const i = Number(e.currentTarget.dataset.i);
@@ -506,9 +512,11 @@ const methods = {
     this._patchMember((x) => {
       const clue = x.clues[i];
       if (clue) {
-        if (tab === introTab(this.data.castClueOptions, clue) || e.currentTarget.dataset.tab == null) clue.text = e.detail.value;
+        if (tab !== introTab(this.data.castClueOptions, clue) && e.currentTarget.dataset.tab != null) return;
+        if (clue.text !== e.detail.value) clue.intro = true;
+        clue.text = e.detail.value;
       } else if (opt && i === x.clues.length && i < storyCast.MAX_CLUES && e.detail.value) {
-        x.clues.push({ text: e.detail.value, chapterId: opt.value });
+        x.clues.push({ text: e.detail.value, chapterId: opt.value, intro: true });
       }
     }, 'clue' + i);
   },
@@ -539,7 +547,8 @@ const methods = {
       return;
     }
     const cfg = clone(this._castConfig()) || storyCast.emptyCastConfig();
-    const chapterIds = (this.data.formData.chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id);
+    const chapters = this.data.formData.chapters;
+    const chapterIds = clueRefs(chapters, storyCast.clueChapterOptions(chapters, true));
     const issues = storyCast.memberIssues(m, cfg.cast, chapterIds);
     if (issues.length) {
       const clue = /^clue(\d+)$/.exec(issues[0].field);
@@ -695,10 +704,11 @@ const methods = {
 // 保存闸:上送前把整份配置过一遍,第一处问题直接抛错,由提交方 toast 原因(L03-212:不会自动打开角色弹窗定位)
 // 草稿 / 自动保存:写了一半的不带、带不了就整份不带(服务端不改这一列),不拦整份主题的保存
 function payloadOf(page, draft) {
-  const cfg = page._castConfig();
+  const cfg = clone(page._castConfig());
   if (!cfg) return null;
-  const chapterIds = (page.data.formData.chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id);
-  return storyCast.serializeCastConfig(cfg, chapterIds, { draft: !!draft });
+  const chapters = storyCast.clueChapterOptions(page.data.formData.chapters, true).slice(1);
+  (cfg.cast || []).forEach((m) => storyCast.bindIntroChapters(m, chapters));
+  return storyCast.serializeCastConfig(cfg, clueRefs(page.data.formData.chapters, chapters), { draft: !!draft, chapters });
 }
 
 module.exports = { data, methods, payloadOf, STORY_LINE_ITEM };
