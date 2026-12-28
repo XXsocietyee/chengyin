@@ -5,6 +5,7 @@
 .fmap-exit-hit:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fmap-wrap { position: absolute; top:0; right:0; bottom:0; left:0; }
 .fmap { width: 100%; height: 100%; }
+.fmap-shot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* 浮动退出钮 = 「退出」文字胶囊(2026-07-29 复核裁决,恢复显式标签)。
    ⚠️ 别再把它收成裸箭头:全站裸 chevron 的语义是「返回上一页」,而这一颗按下去是
    **退出整局游玩**——两者后果不可逆地不同。7-29 早些时候按「返回钮统一成圆 chip / 裸

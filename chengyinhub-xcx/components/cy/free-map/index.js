@@ -3,6 +3,8 @@ const BRAND = ROUTE_COLORS[0];
 const { getPlayMapState } = require('../../../utils/play-state-contract.js');
 const { readFontScale, mapFontSize } = require('../../../utils/font-scale.js');
 const { drawPlayStateMarker, drawNumberedMarker } = require('../../../utils/play-marker-draw.js');
+const { takeMapSnapshot } = require('../../../utils/map-snapshot.js');
+const DOZE = 3000;
 const { toneLines, toneCircle, ROAM_3D, paletteAccent } = require('../../../utils/map-style.js');
 const TEAM_PIN_NEAR_NODE_M = 40;
 const TEAM_PIN_NUDGE_PX = 42;
@@ -164,9 +166,10 @@ Component({
     showExit: { type: Boolean, value: false },
     exitTop: { type: Number, value: 52 }
   },
-  data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }] },
+  data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }], shot: '', asleep: false },
   // L10-034:页面一次 setData 同时改 nodes/player/target/compact 时只重建一次(原来每个属性各自重建)。
   observers: {
+    'mapLoaded, markers, lines, circles, _center, _scale, rotate, stopShade': function () { if (this.data.stopCard) this._doze(); },
     'subkey, layerStyle, tone': function () {
       if (this.data.stopCard && this.data.stopStyle) this._stopRestyle();
     },
@@ -198,7 +201,7 @@ Component({
     ready() { if (this.data.stopCard) this._stopMounted(this._stopToken); },
     detached() {
       this._mapGone = true;
-      clearTimeout(this._stopTimer);
+      clearTimeout(this._stopTimer); clearTimeout(this._dozeT);
       clearTimeout(this._styleLoadTimer);
       if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; }
       if (this._stopHeld) this.triggerEvent('stopguard', { token: this._stopHeld, hold: false });
@@ -242,6 +245,19 @@ Component({
         this.setData({ stopStyle: stopStyle(this.data), mapInstances: [{ generation }] }, () => this._stopMounted(token));
       }));
     },
+    /* 图上的东西一变就醒；安静了 DOZE 再截一张盖上去。截不到就照旧开着 */
+    _doze() {
+      clearTimeout(this._dozeT);
+      const turn = this._dozeN = (this._dozeN || 0) + 1;
+      if (this.data.shot) this.setData({ asleep: false }, () => { this._dozeT = setTimeout(() => { this.setData({ shot: '' }); this._dozeIn(turn); }, 400); }); else this._dozeIn(turn);
+    },
+    _dozeIn(turn) {
+      if (this._mapGone || !this.data.mapLoaded || turn !== this._dozeN) return;
+      this._dozeT = setTimeout(() => {
+        if (typeof wx.createMapContext === 'function') takeMapSnapshot(this.getMapContext()).then((shot) => { if (!this._mapGone && turn === this._dozeN && this.data.mapLoaded) this.setData({ shot }); }).catch(() => {});
+      }, DOZE);
+    },
+    _shotOn() { if (this.data.shot && !this._mapGone) this.setData({ asleep: true }); },
     onExitTap() { this.triggerEvent('exit'); },
     _mergeLines() {
       const base = this.data.mapPolyline || [], trail = this.data.trailPolyline || [];
