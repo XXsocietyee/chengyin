@@ -76,6 +76,11 @@ function Dot(o) {
     g.RH = v[0];
     g.r = lim ? snug(n, v[0], v[1], lim) : v[1];
     g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
+    if (S.card && g.many && g.said !== undefined) {
+      // 答错后，最下排圆给宠物和话留位置，点击仍用同一套圆心。
+      const floor = g.H - (o.foot || 0) - (o.small ? 110 : 94);
+      g.C = Math.min(g.C, floor - Math.cos(PI / n) * g.RH - g.r);
+    }
     // 圆收小了字不跟着缩：还按原来那么大的圆排，四角真碰到圆边的才按收小的排
     const put = (q, z) => {
       const f = inside(S, q.t, v[1] * 1.46, v[1] * 1.2, z, 9.5);

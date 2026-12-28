@@ -7,10 +7,10 @@ const TAU = Math.PI * 2;
 const GAP = 30;
 
 // 一行里的一格可以是一张，也可以是上下叠着的两张；所有摆法都算一遍，取最小那张也够大的
-function layout(ar, y0, y1, W, dice) {
-  const gap = dice ? 16 : GAP;
-  const n = ar.length;
-  const w = W - (dice ? 40 : 52);
+function layout(ar, y0, y1, W, dice, modern) {
+  const n = ar.length, four = modern && n === 4;
+  const gap = four ? 10 : dice ? 16 : GAP;
+  const w = W - (four ? 32 : dice ? 40 : 52);
   const hh = y1 - y0;
   const slim = (c) => 1 / (1 / ar[c[0]] + 1 / ar[c[1]]);
   const wide = (c, h) => (c.length === 1 ? h * ar[c[0]] : (h - gap) * slim(c));

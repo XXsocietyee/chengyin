@@ -93,6 +93,21 @@ function whole28(ps, max) {
   return h || max;
 }
 
+// 答题宠物的脚和气泡都在按钮上方，留出跳起、转身和两行话的位置。
+function buddy(f, spell) {
+  const small = spell && f.h < 620, by = small ? 0.58 : 0.72;
+  return { by, right: 22, bottom: f.h - f.goTop + 12,
+    bub: { right: 150, bottom: small ? 24 : 38, size: small ? 23 : 19, max: (f.w - 158) / by, pad: [9, 16] } };
+}
+
+function clearSheet(sheet, f, note) {
+  const bottom = f.goTop - (f.h < 620 ? 84 : 108) - (note.push || 0);
+  if (!sheet || sheet.foot <= bottom || sheet.foot <= sheet.top) return null;
+  const h = sheet.foot - sheet.top, top = sheet.top + (note.fit ? (1 - note.fit.k) * h : 0);
+  const k = clamp((bottom - top) / h, 0.5, 1);
+  return { y: (bottom - k * sheet.foot) / (1 - k), k };
+}
+
 /** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高。board：收场时题板还留着，字最低到它上面，长了在里面滚 */
 function read(f, at, th, board) {
   const top = f.readTop, floor = board ? clamp(board - 4, top + 56, f.goTop - 20) : f.goTop - 20;
@@ -141,4 +156,4 @@ const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px
 /** 题的画布照成品图那样挪：整块按图的左上角缩 */
 const tow = (at, m, lag) => `;--qs-ox:${at.x}px;--qs-oy:${at.y}px;--qs-tx:${m.x.toFixed(1)}px;--qs-ty:${m.y.toFixed(1)}px;--qs-tk:${m.k.toFixed(4)};--qs-tl:${lag}ms`;
 
-module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, inkOf, perch, move, clamp, MSG };
+module.exports = { buddy, clearSheet, ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, inkOf, perch, move, clamp, MSG };

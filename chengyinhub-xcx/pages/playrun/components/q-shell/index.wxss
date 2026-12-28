@@ -1,6 +1,13 @@
 @import "../../skins/bubble.wxss";
 .qs{position:absolute;left:0;top:0;right:0;bottom:0;z-index:28;overflow:hidden;color:var(--pr-ink)}
 .qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
+.qs__veil.is-sky{
+  background-color:var(--pr-bg);
+  background-image:radial-gradient(ellipse at 14% 28%,rgba(156,179,224,.11),transparent 48%),radial-gradient(ellipse at 85% 76%,rgba(173,160,217,.09),transparent 43%),
+    radial-gradient(circle at 13% 17%,rgba(219,230,255,.62) .5px,transparent 1px),radial-gradient(circle at 72% 52%,rgba(221,238,255,.42) .4px,transparent .9px),
+    radial-gradient(circle at 45% 84%,rgba(246,249,255,.74) .6px,transparent 1.2px),radial-gradient(circle at 82% 27%,rgba(194,211,248,.5) .4px,transparent .8px);
+  background-size:100% 100%,100% 100%,83px 107px,71px 67px,137px 139px,101px 89px;
+}
 .qs__veil.is-thin{opacity:0;transition:none}
 .qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;transition:transform .25s}
 .qs.is-push .qs__kid{transform:translateY(var(--qs-push)) scale(var(--qs-zoom));transform-origin:50% var(--qs-from)}
@@ -104,11 +111,9 @@
 .is-survival .qs__bit{background:#ff842e;height:12px;width:2px}
 .is-paper .qs__bit{background:#e3bc65;height:7px;border-radius:0}
 .is-cyber .qs__bit{background:var(--qs-k);height:10px;border-radius:0}
-.qs__star{position:absolute;width:100%;text-align:center;color:var(--qs-k);animation:qs-star .32s .2s both}
-.is-still .is-miss~.qs__kid,.is-still .is-shine~.qs__kid,.is-still .qs__light:before,.is-still .qs__bit,.is-still .qs__star{animation:none}
+.is-still .is-miss~.qs__kid,.is-still .is-shine~.qs__kid,.is-still .qs__light:before,.is-still .qs__bit{animation:none}
 @keyframes qs-pass{from{transform:translateX(-110%)}to{transform:translateX(180%)}}
 @keyframes qs-lift{48%,80%{transform:scale(1.028)}}
 @keyframes qs-sink{40%{transform:translateY(8px);opacity:.62}76%{transform:translateY(-2px)}}
 @keyframes qs-fade{to{opacity:0}}
 @keyframes qs-fall{from{opacity:0}30%{opacity:1}to{opacity:0;transform:translateY(46px) rotate(160deg)}}
-@keyframes qs-star{from{opacity:0;transform:scale(.4)}}

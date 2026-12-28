@@ -155,7 +155,8 @@ Component({
       const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : v.kind === 'match' && this._kid() && this._kid().seat ? this._kid().seat() : null) : {};
-      put('squeeze', note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 });
+      const plaque = this._plaque && this._plaque === v.receipt && v.kind === 'spell' && L.clearSheet(petOf('spell').sheet(d.area), f, note);
+      put('squeeze', plaque || (note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 }));
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, re: !!on && !!this._re && busy, want: v.want, ask: v.ask, breath: !!on && (busy && v.wait || v.wantSlow || v.askSlow), plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over || v.ph === 'read' ? r : '', over: v.over && !BARE(v.kind) });
       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter' && !this._entry && !(this.properties.data || {}).petOff);       // 同屏最多两块画布：进场那块收掉，宠物再出来
@@ -291,10 +292,12 @@ Component({
     /* ---------- 答对以后 ---------- */
     _read(v) {
       const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
+      const buddy = this.data.q.modern && v.kind !== 'story' && !v.over && this.selectComponent('.qs__pet');
+      const reserve = buddy && !(buddy.tucked && buddy.tucked());
       const lay = (th, ps) => {
-        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = !story ? null : more || !ps && paras ? [[0, f.w, r.textTop, r.textTop + max]] : ps ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : [], at = v.at;   // 能滚的字会动、量不到行的：整块都算挡着
+        const f = this._f, r = L.read(reserve ? { ...f, goTop: f.goTop - 116 } : f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = !story ? null : more || !ps && paras ? [[0, f.w, r.textTop, r.textTop + max]] : ps ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : [], at = v.at;   // 能滚的字会动、量不到行的：整块都算挡着
         if (ink && v.image && r.img) ink.push([at.x + r.img.x, at.x + r.img.x + at.w * r.img.k, at.y + r.img.y, at.y + r.img.y + at.h * r.img.k]);   // 写好的那张也算挡着
-        const s = L.stand(f, Math.min(r.textBottom, r.textTop + max), story, ink);
+        const s = reserve ? L.buddy(f) : L.stand(f, Math.min(r.textBottom, r.textTop + max), story, ink);
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
         const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0, hold: !!this.data.dice || !!(this.data.q && this.data.q.modern), tow: '' } : null;
         this._stand = s; this._run = null; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
@@ -373,8 +376,18 @@ Component({
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q || (q.tucked && q.tucked())) return;
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
-        const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintLeft != null ? p.data.hintLeft : (p.data || {}).hintOn });
-        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight ? this._clk.now() + (a.hint ? 7000 : 3500) : 0; }
+        const modern = this.data.q.modern;
+        const seat = modern ? { ...c, spot: () => ({ ...L.buddy(this._f, kind === 'spell'), slide: { ...c.slide, up: 0, x: 300, ease: 'glide' } }) } : c;
+        const a = cue.bad(seat, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintLeft != null ? p.data.hintLeft : (p.data || {}).hintOn });
+        if (!a) return;
+        this._tip(a.tip); delete a.tip;
+        const plaque = modern && kind === 'spell' && c.sheet && this._m.view().receipt;
+        if (plaque) { this._plaque = plaque; this._flush(); }
+        const done = q.bad(a);
+        if (plaque) Promise.resolve(done).then(() => {
+          if (this._ready && this._plaque === plaque) { this._plaque = null; this._flush(); }
+        });
+        this._sad = kind === 'order' && !a.tight ? this._clk.now() + (a.hint ? 7000 : 3500) : 0;
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -392,7 +405,7 @@ Component({
         a.late = this._clk.now() - t0; a.at = still ? 0 : Math.max(0, a.at - a.late); if (s.low) this.setData({ 'view.right': s.goRight });
         q.good(a); const b = cue.after(c, x.first); if (b && !still) this._later('turn', a.at + b.at, () => { if (this._m.view().ph === 'read' && q.act) q.act(b.act, b.ms); });
       };
-      if (p.modern && !still && !story && !this._m.view().instant) { this._later('pet', 540, come); return; }
+      if (p.modern && !still && !story && !this._m.view().instant) { this._later('pet', (this.dataset || {}).part === 'q-shell' ? 800 : 540, come); return; }
       if (story) this._later('pet', cue.storyDelay(this.data.reply.length, still), come); else come();
     },
 
