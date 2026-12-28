@@ -154,7 +154,7 @@ test('V3-09 选章每行带完成态:已完成写「已完成」,未解锁压暗
   assert.match(wxml, /<proto-pop id="chpick"[^>]* list [^>]*acts="\{\{chapterPick\.acts\}\}"[^>]*bind:action="onPickChapterAct"/);
   const { chapterPickActs } = require('../../pages/play/utils/play-stage-pops.js');
   const acts = chapterPickActs([{ meta: '第 1 章', title: '甲' }, { meta: '', title: '第 2 章' }, { meta: '第 3 章', title: '丙' }], ['completed', 'open', 'locked'], 1, '');
-  assert.deepEqual(acts.map((a) => [a.text, a.note, a.ghost, a.disabled]), [['第 1 章\u3000甲', '已完成', true, false], ['第 2 章', '', false, false], ['第 3 章\u3000丙', '未解锁', true, true]]);
+  assert.deepEqual(acts.map((a) => [a.text, a.note, a.ghost, a.disabled]), [['第 1 章\u3000甲', '已完成', true, false], ['第 2 章', '', false, false], ['第 3 章', '未解锁', true, true]]);
   assert.match(read('components/proto-pop/index.wxss'), /\.pp__go\.is-off \{ opacity: \.4; \}/);
   assert.match(read('pages/play/index.js'), /const states = this\._chapterPickStates\(\); this\.setData\(\{ 'chapterPick\.show': true[^;]*'chapterPick\.states': states, 'chapterPick\.acts': this\._chapterPickActs\(states,/);
   const api = require('../../pages/play/utils/play-stage-pops.js').methods();

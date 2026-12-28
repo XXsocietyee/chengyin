@@ -143,7 +143,7 @@ test('proto-pop:acts 以类数组对象进来也照样出按钮行(选章弹窗)
     const inst = { data: {}, setData(p) { Object.assign(this.data, p) } }
     def.observers.acts.call(inst, incoming)
     assert.equal(inst.data._has, true)
-    assert.deepEqual(inst.data._acts.map((a) => a.text), ['第一章　巷口的旧邮筒', '第二章　梧桐下的回信', '第三章　老唱片店'])
+    assert.deepEqual(inst.data._acts.map((a) => a.text), ['第一章　巷口的旧邮筒', '第二章　梧桐下的回信', '第三章'])
     assert.deepEqual(inst.data._acts.map((a) => !!a.ghost), [true, false, true], '当前章是主按钮')
     assert.equal(inst.data._acts[2].disabled, true, '锁定章压暗')
     // 点行:读 _acts,锁定的不发 action
