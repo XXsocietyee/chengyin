@@ -60,8 +60,8 @@
 
 .crafted.hd .hd__scene {border-radius:var(--edge)}
 .crafted.hd.survival .hd__scene {box-shadow:none}
-.crafted .beam {width:400rpx;height:400rpx;padding-top:0;box-shadow:0 0 0 2200rpx rgba(3,9,23,.78);background:radial-gradient(circle,rgba(255,228,155,.18),transparent 36%,rgba(3,9,23,.16) 50%,rgba(3,9,23,.78) 71%);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
-.crafted .bright {transform:translate(-50%,-50%) scale(10);opacity:0}
+.crafted .beam {left:50%;top:50%;width:400rpx;height:400rpx;padding-top:0;box-shadow:0 0 0 2200rpx rgba(3,9,23,.78);background:radial-gradient(circle,rgba(255,228,155,.18),transparent 36%,rgba(3,9,23,.16) 50%,rgba(3,9,23,.78) 71%);transition:transform .09s,opacity .65s}
+.crafted .bright {transition:transform .65s ease-out,opacity .65s;opacity:0}
 .crafted .spot {border-radius:48% 52% 46% 54%;box-shadow:0 0 0 6rpx var(--hi);animation:bloom .23s ease-out}
 .crafted.still .spot,.crafted.still .beam {animation:none;transition:none}
 

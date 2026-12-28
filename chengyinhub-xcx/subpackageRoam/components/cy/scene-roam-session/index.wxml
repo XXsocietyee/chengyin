@@ -30,7 +30,7 @@
       <view class="route-replay__empty" wx:else>{{session.serverFact ? '这台设备没有本次路线；仅显示平台记录的完成统计' : '这次没有记录到连续轨迹'}}</view>
     </view>
     <view class="route-replay__progress" wx:if="{{routeSegs.length}}">
-      <view class="route-replay__track"><view class="route-replay__fill" style="width:{{replayProgress || 0}}%"></view></view>
+      <view class="route-replay__track"><view class="route-replay__fill" style="transform:scaleX({{(replayProgress || 0) / 100}})"></view></view>
       <text wx:if="{{replayState === 'playing'}}">正在沿足迹前进 · {{replayProgress || 0}}%</text>
       <text wx:elif="{{replayState === 'done'}}">路线回放完成</text>
     </view>

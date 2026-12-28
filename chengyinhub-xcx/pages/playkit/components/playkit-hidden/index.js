@@ -218,7 +218,7 @@ Component({
         if (turn !== this._frame || !this.data.show || !r) return;
         this._beamRect = r;
         const p = toPercent(t.clientX, t.clientY, r);
-        if (p) this.setData({ torch: p });
+        if (p) this.setData({ torch: { x: p.x, y: p.y, ox: (p.x - 50) / 100 * r.width, oy: (p.y - 50) / 100 * r.height } });
       };
       if (e.type === 'touchstart') this.createSelectorQuery().select('.hd__frame').boundingClientRect(light).exec();
       else light(this._beamRect);
