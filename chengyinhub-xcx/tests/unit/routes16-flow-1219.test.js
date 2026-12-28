@@ -222,7 +222,7 @@ test('F-R4 站点卡、弹层玩法、老任务页都有返回守卫:站点卡�
   // 整页守卫让位的每一种「别的层开着」,现在都有人接:站点卡 / 弹层玩法 / 老任务页 / 整屏玩法
   const leave = by('openLeaveConfirm').cond
   ;['!sheet.show', '!(advancedPlay.show && !advancedPlay.inline)', "screen !== 'gamePlay'", '!playKit.show'].forEach((c) => assert.ok(leave.includes(c), c))
-  assert.equal(by('onGameStageBack').cond, "playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')")
+  assert.equal(by('onCardSystemBack').cond, "playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')")
   const js = read('pages/play/index.js')
   ;['closeSheet', 'onAdvancedClose', 'closeGame'].forEach((m) => assert.match(js, new RegExp('\\n  ' + m + '\\(')))
 })
@@ -348,7 +348,7 @@ test('z46 业主 iPhone 圣诞颂歌结局章点到底不收尾:Skyline scrollHe
 
 test('业主 12-21 西安 / 上海圣诞颂歌:章在未完成的树站截断时,故事流末尾留那一站的站卡(有坐标也留,不自动铺开)', () => {
   const js = read('pages/play/index.js')
-  assert.match(js, /\} else if \(n && this\._isStoryGame\(n\)\) \{\n\s*const entry = Object\.assign\(storyGameEntry\(n, curMood\), \{ auto: true \}\);\n\s*items\.push\(entry\);\n\s*\} else if \(n && this\.data\.carol && !readOnly\) items\.push\(storyGameEntry\(n, curMood\)\);/)
+  assert.match(js, /\} else if \(n && this\._isStoryGame\(n\)\) \{\n\s*const entry = Object\.assign\(storyGameEntry\(n, curMood\), \{ auto: !diceCards \}\);\n\s*items\.push\(entry\);\n\s*\} else if \(n && this\.data\.carol && !readOnly\) items\.push\(storyGameEntry\(n, curMood\)\);/)
   assert.match(read('pages/play/index.wxml'), /<view wx:elif="\{\{item\.kind === 'game'\}\}" class="chfull__game-cue"[^>]*catchtap="openKitStart"/, '站卡点一下走到站流程')
 })
 

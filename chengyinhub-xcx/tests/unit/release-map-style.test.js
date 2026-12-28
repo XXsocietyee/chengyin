@@ -178,10 +178,10 @@ test('every <map> and <free-map> binds subkey / layer-style fed by utils/map-sty
     'subpackageRoam/components/cy/scene-roam-session/index.wxml', 'pages/searchmap/index.wxml', 'pages/topic/index/index.wxml',
     'pages/publish/fabu/index.wxml', 'components/cy/free-map/index.wxml'].forEach((p) => assert.ok(uniq.includes(p), 'scanned ' + p));
   for (const rel of uniq) {
-    const js = path.join(ROOT, rel.replace(/\.wxml$/, '.js'));
-    assert.ok(fs.existsSync(js), rel + ' has js');
-    // free-map 自己只透传属性:它的 subkey 来自调用方,调用方在上面已逐个检查
+    // free-map 自己只透传属性;dice-card.wxml 是被 pages/play/index.wxml 引入的模板,无同名 js
     if (rel === 'components/cy/free-map/index.wxml') continue;
+    const js = path.join(ROOT, (rel === 'pages/play/dice-card.wxml' ? 'pages/play/index.wxml' : rel).replace(/\.wxml$/, '.js'));
+    assert.ok(fs.existsSync(js), rel + ' has js');
     assert.match(read(js), MAP_STYLE_REQ, rel + ' reads utils/map-style.js');
   }
 });
