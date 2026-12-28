@@ -5117,10 +5117,6 @@ Page({
   /** 收尾屏撤下。下一章已经在底下铺好的（onGateBare），只接着放入场和声音 */
   _endGateOff() {
     if (this._endGateOffBusy) return;
-    if (this._leadHolds && this._leadHolds((this.data.chapter || {}).id)) {
-      this.setData({ 'chapterGate.held': true, 'chapterGate.endOnly': false }, () => this._syncStatusBar());
-      return;
-    }
     this._endGateOffBusy = true;
     const laid = this._endLaid; this._endLaid = false;
     this.setData({ chapterGate: { show: false } }, () => {

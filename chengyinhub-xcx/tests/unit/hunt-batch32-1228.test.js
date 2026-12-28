@@ -52,8 +52,9 @@ test('run-stage _bookPoll: 后台 _away 与 wait=true 时不应继续轮询，�
   assert.match(js, /if \(!this\._s \|\| this\._s\.scene !== 'passport' \|\| !this\._live \|\| this\._away\)/, '_bookPoll 回调必须检查 !this._away，后台立即停轮询')
 })
 
-test('pages/play _endGateOff: 必须防连点并在队长收回放行时拦住进正文', () => {
-  const js = fs.readFileSync(path.join(X, 'pages/play/index.js'), 'utf8')
-  assert.match(js, /_endGateOff\(\) \{\s*if \(this\._endGateOffBusy\) return;/, '_endGateOff 必须防连点，避免重复调用 _orderDone/playChapterAudio')
-  assert.match(js, /_endGateOff\(\)[\s\S]{0,400}_leadHolds/, '_endGateOff 必须重查队长放行状态')
+test('pages/play _endGateOff: 防连点；队长还没放行的照旧先跑下一章那一步（它自己会挂等待屏），不许绕过去', () => {
+  const js = fs.readFileSync(path.join(X, 'pages/play/index.js'), 'utf8'), at = js.indexOf('  _endGateOff() {'), body = js.slice(at, js.indexOf('\n  },', at))
+  assert.match(body, /if \(this\._endGateOffBusy\) return;/)
+  assert.match(body, /if \(!laid\) \{ if \(this\._chapterEndThen\) this\._chapterEndThen\(\);/)
+  assert.doesNotMatch(body, /chapterGate\.held/)
 })
