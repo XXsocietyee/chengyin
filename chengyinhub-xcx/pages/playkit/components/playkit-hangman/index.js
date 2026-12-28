@@ -27,8 +27,13 @@ function editable(slots) {
 }
 
 /** 输入框文本 → 本地补字表 {槽位 i: 字}:去掉空白,按可编辑格顺序一格一字,多出来的丢掉。 */
+const letters = text => codePoints(text).filter(c => c.trim());
+function exceeds(slots, text) {
+  const n = editable(slots).length;
+  return n > 0 && letters(text).length > n;
+}
 function distribute(slots, text) {
-  const chars = codePoints(text).filter((c) => c.trim());
+  const chars = letters(text);
   const typed = {};
   editable(slots).forEach((slot, n) => { if (chars[n]) typed[slot.i] = chars[n]; });
   return typed;
@@ -100,7 +105,7 @@ Component({
     hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { off: true, stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     modernFallback: false, question: null,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
@@ -116,13 +121,30 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
-    'show, art, inline, title, inputMode, slots'() {
+    'canSubmit, submitting, cooldownLeft'(can, busy, left) {
+      const off = !can || busy || !!left;
+      if (off !== this.data.off) this.setData({ off });
+    },
+    // 格子按同一比例收小。viewport 已扣系统缩窗，lift 只扣剩余键盘高度。
+    'art, inputMode, inline, slots, viewport, lift'(art, mode, inline, slots, viewport, lift) {
+      const list = toList(slots), n = list.filter(s => s.kind !== 'SEPARATOR').length;
+      let fit = '';
+      if (art && mode === 'keyboard' && !inline && n && n <= 6) {
+        const w = typeof wx !== 'undefined' && wx.getWindowInfo?.().windowWidth || 375;
+        const room = viewport ? Math.max(48, viewport - lift - 280) : w;
+        const width = Math.max(1, Math.floor(Math.min(180, (620 - (list.length - n) * 60) / n - 8, room * 490 / w)));
+        const height = Math.round(width * 1.52) + 'rpx';
+        fit = 'width:' + width + 'rpx;height:' + height + ';line-height:' + height + ';font-size:' + Math.round(width * .57) + 'rpx;';
+      }
+      if (fit !== this.data.fit) this.setData({ fit });
+    },
+    'show, art, inline, title, inputMode, slots, solved'() {
       if (this._mounted) this._syncQuestion();
     },
     'show, art, inputMode, solved'(show, art, mode, solved) {
-      const stillKeys = !!art && mode === 'keyboard' && art.includes('still');
-      if (stillKeys !== this.data.stillKeys) this.setData({ stillKeys });
-      if (!show || !art || mode !== 'keyboard' || solved) {
+      const kb = !!art && mode === 'keyboard', stillKeys = kb && art.includes('still');
+      if (kb !== this.data.kb || stillKeys !== this.data.stillKeys) this.setData({ kb, stillKeys });
+      if (!show || !kb || solved) {
         if (this._fullHeight || this.data.keys) this.onBlur();
         this._fullHeight = 0;
         this._clearMiss();
@@ -135,9 +157,9 @@ Component({
        每判错一次换一个 errSeq(节点重建,入场 + ✗ 重播),填进去的字抖一下(原型 .hm__k.shake2 .4s)。 */
     verdict(value) {
       if (value !== 'no') return;
-      clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+      clearTimeout(this._shakeT);
       // 真机 1219:判错那句不再 2.2s 淡掉 —— 留到玩家下一次动手(改字 / 点字 / 清空,见 _dropErr)
-      this.setData({ errOn: true, errFade: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
+      this.setData({ errOn: true, errSeq: this.data.errSeq + 1, shake: 0 });
       this._revealErr();   // 1219 R6 BUG-8:判错那一块一出现就推进可见范围
       if (this.data.reducedMotion || this._keyboard()) return;
       // 原型 shake2 .4s 的五段(每段 80ms,ease):-7 → 6 → -4 → 2 → 0px。本组件不加关键帧(l-kits 门禁),逐段切类走 transition;先回 0 一拍,连错两次也重抖
@@ -170,19 +192,12 @@ Component({
       const canSubmit = !this.data.overLimit && !!hangmanPayload(this._draftSlots(), this._typed, '');
       this.setData({ submitting: false, canSubmit });
     },
-    /* 2026-12-07 原型 gk-won:判对 750ms 后收起,只留答案一行 + ✓ + 「补全了：…」;一打开就是已答对的旧视图 = 直接收起 */
     'solved, show': function (solved, show) {
-      clearTimeout(this._wonT);
       if (!solved || !show) {
-        if (this.data.art && !show) this._hmSawOpen = false;
-        if (show && !solved) this._hmSawOpen = true;
-        if (this.data.won) this.setData({ won: false });
+        if (show || this.data.art) this._hmSawOpen = show;
         return;
       }
-      if (this.data.won) return;
       if (!this._hmSawOpen || this.data.reducedMotion) return;
-      // 原型 gameApi.ok:判对那一下彩色点阵波从卡里扫出去(台面 stage.ring(false) 画);只在这一局亲眼答对时出,重进旧视图不出
-      // VERDICT 1210-6(lead b12):不再收卡 —— 字格(已补全)、✓ 与「补全了：…」都留着
       if (this.data.art) this._hmSawOpen = false;
       gkResult.judge(this, false);
     },
@@ -196,13 +211,11 @@ Component({
       if (!show) {
         this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
         this._freshKeyboard = true;
-        clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
-        if (this.data.errOn || this.data.shake) this.setData({ errOn: false, errFade: false, shake: 0 });
+        clearTimeout(this._shakeT);
+        if (this.data.errOn || this.data.shake) this.setData({ errOn: false, shake: 0 });
         // L02-037: 输入框和格子是两份。收起时两份都清掉，下一回打开不留上一题的字。
-        const painted = (this.data.groups || []).some((g) => (g.cells || []).some((c) => c.ch));
-        if (this.data.typedText || this.data.verdict || this.data.active !== -1 || painted || this.data.focused || this.data.canSubmit || this.data.overLimit || this.data.submitting || this.data.cooldownLeft) {
-          this.setData({ typedText: '', verdict: '', active: -1, groups: [], focused: false, cursor: 0, canSubmit: false, pop: -1, overLimit: false, submitting: false, cooldownLeft: 0, cooldownPct: 0 });
-        }
+        this.setData({ typedText: '', verdict: '', active: -1, groups: [], focused: false, cursor: 0,
+          canSubmit: false, pop: -1, overLimit: false, submitting: false, cooldownLeft: 0, cooldownPct: 0 });
         return;
       }
       const fresh = this._freshKeyboard;
@@ -233,7 +246,7 @@ Component({
       if (draft) slots = this._draftSlots();
       const cells = paintCells(slots, this._typed);
       const limit = editable(slots).length;
-      const overLimit = limit > 0 && codePoints(text).filter((c) => c.trim()).length > limit;
+      const overLimit = limit > 0 && letters(text).length > limit;
       this.setData({
         poolOn: false,
         groups: groupCells(cells),
@@ -269,8 +282,8 @@ Component({
       this._keyHeight = 0;
       this._fullHeight = 0;
       clearTimeout(this._pulseT);
-      clearCooldown(this); this._clearPop(); clearTimeout(this._wonT);
-      clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+      clearCooldown(this); this._clearPop();
+      clearTimeout(this._shakeT);
     },
   },
   methods: {
@@ -279,14 +292,15 @@ Component({
       const host = this.selectOwnerComponent?.()?.data;
       const modern = d.show && host?.modern === true && !host.carol;
       const modernFallback = modern && !d.art;
+      const held = !!(modern && !d.inline && d.solved && host.kit?.waitContinue);
       const stage = modernFallback && d.inline && this.selectComponent?.('#cy-play-stage')?.data;
       const heading = stage?.card ? stage.cardLabel : '';
       // 与编辑页一致，优先展示作者原句。怎么填只在帮助展开时显示。
       const prompt = host?.kit?.prompt;
       const title = typeof prompt === 'string' && prompt.trim() && prompt !== heading ? prompt : d.title;
       const question = modern ? (title === heading ? '' : title) : null;
-      if (modernFallback !== d.modernFallback || question !== d.question) {
-        this.setData({ modernFallback, question });
+      if (modernFallback !== d.modernFallback || question !== d.question || held !== d.held) {
+        this.setData({ modernFallback, question, held });
       }
     },
     _keyboard() { return !!this.data.art && this.data.inputMode === 'keyboard'; },
@@ -372,7 +386,7 @@ Component({
     /** 玩家又动手了:判错那一块收掉 */
     /** 1219 R6 BUG-8:判错那一块(✗ + 回复 + 清空重填)在时推卡底进可见范围;同一次判错同一句只推一回 */
     _revealErr() { if (this.data.errOn) gkResult.reveal(this, this.data.errSeq + '|' + (this.data.wrongShown || '')); },
-    _dropErr() { this._clearMiss(); if (this.data.errOn) this.setData({ errOn: false, errFade: false }); },
+    _dropErr() { this._clearMiss(); if (this.data.errOn) this.setData({ errOn: false }); },
     onHint() {
       if (this._keyboard() && this.data.submitting) return;
       this.triggerEvent('hint');
@@ -450,7 +464,7 @@ Component({
         pop,
       });
     },
-    _popPool(slot) {
+    _popCell(slot) {
       this._clearPop();
       if (slot < 0) return;
       this._popT = setTimeout(() => { this._popT = null; if (this.data.pop === slot) this.setData({ pop: -1 }); }, POP_MS);
@@ -466,7 +480,7 @@ Component({
       this._dropErr();
       this._pool = res.state;
       this._paintPool('', this.data.active, res.slot);
-      this._popPool(res.slot);
+      this._popCell(res.slot);
       this._autoCheck();
     },
     /** 原型 KIT.hangman:最后一格填上就判,没有「提交」。字母池填满 → 自动交服务端;
@@ -534,9 +548,7 @@ Component({
       if (this.data.art && (this.data.submitting || this.data.solved)) return;
       const slots = this._draftSlots();
       const value = String(e.detail.value || '');
-      const chars = codePoints(value).filter((c) => c.trim());
-      const limit = editable(slots).length;
-      const overLimit = limit > 0 && chars.length > limit;
+      const overLimit = exceeds(slots, value);
       const typed = distribute(slots, value);
       const prev = this._typed || {};
       // 刚填上的那一格弹一下(只在多了字时;删字不弹)
@@ -554,17 +566,12 @@ Component({
         pop: popped,
         canSubmit: !this.data.submitting && !overLimit && !!hangmanPayload(slots, typed, ''),
       });
-      this._clearPop();
-      if (popped >= 0) this._popT = setTimeout(() => { this._popT = null; if (this.data.pop === popped) this.setData({ pop: -1 }); }, POP_MS);
+      this._popCell(popped);
     },
     onSubmit() {
       if (this.data.art && (!this.data.show || !this.data.canSubmit)) return;
       if (this.data.solved || this.data.submitting || this.data.cooldownLeft > 0) return;
-      if (!this.data.poolOn) {
-        const limit = editable(toList(this.data.slots)).length;
-        const count = codePoints(this.data.typedText).filter((c) => c.trim()).length;
-        if (this.data.overLimit || (limit > 0 && count > limit)) return;
-      }
+      if (!this.data.poolOn && (this.data.overLimit || exceeds(toList(this.data.slots), this.data.typedText))) return;
       const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots))
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;

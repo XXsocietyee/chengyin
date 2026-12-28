@@ -14,7 +14,7 @@
   width: 100%;
   flex-direction: column;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
 }
-.hm--inline .hm__stage { padding-bottom: 0; }
+
 .hm__q {
   max-width: 100%;
   word-break: keep-all;                   /* 短题面不在字中间折行(「一只 / 猫」),超宽才折 */
@@ -23,7 +23,6 @@
 /* 格子板:词组之间可换行,一个词里不换行 */
 .hm__board {
   flex-wrap: wrap;
-  margin-top: var(--cy-space-6);           /* ds-ok 原型 .hang__q margin-bottom 26px */
   max-width: 100%;
 }
 .hm__word-row { display: flex; flex-wrap: nowrap; }   /* ds-ok 原型 .tiles gap 7px */
@@ -33,7 +32,6 @@
   box-sizing: border-box;
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
 }
-.hm__cell.is-given { background: var(--lk-ctl, rgba(var(--lk-ink-rgb, 255, 255, 255), .14)); }   /* ds-ok 原型 .tile.pre 深一档 */
 .hm__cell.is-active { border-color: var(--lk-a, var(--ink)); }       /* 当前格只留后文的高亮环,不再上抬 */
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
@@ -56,15 +54,12 @@
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
 /* 答错:红字落在输入框下,升 16rpx 淡入(规则:红字,不弹窗) */
 .hm__err {
-  font-size: var(--cy-type-body);
   color: var(--cy-color-status-danger);
   opacity: 0;
-  transition: opacity var(--cy-motion-slow) var(--cy-ease-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
-.hm__err.is-show { opacity: 1; transform: none; }
+  transition: opacity var(--cy-motion-slow) var(--cy-ease-out); }
+.hm__err.is-show { opacity: 1; }
 .hm__fb {
-  font-size: var(--cy-type-body);
   color: var(--cy-color-status-success);
-  text-align: center;
   word-break: break-all; }
 .hm--reduced .hm__cell, .hm--reduced .hm__err, .hm--reduced .hm__in { transition: none; }
 .hm--reduced .hm__cell.is-pop, .hm--reduced .hm__cell.is-active { transform: none; }
@@ -98,17 +93,16 @@
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
 .hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
 .hm__in.is-wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
-.hm__res, .hm__res--bad { margin-top: 31rpx; }
-.hm__res { flex-direction: column; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
+.hm__res { margin-top: 31rpx; flex-direction: column; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
 .hm__res--fade { opacity: 0; }
 .hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
-.hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
-.hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
+
+.hm__fb { font-family: inherit; letter-spacing: 0; }
 
 /* ===== 2026-12-08 原型逐值补齐(kitsA) =====
  * 结果那一句(原型 .gres__t):正文色 14.5px / 1.6,对错的颜色只在 56px 点阵 ✓ / ✗ 上 —— 不再整句染绿 / 染红;收起后(gk-won)上距 10px。
  * 候选字 / 格子 / 提交:按下挤一下、松手弹回(spring.js;小控件 .93 / .9,宽钮 .975 / .96)。 */
-.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; }
+.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; line-height: 1.6; text-align: center; }
 .hm--inline.g-col { gap: 0; }
 .hm .g-btn.gk-btn, .g-btn.gk-btn { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; }
 .g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
@@ -163,6 +157,10 @@
 .crafted.hm .hm__cell {position:relative;width:180rpx;height:274rpx;line-height:274rpx;background:var(--sheet);color:var(--print);border-radius:10rpx;font-family:"Songti SC",serif;font-size:104rpx;box-shadow:inset 0 -7rpx 0 #c9cbd2}
 .crafted.hm .long-row .hm__cell {flex:1 0 15%;max-width:146rpx;height:210rpx;line-height:210rpx;font-size:76rpx}
 .crafted.hm .long-row {width:100%}
+.hm .single,.hm .single .hm__word-row {flex-wrap:nowrap;gap:8rpx}
+.hm .single .hm__word-row {flex:none;width:auto}
+.hm.hm--keys .single .hm__cell {flex:none;max-width:none;min-width:0;min-height:0}
+.hm--editing.hm .single {padding:12rpx 12rpx 28rpx;margin:8rpx 0}
 .crafted.hm .lp__key {flex:1;max-width:13%;min-width:0}
 .crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--print)}
 .crafted.hm .hm__cell::after {content:"";position:absolute;bottom:-22rpx;left:46%;width:10rpx;height:10rpx;border-radius:50%;background:var(--face);transition:background .18s;transition-delay:calc(var(--i) * 90ms)}

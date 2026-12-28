@@ -334,6 +334,14 @@ Component({
     _outcomePropsOf: outcomePropsOf,
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
+      // 逐字键盘的答对回执另带整词和本站回话，只合入展示副本。
+      if (show && kit?.waitContinue && kit.solved && kit.type === 'hangman' && kit.inputMode === 'keyboard' &&
+          !this.data.inline && !this.data.carol) {
+        const rules = props.outcomeRules || {}, pass = rules.pass || {};
+        const word = kit.display || Object.values(kit.slots || {}).map(s => s.ch).join('');
+        const reply = [...new Set([word, kit.feedback, pass.reply].filter(Boolean))].join('\n');
+        props.outcomeRules = { ...rules, pass: { ...pass, reply } };
+      }
       this._resultRules = props.outcomeRules;
       const stage = this._pkStage || null;
       // 本局已经判负并显示成绩时留在原台面；重入、非队长等仍走既有终局入口。
