@@ -5,10 +5,21 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">翻卡</view>
-    <view class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>
+    <view wx:if="{{gkInl}}" class="gk__k">翻卡</view>
+    <view wx:if="{{gkInl}}" class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>
 
-    <view class="rd2 {{picked >= 0 ? 'drawn' : ''}}">
+    <block wx:if="{{!gkInl && front}}">
+      <view class="rd__canvas" aria-hidden="true"><view wx:for="{{[paper]}}" wx:key="*this" class="rd__wash rd__wash--{{item}}"></view></view>
+      <view wx:if="{{canCycle && picked < 0}}" class="rd__cycle" aria-role="button" bindtap="onCycle" hover-class="sbtn2--press">换一张</view>
+      <view class="rd__stack {{picked >= 0 ? 'rd__stack--open' : ''}}" bindtouchstart="onTouch" bindtouchend="onSwipe">
+        <view class="dk__face dk__back" wx:if="{{picked < 0 || !front.opened}}">{{front.opened ? front.title : deckName || '翻卡'}}</view>
+        <scroll-view wx:else scroll-y class="rd__page" aria-live="polite">
+          <view class="gk__t">{{front.title}}</view>{{front.body}}
+        </scroll-view>
+      </view>
+      <view wx:if="{{picked < 0}}" class="sbtn2 pri rd__action" aria-role="button" data-di="{{front.di}}" bindtap="onPick" hover-class="sbtn2--press">就这张</view>
+    </block>
+    <view wx:else class="rd2 {{picked >= 0 ? 'drawn' : ''}}">
       <view class="dk__card {{item.cls}}" wx:for="{{deck}}" wx:key="id" data-di="{{item.di}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.opened ? '任务：' + (item.body || item.title) : '翻开第 ' + (index + 1) + ' 张'}}"
             hover-class="dk__press" hover-stay-time="80">
@@ -20,7 +31,7 @@
       </view>
     </view>
     <!-- 原型这行提示翻开之后也留着(结果块排在它下面) -->
-    <view class="sub c">点一张翻开</view>
+    <view wx:if="{{gkInl}}" class="sub c">点一张翻开</view>
 
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
       <cy-gk-mark class="gmark-d" ok="{{true}}" size="big" />

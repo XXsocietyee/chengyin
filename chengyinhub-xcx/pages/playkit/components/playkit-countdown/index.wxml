@@ -5,21 +5,27 @@
      2026-12-08 kitsB:到点那一下照原型 api.ok 的结果行 —— 主按钮下面绿勾 + 商家那句话 +「继续」(收起)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="oc-sc">
+  <view class="oc-sc {{gkInl ? '' : 'oc-full'}}">
   <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
     <view class="oc__k pe pe--blur">倒计时</view>
     <view class="oc__t pe pe--blur">{{kicker}}</view>
 
-    <view class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{left}} 秒">
+    <view wx:if="{{!gkInl}}" class="oc__tank" aria-role="timer" aria-label="还剩 {{left}} 秒">
+      <view class="oc__water" style="transform:translateY({{reducedMotion ? (1 - oilK) * 100 : (running ? 100 : 0)}}%);transition-duration:{{running && !reducedMotion ? seconds : 0}}s" wx:if="{{!finished}}">
+        <view class="oc__wave"></view><view class="oc__wave oc__wave--back"></view>
+      </view>
+      <text class="oc__clock">{{clock}}</text>
+    </view>
+    <view wx:else class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{left}} 秒">
       <view class="oc__oil {{running ? '' : 'oc__oil--snap'}}" style="transform:scaleY({{oilK}})"></view>
       <!-- L02-033 -->
       <text class="oc__n">{{left}}</text>
     </view>
 
-    <view class="g-btn {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
+    <view wx:if="{{!finished}}" class="g-btn {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '倒计时进行中' : '开始倒计时'}}" aria-disabled="{{running}}"
           bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{running ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
-      {{running ? '计时中' : (finished ? '再来一次' : '开始')}}
+      {{running ? '计时中' : '开始'}}
     </view>
 
     <view class="oc__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">

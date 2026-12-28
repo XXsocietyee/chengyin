@@ -61,6 +61,7 @@ Component({
     face: { type: String, value: '' },
   },
   data: {
+    gkInl: false,
     coinError: false,   // 画布起不来 → 静态银币兜底
     shown: '',          // 落定的那一面('HEADS' / 'TAILS'),静态兜底币面读它
     big: '正面还是反面？',
@@ -84,11 +85,11 @@ Component({
         setStageVerdict(this, '');
         // L02-034: 请求没落地就收起，不能把这次抛留在锁上或画面上
         if (!normalizeFace(this.data.face)) this._dropFailedFlip();
+        else this.setData({ flipping: false });
         return;
       }
-      this._flipping = false;
-      this._result = '';
       this._onShake();
+      if (this._flipping || this.data.flipping || this._resT) return;
       const d = this.data;
       const lab = d.headsLabel + ' · ' + d.headsAction + '\n' + d.tailsLabel + ' · ' + d.tailsAction;
       if (lab !== d.lab) this.setData({ lab });
@@ -99,10 +100,19 @@ Component({
       this._mountCoin();
     },
     face: function (face) {
+      if (!this.data.show) return;
+      if (this._flipping && !face) return;
+      const requested = this._flipping;
       this._flipping = false;  // L02-034
       this._stopFlipGuard();
       const f = normalizeFace(face);
       if (!f) { this._result = ''; this._dropFailedFlip(); return; }
+      if (this._result === f || this.data.flipping && !requested) return;
+      if (!requested) {
+        if (this._coin) this._coin.rest(f);
+        this._settle(f, true);
+        return;
+      }
       this.setData({ big: '翻着…', lab: '', flipping: true });
       this._stop();
       if (this._coin) {
@@ -119,7 +129,11 @@ Component({
   lifetimes: {
     /* 摇一摇就抛:这一屏在原型里**一个按钮都没有**。
        ⚠️ 传感器要跟着显隐开关:一直开着的话玩家退出这一关之后走两步还在抛。 */
-    attached() { this._shake = createShakeDetector(() => this.onFlip()); },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (owner && owner.data.inline) this.setData({ gkInl: true });
+      this._shake = createShakeDetector(() => this.onFlip());
+    },
     ready() { this._coinMounted = true; this._mountCoin(); },
     detached() { this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); this._stopResult(); gkResult.clearTimers(this); },
   },
@@ -174,6 +188,8 @@ Component({
     },
     /** 没拿到面:解开抛锁,画面回到「还没抛」,不留上一次的「翻着…」或结果字。 */
     _dropFailedFlip() {
+      this._stop();
+      this._coinPending = '';
       this._flipping = false;
       this._result = '';
       const d = this.data;
@@ -204,7 +220,7 @@ Component({
     },
     /** 抛。按钮、点硬币、摇一摇都走这里;原型一点下去就是「翻着…」 */
     onFlip() {
-      if (this._result || this._flipping) return;
+      if (this._result || this._flipping || this.data.flipping || !this.data.show || this._hidden) return;
       this._flipping = true;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 flip():vibrate(20) —— 点下去就震,落地不震
       this.setData({ big: '翻着…', lab: '', flipping: true });
@@ -250,6 +266,6 @@ Component({
       this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false, thud: false }); }, 50);
     },
 
-    onClose() { this._stop(); this._destroyCoin(); setStageVerdict(this, ''); this.triggerEvent('close'); },
+    onClose() { this._offShake(); this._stopResult(); this._stopFlipGuard(); this._stop(); this._destroyCoin(); setStageVerdict(this, ''); this.triggerEvent('close'); },
   },
 });
