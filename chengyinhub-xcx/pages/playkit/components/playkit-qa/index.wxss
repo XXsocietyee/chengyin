@@ -103,6 +103,11 @@
 }
 
 .crafted .tag {display:flex;flex-direction:column;justify-content:flex-end;width:78%;min-height:440rpx;padding:112rpx 36rpx 100rpx;margin:32rpx auto;transform-origin:50% 12%}
+.tag-question {
+  flex: 1 0 auto; display: flex; align-items: center; justify-content: center;
+  font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 700);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .tag-type {display:flex;flex-wrap:wrap;justify-content:center;min-height:72rpx;border-bottom:3rpx solid var(--hi);font-family:serif;font-weight:700}
 .tag-letter {white-space:pre;animation:tagType .16s ease-out}
 .tag-miss {align-self:flex-start;position:relative;font-size:var(--cy-type-body);line-height:1.5;opacity:.76}
