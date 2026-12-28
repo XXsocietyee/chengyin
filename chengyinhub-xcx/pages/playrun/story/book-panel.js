@@ -1,18 +1,18 @@
-// 护照上的「这一趟的记录」：打开故事页原来那块完成面板，书留在底下，关掉就还是它。
-// 分包到了，dice-run.js 把这里的方法挂到页面上。没开掷骰的那本在 subpackagePass/run-passport/lib/any-page.js，规矩一样。
+// 掷骰护照的「这一趟的记录」只读本局结算单，关掉还是同一本护照。
 const methods = {
   _bookPanel() {
-    this._markFinSeen();
-    this._bookBack = this._finishKey();
-    if (!this._bookAsked) {
-      this._bookAsked = true;
-      // 面板开着的时候另答三问：结局看过了、末章收尾不用再读、关掉以后不去别处。只对这一局作数
-      const mine = () => !!this._bookBack && this._bookBack === this._finishKey(), or = (name, say) => { const was = this[name]; this[name] = function (...a) { return mine() ? say() : was.apply(this, a); }; };
-      or('_finSeen', () => true);
-      or('_holdFinishForTrail', () => false);
-      or('_reviewAfterFinish', () => { this._bookBack = ''; this._diceEnded = false; return true; });
-    }
-    this._diceFinish();
+    const { dice, carol, nodes, pSheet } = this.data;
+    if (this._playDisposed || carol || !dice || !dice.on || dice.scene !== 'passport' || pSheet) return;
+    const { run } = this._runPanels || {};
+    if (!run || !run.enabled || run.phase !== 'DONE' || !run.sessionId || !Array.isArray(nodes) || !nodes.length) return;
+    if (!Array.isArray(run.answers) || (run.stat && !run.caps) || (!run.tally && !run.ending && !run.end)) return;
+    const stage = this._diceStage && this._diceStage.data;
+    if (!stage || !stage.run || stage.run.sessionId !== run.sessionId) return;
+    const book = stage.d && stage.d['run-passport'];
+    const trip = book && book.trips && book.trips[0];
+    if (book && (book.wait || !trip || trip.id !== String(run.sessionId))) return;
+    if (!book && (!stage.still || stage.still.do2 !== 'record')) return;
+    this.openPSheet('recap');
   },
 };
 
