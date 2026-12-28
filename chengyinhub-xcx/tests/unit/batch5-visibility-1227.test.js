@@ -166,7 +166,7 @@ test('Batch 5 #4: _castSet hydrates saved conversations and unread counts via _c
   }
 });
 
-test('Batch 5 #5: dice-lead arrival uses roadPickupBanner (900ms fly / 2200ms clear) with NO wx.showToast', () => {
+test('Batch 5 #5: dice-lead pickup tap uses roadPickupBanner (900ms fly / 2200ms clear) with NO wx.showToast', () => {
   assert.ok(!/wx\.showToast/.test(LEAD_SRC), 'dice-lead.js must not call wx.showToast');
   const m = WXML.match(/<view wx:if="\{\{([^}]*roadPickupBanner[^}]*)\}\}"[^>]*id="road-pickup-banner"[^>]*>([\s\S]*?)<\/view>/);
   assert.ok(m, 'WXML must contain #road-pickup-banner');
@@ -196,20 +196,28 @@ test('Batch 5 #5: dice-lead arrival uses roadPickupBanner (900ms fly / 2200ms cl
       _diceRoadPickup(ev) { pickupState = diceUpgrades.roadPickupState(pickupState, ev); return pickupState; },
     }, diceLead.methods);
 
-    // First walk mid-way -> dig
-    page._leadState = { '1': { totalM: 100, prevM: 50, arrived: false, leadJump: false, dug: false, deposited: false, pickupToast: '', badgeDelta: 0 } };
+    // 12-27 业主 E03，网页定稿 stops 的 fly、gain：到站不出提示，点击后飞包并显示数字。
+    page.data.chapterFull = true;
     page._leadLay();
-    assert.deepEqual(page.data.roadPickupBanner, { text: '获得 松果', flying: true });
+    const item = page.data.nodes[0].roadPickup;
+    assert.equal(page.data.roadPickupBanner, null);
+    assert.deepEqual(page.data.dice.leads[1].carrying, item);
+    assert.equal(Boolean(evalExpr(m[1], page.data)), false);
+    const start = timers.length;
+    page._leadAct({ currentTarget: { dataset: { nodeid: 1, ch: 1, pickup: item.id } } });
+    const flight = { text: '获得 ' + item.name, image: '', flying: true, badgeDelta: 1 };
+    assert.deepEqual(page.data.roadPickupBanner, flight);
+    assert.deepEqual(page.data.themeBag.items.map(i => i.id), [item.id]);
     assert.equal(Boolean(evalExpr(m[1], page.data)), true);
     assert.equal(Boolean(evalExpr(m[1], { ...page.data, carol: true })), false);
 
-    const flyTimer = timers.find((t) => t.ms === 900);
-    const clearTimer = timers.find((t) => t.ms === 2200);
+    const flyTimer = timers.slice(start).find((t) => t.ms === 900);
+    const clearTimer = timers.slice(start).find((t) => t.ms === 2200);
     assert.ok(flyTimer, 'should schedule 900ms fly end timer');
     assert.ok(clearTimer, 'should schedule 2200ms banner clear timer');
 
     flyTimer.fn();
-    assert.deepEqual(page.data.roadPickupBanner, { text: '获得 松果', flying: false });
+    assert.deepEqual(page.data.roadPickupBanner, { ...flight, flying: false });
     clearTimer.fn();
     assert.equal(page.data.roadPickupBanner, null);
     assert.equal(Boolean(evalExpr(m[1], page.data)), false);
