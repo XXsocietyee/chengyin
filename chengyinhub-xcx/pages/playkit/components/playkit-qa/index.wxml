@@ -60,9 +60,16 @@
               aria-role="button" aria-label="清空" aria-disabled="{{!poolCanClear}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{poolCanClear ? 0 : 1}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
       </block>
       <block wx:elif="{{mode === 'type'}}">
-        <view wx:if="{{art}}" class="dice-hero tag {{typeWrong ? 'cross' : ''}}" aria-hidden="true">
-          <view class="hole"></view><text>{{passed || lettering == null ? typed : lettering}}</text>
-          <text wx:if="{{passed}}" class="seal">印</text>
+        <view wx:if="{{art}}" class="dice-hero tag" aria-hidden="true">
+          <view class="hole"></view>
+          <view wx:for="{{misses}}" wx:key="n" class="tag-miss">{{item.text}}</view>
+          <view class="tag-type">
+            <text wx:if="{{passed || lettering == null}}">{{typed}}</text>
+            <block wx:elif="{{!typeWrong || !misses.length}}">
+              <text wx:for="{{lettering}}" wx:key="id" class="tag-letter">{{item.ch}}</text>
+            </block>
+          </view>
+          <text wx:if="{{passed}}" class="seal">✓</text>
         </view>
         <!-- 真机 1219 P0:原来绑了 focus / selection-*,安卓上每敲一个字重渲染就把键盘收掉;答错后又自动弹起盖住反馈。
              这里只留 value(组件不随按键回写它),键盘只由玩家自己点出来 -->

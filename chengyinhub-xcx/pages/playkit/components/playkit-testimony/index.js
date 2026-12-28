@@ -20,7 +20,20 @@ Component({
       const fresh = first || (kit.attempts || 0) !== this._seen;   // 新回执(行为里 _seen 在 _paint 之后才更新)
       let idx = kit.lastRestart && fresh ? 0 : this.data.idx;
       if (!(idx < list.length)) idx = 0;
-      if (this.data.art && (first || kit.failureSeq || (fresh && !kit.passed))) this.setData({ pin: null });
+      if (this.data.art) {
+        if (!first && this.data.chosen) {
+          const chosen = list.findIndex(s => s.id === this.data.chosen);
+          if (chosen >= 0 && !(kit.lastRestart && fresh)) idx = chosen;
+        }
+        if (fresh || kit.failureSeq !== this._failure) this._sending = false;
+        this._failure = kit.failureSeq;
+        if (!this._sending && this.data.sending) this.setData({ sending: false });
+        if (first || (fresh && !kit.passed)) {
+          this.setData({ fallen: first ? null : this.data.pin, pin: null, chosen: '', note: '' });
+        } else if (!kit.passed && this.data.pin && !toList(kit.evidence).some(e => e.owned && e.id === this.data.pin.evidence)) {
+          this.setData({ pin: null });
+        }
+      }
       this.setData({ pips, idx, cur: list[idx] || null, picking: !fresh && this.data.picking });
     },
     onGo(e) {
@@ -28,10 +41,17 @@ Component({
       const d = e.currentTarget.dataset;
       if (!n) return;
       const idx = ((d.d ? this.data.idx + +d.d : +d.i) + n) % n;
+      if (this.data.art) {
+        if (!this.data.show || this._sending || !this._ready()) return;
+        const chosen = toList(this.data.k.statements)[idx]?.id;
+        if (!chosen) return;
+        this.setData({ chosen, pin: this.data.pin ? { ...this.data.pin, id: chosen } : null, fallen: null });
+      }
       this.setData({ idx, cur: toList(this.data.k.statements)[idx], note: '' });
     },
     onPress() {
       const cur = this.data.cur;
+      if (this.data.art && (this._sending || !this.data.show || !this._ready())) return;
       if (!cur || cur.pressed || this._busy) return;
       motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // 追问出口
       this._send('press', { statementId: cur.id });
@@ -39,11 +59,23 @@ Component({
     onPresent() { if (this._ready()) this.setData({ picking: !this.data.picking, note: '' }); },
     onEvidence(e) {
       const ev = toList(this.data.k.evidence).find((x) => x.id === e.currentTarget.dataset.id);
-      if (!ev || !this.data.cur || !this._ready()) return;
+      if (!ev || !this.data.cur || !this._ready() || (this.data.art && this._sending)) return;
       if (!ev.owned) { this.setData({ note: ev.rumor || '这件证据还没拿到' }); return; }
-      if (this.data.art) this.setData({ pin: { id: this.data.cur.id, label: ev.label } });
+      if (this.data.art) {
+        if (!this.data.show) return;
+        this.setData({ pin: { id: this.data.chosen, evidence: ev.id, label: ev.label }, note: '' });
+        return;
+      }
       this.setData({ picking: false });
       this._send('submit', { statementId: this.data.cur.id, evidenceId: ev.id });
+    },
+    onConfirm() {
+      const { art, show, pin, cur, k } = this.data;
+      if (!art || !show || !pin || this._sending || !this._ready() || !cur || pin.id !== cur.id ||
+          !toList(k.evidence).some(e => e.id === pin.evidence && e.owned)) return;
+      this._sending = true;
+      this.setData({ sending: true });
+      this._send('submit', { statementId: pin.id, evidenceId: pin.evidence });
     },
   },
 });

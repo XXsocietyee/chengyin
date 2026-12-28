@@ -154,3 +154,15 @@
 .hm__again { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); font-weight: 600; } /* ds-ok 外观变量 --gk-btn-r 的兜底,无 48rpx 圆角 token */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }
+
+.crafted .hm__cta--in {position:relative;left:auto;right:auto;bottom:auto}
+.crafted .hm__board {align-self:stretch;justify-content:center;border-radius:var(--edge);padding:48rpx 12rpx}
+.crafted .hm__word-row {max-width:100%;gap:12rpx}
+.crafted.hm .hm__cell {position:relative;width:90rpx;height:154rpx;line-height:154rpx;background:var(--ink8);color:var(--face);border-radius:var(--edge);font-family:serif}
+.crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--face)}
+.crafted.hm .hm__cell::after {content:"";position:absolute;bottom:-22rpx;left:46%;width:10rpx;height:10rpx;border-radius:50%;background:var(--face);transition:background .18s;transition-delay:calc(var(--i) * 90ms)}
+.crafted.hm .hm__cell.is-ok::after {background:var(--hi);box-shadow:0 0 16rpx var(--hi)}
+.crafted.hm .hm__cell.is-active {box-shadow:inset 0 0 0 5rpx var(--hi)}
+.crafted.hm .hm__cell.is-typed {animation:flip .26s ease-out}
+.crafted.hm .is-no .hm__cell.is-typed {box-shadow:inset 0 -8rpx var(--cy-color-status-danger)}
+.crafted.hm.still .hm__cell.is-typed,.crafted.hm.still .hm__cell::after {animation:none;transition:none}

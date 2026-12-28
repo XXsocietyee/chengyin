@@ -138,7 +138,7 @@ Component({
       this._revealErr();   // 作者回复晚一拍到:再推一次(同一句不重复)
     },
     failureSeq: function (value) {
-      if (!value || this.data.solved) return;
+      if (!value || this.data.solved || (this.data.art && value === this._failure)) return;
       this._pending = false;
       if (this.data.poolOn) {
         if (this.data.submitting) this.setData({ submitting: false });
@@ -151,11 +151,17 @@ Component({
     /* 2026-12-07 原型 gk-won:判对 750ms 后收起,只留答案一行 + ✓ + 「补全了：…」;一打开就是已答对的旧视图 = 直接收起 */
     'solved, show': function (solved, show) {
       clearTimeout(this._wonT);
-      if (!solved || !show) { if (show && !solved) this._hmSawOpen = true; if (this.data.won) this.setData({ won: false }); return; }
+      if (!solved || !show) {
+        if (this.data.art && !show) this._hmSawOpen = false;
+        if (show && !solved) this._hmSawOpen = true;
+        if (this.data.won) this.setData({ won: false });
+        return;
+      }
       if (this.data.won) return;
       if (!this._hmSawOpen || this.data.reducedMotion) return;
       // 原型 gameApi.ok:判对那一下彩色点阵波从卡里扫出去(台面 stage.ring(false) 画);只在这一局亲眼答对时出,重进旧视图不出
       // VERDICT 1210-6(lead b12):不再收卡 —— 字格(已补全)、✓ 与「补全了：…」都留着
+      if (this.data.art) this._hmSawOpen = false;
       gkResult.judge(this, false);
     },
     /* VERDICT 1210-6(lead b12):「补全了：」后面要有词。服务端回执带 display 就用它;没带(旧回执 / 预览)就按字格拼出来 */
@@ -191,7 +197,6 @@ Component({
       }
       /* 刚交过、服务端回来仍未解开:提示一句,保留已填的格子让玩家直接改(F02;服务端不给逐格对错) */
       const wrong = this._pending && !solved;
-      if (wrong && this.data.art) this.selectOwnerComponent?.()?._respond(false);
       this._pending = false;
       if (this._typed == null) { this._typed = distribute(slots, fresh ? initialText(slots) : (this.data.typedText || initialText(slots))); }
       const cells = paintCells(slots, this._typed);
@@ -214,6 +219,7 @@ Component({
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
       } else if (wrong) {
+        if (this.data.art) this.selectOwnerComponent?.()?._respond?.(false);
         this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
@@ -263,6 +269,7 @@ Component({
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
       } else if (wrong) {
+        if (this.data.art) this.selectOwnerComponent?.()?._respond?.(false);
         this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
@@ -297,6 +304,7 @@ Component({
     },
     /** 点候选字:填进第一个空格。已用掉的字 / 格子都满了不响应。 */
     onPickPool(e) {
+      if (this.data.art && this.data.submitting) return;
       if (this.data.solved || !this.data.poolOn) return;
       const k = Number(e.currentTarget.dataset.k);
       const shown = this._poolShown;
@@ -311,6 +319,7 @@ Component({
     /** 原型 KIT.hangman:最后一格填上就判,没有「提交」。字母池填满 → 自动交服务端;
      *  冷却中先不交,冷却走完再交;刚判错的同一组字不再自动重交(要先退回 / 换字)。 */
     _autoCheck() {
+      if (this.data.art) return;
       if (!this.data.poolOn || this.data.solved || this.data.submitting || this.data.cooldownLeft > 0 || !this.data.canSubmit) return;
       const payload = letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots));
       if (!payload || JSON.stringify(payload) === this._wrongKey) return;
@@ -318,6 +327,7 @@ Component({
     },
     /** 清空:放进去的字全部退回候选区。 */
     onClearPool() {
+      if (this.data.art && this.data.submitting) return;
       if (this.data.solved || !this.data.poolOn || !this.data.canClear) return;
       this._dropErr();
       this._pool = letterPool.clear(this._pool || letterPool.empty());
@@ -326,6 +336,7 @@ Component({
     /** 点格子:把光标挪到它、唤起系统键盘。预填 / 分隔符不响应;点格子板空白处 = 接着往下填。
      *  字母池:点已填的格子 = 把字退回候选区。 */
     onPickCell(e) {
+      if (this.data.art && this.data.submitting) return;
       if (this.data.solved) return;
       const kind = e.currentTarget.dataset.kind;
       if (kind === 'PREFILLED' || kind === 'SEPARATOR') return;
@@ -349,6 +360,7 @@ Component({
     /** 键盘收起:格子退出编辑态,已补的字留着。 */
     onBlur() { this.setData({ focused: false, active: -1 }); },
     onInput(e) {
+      if (this.data.art && (this.data.submitting || this.data.solved)) return;
       const slots = toList(this.data.slots);
       const value = String(e.detail.value || '');
       const chars = codePoints(value).filter((c) => c.trim());
@@ -375,6 +387,7 @@ Component({
       if (popped >= 0) this._popT = setTimeout(() => { this._popT = null; if (this.data.pop === popped) this.setData({ pop: -1 }); }, POP_MS);
     },
     onSubmit() {
+      if (this.data.art && (!this.data.show || !this.data.canSubmit)) return;
       if (this.data.solved || this.data.submitting || this.data.cooldownLeft > 0) return;
       if (!this.data.poolOn) {
         const limit = editable(toList(this.data.slots)).length;
@@ -384,6 +397,7 @@ Component({
       const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots))
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
+      this._failure = this.data.failureSeq;
       this._pending = true;
       this._sentKey = JSON.stringify(payload);
       this.setData({ submitting: true, canSubmit: false });
