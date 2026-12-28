@@ -3,6 +3,7 @@
    自己不发请求、不掷点数、不算输赢。kind（first | mid | end）、from、icons 从 data 来。 */
 'use strict';
 const parts = require('./parts.js');
+const film = require('../run-die-film/engine/film.js');
 const { src: propUrl } = require('../run-pet-mode/art.js'), { PARTS } = require('../run-pet-mode/parts.js'), { store } = require('../run-pet/store.js');
 const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
@@ -84,10 +85,26 @@ Component({
       this.setData({ wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
-      this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
-      this._show(this._v, () => {
+      const ready = pick && film.load();
+      this._later(() => {
+        if (!mine()) return;
+        if (ready) film.expire(ready);
+        this._begin(kind, run, box || all, null, win, safe);
+      }, WAIT);
+      const query = () => {
         if (!mine()) return; this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
         this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
+      };
+      this._show(this._v, () => {
+        if (!ready) return query();
+        ready.then(ok => {
+          if (!mine()) return;
+          if (ok) return query();
+          // 本次按没有清单走，下一次打开可重试。
+          this._pick = null;
+          if (this.data.film) this.setData({ film: false }, query);
+          else query();
+        });
       });
     },
     /* 有画布的起不来就出平面的；平面的也起不来，收干净、说一声现在掷不了，再把错原样抛出去（总控靠 wx.onError 认出是谁坏了） */
