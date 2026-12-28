@@ -38,6 +38,17 @@ function createActor(opt) {
     if (prev && (reduced || now - fade0 >= fade)) prev = null;
     let target = want, flip = wantFlip;
     if (target && sheets && sheets.failed(target)) { target = 'idle'; flip = false; }
+    // 角宠和宠物模式缺帧只借待机，给目标保留一个加载位。
+    if (o.idleFirst && target && sheets && !sheets.ready(target)) {
+      prev = first = null;
+      if (!sheets.ready('idle')) {
+        sheets.keep(target === 'idle' ? ['idle'] : ['idle', target]);
+        cur = null;
+        if (o.standIn && sheets.still && sheets.still()) return last = { name: STILL, frame: 0, flip: wantFlip, prev: null, mix: 1 };
+        return last = { name: null, frame: 0, flip: false, prev: null, mix: 1 };
+      }
+      if (!cur || cur.name !== 'idle') { cur = { name: 'idle', flip: false }; t0 = now; }
+    }
     if (cur || !target) first = null; else if (!first || sheets && sheets.failed(first.name)) first = { name: target, flip };
     const come = first && sheets && !sheets.ready(target) && sheets.ready(first.name); if (come) { target = first.name; flip = first.flip; }
     if (target && !prev && (!cur || cur.name !== target || cur.flip !== flip) && (!sheets || sheets.ready(target))) {
@@ -45,7 +56,7 @@ function createActor(opt) {
       const bare = !cur && last.name === STILL; if (bare && target !== 'idle' && !reduced && fade) prev = { name: STILL, frame: 0, flip: last.flip };
       cur = { name: target, flip }; t0 = fade0 = !bare && now - asked < SOON ? asked : now; if (bare && target === 'idle') t0 -= (EYES + .01) * 1000 / CLIP.idle.fps;
     }
-    if (sheets) sheets.keep([cur && cur.name, prev && prev.name !== STILL && prev.name, !cur && first && first.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
+    if (sheets) sheets.keep([cur && cur.name, prev && prev.name !== STILL && prev.name, !cur && first && first.name, target, o.idleFirst && target && 'idle'].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
     mix = prev ? Math.min(1, Math.max(0, (now - fade0) / fade)) : 1;
     last = cur ? { name: cur.name, frame: frameNow(now), flip: cur.flip, prev, mix } : want && sheets && sheets.still && sheets.still() ? { name: STILL, frame: 0, flip: wantFlip, prev: null, mix: 1 } : { name: null, frame: 0, flip: false, prev: null, mix: 1 };
     if (born == null && last.name) born = now; if (born != null && !reduced && fade && now - born < IN) last.alpha = (now - born) / IN;   // 头一回出来是淡进来的，不蹦出来

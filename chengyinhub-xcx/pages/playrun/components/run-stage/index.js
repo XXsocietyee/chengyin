@@ -18,6 +18,7 @@ const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
 const { take } = require('../run-pet/pool.js');
+const mood = require('../run-pet/mood.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
@@ -56,11 +57,11 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._live = true; this._warm(); },
-    detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
+    attached() { this._stopped = false; this._live = true; this._pageId = this.getPageId && this.getPageId(); this._warm(); },
+    detached() { this._live = false; this.stop(); if (this._pageId != null) mood.release(this._pageId); this._pageId = null; },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
-    hide() { this._away = true; this._quiet(); this._dice.pause(); },
+    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._dice.pause(); },
     show() {
       if (!this._away) return;
       this._away = false;
@@ -72,13 +73,14 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home, manualSta = this.data.modern }) {
+      this._stopped = false;
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map, home }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map, home }), kept, manualSta, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -108,6 +110,7 @@ Component({
       this._go({ type: 'resume', state: back, left: !state || !!left });
     },
     stop() {
+      this._stopped = true;
       if (this._dice) this._dice.drop();
       this._end();
     },
@@ -116,6 +119,9 @@ Component({
       this._quiet();
       this._deaf();
       this._api = null;
+      this._line = null;
+      if (this._duel && this._duel.onFree === this._onFree) this._duel.onFree = null;
+      this._duel = this._onFree = null;
       this._s = null;
       this._v = null;
       this._seen = null;
@@ -137,7 +143,7 @@ Component({
       this._v = r.view;
       this._paint();
       this._report();
-      r.tell.forEach((m) => (m.type === 'pet-say' ? this._pet('say', [m.payload.text, { ms: 2600 }]) : this.triggerEvent('page', m)));
+      r.tell.forEach((m) => (m.type === 'pet-say' ? this._pet('say', [m.payload.text, { ms: 2800 }]) : this.triggerEvent('page', m)));
       if (r.ask && this._api) this._ask(r.ask);
     },
     _ask(ask) {
@@ -186,7 +192,7 @@ Component({
     /* ---------- 骰子提前备好 ---------- */
     // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
     _warm() {
-      if (this._away || !this._live) return;
+      if (this._away || !this._live || this._stopped) return;
       if (!this._dice) this._dice = createReady({
         parts: duelParts,
         tick: (fn, ms) => { const id = setTimeout(fn, ms || 16); return () => clearTimeout(id); },
@@ -254,7 +260,7 @@ Component({
     _shut() { if (this._eye) this._eye.free(); this._eye = null; },
     _after(v) {
       const duel = this.data.d['run-duel'] && this.selectComponent('#run-duel');
-      if (duel && duel !== this._duel) { this._duel = duel; duel.onFree = () => { if (this._duel === duel) this.onAct({ detail: { type: 'die-canvas-freed', payload: { all: true } } }); }; }   // 骰子的画布还了，路线图、护照才动手
+      if (duel && duel !== this._duel) { this._duel = duel; this._onFree = duel.onFree = () => { if (this._duel === duel) this.onAct({ detail: { type: 'die-canvas-freed', payload: { all: true } } }); }; }   // 骰子的画布还了，路线图、护照才动手
       if (v.fails !== this._fails) {
         this._fails = v.fails;
         v.parts.forEach((p) => { if (HANDS.includes(p.name)) this._call(p.name, 'fail', [v.why]); });
@@ -303,16 +309,18 @@ Component({
 
     /* ---------- 出错和断网 ---------- */
     _listen() {
-      this._err = (e) => {
+      const error = this._err = (e) => {
+        if (this._err !== error) return;
         const m = /(?:playrun\/components|subpackagePass)\/([\w-]+)\//.exec(String((e && (e.stack || e.message)) || e));
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };
-      this._net = (r) => {
+      const network = this._net = (r) => {
+        if (this._net !== network) return;
         clearTimeout(this._netT);
         if (!r.isConnected || !this._s) return;
         this._go({ type: 'online' });
-        this._netT = setTimeout(() => { if (this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
+        this._netT = setTimeout(() => { if (this._net === network && this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
       };
       wx.onError(this._err);
       wx.onNetworkStatusChange(this._net);
@@ -322,6 +330,7 @@ Component({
       clearTimeout(this._netT);
       wx.offError(this._err);
       wx.offNetworkStatusChange(this._net);
+      this._netT = this._net = this._err = null;
     },
     // 子组件的方法出错也算它坏了，不拖垮整局
     _call(part, name, args) {
@@ -354,7 +363,7 @@ Component({
       const { type, payload } = e.detail;
       if (type === 'map') {
         const { step, x, y } = payload;
-        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);opacity:0` }); }
         else if (step === 'fail' || step === 'wait' && !this.data.leaf) this.setData({ leaf: this._push() });
       }
       if (type === 'die-canvas-freed' && this._away) { if (!this._freed || this._freed.all) this._freed = payload || {}; return; }   // 切在后台才还掉的：原样记住，回来再说，不在没人看的时候写。两种都来过，按不带 all 的算
