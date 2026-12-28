@@ -53,4 +53,28 @@ class ApiCommunityPostFeatureGateTest {
         verify(service).appeal(8L, null);
         verify(gate, never()).canWrite(8L);
     }
+
+    /** refusal-codes 1226:serviceError 不再丢服务层的拒绝原因码;code、msg 不变，别的 detailMessage 不外泄。 */
+    @Test
+    void serviceErrorForwardsOnlyCommunityRefusalCodes() {
+        ICommunityPostService service = mock(ICommunityPostService.class);
+        CommunityPostFeatureGate gate = mock(CommunityPostFeatureGate.class);
+        ApiCommunityPostController controller = spy(new ApiCommunityPostController(service, gate));
+        doReturn(8L).when(controller).getAppUserId();
+        when(gate.canWrite(8L)).thenReturn(true);
+        when(service.comment(8L, 21L, null)).thenThrow(new com.chengyinhub.common.exception.ServiceException("作者限制了谁可以回复", 403)
+                .setDetailMessage(com.chengyinhub.business.service.impl.CommunityPostServiceImpl.COMMUNITY_REPLY_RESTRICTED));
+        when(service.act(8L, 21L, null)).thenThrow(new com.chengyinhub.common.exception.ServiceException("审核状态已变化", 409)
+                .setDetailMessage("内部调试信息"));
+
+        AjaxResult refused = controller.comment(21L, null);
+        assertEquals(403, refused.get("code"));
+        assertEquals("作者限制了谁可以回复", refused.get("msg"));
+        assertEquals("COMMUNITY_REPLY_RESTRICTED", refused.get("errorCode"));
+
+        AjaxResult foreign = controller.act(21L, null);
+        assertEquals(409, foreign.get("code"));
+        assertEquals("审核状态已变化", foreign.get("msg"));
+        assertEquals(null, foreign.get("errorCode"));
+    }
 }

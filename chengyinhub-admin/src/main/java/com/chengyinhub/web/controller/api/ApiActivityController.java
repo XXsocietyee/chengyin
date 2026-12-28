@@ -123,6 +123,48 @@ public class ApiActivityController extends BaseController {
     @Autowired
     private com.chengyinhub.business.service.support.UgcSubmissionSafety submissionSafety;
 
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaReferenceGuard mediaReferences;
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.ClubMapper clubMapper;
+
+    /**
+     * 活动封面与图集的媒体归属:本人上传、本店在职店员或店主上传(商家主办)、本俱乐部主理人与在任管理上传(俱乐部活动),
+     * 或这一行活动已存的封面/图集原样带回都放行;别人新上传的图拒绝(403 同一句文案)。官方与系统图不受影响。
+     */
+    private void requireEventMedia(Long actor, ActivityPublisher publisher, Long clubId, CmsActivity stored,
+                                   String... references) {
+        if (mediaOwnership == null || mediaReferences == null) return;
+        java.util.function.Supplier<? extends java.util.Collection<Long>> team = eventTeam(publisher, clubId);
+        String[] storedPictures = stored == null ? new String[0] : new String[] {stored.getImgUrl(), stored.getImgArr()};
+        for (String reference : references) {
+            if (reference == null || reference.trim().isEmpty()) continue;
+            String checked = mediaReferences.requireAttachments(actor, reference, false);
+            mediaOwnership.require(actor, checked, team, storedPictures);
+        }
+    }
+
+    private java.util.function.Supplier<? extends java.util.Collection<Long>> eventTeam(ActivityPublisher publisher,
+                                                                                         Long clubId) {
+        if (publisher == null) return null;
+        if (publisher.isMerchant()) {
+            return publisher.merchantId() == null ? null
+                    : mediaOwnership.shopTeam(publisher.merchantId(), publisher.ownerMemberId());
+        }
+        if (clubId == null || clubId <= 0 || clubMapper == null) return null;
+        return () -> {
+            com.chengyinhub.business.domain.Club club = clubMapper.selectClubById(clubId);
+            // 只认主办主体自己主理的俱乐部;别人的俱乐部不借用其团队。
+            if (club == null || !Objects.equals(club.getMemberId(), publisher.ownerMemberId()))
+                return java.util.Collections.<Long>emptySet();
+            return mediaOwnership.clubTeam(club).get();
+        };
+    }
+
     @Autowired
     private com.chengyinhub.business.service.support.ActivityReviewPolicy activityReviewPolicy;
 
@@ -915,6 +957,7 @@ public class ApiActivityController extends BaseController {
             // 明确违规两种模式都拦;先审时门禁 HOLD → 落库待审并建 BIZ_ACTIVITY 审核单(活动尚未落库,门禁不建单)。
             submissionSafety.requireOwnImages(member_id, request.getImgUrl());
             submissionSafety.requireOwnImages(member_id, request.getImgArr());
+            requireEventMedia(member_id, publisher, request.getClubId(), null, request.getImgUrl(), request.getImgArr());
             String secOpenid = resolveOpenid(member_id);
             PublishSafetyRequest safety = new PublishSafetyRequest();
             safety.setContentType(com.chengyinhub.business.domain.AuditTask.BIZ_ACTIVITY);
@@ -1037,6 +1080,7 @@ public class ApiActivityController extends BaseController {
         try {
             submissionSafety.requireOwnImages(memberId, request.getImgUrl());
             submissionSafety.requireOwnImages(memberId, request.getImgArr());
+            requireEventMedia(memberId, publisher, exist.getClubId(), exist, request.getImgUrl(), request.getImgArr());
         } catch (ServiceException invalidMedia) {
             return error(invalidMedia.getMessage());
         }
@@ -1270,16 +1314,24 @@ public class ApiActivityController extends BaseController {
         private final boolean merchant;
         /** 商家主体已通过入驻审核(mms_merchant.status=1 等,真源是 MerchantAccessServiceImpl#isActiveMerchant) */
         private final boolean merchantApproved;
+        /** 商家主办时的店铺 id(媒体归属按本店店员核对);俱乐部主办为 null */
+        private final Long merchantId;
 
         private ActivityPublisher(Long ownerMemberId, Long actorMemberId, boolean merchant) {
-            this(ownerMemberId, actorMemberId, merchant, false);
+            this(ownerMemberId, actorMemberId, merchant, false, null);
         }
 
-        private ActivityPublisher(Long ownerMemberId, Long actorMemberId, boolean merchant, boolean merchantApproved) {
+        private ActivityPublisher(Long ownerMemberId, Long actorMemberId, boolean merchant, boolean merchantApproved,
+                                  Long merchantId) {
             this.ownerMemberId = ownerMemberId;
             this.actorMemberId = actorMemberId;
             this.merchant = merchant;
             this.merchantApproved = merchantApproved;
+            this.merchantId = merchantId;
+        }
+
+        Long merchantId() {
+            return merchantId;
         }
 
         Long ownerMemberId() {
@@ -1316,7 +1368,7 @@ public class ApiActivityController extends BaseController {
                     merchantAccessService.require(principalMemberId, MerchantPermission.PROJECT_MANAGE);
             // require 只对通过入驻审核的商家行返回上下文;merchantId 为空即视为未审核
             return new ActivityPublisher(context.getOwnerMemberId(), principalMemberId, true,
-                    context.getMerchantId() != null);
+                    context.getMerchantId() != null, context.getMerchantId());
         }
         if (!isClubActivityPublisher(principalMemberId)) {
             return null;

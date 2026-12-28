@@ -284,7 +284,7 @@ function methods() {
         if (!node || !node.lng || !node.lat || node.done) continue;
         // 只有「到点即完成(vm0)/GPS 到达(vm5)」与「玩法过了再到达收尾(8/9/10)」的站点亮;0/5 配了玩法要先过玩法
         const arrivesHere = ((node.vm === 0 || node.vm === 5) && (!node.hasAdvanced || this._advancedReadyNodeId === node.nodeId || this._questAwaitsArrival(node.nodeId)))
-          || ([8, 9, 10].includes(node.vm) && this._advancedReadyNodeId === node.nodeId);
+          || (([8, 9, 10].includes(node.vm) || this._arrivesWithoutPhoto(node)) && this._advancedReadyNodeId === node.nodeId);
         if (arrivesHere && this.haversine(loc.latitude, loc.longitude, node.lat, node.lng) <= ARRIVAL_RADIUS_METERS) {
           if (this.data.nearNodeId !== node.nodeId) { this.setData({ nearNodeId: node.nodeId }); if (typeof this._arriveCue === 'function') this._arriveCue(node); }
           return;

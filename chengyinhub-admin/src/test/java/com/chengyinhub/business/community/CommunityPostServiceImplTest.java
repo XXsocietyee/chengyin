@@ -1881,6 +1881,127 @@ class CommunityPostServiceImplTest {
         return captured.get();
     }
 
+    // ---- refusal-codes 1226 PR 3:拒绝原因码放在 detailMessage，code 与 msg 不变 ----
+
+    private static void assertRefusal(ServiceException error, int code, String msg, String errorCode) {
+        assertEquals(Integer.valueOf(code), error.getCode());
+        assertEquals(msg, error.getMessage());
+        assertEquals(errorCode, error.getDetailMessage());
+        assertEquals(errorCode, CommunityPostServiceImpl.refusalCodeOf(error));
+    }
+
+    private CommunityPostRequests.Comment commentRequest(String requestId) {
+        CommunityPostRequests.Comment request = new CommunityPostRequests.Comment();
+        request.setClientRequestId(requestId);
+        request.setBody("回复");
+        when(mapper.selectCommentByAuthorRequest(9L, requestId)).thenReturn(null);
+        return request;
+    }
+
+    @Test
+    void editBlockedForTextRiskCarriesContentBlockedButOtherBlocksStayUncoded() {
+        CommunityPostRequests.Upsert request = publishedEdit();
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.block("TEXT_RISK"));
+        assertRefusal(assertThrows(ServiceException.class, () -> service.edit(9L, 7L, request)),
+                400, "内容未通过安全检查，请修改后重试", "CONTENT_BLOCKED");
+
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.block("INVALID_REQUEST"));
+        assertRefusal(assertThrows(ServiceException.class, () -> service.edit(9L, 7L, request)),
+                400, "内容未通过安全检查，请修改后重试", null);
+        when(safetyGate.decide(any())).thenReturn(null);
+        assertRefusal(assertThrows(ServiceException.class, () -> service.edit(9L, 7L, request)),
+                400, "内容未通过安全检查，请修改后重试", null);
+    }
+
+    @Test
+    void publishBlockedForMediaRiskCarriesContentBlocked() {
+        when(mapper.selectByIdForUpdate(7L)).thenReturn(draft(7L, 9L, 3));
+        when(mapper.selectActiveGuideline()).thenReturn(Collections.<String, Object>singletonMap("id", 5L));
+        when(mapper.countGuidelineAck(9L, 5L)).thenReturn(1);
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.block("MEDIA_RISK"));
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.publish(9L, null, 7L, state(3))),
+                400, "内容未通过安全检查，请修改后重试", "CONTENT_BLOCKED");
+        verify(mapper, never()).transitionCas(anyLong(), anyString(), anyString(), anyInt(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void restrictedAccountPublishCarriesAccountRestricted() {
+        when(mapper.selectByIdForUpdate(7L)).thenReturn(draft(7L, 9L, 3));
+        when(mapper.countActiveMemberEnforcement(anyLong(), anyList(), any())).thenReturn(1);
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.publish(9L, null, 7L, state(3))),
+                403, "当前账号暂不可发布", "COMMUNITY_ACCOUNT_RESTRICTED");
+        verify(safetyGate, never()).decide(any());
+    }
+
+    @Test
+    void restrictedAccountCommentCarriesAccountRestricted() {
+        when(mapper.countActiveMemberEnforcement(anyLong(), anyList(), any())).thenReturn(1);
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.comment(9L, 7L, commentRequest("comment-restricted-1"))),
+                403, "当前账号暂不可回复", "COMMUNITY_ACCOUNT_RESTRICTED");
+        verify(mapper, never()).insertComment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void authorReplyLimitCarriesReplyRestricted() {
+        CommunityPost post = draft(7L, 11L, 3);
+        post.setLifecycle("PUBLISHED");
+        post.setCommentPolicy("FOLLOWERS");
+        when(mapper.selectById(7L, 9L)).thenReturn(post);
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.comment(9L, 7L, commentRequest("comment-limited-1"))),
+                403, "作者限制了谁可以回复", "COMMUNITY_REPLY_RESTRICTED");
+        verify(mapper, never()).insertComment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void blockedReplyForTextRiskCarriesContentBlocked() {
+        CommunityPost post = draft(7L, 11L, 3);
+        post.setLifecycle("PUBLISHED");
+        when(mapper.selectById(7L, 9L)).thenReturn(post);
+        CommunityPostRequests.Comment request = new CommunityPostRequests.Comment();
+        request.setClientRequestId("comment-risk-1");
+        request.setBody("违规回复");
+        Map<String, Object> inserted = new HashMap<>();
+        inserted.put("id", 17L);
+        inserted.put("post_id", 7L);
+        inserted.put("author_id", 9L);
+        inserted.put("body", "违规回复");
+        inserted.put("author_approval_state", "VISIBLE");
+        inserted.put("lifecycle", "CHECKING");
+        when(mapper.selectCommentByAuthorRequest(9L, "comment-risk-1")).thenReturn(null, inserted);
+        when(mapper.insertComment(eq(7L), eq(9L), eq(null), eq(null), eq(null), anyString(),
+                eq("违规回复"), eq("CHECKING"), eq("VISIBLE"), any())).thenReturn(1);
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.block("TEXT_RISK"));
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.comment(9L, 7L, request)),
+                400, "回复未通过安全检查，请修改后重试", "CONTENT_BLOCKED");
+    }
+
+    @Test
+    void likeOnClosedInteractionCarriesInteractionClosed() {
+        CommunityPost post = draft(7L, 11L, 3);
+        post.setLifecycle("PUBLISHED");
+        post.setInteractionEnabled(0);
+        when(mapper.selectById(7L, 9L)).thenReturn(post);
+        CommunityPostRequests.Action request = new CommunityPostRequests.Action();
+        request.setActionType("LIKE");
+        request.setRequestId("like-request-1");
+
+        assertRefusal(assertThrows(ServiceException.class, () -> service.act(9L, 7L, request)),
+                409, "该帖文已关闭互动", "COMMUNITY_INTERACTION_CLOSED");
+        verify(mapper, never()).insertMemberAction(anyLong(), anyLong(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    void refusalCodeOfNeverForwardsForeignDetailText() {
+        assertNull(CommunityPostServiceImpl.refusalCodeOf(new ServiceException("审核失败", 409).setDetailMessage("内部调试信息")));
+        assertNull(CommunityPostServiceImpl.refusalCodeOf(new ServiceException("审核失败", 409).setDetailMessage("AUDIT_REVIEW_STALE_LEVEL")));
+        assertNull(CommunityPostServiceImpl.refusalCodeOf(new ServiceException("帖文不存在或不可见", 404)));
+    }
+
     private CommunityPost draft(Long id, Long authorId, int version) {
         CommunityPost post = new CommunityPost();
         post.setId(id);

@@ -442,10 +442,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             // 订阅消息:通知发布者招募结果(best-effort)
             try {
                 String tip = accepted == 0 ? recruitFailedTip(topic) : "招募结束,已进入定价阶段";
-                String atime = topic.getStartDate() != null
-                        ? DateUtils.parseDateToStr("yyyy-MM-dd HH:mm", topic.getStartDate())
-                        : DateUtils.parseDateToStr("yyyy-MM-dd HH:mm", now);
-                notifyService.notifyRecruit(topic.getMemberId(), topic.getName(), atime, tip);
+                Date moment = topic.getStartDate() != null ? topic.getStartDate() : now;
+                java.time.ZoneId zone = recruitNoticeZone(topic.getId());
+                notifyService.notifyRecruit(topic.getMemberId(), topic.getName(),
+                        recruitNoticeTime(moment, zone), recruitNoticeTip(tip, moment, zone));
             } catch (Exception ignore) {}
         }
         if (handled > 0 || poisoned > 0) {
@@ -457,6 +457,51 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             logger.warn("双死线-有 {} 个主题连续处理失败,它们会在每轮扫描重复出现,需人工介入", poisoned);
         }
         return handled;
+    }
+
+    /** 招募结果通知用的路线时区来源(已发布路线冻结的值);未装配时一律按北京时间。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver recruitNoticeZoneResolver;
+
+    /** 已发布路线冻结的时区;没有声明、不合法或读失败 = null(北京时间)。读失败不挡通知，也不挡截止任务。 */
+    private java.time.ZoneId recruitNoticeZone(Long topicId) {
+        if (recruitNoticeZoneResolver == null) return null;
+        try {
+            return com.chengyinhub.business.service.support.ClubEventZone.stored(
+                    recruitNoticeZoneResolver.routeZoneIdOf(topicId));
+        } catch (RuntimeException unreadable) {
+            logger.warn("招募结果通知读取路线时区失败，按北京时间 topicId={}: {}", topicId, unreadable.toString());
+            return null;
+        }
+    }
+
+    /**
+     * 通知里的活动时间(微信 time 类型，不能带后缀)。中国时间(含没有时区)= 与今天逐字相同;
+     * 其他时区写当地时刻，短时区名放进温馨提示({@link #recruitNoticeTip})。
+     */
+    private static String recruitNoticeTime(Date moment, java.time.ZoneId zone) {
+        if (com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) {
+            return DateUtils.parseDateToStr("yyyy-MM-dd HH:mm", moment);
+        }
+        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .format(moment.toInstant().atZone(zone));
+    }
+
+    /** 微信 thing 类型最多 20 字。 */
+    private static final int RECRUIT_TIP_MAX = 20;
+
+    /**
+     * 温馨提示:中国时间(含没有时区)= 原句;其他时区在句尾补该时刻的短时区名(夏令时分得开),
+     * 先试「（当地 PDT）」再试「（PDT）」，都放不进 20 字就保留原句，不截掉招募结果本身。
+     */
+    private static String recruitNoticeTip(String tip, Date moment, java.time.ZoneId zone) {
+        if (tip == null || com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) return tip;
+        String name = com.chengyinhub.business.service.support.ClubEventZone.shortName(moment.toInstant(), zone);
+        String base = tip.trim();
+        for (String mark : new String[] {"（当地 " + name + "）", "（" + name + "）"}) {
+            if (base.length() + mark.length() <= RECRUIT_TIP_MAX) return base + mark;
+        }
+        return tip;
     }
 
     /**

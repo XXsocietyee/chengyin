@@ -98,5 +98,76 @@
   "value": false,
   "contract": "",
   "why": "未真正调用 AI 审图（总开关关或未配钥匙）时显式下发 agreementRequired:false；需要同意时不加该键"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.timezone",
+  "step": "\\d+ 主题详情",
+  "value": null,
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225)带来的 TopicInfoVO 时区字段，未配置时为 null"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.nodes[*].lockReason",
+  "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
+  "value": "该地点尚未解锁",
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) PlayNodeQueryApplication.java:811 新增未解锁原因文案"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.nodes[*].advancedGameState",
+  "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) PlayNodeQueryApplication.java:1155-1167 下发高级玩法只读状态（NOT_STARTED/STARTED/COMPLETED）"
+ },
+ {
+  "kind": "replaced",
+  "path": "$.msg",
+  "step": "\\d+ 再存一次",
+  "from": "已提交审核",
+  "value": "保存成功",
+  "contract": "",
+  "why": "主版本 ApiTopicController.java:893-905 修复草稿回执：草稿无审核单，机审无结论仍调用 flagForSpotCheck 在库里记留置，发布草稿时照常进审核"
+ },
+ {
+  "kind": "replaced",
+  "path": "$.data.reviewState",
+  "step": "\\d+ 再存一次",
+  "from": "PENDING",
+  "value": "DRAFT",
+  "contract": "",
+  "why": "主版本 ApiTopicController.java:895-896 修复草稿保存回执：草稿不报 PENDING，仍调用 flagForSpotCheck 留置，发布时照常进审核"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.startAtUtc",
+  "step": "\\d+ 主题详情",
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) TopicInfoVO.getStartAtUtc() 配套时区字段"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.endAtUtc",
+  "step": "\\d+ 主题详情",
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) TopicInfoVO.getEndAtUtc() 配套时区字段"
+ },
+ {
+  "kind": "replaced",
+  "path": "$.data.nodes[*].locked",
+  "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
+  "from": false,
+  "value": true,
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) PlayNodeQueryApplication.java:811 路线顺序锁（与 lockReason 同一处）"
+ },
+ {
+  "kind": "added",
+  "path": "$.data.nodes[*].advancedGameSessionId",
+  "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
+  "contract": "",
+  "why": "并入主版本(da162c5e / 76cc2f225) AdvancedGameRuntimeServiceImpl.java:2134 readGameState 与 advancedGameState 一并下发"
  }
 ]

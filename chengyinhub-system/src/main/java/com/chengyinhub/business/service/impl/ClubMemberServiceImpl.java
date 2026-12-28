@@ -52,6 +52,21 @@ public class ClubMemberServiceImpl implements IClubMemberService
     @Autowired
     private IClubRoleAssignmentService clubRoleAssignmentService;
 
+    /** 拒绝原因机器码(refusal-codes 1226)。 */
+    public static final String CLUB_UNAVAILABLE = "CLUB_UNAVAILABLE";
+    public static final String APPLY_NOT_PENDING = "APPLY_NOT_PENDING";
+    static final String MSG_CLUB_UNAVAILABLE = "俱乐部不存在或未开放";
+    static final String MSG_JOIN_REQUEST_NOT_PENDING = "入会申请不存在或已处理";
+
+    /** 入会与审批抛出的拒绝 → 机器码;不认识的返回 null(保持今天的推断码)。文案与判定不变。 */
+    public static String refusalCodeOf(RuntimeException refusal)
+    {
+        String message = refusal == null ? null : refusal.getMessage();
+        if (MSG_CLUB_UNAVAILABLE.equals(message)) return CLUB_UNAVAILABLE;
+        if (MSG_JOIN_REQUEST_NOT_PENDING.equals(message)) return APPLY_NOT_PENDING;
+        return null;
+    }
+
     /**
      * 每个俱乐部的管理员上限。用户口径:「主理人可以添加 2 个管理员」= 主理人之外**额外** 2 个。
      * 主理人本就不在 club_member 里(set-member-role 拒绝给创建者设角色),故只数 role=1 天然不含他。
@@ -370,7 +385,7 @@ public class ClubMemberServiceImpl implements IClubMemberService
     {
         Club club = clubMapper.selectClubByIdForUpdate(clubMember.getClubId());
         if (club == null) {
-            throw new IllegalArgumentException("俱乐部不存在或未开放");
+            throw new IllegalArgumentException(MSG_CLUB_UNAVAILABLE);
         }
         clubParticipationGuard.requireAllowed(clubMember.getClubId(), clubMember.getMemberId());
         ClubMember existing = clubMemberMapper.selectAnyByClubAndMember(
@@ -403,7 +418,7 @@ public class ClubMemberServiceImpl implements IClubMemberService
     {
         Club club = clubMapper.selectClubByIdForUpdate(clubId);
         if (club == null || !Long.valueOf(1L).equals(club.getStatus())) {
-            throw new IllegalArgumentException("俱乐部不存在或未开放");
+            throw new IllegalArgumentException(MSG_CLUB_UNAVAILABLE);
         }
         if (memberId != null && memberId.equals(club.getMemberId())) {
             return JOIN_STATE_JOINED;
@@ -498,7 +513,7 @@ public class ClubMemberServiceImpl implements IClubMemberService
         }
         ClubMember pending = clubMemberMapper.selectAnyByClubAndMember(clubId, memberId);
         if (pending == null || !Integer.valueOf(0).equals(pending.getStatus())) {
-            throw new IllegalArgumentException("入会申请不存在或已处理");
+            throw new IllegalArgumentException(MSG_JOIN_REQUEST_NOT_PENDING);
         }
         if (approve) {
             clubParticipationGuard.requireAllowed(clubId, memberId);

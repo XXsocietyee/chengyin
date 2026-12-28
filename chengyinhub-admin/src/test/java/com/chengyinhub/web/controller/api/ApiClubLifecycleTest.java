@@ -28,6 +28,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -600,5 +601,104 @@ class ApiClubLifecycleTest {
         assertEquals(403, response.get("code"));
         assertEquals("加入俱乐部后才能进群聊", response.get("msg"));
         verify(im, org.mockito.Mockito.never()).getOrCreateClubGroup(anyLong(), anyLong());
+    }
+
+    // ---- refusal-codes 1226 PR 3:只加 errorCode，code 与 msg 不变 ----
+
+    private static void assertRefusal(AjaxResult result, int code, String msg, String errorCode) {
+        assertEquals(code, result.get("code"));
+        assertEquals(msg, result.get("msg"));
+        assertEquals(errorCode, result.get("errorCode"));
+    }
+
+    @Test
+    void closedClubJoinCarriesClubUnavailable() {
+        Club closed = activeClub();
+        closed.setStatus(0L);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(closed);
+        Club body = new Club();
+        body.setId(CLUB_ID);
+
+        assertRefusal(controller.join(body), 500, "俱乐部不存在或未开放", "CLUB_UNAVAILABLE");
+        verify(memberService, org.mockito.Mockito.never()).requestJoin(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void clubClosedUnderTheJoinLockCarriesClubUnavailable() {
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(activeClub());
+        when(memberService.requestJoin(eq(CLUB_ID), eq(MEMBER_ID), any()))
+                .thenThrow(new IllegalArgumentException("俱乐部不存在或未开放"));
+        Club body = new Club();
+        body.setId(CLUB_ID);
+
+        assertRefusal(controller.join(body), 500, "俱乐部不存在或未开放", "CLUB_UNAVAILABLE");
+    }
+
+    @Test
+    void joinRefusalsWithoutAProposedCodeStayUncoded() {
+        when(clubService.isJoinPolicySupported()).thenReturn(true);
+        when(clubService.selectJoinPolicy(CLUB_ID)).thenReturn(1);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(activeClub());
+        Club body = new Club();
+        body.setId(CLUB_ID);
+
+        assertRefusal(controller.join(body), 500, "请先给主理人写一句申请留言", null);
+    }
+
+    @Test
+    void ownerQuitCarriesHostCannotLeave() {
+        Club owned = activeClub();
+        owned.setMemberId(MEMBER_ID);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(owned);
+        Club body = new Club();
+        body.setId(CLUB_ID);
+
+        assertRefusal(controller.quit(body), 500,
+                "主理人不能直接退出；请先在成员治理中转让主理人，或解散俱乐部", "HOST_CANNOT_LEAVE");
+        verify(lifecycleService, org.mockito.Mockito.never()).quit(anyLong(), anyLong(), anyString());
+    }
+
+    @Test
+    void adminRemovingAnotherAdminCarriesHostOnly() {
+        Club club = activeClub();
+        Long target = 99L;
+        ClubMember admin = new ClubMember();
+        admin.setClubId(CLUB_ID);
+        admin.setMemberId(target);
+        admin.setRole(1);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(club);
+        when(memberService.canGovernClub(club, MEMBER_ID)).thenReturn(true);
+        when(memberService.selectByClubAndMember(CLUB_ID, target)).thenReturn(admin);
+        ClubMember body = new ClubMember();
+        body.setClubId(CLUB_ID);
+        body.setMemberId(target);
+
+        assertRefusal(controller.removeMember(body), 500, "只有主理人可以移除管理员", "HOST_ONLY");
+        verify(lifecycleService, org.mockito.Mockito.never()).removeMember(anyLong(), anyLong(), anyLong(), anyString());
+    }
+
+    @Test
+    void handledJoinRequestCarriesApplyNotPendingOnApproveAndReject() {
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("入会申请不存在或已处理"))
+                .when(memberService).reviewJoinRequest(eq(CLUB_ID), eq(99L), eq(MEMBER_ID),
+                        org.mockito.ArgumentMatchers.anyBoolean(), anyString());
+        ClubMember body = new ClubMember();
+        body.setClubId(CLUB_ID);
+        body.setMemberId(99L);
+
+        assertRefusal(controller.approveJoinRequest(body), 500, "入会申请不存在或已处理", "APPLY_NOT_PENDING");
+        assertRefusal(controller.rejectJoinRequest(body), 500, "入会申请不存在或已处理", "APPLY_NOT_PENDING");
+    }
+
+    @Test
+    void otherJoinReviewRefusalsStayUncoded() {
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("只有主理人或管理员可审批入会申请"))
+                .when(memberService).reviewJoinRequest(eq(CLUB_ID), eq(99L), eq(MEMBER_ID),
+                        org.mockito.ArgumentMatchers.anyBoolean(), anyString());
+        ClubMember body = new ClubMember();
+        body.setClubId(CLUB_ID);
+        body.setMemberId(99L);
+
+        assertRefusal(controller.approveJoinRequest(body), 500, "只有主理人或管理员可审批入会申请", null);
     }
 }

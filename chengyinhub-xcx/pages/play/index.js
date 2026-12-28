@@ -5582,7 +5582,7 @@ Page({
       // 未解出前不进页面数据,和答案一样先搁在页外;答错兜底永远不拿它,否则服务端没带原因时答错会显示一句祝贺。
       feedback: '答案还没咬合，再看看四周……', passText: this._passTextForSetData(n),
       ...(!this._answerEarned(n) && this._heldPassLookup(n.nodeId != null ? n.nodeId : i) ? { _heldPass: this._heldPassLookup(n.nodeId != null ? n.nodeId : i) } : {}),
-      photoDesc: n.photoRequireDesc || '', audio: secureOwnMedia(n.audioUrl), audioDur: (n.audioDuration ? n.audioDuration + '″' : ''),
+      photoDesc: n.photoRequireDesc || '', filterShot: n.sensorType === 'filter_shot', audio: secureOwnMedia(n.audioUrl), audioDur: (n.audioDuration ? n.audioDuration + '″' : ''),
       medalName: shopDay ? '' : (n.medalName || ''), medalImg: shopDay ? '' : (n.medalImg || ''), medalStyle: shopDay ? '' : (n.medalStyle || 'glow'), couponId: shopDay ? 0 : (n.couponId || 0),
       // 后端 /nodes 新下发的券公开投影(name/amount/endTime;无 code):券页据此显示真面额
       coupon: shopDay ? null : (n.coupon || null),
@@ -7448,7 +7448,7 @@ Page({
     }
     /* 玩法已通过、本站靠到达收尾(vm 0/5/8/9/10,与 onAdvancedReady 同一白名单):详情卡的「开始任务」
        走到达,不进老任务页 —— 老任务页只写了 vm 1/2/3/4/6,这几个进去只剩标题与录音、零按钮。 */
-    if (node.hasAdvanced && [0, 5, 8, 9, 10].includes(Number(node.vm))) { this.onSheetGoTap(); return; }
+    if (node.hasAdvanced && ([0, 5, 8, 9, 10].includes(Number(node.vm)) || this._arrivesWithoutPhoto(node))) { this.onSheetGoTap(); return; }
     const chips = [];
     if (node.duration) chips.push({ ic: '⏱', v: node.duration });
     if (node.difficulty) chips.push({ ic: '◇', v: node.difficulty });
@@ -7493,6 +7493,12 @@ Page({
         : plainHintLabel((node.usedHints || []).length, node.hintCount || ((node.hint1 ? 1 : 0) + (node.hint2 ? 1 : 0)))
     }, () => { if (node.vm === 6) this.loadPreference(node); this._autoStationVoice(node); if (!node.done) this.loadHelpLadder(); });
   },
+  /** QA-451:拍照站(vm 2)在玩法里点了「不拍照，继续」,服务端回 photoCheck.finishByArrive=true:本站改由「我已到达」收尾,
+   *  不再要第二张照片。旧服务端没有这个字段 → 照旧进拍照页;滤镜拍照与自由探索(mode 2)的店不适用。 */
+  _arrivesWithoutPhoto(node) {
+    return !!node && Number(node.vm) === 2 && !node.filterShot && Number(this.data.mode) !== 2
+      && this._arriveWithoutPhotoNodeId === node.nodeId;
+  },
   async onAdvancedReady(e) {
     if (!this._isPlayAccountCurrent()) return;
     const active = this.data.advancedPlay, node = active.node;
@@ -7521,6 +7527,9 @@ Page({
     }
     if (!current()) return;
     this._advancedReadyNodeId = node.nodeId;
+    const readyState = (context.component && context.component.data && context.component.data.state) || {};
+    const photoCheck = (readyState.playKit || {}).photoCheck || {};
+    this._arriveWithoutPhotoNodeId = photoCheck.finishByArrive === true ? node.nodeId : null;
     const closed = { show: false, node: null };
     this.setData({ advancedPlay: closed, playKit: { show: false, kit: null }, 'sheet.node': node }, () => {
       if (!scopeCurrent() || this.data.advancedPlay !== closed) return;
@@ -7540,7 +7549,7 @@ Page({
        以前只放 0/5 过,其余全被塞进 startGame:守卫刚被 _advancedReadyNodeId
        放行,于是落到老任务页 —— 那屏只写了 vm 1/2/3/4/6,这三个进来只剩一屏
        标题文字、零按钮的死路。 */
-      if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10) {
+      if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10 || this._arrivesWithoutPhoto(node)) {
         if (this._quizCome(node) || this._cardLate(node)) return;
         this.setData({ 'sheet.show': false, sheetOut: false });
         this.onSheetGoTap();

@@ -50,7 +50,7 @@ class PlayTeamServiceImplTest {
     private static final java.util.Set<String> PREVIEW_TOP_KEYS = new HashSet<>(Arrays.asList(
             "team", "members", "joined", "leader", "seats", "invite", "viewer"));
     private static final java.util.Set<String> MEMBER_TOP_KEYS = new HashSet<>(Arrays.asList(
-            "team", "members", "joined", "leader", "seats", "invite", "viewer", "session"));
+            "team", "members", "joined", "leader", "seats", "invite", "viewer", "session", "topic"));
     private static final java.util.Set<String> SESSION_KEYS = new HashSet<>(Arrays.asList(
             "activityId", "name", "startDate", "placeName"));
 

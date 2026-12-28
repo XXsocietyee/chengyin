@@ -98,6 +98,16 @@ public class ClubPostServiceImpl implements IClubPostService
         return page;
     }
 
+    /** 拒绝原因机器码(refusal-codes 1226):先加入俱乐部。 */
+    public static final String CLUB_MEMBERSHIP_REQUIRED = "CLUB_MEMBERSHIP_REQUIRED";
+    static final String MSG_MEMBERSHIP_REQUIRED = "加入俱乐部后才能发动态";
+
+    /** 发动态抛出的拒绝 → 机器码;不认识的返回 null(保持今天的推断码)。文案与判定不变。 */
+    public static String refusalCodeOf(RuntimeException refusal)
+    {
+        return refusal != null && MSG_MEMBERSHIP_REQUIRED.equals(refusal.getMessage()) ? CLUB_MEMBERSHIP_REQUIRED : null;
+    }
+
     @Override
     public int insertClubPost(ClubPost clubPost)
     {
@@ -144,7 +154,7 @@ public class ClubPostServiceImpl implements IClubPostService
                 : clubMemberMapper.selectByClubAndMember(clubPost.getClubId(), memberId);
         if (!isOwner && membership == null)
         {
-            throw new IllegalStateException("加入俱乐部后才能发动态");
+            throw new IllegalStateException(MSG_MEMBERSHIP_REQUIRED);
         }
         int type = clubPost.getType() == null ? 0 : clubPost.getType();
         if (type < 0 || type > 2) throw badRequest("动态类型不合法");

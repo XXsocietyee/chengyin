@@ -3056,7 +3056,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean textConfirmed = Boolean.TRUE.equals(confirm) || "true".equalsIgnoreCase(String.valueOf(confirm));
         // 1.06 安卓走查(业主选 A):审核站拒了照片模型处理同意,可以不拍照继续;不交照片、不算核验、不计入集树
         if (!recordPhotoMode(cfg) && (!textConfirmed || !imageUrl.isEmpty())) throw new IllegalArgumentException("这一站拍照需要审核");
-        if (!recordPhotoMode(cfg) && !AdvancedActionJudgement.photoSkipOpen(config, state) && photoConsentGranted(memberId))
+        if (!recordPhotoMode(cfg) && !AdvancedActionJudgement.photoSkipOpen(config, state)
+                && photoAgreementRequired() && photoConsentGranted(memberId))
             throw new IllegalArgumentException("这一站需要拍照");
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
         if (imageUrl.isEmpty() && !textConfirmed) throw new IllegalArgumentException("请先拍一张，或确认不拍继续");

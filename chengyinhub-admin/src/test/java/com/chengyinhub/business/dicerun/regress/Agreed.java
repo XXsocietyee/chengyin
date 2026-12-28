@@ -85,6 +85,7 @@ final class Agreed {
                 if (x == null) {
                     if (rules.stream().anyMatch(r -> fits(r, "added", path) && holds(r.path("only"), now) && holds(r.path("value"), y))) { now.remove(k); changed = true; }
                 } else if (y.isNull() && !x.isNull() && rules.stream().anyMatch(r -> fits(r, "cleared", path))) { now.set(k, x); changed = true;
+                } else if (!x.equals(y) && rules.stream().anyMatch(r -> fits(r, "replaced", path) && holds(r.path("from"), x) && holds(r.path("value"), y))) { now.set(k, x); changed = true;
                 } else if (y.isTextual() && x.isTextual() && y.asText().startsWith("{")) {
                     String[] inner = stripPair(rules, path, x.asText(), y.asText());
                     if (inner != null) { old.put(k, inner[0]); now.put(k, inner[1]); changed = true; }

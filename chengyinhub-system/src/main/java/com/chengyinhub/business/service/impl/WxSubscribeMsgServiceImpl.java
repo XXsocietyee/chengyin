@@ -232,14 +232,37 @@ public class WxSubscribeMsgServiceImpl implements IWxSubscribeMsgService {
         return value.length() > 32 ? value.substring(0, 32) : value;
     }
 
+    /** 微信 date / time 类型官方示例的形状:「2019年10月1日 15:01」;只有日期时「2019年10月1日」。不带时区缩写。 */
+    static final java.time.format.DateTimeFormatter WX_MINUTE =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm");
+    static final java.time.format.DateTimeFormatter WX_DAY =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日");
+
     @Override
-    public boolean notifySignupSuccess(Long memberId, String topicName) {
+    public boolean notifySignupSuccess(Long memberId, String topicName, java.util.Date startsAt,
+                                       java.time.LocalDate startDay, java.util.Date endsAt, java.time.ZoneId zone) {
         // 模板【报名成功通知】:活动名称 thing1 / 活动地址 thing2 / 活动时间 date3 / 任务截至时间 time12 / 用户昵称 thing10
+        // date3 = 这张票真正开始的时刻(自选日期票只写那一天);time12 = 这张票的结束或到期时刻。
+        // 都按订单的当地时区写当地钟面(未知时区 = 中国时间)。缺一个就不发这一条:
+        // 微信拒收空字段，也不能拿发送时刻冒充活动时间。
+        java.time.ZoneId local = com.chengyinhub.business.service.support.ClubEventZone.scheduling(zone);
+        String reason = null;
+        if (startsAt == null && startDay == null) reason = "start_missing";
+        else if (endsAt == null) reason = "end_missing";
+        else {
+            java.time.Instant start = startDay != null ? startDay.atStartOfDay(local).toInstant() : startsAt.toInstant();
+            java.time.Instant end = endsAt.toInstant();
+            if (end.isBefore(start)) reason = "end_before_start";
+        }
+        if (reason != null) {
+            log.warn("[订阅消息] 报名成功通知缺少可信的活动时间，本条不发 templateKey=tplSignupSuccess reason={}", reason);
+            return false;
+        }
         Map<String, String> f = new HashMap<>();
         f.put("thing1", clip(topicName));
         f.put("thing2", "详见活动详情");
-        f.put("date3", nowDate());
-        f.put("time12", nowTime());
+        f.put("date3", startDay != null ? WX_DAY.format(startDay) : WX_MINUTE.format(startsAt.toInstant().atZone(local)));
+        f.put("time12", WX_MINUTE.format(endsAt.toInstant().atZone(local)));
         f.put("thing10", nickOf(memberId));
         return sendToMember(memberId, "tplSignupSuccess", "signup_success", tplSignupSuccess, ORDER_PAGE, f);
     }
@@ -479,11 +502,6 @@ public class WxSubscribeMsgServiceImpl implements IWxSubscribeMsgService {
         log.warn("[订阅消息] date5 值不含年份,已用当前时间兜底(微信 date 类型要求年月日) chars={}",
                 text.length());
         return nowTime();
-    }
-
-    /** 当前日期 yyyy-MM-dd(微信 date 类型) */
-    private String nowDate() {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date());
     }
 
     private String esc(String s) {

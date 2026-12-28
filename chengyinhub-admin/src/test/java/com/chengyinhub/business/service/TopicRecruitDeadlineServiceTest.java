@@ -240,6 +240,103 @@ class TopicRecruitDeadlineServiceTest {
         verify(applicationMapper, never()).rejectPendingByTopic(anyLong(), any(), any(Date.class));
     }
 
+    // ---- 招募结果通知:按已发布路线的当地时区写时间 ----
+
+    /** 2027-01-15 19:00 洛杉矶(PST)= 2027-01-16 03:00Z。 */
+    private static final Date LA_WINTER = Date.from(java.time.Instant.parse("2027-01-16T03:00:00Z"));
+    /** 2027-07-15 19:00 洛杉矶(PDT,夏令时)= 2027-07-16 02:00Z。 */
+    private static final Date LA_SUMMER = Date.from(java.time.Instant.parse("2027-07-16T02:00:00Z"));
+
+    @Test
+    void recruitNoticeForLosAngelesRouteWritesLocalTimeAndZone() {
+        INotifyService notify = givenRecruitNotice(LA_WINTER, "America/Los_Angeles");
+        when(lineupSource.readEffectiveLineup(TOPIC_ID)).thenReturn(zeroCashLineup());
+
+        assertEquals(1, service.processRecruitDeadlines());
+
+        verify(notify).notifyRecruit(99L, "湾区夜游", "2027-01-15 19:00", "招募结束,已进入定价阶段（当地 PST）");
+    }
+
+    @Test
+    void recruitNoticeOnSummerTimeDateUsesDaylightName() {
+        INotifyService notify = givenRecruitNotice(LA_SUMMER, "America/Los_Angeles");
+        when(lineupSource.readEffectiveLineup(TOPIC_ID)).thenReturn(emptyLineup());
+
+        assertEquals(1, service.processRecruitDeadlines());
+
+        // 原句 15 字放不下「（当地 PDT）」,退到「（PDT）」;招募结果本身不被截掉。
+        verify(notify).notifyRecruit(99L, "湾区夜游", "2027-07-15 19:00", "招募未成,已回草稿,可延期重招（PDT）");
+    }
+
+    @Test
+    void recruitNoticeForShanghaiRouteIsTodaysText() {
+        INotifyService notify = givenRecruitNotice(LA_WINTER, "Asia/Shanghai");
+        when(lineupSource.readEffectiveLineup(TOPIC_ID)).thenReturn(zeroCashLineup());
+
+        assertEquals(1, service.processRecruitDeadlines());
+
+        verify(notify).notifyRecruit(99L, "湾区夜游", todaysText(LA_WINTER), "招募结束,已进入定价阶段");
+    }
+
+    @Test
+    void recruitNoticeWithUnknownZoneIsTodaysText() {
+        INotifyService notify = givenRecruitNotice(LA_SUMMER, null);
+        when(lineupSource.readEffectiveLineup(TOPIC_ID)).thenReturn(emptyLineup());
+
+        assertEquals(1, service.processRecruitDeadlines());
+
+        verify(notify).notifyRecruit(99L, "湾区夜游", todaysText(LA_SUMMER), "招募未成,已回草稿,可延期重招");
+    }
+
+    @Test
+    void recruitNoticeZoneLookupFailureStillSendsTodaysTextAndKeepsScanning() {
+        INotifyService notify = givenRecruitNotice(LA_WINTER, null);
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver broken =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        when(broken.routeZoneIdOf(anyLong())).thenThrow(new IllegalStateException("revision table unreadable"));
+        ReflectionTestUtils.setField(service, "recruitNoticeZoneResolver", broken);
+        CmsTopic second = expiredTopic(POISON_TOPIC_ID, ProductType.ORIENTEERING);
+        second.setMemberId(98L);
+        second.setName("第二条路线");
+        second.setStartDate(LA_SUMMER);
+        CmsTopic first = topicMapper.selectCmsTopicByIdForUpdate(TOPIC_ID);
+        when(topicMapper.selectRecruitExpiredTopics(any(Date.class))).thenReturn(java.util.Arrays.asList(first, second));
+        when(topicMapper.selectCmsTopicByIdForUpdate(POISON_TOPIC_ID)).thenReturn(second);
+        when(offerMapper.selectByTopic(POISON_TOPIC_ID)).thenReturn(Collections.emptyList());
+        when(lineupSource.readEffectiveLineup(anyLong())).thenReturn(emptyLineup());
+
+        assertEquals(2, service.processRecruitDeadlines(), "时区读失败不得挡住截止任务");
+
+        verify(notify).notifyRecruit(99L, "湾区夜游", todaysText(LA_WINTER), "招募未成,已回草稿,可延期重招");
+        verify(notify).notifyRecruit(98L, "第二条路线", todaysText(LA_SUMMER), "招募未成,已回草稿,可延期重招");
+    }
+
+    /** 一个过期的定向主题 + 通知替身 + 路线时区(null = 未声明)。 */
+    private INotifyService givenRecruitNotice(Date startDate, String routeZone) {
+        givenExpiredRecruitingTopic(ProductType.ORIENTEERING);
+        CmsTopic topic = topicMapper.selectCmsTopicByIdForUpdate(TOPIC_ID);
+        topic.setMemberId(99L);
+        topic.setName("湾区夜游");
+        topic.setStartDate(startDate);
+        INotifyService notify = mock(INotifyService.class);
+        ReflectionTestUtils.setField(service, "notifyService", notify);
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver resolver =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        when(resolver.routeZoneIdOf(TOPIC_ID)).thenReturn(routeZone);
+        ReflectionTestUtils.setField(service, "recruitNoticeZoneResolver", resolver);
+        return notify;
+    }
+
+    private static String todaysText(Date moment) {
+        return com.chengyinhub.common.utils.DateUtils.parseDateToStr("yyyy-MM-dd HH:mm", moment);
+    }
+
+    private CoopOrderLineupSource.ReadResult zeroCashLineup() {
+        return new CoopOrderLineupSource.ReadResult(
+                Collections.singletonList(new CoopOrderLineupSource.LineupEntry("MERCHANT", 8L, "SUPPLY", "CHAPTER",
+                        18L, "MERCHANT_CHAPTER_OFFER", 28L, false)), Collections.emptyList());
+    }
+
     private com.chengyinhub.business.domain.MerchantChapterOffer validOffer() {
         com.chengyinhub.business.domain.MerchantChapterOffer offer =
                 new com.chengyinhub.business.domain.MerchantChapterOffer();

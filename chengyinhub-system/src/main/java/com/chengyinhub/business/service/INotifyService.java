@@ -22,8 +22,12 @@ public interface INotifyService {
     /** 退款到账提醒;orderNo = 该退款对应的报名单号(订阅消息「订单编号」),取不到时退回退款单号。 */
     boolean notifyRefund(Long memberId, String topicName, String amount, String orderNo);
 
-    /** 报名成功提醒 */
-    boolean notifySignupSuccess(Long memberId, String topicName);
+    /**
+     * 报名成功提醒。startsAt = 开始时刻，自选日期票改给 startDay;endsAt = 结束或到期时刻;
+     * zone = 订单的当地时区(null = 中国时间)。时间不全时微信通道不发这一条。
+     */
+    boolean notifySignupSuccess(Long memberId, String topicName, java.util.Date startsAt,
+                                java.time.LocalDate startDay, java.util.Date endsAt, java.time.ZoneId zone);
 
     /** Legacy semantic-channel adapter. Scheduled production uses the original-ticket overload below. */
     boolean notifyBeforeStart(Long memberId, String topicName, String whenText);

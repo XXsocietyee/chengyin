@@ -611,6 +611,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 审核站_拒绝照片处理同意后文字确认即完成且不算核验() {
         session = running(CHECK_CONFIG);
         arm();
+        when(photoIntents.requiresAgreement()).thenReturn(true);
         Map<String, Object> payload = new HashMap<>();
         payload.put("textConfirmed", true);
         when(attemptMapper.selectByIdempotencyKey("check-text-1")).thenReturn(null);
@@ -631,6 +632,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 审核站_已同意照片处理且不允许跳过时不收不拍继续() {
         session = running(CHECK_CONFIG);
         arm();
+        when(photoIntents.requiresAgreement()).thenReturn(true);
         consentGranted(true);
         Map<String, Object> payload = new HashMap<>();
         payload.put("textConfirmed", true);
@@ -638,6 +640,27 @@ class PlayKitPhotoCheckRuntimeTest {
         IllegalArgumentException refused = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "check-text-2", "SUBMIT_PHOTO_RECORD", payload));
         assertEquals("这一站需要拍照", refused.getMessage());
+    }
+
+    @Test
+    void 审核站_没有AI时文字确认即完成且不算核验() {
+        session = running(CHECK_CONFIG);
+        arm();
+        when(photoIntents.requiresAgreement()).thenReturn(false);
+        consentGranted(true);
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("check-text-no-ai")).thenReturn(null);
+        Map<String, Object> view = service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "check-text-no-ai",
+                "SUBMIT_PHOTO_RECORD", payload);
+        Map<?, ?> kit = kit(view);
+        assertEquals(true, kit.get("passed"), "没有 AI 时也能文字确认继续:" + view);
+        assertEquals(true, kit.get("textConfirmed"));
+        assertEquals(true, kit.get("finishByArrive"), "端上据此改用到达收尾");
+        assertEquals(false, kit.get("photoVerified"), "没拍照不算核验");
+        verifyNoInteractions(quota);
+        verify(visionService, never()).review(anyLong(), anyString(), anyString());
+        verify(photoIntents, never()).prepare(any());
     }
 
     @Test

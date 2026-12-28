@@ -54,7 +54,15 @@ class SignupIntentProducerContract(unittest.TestCase):
 
     def test_qr_and_wx_existing_effects_remain(self):
         self.assertIn('generateVerificationQrcode(registrationId)', self.producer)
-        self.assertIn('notifyService.notifySignupSuccess(memberId, activityTitle)', self.producer)
+        self.assertIn('notifySignupSubscribeMessage(registrationIds, memberId, activityTitle)', self.producer)
+        sender = method(self.source, 'private void notifySignupSubscribeMessage(')
+        self.assertIn('notifyService.notifySignupSuccess(memberId, activityTitle, startsAt, startDay, endsAt, zone)', sender)
+
+    def test_wx_signup_times_are_read_after_commit_inside_the_best_effort_catch(self):
+        callback = self.producer.index('Runnable effects =')
+        call = self.producer.index('notifySignupSubscribeMessage(registrationIds, memberId, activityTitle)')
+        self.assertLess(callback, call)
+        self.assertIn('catch (Exception e)', self.producer[call:])
 
 
 if __name__ == '__main__':

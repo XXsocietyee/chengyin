@@ -3996,6 +3996,70 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     }
 
     /**
+     * 报名成功订阅消息的时间，口径同票夹 {@link com.chengyinhub.business.service.support.TicketUsableWindow}:
+     * 开始 = 自选日期票的参与日期，否则票的可用起点;通行证一类付款即可用，起点取本单付款时刻。
+     * 结束 = 票的可用终点(通行证到期优先，否则路线结束日或场次结束)。时区按 {@link #noticeZone}。
+     * 一次付款多张单只发一条:开始取最早的，结束取最晚的。任何一张单缺开始或结束就不发这一条,
+     * 只留不含个人信息的日志;站内信不受影响。
+     */
+    private void notifySignupSubscribeMessage(List<Long> registrationIds, Long memberId, String activityTitle) {
+        java.time.ZoneId zone = null;
+        Date startsAt = null;
+        java.time.LocalDate startDay = null;
+        java.time.Instant earliest = null;
+        Date endsAt = null;
+        for (int i = 0; i < registrationIds.size(); i++) {
+            CmsRegistration order = cmsRegistrationMapper.selectCmsRegistrationById(registrationIds.get(i));
+            if (order == null) {
+                logger.warn("[支付回调] 报名成功订阅消息不发 reason=order_missing registrationId={}", registrationIds.get(i));
+                return;
+            }
+            java.time.ZoneId orderZone = noticeZone(order);
+            if (i == 0) zone = orderZone;
+            if (Long.valueOf(2L).equals(order.getOwnerType()) && order.getOwnerId() != null) {
+                order.setCmsActivity(cmsActivityMapper.selectCmsActivityById(order.getOwnerId()));
+            } else if (Long.valueOf(1L).equals(order.getOwnerType())) {
+                order.setCmsTopic(resolveSellerTopic(order));
+            }
+            com.chengyinhub.business.service.support.TicketUsableWindow.stamp(order, new Date());
+            Date until = utcOrNull(order.getUsableUntilUtc());
+            java.time.LocalDate day = null;
+            Date from = null;
+            String participateDate = order.getParticipateDate() == null ? "" : order.getParticipateDate().trim();
+            if (!participateDate.isEmpty()) {
+                try {
+                    day = java.time.LocalDate.parse(participateDate);
+                } catch (java.time.format.DateTimeParseException unreadable) {
+                    day = null;
+                }
+            } else {
+                from = utcOrNull(order.getUsableFromUtc());
+                boolean pass = order.getExpiresAt() != null
+                        || com.chengyinhub.business.service.support.ExploreTicketProgress.isExplorePass(order);
+                if (from == null && pass) from = order.getPaymentTime();
+            }
+            if (until == null || (day == null && from == null)) {
+                logger.warn("[支付回调] 报名成功订阅消息不发 reason=time_missing registrationId={}", order.getId());
+                return;
+            }
+            java.time.Instant start = day != null
+                    ? day.atStartOfDay(com.chengyinhub.business.service.support.ClubEventZone.scheduling(orderZone)).toInstant()
+                    : from.toInstant();
+            if (earliest == null || start.isBefore(earliest)) {
+                earliest = start;
+                startDay = day;
+                startsAt = day == null ? from : null;
+            }
+            if (endsAt == null || until.after(endsAt)) endsAt = until;
+        }
+        notifyService.notifySignupSuccess(memberId, activityTitle, startsAt, startDay, endsAt, zone);
+    }
+
+    private static Date utcOrNull(String isoUtc) {
+        return isoUtc == null ? null : Date.from(java.time.Instant.parse(isoUtc));
+    }
+
+    /**
      * 二维码与订阅消息不参与数据库事务；提交成功后再执行。二维码失败由 paid-missing-qrcode
      * 补偿任务重试，不能让外部/文件副作用先于资金事实提交。
      */
@@ -4051,7 +4115,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             }
             try {
                 if (notifyService != null) {
-                    notifyService.notifySignupSuccess(memberId, activityTitle);
+                    notifySignupSubscribeMessage(registrationIds, memberId, activityTitle);
                 }
             } catch (Exception e) {
                 logger.warn("[支付回调] 报名成功订阅消息发送失败 memberId={}", memberId);

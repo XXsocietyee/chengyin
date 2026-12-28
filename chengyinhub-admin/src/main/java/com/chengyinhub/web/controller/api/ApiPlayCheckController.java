@@ -278,7 +278,9 @@ public class ApiPlayCheckController extends BaseController {
                     id(topicId), id(nodeId), number(seq), payload, openId);
             return advancedGameRuntimeService.checkStep(currentMemberId(), id(activityId), id(topicId), id(nodeId), number(seq), payload);
         });
-        return run(topicId, activityId, sessionId, "check", args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload).put("openId", openId));
+        ObjectNode checkArgs = args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload);
+        if (openId != null) checkArgs.put("openId", openId);
+        return run(topicId, activityId, sessionId, "check", checkArgs);
     }
 
     @Operation(summary = "掷骰一局:幸运换一条提示")

@@ -207,13 +207,16 @@ class PlayCrewServiceTest {
     @Test void ordinaryTeamCommandsCannotResolveOrMutateACrewEvenWithTheLegacyColumn() {
         var ordinary = new PlayTeamServiceImpl();
         ReflectionTestUtils.setField(ordinary, "teamMapper", teams);
-        var activityTeam = new PlayTeam();
+        var activityTeam = new com.chengyinhub.business.domain.vo.PlayTeamMyVO();
         activityTeam.setOwnerType(2);
-        when(teams.selectMyTeams(LEADER)).thenReturn(List.of(crew, activityTeam));
+        var crewCard = new com.chengyinhub.business.domain.vo.PlayTeamMyVO();
+        crewCard.setId(crew.getId());
+        crewCard.setOwnerType(crew.getOwnerType());
+        when(teams.selectMyTeamCards(LEADER)).thenReturn(List.of(crewCard, activityTeam));
         when(teams.selectPlayTeamByInviteCode("ABCDEF")).thenReturn(crew);
         assertEquals(List.of(activityTeam), ordinary.my(LEADER));
-        when(teams.selectMyTeams(PLAYER)).thenReturn(List.of(activityTeam));
-        assertSame(teams.selectMyTeams(PLAYER), ordinary.my(PLAYER), "没有一起玩的队伍时原样返回");
+        when(teams.selectMyTeamCards(PLAYER)).thenReturn(List.of(activityTeam));
+        assertEquals(List.of(activityTeam), ordinary.my(PLAYER), "没有一起玩的队伍时照常返回活动队伍");
         assertThrows(IllegalArgumentException.class, () -> ordinary.info(TEAM, null, LEADER));
         assertThrows(IllegalArgumentException.class, () -> ordinary.info(null, "ABCDEF", PLAYER));
         assertThrows(IPlayTeamService.TeamRejection.class, () -> ordinary.join("ABCDEF", PLAYER));

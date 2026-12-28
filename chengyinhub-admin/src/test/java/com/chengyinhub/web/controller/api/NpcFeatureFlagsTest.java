@@ -89,6 +89,7 @@ class NpcFeatureFlagsTest {
     void featuresEndpoint_readsThroughSameComponent() {
         config("false", "true");
         when(configService.selectConfigByKey("feature.flag.finishNextRoute")).thenReturn("false");
+        when(configService.selectConfigByKey("feature.flag.finishNearbyRoute")).thenReturn("true");
         ApiConfigController c = new ApiConfigController();
         ReflectionTestUtils.setField(c, "configService", configService);
         ReflectionTestUtils.setField(c, "npcFeatureFlags", flags);

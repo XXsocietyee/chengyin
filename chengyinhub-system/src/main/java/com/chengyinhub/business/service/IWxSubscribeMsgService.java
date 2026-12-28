@@ -30,8 +30,12 @@ public interface IWxSubscribeMsgService {
     /** 退款到账提醒(发给某成员);orderNo 填进模板「订单编号」。 */
     boolean notifyRefund(Long memberId, String topicName, String amount, String orderNo);
 
-    /** 报名成功提醒(发给某成员) */
-    boolean notifySignupSuccess(Long memberId, String topicName);
+    /**
+     * 报名成功提醒(发给某成员)。startsAt = 开始时刻，自选日期票改给 startDay(只写日期);endsAt = 结束或到期时刻;
+     * zone = 订单的当地时区(null = 中国时间)。开始或结束缺失时不发这一条并返回 false。
+     */
+    boolean notifySignupSuccess(Long memberId, String topicName, java.util.Date startsAt,
+                                java.time.LocalDate startDay, java.util.Date endsAt, java.time.ZoneId zone);
 
     /** 出发前提醒(发给某成员)。false 不证明外部未执行；定时链必须先持久领取并冻结输入。 */
     boolean notifyBeforeStart(Long memberId, String topicName, String whenText);

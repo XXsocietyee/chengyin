@@ -122,6 +122,8 @@ class RegistrationPlayStartedAtTest {
         IUmsMemberService members = mock(IUmsMemberService.class);
         ReflectionTestUtils.setField(query, "registrationScanService", scans);
         ReflectionTestUtils.setField(query, "umsMemberService", members);
+        ReflectionTestUtils.setField(query, "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         when(scans.selectCmsRegistrationScanList(any())).thenReturn(new ArrayList<CmsRegistrationScan>());
         when(members.selectUmsMemberById(200L)).thenReturn(new UmsMember());
         CmsRegistration detail = pass(5L);

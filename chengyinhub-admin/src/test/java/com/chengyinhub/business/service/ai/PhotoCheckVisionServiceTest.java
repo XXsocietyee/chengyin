@@ -86,10 +86,12 @@ class PhotoCheckVisionServiceTest {
         versions.setDocVersions(java.util.Map.of("photo_model_processing", "v1.0", "voice_clone_processing", "v1.0"));
         com.chengyinhub.business.service.ConsentGuard guard = new com.chengyinhub.business.service.ConsentGuard(
                 org.mockito.Mockito.mock(com.chengyinhub.business.service.IConsentRecordService.class), versions);
+        LlmClient client = mock(LlmClient.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "visionClient", client);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "consentGuard", guard);
         org.junit.jupiter.api.Assertions.assertThrows(com.chengyinhub.common.exception.ServiceException.class,
                 () -> service.review(MEMBER_ID, IMAGE_URL, REQUIREMENT));
-        org.mockito.Mockito.verifyNoInteractions(gateway);
+        org.mockito.Mockito.verifyNoInteractions(client, gateway);
     }
 
     @Test

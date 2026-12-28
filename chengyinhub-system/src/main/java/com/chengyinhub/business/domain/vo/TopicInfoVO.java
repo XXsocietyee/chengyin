@@ -164,13 +164,6 @@ public class TopicInfoVO {
     public String getLookJson() { return lookJson; }
     public void setLookJson(String lookJson) { this.lookJson = lookJson; }
 
-    /** 路线当地时区(IANA,取已发布版本冻结的值);null = 未声明,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc。 */
-    private String timezone;
-    public String getTimezone() { return timezone; }
-    public void setTimezone(String timezone) { this.timezone = timezone; }
-    public String getStartAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate); }
-    public String getEndAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(endDate); }
-
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getMemberId() { return memberId; }
@@ -318,6 +311,13 @@ public class TopicInfoVO {
     private java.util.List<java.util.Map<String, Object>> exploreMerchantCards;
     public java.util.List<java.util.Map<String, Object>> getExploreMerchantCards() { return exploreMerchantCards; }
     public void setExploreMerchantCards(java.util.List<java.util.Map<String, Object>> v) { this.exploreMerchantCards = v; }
+
+    /** 路线当地时区(IANA,取已发布版本冻结的值);null = 未声明,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc。 */
+    private String timezone;
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    public String getStartAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startDate); }
+    public String getEndAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(endDate); }
 
     /** 内容语言(仅请求明确要求语言时下发):en=已译 / zh=仅中文 */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)

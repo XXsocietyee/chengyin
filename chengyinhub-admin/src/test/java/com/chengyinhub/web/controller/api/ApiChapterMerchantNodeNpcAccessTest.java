@@ -74,14 +74,15 @@ class ApiChapterMerchantNodeNpcAccessTest {
         UmsMember member = new UmsMember();
         member.setWxOpenId(OPENID);
         when(members.selectUmsMemberById(OWNER)).thenReturn(member);
-        when(npc.save(eq(OWNER), eq(NODE), any(NpcProfile.class), eq(OPENID)))
+        when(npc.save(eq(PRINCIPAL), any(), eq(OWNER), eq(NODE), any(NpcProfile.class), eq(OPENID)))
                 .thenReturn(new NpcProfile());
 
         AjaxResult result = controller(npc, access, members).npcSave(request(NODE));
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
-        verify(npc).save(eq(OWNER), eq(NODE), any(NpcProfile.class), eq(OPENID));
-        verify(npc, never()).save(eq(PRINCIPAL), any(), any(), any());
+        // 操作人是登录的店员，归属按解析出的店主；不能拿操作人当店主。
+        verify(npc).save(eq(PRINCIPAL), any(), eq(OWNER), eq(NODE), any(NpcProfile.class), eq(OPENID));
+        verify(npc, never()).save(any(), any(), eq(PRINCIPAL), any(), any(), any());
     }
 
     @Test
@@ -94,7 +95,7 @@ class ApiChapterMerchantNodeNpcAccessTest {
         AjaxResult result = controller(npc, access, null).npcSave(request(NODE));
 
         assertEquals(HttpStatus.FORBIDDEN, result.get(AjaxResult.CODE_TAG));
-        verify(npc, never()).save(any(), any(), any(), any());
+        verify(npc, never()).save(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -103,7 +104,7 @@ class ApiChapterMerchantNodeNpcAccessTest {
         AjaxResult result = controller(npc, mock(IMerchantAccessService.class), null).npcSave(request(null));
         assertEquals(500, result.get(AjaxResult.CODE_TAG));
         assertNull(result.get(AjaxResult.DATA_TAG));
-        verify(npc, never()).save(any(), any(), any(), any());
+        verify(npc, never()).save(any(), any(), any(), any(), any(), any());
     }
 
     @Test

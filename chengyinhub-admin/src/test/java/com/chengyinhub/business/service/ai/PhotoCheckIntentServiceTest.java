@@ -51,6 +51,7 @@ class PhotoCheckIntentServiceTest {
     @BeforeEach void setup() throws Exception {
         mapper = mock(PhotoCheckIntentMapper.class); gateway = mock(AiGatewayService.class);
         vision = mock(PhotoCheckVisionService.class); consent = mock(ConsentGuard.class);
+        when(vision.requiresAgreement()).thenReturn(true);
         media = mock(AppMediaReferenceGuard.class);
         transactions = mock(PlatformTransactionManager.class);
         when(transactions.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());
@@ -83,13 +84,19 @@ class PhotoCheckIntentServiceTest {
         inTransaction(); doThrow(new ServiceException("consent required")).when(consent)
                 .requireCurrentAgreement(7L, "photo_model_processing", "object_photo");
         assertThrows(ServiceException.class, () -> service.prepare(command("key", "media-asset:42", HASH)));
-        verify(mapper, never()).insertPrepared(any()); verifyNoInteractions(gateway, vision, media);
+        verify(mapper, never()).insertPrepared(any());
+        verifyNoInteractions(gateway, media);
+        verify(vision).requiresAgreement();
+        verifyNoMoreInteractions(vision);
     }
     @Test void approvedButNotOwnedMediaRefusalPrecedesPlanning() {
         inTransaction(); when(media.requireAttachment(7L, "submitted", true)).thenReturn("media-asset:42");
         when(media.processingUrl("media-asset:42", 7L, "IMAGE")).thenThrow(new ServiceException("not owned"));
         assertThrows(ServiceException.class, () -> service.prepare(command("key", "submitted", HASH)));
-        verify(mapper, never()).insertPrepared(any()); verifyNoInteractions(gateway, vision);
+        verify(mapper, never()).insertPrepared(any());
+        verifyNoInteractions(gateway);
+        verify(vision).requiresAgreement();
+        verifyNoMoreInteractions(vision);
     }
     @Test void prepareStoresCanonicalFullContextAndOriginalPlanBeforeConsumption() throws Exception {
         inTransaction(); String signed = "https://media.invalid/input?signature=do-not-persist";
@@ -106,7 +113,9 @@ class PhotoCheckIntentServiceTest {
         assertEquals(command("original-key", "media-asset:42", HASH), context);
         assertEquals(HASH, saved.getRequestFingerprint()); assertEquals("20261023", saved.getOriginalDay());
         assertTrue(saved.getNonce().matches("[0-9a-f]{32}")); assertTrue(saved.getReservation().endsWith("|" + saved.getNonce()));
-        verify(gateway, never()).consumePlannedQuota(any(), any(), any()); verifyNoInteractions(vision);
+        verify(gateway, never()).consumePlannedQuota(any(), any(), any());
+        verify(vision).requiresAgreement();
+        verifyNoMoreInteractions(vision);
     }
     @Test void sameKeySameHashReturnsOriginalWithoutNewSecurityOrQuotaActions() {
         inTransaction(); when(mapper.selectByKey(7L, 8L, "original-key")).thenReturn(row);

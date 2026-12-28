@@ -443,9 +443,11 @@ function methods(req, tools) {
     const ctx = endingFor(this)
     if (ctx.job) return ctx.job
     const job = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
-    const late = new Promise((resolve) => { ctx.timer = setTimeout(() => resolve(null), WAIT) })
+    let timer = 0
+    const late = new Promise((resolve) => { timer = ctx.timer = setTimeout(() => resolve(null), WAIT) })
     const task = ctx.job = Promise.race([job, late]).catch(() => null).then((r) => {
-      clearTimeout(ctx.timer)
+      clearTimeout(timer)
+      if (ctx.timer === timer) ctx.timer = 0
       if (ctx.job === task && !(r && Number(r.code) === 200 && !r.httpFail && !r.netFail && !r.obsolete)) ctx.job = null   // 没拿到的不留着，下次再问
       return r
     })

@@ -82,6 +82,9 @@ import com.chengyinhub.business.service.support.ClubAdmissionReceiptService;
 import com.chengyinhub.business.service.support.ClubPostReferenceGuard;
 import com.chengyinhub.business.service.support.ClubBadgeSourceHash;
 import com.chengyinhub.business.service.impl.ClubBadgeRequestReceiptService;
+import com.chengyinhub.business.service.impl.ClubMemberServiceImpl;
+import com.chengyinhub.business.service.impl.ClubParticipationGuardImpl;
+import com.chengyinhub.business.service.impl.ClubPostServiceImpl;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.StringUtils;
@@ -113,6 +116,23 @@ import com.chengyinhub.business.service.ICapabilityGuard;
 public class ApiClubController extends BaseController {
 
     private static final Logger log = LoggerFactory.getLogger(ApiClubController.class);
+
+    /** 拒绝原因机器码(refusal-codes 1226):只加 errorCode，code 与 msg 不变。 */
+    static final String HOST_ONLY = "HOST_ONLY";
+    static final String HOST_CANNOT_LEAVE = "HOST_CANNOT_LEAVE";
+    static final String CLUB_POSTING_ADMINS_ONLY = "CLUB_POSTING_ADMINS_ONLY";
+
+    /** 在既有拒绝上补 errorCode;errorCode 为 null 时原样返回(保持今天的推断码)。 */
+    private static AjaxResult refusal(AjaxResult result, String errorCode) {
+        if (errorCode != null) result.put("errorCode", errorCode);
+        return result;
+    }
+
+    /** 参与限制只认守卫自己的码;其它 ServiceException 保持今天的推断码。 */
+    private static String participationCode(ServiceException e) {
+        return ClubParticipationGuardImpl.CLUB_PARTICIPATION_RESTRICTED.equals(e.getDetailMessage())
+                ? ClubParticipationGuardImpl.CLUB_PARTICIPATION_RESTRICTED : null;
+    }
 
     @Autowired
 
@@ -1106,10 +1126,10 @@ public class ApiClubController extends BaseController {
         //   会漏掉他们:非 owner 也不得移除任何持有活跃角色委派的成员(移除即全权限归零)。
         boolean actorIsOwner = OwnershipUtils.isOwner(club.getMemberId(), memberId);
         if (!actorIsOwner && Integer.valueOf(1).equals(existing.getRole())) {
-            return error("只有主理人可以移除管理员");
+            return refusal(error("只有主理人可以移除管理员"), HOST_ONLY);
         }
         if (!actorIsOwner && holdsActiveRoleAssignment(club.getId(), body.getMemberId())) {
-            return error("只有主理人可以移除持有角色的成员");
+            return refusal(error("只有主理人可以移除持有角色的成员"), HOST_ONLY);
         }
         ClubLifecycleCommandResultVO lifecycle;
         try {
@@ -1154,7 +1174,7 @@ public class ApiClubController extends BaseController {
             return clubAdmissionReceiptService.execute(memberId, body.getId(), original, body.getJoinMessage(),
                     () -> joinCore(actor, body, expected));
         } catch (ServiceException e) {
-            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+            return refusal(new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage()), participationCode(e));
         }
     }
 
@@ -1167,7 +1187,7 @@ public class ApiClubController extends BaseController {
 
         Club club = clubService.selectClubById(body.getId());
         if (club == null || club.getStatus() == null || club.getStatus() != 1L) {
-            return error("俱乐部不存在或未开放");
+            return refusal(error("俱乐部不存在或未开放"), ClubMemberServiceImpl.CLUB_UNAVAILABLE);
         }
         // routes16 B20(2026-12-19 模拟器,P1):关了「公开可见」的团,拿着 id / 链接也不能直接加入或申请 ——
         // 与详情页同一道可见闸(主理人与在册成员才看得见)。本产品没有俱乐部成员邀请码,
@@ -1202,7 +1222,7 @@ public class ApiClubController extends BaseController {
             return AjaxResult.success(IClubMemberService.JOIN_STATE_PENDING.equals(state)
                     ? "申请已提交，等待主理人审核" : "加入成功", result);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return error(e.getMessage());
+            return refusal(error(e.getMessage()), ClubMemberServiceImpl.refusalCodeOf(e));
         }
     }
 
@@ -1409,7 +1429,7 @@ public class ApiClubController extends BaseController {
             clubMemberService.reviewJoinRequest(body.getClubId(), body.getMemberId(), ownerId, approve, why);
             return success(approve ? "已通过入会申请" : "已拒绝入会申请");
         } catch (IllegalArgumentException e) {
-            return error(e.getMessage());
+            return refusal(error(e.getMessage()), ClubMemberServiceImpl.refusalCodeOf(e));
         }
     }
 
@@ -1562,7 +1582,7 @@ public class ApiClubController extends BaseController {
     private AjaxResult quitCore(Long memberId, Club body) {
         Club club = clubService.selectClubById(body.getId());
         if (club != null && OwnershipUtils.isOwner(club.getMemberId(), memberId)) {
-            return error("主理人不能直接退出；请先在成员治理中转让主理人，或解散俱乐部");
+            return refusal(error("主理人不能直接退出；请先在成员治理中转让主理人，或解散俱乐部"), HOST_CANNOT_LEAVE);
         }
         ClubLifecycleCommandResultVO lifecycle;
         try {
@@ -2910,7 +2930,7 @@ public class ApiClubController extends BaseController {
         try {
             clubParticipationGuard.requireAllowed(body.getClubId(), memberId);
         } catch (ServiceException e) {
-            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+            return refusal(new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage()), participationCode(e));
         }
         if (StringUtils.isEmpty(body.getContent()) && StringUtils.isEmpty(body.getImages())) {
             return error("说点什么，或加张图");
@@ -2923,16 +2943,16 @@ public class ApiClubController extends BaseController {
         //    主理人不在 club_member 里(owner = club.member_id),所以要单独认。
         boolean postOwner = memberId != null && memberId.equals(postClub.getMemberId());
         if (!postOwner && clubMemberService.selectByClubAndMember(body.getClubId(), memberId) == null) {
-            return error("加入俱乐部后才能在这里发帖");
+            return refusal(error("加入俱乐部后才能在这里发帖"), ClubPostServiceImpl.CLUB_MEMBERSHIP_REQUIRED);
         }
         // 稿 M 268:223「允许成员发帖」关掉之后,成员发不了,只剩管理者能发。
         if (Integer.valueOf(0).equals(postClub.getMemberPostAllowed())
                 && !clubMemberService.canGovernClub(postClub, memberId)) {
-            return error("这个俱乐部当前只有管理员能发帖");
+            return refusal(error("这个俱乐部当前只有管理员能发帖"), CLUB_POSTING_ADMINS_ONLY);
         }
         String memberOpenid = openidOf(memberId);
         String secMsg = wxContentSecurityService.checkText(body.getContent(), memberOpenid);
-        if (secMsg != null) return error(secMsg);
+        if (secMsg != null) return refusal(error(secMsg), IWxContentSecurityService.errorCodeOf(secMsg));
 
         // 引用:1=活动完赛 2=主题/模板(口径同广场帖 dataType)。
         // ⚠️ 只认这两种。3(自由漫游成绩)全仓还没有任何地方写得出来,现在放行等于开一个
@@ -2963,7 +2983,7 @@ public class ApiClubController extends BaseController {
         try {
             clubPostService.insertClubPostInActiveClub(post, memberId);
         } catch (IllegalStateException | IllegalArgumentException e) {
-            return error(e.getMessage());
+            return refusal(error(e.getMessage()), ClubPostServiceImpl.refusalCodeOf(e));
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
         }
@@ -3057,17 +3077,17 @@ public class ApiClubController extends BaseController {
         try {
             clubParticipationGuard.requireAllowed(post.getClubId(), memberId);
         } catch (ServiceException e) {
-            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+            return refusal(new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage()), participationCode(e));
         }
         String secMsg = wxContentSecurityService.checkText(body.getContent(), openidOf(memberId));
-        if (secMsg != null) return error(secMsg);
+        if (secMsg != null) return refusal(error(secMsg), IWxContentSecurityService.errorCodeOf(secMsg));
         Club club = clubService.selectClubByIdForUpdate(post.getClubId());
         if (club == null) return error("俱乐部不存在或已解散");
         post = clubPostService.selectClubPostByIdForUpdate(body.getPostId());
         if (post == null || Integer.valueOf(2).equals(post.getDelFlag())) return error("动态不存在");
         boolean isOwner = OwnershipUtils.isOwner(club.getMemberId(), memberId);
         boolean isMember = clubMemberService.selectByClubAndMember(post.getClubId(), memberId) != null;
-        if (!isOwner && !isMember) return error("加入俱乐部后才能评论");
+        if (!isOwner && !isMember) return refusal(error("加入俱乐部后才能评论"), ClubPostServiceImpl.CLUB_MEMBERSHIP_REQUIRED);
 
         ClubPostComment c = new ClubPostComment();
         c.setPostId(body.getPostId());

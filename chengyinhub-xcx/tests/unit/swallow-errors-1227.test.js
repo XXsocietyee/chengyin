@@ -93,3 +93,69 @@ test('2. dice-seat.js: _goRun 先置 ran=true 后 continueChapterStory 失败，
   assert.equal(attempts, 2, '第二次点击必须重新调用 continueChapterStory');
   page._goEnd();
 });
+
+test('3. dice-run.js: 旧的 _diceEndAsk 请求回来不能清掉新请求的定时器', async () => {
+  const realSetTimeout = global.setTimeout;
+  const realClearTimeout = global.clearTimeout;
+  const clearedIds = [];
+  const createdTimers = [];
+  const resolvers = [];
+  let nextId = 1000;
+
+  global.setTimeout = (fn, ms, ...args) => {
+    if (ms === 20000) {
+      const id = nextId++;
+      createdTimers.push(id);
+      return id;
+    }
+    return realSetTimeout(fn, ms, ...args);
+  };
+  global.clearTimeout = (id) => {
+    if (id >= 1000) {
+      clearedIds.push(id);
+      return;
+    }
+    return realClearTimeout(id);
+  };
+
+  try {
+    const req = () => new Promise((resolve) => { resolvers.push(resolve); });
+    const m = diceRun.methods(req, { toast() {} });
+    const page = Object.assign({
+      data: { topicId: 4, activityId: 0, order: 'dice', carol: false, dice: { on: true, page: {} }, quiz: {} },
+      _playDisposed: false,
+      _runSessionScope: () => 's1',
+      _sessionKey: () => 's1',
+      _boundPlayOwner: () => 'u1',
+      _routeState: { sessionId: 10 },
+      _diceStage: { data: { run: {}, notice: '' } },
+      _dice: { view() {} },
+    }, m);
+
+    // 发出第一次请求（timer 1000），暂不返回
+    const p1 = page._diceEndAsk();
+    assert.equal(createdTimers.length, 1);
+    const t1 = createdTimers[0];
+
+    // 模拟玩家点「再试一次」清掉 job 后发起第二次请求（timer 1001）
+    page._diceEnding.job = null;
+    const p2 = page._diceEndAsk();
+    assert.equal(createdTimers.length, 2);
+    const t2 = createdTimers[1];
+
+    // 旧请求先回来，只能清自己的 t1，绝不能清掉 t2
+    resolvers[0]({ code: 200, data: { chapter: null } });
+    await p1;
+
+    assert.ok(clearedIds.includes(t1), '旧请求回来应清掉自己的定时器 t1');
+    assert.ok(!clearedIds.includes(t2), '旧请求回来不能清掉新请求的定时器 t2');
+
+    // 新请求回来后才清掉 t2
+    resolvers[1]({ code: 200, data: { chapter: null } });
+    await p2;
+    assert.ok(clearedIds.includes(t2), '新请求回来后应清掉自己的定时器 t2');
+  } finally {
+    global.setTimeout = realSetTimeout;
+    global.clearTimeout = realClearTimeout;
+  }
+});

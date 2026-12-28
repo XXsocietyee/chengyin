@@ -94,12 +94,13 @@ class AdvancedGameNodeStateReadTest {
 
     @Test
     void passedDeadlineIsComputedWithoutAnyWrite() {
+        long pastGrace = NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1;
         GameRuntimeSession failed = session(51L, NODE, "default", GameRuntimeSession.STATUS_RUNNING, TIMER_FAILED);
-        failed.setDeadlineAt(new Date(NOW - 1));
+        failed.setDeadlineAt(new Date(pastGrace));
         GameRuntimeSession expired = session(52L, 30L, "default", GameRuntimeSession.STATUS_RUNNING, TIMER_EXPIRED);
-        expired.setDeadlineAt(new Date(NOW - 1));
+        expired.setDeadlineAt(new Date(pastGrace));
         GameRuntimeSession completes = session(53L, 31L, "default", GameRuntimeSession.STATUS_RUNNING, R5_TIMER_COMPLETED);
-        completes.setDeadlineAt(new Date(NOW - 1));
+        completes.setDeadlineAt(new Date(pastGrace));
         Map<Long, Map<String, Object>> states = service.queryAdvancedGameStates(MEMBER, ACTIVITY, TOPIC,
                 List.of(NODE, 30L, 31L), List.of(failed, expired, completes));
 

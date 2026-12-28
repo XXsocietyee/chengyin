@@ -191,7 +191,7 @@ class RestoreDispatchConsumersTest {
 
     @Test void notificationAndMarketingEntriesRefuseBeforeGrantClaimOrMutation() {
         try (var flag = restored()) {
-            blocked(() -> new NotifyServiceImpl().notifySignupSuccess(7L, "original"));
+            blocked(() -> new NotifyServiceImpl().notifySignupSuccess(7L, "original", null, null, null, null));
             blocked(() -> new WxSubscribeChannel().send(null));
             blocked(() -> new WxSubscribeMsgServiceImpl().send("original", "template", "page", Map.of()));
             blocked(() -> new WxSubscribeMsgServiceImpl().post("https://invalid", "{}"));
