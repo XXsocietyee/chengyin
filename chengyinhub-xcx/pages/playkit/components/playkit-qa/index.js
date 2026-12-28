@@ -201,6 +201,7 @@ Component({
     imgFailed: false,
     picGrid: false,
     typed: '',
+    dock: '', dockBottom: null, dockEnded: false,
     typeWrong: false,
     playing: false,
     waveBars: WAVE_ROWS,
@@ -241,6 +242,9 @@ Component({
     kgOn: false,
   },
   observers: {
+    'show, art, inline, mode, poolOn, still': function () {
+      if (this._mounted) this._syncDock();
+    },
     /* 真机 Q107c:反馈图 URL 可能重复,画面用带位次 k 的副本 */
     shownFeedbackImages(v) { this.setData({ feedbackShots: (Array.isArray(v) ? v : []).map((u, k) => ({ k, u })) }); },
     /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
@@ -308,6 +312,10 @@ Component({
       if (seen == null || now <= seen) return;
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
       if (!this.data.passed && typeof this.selectComponent === 'function') { gkResult.judge(this, true); }
+      if (this.data.art && this.data.show && !this.data.passed && !this.data.keepGoing && this._submittedText) {
+        const miss = { n: now, text: this._submittedText };
+        this.setData({ misses: (this.data.misses || []).concat(miss).slice(-3) });
+      }
       if (this.data.passed || this.data.finished) return;
       startCooldown(this, escalatedSeconds(this.data.mistakeCooldownSec, now));
       if (this.data.mode !== 'type') {
@@ -346,7 +354,7 @@ Component({
       this.setData({ feedback: '' });
     },
     failureSeq: function (value) {
-      if (!value || this.data.finished || this.data.passed) return;
+      if (!value || this.data.finished || this.data.passed || (this.data.art && value === this._failure)) return;
       this._choosingMedia = false;
       this._multiDismiss = false;
       if (this.data.mode === 'pick') {
@@ -365,7 +373,7 @@ Component({
         return;
       }
       const hasText = !!String(typedNow(this)).trim();
-      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
+      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: this.data.art ? '确认' : (hasText ? '重试' : '提交') });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
       this._syncProps(show, options, mode, multi, passed, finished);
@@ -373,6 +381,8 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._mounted = true;
+      this._syncDock();
       if (this.renderer === 'skyline') this.setData({ _sky: true });
       const f = this.data.still;
       if (!f) return;
@@ -387,6 +397,7 @@ Component({
       if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this._syncProps(true, rows, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
     },
     detached() {
+      this._mounted = false;
       if (this.data.still) return;
       clearCooldown(this);
       clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
@@ -394,9 +405,67 @@ Component({
     },
   },
   pageLifetimes: {
-    hide() { if (this.data.still) this.triggerEvent('close', { hidden: true }); },
+    resize(e) {
+      if (this.data.dock) this._placeKeys(e?.size?.windowHeight);
+    },
+    hide() {
+      if (this.data.dock) this.onKeyBlur();
+      if (this.data.still) this.triggerEvent('close', { hidden: true });
+    },
   },
   methods: {
+    // 整屏文字题的输入和确认同层，避开台面入场变换和 Skyline 的滚动裁切。
+    _syncDock() {
+      const d = this.data;
+      const enabled = d.show && d.art && !d.inline && !d.still && d.mode === 'type' &&
+        !d.poolOn && !this.selectOwnerComponent?.()?.data?.carol;
+      if (!!d.dock === !!enabled) return;
+      if (!enabled) {
+        this.onKeyBlur();
+        this.setData({ dock: '' });
+        return;
+      }
+      const { gkLookClass, lookClassOfHost } = require('../../utils/gk-look-host.js');
+      // 外观可能晚于 show 一拍，首个错答回执也要解除提交锁。
+      this._seenTypeAttempts = Number(d.attempts) || 0;
+      this._fullHeight = this._windowHeight();
+      const look = gkLookClass(lookClassOfHost(this)) || gkLookClass('look--' + d.art.split(' ')[1]);
+      this.setData({ dock: look || 'gk-look--stardust', dockEnded: false });
+    },
+    _windowHeight() {
+      return typeof wx !== 'undefined' && wx.getWindowInfo ? wx.getWindowInfo().windowHeight : 0;
+    },
+    _placeKeys(win) {
+      const h = win || this._windowHeight();
+      this._fullHeight = Math.max(this._fullHeight || 0, h);
+      // Android 若已缩窗，只补还被键盘盖住的高度。0 仍贴键盘，null 才恢复安全区。
+      const resized = h ? this._fullHeight - h : 0;
+      const dockBottom = this._keyHeight ? Math.max(0, this._keyHeight - resized) : null;
+      if (dockBottom !== this.data.dockBottom) this.setData({ dockBottom });
+    },
+    onKeyStart() {
+      if (this._mounted && this.data.dock) this._blurred = false;
+    },
+    onKeyFocus(e) {
+      this.onKeyStart();
+      if (!this._keyHeight && e.detail.height > 0) this.onKeys(e);
+    },
+    onKeys(e) {
+      const d = this.data;
+      if (!this._mounted || this._blurred || !d.dock || d.submitted || d.passed || d.finished || d.dockEnded) return;
+      this._keyHeight = Math.max(0, Number(e.detail.height) || 0);
+      this._placeKeys();
+    },
+    onKeyBlur() {
+      this._blurred = true;
+      this._keyHeight = 0;
+      if (this._mounted && this.data.dockBottom != null) this.setData({ dockBottom: null });
+    },
+    onKeyConfirm(e) {
+      if (!this._mounted || !this.data.dock || this.data.dockEnded || this.data.submitted) return;
+      if (typeof e.detail.value === 'string') this.onInput(e);
+      this.onCta();
+    },
     closeFrame() { if (this.data.still) this.triggerEvent('close'); },
     /** 属性 → 选项列表 / 按钮 / 反馈(原来写在上面那条观察器里;挂上后的自检也走这里,不写回 options 属性) */
     _syncProps(show, options, mode, multi, passed, finished) {
@@ -410,8 +479,15 @@ Component({
       this._choosingMedia = false;
       const identity = JSON.stringify([String(this.data.sessionId || ''), String(this.data.nodeId || '')]);
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
+      if (this.data.art && !fresh && this.data.submitted && !passed && !finished &&
+          !this.data.keepGoing && this._sentAttempt === this.data.attempts) return;
+      if (this.data.dock && (fresh || passed || finished)) this.onKeyBlur();
+      if (this.data.dockEnded && (fresh || (this._qaStageEnded && !finished))) this.setData({ dockEnded: false });
       this._qaIdentity = identity;
-      if (fresh && this.data.art) this.setData({ lettering: null });
+      if (fresh && this.data.art) {
+        this._seenTypeAttempts = Number(this.data.attempts) || 0;
+        this.setData({ lettering: null, misses: [] });
+      }
       if (fresh) { this._submittedText = ''; this._typed = null; }
       if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) this._markSig = null;   // 换站 / 重进:下一张列表只记底,不弹回、不震
@@ -463,7 +539,7 @@ Component({
         fbHead: passed ? (mode === 'shot' ? HEAD_SHOT : HEAD_OK) : HEAD_NO, playing: false,
         burning: fresh ? false : !!this.data.burning,
         triesCap: this.data.judge === false || finished ? 0 : cappedTries(this.data.maxTries, opts.length),
-        ctaLabel: passed ? '继续' : (confirmPick ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
+        ctaLabel: passed ? '继续' : (confirmPick || (mode === 'type' && this.data.art) ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
         // 多选一进来一个都没勾,按钮就得是灰的 —— 亮着一颗按不动的按钮比灰着更糟
         ctaDisabled: !passed && (finished || (mode === 'type' && !String(typedNow(this, !fresh)).trim())
           || ((isMultiPick || confirmPick) && !opts.some((o) => o.state === 'is-on'))),   // 重建保留了本地选中就别把「确认」灰掉
@@ -653,7 +729,7 @@ Component({
       if (this.data.passed || this.data.finished || this.data.submitted) return;
       const typed = String(e.detail.value || '');
       this._typed = typed;
-      if (this.data.art) this.setData({ lettering: typed });
+      if (this.data.art) this.setData({ lettering: Array.from(typed, (ch, i) => ({ ch, id: i + ':' + ch })) });
       const off = !typed.trim();
       const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
       // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图
@@ -752,7 +828,7 @@ Component({
     },
     onSubmitText() { this.onCta(); },
     onCta() {
-      if (this.data.ctaDisabled) return;
+      if ((this.data.dock && this.data.dockEnded) || this.data.ctaDisabled || (this.data.art && (!this.data.show || this.data.passed || this.data.finished))) return;
       if (this._pendingEvidence || this.data.passed) { this.triggerEvent('continue'); return; }
       if (this.data.finished || this.data.submitted) return;
       // 多选答错后点「重新选择」只清除错误态并回到待选,绝不重复提交错答案
@@ -794,7 +870,10 @@ Component({
       }
       const text = typedNow(this);
       if (!String(text).trim()) return;
+      this._failure = this.data.failureSeq;
+      this._sentAttempt = this.data.attempts;
       this._submittedText = text;
+      if (this.data.dock) this.onKeyBlur();
       if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') wx.hideKeyboard({ fail() {} });   // 收起键盘,判定那句不被盖住
       this.setData({ submitted: true, ctaDisabled: true });
       this.triggerEvent('submit', { mode: 'type', input: text });
@@ -895,7 +974,7 @@ Component({
           // 图片选项点选时变淡的其余几张在判错后回到原样,还能再选(原型答错 2.4s 后复位,这里随回执即复位)
           return o.state === 'is-dim' ? Object.assign({}, o, { state: '' }) : o;
         }) : this.data.optionList,
-        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认') : (exhausted ? this.data.ctaLabel : '提交'),
+        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认') : (exhausted ? this.data.ctaLabel : (this.data.art ? '确认' : '提交')),
         // 单选答错后要先另选一条才能再确认;多选未用尽点「重新选择」清除错误态不重提;打字题保留了输入,可以直接改了再交
         ctaDisabled: exhausted || (pick && !multi) || (this.data.mode === 'type' && !kept.trim()),
       });
@@ -922,7 +1001,13 @@ Component({
       if (current) wx.previewImage({ current, urls });
     },
 
-    onVerdict(e) { this.triggerEvent('verdict', e.detail); },
+    onVerdict(e) {
+      if (this.data.dock) {
+        this.onKeyBlur();
+        this.setData({ dockEnded: true });
+      }
+      this.triggerEvent('verdict', e.detail);
+    },
     /* 时间到:屏上这几块先烧掉,判定屏由 stage 在烧完之后自己弹 */
     onBurn() { this.setData({ burning: true }); },
     onClose() { this.triggerEvent('close'); },
