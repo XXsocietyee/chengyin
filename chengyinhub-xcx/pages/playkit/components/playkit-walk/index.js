@@ -55,6 +55,7 @@ Component({
     scale: 0,        // 0–1,直接喂 scaleX
     done: false,
     ctaLabel: '同步微信运动',
+    skipping: false,
   },
   observers: {
     'show, goal, steps, goalLocked': function (show, goal, steps) {
@@ -139,8 +140,13 @@ Component({
     onSkip() {
       if (!this.data.canSkip || this.data.skipped || this.data.syncing || this._skipping) return;
       this._skipping = true;
+      if (this.data.full) this.setData({ skipping: true });
       if (this._skipT) clearTimeout(this._skipT);
-      this._skipT = setTimeout(() => { this._skipT = null; this._skipping = false; }, 1500);
+      this._skipT = setTimeout(() => {
+        this._skipT = null;
+        this._skipping = false;
+        if (this.data.full) this.setData({ skipping: false });
+      }, 1500);
       this.triggerEvent('skip');
     },
 

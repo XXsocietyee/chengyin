@@ -53,7 +53,7 @@ Component({
       }
     },
     ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
-    detached() { this._detached = true; clearTimeout(this._blurTimer); kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
+    detached() { this._detached = true; clearTimeout(this._blurTimer); clearTimeout(this._busyTimer); kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
   },
   pageLifetimes: { resize: keyboard.resize, hide() { if (this.data.fullPlay) keyboard.clear(this); kitDraft.flush(this); } },
   data: {
@@ -62,13 +62,14 @@ Component({
     avatarEnabled: false,
     avatarRequired: false,
     ctaLabel: '建档',
+    sending: false,
     gres: null,
     gkWon: '',
     gkFlash: false,
   },
   observers: {
-    'form, questions, avatar, avatarUrl': function () {
-      const ready = this._complete(this.data.form);
+    'form, questions, avatar, avatarUrl, sending': function () {
+      const ready = !this.data.sending && this._complete(this.data.form);
       if (ready !== this.data.ready) this.setData({ ready });
     },
     'show, questions, answers, done': function (show, questions, answers, done) { questions = toList(questions);
@@ -93,6 +94,7 @@ Component({
         rows.push({ key: q.key, label: q.label || q.key, kind: q.kind === 'pick' ? 'pick' : 'text',
           maxLength: q.maxLength || 12, placeholder: q.placeholder || q.hint || '', options: q.options || [] });
       });
+      clearTimeout(this._busyTimer);
       releaseSubmit(this);   // 回执到了(落档或被退回):放开「建档」
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       else {
@@ -100,7 +102,7 @@ Component({
         Object.keys(form).forEach((k) => { if (!form[k] && draft.form && draft.form[k]) form[k] = String(draft.form[k]); });
       }
       const avatar = this.data.avatar || {};
-      this.setData({ form, rows, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
+      this.setData({ form, rows, sending: false, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
       // 原型 api.ok:落档之后绿勾 + 一句 + 继续;只有刚在这一屏交上去的才震
       if (done) {
         const first = (questions || []).find(q => q && q.key);
@@ -188,7 +190,12 @@ Component({
       }
       // 连点两下只交一次:回执到之前(或 8 秒没回)不再交
       if (!holdSubmit(this)) return;
-      if (this.data.fullPlay) keyboard.dismiss(this);
+      if (this.data.fullPlay) {
+        keyboard.dismiss(this);
+        // 只映射 submit-hold 的等待态。回执提前到时取消，超时后按当前表单重新判断。
+        this.setData({ sending: true });
+        this._busyTimer = setTimeout(() => this.setData({ sending: false }), 8000);
+      }
       // 档案提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', {

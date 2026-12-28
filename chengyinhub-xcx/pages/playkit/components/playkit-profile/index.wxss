@@ -38,6 +38,13 @@
 .kit-full .gk__t { margin-bottom: auto; padding: 0 0 18px; }
 .kit-full .acts { margin-top: 18px; }
 .kit-full .sbtn2 { min-height: 44px; }
+.kit-full .pf__ready {
+  background: var(--gk-hi, #fff); color: var(--gk-on, #0b0b0c);
+  box-shadow: var(--gk-glow, var(--gk-sel-sh, none));
+  opacity: 1; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
+}
+.kit-full .pf__ready.sbtn2--press { opacity: .8; transition: transform 80ms ease-out; }
+.kit-full.gk--reduced .pf__ready { transition: none; }
 .kit-full .phrase { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; }
 .kit-full .pf__ava { min-width: 44px; min-height: 44px; }
 

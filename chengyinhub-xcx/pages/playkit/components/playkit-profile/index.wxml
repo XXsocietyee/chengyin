@@ -45,7 +45,8 @@
 
     <!-- 原型:建档成功后按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧落档即撤 -->
     <view class="acts" wx:if="{{!done || gkInl}}">
-      <view class="sbtn2 pri {{ready ? '' : 'sbtn2--off'}}" aria-disabled="{{!ready}}" bindtap="{{ready ? 'onSubmit' : ''}}" aria-role="button" aria-label="建档" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">{{ctaLabel}}</view>
+      <view class="sbtn2 pri {{ready ? (fullPlay ? 'pf__ready' : '') : 'sbtn2--off'}}" aria-disabled="{{!ready}}" bindtap="{{ready ? 'onSubmit' : ''}}" aria-role="button" aria-label="建档" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{fullPlay && !ready ? 1 : 0}}"
+            hover-class="{{fullPlay && !ready ? 'none' : 'sbtn2--press'}}" hover-start-time="0" hover-stay-time="80">{{ctaLabel}}</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres && (!fullPlay || !gres.ok)}}" aria-role="status">

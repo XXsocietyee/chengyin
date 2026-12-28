@@ -12,8 +12,8 @@ module.exports = {
     <include src="../playkit-walk/meter.wxml" />
     <cy-inline-error wx:if="{{readError && !skipped}}" class="wk__err" kind="field" title="{{readError}}" />
     <view wx:if="{{skipped}}" class="wk__foot">这一站已跳过</view>
-    <view wx:elif="{{!claimed}}" class="meter__action {{mode === 'run' && !done ? 'meter__sync' : ''}}" catchtap="onCta"
-          aria-role="button" aria-disabled="{{syncing}}" hover-start-time="0" hover-class="meter__down" hover-stay-time="80">{{mode === 'goal' && !syncing ? '开始计步' : ctaLabel}}</view>
+    <view wx:elif="{{!claimed}}" class="meter__action {{syncing || skipping ? 'wk__busy' : (mode === 'run' && !done ? 'wk__sync' : '')}}" catchtap="onCta"
+          aria-role="button" aria-disabled="{{syncing || skipping}}" hover-start-time="0" hover-class="{{syncing || skipping ? 'none' : 'meter__down'}}" hover-stay-time="80">{{mode === 'goal' && !syncing ? '开始计步' : ctaLabel}}</view>
     <view wx:if="{{!skipped && !claimed && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-start-time="0" hover-class="wk__skip--press">跳过这一站</view>
   </view>
