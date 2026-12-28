@@ -124,7 +124,8 @@ const methods = {
   _orderCover(tries) {
     clearTimeout(this._coverT)
     const g = this.data.chapterGate, again = (n, gap) => { this._coverT = setTimeout(() => this._orderCover(n), gap) }
-    if (this._playDisposed || !this._orderLeads() || !g.show || g.endOnly) return
+    if (this._playDisposed || !this._orderLeads() || !g.show) return
+    if (g.endOnly) { if (this._endLaid && this._chEnterPending) this.setData(LEAD); return }   // 收尾屏正在淡（onGateBare）：底下只露章名，按钮和正文等入场
     if (g.held) { again(0, 300); return }   // 等队长放行，封面还没来
     const c = typeof this.selectComponent === 'function' && this.selectComponent('#chapterFlip')
     if (!(c && c._full) && tries < COVER_TRIES) { again(tries + 1, 60); return }
@@ -162,7 +163,6 @@ const methods = {
       if (!lay || this._playDisposed) return
       this._endLaid = this._legInTx = true
       try { this._chapterEndThen() } finally { this._legInTx = false }
-      if (this._chEnterPending) this.setData(LEAD)
     })
   },
   /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
