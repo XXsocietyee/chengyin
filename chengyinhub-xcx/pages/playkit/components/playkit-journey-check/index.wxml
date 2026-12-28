@@ -8,15 +8,19 @@
      这里只补卡里的眉标「D20 三档难度」(原型 KIT_LABEL.check);结算后收成 眉标 + 「D20 n」+ 勾 + 一句 +「继续」(原型 api.ok + gk-won)。
      卡里的主按钮是原型 .sbtn2.pri(共用 .g-btn.gk-btn);页面底部那份整屏检定照旧用 .g-btn(没有外观的老主题里 --gk-hi 落到皮肤强调色,不拿它当主按钮色)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" self-result="{{true}}"
+<cy-play-stage id="cy-play-stage" style="{{full && baseLook ? '--pk-stage-bg:#020204' : ''}}" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" self-result="{{true}}"
   outcome-rules="{{outcomeRules}}" coupon-issued="{{couponIssued === true}}" medal="{{medal}}" bind:back="onClose">
-  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}} {{_sky?'k--sky':''}}">
+  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}} {{_sky?'k--sky':''}} {{full ? 'jc--full' : ''}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
     <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
+    <block wx:if="{{!inline && !unknown && (!receipt || rerolling || !landed)}}">
+      <view wx:if="{{title}}" class="jc__t">{{title}}</view>
+      <slot />
+    </block>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
     <view class="jc__fit kit-fit-body">
     <block wx:if="{{!(inline && won)}}">
-    <view class="jc__kick pe pe--blur">{{skill ? '检定 · ' + skill : '检定'}}</view>
+    <view wx:if="{{!full || skill}}" class="jc__kick pe pe--blur">{{skill ? '检定 · ' + skill : '检定'}}</view>
     <!-- 难度三档:这一站的档位由作者定(服务端判),亮着的就是;DC 数字只在回执给出后写上 -->
     <view class="jc__tiers {{receipt ? 'is-lock' : ''}}" aria-label="难度 {{tier === 'easy' ? '简单' : (tier === 'hard' ? '困难' : '中等')}}">
       <view class="jc__tier {{tier === 'easy' ? 'is-on' : ''}} pe pe--pop"><text>简单</text><text class="jc__tier-dc" wx:if="{{tier === 'easy' && receipt && !receipt.detailsHidden}}">DC {{receipt.dc}}</text></view>
@@ -40,7 +44,7 @@
 
     <!-- 结算后不再画骰子:点数已经读过,结算文案接管这一屏;三维骰是原生画布,留着会压在整屏判定上面 -->
     <view class="jc__stage {{landed && receipt.nat === 'CRIT' ? 'is-crit' : ''}} pe pe--drop" wx:if="{{!receipt || (!receipt.settled && !receipt.detailsHidden)}}"
-          bindtap="onRoll" aria-role="button" aria-label="{{receipt ? '骰点 ' + receipt.dice : '掷二十面骰'}}" hover-class="jc--press" hover-stay-time="60">
+          bindtap="onRoll" aria-role="button" aria-label="{{receipt ? '骰点 ' + receipt.dice : '掷二十面骰'}}" hover-class="jc--press" hover-start-time="0" hover-stay-time="60">
       <canvas type="2d" id="jcCanvas" class="jc__canvas" />
       <view class="jc__error" wx:if="{{dieError}}">骰子暂时显示不出来，不影响掷骰</view>
     </view>
@@ -64,8 +68,8 @@
       <!-- 重掷请求在路上:旧结果先收起 -->
       <view class="jc__hint jc__hint--mid" wx:elif="{{rerolling}}">花掉 1 点幸运值，再掷一次…</view>
       <!-- 结果屏:骰子停稳才读数。文案还没给,这里只报事实 -->
-      <block wx:elif="{{!receipt.settled}}">
-        <block wx:if="{{landed}}">
+      <block wx:else>
+        <block wx:if="{{landed && (!receipt.settled || (!inline && receipt.total != null && receipt.dc != null))}}">
           <text class="jc__die jc__total-n">{{receipt.total}}</text>
           <text class="jc__nat {{receipt.nat === 'CRIT' ? 'is-gold' : ''}}" wx:if="{{natTag}}">{{natTag}}</text>
           <!-- 文档二 L5 p-check:检定明细就是这一行(骰子 / 属性 / 条件修正 / 交易 / 动量),只画一次 -->
@@ -85,12 +89,12 @@
 
       <!-- 结算屏(原型 api.ok):成功 = 点阵绿勾 + 一句;失败 = 只一句(原型 inPlace,不画叉 —— 失败也推进)。
            下面才是服务端给的文案 + 失败代价 + 生命/幸运读数 -->
-      <block wx:else>
-        <view class="gk-res jc__res {{receipt.success ? '' : 'gk-res--quiet'}} pk-in" aria-role="status" aria-label="{{receipt.success ? '过线了' : '没过线'}}，{{doneLine}}">
+      <block wx:if="{{receipt && receipt.settled && !receipt.detailsHidden}}">
+        <view wx:if="{{!full}}" class="gk-res jc__res {{receipt.success ? '' : 'gk-res--quiet'}} pk-in" aria-role="status" aria-label="{{receipt.success ? '过线了' : '没过线'}}，{{doneLine}}">
           <cy-gk-mark wx:if="{{receipt.success}}" class="gk-res__m" ok="{{true}}" size="big" />
           <view class="gk-res__t">{{doneLine}}</view>
         </view>
-        <view class="jc__copy pk-in pk-in--2" wx:if="{{receipt.text}}">{{receipt.text}}</view>
+        <view class="jc__copy pk-in pk-in--2" wx:if="{{receipt.text && (!full || !outcomeRules || receipt.text !== (receipt.success ? outcomeRules.pass.reply : outcomeRules.fail.reply))}}">{{receipt.text}}</view>
         <view class="jc__cost" wx:if="{{receipt.failCostLabel}}">代价 · {{receipt.failCostLabel}}</view>
         <view class="jc__vitals" wx:if="{{receipt.hp !== null || receipt.luck !== null}}">
           <text wx:if="{{receipt.hp !== null}}">生命 {{receipt.hp}}</text>
@@ -104,21 +108,22 @@
 
   <!-- 底部动作:题面「按住摇骰」;失败还有幸运「重掷 / 接受结果」;其余停一拍自动结算;结算屏「继续」。失败也推进,没有锁死的态 -->
   <view class="jc__hint jc__hint--foot" wx:if="{{disabledReason}}">{{disabledReason}}</view>
-  <view class="g-btn" wx:if="{{unknown}}" bindtap="onRecover" aria-role="button" aria-label="查询原检定结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">查询原检定结果</view>
-  <view class="g-btn jc__roll {{inline ? 'gk-btn jc__btn--card' : ''}} {{loading || rolling ? 'g-btn--disabled' : ''}} pe pe--up" wx:elif="{{!receipt && (!r5 || rollVisible)}}"
-        bindtouchstart="onHoldStart" bindtouchend="onHoldEnd" bindtouchcancel="onHoldEnd" bindtap="onRoll"
-        aria-role="button" aria-label="掷骰：按住蓄力后松手，或直接轻点" hover-class="g-btn--press" hover-stay-time="80">
+  <view class="g-btn" wx:if="{{unknown}}" bindtap="onRecover" aria-role="button" aria-label="查询原检定结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">查询原检定结果</view>
+  <view class="g-btn jc__roll {{full ? 'jc--full' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{inline ? 'gk-btn jc__btn--card' : ''}} {{loading || rolling ? 'g-btn--disabled' : ''}} pe pe--up" wx:elif="{{!receipt && (!r5 || rollVisible)}}"
+        bindtouchstart="onHoldStart" bindtouchend="onHoldEnd" bindtouchcancel="onHoldCancel" bindtap="onRoll"
+        aria-role="button" aria-label="掷骰：按住蓄力后松手，或直接轻点" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">
     <view class="jc__charge {{holding ? 'is-on' : ''}}"></view>
     <text class="jc__roll-t">{{loading || rolling ? '骰子在转…' : (holding ? '摇……松手掷出' : '按住摇骰，松手掷出')}}</text>
   </view>
-  <view class="jc__acts {{inline ? 'jc__btn--card' : ''}}" wx:elif="{{receipt && !receipt.settled && !receipt.pending && settleVisible && landed && !rerolling && !settling}}">
+  <view class="jc__acts {{full ? 'jc--full' : ''}} {{inline ? 'jc__btn--card' : ''}}" wx:elif="{{receipt && !receipt.settled && !receipt.pending && settleVisible && landed && !rerolling && !settling}}">
     <view class="jc__act jc__act--ghost" wx:if="{{rerollVisible}}" bindtap="onReroll"
-          aria-role="button" aria-label="用 1 点幸运值重掷" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">用 1 点幸运值重掷</view>
+          aria-role="button" aria-label="用 1 点幸运值重掷" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">用 1 点幸运值重掷</view>
     <view class="jc__act jc__act-main {{loading ? 'g-btn--disabled' : ''}}" bindtap="onSettle"
-          aria-role="button" aria-label="接受结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(loading) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">接受结果</view>
+          aria-role="button" aria-label="接受结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(loading) ? 1 : 0}}" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">接受结果</view>
   </view>
   <!-- 骰子还在落 / 停一拍自动结算:先不给按钮,免得点数没出来就被结算掉 -->
   <block wx:elif="{{receipt && !receipt.settled && (!landed || rerolling || settling)}}"></block>
+  <block wx:elif="{{full}}"></block>
   <view class="g-btn jc__go {{inline ? 'gk-btn jc__btn--res' : ''}}" wx:else bindtap="onClose"
-        aria-role="button" aria-label="收起检定" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        aria-role="button" aria-label="收起检定" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">继续</view>
 </cy-play-stage>

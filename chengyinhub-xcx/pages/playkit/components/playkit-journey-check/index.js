@@ -165,7 +165,7 @@ Component({
       this._syncOutcome(show, receipt);
     },
     'show, tier, receipt': function (show, tier, receipt) {
-      if (!show) { const armed = !!this._settleTimer; this._clearSettleBeat(); if (armed) this.setData({ settling: false }); return; }
+      if (!show) { this.onHoldCancel(); const armed = !!this._settleTimer; this._clearSettleBeat(); if (armed) this.setData({ settling: false }); return; }
       const r = receipt || null;
       /* 重掷要重播骰子。判据是「上一次也是没结算的掷」—— 那种情况 wx:elif 分支不切换、
          骰子个数不变,节点全部复用,jc-die 与 .72s/.82s 的错峰读数一条都不播。
@@ -176,7 +176,7 @@ Component({
       this._seenReceipt = r;
       if (r !== prev) { this._clearSettleBeat(); }
       this.setData({
-        rerollVisible: canReroll(r),
+        rerollVisible: !!r && !r.success && !r.detailsHidden && canReroll(r),
         natTag: natTag(r),
         verdictLine: verdictLine(r),
         lineRows: lineRows(r),
@@ -196,7 +196,17 @@ Component({
     },
   },
   lifetimes: {
-    ready() { this._dieMounted = true; this._mountDie(); },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      const page = owner && owner.selectOwnerComponent && owner.selectOwnerComponent();
+      const host = d.lookClass != null ? d : page && page.data || {};
+      const full = !this.data.inline && !d.inline && !d.carol && !host.carol;
+      const look = host.lookClass || '';
+      const baseLook = !look || (/\blook--stardust\b/.test(look) && !/\blook-palette--(?!default\b)/.test(look));
+      this.setData({ full, baseLook });
+    },
+    ready() { this._syncOutcome(this.data.show, this.data.receipt); this._dieMounted = true; this._mountDie(); },
     detached() {
       this._dieMounted = false;
       clearTimeout(this._rollReset); this._rollReset = null;
@@ -207,7 +217,7 @@ Component({
     },
   },
   pageLifetimes: {
-    hide() { this._stopHold(); },
+    hide() { this.onHoldCancel(); },
   },
   methods: {
     onRecover() { if (!this.data.loading) this.triggerEvent('action', { action: 'recover' }); },
@@ -224,7 +234,7 @@ Component({
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (!stage || typeof stage.setData !== 'function') return;
       const r = receipt || null;
-      const verdict = show && r && r.settled ? (r.success ? 'win' : 'fail') : '';
+      const verdict = show && r && r.settled && !r.pending && typeof r.success === 'boolean' ? (r.success ? 'win' : 'fail') : '';
       if ((stage.data || {}).verdict !== verdict) stage.setData({ verdict });
     },
     /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
@@ -306,10 +316,10 @@ Component({
         || !this.data.settleVisible || this.data.unknown || this.data.rerolling) return;
       if (!this.data.settling) this.setData({ settling: true });
       this._settleTimer = setTimeout(() => {
-        this._settleTimer = null;
         const before = this.data.receipt;
         this._settleSent = false;
         this.onSettle();
+        this._settleTimer = null;
         // 没发出去(加载中 / 权限变了):把「接受结果」还给玩家
         if (!this.data.loading && this.data.receipt === before && !this._settleSent) this.setData({ settling: false });
         this._settleSent = false;
@@ -320,9 +330,9 @@ Component({
     },
 
     /* ---------- 按住摇骰 ---------- */
-    _canRoll() { return !this.data.unknown && !this.data.loading && !this.data.receipt && !this._rolling && !(this.data.r5 && !toList(this.data.allowedActions).includes('ROLL_CHECK')); },
+    _canRoll() { return this.data.show && !this.data.unknown && !this.data.loading && !this.data.receipt && !this._rolling && !(this.data.r5 && !toList(this.data.allowedActions).includes('ROLL_CHECK')); },
     onHoldStart() {
-      if (!this._canRoll()) return;
+      if (!this._canRoll() || this._holdTimer) return;
       this._holdAt = Date.now();
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 pointerdown vibrate(8):按下去就有一下轻的
       // L02-165: 蓄力条由 holding 上的 CSS 过渡画(wxss .jc__charge.is-on,1.4s 线性),按住期间不再每 60ms 发一次
@@ -333,6 +343,12 @@ Component({
       }, 60);
     },
     _stopHold() { if (this._holdTimer) clearInterval(this._holdTimer); this._holdTimer = null; this._holdAt = 0; },
+    onHoldCancel() {
+      if (!this._holdTimer) return;
+      this._stopHold();
+      this.setData({ holding: false });
+      if (this._die) this._die.charge(0, this.data.reducedMotion);
+    },
     onHoldEnd() {
       if (!this._holdAt) return;
       this._stopHold();
@@ -356,7 +372,7 @@ Component({
       this.triggerEvent('action', { action: 'roll' });
     },
     onReroll() {
-      if (this.data.unknown || this.data.loading || !this.data.rerollVisible) return;
+      if (!this.data.show || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending || this.data.unknown || this.data.loading || this.data.rerolling || this.data.settling || !this.data.rerollVisible) return;
       this._rolling = true;
       this.setData({ rerolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
@@ -364,12 +380,14 @@ Component({
       this.triggerEvent('action', { action: 'reroll' });
     },
     onSettle() {
+      if (this.data.rerolling || (this.data.settling && !this._settleTimer)) return;
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
       if (this.data.r5 && !toList(this.data.allowedActions).includes('SUBMIT_CHECK')) return;
+      this._clearSettleBeat();
       this._settleSent = true;   // 接受结果这一下不震:触感在结算回执落下时(原型 finish → api.ok)
       this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });
     },
-    onClose() { this.triggerEvent('close'); },
+    onClose() { this.onHoldCancel(); this.triggerEvent('close'); },
   },
 });

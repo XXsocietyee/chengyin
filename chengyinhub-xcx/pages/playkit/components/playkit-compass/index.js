@@ -136,36 +136,61 @@ Component({
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     // L02-035
     show(v) {
-      if (!v) { if (!this.data.done) this._sent = false; this._abort(); return; }
+      if (!v) { this._awaitDone = false; if (!this.data.done) this._sent = false; this._abort(); return; }
       this._closed = false;
       // 原型没有「开始」:卡一出来就读罗盘;第一帧先摆手动盘面,不露端正的 N/E/S/W
       // 页面每回写一次 kit 这条都会再跑(同值也跑):已经在读罗盘就别再把盘面拽回手动
-      if (!this.data.done && !this._manual && !this._attempt) this._enterManual();
+      if (!this.data.done && !this._manual && !this._attempt && !this._awaitDone) this._enterManual();
       // 真机 1219:上一行刚把 manual 置真,这里原来又要求 !manual —— 卡一出来从不自动读罗盘,只剩「读不到方向」
       if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.noData) this.onStart({ auto: true }); });
     },
-    done(v) { if (v) this._abort(); },
+    done(v) {
+      if (!v) this._setVerdict('');
+      else if (this._attempt) this._abort();
+    },
+    skipped(v) { if (v) { this._awaitDone = false; this._setVerdict(''); } },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
     'show, done, skipped': function (show, done, skipped) {
       if (!(show && done && !skipped)) { gkResult.reset(this); return; }
       this._setVerdict('win');
+      if (this._awaitDone) {
+        this._awaitDone = false;
+        this.triggerEvent('verdict', { kind: 'win' });
+      }
       if (this.data.gres && this.data.gres.ok) return;
       const fresh = this._sent === true;   // 这一局里刚交上去的那次被记下了
       gkResult.ok(this, OK_TEXT, { silent: !fresh, won: WON_TEXT });
-      if (fresh) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && typeof stage.ring === 'function') stage.ring(false);
-      }
     },
   },
   lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      const page = owner && owner.selectOwnerComponent && owner.selectOwnerComponent();
+      const host = d.lookClass != null ? d : page && page.data || {};
+      const full = !this.data.inline && !d.inline && !d.carol && !host.carol;
+      const look = host.lookClass || '';
+      const baseLook = !look || (/\blook--stardust\b/.test(look) && !/\blook-palette--(?!default\b)/.test(look));
+      this.setData({ full, baseLook });
+    },
+    ready() {
+      if (this.data.show && this.data.done && !this.data.skipped) this._setVerdict('win');
+    },
     detached() { this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
   },
   // 切后台停表:罗盘事件在后台会被限频,回来那一帧的间隔可能好几秒 ——
   // 不夹住的话等于「揣兜里那半分钟」白赚保持时长(与 quiethold 同一条)
   pageLifetimes: {
-    hide() { this._hidden = true; this._abort(); },
-    show() { this._hidden = false; },
+    hide() {
+      this._hidden = true;
+      if (!this.data.full || (!this.data.done && !this._awaitDone)) this._abort();
+    },
+    show() {
+      this._hidden = false;
+      if (this.data.full && this.data.show && !this.data.done && !this.data.skipped && !this._sent && !this._attempt) {
+        this.onStart({ auto: true });
+      }
+    },
   },
   methods: {
     _angleDiff: angleDiff,       // 纯算法出口,供单测
@@ -207,7 +232,7 @@ Component({
       this._retiredStage = stage;
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
-        stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
+        stageKeys: [this.data.stageKeys[0] + (this.data.show && this.data.done ? 0 : 1)], phase: this._sent && this.data.done ? 'done' : 'idle',
         aligned: false, noData: false, waiting: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false,
       });
       this._manual = false;
@@ -251,7 +276,7 @@ Component({
     },
 
     onStart(opts) {
-      if (this._hidden || this._closed || this._detached || !this.data.show || this.data.done) return;
+      if (this._hidden || this._closed || this._detached || !this.data.show || this.data.done || this.data.skipped) return;
       // L02-035: 上一发没被服务端记下（网络或冲突）。锁只挡同一次保持里的连交，不挡再来一次。
       if (this._sent && !this._attempt) this._sent = false;
       if (this._sent || this._attempt) return;
@@ -392,7 +417,7 @@ Component({
       }
       const target = this._target;
       const eff = this._heading;
-      const aligned = angleDiff(eff, target) <= this._tolerance();
+      const aligned = (!this.data.full || !stale) && angleDiff(eff, target) <= this._tolerance();
       const needle = continuous(target - eff, this._prevNeedle);
       this._prevNeedle = needle;
       const rose = continuous(-eff, this._prevRose);
@@ -431,11 +456,14 @@ Component({
       this._sent = true; attempt.phase = 'reporting';
       // 本地保持满了先报上去。服务端还没把这一站记成 done 时，不能停在 done 上让人交不了第二次。
       const recorded = this.data.done === true;
-      this.setData({ phase: recorded ? 'done' : 'idle', reported: true });
+      this.setData({ phase: recorded ? 'done' : 'idle', reported: true, heading: bearing, hasHeading: true,
+        needleDeg: continuous(this._target - this._heading, this._prevNeedle), roseDeg: continuous(-this._heading, this._prevRose) });
       // 这一下不震:判对的触感跟着结果行(服务端 done 到了才出,原型 api.ok),不在本地保持满的这一刻
       const stage = attempt.stage;
-      if (stage && typeof stage.win === 'function') stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒', { noHaptic: true });
-      this._setVerdict('win', stage);
+      if (!this.data.full || recorded) {
+        if (stage && typeof stage.win === 'function') stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒', { noHaptic: true });
+        this._setVerdict('win', stage);
+      } else this._awaitDone = true;   // 整屏的事件与反馈一起等 done 回执。
       attempt.phase = 'done';
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ bearing },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
@@ -449,7 +477,7 @@ Component({
        原型「已经看到它了」常驻:还没放行时,读不到方向就再读一次,读得到就提示转身 */
     onSkip() {
       if (!this.data.done && this._sent && !this._attempt) this._sent = false;
-      if (this.data.done || this._sent || this._skipping) return;
+      if (this.data.done || this.data.skipped || this._sent || this._skipping) return;
       if (!this.data.canSkip) {
         if (this._manual || !this._attempt) this.onStart();
         else cyToast('转身对准它就行');
@@ -467,6 +495,10 @@ Component({
       if (this.data.done || !this.data.show) return;
       const target = Number.isFinite(this.data.target) ? this.data.target : 0;
       this._target = ((target % 360) + 360) % 360;
+      if (this.data.full) {
+        this.setData({ roseDeg: 0, needleDeg: 0, aligned: false });
+        return;
+      }
       this._manualHd = normalize(this._target + MANUAL_START_OFF);
       this._prevNeedle = null; this._prevRose = null;
       this._paintManual(true);
@@ -500,7 +532,7 @@ Component({
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._setVerdict(''); this._abort(); this.triggerEvent('close');
+      this._closed = true; this._awaitDone = false; this._setVerdict(''); this._abort(); this.triggerEvent('close');
     },
   },
 });

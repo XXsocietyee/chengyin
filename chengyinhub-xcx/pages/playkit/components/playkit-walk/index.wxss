@@ -1,8 +1,8 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../playkit-walk/meter.wxss";
 @import "../../style/same-diyname.wxss";
 
-/* cy-playkit-walk · 计步。2026-12-07 kitsC:逐值照 HTML 原型(games.css .ring / .sub / .sbtn2.pri.w;
- * 390 宽稿 ×1.923rpx),原琥珀点阵 LCD 整套撤下。颜色只读台面的 --gk-*(gameskin.wxss)。
+/* 计步的内嵌卡与颂歌仍用圆环。
  * 内嵌:故事流 .chfull__kit 下发 --pk-col-pos:relative / --pk-col-pad:0,整块跟着内容走。 */
 .wk {
   position: var(--pk-col-pos, absolute);

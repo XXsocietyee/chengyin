@@ -7,10 +7,9 @@
      服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{full && baseLook ? '--pk-stage-bg:#020204' : ''}}" data-stage-key="{{stageKey}}" show="{{show}}" self-result back-label="退出"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
-  <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
-    <view class="gk__k cp__k pe pe--blur">罗盘指向</view>
+  <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}} {{full ? 'cp--full' : ''}}">
     <view class="gk__t cp__t pe pe--blur">{{kicker || '把手机转向目标方向'}}</view>
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。
@@ -39,7 +38,7 @@
     <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done && (canSkip || manual || phase !== 'run')}}" class="cp__skip" bindtap="onSkip"
           aria-role="button" aria-label="{{canSkip ? '跳过这一站' : '再读一次方向'}}"
-          hover-class="cp__skip--press" hover-stay-time="80">{{canSkip ? '已经看到它了' : '再读一次方向'}}</view>
+          hover-class="cp__skip--press" hover-start-time="0" hover-stay-time="80">{{canSkip ? '已经看到它了' : '再读一次方向'}}</view>
     <!-- 真机 1219 R6:读数提醒排在「已经看到它了」下面 —— 排在上面时 20 秒冒出来把链接往下推 14px,正落在手指下面,第一下点空 -->
     <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
     <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">
@@ -49,10 +48,11 @@
 
     <!-- 原型 api.ok('对准了，就是这个方向'):服务端记下这一站对准(done)才出;点阵勾 + 一句 + 「继续」 -->
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status" aria-label="已经对准过">
-      <cy-gk-mark class="cp__mark" ok="{{true}}" size="big" />
-      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
-            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <cy-gk-mark wx:if="{{!full}}" class="cp__mark" ok="{{true}}" size="big" />
+      <view wx:if="{{full && hasHeading}}" class="cp__score">{{heading}}°</view>
+      <view class="gres__t" wx:elif="{{gres.t}}">{{gres.t}}</view>
+      <view wx:if="{{!full}}" class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

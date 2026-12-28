@@ -1,6 +1,4 @@
-<!-- 计步。2026-12-07 kitsC:逐项照 HTML 原型 KIT.steps(games.js)—— 眉标「计步挑战」+ 标题,200px 环(已走步数 / 目标),
-     一句「以微信运动 / 健康的步数为准」,再是整宽主按钮(同步微信运动 → 落章)。
-     ★ 步数**只能同步不能填**:填的话这个玩法当场作废,而它的全部价值就在于那个数是真的。 -->
+<!-- D13 整屏用同一块计步屏，内嵌和颂歌保留原环形卡。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="w">
 /* 两半环的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
@@ -9,8 +7,17 @@ module.exports = {
   l: function (k) { return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
 };
 </wxs>
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="wk {{reducedMotion ? 'pk--reduced' : ''}}">
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#0a0a0a' : ''}}" self-result="{{full}}" show="{{show}}" back-label="退出" bind:back="onClose">
+  <view wx:if="{{full}}" class="meter g-col {{reducedMotion ? 'pk--reduced' : ''}}">
+    <include src="../playkit-walk/meter.wxml" />
+    <cy-inline-error wx:if="{{readError && !skipped}}" class="wk__err" kind="field" title="{{readError}}" />
+    <view wx:if="{{skipped}}" class="wk__foot">这一站已跳过</view>
+    <view wx:elif="{{!claimed}}" class="meter__action {{mode === 'run' && !done ? 'meter__sync' : ''}}" catchtap="onCta"
+          aria-role="button" aria-disabled="{{syncing}}" hover-start-time="0" hover-class="meter__down" hover-stay-time="80">{{mode === 'goal' && !syncing ? '开始计步' : ctaLabel}}</view>
+    <view wx:if="{{!skipped && !claimed && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
+          aria-role="button" aria-label="跳过这一站" hover-start-time="0" hover-class="wk__skip--press">跳过这一站</view>
+  </view>
+  <view wx:else class="wk {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="wk__k pe pe--blur">计步挑战</view>
     <view class="wk__t pe pe--blur">{{mode === 'goal' ? '今天想走多少' : (done ? '走到了' : '走够 ' + goalText + ' 步')}}</view>
 
@@ -36,7 +43,7 @@ module.exports = {
     <cy-inline-error class="wk__err" wx:if="{{readError && !skipped}}" kind="field" title="{{readError}}" />
     <view wx:if="{{skipped}}" class="wk__foot">这一站已跳过</view>
 
-    <view wx:if="{{!skipped}}" class="g-btn {{syncing ? 'g-btn--disabled' : ''}}" bindtap="onCta"
+    <view wx:if="{{!skipped && !claimed}}" class="g-btn {{syncing ? 'g-btn--disabled' : ''}}" bindtap="onCta"
           aria-role="button" aria-label="{{ctaLabel}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(syncing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{ctaLabel}}
     </view>
@@ -44,7 +51,7 @@ module.exports = {
           aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">
       继续
     </view>
-    <view wx:if="{{!skipped && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
+    <view wx:if="{{!skipped && !claimed && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="wk__skip--press" hover-stay-time="80">跳过这一站</view>
   </view>
 </cy-play-stage>
