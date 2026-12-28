@@ -7,6 +7,7 @@
 @import "/pages/playkit/style/answer-skin.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "../../style/same-accusation.wxss";
+@import "./opening.wxss";
 
 /* cy-playkit-qa · 三种问答共用一屏(原型真源:模板编辑页 v2 · playkit qa)
  * 配色只有黑白两版:暗版给夜里的店内(默认),亮版给白天的街区。不给自由配色 ——
@@ -101,6 +102,39 @@
   font-size: var(--cy-type-card-title);   /* 原型 .gin 16px */
   color: var(--gk-ink);     /* 原型 gameskin:星尘 .gin 顶沿 1px 高光 / 纸本底沿一道墨线,与选项行同一组 */
 }
+
+.qa.opening {padding-top:250rpx;padding-left:38rpx;padding-right:38rpx}
+.qa.crafted .tag {width:100%;padding:0;margin:0;min-height:0;background:transparent}
+.qa.crafted .luggage {
+  --stock:var(--sheet); display:flex; flex-direction:column; width:500rpx; max-width:98%;
+  min-height:632rpx; padding:148rpx 38rpx 48rpx; margin:12rpx auto 28rpx; transform-origin:50% 12%;
+  background:transparent; color:var(--print); border:0; border-radius:0; box-shadow:none;
+}
+/* 斜肩由两块旋转纸角拼出，避开 Skyline 的多层渐变裁剪。 */
+.tag-stock {position:absolute;left:0;right:0;top:120rpx;bottom:0;background:var(--stock);box-shadow:0 16rpx 30rpx #0003}
+.tag-cut {position:absolute;top:-76rpx;left:76rpx;right:76rpx;height:78rpx;background:var(--stock)}
+.tag-corner {position:absolute;left:-54rpx;top:23rpx;width:108rpx;height:108rpx;transform:rotate(45deg);background:var(--stock)}
+.tag-cut .right-cut {left:auto;right:-54rpx}
+.tag .hole {top:78rpx;border:7rpx solid #b68a4d;background:#030508;box-shadow:0 0 0 4rpx #e7d3a8}
+.tag .hole::before {display:none}
+.tag-cord {position:absolute;bottom:50%;left:50%;margin-left:-3rpx;width:6rpx;height:110rpx;background:#b49a72}
+.tag-question {position:relative;width:100%;color:var(--ink8);text-align:left;font-size:var(--cy-type-sheet-title);line-height:1.4;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag-print,.serial {position:relative;display:flex;flex-direction:row;align-items:center}
+.tag-print {width:100%;justify-content:space-between;font-family:serif;font-weight:700;font-size:36rpx;line-height:1.5;margin-bottom:18rpx}
+.serial {font-size:28rpx;line-height:42rpx}
+.serial-rule {width:40rpx;height:3rpx;margin:20rpx 0 0 10rpx;background:var(--print)}
+.tag-rule {position:relative;width:100%;height:3rpx;flex:none;background:var(--print)}
+.signature {position:relative;width:100%;margin-top:auto;display:flex;flex-direction:row;justify-content:space-between;padding-bottom:54rpx}
+.signature .tag-rule {width:40%}
+.qa__entry.tag-dock {bottom:77rpx}
+.tag-type {position:relative;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;min-height:72rpx;margin:auto 0 0;font-family:serif;font-weight:700}
+.tag-letter {white-space:pre;animation:tagType .16s ease-out}
+.tag-miss {align-self:flex-start;position:relative;font-size:var(--cy-type-body);line-height:1.5;opacity:.76}
+.tag-miss::after {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--cy-color-status-danger);transform-origin:left;animation:tagStrike .32s ease-out}
+.crafted.lit .seal {animation:tagType .34s cubic-bezier(.2,1.5,.5,1)}
+.still .tag-letter,.still .tag-miss::after,.crafted.still .seal {animation:none}
+@keyframes tagType {from{opacity:.3;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
+@keyframes tagStrike {from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 /* 选项 = 试玩台 .qaopt 的细线文字行(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的白色整卡)。
    没选是灰字;选中往右让一截、加粗、尾巴亮一个小方块;对 = 成功绿(status-success),错 = 危险红(status-danger),只染字和方块。
@@ -390,3 +424,22 @@
 .qa-read .qa__pic { display: flex; flex-direction: column; justify-content: flex-end; height: auto; padding-bottom: 0; }
 .qa-read .qa__pic-lb { position: relative; flex: none; }
 .qa-read .qa__pic-t, .qa-read .qa__opt-t { white-space: normal; overflow: visible; }
+
+.qa.crafted .qa__body { flex: 1 0 auto; }
+.qa.crafted .qa__input { min-height: 44px; flex-shrink: 0; }
+.qa.crafted .tag-miss { max-width: 100%; overflow-wrap: anywhere; }
+.g-btn.gk-btn.tag-confirm,.qa__entry.tag-dock .g-btn.gk-btn {height:100rpx;min-height:44px}
+
+.qa.qa--entry { padding-bottom: calc(320rpx + env(safe-area-inset-bottom)); }
+.qa__entry {
+  position: fixed; z-index: var(--cy-z-sheet); left: 0; right: 0;
+  bottom: calc(60rpx + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; padding: 16rpx 40rpx 0;
+  background: var(--lk-bg, var(--cy-color-bg-page));
+}
+.qa__entry.gk-look--paper { background: var(--gk-card); }
+.qa__entry .qa__input { min-height: 44px; }
+.qa__entry .g-btn.gk-btn {
+  position: relative; left: auto; right: auto; bottom: auto;
+  margin: 24rpx 0 0; min-height: 44px;
+}

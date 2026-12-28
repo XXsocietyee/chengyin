@@ -1,11 +1,13 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- cy-playkit-hidden · 找东西(2026-12-07 原型 web/src/world/games.js KIT.hidden 一比一:
      眉题 + 题目 + 3:4 圆角大图 + 一句「点图里你觉得藏着的位置」;点哪儿在哪儿起一圈,
      没中那圈 0.7s 散掉,中了绿圈留下、画面压暗;全找到 → 绿勾 + 「找到了」 + 继续)。判定在服务端,坐标不下发。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}} {{_sky?'k--sky':''}}">
+  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}} {{_sky?'k--sky':''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">找东西</view>
     <view class="gk__t">{{title}}</view>
@@ -19,7 +21,8 @@
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <view class="hd__frame {{art ? 'dice-hero' : ''}}" bindtouchstart="beam" bindtouchmove="beam">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
-        <view wx:if="{{art && imageUrl && !won}}" class="beam" style="left:{{torch ? torch.x : 50}}%;top:{{torch ? torch.y : 50}}%"></view>
+        <view wx:if="{{art && imageUrl}}" class="beam {{won ? 'bright' : ''}}" style="left:{{torch ? torch.x : 50}}%;top:{{torch ? torch.y : 50}}%"></view>
+        <view wx:if="{{art && spot}}" class="hd__ring spot" style="left:{{spot.x}}%;top:{{spot.y}}%" aria-hidden="true"></view>
         <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
               style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
       </view>
@@ -28,10 +31,14 @@
     <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
     </view>
 
+    <view wx:if="{{art && imageUrl && !won && (!maxTries || used < maxTries)}}" class="acts">
+      <view class="sbtn2 pri {{!spot || submitting ? 'sbtn2--off' : ''}}" bindtap="onConfirm" hover-class="pressed" hover-start-time="0"
+            aria-role="button" aria-label="确认" aria-disabled="{{!spot || submitting}}">确认</view>
+    </view>
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{(!art || gkInl) && (gres.ok)}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
     <view class="gk-hint" wx:if="{{hintOn && !gres.ok}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>

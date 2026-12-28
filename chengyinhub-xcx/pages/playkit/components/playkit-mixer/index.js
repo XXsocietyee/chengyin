@@ -5,6 +5,7 @@
 // 答对:那一列绿圈 + 「对，X被静音了」+ 继续(作者的复原后说明跟在下面);答错:那一列变淡 + 红叉一句(2.2s 淡出)。
 // 音频:只在本组件里开一个播放器,隐藏 / 收起 / 卸载都停掉并销毁。
 
+const trace = require('../playkit-estimate/trace.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -52,6 +53,7 @@ Component({
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
+    trace: trace(330, 68, 36),
     rows: [],
     selectedId: '',
     submitting: false,
@@ -65,7 +67,7 @@ Component({
   },
   observers: {
     failureSeq: function (value) {
-      if (!value || this.data.locked || !this.data.submitting) return;
+      if ((this.data.art && value === this._failure) || !value || this.data.locked || !this.data.submitting) return;
       this.setData({ submitting: false });
     },
     'show, tracks': function (show, tracks) { tracks = toList(tracks);
@@ -102,6 +104,7 @@ Component({
       const rows = (this.data.rows || []).map((r) => Object.assign({}, r, {
         state: passed && r.id === id ? 'yes' : (this._wrong && this._wrong[r.id] ? 'no' : ''),
       }));
+      if (this.data.art && !passed) this.setData({ selectedId: '' });
       this.setData({ rows, submitting: false, locked: !!(passed || this.data.finished) });
       // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场才会再演一遍(✓ / ✗ 另由 seq 重显)
       if (this.data.gres) this.setData({ gres: null });
@@ -125,10 +128,25 @@ Component({
 
     /* 原型:点哪一轨就是说「被静音的是它」—— 一下就交。交的形状仍是服务端要的 trackId + 亲手打开的轨
        (指认它 = 把它打开),判定在服务端。 */
-    onArtPick(e) { return this.onPick(e); },
+    onArtPick(e) {
+      const d = this.data, id = e.currentTarget.dataset.id;
+      if (!d.art || !d.show || !this._signature || d.locked || d.submitting || d.cooldownLeft ||
+          !d.rows.some(r => r.id === id && r.state !== 'no')) return;
+      this.setData({ selectedId: id });
+      // 只能试听公开混音，不能用单轨有无音源暗示答案。
+      if (d.audioBefore) this._play(d.audioBefore);
+    },
+    onConfirm() {
+      const d = this.data;
+      if (!d.art || !d.show || !this._signature || !d.selectedId || d.submitting || d.passed || d.finished) return;
+      this._failure = d.failureSeq;
+      this._submitTrack(d.selectedId);
+    },
     onPick(e) {
+      if (!this.data.art) this._submitTrack(e.currentTarget.dataset.id);
+    },
+    _submitTrack(id) {
       if (this.data.locked || this.data.submitting || this.data.cooldownLeft > 0) return;
-      const id = e.currentTarget.dataset.id;
       const row = (this.data.rows || []).find((r) => r.id === id);
       if (!row || row.state === 'no') return;
       this._stopAudio();
@@ -138,6 +156,7 @@ Component({
     /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。
        再点一下是从头再放(原型 play():先停掉在响的再重放),不是停 —— 离开 / 收起时才停。 */
     onPlay() {
+      if (this.data.art && !this.data.passed && !this.data.audioBefore) return;
       const src = this.data.passed ? (this.data.audioAfter || this.data.audioBefore) : (this.data.audioBefore || this.data.audioAfter);
       if (!src) return;
       this._play(src);

@@ -232,10 +232,46 @@ test('无障碍与样式:候选字 / 清空命中区 ≥ 44px;颜色只读皮肤
   }
   const hm = read('pages/playkit/components/playkit-hangman/index.wxml')
   assert.match(hm, /bindtap="onClearPool"[^>]*aria-label="清空"/)
-  // r7:字母池对齐原型,只有格子和候选字 —— 「提交」钮与「怎么填」只在键盘模式
-  assert.match(hm, /wx:if="\{\{!solved && !inline && !poolOn\}\}"/)
-  assert.match(hm, /class="hm__how-link" wx:if="\{\{!poolOn\}\}" bindtap="onToggleHowto"/)
+  // 12-28 业主更正 C02：非 art 保留旧键盘按钮和帮助；新版字盘填满后点确认才交。
+  assert.match(hm, /wx:if="\{\{!solved && !inline && !poolOn && !art\}\}"[^>]*bindtap="onSubmit"/)
+  assert.match(hm, /class="hm__how-link" wx:if="\{\{!art && !poolOn\}\}" bindtap="onToggleHowto"/)
   assert.match(hm, /aria-label="候选字 \{\{item\.ch\}\}/)
+})
+
+test('C02 新版八字盘保留原题和键序，填满连点确认只交一次', () => {
+  const { createEnv } = require('../playrun/pet/lib/host')
+  const { text } = require('../playrun/pet/lib/wxml')
+  for (const dice of [false, true]) {
+    const env = createEnv({ root: ROOT })
+    const hangman = { inputMode: 'pool', slots: SLOTS, pool: POOL, prompt: 'prompt', title: 'title', howto: 'help' }
+    const kit = pickPlayKit({ version: 1, playKit: { hangman } })
+    const host = env.make('pages/playkit/components/playkit/index', { kit, show: false, modern: true, dice })
+    const child = host.self.selectComponent('.kit-piece').__i
+    child.self.selectOwnerComponent = () => host.self
+    host.props({ show: true })
+    const buttons = name => child.find(n => n.at.bindtap === name)
+    const sends = () => host.events.filter(e => e.n === 'kitaction' && e.d.action === 'submit')
+    assert.deepEqual(child.find(n => n.at.class?.split(' ').includes('hm__q')).map(text), [hangman.prompt])
+    assert.doesNotMatch(child.text(), /怎么填|help|title/)
+    assert.equal(buttons('onToggleHowto').length, 0)
+    assert.equal(child.find(n => n.tag === 'input').length, 0)
+    const rows = child.find(n => n.at.class === 'lp__row')
+    assert.deepEqual(rows.map(row => row.kids.filter(n => n.at?.bindtap === 'onPickPool').length), [4, 4])
+    assert.deepEqual(buttons('onPickPool').map(n => n.at['data-k']), POOL.map((_, i) => i))
+    assert.ok(buttons('onSubmit')[0].at['aria-disabled'])
+    const blanks = SLOTS.filter(s => s.kind === 'BLANK')
+    blanks.forEach((_, i) => child.tap(buttons('onPickPool')[POOL.length - 1 - i]))
+    assert.equal(sends().length, 0)
+    const confirm = buttons('onSubmit')
+    assert.equal(confirm.length, 1)
+    assert.equal(text(confirm[0]), '确认')
+    assert.equal(confirm[0].at['aria-label'], '确认')
+    assert.ok(!confirm[0].at['aria-disabled'])
+    child.tap(confirm[0])
+    child.tap(confirm[0])
+    assert.equal(sends().length, 1)
+    host.destroy()
+  }
 })
 
 test('提示 POOL_TRIM:面板可用,用完重读会话视图(advanced-game refreshState)', async () => {

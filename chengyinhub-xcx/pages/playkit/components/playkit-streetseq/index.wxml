@@ -1,30 +1,61 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- cy-playkit-streetseq · 街道序列(r17 #18,G2 kit C):照着现场的图读出一串方向或地标。
      方向模式转身对准、按住记下;读不到方向可改用点选。判定在服务端(SUBMIT_STREET_SEQ),每局抽到的图可能不同。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
-  <view class="{{art}} gk {{gkInl ? 'gk--inl' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
+  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__k">街道序列</view>
     <view class="gk__t" wx:if="{{k.prompt}}">{{k.prompt}}</view>
     <image wx:if="{{k.pictogram}}" class="sq__pic" src="{{k.pictogram}}" mode="aspectFit" />
     <view wx:if="{{art}}" class="dice-hero route">
-      <view wx:for="{{dots}}" wx:key="k" class="step {{item.on ? 'walked' : ''}}">
-        <text>{{trail[index]}}</text><view wx:if="{{item.on && walking}}" class="prints" style="animation-delay:{{index * 90}}ms"></view>
+      <view class="map {{k.pictogram || sensor ? 'compact' : ''}}" aria-hidden="true">
+        <view class="blocks">
+          <view wx:for="{{6}}" wx:key="*this" class="block-row">
+            <view wx:for="{{6}}" wx:for-item="cell" wx:key="*this" class="paving"></view>
+          </view>
+        </view>
+        <view class="streets">
+        <view wx:for="{{path}}" wx:key="i" class="lane" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;transform:rotate({{item.angle}}deg)">
+          <view class="asphalt"></view>
+          <view wx:if="{{walking}}" class="prints" style="animation-delay:{{item.delay}}ms"></view>
+          <view wx:if="{{index + 1 === path.length}}" class="end {{k.passed ? 'lit-end' : ''}}"></view>
+        </view>
+      </view></view>
+      <view class="trail">
+        <text wx:for="{{dots}}" wx:key="k" class="stop {{item.on ? 'visited' : index === trail.length ? 'next' : ''}}" aria-label="第{{index + 1}}步{{item.on ? trail[index] : '未走'}}">{{item.on ? trail[index] : index + 1}}</text>
       </view>
     </view>
     <view wx:else class="dk__tabs sq__c"><view wx:for="{{dots}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}" aria-label="第{{index + 1}}步{{item.on ? '已走' : '未走'}}"></view></view>
-    <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
-    <block wx:if="{{!k.finished}}">
+    <!-- 整屏只给成绩行传次数，继续和重试由台面接管。 -->
+    <template is="dk-end" data="{{gres, k: art && !inline ? score : k, cooldownLeft, cooldownPct}}" />
+    <block wx:if="{{!k.finished && !(art && k.passed)}}">
       <block wx:if="{{sensor}}">
         <view class="sq__ring"><view class="sq__n" style="transform:rotate({{-deg}}deg)"></view><text>{{dir}}</text></view>
         <view class="dk__note sq__c" wx:if="{{noSensor}}">读不到方向</view>
       </block>
-      <view class="dk__row" wx:else><view wx:for="{{pads}}" wx:key="id" class="dk__chip" data-id="{{item.id}}" bindtap="onPad" hover-class="dk--on" aria-role="button" aria-label="{{item.label}}"><text class="dk__in">{{item.label}}</text></view></view>
-      <view class="dk__acts">
-        <view wx:if="{{art}}" class="sbtn2" bindtap="onUndo" aria-label="撤一步" hover-class="pressed" aria-role="button">撤一步</view>
-        <view wx:if="{{art}}" class="sbtn2 pri {{trail.length === k.length ? '' : 'sbtn2--off'}}" bindtap="onConfirm" aria-label="确认" hover-class="pressed" aria-role="button">确认</view>
-        <view wx:else class="sbtn2" bindtap="onReset" hover-class="dk--on" aria-role="button" aria-label="重来">重来</view>
-        <view class="sbtn2" wx:if="{{sensor && k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" aria-role="button" aria-label="改用点选">改用点选</view>
-        <view class="sbtn2 pri {{holding ? 'sbtn2--off' : ''}}" wx:if="{{sensor}}" bindtouchstart="onHold" hover-class="dk--on" bindtouchend="onRelease" bindtouchcancel="onRelease" aria-role="button" aria-label="按住记下">按住记下</view>
+      <view class="dk__row {{art ? 'directions' : ''}}" wx:else>
+        <view wx:for="{{pads}}" wx:key="id" class="dk__chip" aria-disabled="{{art && (walking || cooldownLeft || trail.length === k.length)}}" data-id="{{item.id}}" bindtap="onPad" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="{{item.label}}">
+          <view wx:if="{{art && item.angle != null}}" class="arrow" aria-hidden="true" style="transform:rotate({{item.angle}}deg)"><view class="tip"></view></view>
+          <text class="dk__in">{{item.label}}</text>
+        </view>
+        <view wx:if="{{art}}" class="dk__chip undo" bindtap="onUndo" hover-class="dk--on" hover-start-time="0"
+              aria-role="button" aria-label="退一步" aria-disabled="{{!trail.length || walking || !!cooldownLeft}}">
+          <text class="undo-mark" aria-hidden="true">↶</text><text class="dk__in">退一步</text>
+        </view>
+      </view>
+      <view wx:if="{{art && sensor && trail.length < k.length}}" class="dk__acts">
+        <view class="sbtn2 {{holding || !dir || walking || cooldownLeft ? 'sbtn2--off' : ''}}"
+              bindtouchstart="onHold" bindtouchend="onRelease" bindtouchcancel="onRelease" hover-class="dk--on" hover-start-time="0"
+              aria-role="button" aria-disabled="{{!dir || walking || !!cooldownLeft}}" aria-label="按住记下">按住记下</view>
+        <view class="sbtn2" wx:if="{{k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="改用点选">改用点选</view>
+      </view>
+      <view wx:if="{{!art || trail.length || !sensor}}" class="dk__acts">
+        <view wx:if="{{art && sensor && trail.length}}" class="sbtn2" bindtap="onUndo" aria-disabled="{{!trail.length || walking || !!cooldownLeft}}" hover-start-time="0" aria-label="撤一步" hover-class="pressed" aria-role="button">撤一步</view>
+        <view wx:if="{{art && (!sensor || trail.length === k.length)}}" class="sbtn2 pri {{trail.length && trail.length === k.length && !walking && !cooldownLeft ? '' : 'sbtn2--off'}}" bindtap="onConfirm" aria-disabled="{{!trail.length || trail.length !== k.length || walking || !!cooldownLeft}}" hover-start-time="0" aria-label="确认" hover-class="pressed" aria-role="button">确认</view>
+        <view wx:if="{{!art}}" class="sbtn2" bindtap="onReset" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="重来">重来</view>
+        <view class="sbtn2" wx:if="{{!art && sensor && k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="改用点选">改用点选</view>
+        <view class="sbtn2 pri {{holding ? 'sbtn2--off' : ''}}" wx:if="{{!art && sensor}}" bindtouchstart="onHold" hover-class="dk--on" hover-start-time="0" bindtouchend="onRelease" bindtouchcancel="onRelease" aria-role="button" aria-label="按住记下">按住记下</view>
       </view>
     </block>
     <view class="gk-hint" wx:if="{{hintOn && !k.finished && !k.passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>

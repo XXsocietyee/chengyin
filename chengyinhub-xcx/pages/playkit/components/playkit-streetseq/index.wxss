@@ -2,7 +2,46 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "/pages/playkit/style/deduce.wxss";
+@import "../playkit-qa/opening.wxss";
 .sq__pic { width: 100%; height: 360rpx; margin-top: 20rpx; border-radius: var(--cy-radius-md); }
 .sq__c { justify-content: center; text-align: center; }
 .sq__ring { position: relative; width: 300rpx; height: 300rpx; margin: 28rpx auto 0; border-radius: 50%; border: 4rpx solid currentColor; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-section-title); }
 .sq__n { position: absolute; top: 14rpx; bottom: 50%; left: 48%; width: 6rpx; background: currentColor; transform-origin: 50% 100%; }
+
+.crafted .route { display:flex;flex-direction:column;flex-wrap:nowrap; margin: auto 0; padding: 0; }
+.crafted .map {position:relative;width:100%;height:calc(100vh - 880rpx);min-height:280rpx;max-height:692rpx}
+.streets {width:calc(100vh - 880rpx);min-width:280rpx;max-width:94%;margin:0 auto}
+.crafted .map.compact {height:calc(100vh - 1160rpx);max-height:520rpx}
+.compact .streets {width:calc(100vh - 1160rpx);max-width:520rpx}
+.blocks,.streets {position:absolute;left:0;top:0;right:0;bottom:0}
+.blocks {display:flex;flex-direction:column}
+.block-row,.directions,.trail {flex-direction:row}
+.block-row {display:flex;flex:1}
+.paving {flex:1;margin:9rpx;border-radius:12rpx;background:var(--inset)}
+.directions {justify-content:center}
+.undo-mark {font-size:56rpx;line-height:48rpx;color:var(--hi)}
+.crafted .dk__acts {margin-top:auto}
+.crafted .directions .dk__chip {flex:1 0 20%;min-width:48px;min-height:134rpx;justify-content:center;flex-direction:column;gap:12rpx;padding:16rpx 8rpx;background:var(--face);color:var(--ink8);border:0;border-radius:var(--edge)}
+.arrow {position:relative;width:7rpx;height:48rpx;background:var(--hi);border-radius:3rpx}
+.tip {position:absolute;left:-11rpx;top:2rpx;width:22rpx;height:22rpx;border-left:6rpx solid var(--hi);border-top:6rpx solid var(--hi);transform:rotate(45deg)}
+.lane {position:absolute;height:34rpx;margin-top:-17rpx;transform-origin:0 50%;transition:left .24s,top .24s,width .24s}
+.asphalt {position:absolute;top:0;left:-16rpx;right:-16rpx;height:100%;border-radius:20rpx;background:var(--ink8);transform-origin:left;animation:pave .28s ease-out}
+.asphalt::after {content:"";position:absolute;left:16rpx;top:16rpx;right:16rpx;border-top:3rpx dashed var(--face)}
+.lane .prints {bottom:18rpx;width:16rpx;height:8rpx;box-shadow:24rpx 13rpx var(--face);opacity:0;animation:footfall .18s forwards}
+.end {position:absolute;right:-13rpx;top:4rpx;width:26rpx;height:26rpx;background:var(--hi);border-radius:50%;box-shadow:0 0 0 4rpx var(--face)}
+.lit-end {box-shadow:0 0 60rpx 22rpx var(--hi)}
+.crafted.dim .asphalt {background:var(--cy-color-status-danger)}
+.crafted .dk__acts .sbtn2 { min-height: 44px; white-space: normal; text-align: center; line-height: 1.35; }
+.crafted .dk__chip { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; word-break: break-all; }
+.crafted.still .sbtn2 { transition: none; }
+.crafted .sq__ring { border-color:var(--ink8);flex-shrink:0;width:14vh;height:14vh; }
+.crafted .sq__n {background:var(--hi)}
+.crafted .sq__pic { height: 17vh; flex-shrink: 0; margin: 0 auto 16rpx; }
+
+.stop { min-width: 44rpx; text-align: center; border-bottom: 3rpx solid var(--ink8); opacity: .6; }
+.stop.next, .stop.visited { opacity: 1; color: var(--hi); }
+.stop.next { border-bottom-width: 6rpx; }
+.trail {display:flex;flex-wrap:wrap;justify-content:center;gap:18rpx;padding:0 20rpx 24rpx;word-break:break-all}
+.crafted.still .lane,.crafted.still .prints,.still .asphalt {animation:none;opacity:1;transition:none}
+@keyframes pave {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes footfall {from{opacity:0;transform:translateX(-10rpx)}to{opacity:1;transform:none}}
