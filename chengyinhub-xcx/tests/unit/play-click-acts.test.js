@@ -8,7 +8,7 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const { clickMixin } = require('../../pages/play/utils/play-lazy.js')
-const { PAIRS, deps } = require('../helpers/play-acts.js')
+const { PAIRS, deps, actsPath } = require('../helpers/play-acts.js')
 const S = require('../../scripts/lib/xcx-scan.js')
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
@@ -49,10 +49,11 @@ test('取不到：说一声、给 false、不留没人接的拒绝；再点重�
 
 test('桩和真方法一一对应；真方法那份只用主包和自己分包的东西；动作台账认得到真方法在哪', () => {
   const entries = S.extractOwnHandlerEntries(path.join(ROOT, 'pages/play/index.js'))
-  for (const [name, acts] of Object.entries(PAIRS)) {
-    const view = require('../../pages/play/utils/' + name + '.js'), rel = 'pages/playkit/utils/' + acts + '.js'
+  for (const name of Object.keys(PAIRS)) {
+    const view = require('../../pages/play/utils/' + name + '.js'), rel = actsPath(name)
     const real = Object.keys(require('../../' + rel).methods(deps(view, () => {})))
-    assert.match(read('pages/play/utils/' + name + '.js'), new RegExp("clickMixin\\(\\(\\) => require\\.async\\('\\.\\./\\.\\./playkit/utils/" + acts + "\\.js'\\)"))
+    const target = path.posix.relative('pages/play/utils', rel)
+    assert.ok(read('pages/play/utils/' + name + '.js').includes("clickMixin(() => require.async('" + target + "')"), target)
     const names = [...read('pages/play/utils/' + name + '.js').split('clickMixin(() =>')[1].split(']);')[0].matchAll(/'([\w$]+)'/g)].map((m) => m[1])
     assert.deepEqual(names.slice().sort(), real.slice().sort(), name)
     for (const m of read(rel).matchAll(/require\('([^']+)'\)/g)) assert.match(m[1], /^\.\.\/\.\.\/\.\.\/utils\//, rel)

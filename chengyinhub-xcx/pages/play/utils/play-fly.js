@@ -14,8 +14,8 @@ const chapterFlip = require('./chapter-flip-data.js');
 const storyPrint = require('./story-print.js');
 const storyResume = require('./story-resume.js');
 const { clickMixin } = require('./play-lazy.js');
-const flyActs = clickMixin(() => require.async('../../playkit/utils/play-fly-acts.js'), [
-  '_briefBg', '_flyDraw',
+const flyActs = clickMixin(() => require.async('../../../subpackagePass/play/utils/play-fly-acts.js'), [
+  '_briefBg',
   '_flatImage', '_flatLeg', '_flatFix', '_flatProgress',
   '_radarPaint', 'openMapPopup', 'openBriefGreet',
 ]);
@@ -147,6 +147,27 @@ function methods() {
         });
       } catch (e) { fallback(); }
       if (!(this.data.dice || {}).on) this._briefBg();
+    },
+    /** 开了掷骰、清单取不到:照样有路线图。站点都带经纬度就照真的排,不然照先后排一条弯路;底用代码画,掷骰的时候就备着 */
+    _flyDraw() {
+      if (this._flyDrawn || this._playDisposed) return;
+      this._flyDrawn = this._flyTold = true; clearTimeout(this._flyLate);
+      const nodes = this.data.nodes || [], at = nodes.map(nodeLL), all = nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map((q) => [q.lng, q.lat]));
+      const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
+      this._flyImg = this._flyLocal = this._flyFlat = ''; this._flyBleed = null;
+      this._flyPatchKm();
+      const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
+      const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
+      const id = [this.data.topicId, look, L.W, L.H].concat(this._flyView()).join() + JSON.stringify(L.stopPts), put = (v) => { if (gone()) return; this._flyLocal = v.local; this._flyBleed = v.bleed; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': v.local, 'routeFly.bleed': this._flyUnder() }); };
+      const paint = () => require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
+          const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
+          if (gone()) { free(); return; }
+          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); drew = { id, local: a, bleed: { bleed, near: b, at } }; put(drew); }, (e) => { free(); bad(e); });
+        });
+      try {
+        const was = drew && drew.id === id ? drew : null;
+        this._flyDrew = (was ? there([was.local, was.bleed.near]) : Promise.resolve(false)).then((ok) => (ok ? put(was) : paint())).catch(bad);
+      } catch (e) { bad(e); }
     },
     /** 代码画的底摆在哪;星尘、城市再垫一张掷骰场景的远景:只用已经下好的,没有就是包里那张 */
     _flyUnder() { const l = this._look || {}, k = this._diceKit, far = k && k.behind && k.behind(String(l.style || 'STARDUST').toLowerCase(), String(l.palette || 'DEFAULT').toLowerCase()); return Object.assign({}, this._flyBleed, far ? { far } : {}); },
@@ -406,7 +427,7 @@ function methods() {
 }
 
 function kit() {
-  return { RF, flatMap, getFMc: () => FMc, nodeLL, stripNo, mapPopupPlain, LC, flowWalk, CN, there, getDrew: () => drew, setDrew: (v) => { drew = v; }, protoWorld };
+  return { RF, flatMap, getFMc: () => FMc, nodeLL, stripNo, mapPopupPlain, LC, flowWalk, CN, protoWorld };
 }
 
 const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'

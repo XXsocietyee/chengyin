@@ -252,6 +252,11 @@ function create(page) {
       },
     }, o))
     if (shown.kit.TOUCH) hand.tilt(wx)
+    // 活动包不参与首帧。小程序基础库未提供 loadSubpackage 时，异步取包内纯函数。
+    if (o.url) {
+      if (typeof wx.loadSubpackage === 'function') wx.loadSubpackage({ name: 'subpackageActivity', fail() {} })
+      else if (typeof require.async === 'function') require.async('../../pages/activity/utils/sum-roll.js').catch(() => {})
+    }
   }
   /** 关掉票夹再开，两页之间不滑。开不了就叫 fail 回到票夹 */
   function leave(url, note, fail, near, id) {

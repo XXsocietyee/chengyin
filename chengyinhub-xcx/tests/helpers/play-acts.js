@@ -1,5 +1,5 @@
 'use strict'
-// 背包和提示面板里点了才用的动作在 pages/playkit/utils/*-acts.js，故事页那份只有同名的桩。node 里没有 require.async，
+// 背包和提示面板里点了才用的动作在 playkit 或 subpackagePass 的 *-acts.js，故事页那份只有同名的桩。node 里没有 require.async，
 // 单测用这里把两份合起来：等于「已经取过来」之后的样子（桩本身在 play-click-acts.test.js 里测）。
 const PAIRS = { 'theme-plans': 'theme-plan-acts', 'theme-trade': 'theme-trade-acts', 'theme-player-ops': 'theme-player-ops-acts', 'coop-help-methods': 'coop-help-acts',
   'theme-backpack': 'theme-backpack-acts', 'play-help-panel': 'play-help-acts',
@@ -12,9 +12,12 @@ function extraOps(name, view, ...args) {
   }
   return {}
 }
+function actsPath(name) {
+  const folder = name === 'play-fly' || name === 'play-hud-overlays' || name === 'play-stage-pops' ? 'subpackagePass/play' : 'pages/playkit'
+  return folder + '/utils/' + PAIRS[name] + '.js'
+}
 function loadActs(name) {
-  const folder = name === 'play-hud-overlays' || name === 'play-stage-pops' ? 'subpackagePass/play' : 'pages/playkit'
-  return require('../../' + folder + '/utils/' + PAIRS[name] + '.js')
+  return require('../../' + actsPath(name))
 }
 function ready(name) {
   const view = require('../../pages/play/utils/' + name + '.js'), acts = loadActs(name)
@@ -25,4 +28,4 @@ const taken = (name, ...args) => {
   const view = require('../../pages/play/utils/' + name + '.js')
   return { ...extraOps(name, view, ...args), ...loadActs(name).methods(deps(view, ...args)) }
 }
-module.exports = { PAIRS, deps, ready, taken }
+module.exports = { PAIRS, deps, ready, taken, actsPath }

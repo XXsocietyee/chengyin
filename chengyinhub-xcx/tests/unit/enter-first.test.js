@@ -56,8 +56,15 @@ test('票夹那半用的图包住了故事页那半的：前半备好，后半�
   const run = require(path.join(E, 'run.js'))
   Object.keys(run.KITS).forEach((k) => { const K = run.kit(k); if (K.FILES) K.MAPS.back.forEach((n) => assert.ok(K.MAPS.front.includes(n), k + n)) })
 })
+test('报名页的活动包只在正向动画启动后异步取，不参与进场就绪条件', () => {
+  const src = read('subpackagePass/enter/wallet.js')
+  const act = src.slice(src.indexOf('function act(o)'), src.indexOf('function leave('))
+  assert.match(act, /game = R\.play[\s\S]*if \(o\.url\)[\s\S]*wx\.loadSubpackage\(\{ name: 'subpackageActivity'/)
+  assert.ok(act.includes("require.async('../../pages/activity/utils/sum-roll.js')"))
+  assert.ok(fs.existsSync(path.join(X, 'pages/activity/utils/sum-roll.js')))
+})
 test('没有掷骰票的人进票夹，不多下一个字节：进场的分包不写死在预下载里，看到有掷骰的票才取', () => {
-  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackageActivity', 'subpackagePlaykit'])
+  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackagePlaykit'])
   assert.match(read('subpackageMember/signup/index.js'), /if \(!t \|\| !t\.wEnter \|\| this\.data\.reduced/)
 })
 test('票飞起来要的那一小块在票的分包里：不等骰子那个大分包', () => {

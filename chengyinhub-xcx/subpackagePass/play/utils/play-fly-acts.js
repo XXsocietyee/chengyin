@@ -3,7 +3,7 @@
 const GREET_ACTS = [{ text: '出发', value: 1 }];
 
 function methods(deps) {
-  const { RF, flatMap, getFMc, nodeLL, stripNo, mapPopupPlain, LC, flowWalk, CN, there, getDrew, setDrew, protoWorld } = deps;
+  const { RF, flatMap, getFMc, nodeLL, stripNo, mapPopupPlain, LC, flowWalk, CN, protoWorld } = deps;
   const api = {
     _briefBg() {
       const look = this._look;
@@ -36,27 +36,6 @@ function methods(deps) {
             fail: viaDataUrl });
         }, 60);
       } catch (e) {}
-    },
-    _flyDraw() {
-      if (this._flyDrawn || this._playDisposed) return;
-      this._flyDrawn = this._flyTold = true; clearTimeout(this._flyLate);
-      const nodes = this.data.nodes || [], at = nodes.map(nodeLL), all = nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map((q) => [q.lng, q.lat]));
-      const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
-      this._flyImg = this._flyLocal = this._flyFlat = ''; this._flyBleed = null;
-      this._flyPatchKm();
-      const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
-      const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };
-      const id = [this.data.topicId, look, L.W, L.H].concat(this._flyView()).join() + JSON.stringify(L.stopPts), put = (v) => { if (gone()) return; this._flyLocal = v.local; this._flyBleed = v.bleed; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': v.local, 'routeFly.bleed': this._flyUnder() }); };
-      const paint = () => require.async('./fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
-        const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
-        if (gone()) { free(); return; }
-        return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); const v = { id, local: a, bleed: { bleed, near: b, at } }; setDrew(v); put(v); }, (e) => { free(); bad(e); });
-      });
-      try {
-        const cur = getDrew();
-        const was = cur && cur.id === id ? cur : null;
-        this._flyDrew = (was ? there([was.local, was.bleed.near]) : Promise.resolve(false)).then((ok) => (ok ? put(was) : paint())).catch(bad);
-      } catch (e) { bad(e); }
     },
     _flatImage(cb) {
       if (this._flatImgObj && this._flatImgObj.src === this._flyFlat) { cb(this._flatImgObj.ready ? this._flatImgObj.img : null); return; }
