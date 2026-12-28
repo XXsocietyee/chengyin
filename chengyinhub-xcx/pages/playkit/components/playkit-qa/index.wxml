@@ -3,13 +3,14 @@
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
-<cy-play-stage wx:if="{{!still}}" id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
+<cy-play-stage wx:if="{{!still}}" id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="{{art}} g-col qa{{_sky ? ' k--sky' : ''}} {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
+  <view style="{{dockBottom == null ? '' : 'padding-bottom:calc(260rpx + ' + dockBottom + 'px)'}}"
+        class="{{dock && !passed && !finished && !dockEnded ? 'qa--entry ' : ''}}{{art}} g-col qa{{_sky ? ' k--sky' : ''}} {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
-    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}"><text>{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></text></view>
+    <view class="qa__q gk-t pe pe--blur" wx:if="{{(!sameHeading || multi) && !(art && mode === 'type' && !poolOn) && !(mode === 'shot' && shotLead === title)}}"><text>{{sameHeading ? '' : title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></text></view>
 
     <view class="qa__body">
       <!-- 题干附件:商家没配就整块不出。没内容就不要显示提示语 -->
@@ -35,7 +36,7 @@
 
       <!-- 前置步骤:先做点什么再答(闭眼盲品那类)。商家没填就不出 -->
       <!-- 拍照那一档的大字用的就是 lead,这里再画一遍就是同一句话印两遍 -->
-      <view class="qa__lead" wx:if="{{lead && mode !== 'shot'}}">{{lead}}</view>
+      <view class="qa__lead" wx:if="{{lead && !sameLead && mode !== 'shot' && (!art || lead !== title)}}">{{lead}}</view>
 
       <!-- ① 打字作答 -->
       <!-- ①′ 字符池(F03,服务端给了 letterPool):空格在上、候选字在下(每行 7 个,用掉的置灰);点字填进第一个空格,点已填的格退回 -->
@@ -60,14 +61,28 @@
               aria-role="button" aria-label="清空" aria-disabled="{{!poolCanClear}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{poolCanClear ? 0 : 1}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
       </block>
       <block wx:elif="{{mode === 'type'}}">
-        <view wx:if="{{art}}" class="dice-hero tag {{typeWrong ? 'cross' : ''}}" aria-hidden="true">
-          <view class="hole"></view><text>{{passed || lettering == null ? typed : lettering}}</text>
-          <text wx:if="{{passed}}" class="seal">印</text>
+        <view wx:if="{{art}}" class="tag">
+          <view wx:if="{{title}}" class="tag-question pe pe--blur" aria-role="text">{{title}}</view>
+          <view class="dice-hero luggage">
+            <view class="tag-stock" aria-hidden="true">
+              <view class="tag-cut"><view class="tag-corner"></view><view class="tag-corner right-cut"></view></view>
+            </view>
+            <view class="hole" aria-hidden="true"><view class="tag-cord"></view></view>
+            <view class="tag-print" aria-hidden="true"><text>失物招领</text><view class="serial">No.</view></view>
+            <view wx:for="{{misses}}" wx:key="n" class="tag-miss" aria-hidden="true">{{item.text}}</view>
+            <view class="tag-type" aria-hidden="true">
+              <text wx:if="{{passed || lettering == null}}">{{typed}}</text>
+              <block wx:elif="{{!typeWrong || !misses.length}}">
+                <text wx:for="{{lettering}}" wx:key="id" class="tag-letter">{{item.ch}}</text>
+              </block>
+            </view>
+            <text wx:if="{{passed}}" class="seal" aria-hidden="true">✓</text>
+          </view>
         </view>
         <!-- 真机 1219 P0:原来绑了 focus / selection-*,安卓上每敲一个字重渲染就把键盘收掉;答错后又自动弹起盖住反馈。
              这里只留 value(组件不随按键回写它),键盘只由玩家自己点出来 -->
         <input class="qa__input gk-gin {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" bindinput="onInput" confirm-type="done"
-               disabled="{{passed || finished}}" cursor-spacing="140" adjust-position="{{true}}"
+               wx:if="{{!dock && (!art || (!passed && !finished))}}" aria-label="输入答案" disabled="{{passed || finished}}" cursor-spacing="140" adjust-position="{{true}}"
                placeholder="输入答案" placeholder-class="qa__ph gk-gin-ph" bindconfirm="onSubmitText" />
       </block>
 
@@ -163,8 +178,8 @@
       <!-- 内嵌(原型 inlineShell):按钮排在作答区后面、判定那句(.gres)在按钮下面 —— 原型 api.bad 把 .gres 追加在 .acts 之后 -->
       <view wx:if="{{inline && mode !== 'shot' && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn qa__cta--in {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
             bindtap="onCta"
-            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
-        {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
+            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : art || confirmFallback ? '确认' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
+        {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : art || confirmFallback ? '确认' : ctaLabel}}
       </view>
       <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">正在确认答案</view>
       <!-- FEEDBACK 1210-A:原型 api.bad 先摘旧 .gres.bad 再追加新的(gkIn 重播);按「第几次判 / 判对」换键,节点重建,入场每次都播 -->
@@ -206,16 +221,32 @@
     </view>
     <view class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{!submitted && cooldownLeft <= 0 && !ctaDisabled ? 'qs__shutter' : ''}}"
           bindtap="onCta" aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitted ? '正在上传' : '拍一张')}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
-          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}</view>
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : art ? '确认' : ctaLabel}}</view>
     <view class="qs__side"></view>
   </view>
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
-  <view wx:elif="{{!(inline && mode !== 'shot') && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+  <view wx:elif="{{!dock && !(inline && mode !== 'shot') && !((inline || art) && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{art ? 'tag-confirm' : ''}} {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : art || confirmFallback ? '确认' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : art || confirmFallback ? '确认' : ctaLabel}}
   </view>
 </cy-play-stage>
+
+<view wx:if="{{dock && !dockEnded && !passed && !finished && ctaLabel !== '继续'}}"
+      class="qa__entry gk-skin {{art ? 'tag-dock' : ''}} {{dock}} {{reducedMotion ? 'qa--reduced' : ''}}"
+      style="{{dockBottom == null ? '' : 'bottom:' + dockBottom + 'px'}}">
+  <input class="qa__input gk-gin {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" disabled="{{submitted}}"
+         aria-label="输入答案" placeholder="输入答案" placeholder-class="qa__ph gk-gin-ph"
+         adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="done"
+         bindtouchstart="onKeyStart" bindfocus="onKeyFocus" bindblur="onKeyBlur" bindkeyboardheightchange="onKeys"
+         bindinput="onInput" bindconfirm="onKeyConfirm" />
+  <view class="g-btn gk-btn tag-confirm {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+        bindtap="onCta" aria-role="button" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
+        aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '确认'}}" hover-start-time="0" hover-stay-time="80"
+        hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : '确认'}}
+  </view>
+</view>
 
 <!-- 绿色液体扫屏(原型 liquidWash,同拍照审核的 wash.wxs):照片交上去、等服务端判的那一段整屏涨绿,回执到了淡出。
      只在整屏拍照打卡出;内嵌在故事流里不出(段落祖先带 transform,fixed 层会被圈进段落)。 -->

@@ -63,8 +63,13 @@ Component({
     gres: null,
   },
   observers: {
+    art(value) {
+      if (value && this.data.show && this._signature && this.data.v.goals.some(g => !g.icon)) {
+        this._render(this._order || []);
+      }
+    },
     failureSeq(value) {
-      if (!value || this.data.passed || this.data.finished) return;
+      if ((this.data.art && value === this._failure) || !value || this.data.passed || this.data.finished) return;
       this._submittedAt = 0;
       if (this.data.submitting) this.setData({ submitting: false });
     },
@@ -103,7 +108,11 @@ Component({
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         // 原型 barter api.ok('换到了' + d.goal):判定屏那一句写换到了什么(目标名来自题面,不是服务端反馈)
         const goal = ((this.data.v && this.data.v.goals) || []).map((g) => g.label).filter(Boolean).join('、');
-        if (stage) { gkResult.judge(this, false); stage.win(goal ? '换到了' + goal : ''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
+        if (stage) {
+          gkResult.judge(this, false);
+          // 新版整屏由分发器按同一份回执交给台面，不能再发一次 verdict。
+          if (!this.data.art || this.data.inline) stage.win(goal ? '换到了' + goal : '');
+        }
       } else {
         // 原型 api.bad:✗ + 一句,2.2s 淡、2.7s 收(以前这一行一直挂着)。自己交的才震 + 波;重进 / 别处来的回执只摆字
         const line = (this.data.v && this.data.v.wrongLine) || this.data.lastFeedback || '';
@@ -119,8 +128,15 @@ Component({
       const v = plan.view(cfg, order, receipt(this.data));
       if (this.data.art) v.goals.forEach((g, i) => {
         const goal = cfg.goals[i];
-        if (!g.label) g.label = cfg.items.find(t => t.id === (goal.need || goal.keep))?.name || '';
+        const item = cfg.items.find(t => t.id === (goal.need || goal.keep));
+        if (!g.label) g.label = item?.name || '';
+        g.icon = plan.ICONS.includes(item?.icon) ? item.icon : 'parcel';
       });
+      if (this.data.art && this.data.passed && v.goalCount === 1) {
+        // 只在已通过的单目标交换中，把实际交出去的物品摆到对面。
+        const trade = v.offers.find(o => o.used && o.get === cfg.goals[0].need);
+        if (trade) { v.given = trade.giveName; v.givenIcon = trade.giveIcon; }
+      }
       // 预演顺序只是组件内部状态(界面渲染的是 v),不走 setData
       this._order = order;
       this.setData({ v, goalText: (v.goals || []).map((g) => g.label).filter(Boolean).join('、') });
@@ -129,6 +145,7 @@ Component({
     _locked() {
       if (this.data.passed || this.data.finished) return true;
       if (this.data.submitting) {
+        if (this.data.art) return true;
         if (this._submittedAt > 0 && Date.now() - this._submittedAt >= 1500) {
           this._submittedAt = 0;
           this.setData({ submitting: false });
@@ -159,6 +176,7 @@ Component({
       const d = this.data;
       if (d.art && (!d.show || !this._signature || !d.v.canSubmit || (d.v.goalCount && !d.v.allMet))) return;
       if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
+      this._failure = d.failureSeq;
       this._submittedAt = Date.now();
       this.setData({ submitting: true });
       this.triggerEvent('submit', { order: (this._order || []).slice() });

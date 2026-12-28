@@ -67,3 +67,40 @@
 .est__nb::before, .est__nb--up::after { content: ""; position: absolute; left: 28rpx; top: 42rpx; width: 32rpx; height: 4rpx; background: var(--gk-ink); } /* ds-ok 减 / 加两笔 */
 .est__nb--up::after { transform: rotate(90deg); }
 .est__nb--press { transform: scale(.93, .9); }
+
+.crafted.es .radio {margin-top:auto;padding:24rpx 4%}
+.crafted .receiver {display:flex;flex-direction:column-reverse;flex:none;background:var(--face);padding:0 4% 18rpx;border-radius:0 0 var(--edge) var(--edge)}
+.receiver .est__row,.receiver .est,.wave {flex-direction:row}
+.receiver .est__row {justify-content:space-between;margin-top:26rpx}
+.receiver .est__nb {width:100rpx;height:100rpx;border-radius:50%;background:#80808040}
+.receiver .est__v {font-size:74rpx;max-width:100%;word-break:break-all}
+.receiver .est__u {max-width:100%}
+.receiver .est {flex:1;justify-content:center}
+.crafted.es .radio,.crafted.es .receiver {background:#16253f}
+.crafted.es .radio {border:0;box-shadow:none}
+.crafted .est__v,.crafted .est__u {color:var(--ink8)}
+.wave {height:20vh;max-height:250rpx;display:flex;align-items:center;justify-content:space-evenly;background:#02060e;border-radius:var(--edge)}
+.amplitude {width:2%;background:var(--ink8);animation:tune .8s ease-in-out infinite}
+.tuning .amplitude {animation-duration:.28s}
+.noise .amplitude,.tick .miss {color:var(--cy-color-status-danger)}
+.noise .amplitude {background:var(--cy-color-status-danger)}
+.clear .amplitude {background:var(--hi);animation-duration:1.1s}
+.still .amplitude {animation:none}
+@keyframes tune {from{transform:scaleY(.22)}50%{transform:scaleY(1)}to{transform:scaleY(.22)}}
+.crafted.es .est__r {height:164rpx;flex:none;background:#fff;border-radius:18rpx;margin:0}
+.tick {position:absolute;top:0;width:25%;margin-left:-12.5%;text-align:center;align-items:center;display:flex;flex-direction:column;line-height:40rpx;color:#272017;font-size:24rpx;white-space:nowrap}
+.notch {width:2rpx;height:28rpx;background:#897d6c}
+.major .notch {width:4rpx;height:54rpx;background:#272017}
+.tick .miss {position:absolute;top:110rpx}
+.crafted.es .est__thumb {top:0;width:6rpx;height:58rpx;border-radius:0;background:#cc3529;box-shadow:none}
+.needle {position:absolute;top:0;left:-8rpx;width:22rpx;height:22rpx;border-radius:50%;background:#cc3529}
+.crafted.es .est__thumb::before,.crafted.es .est__thumb::after {display:none}
+
+.crafted.es .acts { margin-top: auto; }
+.crafted.es .sbtn2 { min-height: 44px; }
+.crafted .est__nb { flex-shrink: 0; min-width: 44px; min-height: 44px; margin: 0 10rpx; }
+.crafted .est__nb::before, .crafted .est__nb--up::after { top: 50%; left: 50%; margin: -2rpx 0 0 -16rpx; }
+.crafted .est { min-width: 0; flex-wrap: wrap; word-break: break-all; }
+.crafted.still .est__nb--press { transform: none; opacity: .65; }
+.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
+.crafted.paper {--hi:#f9b187}
