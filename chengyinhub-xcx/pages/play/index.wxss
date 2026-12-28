@@ -2639,3 +2639,15 @@ page { background: var(--cy-color-bg-page); }
 /* 老站卡的「故事」：掷骰的点了回故事 */
 .cover-tag__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .cover-tag__tap.is-on { background: rgba(var(--lk-bg-rgb, 0,0,0), .3); }
+
+/* B07 剧情选择沿用正文，旧章与当前章共用已选句。 */
+.tp { text-align: left; padding: 0 30px 34px; white-space: pre-wrap; font: 600 19px/1.6 "CyWenKai", "Kaiti SC", "STKaiti", serif; }
+.look--paper .tp { font-weight: 400; }
+.tp__option { min-height: 52px; display: flex; align-items: center; border-bottom: 1.5px solid rgba(255,255,255,.38); transition: opacity 350ms; }
+.tp__said { color: #ffc46b; margin-bottom: 22px; }
+.look--paper .tp__said { color: #f0a58f; }
+.look--survival .tp__said { color: #ff8a3c; }
+.look--cyber .tp__said { color: #f4e800; }
+.tp__press { opacity: .6; }
+.tp__fade { opacity: 0; pointer-events: none; }
+.play--reduced-motion .tp__option { transition: none; }
