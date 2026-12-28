@@ -411,3 +411,17 @@
 .qa.crafted .tag-miss { max-width: 100%; overflow-wrap: anywhere; }
 .qa.crafted.k--sky .tag { background: var(--face); border-top: 6rpx solid var(--hi); }
 .tag-confirm { min-height: 44px; }
+
+.qa.qa--entry { padding-bottom: calc(320rpx + env(safe-area-inset-bottom)); }
+.qa__entry {
+  position: fixed; z-index: var(--cy-z-sheet); left: 0; right: 0;
+  bottom: calc(60rpx + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; padding: 16rpx 40rpx 0;
+  background: var(--lk-bg, var(--cy-color-bg-page));
+}
+.qa__entry.gk-look--paper { background: var(--gk-card); }
+.qa__entry .qa__input { min-height: 44px; }
+.qa__entry .g-btn.gk-btn {
+  position: relative; left: auto; right: auto; bottom: auto;
+  margin: 24rpx 0 0; min-height: 44px;
+}
