@@ -25,8 +25,11 @@ function createPoints(o) {
   L.frame(flush);
   const cue = (who, act, ...args) => io.cue(who, act, args);
   const words = k => line(k, p.data, { pet: p.pet, petName: p.petName });
-  /* 名字：作者自己起过的照作者的；没起过、或者是服务器补的「生命」，都叫 HP */
-  const name = k => (k !== 'hp' ? words(k) : /^(生命值?)?$/.test((p.data && p.data.hp) || '') ? 'HP' : words(k));
+  const name = k => {
+    if (k !== 'hp') return words(k);
+    if (p.data && p.data.hpName) return p.data.hpName;
+    return /^(生命值?)?$/.test((p.data && p.data.hp) || '') ? 'HP' : words(k);
+  };
   /* 第 j 个把手往 d 那边还动不动得了 */
   const free = (j, d) => !D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + d, caps));
   /* 把手：x 是它的位置，l r 左右还动不动得了。手里拿着的那一根由渲染层挪 */

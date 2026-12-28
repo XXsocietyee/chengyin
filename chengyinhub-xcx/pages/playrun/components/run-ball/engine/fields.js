@@ -20,8 +20,8 @@ function job(run, want) {
     parts, session: session(run), version: version(run),
   }
 }
-/** 交给服务器的那一份。numb：手机收不到晃动，补 1 点放行 */
-const pay = (j, numb) => (j.fresh ? { what: j.what, seq: j.seq, ball: numb ? 2 : 1 } : { what: j.what, seq: j.seq })
+/** 摇满后交给服务器的那一份 */
+const pay = (j) => (j.fresh ? { what: j.what, seq: j.seq, ball: 1 } : { what: j.what, seq: j.seq })
 /** 哪一局的哪一场：上次数到几了，只有同一场才接着数 */
 const keyOf = (j) => [j.session, j.what, j.seq].join(':')
 

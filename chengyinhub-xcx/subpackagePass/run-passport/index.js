@@ -103,7 +103,7 @@ Component({
   methods: {
     _sign() { const { show, data } = this.data; const { at, trips } = data || {}, seen = (data || {}).seen || !!(trips && trips[0] && trips[0].open); return show ? JSON.stringify(seen ? [seen, (trips || []).map((t) => ({ ...t, card: null }))] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
     // 底下备着、还没露面的时候各站变了（走过的站晚一步才记上）：这本按旧的备的，重备。演起来以后不动
-    _walk() { return JSON.stringify(((this.data.data || {}).trips || []).map((t) => t.stops)); },
+    _walk() { return JSON.stringify(((this.data.data || {}).trips || []).map((t) => [t.stops, t.ending, t.dice, t.items])); },
     _moved(job) { return !job.gone && !job.seen && !(this.data.data || {}).hush && job.walked !== this._walk(); },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
@@ -330,6 +330,10 @@ Component({
     // 真机上读：每一段从第几毫秒到第几毫秒、最长一格
     marks() { return this._marks || []; },
     _ticket() { return (this.data.data || {}).ticket || null; },
+    // 没有路线卡的场次，在清点页用同一对保存、分享按钮。
+    _canSave(job, face) {
+      return !job.open && !!face && ((face.page || {}).kind === 'card' || (face.kind === 'end' && !face.book.card));
+    },
     _film(job, trip) {
       const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job, skip = 1 + job.front - (job.sceneBook.sheets || 0); // 前面那张是封面
       const { tail } = job.books[0];
@@ -340,7 +344,11 @@ Component({
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
-          page: (i, set) => { if (!live()) return; const on = !job.open && set && (tail[i - job.front - 1] || {}).kind === 'card'; if (on !== this.data.pair) this.setData({ pair: on }); this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
+          page: (i, set) => {
+            if (!live()) return;
+            const up = 2 * (i + skip), down = up + 1;
+            this.setData({ pair: set && this._canSave(job, job.all[down]), say: this._say(job, { up, down }) });
+          },
           feel: (what) => this.fireFeel(what),
           sound: (what, k) => job.sound.play(what, k),
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
@@ -457,14 +465,14 @@ Component({
         const sheet = c && this._sheet(job, i);
         if (sheet) c.getContext('2d').drawImage(sheet, 0, 0, c.width, c.height);
       });
-      this.setData({ turning: false, up: !!job.all[v.up], shift: (v.open - 1) * job.box.ph / 2, say: this._say(job, v), pair: !job.open && (job.all[v.down].page || {}).kind === 'card' }, then);
+      this.setData({ turning: false, up: !!job.all[v.up], shift: (v.open - 1) * job.box.ph / 2, say: this._say(job, v), pair: this._canSave(job, job.all[v.down]) }, then);
       this._ahead(job);
     },
     _say(job, v) {
       const face = job.all[v.down];
       const t = face.trip;
       if (face.kind === 'tail') return sayTail(face.page);
-      if (face.kind === 'end') return [face.book.items.filter((q) => !q.missed).map((q) => q.name || '道具').join('、'), face.book.clues[face.book.clues.length - 1], face.book.said].filter(Boolean).join('，') || t.route;
+      if (face.kind === 'end') return [t.dice.map((d) => d.n).join('、'), face.book.items.filter((q) => !q.missed).map((q) => q.name || '道具').join('、'), face.book.clues[face.book.clues.length - 1], face.book.said].filter(Boolean).join('，') || t.route;
       if (face.kind === 'stop') return [...new Set([job.all[v.up], face].flatMap((f) => (f && f.page ? f.page.stops : [])))].map((s) => [s.name, s.time].filter(Boolean).join(' ')).join('，');
       return face.kind === 'cover' ? '护照，合着' : [t.route, t.from, t.to, t.date].filter(Boolean).join('，');
     },

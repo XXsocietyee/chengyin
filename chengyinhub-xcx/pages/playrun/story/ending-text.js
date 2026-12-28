@@ -5,8 +5,8 @@ const { screenOf } = require('../components/story-ending/screen.js');
 const size = (t) => String(t).replace(/\s/g, '').length;
 
 function headOf(run, page, who) {
-  if (!((run.ending || {}).lines || []).length) return [];   // 没有另写的几行，最后一屏用的是原结局的末段，前面已经讲过
-  const m = model.normalize(model.fromRun(run, page), who);
+  // 原结局末段已在正文讲过，只把另外给的结尾（含失手原文）拆回正文。
+  const m = model.normalize(model.fromRun(run, { ...page, closing: '' }), who);
   if (!m) return [];
   let left = size(model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die }).head.join(''));
   const out = [];

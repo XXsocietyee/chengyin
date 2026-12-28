@@ -304,14 +304,15 @@ test('合好等票夹，静止时不重复画，放行下一帧继续，收尾�
     const book = { Z, F: fit(Z, FOOT), ms: T.long('paper', still), pace() {}, scene: (_, t) => frames.push(t) };
     const f = createFilm({ book, clock, still, at: { i: still ? 2 : 3 }, gate: () => ok,
       on: { wait: (v) => waits.push(v), frame() {}, button() {}, title() {}, wallet() {}, feel() {}, time() {}, done() { done += 1; } } });
-    f.run(); clock.adv(1200);
+    f.run(); clock.adv(16 + T.home.wait);
     const n = frames.length, stopped = frames[n - 1];
     clock.adv(1600);
     assert.equal(stopped, still ? 0 : T.home.wait);
     assert.equal(frames.length - n, still ? 0 : 20);
     assert.equal(f.tap(), false);
     ok = true; clock.adv(16); assert.ok(frames.at(-1) > stopped);
-    clock.adv(4000); assert.deepEqual(waits, [true, false]); assert.equal(done, 1);
+    clock.adv(book.ms.home - stopped - 17); assert.equal(done, 0);
+    clock.adv(1); assert.deepEqual(waits, [true, false]); assert.equal(done, 1);
     f.off();
   }
 });
@@ -331,10 +332,11 @@ test('合上取消排队图片，手动重试期间停止调帧，分包成功�
     park: () => road.again, book: { Z, F: fit(Z, FOOT), ms: T.long('paper'), pace() {}, scene() {} },
     on: { frame() {}, button() {}, title() {}, wallet() {}, feel() {}, time() {}, done() { done += 1; },
       wait(v) { job.held = v; c._hold(); } } });
-  job.film.run(); clock.adv(1200);
+  job.film.run(); clock.adv(16 + T.home.wait);
   const n = checks; clock.adv(5000);
   assert.equal(checks, n); assert.equal(done, 0); assert.ok(c.data.again);
-  road.ok = true; road.again = false; c._hold(); clock.adv(2000);
+  road.ok = true; road.again = false; c._hold(); clock.adv(T.home.ms - T.home.wait - 1);
+  assert.equal(done, 0); clock.adv(1);
   assert.equal(done, 1); assert.equal(c.data.hold, false); job.film.off();
 });
 

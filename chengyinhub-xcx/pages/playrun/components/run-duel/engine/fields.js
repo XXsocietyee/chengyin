@@ -55,12 +55,14 @@ function read(raw, kind) {
   if (raw.enabled === false) return { off: true };
   if (raw.enabled === undefined && raw.stateVersion === undefined) return null;
   const say = raw.say || {}, slot = SLOT[kind], a = raw.canRoll === slot && raw.ahead || (raw[slot] || {}).ahead, ahead = a ? { bonus: tidy(a.bonus, tell(twin(a)) ? 1 : 0), ...twin(a) } : null;
+  const need = num(raw.need && raw.need[slot], 0), stock = say[slot] || '';
+  const own = stock === STOCK[slot](need) ? '' : stock;
   return {
     sid: raw.sessionId == null ? '' : String(raw.sessionId), ver: num(raw.stateVersion, 0), phase: raw.phase || '',
     canRoll: kind === 'first' ? raw.phase === 'START' : raw.canRoll === slot,
     luck: kind === 'first' ? 0 : num(raw.stat && raw.stat.luck, 0), sta: num(raw.stat && raw.stat.sta, 0),
-    need: num(raw.need && raw.need[NEED[kind]], 0), die: readDie(raw[slot]), ahead, hand: ahead ? ahead.bonus : preview(raw, kind),
-    lead: kind === 'first' ? say.lead || '' : '', say: say[slot] === STOCK[slot](num(raw.need && raw.need[slot], 0)) ? '' : say[slot] || '', stock: say[slot] || '', won: !!(raw.start && raw.start.ok), clue: raw.clue || '', pet: raw.pet || ''
+    need, die: readDie(raw[slot]), ahead, hand: ahead ? ahead.bonus : preview(raw, kind),
+    lead: kind === 'first' ? say.lead || '' : '', say: kind === 'first' && need ? own.replace(/\d+/, String(need)) : own, stock, won: !!(raw.start && raw.start.ok), clue: raw.clue || '', pet: raw.pet || ''
   };
 }
 

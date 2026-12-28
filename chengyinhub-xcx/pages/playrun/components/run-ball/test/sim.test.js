@@ -40,9 +40,16 @@ test('没连上：半分钟以内自己再交，号不变；一直不好才出�
   x.till((x) => x.g.phase === 'retry'); assert.ok(x.t - t0 >= 30000 && x.t - t0 < 45000, x.t - t0); assert.deepEqual(x.of('retry'), [true]); const n = x.acts('heal').length; x.go(20000); assert.equal(x.acts('heal').length, n, '等人点'); x.g.again(); x.g.again(); assert.equal(x.acts('heal').length, n + 1)
   new Set(x.acts('heal').map((a) => JSON.stringify(a))).forEach((s, i, all) => assert.equal(all.size, 1)); x.g.receipt(reply(x.run, x.acts('heal')[0].payload)); x.go(2100); assert.equal(x.of('done').length, 1)
 })
-test('手机一条读数都没有：说清楚，补 1 点放行；要弹隐私说明就多等', () => {
-  const x = game().go(4400, true); assert.equal(x.acts().length, 0); x.go(3000, true); assert.ok(x.of('say').some((s) => s && s.text === SAY.none)); assert.deepEqual(x.acts('heal'), [{ type: 'heal', payload: { what: 'hp', seq: 0, ball: 2 } }]); x.g.receipt(reply(x.run, x.acts('heal')[0].payload)); x.go(2800, true); assert.equal(x.of('done').length, 1)
-  const y = game(); y.g.slow = true; y.go(29000, true); assert.equal(y.acts().length, 0); y.go(4000, true); assert.equal(y.acts('heal')[0].payload.ball, 2); const z = game({ how: '不动' }).go(9000); assert.equal(z.g.numb, false, '收得到就不放行')
+test('手机一条读数都没有：只提示重试；要弹隐私说明就多等', () => {
+  for (const slow of [false, true]) {
+    const x = game({ how: '用力摇' }); x.g.slow = slow
+    x.go(slow ? 30000 : 4500, true); assert.equal(x.g.numb, false); assert.deepEqual(x.acts(), [])
+    x.go(20, true); assert.ok(x.of('say').some((s) => s && s.text === SAY.none))
+    x.g.again(); x.go(60000)
+    assert.deepEqual(x.of('retry'), [true]); assert.equal(x.g.left, 60)
+    assert.deepEqual(x.acts(), []); assert.deepEqual(x.of('done'), [])
+  }
+  const z = game({ how: '不动' }).go(9000); assert.equal(z.g.numb, false, '收得到就不提示重试')
 })
 test('接着上次数：还剩几就从几开始；坏掉的数当没有', () => { assert.equal(game({ kept: 17 }).g.left, 17); for (const kept of [0, -3, NaN, null, 999]) assert.equal(game({ kept }).g.left, 60) })
 test('还不认新玩法的后端：玩法一样，两样一起交，不带 ball；补几点它说了算', () => {

@@ -260,6 +260,20 @@ test('一页宽和两页高在大屏小屏都放得下', () => {
 /* 12-24 新定稿：打开以后不是演一段停住，是一条连着走到票夹，中间停两次等按钮。原来「演完停在盖好的那一帧」换成下面这几条 */
 const feels = (m) => m.log.events.filter(([n]) => n === 'feel').map(([, d]) => d.name);
 const until = async (m, ok, what, max = 9000) => { for (let t = 0; t < max; t += 160) { if (ok()) return; await m.run(160); } assert.fail(`等不到${what}`); };
+// 12-27 定稿 run-play.js 的 BOOK_T.home。按正在播放的同一只钟走到最后一帧，后台时间不算。
+const { home } = require(path.join(DIR, 'times.js'));
+const finishHome = async (m, done) => {
+  const { film, sceneBook } = m.vm._job, end = sceneBook.ms.home;
+  assert.equal(m.vm.data.leaving, true);
+  const left = end - film.place.t;
+  assert.ok(left > 0);
+  await m.run(left - 16);
+  assert.ok(!done(), '最后一帧之前已离开');
+  await m.run(16);
+  assert.equal(film.place.t, end);
+  assert.ok(done(), '合好未离开');
+};
+
 const ticket = { image: 'cover.jpg', title: '最后一件失物', sub: '城市定向', tag: '已通关', go: '查看记录' };
 for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
   test(`${look}：一条走到票夹，停两次；画它的画布都收了，离开贴图放干净`, async () => {
@@ -346,7 +360,7 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页�
     const F = m.vm._job.sceneBook.F, at = (y) => ({ clientX: 200, clientY: y }), ev = (y, up) => ({ touches: up ? [] : [at(y)], changedTouches: [at(y)] }), mid = 422 + F.open[1];
     m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [first + 1, false]);
     m.vm.onDown(ev(mid - 8)); m.vm.onUp(ev(mid - 8, true)); await m.run(1200); assert.equal(hand().at, first, '点上半页的空处往回翻');
-    m.vm.onButton(); await m.run(32); assert.equal(d.btn, '', '没有马上合上'); await m.run(300); assert.equal(hand().at, first, '先翻到别处去了'); await until(m, () => m.log.events.some(([e]) => e === 'done'), '合好', 2200);
+    m.vm.onButton(); await m.run(32); assert.equal(d.btn, '', '没有马上合上'); await m.run(300); assert.equal(hand().at, first, '先翻到别处去了'); await finishHome(m, () => m.log.events.some(([e]) => e === 'done'));
   } finally { m.end(); }
 });
 
@@ -393,7 +407,7 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduce
     const slide = async (a, b) => { const ev = (x, up) => ({ touches: up ? [] : [{ clientX: x, clientY: 500 }], changedTouches: [{ clientX: x, clientY: 500 }] }); m.vm.onDown(ev(a)); for (let k = 1; k <= 6; k += 1) { m.vm.onMove(ev(a + (b - a) * k / 6)); await m.run(16); } m.vm.onUp(ev(b, true)); await m.run(1200); };
     await slide(300, 180); assert.equal(film.hand.at, n + 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, n, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, n + 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, n);
     for (let k = n - 1; k >= 0; k -= 1) { film.hand.go(-1); await until(m, () => film.hand.at === k && !film.hand.busy, `翻回第 ${k} 页`); }
-    const act = (type) => m.vm.onAct({ currentTarget: { dataset: { type } } }), acts = () => m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type); act('again'); act('record'); act('back'); await m.run(48); assert.deepEqual([acts(), d.leaving, d.acts], [['again', 'record'], true, []], '左上返回：先合上'); await until(m, () => acts().length === 3, '合好再走', 2600); assert.deepEqual([acts()[2], m.log.events.some(([e]) => e === 'done')], ['back', false]);
+    const act = (type) => m.vm.onAct({ currentTarget: { dataset: { type } } }), acts = () => m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type); act('again'); act('record'); act('back'); await m.run(48); assert.deepEqual([acts(), d.leaving, d.acts], [['again', 'record'], true, []], '左上返回：先合上'); await finishHome(m, () => acts().length === 3); assert.deepEqual([acts()[2], m.log.events.some(([e]) => e === 'done')], ['back', false]);
   } finally { m.end(); }
   await new Promise((r) => { setTimeout(r, 1050); }); assert.equal(m.log.freed, m.log.made, '合好再走的，换页的动画走完才放');
 });
@@ -480,12 +494,15 @@ const reel = (m) => {
   return { d, film, drag, to, stamped, done, acts, ev, mid };
 };
 for (const look of TAIL) {
-  test(`${look}：盖完章停住不自己翻；往上划到底、划回两页、从中间就地合上，合上到票夹不超过 2.2 秒`, async () => {
+  test(`${look}：盖完章停住不自己翻；往上划到底、划回两页、从中间就地合上，按定稿时刻回票夹`, async () => {
     const m = mount({ look, film: true, data: { ...full({ url: 'map.jpg', title: 'x' }), wait: true } }), r = reel(m);
     try {
       await r.stamped(); const n = m.vm._job.sceneBook.sheets, { hand } = r.film(); assert.deepEqual([hand.at, hand.end], [n, n + 4]); await m.run(3000); assert.equal(hand.at, n, '自己翻了'); await until(m, () => !hand.busy, '纸角落回去'); assert.equal(r.d.pair, false);
       for (let i = n + 1; i <= n + 4; i += 1) { await r.to(i); assert.equal(!!r.d.pair, i === n + 3, `第 ${i} 页`); } assert.ok(r.d.say.length > 0); await r.to(n + 3); assert.ok(r.d.pair); wx.canvasToTempFilePath = (o) => { setImmediate(() => o.success({ tempFilePath: '/tmp/trip.jpg' })); }; m.vm.onAct({ currentTarget: { dataset: { type: 'save' } } }); for (let k = 0; k < 400 && !r.acts().length; k += 1) { await m.run(32); await new Promise((q) => setTimeout(q, 1)); } assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q), [{ type: 'save', payload: { path: '/tmp/trip.jpg' } }], '保存图片没带图'); await r.to(n + 2); assert.equal(r.d.pair, false);
-      const seen = [], { sceneBook } = m.vm._job, { scene } = sceneBook; sceneBook.scene = (...a) => { seen.push(a); return scene(...a); }; m.vm.onButton(); const t0 = Date.now(); await until(m, r.done, '合好', 2600); assert.ok(Date.now() - t0 <= 2360, `${Date.now() - t0}`); assert.ok(seen.every((a) => a[0] === 'home' && a[3].at === n + 2), '先翻到别处再合'); assert.equal(r.d.wallet, true);
+      const seen = [], { sceneBook } = m.vm._job, { scene } = sceneBook; sceneBook.scene = (...a) => { seen.push(a); return scene(...a); }; m.vm.onButton(); assert.equal(home.ms, 3760); assert.deepEqual(home.side, [3340, 3720]);
+      await m.run(home.side[0] - 16); assert.equal(r.d.wallet, false);
+      await m.run(16); assert.equal(r.d.wallet, true);
+      await finishHome(m, r.done); assert.ok(seen.every((a) => a[0] === 'home' && a[3].at === n + 2), '先翻到别处再合'); assert.equal(r.d.wallet, true);
     } finally { m.end(); }
   });
   test(`${look}：最后一页再往上划也合上；合到一半点一下快进`, async () => {
@@ -494,14 +511,14 @@ for (const look of TAIL) {
   });
   test(`${look}：看过的重开，停在盖章，划两页，左上返回先合上再走；显卡里的都放干净`, async () => {
     const m = mount({ look, film: true, data: { ...full({ url: 'map.jpg' }), ...seen } }), r = reel(m);
-    try { await until(m, () => r.d.ready, '第一格'); const n = m.vm._job.sceneBook.sheets; assert.equal(r.film().hand.at, n); await until(m, () => r.film().hand.end === n + 4, '路线卡'); await r.to(n + 1); await r.to(n + 2); m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); await until(m, () => r.acts().length, '合好', 2800); assert.deepEqual([r.acts(), r.done()], [['back'], false]); } finally { m.end(); }
+    try { await until(m, () => r.d.ready, '第一格'); const n = m.vm._job.sceneBook.sheets; assert.equal(r.film().hand.at, n); await until(m, () => r.film().hand.end === n + 4, '路线卡'); await r.to(n + 1); await r.to(n + 2); m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); await finishHome(m, () => r.acts().length); assert.deepEqual([r.acts(), r.done()], [['back'], false]); } finally { m.end(); }
     await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
   });
   test(`${look}：手里拿着纸切后台，放下；合到一半切后台，停在那一刻，回来接着合`, async () => {
     const m = mount({ look, film: true, data: { ...full(null), wait: true } }), r = reel(m);
     try {
       await r.stamped(); const n = m.vm._job.sceneBook.sheets; await until(m, () => r.film().stock.ready(n + 1), '备好'); m.vm.onDown(r.ev(r.mid() + 150)); for (let k = 1; k <= 5; k += 1) { m.vm.onMove(r.ev(r.mid() + 150 - 8 * k)); await m.run(16); } m.hide(); const { draws } = m.log; await m.run(500); assert.equal(m.log.draws, draws, '后台还在画'); m.show(); await until(m, () => !r.film().hand.busy, '放下'); assert.equal(r.film().hand.at, n);
-      m.vm.onButton(); await until(m, () => r.film().place.t > 300, '合到一半'); m.hide(); const was = r.film().place.t; await m.run(3000); m.show(); await m.run(32); assert.ok(r.film().place.t - was < 120 && !r.done()); await until(m, r.done, '合好', 2600);
+      m.vm.onButton(); await until(m, () => r.film().place.t > 300, '合到一半'); m.hide(); const was = r.film().place.t; await m.run(3000); m.show(); await m.run(32); assert.ok(r.film().place.t - was < 120 && !r.done()); await finishHome(m, r.done);
     } finally { m.end(); }
   });
 }
@@ -559,7 +576,7 @@ for (const look of TAIL) test(`${look}：路线卡晚到，清点那一页去掉
 });
 for (const look of ['stardust', 'cyber']) test(`${look}：盖完章，掀开和盖章用的整图放掉，之后照样翻、照样合；等盖章的时候最多备两页`, async () => {
   const m = mount({ look, film: true, data: { ...full(null), wait: true } }), r = reel(m);
-  try { await until(m, () => m.vm._job.hot, '热好'); const b = m.vm._job.sceneBook, { spent } = b; let gone = 0; b.spent = () => { const was = m.log.freed; spent(); gone += m.log.freed - was; }; m.go(); await until(m, () => r.d.btn === '盖章', '盖章'); await m.run(1200); assert.equal(gone, 0); assert.ok(r.film().stock.held.length <= 2); m.vm.onButton(); await until(m, () => r.d.btn === '回到票夹', '盖好'); await m.run(64); assert.equal(gone, look === 'cyber' ? 2 : 1); await r.to(b.sheets + 1); await r.to(b.sheets); m.vm.onButton(); await until(m, r.done, '合好', 2600); } finally { m.end(); }
+  try { await until(m, () => m.vm._job.hot, '热好'); const b = m.vm._job.sceneBook, { spent } = b; let gone = 0; b.spent = () => { const was = m.log.freed; spent(); gone += m.log.freed - was; }; m.go(); await until(m, () => r.d.btn === '盖章', '盖章'); await m.run(1200); assert.equal(gone, 0); assert.ok(r.film().stock.held.length <= 2); m.vm.onButton(); await until(m, () => r.d.btn === '回到票夹', '盖好'); await m.run(64); assert.equal(gone, look === 'cyber' ? 2 : 1); await r.to(b.sheets + 1); await r.to(b.sheets); m.vm.onButton(); await finishHome(m, r.done); } finally { m.end(); }
   await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
 });
 };

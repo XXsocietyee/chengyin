@@ -29,6 +29,7 @@
 .rp__reel { transition: transform .22s var(--cy-ease-run-back); }
 .rp__d { height: 52px; line-height: 52px; padding-left: 2px; white-space: nowrap; }
 .rp__n--hp { color: var(--rp-hp); }
+.rp__n--luck.is-full,
 .rp__n--sta { color: var(--rp-sta); }
 .rp__n--luck { color: var(--rp-luck); }
 .rp__k { height: 17px; margin-top: 8px; font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; white-space: nowrap; } /* ds-ok */
