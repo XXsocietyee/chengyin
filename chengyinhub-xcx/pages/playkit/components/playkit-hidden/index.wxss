@@ -57,16 +57,16 @@
 .k--sky .hd__ring { box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9); } /* ds-ok Skyline 白描边环,无同值 token */
 .k--sky .hd__ring--ok { box-shadow: 0 0 0 6rpx var(--gk-mark-ok); }
 
-.crafted.hd .hd__slot {min-height:0}
-.crafted.hd .hd__frame {border:0}
 .crafted.hd .hd__scene {border-radius:var(--edge)}
-.crafted .beam {box-shadow:0 0 60rpx 1300rpx #05050899;background:radial-gradient(circle,#ffd6712b,transparent);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
+.crafted .beam {width:52%;padding-top:52%;box-shadow:0 0 0 2200rpx rgba(3,9,23,.78);background:radial-gradient(circle,rgba(255,228,155,.18),transparent 32%,rgba(3,9,23,.18) 47%,rgba(3,9,23,.78) 70%);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
 .crafted .bright {transform:translate(-50%,-50%) scale(10);opacity:0}
 .crafted .spot {border-radius:48% 52% 46% 54%;box-shadow:0 0 0 6rpx var(--hi);animation:bloom .23s ease-out}
 .crafted.still .spot,.crafted.still .beam {animation:none;transition:none}
 
-.crafted.hd .hd__slot { margin: auto 0; }
 .crafted.hd .acts { padding-top: 24rpx; }
 .crafted.hd .sbtn2 { min-height: 44px; }
-.crafted.hd .beam { height: 0; border: 2rpx solid #fff6; }
-.crafted.hd .beam.bright { border-color: transparent; }
+.crafted.hd .beam {height:0;pointer-events:none}
+.crafted.hd .hd__frame {border:0;background:#091225}
+.crafted.hd .hd__slot {min-height:0;margin:auto 0;width:100%;max-width:43vh;align-self:center}
+.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
+.crafted.paper {--hi:#f9b187}

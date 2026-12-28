@@ -3,7 +3,7 @@
      对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="fader" src="./fader.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
   <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
@@ -28,8 +28,16 @@
       <view wx:for="{{rows}}" wx:key="id" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
         data-id="{{item.id}}" bindtap="onArtPick" hover-class="pressed" hover-start-time="0" aria-role="button"
         aria-label="{{item.label}}" aria-pressed="{{selectedId === item.id}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
-        <view class="wheels"><view class="wheel"></view><view class="wheel"></view></view>
-        <view class="recording"><text>{{item.label}}</text><view class="signal"></view></view>
+        <view class="wheels" aria-hidden="true">
+          <view wx:for="{{2}}" wx:for-item="side" wx:key="*this" class="wheel {{side ? 'takeup' : ''}}">
+            <view class="hub"><view wx:for="{{3}}" wx:key="*this" class="spoke" style="transform:rotate({{index * 120}}deg)"></view></view>
+          </view>
+        </view>
+        <view class="recording"><text>{{item.label}}</text>
+          <view class="signal" aria-hidden="true">
+            <view wx:for="{{25}}" wx:for-item="bar" wx:for-index="n" wx:key="*this" class="pulse" style="height:{{14 + ((n * 13 + index * 3) % 19) * 4}}%"></view>
+          </view>
+        </view>
       </view>
     </view>
     <view wx:if="{{art && !locked}}" class="acts">

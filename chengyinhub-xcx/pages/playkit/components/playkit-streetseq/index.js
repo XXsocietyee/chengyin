@@ -6,6 +6,15 @@ const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { toList } = require('../../utils/kit-list.js');
 
+// 发布器为地标生成编号。只给方向词画箭头，地标仍显示原名。
+function turnOf(item) {
+  if (item.id === 'L' || /^(左|左转|向左|←)$/.test(item.label)) return -90;
+  if (item.id === 'R' || /^(右|右转|向右|→)$/.test(item.label)) return 90;
+  if (item.id === 'F' || /^(前|上|直|前进|向前|向上|直走|直行|↑)$/.test(item.label)) return 0;
+  if (item.id === 'B' || /^(后|下|后退|向后|向下|掉头|↓)$/.test(item.label)) return 180;
+  return null;
+}
+
 // 只用玩家已走的步。地标无方位时沿路排列，不猜终点或错误步。
 function road(steps, k) {
   let x = 0, y = 0, turn = -90;
@@ -15,7 +24,7 @@ function road(steps, k) {
     const id = s.deg == null ? s.id : D.dirOf(s.deg, k.directions);
     const compass = rose.findIndex(p => p.id === id);
     if (k.mode !== 'tap' && compass >= 0) turn = compass * 45 - 90;
-    else if (id === 'L' || id === 'R') turn += id === 'L' ? -90 : 90;
+    else turn += turnOf(toList(k.icons).find(icon => icon.id === id) || { id }) || 0;
     segments.push({ angle: turn, length: 1 });
   }
   segments.forEach(s => {
@@ -48,6 +57,14 @@ Component({
       if (this.data.art && this.data.show && this.data.sensor && !this.data.k.finished && !this.data.k.passed) this._start();
     },
   },
+  observers: {
+    art(value) {
+      if (value && this.data.show && this.data.k.mode && !this.data.path) {
+        this._drawPads(this.data.k);
+        this._steps(this._st || []);
+      }
+    },
+  },
   methods: {
     onClose() { this._close(); },
     onHint() { this._hint(); },
@@ -62,9 +79,17 @@ Component({
       if (first) { this._fb = false; this._steps([]); }
       else if (!this.data.art && (kit.attempts || 0) !== this._seen) this._steps([]);
       const sensor = heading && !this._fb && !kit.finished && !(this.data.art && kit.passed);
-      this.setData({ sensor, pads: heading ? D.rose(kit.directions) : toList(kit.icons) });
+      this.setData({ sensor });
+      this._drawPads(kit);
       this._steps(this._st || [], kit.length);
       if (sensor) this._start(); else this._stop();
+    },
+    _drawPads(kit) {
+      const heading = kit.mode !== 'tap';
+      const pads = heading ? D.rose(kit.directions) : toList(kit.icons);
+      this.setData({ pads: !this.data.art ? pads : pads.map((item, i) => ({
+        ...item, angle: heading ? i * 360 / pads.length : turnOf(item),
+      })) });
     },
     _steps(steps, n) {
       const dots = [];

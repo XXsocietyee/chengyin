@@ -63,6 +63,11 @@ Component({
     gres: null,
   },
   observers: {
+    art(value) {
+      if (value && this.data.show && this._signature && this.data.v.goals.some(g => !g.icon)) {
+        this._render(this._order || []);
+      }
+    },
     failureSeq(value) {
       if ((this.data.art && value === this._failure) || !value || this.data.passed || this.data.finished) return;
       this._submittedAt = 0;
@@ -123,12 +128,14 @@ Component({
       const v = plan.view(cfg, order, receipt(this.data));
       if (this.data.art) v.goals.forEach((g, i) => {
         const goal = cfg.goals[i];
-        if (!g.label) g.label = cfg.items.find(t => t.id === (goal.need || goal.keep))?.name || '';
+        const item = cfg.items.find(t => t.id === (goal.need || goal.keep));
+        if (!g.label) g.label = item?.name || '';
+        g.icon = plan.ICONS.includes(item?.icon) ? item.icon : 'parcel';
       });
       if (this.data.art && this.data.passed && v.goalCount === 1) {
         // 只在已通过的单目标交换中，把实际交出去的物品摆到对面。
         const trade = v.offers.find(o => o.used && o.get === cfg.goals[0].need);
-        if (trade) v.given = trade.giveName;
+        if (trade) { v.given = trade.giveName; v.givenIcon = trade.giveIcon; }
       }
       // 预演顺序只是组件内部状态(界面渲染的是 v),不走 setData
       this._order = order;

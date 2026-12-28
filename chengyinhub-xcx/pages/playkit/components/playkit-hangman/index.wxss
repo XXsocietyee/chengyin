@@ -156,10 +156,14 @@
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }
 
 .crafted .hm__cta--in {position:relative;left:auto;right:auto;bottom:auto}
-.crafted .hm__board {align-self:stretch;justify-content:center;border-radius:var(--edge);padding:48rpx 12rpx}
-.crafted .hm__word-row {max-width:100%;gap:12rpx}
-.crafted.hm .hm__cell {position:relative;width:90rpx;height:154rpx;line-height:154rpx;background:var(--ink8);color:var(--face);border-radius:var(--edge);font-family:serif}
-.crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--face)}
+.crafted.hm .lp__row {display:flex;flex-direction:row;justify-content:center;width:100%;gap:8rpx}
+.crafted.hm .hm__board {display:flex;flex-direction:row;align-self:stretch;justify-content:center;border-radius:var(--edge);padding:36rpx 12rpx 48rpx;background:#101b2e;border:6rpx solid #384862;box-sizing:border-box}
+.crafted .hm__word-row {flex-direction:row;max-width:100%;gap:8rpx;justify-content:center;flex-wrap:wrap;row-gap:30rpx}
+.crafted.hm .hm__cell {position:relative;width:180rpx;height:274rpx;line-height:274rpx;background:#fff9ee;color:#121a2b;border-radius:10rpx;font-family:"Songti SC",serif;font-size:104rpx;box-shadow:inset 0 -7rpx 0 #c9cbd2}
+.crafted.hm .long-row .hm__cell {flex:1 0 15%;max-width:146rpx;height:210rpx;line-height:210rpx;font-size:76rpx}
+.crafted.hm .long-row {width:100%}
+.crafted.hm .lp__key {flex:1;max-width:13%;min-width:0}
+.crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:#151f32}
 .crafted.hm .hm__cell::after {content:"";position:absolute;bottom:-22rpx;left:46%;width:10rpx;height:10rpx;border-radius:50%;background:var(--face);transition:background .18s;transition-delay:calc(var(--i) * 90ms)}
 .crafted.hm .hm__cell.is-ok::after {background:var(--hi);box-shadow:0 0 16rpx var(--hi)}
 .crafted.hm .hm__cell.is-active {box-shadow:inset 0 0 0 5rpx var(--hi)}
@@ -211,3 +215,5 @@
 .hm--keys.hm--reduced .hm__board, .hm--keys.hm--reduced .hm__cell.is-typed, .hm--keys.still .hm__board,
 .hm--keys.hm--reduced .hm__cell::after, .hm--keys.still .hm__cell { transition: none; animation: none; }
 .hm--keys.still .hm__cell.hm__press, .hm--keys.still .hm__cell.is-pop, .hm--keys.hm--reduced .hm__board { transform: none; }
+.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
+.crafted.paper {--hi:#f9b187}

@@ -158,15 +158,19 @@
 .k--sky .bt__thing .bt-ic::before { background: linear-gradient(var(--gk-on), var(--gk-on)) center/92% 92% no-repeat; }   /* 背包胶囊里的图标:上面 .bt__thing .bt-ic::before 整块填色压过了 92% 那条 → Skyline 四边又出方框;同 .bt-ic 只填居中 92% */
 @supports (display: block) { .bt-ic::before { background: currentColor; } }
 
-.crafted .scale {padding:194rpx 3% 88rpx}
-.scale .arm {left:24%;right:24%;top:54rpx;transform:rotate(9deg);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
-.scale .arm::before {display:none}
-.scale .arm::after {content:"";position:absolute;left:50%;top:50%;width:28rpx;height:28rpx;margin:-14rpx;border-radius:50%;background:var(--ink8)}
-.scale::before {content:"";position:absolute;top:56rpx;bottom:26rpx;left:50%;border-left:7rpx solid var(--ink8)}
-.scale .pan {transform:translateY(-24rpx);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
-.scale .goal {transform:translateY(24rpx);color:var(--hi)}
-.scale .pan::before,.scale .pan::after {content:"";position:absolute;bottom:100%;left:50%;height:142rpx;border-left:3rpx solid var(--ink8);transform-origin:top;transform:rotate(22deg)}
-.scale .pan::after {transform:rotate(-22deg)}
+.crafted.bt .bt__undo {align-self:center;width:44px;height:44px;margin-top:8rpx;font-size:48rpx}
+.crafted.bt .scale {flex-direction:row;padding:70rpx 3% 108rpx;min-height:41vh;margin:auto 0;align-items:stretch;background:transparent;box-shadow:none;border:0}
+.stand {position:absolute;top:46rpx;bottom:30rpx;left:50%;margin-left:-5rpx;width:10rpx;background:var(--ink8)}
+.foot {position:absolute;bottom:0;left:-105rpx;width:220rpx;height:18rpx;border-radius:8rpx;background:var(--ink8)}
+.scale .arm {left:22%;right:22%;top:65rpx;height:10rpx;background:var(--ink8);transform:rotate(9deg);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
+.scale .arm::before,.scale .pan::before {display:none}
+.pivot {position:absolute;left:50%;top:50%;width:32rpx;height:32rpx;margin:-16rpx;border-radius:50%;background:var(--hi);box-shadow:0 0 0 4rpx var(--face)}
+.scale .pan {width:40%;min-height:174rpx;box-sizing:border-box;padding:46rpx 0 8rpx;transform:translateY(-28rpx);transition:transform .64s cubic-bezier(.2,1.65,.4,1);border:0}
+.scale .goal {transform:translateY(28rpx);color:var(--hi)}
+.scale .load {position:relative;max-width:100%;align-self:center;padding:4rpx 12rpx;background:#081020;border-radius:12rpx}
+.sling {position:absolute;top:0;bottom:0;left:50%;width:3rpx;background:var(--ink8);transform-origin:50% 0;transform:rotate(18deg) scaleY(1.05)}
+.sling.right {transform:rotate(-18deg) scaleY(1.05)}
+.bowl {position:absolute;top:100%;left:0;width:100%;height:28rpx;border-radius:0 0 50% 50%;background:var(--ink8)}
 .scale.loaded .arm {transform:rotate(5deg)}
 .loaded .pan {transform:translateY(-13rpx)}
 .loaded .goal {transform:translateY(13rpx)}
@@ -179,3 +183,15 @@
 .crafted.bt .bt__undo, .crafted.bt .bt__offer, .scale-confirm { min-height: 44px; }
 .crafted.bt .pan { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .crafted.bt .pan .load { overflow-wrap: anywhere; }
+
+.crafted.bt .bt__offers {flex-direction:row;flex-wrap:wrap;justify-content:center;flex:none}
+.crafted.bt .bt__offer {flex:1 0 27%;max-width:31%;min-width:0;align-items:center;justify-content:center;padding:18rpx 6rpx;border-radius:var(--edge);text-align:center;word-break:break-all}
+.crafted.bt .bt-ic::before {background:linear-gradient(#f6f5ef,#f6f5ef) center/92% 92% no-repeat}
+.crafted.bt .goal .bt-ic::before {background:linear-gradient(var(--hi),var(--hi)) center/92% 92% no-repeat}
+.crafted.bt .is-used .bt-ic::before {background:linear-gradient(#071021,#071021) center/92% 92% no-repeat}
+.crafted.bt .bt-ic {width:78rpx;height:78rpx;margin:0 auto 8rpx}
+.crafted.bt .bt__offer.is-ready {box-shadow:inset 0 0 0 3rpx var(--hi)}
+.crafted.bt .bt__offer.is-off {opacity:.58}
+.crafted.bt .bt__offer.is-used {background:var(--hi);color:#071021}
+.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
+.crafted.paper {--hi:#f9b187}

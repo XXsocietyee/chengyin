@@ -3,7 +3,7 @@
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
-<cy-play-stage wx:if="{{!still}}" id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
+<cy-play-stage wx:if="{{!still}}" id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
   <view style="{{dockBottom == null ? '' : 'padding-bottom:calc(260rpx + ' + dockBottom + 'px)'}}"
@@ -61,17 +61,23 @@
               aria-role="button" aria-label="清空" aria-disabled="{{!poolCanClear}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{poolCanClear ? 0 : 1}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
       </block>
       <block wx:elif="{{mode === 'type'}}">
-        <view wx:if="{{art}}" class="dice-hero tag">
-          <view class="hole" aria-hidden="true"></view>
+        <view wx:if="{{art}}" class="tag">
           <view wx:if="{{title}}" class="tag-question pe pe--blur" aria-role="text">{{title}}</view>
-          <view wx:for="{{misses}}" wx:key="n" class="tag-miss" aria-hidden="true">{{item.text}}</view>
-          <view class="tag-type" aria-hidden="true">
-            <text wx:if="{{passed || lettering == null}}">{{typed}}</text>
-            <block wx:elif="{{!typeWrong || !misses.length}}">
-              <text wx:for="{{lettering}}" wx:key="id" class="tag-letter">{{item.ch}}</text>
-            </block>
+          <view class="dice-hero luggage">
+            <view class="tag-stock" aria-hidden="true">
+              <view class="tag-cut"><view class="tag-corner"></view><view class="tag-corner right-cut"></view></view>
+            </view>
+            <view class="hole" aria-hidden="true"><view class="tag-cord"></view></view>
+            <view class="tag-print" aria-hidden="true"><text>失物招领</text><view class="serial">No.</view></view>
+            <view wx:for="{{misses}}" wx:key="n" class="tag-miss" aria-hidden="true">{{item.text}}</view>
+            <view class="tag-type" aria-hidden="true">
+              <text wx:if="{{passed || lettering == null}}">{{typed}}</text>
+              <block wx:elif="{{!typeWrong || !misses.length}}">
+                <text wx:for="{{lettering}}" wx:key="id" class="tag-letter">{{item.ch}}</text>
+              </block>
+            </view>
+            <text wx:if="{{passed}}" class="seal" aria-hidden="true">✓</text>
           </view>
-          <text wx:if="{{passed}}" class="seal" aria-hidden="true">✓</text>
         </view>
         <!-- 真机 1219 P0:原来绑了 focus / selection-*,安卓上每敲一个字重渲染就把键盘收掉;答错后又自动弹起盖住反馈。
              这里只留 value(组件不随按键回写它),键盘只由玩家自己点出来 -->
@@ -227,7 +233,7 @@
 </cy-play-stage>
 
 <view wx:if="{{dock && !dockEnded && !passed && !finished && ctaLabel !== '继续'}}"
-      class="qa__entry gk-skin {{dock}} {{reducedMotion ? 'qa--reduced' : ''}}"
+      class="qa__entry gk-skin {{art ? 'tag-dock' : ''}} {{dock}} {{reducedMotion ? 'qa--reduced' : ''}}"
       style="{{dockBottom == null ? '' : 'bottom:' + dockBottom + 'px'}}">
   <input class="qa__input gk-gin {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" disabled="{{submitted}}"
          aria-label="输入答案" placeholder="输入答案" placeholder-class="qa__ph gk-gin-ph"

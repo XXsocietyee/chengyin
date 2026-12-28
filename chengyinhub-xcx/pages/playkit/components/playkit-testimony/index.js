@@ -37,6 +37,12 @@ Component({
       }
       this.setData({ pips, idx, cur: list[idx] || null, picking: !fresh && this.data.picking });
     },
+    onInspect(e) {
+      if (!this.data.art || !this.data.show || this._sending || !this._ready()) return;
+      if (!toList(this.data.k.statements)[e.currentTarget.dataset.i]?.id) return;
+      this.onGo(e);
+      this.onPress();
+    },
     onGo(e) {
       const n = toList(this.data.k.statements).length;
       const d = e.currentTarget.dataset;

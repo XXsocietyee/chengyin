@@ -172,6 +172,10 @@ Component({
   },
   lifetimes: { detached() { this._endDrag(); gkResult.clearTimers(this); clearTimeout(this._sendT); } },
   observers: {
+    // 台面可在量程之后才传入外观。只补画当前档位，不重开本局。
+    art(value) {
+      if (value && this.data.show && this._ticks && !this.data.scale) this._paint(this._index);
+    },
     failureSeq: function (value) {
       if (this.data.art && (!this._pending || value === this._failure)) return;
       if (!value || this.data.locked) return;
@@ -214,10 +218,6 @@ Component({
       if (this.data.art && this._begunSig !== sig) {
         this._missed = new Set();
         if (this._retry) this._missed.add(nearestIndex(ticks, this.data.guess));
-        const wave = Array.from({ length: 32 }, (_, i) => ({
-          i, height: Math.round(8 + 80 * Math.sin(i * Math.PI / 31) * Math.abs(Math.sin(i * .56))),
-        }));
-        this.setData({ wave });
         this._paintSig = null;
         this._pending = false;
         clearTimeout(this._sendT);
@@ -256,9 +256,22 @@ Component({
       const k = Math.max(0, Math.min(last, Number(i) || 0));
       this._index = k;
       if (this.data.art) {
+        if (!this.data.wave) {
+          const wave = Array.from({ length: 32 }, (_, i) => ({
+            i, height: Math.round(8 + 80 * Math.sin(i * Math.PI / 31) * Math.abs(Math.sin(i * .56))),
+          }));
+          this.setData({ wave });
+        }
         const scale = [];
+        // 只移动表盘，刻度与读数共用实际档位，短量程也铺开。
+        const span = Math.max(1, Math.min(last, 40));
+        const digits = Math.max(fmt(t[0]).length, fmt(t[last]).length);
+        const major = Math.ceil(span / (digits > 5 ? 2 : 4));
         for (let j = Math.max(0, k - 20); j <= Math.min(last, k + 20); j++) {
-          scale.push({ j, left: 50 + (j - k) * 2.5, label: j % 10 ? '' : fmt(t[j]), miss: this._missed?.has(j) || false });
+          const left = 50 + (j - k) * 100 / span;
+          if (left < 0 || left > 100) continue;
+          const label = left >= 12 && left <= 88 && !(j % major) && digits <= 8 ? fmt(t[j]) : '';
+          scale.push({ j, left, label, miss: this._missed?.has(j) || false });
         }
         this.setData({ scale, ratio: last ? Number((k / last).toFixed(4)) : 0, curText: fmt(t[k]) });
         return;

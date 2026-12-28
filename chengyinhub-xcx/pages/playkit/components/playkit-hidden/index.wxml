@@ -2,7 +2,7 @@
      眉题 + 题目 + 3:4 圆角大图 + 一句「点图里你觉得藏着的位置」;点哪儿在哪儿起一圈,
      没中那圈 0.7s 散掉,中了绿圈留下、画面压暗;全找到 → 绿勾 + 「找到了」 + 继续)。判定在服务端,坐标不下发。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}} {{_sky?'k--sky':''}}">

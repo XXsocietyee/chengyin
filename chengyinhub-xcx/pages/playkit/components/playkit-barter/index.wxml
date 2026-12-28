@@ -1,6 +1,6 @@
 <!-- 以物换物 · 交换规划。点卡只是预演,「就这样换」才交整串顺序;判定在服务端重放。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
   <view class="{{art}} g-col bt {{inline ? 'bt--in' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{_sky?'k--sky':''}}">
@@ -8,15 +8,22 @@
 
     <!-- 原型 .sub「目标：老唱片」:一行灰字。正式版可以有几个目标,顿号隔开;达成 / 服务端确认没达成时才在名字前出 ✓ / ✗(开局和原型一样只有字) -->
     <view wx:if="{{art}}" class="dice-hero scale {{passed ? 'balanced' : v.canUndo ? 'loaded' : ''}}">
-      <view class="arm"></view>
+      <view class="stand" aria-hidden="true"><view class="foot"></view></view>
+      <view class="arm" aria-hidden="true"><view class="pivot"></view></view>
       <view class="pan" aria-label="手上">
+        <view class="sling" aria-hidden="true"></view><view class="sling right" aria-hidden="true"></view><view class="bowl" aria-hidden="true"></view>
         <view class="load" wx:for="{{v.bag}}" wx:key="key">
-          <view wx:if="{{item.icon}}" class="bt-ic bt-ic--{{item.icon}}" aria-hidden="true"></view><text>{{item.name}}</text>
+          <view class="bt-ic bt-ic--{{item.icon || 'parcel'}}" aria-hidden="true"></view><text>{{item.name}}</text>
         </view>
       </view>
       <view class="pan goal">
-        <text wx:if="{{v.given}}" class="load" aria-label="已给出{{v.given}}">{{v.given}}</text>
-        <block wx:else><text class="load" wx:for="{{v.goals}}" wx:key="id" aria-label="目标：{{item.label}}">{{item.label}}</text></block>
+        <view class="sling" aria-hidden="true"></view><view class="sling right" aria-hidden="true"></view><view class="bowl" aria-hidden="true"></view>
+        <view wx:if="{{v.given}}" class="load" aria-label="已给出{{v.given}}">
+          <view class="bt-ic bt-ic--{{v.givenIcon || 'parcel'}}" aria-hidden="true"></view><text>{{v.given}}</text>
+        </view>
+        <block wx:else><view class="load" wx:for="{{v.goals}}" wx:key="id" aria-label="目标：{{item.label}}">
+          <view class="bt-ic bt-ic--{{item.icon}}" aria-hidden="true"></view><text>{{item.label}}</text>
+        </view></block>
       </view>
     </view>
     <view wx:else class="bt__goals pe pe--up">
@@ -44,16 +51,22 @@
             aria-role="button" aria-disabled="{{item.state !== 'ready'}}"
             aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{item.state === 'ready' ? 0 : 1}}" hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
-        <!-- 原型 .bt__o:上一行小字(谁换),下一行「给 → 得」;换不了的「还换不了」靠右挂在下一行(原型 ::after float:right) -->
-        <text class="bt__key">{{item.used ? item.step : item.key}}</text>
-        <view class="bt__swap">
-          <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
-          <text class="bt__swap-n">{{item.giveName}}</text>
-          <view class="bt__arrow" aria-hidden="true"><cy-icon name="arrow-right" size="28" /></view>
-          <view wx:if="{{item.getIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.getIcon}}" aria-hidden="true"></view>
-          <text class="bt__swap-n">{{item.getName}}</text>
-          <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>
-        </view>
+        <block wx:if="{{art}}">
+          <view class="bt-ic bt-ic--{{item.getIcon || 'parcel'}}" aria-hidden="true"></view>
+          <text>{{item.getName}}</text>
+        </block>
+        <block wx:else>
+          <!-- 原型 .bt__o:上一行小字(谁换),下一行「给 → 得」;换不了的「还换不了」靠右挂在下一行(原型 ::after float:right) -->
+          <text class="bt__key">{{item.used ? item.step : item.key}}</text>
+          <view class="bt__swap">
+            <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
+            <text class="bt__swap-n">{{item.giveName}}</text>
+            <view class="bt__arrow" aria-hidden="true"><cy-icon name="arrow-right" size="28" /></view>
+            <view wx:if="{{item.getIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.getIcon}}" aria-hidden="true"></view>
+            <text class="bt__swap-n">{{item.getName}}</text>
+            <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>
+          </view>
+        </block>
       </view>
     </view>
 
@@ -77,9 +90,9 @@
     <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收)。
          VERDICT 1210-8(lead b14):判定那一行排在它上面 —— 高卡在小屏上「重来」已到屏底,排在下面的 ✗ 只露出半个 -->
     <view class="gk-hint" wx:if="{{hintOn && !passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
-    <view class="bt__undo" wx:if="{{!passed && (!art || !finished)}}" bindtap="onUndo"
+    <view class="bt__undo" wx:if="{{!passed && (!art || (!finished && v.canUndo))}}" bindtap="onUndo" hover-start-time="0"
           aria-role="button" aria-label="重来，背包回到开局"
-          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80">重来</view>
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80"><text wx:if="{{art}}" aria-hidden="true">↶</text><text wx:else>重来</text></view>
   </view>
 
   <!-- 原型没有这颗钮:换到目标那一下就结。正式版的判定在服务端重放,所以留一颗「就这样换」,
