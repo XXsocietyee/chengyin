@@ -20,7 +20,16 @@ function createFx(make) {
     /* 扬尘那一小张先画好，不等脚落地 */
     ready(T, ...more) { more.concat(T.kind === 'space' ? [] : [T.g1 || T.lit]).forEach(soft); },
     /* 走了 ds 这么远；每 1.35 落一个脚印，左右脚各一边。原型是按镜头的左右分的，横着走也一样 */
-    walked(q, dx, dd, ds) { walk += ds; if (walk < 1.35) return; walk = 0; push(foot, { X: q.X - .7 * side, s: q.s, t: 0 }, MAX.foot); side = -side; },
+    walked(q, dx, dd, ds, trail) {
+      walk += ds;
+      while (walk >= 1.35) {
+        walk = trail ? walk - 1.35 : 0;
+        const k = walk / ds;
+        push(foot, { X: q.X - dx * k - .7 * side, s: q.s - dd * k, t: 0 }, MAX.foot);
+        if (trail && trail.color) this.puff(foot[foot.length - 1], 1, trail.color);
+        side = -side;
+      }
+    },
     puff(q, m, color, y) { for (let i = 0; i < m; i++) push(puff, { X: q.X + (r() - .5) * 1.5, s: q.s + (r() - .5), y: (y || 0) + .3, vx: (r() - .5) * 5, vy: 1.5 + r() * 2.4, vs: (r() - .5) * 4, t: 0, k: y ? .5 : 1, c: color }, MAX.puff); },
     ring(q, v) { push(ring, { X: q.X, s: q.s, t: 0, v: v == null ? 1 : v }, MAX.ring); },
     /* 贴地的一圈，0.6 秒扩开就没。照原型 ping()：内半径 .8、外半径 1，再乘 big */

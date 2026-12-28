@@ -8,7 +8,7 @@ const { idOf } = require('./pets.js');
 const DIR = 'dice-pet', QUIET = 4000, TRIES = 3, PAUSE = 500, LANES = 2;
 const LIST = {   // 先后就是先用到的先下。开局那几张是掷骰一趟真用到的，和掷骰组对过
   open: ['idle', 'walk', 'talk', 'poke', 'sniff', 'walkr', 'walkf', 'cheer', 'sad'].map(a => [a, 'stage']).concat([['idle', 'small']]),
-  story: [['idle', 'small'], ['walk', 'small'], ['talk', 'small'], ['walkb', 'stage'], ['walks', 'stage'], ['walkq', 'stage'], ['sleep', 'stage']]
+  story: [['idle', 'small'], ['walk', 'small'], ['talk', 'small']].concat(Object.keys(require('./clips.js').CLIP).map(a => [a, 'stage']))
 };
 
 function createStore(api, clock) {

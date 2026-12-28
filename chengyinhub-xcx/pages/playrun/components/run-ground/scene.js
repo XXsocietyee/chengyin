@@ -14,7 +14,7 @@ const { view: viewOf, toScreen, heading } = require('../run-pet/space.js');
 const { create, homeLight, S0 } = require('./ground.js');
 const { createFx } = require('./fx.js');
 const { createThings } = require('./things.js');
-const { theme, rgba, WHITE } = require('./themes.js');
+const { theme, rgba, WHITE, LAND } = require('./themes.js');
 const { bubble } = require('./talk.js'), { read } = require('../../core/lines.js');
 const { createPic } = require('./pic.js'), { wet: wetOf } = require('../scene-pic/scene.js');
 const L = require('./lens.js');
@@ -32,11 +32,13 @@ function createScene(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, make = o.make;
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
   const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
-  const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
+  const petMode = () => o.scene && mode !== 'duel';
+  let typing = false, speed = 0;
+  const actor = createActor({ clock: now, sheets, idleFirst: petMode(), reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
   let flat = 0, lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top, crown = size.top / .98;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
-  const seat = () => { const q = viewOf(mode, W, H), t = mode === 'duel' && o.data && o.data.tall; return t ? { ...q, tall: t } : q; };   // data.tall：掷骰时站在最近处有多高
+  const seat = () => { const q = viewOf(typing && petMode() ? 'chat' : mode, W, H, petMode()), t = mode === 'duel' && o.data && o.data.tall; return t ? { ...q, tall: t } : q; };   // data.tall：掷骰时站在最近处有多高
   let goal = seat(), v = { ...goal }, T = theme(look, pal, mode, o.scene), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
@@ -142,11 +144,25 @@ function createScene(o) {
     carryOn(dt);
     const m = lag && mover.moving ? { moving: true, ...heading(L.toLand(v, mover.goal).X - L.toLand(v, mover.at()).X, -lag) } : mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
     if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
-    if (was && !away && !reduced) { const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds); if ((m.moving || lag > .3 || /^play/.test(mode) && /^walk/.test(actor.want || '') && !actor.posed) && L0 > 1e-4 && L0 < 6) { if (!quiet) fx.walked(q, dx, ds, L0); if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < L0 / 1.35) fx.puff(q, 1); } if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3); }
+    speed = 0;
+    if (was && !away && !reduced) {
+      const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds);
+      if ((m.moving || lag > .3 || /^play/.test(mode) && /^walk/.test(actor.want || '') && !actor.posed) && L0 > 1e-4 && L0 < 6) {
+        if (petMode()) {
+          speed = dt ? L0 / dt : 0;
+          const color = speed > 13 && T.kind !== 'space' && (T.look === 'survival' ? WHITE : T.look === 'cyber' ? [140, 140, 140] : LAND[T.look].g1);
+          if (!quiet) fx.walked(q, dx, ds, L0, { color });
+        } else {
+          if (!quiet) fx.walked(q, dx, ds, L0);
+          if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < L0 / 1.35) fx.puff(q, 1);
+        }
+      }
+      if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3);
+    }
     was = { ...q, hop: b.hop, hop0: b.hop > .01 ? Math.max(was && was.hop > .01 ? was.hop0 : 0, b.hop) : 0 };
-    fx.step(dt, T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
+    fx.step(dt, petMode() ? LAND[T.look] : T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
     lay();
-    const lively = !reduced && (T.dust || T.kind === 'space' || T.kind === 'snow' || T.live), rising = !reduced && (old || born == null || t - born < RISE);
+    const lively = petMode() && T.kind === 'space' || !reduced && (T.dust || T.kind === 'space' || T.kind === 'snow' || T.live), rising = !reduced && (old || born == null || t - born < RISE);
     const key = [away ? '' : actor.key(), b.hop.toFixed(3), [].concat(b.squash).map(n => n.toFixed(3)), b.lean.toFixed(3), b.soft ? [b.soft.x, b.soft.y, b.soft.dx, b.soft.dy].map(n => n.toFixed(4)) : '', swing.toFixed(3), p.x.toFixed(4), p.near.toFixed(4), sink.toFixed(3), lift.toFixed(3), card ? card.src || 1 : '', card && !reduced ? t >> 5 : '', v.hor.toFixed(1), v.tall.toFixed(1), cam.s.toFixed(3), things.ver, ver, tint.dark, tint.rim, tint.color, tint.gain ? tint.gain.key : '', fx.live || rising ? t : lively ? Math.floor(t / AMB) : ''].join();
     if (key === last || (st.name && sheets && !sheets.get(st.name))) return false; last = key; s.st = st; s.body = { ...b, swing }; return true;
   }
@@ -170,15 +186,18 @@ function createScene(o) {
   const castBuf = r => { const m = s.st && s.st.name && petBuf(r); return m ? { ...m, key: buf.key } : null; };
   const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
   function paint(x) {
-    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16 + dip, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
+    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = petMode() ? (reduced ? 0 : Math.sin(t / 150) * clamp(speed / 13, 0, 1) * .16) : T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16 + dip, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
-    if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
+    if (T.kind === 'space') fx.stars(x, v, reduced && !petMode() ? 0 : sec, rise);
     if (T.floor) { const g = x.createLinearGradient(0, v.hor, 0, H); T.floor.forEach((c, i) => g.addColorStop(i, rgba(c, rise))); x.fillStyle = g; x.fillRect(0, v.hor, W, H - v.hor); }
-    x.save(); /* 走路时镜头一起一伏，照网页整个画面都动：地面绕地平线拉一点，立着的东西和宠物按远近各挪一点 */ const up = bob / L.EYE; if (up) { r.y += (r.y - v.hor) * up; x.translate(0, v.hor); x.scale(1, 1 + up); x.translate(0, -v.hor); } ground.paintGround(x, v, T, sec, C); if (T.kind === 'pic') pic.shine(x, v, T, dice, eye, rise); fx.low(x, v, T, sec, cam, rise, reduced, T.duel ? light : null);
-    const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, T, T.kind === 'pic' ? { shadow: (c, w, l, d, rx, rz, q, a, e) => pic.stand(c, w, T, l, rx, e.h, a) } : fx, 1);
-    const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if ((T.kind !== 'space' || T.floor) && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
+    // 场景图沿用原来的光影；脚印和雾只取宠物地面的参数。
+    const land = petMode() && T.kind === 'pic' && LAND[T.look];
+    const tracks = land ? { ...T, sh: land.sh, step: land.step, life: land.life } : T;
+    x.save(); /* 走路时镜头一起一伏，照网页整个画面都动：地面绕地平线拉一点，立着的东西和宠物按远近各挪一点 */ const up = bob / L.EYE; if (up) { r.y += (r.y - v.hor) * up; x.translate(0, v.hor); x.scale(1, 1 + up); x.translate(0, -v.hor); } ground.paintGround(x, v, T, sec, C); if (T.kind === 'pic') pic.shine(x, v, T, dice, eye, rise); fx.low(x, v, tracks, sec, cam, rise, reduced, T.duel ? light : null);
+    const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, land || T, T.kind === 'pic' ? { make, shadow: (c, w, l, d, rx, rz, q, a, e) => pic.stand(c, w, T, l, rx, e.h, a) } : fx, 1);
+    const part = things.split(grip || toss ? 99 : r.near); if (!away && (!petMode() || s.st?.name)) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if ((T.kind !== 'space' || T.floor) && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise);
     if (focus) pic.gather(x, v, focus.x, focus.y, focus.r, focus.g, rise);
@@ -188,7 +207,7 @@ function createScene(o) {
     /* 网页的宠物是一张朝着镜头转的面片：站在边上时，靠外的脚低一点。头上的纸一起斜 */
     x.save(); if (!T.duel) { const q = L.toLand(v, spot()), a = Math.atan2(q.X, q.d), sk = (L.EYE - r.tall / L.pxAt(v, q.d) * .4) * Math.sin(a) * Math.cos(a) / q.d; x.transform(1, sk, 0, 1, 0, -sk * r.x); }
     /* 纸插在头后面，照原型 */
-    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, size.top), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (size.top - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (size.top - n[1]) * r.tall); x.rotate(sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
+    const cap = !away && (!petMode() || s.st?.name) && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, size.top), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (size.top - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (size.top - n[1]) * r.tall); x.rotate(sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad });
       const g = m && tint.gain && gainBuf(m, r); if (g) { x.globalCompositeOperation = 'lighter'; x.drawImage(g, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); x.globalCompositeOperation = 'source-over'; } } x.restore();
     things.paint(x, vt, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
@@ -239,7 +258,15 @@ function createScene(o) {
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     /* 镜头动了多少，地面单位。只有纸本掷骰的地跟着动 */
     gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'pic') ver++; },
-    tidy(on) { on = !!on; if (on === quiet) return; quiet = on; if (on) { fx.clear(); ver++; } },
+    tidy(on, chat) {
+      if (petMode() && typing !== !!chat) {
+        typing = !!chat;
+        turnTo(seat());
+        if (reduced) { v = { ...goal }; shift = null; }
+        mover.setView(goal);
+        ver++;
+      }
+      on = !!on; if (on === quiet) return; quiet = on; if (on) { fx.clear(); ver++; } },
     slim() {},
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
     /* 场景图换上了、台上静着：把远骰子照亮的那片路做好。它站的地方是定的（run-duel/engine/stage.js 的 rx、Rd）。srcs 是中、近两层在手机里的地址 */

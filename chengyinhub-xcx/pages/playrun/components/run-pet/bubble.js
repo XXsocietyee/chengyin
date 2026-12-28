@@ -1,7 +1,7 @@
 /* 气泡放哪。纯函数，单位 css px。断行、拆句在 core/lines.js，宽是 core/measure.js 量出来的；最多四行，字不小于 13，放不下就拆成两句先后说。
    layout(text, { x, y, tall, W, H, place }) → { lines, left 或 right（贴着宠物的那一边，框万一变大往外长）, l 左沿, bottom, w, h, size, tail, text 这回说的, rest 还没说的 }
    x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 头顶一条（站到按钮右边的时候，话在按钮上面，不压按钮） */
-const { len, fill, big, LEAST } = require('../../core/lines.js'), { setBig } = require('../../core/measure.js');
+const { len, fill, big, LEAST, page, lines, MAX } = require('../../core/lines.js'), { setBig } = require('../../core/measure.js');
 const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190, GROW = 1.045;   // GROW：有的字体画出来比量的宽 4%，框会往屏边长，先按字的宽留出来
 /* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
 const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5, px: 13.5 };
@@ -15,11 +15,19 @@ function web(text, b, o) {
   return { ...f, lh: q.lh, py: n(py), px: n(px), pr: n(px + arrow), w: n(w), h: n(h), l: n(at), left: n(at), ...(q.left == null && { right: n(o.W - at - w) }), bottom: n(Math.max(EDGE + (o.safe || 0), Math.min(o.H - EDGE - h, bottom))), sink: n(8 * s * (q.zoom || 1)), tail: q.left != null ? 'l' : 'r' };
 }
 function layout(text, o) {
-  const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, z = o.size || {}, gap = o.tall * (z.side || HEAD.side), brow = o.tall * (HEAD.top - (z.top ? (.98 - z.top) * .6 : 0));   // brow：上沿离脚多高，矮的跟着低一点，不悬在头顶上
+  const card = o.card && o.place === 'head', half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, z = o.size || {}, gap = card ? 118 - 52 : o.tall * (z.side || HEAD.side), brow = card ? (CELL[1] - CELL[2]) * 104 / CELL[0] - 12 : o.tall * (HEAD.top - (z.top ? (.98 - z.top) * .6 : 0));   // brow：上沿离脚多高，矮的跟着低一点，不悬在头顶上
   const px = place === 'head' ? HEAD.px : q ? 13 : PX, py = place === 'low' ? 6 : PY, up = foot + o.tall + 8;
-  const max = place === 'head' ? Math.min(HEAD.wide * big(), (Math.max(o.x, o.W - o.x) - gap - EDGE - 2 * px) / GROW + 2 * px) : place === 'side' ? Math.min(WIDE * big(), Math.max(l, r)) : q ? Math.min(q.max * big(), o.W - q.right - EDGE) : o.W - 2 * EDGE;
+  const max = place === 'head' ? Math.min((o.inline ? 320 : card ? 236 : HEAD.wide) * big(), (Math.max(o.x, o.W - o.x) - gap - EDGE - 2 * px) / GROW + 2 * px) : place === 'side' ? Math.min(WIDE * big(), Math.max(l, r)) : q ? Math.min(q.max * big(), o.W - q.right - EDGE) : o.W - 2 * EDGE;
   const high = place === 'head' ? foot + brow - EDGE : q ? q.roof - q.least : place === 'low' ? o.H - EDGE - up : o.H - 2 * EDGE;
-  const f = fill(text, place === 'head' ? HEAD.size : q ? 15 : 14, { max, high, px, py, lh: LINE }), { w, h } = f, inside = v => Math.max(EDGE, Math.min(o.W - EDGE - w, v));
+  const inline = place === 'head' && o.inline;
+  const size = inline ? 22 : card ? 15 : place === 'head' ? HEAD.size : q ? 15 : 14;
+  // 缩小后先分页，不能把字号再缩一遍。
+  const per = (max - 2 * px - 2) / (size * big());
+  const count = Math.max(1, Math.min(MAX, Math.floor((high - 2 * py) / (size * big() * LINE))));
+  const first = inline ? page(text, [per], t => len(t) <= per * count && lines(t, per, count).length <= count ? {} : null, () => ({})) : { text };
+  const f = fill(first.text, size, { max, high, px, py, lh: LINE });
+  if (first.rest) f.rest += first.rest;
+  const { w, h } = f, inside = v => Math.max(EDGE, Math.min(o.W - EDGE - w, v));
   let left, bottom, tail = right ? 'l' : 'r';
   if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(76 /* 「边走边听」那一条在下面 */, foot + brow - h); tail = right ? 'hl' : 'hr'; }
   else if (q) { left = Math.max(EDGE, o.W - q.right - w); bottom = Math.max(q.least, Math.min(q.bottom, q.roof - h)); tail = 'b'; }

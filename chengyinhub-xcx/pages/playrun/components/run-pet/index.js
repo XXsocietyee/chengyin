@@ -172,6 +172,8 @@ Component({
           const { windowWidth, windowHeight } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
+          if (this._core) this._core.inline(!!small);
+          if (!!small !== !!this.data.inline) this.setData({ inline: !!small });
           const clearance = require('./clearance.js')(rows, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1);
           if (clearance !== this.data.clearance) this.setData({ clearance });
         });

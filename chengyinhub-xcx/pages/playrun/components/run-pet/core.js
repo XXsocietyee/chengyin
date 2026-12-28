@@ -37,7 +37,7 @@ function tugAt(g, t) {
 }
 function createPet(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, turns = sheets ? createTurns({ sheets }) : null;
-  const actor = createActor({ clock: now, sheets, reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
+  const actor = createActor({ clock: now, sheets, idleFirst: o.mode === 'corner', reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
   let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0, spin = null, tug = null, tint = { dark: 0, rim: 0, color: LIGHT };
@@ -74,7 +74,7 @@ function createPet(o) {
   }
 
   /* ---- 气泡 ---- */
-  const put1 = text => { const p = bub.at || P; return quiz && bub.place !== 'low' ? web(text, bub.box, { x: p.x, y: p.y, s: p.s, W, H, safe: o.safe, act: bub.tap }) : layout(text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, box: bub.box, size: sizeOf(o.pet) }); };
+  const put1 = text => { const p = bub.at || P; return quiz && bub.place !== 'low' ? web(text, bub.box, { x: p.x, y: p.y, s: p.s, W, H, safe: o.safe, act: bub.tap }) : layout(text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, inline: o.inline, card: o.storyCard, box: bub.box, size: sizeOf(o.pet) }); };
   function lay() {
     if (!bub) return; const b = put1(bub.text), side = b.pr != null;
     const cut = b.rest && !bub.rest; bub.text = b.text; bub.rest = b.rest + bub.rest; bub.act = actor.want;
@@ -223,6 +223,7 @@ function createPet(o) {
   return {
     act(name, ms, x) { if (away) return; used = now(); unspin(); halt(); actor.act(name, ms, x); lay(); },
     pose(name, frame, x) { if (away) return; used = now(); unspin(); halt(); actor.pose(name, frame, x); lay(); },
+    inline(value) { if (!!o.inline !== value) { o.inline = value; lay(); } },
     to, put, enter, leave, tuck, good, bad, calm, gone, hush, tap, bubble,
     at() { const p = where(), g = toGround(floor(), p.x, p.y); return { x: g.x, near: g.near }; },
     box() { const p = where(); return boxOf({ x: p.x, y: p.y, tall: TALL * p.s }, body.step().hop, sizeOf(o.pet)); },
