@@ -29,18 +29,21 @@ function createStock(book, on = () => {}, tail = () => 0, here = false) {
       [...have].forEach((i) => { if (!want.includes(i)) drop(i); });
       const i = want.find((k) => !have.has(k) && !(bad.get(k) > 2)), again = i === undefined ? want.find((k) => have.has(k) && old.has(k)) : undefined, k = i === undefined ? again : i;
       if (k === undefined) { // 清点那一页要重排：别的都备好了、人还没翻到它
-        if (!redo || at > n + tail()) return; const { said } = redo; redo = null; job = -1; Promise.resolve().then(() => book.again(said)).catch(() => {}).then(() => { job = null; if (!off) on(n); }); return;
+        if (!redo || at > n + tail()) return; const { said } = redo; redo = null; job = -1; Promise.resolve().then(() => !off && book.again(said)).catch(() => {}).then(() => { job = null; if (!off) on(n); }); return;
       }
       if (again !== undefined && have.size === MOST) { const far = want[want.length - 1]; if (far !== k) drop(far); } // 换画的时候新旧两张都在
       old.delete(k); job = k + 1; peak = Math.max(peak, have.size + 1);
-      Promise.resolve().then(() => book.load(k)).then(() => { have.add(k); }, () => { if (!have.has(k)) bad.set(k, (bad.get(k) || 0) + 1); }).then(() => {
+      Promise.resolve().then(() => !off && book.load(k)).then(() => { if (!off) have.add(k); }, () => { if (!off && !have.has(k)) bad.set(k, (bad.get(k) || 0) + 1); }).then(() => {
         if (displaced) { displaced = false; have.delete(k); bad.delete(k); if (!off) book.drop(k); }
         job = null; if (!off) on(k);
       });
     },
     // 清点那一页结局那句要换（路线卡到了，写在那边）：停着的时候重排
     again(said) { redo = book.again ? { said } : null; },
-    off() { off = true; },
+    off() {
+      off = true; redo = null; old.clear(); bad.clear();
+      have.forEach(drop);
+    },
   };
 }
 

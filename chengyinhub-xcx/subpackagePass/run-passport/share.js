@@ -32,18 +32,28 @@ function strip(x, w, y, trip, skin) {
 
 /* o：BOOK.md 的 open 要的那几样（不要 gl、dpr），另加 open、skin（skins/index.js 的那一份） */
 async function scene({ open, skin, ...o }) {
-  const { sw, sh, trip } = o, k = stillScale(sw, sh), W = Math.round(sw * k), H = Math.round(sh * k), canvas = wx.createOffscreenCanvas({ type: 'webgl', width: W, height: H }), gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true });
-  let book = null, out = null;
+  if (o.alive && !o.alive()) return '';
+  const { sw, sh, trip } = o, k = stillScale(sw, sh), W = Math.round(sw * k), H = Math.round(sh * k), canvas = wx.createOffscreenCanvas({ type: 'webgl', width: W, height: H });
+  let book = null, out = null, gl = null;
   try {
+    gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error('passport: 没有 WebGL');
     book = await open({ ...o, gl, dpr: k, ticket: null, pages: [], tail: [], once: true }); // 图上只有盖章那一跨页，前后的都不画
+    if (o.alive && !o.alive()) return '';
     const { Z, F } = book;
     book.shot({ ...createHand({ Z, F, still: true }).pose(), clock: T.from.home });
-    const low = pose(1, 0, Z).go([0, Z.H + Z.E, -13], F.s)[1] + F.open[1] + sh / 2, y0 = Math.max(0, Math.round((F.title - TOP) * k)), h = Math.min(H, Math.round((low + STRIP) * k)) - y0, row = W * 4, px = new Uint8Array(row * h);
-    gl.readPixels(0, H - y0 - h, W, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const low = pose(1, 0, Z).go([0, Z.H + Z.E, -13], F.s)[1] + F.open[1] + sh / 2, y0 = Math.max(0, Math.round((F.title - TOP) * k)), h = Math.min(H, Math.round((low + STRIP) * k)) - y0, row = W * 4;
     out = pen(W, h);
     const x = out.getContext('2d'), im = x.createImageData(W, h);
-    for (let j = 0; j < h; j += 1) im.data.set(px.subarray((h - 1 - j) * row, (h - j) * row), j * row);   // 显卡读出来是倒着的
+    // 直接读到成图的缓冲区，翻转只多留一行，不再同时持有两张全尺寸像素。
+    const px = new Uint8Array(im.data.buffer, im.data.byteOffset, row * h), line = new Uint8Array(row);
+    gl.readPixels(0, H - y0 - h, W, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let j = 0; j < Math.floor(h / 2); j += 1) {
+      const a = j * row, b = (h - 1 - j) * row;
+      line.set(px.subarray(a, a + row));
+      px.copyWithin(a, b, b + row);
+      px.set(line, b);
+    }
     x.putImageData(im, 0, 0);
     x.scale(k, k);
     strip(x, sw, h / k - STRIP / 2, trip, skin);
@@ -53,11 +63,14 @@ async function scene({ open, skin, ...o }) {
 
 // 平页：上下两面加一条。faces 上页、下页
 function flat({ pw, ph, faces, seal, photos, skin }) {
-  const h = 2 * ph + STRIP, k = stillScale(pw, h), out = pen(Math.round(pw * k), Math.round(h * k)), x = out.getContext('2d');
-  x.scale(k, k);
-  x.fillStyle = TONE.cover; x.fillRect(0, 0, pw, h);
-  faces.forEach((f) => { x.save(); paint(x, { w: pw, h: ph }, f, seal, photos, stuff(skin)); x.restore(); x.translate(0, ph); });
-  strip(x, pw, STRIP / 2, faces[1].trip, skin);
+  const h = 2 * ph + STRIP, k = stillScale(pw, h), out = pen(Math.round(pw * k), Math.round(h * k));
+  try {
+    const x = out.getContext('2d');
+    x.scale(k, k);
+    x.fillStyle = TONE.cover; x.fillRect(0, 0, pw, h);
+    faces.forEach((f) => { x.save(); paint(x, { w: pw, h: ph }, f, seal, photos, stuff(skin)); x.restore(); x.translate(0, ph); });
+    strip(x, pw, STRIP / 2, faces[1].trip, skin);
+  } catch (e) { freeCanvas(out); throw e; }
   return save(out);
 }
 
