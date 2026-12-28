@@ -85,7 +85,22 @@ public final class DiceRunView {
         out.set("say", say(rules, run, road, pet));
         out.put("hasClue", rules.hasClue);
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
-        out.set("miss", mid.path("final").asBoolean() && !won(mid) ? said(rules.miss, pet) : NODES.nullNode());
+        boolean lost = DiceRunExtras.lost(mid);
+        out.set("miss", lost && rules.lostLines.isEmpty() ? said(rules.miss, pet) : NODES.nullNode());
+        if (lost && !rules.lostLines.isEmpty()) {
+            out.set("lostLines", said(rules.lostLines, pet));
+            if (run.hasNonNull("lostItem")) {
+                out.set("lostItem", run.get("lostItem").deepCopy());
+                out.put("lostSceneSeen", false);
+            } else {
+                for (JsonNode item : out.path("items")) {
+                    if (!"mid".equals(item.path("from").asText())) continue;
+                    out.set("lostItem", item.deepCopy());
+                    out.put("lostSceneSeen", true);
+                    break;
+                }
+            }
+        }
         out.set("side", side(rules, run.path("side"), pet, session == null || session.getSeed() == null ? 0L : session.getSeed()));
         ObjectNode ending = DiceRunStory.ending(rules, run, endingId);
         out.set("ending", ending == null ? NODES.nullNode() : ending);
