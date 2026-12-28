@@ -7,6 +7,7 @@
 @import "/pages/playkit/style/answer-skin.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "../../style/same-accusation.wxss";
+@import "./opening.wxss";
 
 /* cy-playkit-qa · 三种问答共用一屏(原型真源:模板编辑页 v2 · playkit qa)
  * 配色只有黑白两版:暗版给夜里的店内(默认),亮版给白天的街区。不给自由配色 ——
@@ -102,11 +103,12 @@
   color: var(--gk-ink);     /* 原型 gameskin:星尘 .gin 顶沿 1px 高光 / 纸本底沿一道墨线,与选项行同一组 */
 }
 
+.qa.opening {padding-top:250rpx;padding-left:38rpx;padding-right:38rpx}
 .qa.crafted .tag {width:100%;padding:0;margin:0;min-height:0;background:transparent}
 .qa.crafted .luggage {
-  --stock:#fff6df; display:flex; flex-direction:column; width:70vw; max-width:98%;
-  min-height:37vh; padding:154rpx 44rpx 4vh; margin:12rpx auto 28rpx; transform-origin:50% 12%;
-  background:transparent; color:#292118; border:0; border-radius:0; box-shadow:none;
+  --stock:var(--sheet); display:flex; flex-direction:column; width:500rpx; max-width:98%;
+  min-height:632rpx; padding:148rpx 38rpx 48rpx; margin:12rpx auto 28rpx; transform-origin:50% 12%;
+  background:transparent; color:var(--print); border:0; border-radius:0; box-shadow:none;
 }
 /* 斜肩由两块旋转纸角拼出，避开 Skyline 的多层渐变裁剪。 */
 .tag-stock {position:absolute;left:0;right:0;top:120rpx;bottom:0;background:var(--stock);box-shadow:0 16rpx 30rpx #0003}
@@ -116,12 +118,16 @@
 .tag .hole {top:78rpx;border:7rpx solid #b68a4d;background:#030508;box-shadow:0 0 0 4rpx #e7d3a8}
 .tag .hole::before {display:none}
 .tag-cord {position:absolute;bottom:50%;left:50%;margin-left:-3rpx;width:6rpx;height:110rpx;background:#b49a72}
-.tag .tag-type {position:relative;border-color:#372e23}
 .tag-question {position:relative;width:100%;color:var(--ink8);text-align:left;font-size:var(--cy-type-sheet-title);line-height:1.4;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
-.tag-print {position:relative;display:flex;flex-direction:column;align-items:center;flex:1;letter-spacing:8rpx;font-family:serif;font-weight:700;font-size:46rpx;line-height:1.5}
-.serial {display:flex;flex-direction:row;align-items:center;align-self:stretch;font-size:26rpx;letter-spacing:1rpx;margin-top:22rpx}
-.serial::after {content:"";flex:1;margin-left:12rpx;border-bottom:2rpx solid #695f4b}
-.tag-type {display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;min-height:72rpx;border-bottom:3rpx solid var(--hi);font-family:serif;font-weight:700}
+.tag-print,.serial {position:relative;display:flex;flex-direction:row;align-items:center}
+.tag-print {width:100%;justify-content:space-between;font-family:serif;font-weight:700;font-size:36rpx;line-height:1.5;margin-bottom:18rpx}
+.serial {font-size:28rpx;line-height:42rpx}
+.serial-rule {width:40rpx;height:3rpx;margin:20rpx 0 0 10rpx;background:var(--print)}
+.tag-rule {position:relative;width:100%;height:3rpx;flex:none;background:var(--print)}
+.signature {position:relative;width:100%;margin-top:auto;display:flex;flex-direction:row;justify-content:space-between;padding-bottom:54rpx}
+.signature .tag-rule {width:40%}
+.qa__entry.tag-dock {bottom:77rpx}
+.tag-type {position:relative;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;min-height:72rpx;margin:auto 0 0;font-family:serif;font-weight:700}
 .tag-letter {white-space:pre;animation:tagType .16s ease-out}
 .tag-miss {align-self:flex-start;position:relative;font-size:var(--cy-type-body);line-height:1.5;opacity:.76}
 .tag-miss::after {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--cy-color-status-danger);transform-origin:left;animation:tagStrike .32s ease-out}
@@ -422,7 +428,7 @@
 .qa.crafted .qa__body { flex: 1 0 auto; }
 .qa.crafted .qa__input { min-height: 44px; flex-shrink: 0; }
 .qa.crafted .tag-miss { max-width: 100%; overflow-wrap: anywhere; }
-.tag-confirm { min-height: 44px; }
+.g-btn.gk-btn.tag-confirm,.qa__entry.tag-dock .g-btn.gk-btn {height:100rpx;min-height:44px}
 
 .qa.qa--entry { padding-bottom: calc(320rpx + env(safe-area-inset-bottom)); }
 .qa__entry {
@@ -437,6 +443,3 @@
   position: relative; left: auto; right: auto; bottom: auto;
   margin: 24rpx 0 0; min-height: 44px;
 }
-.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
-.crafted.paper {--hi:#f9b187}
-.qa__entry.tag-dock {background:#081020;--gk-ink:#f6f5ef;--gk-tile:#1c2c49;--gk-mute:#bcc8dd}

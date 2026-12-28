@@ -431,7 +431,12 @@ Component({
       // 1219 R6 BUG-18:画过就钉住候选字顺序(种子带题目,题目晚到会换序),画和点都按它
       this._poolShown = letterPool.keepOrder(this._poolShown, letterPool.poolChars(toList(this.data.pool), this._poolOpts()));
       const v = letterPool.view(this._pool || letterPool.empty(), toList(this.data.slots), this._poolShown, null);
+      // 只重排展示行，复用原键及其 k，避免重复字错位。
+      const keys = v.rows.reduce((all, row) => all.concat(row.keys), []);
+      const squareRows = [];
+      for (let r = 0; r < keys.length; r += 4) squareRows.push({ r, keys: keys.slice(r, r + 4) });
       this.setData({
+        squareRows,
         poolOn: true,
         groups: groupCells(v.cells),
         poolRows: v.rows,

@@ -1,11 +1,13 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- cy-playkit-mixer · 调音台(2026-12-07 原型 web/src/world/games.js KIT.mixer 一比一:
      眉题 + 题目 +「▶ 播放这一段」+ 一排四列推子;点哪一轨就是说「被静音的是它」——
      对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="fader" src="./fader.wxs" />
-<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
     <view class="gk__t">{{title}}</view>
@@ -35,7 +37,7 @@
         </view>
         <view class="recording"><text>{{item.label}}</text>
           <view class="signal" aria-hidden="true">
-            <view wx:for="{{25}}" wx:for-item="bar" wx:for-index="n" wx:key="*this" class="pulse" style="height:{{14 + ((n * 13 + index * 3) % 19) * 4}}%"></view>
+            <view wx:for="{{trace}}" wx:for-item="point" wx:key="i" class="pulse" style="left:{{point.x}}%;top:{{point.y}}%;width:{{point.width}}%;transform:rotate({{point.angle}}deg)"></view>
           </view>
         </view>
       </view>

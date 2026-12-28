@@ -1,17 +1,22 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- UG-01 逐字猜词(l-kits 2026-11-10,照 proto/game gp-kit-full「玩法 · 全屏(逐字猜词 · 系统键盘)」):
      题面与格子整组居中;预填格深一档、当前格描边主色上浮;不画自定义键盘 —— 点格子唤起系统键盘,
      输入什么格子就填什么,每填一格弹一下;新版输入和确认留在题面滚动区外,填满才亮;答对格子依次变绿。
      判定只在服务端:组件只收集玩家补的字,交 SUBMIT_HANGMAN {slots}。
      F03 字母池(poolOn):不出输入框,格子下面是候选字(每行 7 个,用掉的置灰);点字填进第一个空格,点已填的格退回;填满自动交服务端判(原型 hm__k 点满即判),没有「提交」钮,「清空」是小字链接。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="qadark" show="{{show}}" done-tap="{{solved && !inline}}" back-label="退出" bind:back="onClose">
-  <view class="{{art}} g-col hm {{art && inputMode === 'keyboard' ? 'hm--keys' : ''}} {{art && inputMode === 'keyboard' && !inline && !solved ? 'hm--screen' : ''}} {{keys ? 'hm--editing' : ''}} {{missPulse ? 'hm--miss' : ''}} {{won ? 'hm--won' : ''}} {{inline ? 'hm--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'hm--reduced' : ''}} {{_sky?'k--sky':''}}"
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="qadark" show="{{show}}" done-tap="{{solved && !inline}}" back-label="退出" bind:back="onClose">
+  <view class="{{art}} g-col hm {{art && poolOn && !inline && !solved ? 'hm--pool' : ''}} {{art && inputMode === 'keyboard' ? 'hm--keys' : ''}} {{art && inputMode === 'keyboard' && !inline && !solved ? 'hm--screen' : ''}} {{keys ? 'hm--editing' : ''}} {{missPulse ? 'hm--miss' : ''}} {{won ? 'hm--won' : ''}} {{inline ? 'hm--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'hm--reduced' : ''}} {{_sky?'k--sky':''}}"
         style="{{keys && !inline && viewport ? 'height:' + viewport + 'px' : ''}}">
     <scroll-view class="hm__scroll" type="list" scroll-y="{{art && inputMode === 'keyboard' && !inline && !solved}}"
                  scroll-into-view="{{art && inputMode === 'keyboard' && !inline && errOn ? 'hm-retry' : ''}}">
     <view class="hm__stage">
-      <view class="hm__q pk-in" wx:if="{{question == null ? title : question}}"
-            bindtap="{{art && !solved && !poolOn && howto ? 'onToggleHowto' : ''}}" aria-role="{{art && !solved && !poolOn && howto ? 'button' : 'text'}}">{{question == null ? title : question}}</view>
+      <template wx:if="{{art}}" is="openingStars" />
+      <block wx:if="{{question == null ? title : question}}">
+        <view class="hm__q pk-in" wx:if="{{art && !solved && !poolOn && howto}}" bindtap="onToggleHowto"
+              aria-role="button" aria-expanded="{{howtoOpen}}">{{question == null ? title : question}}</view>
+        <view class="hm__q pk-in" wx:else aria-role="text">{{question == null ? title : question}}</view>
+      </block>
       <!-- 新版仅在点题目时展示作者提供的帮助，资料图保留原入口。 -->
       <view class="hm__how pk-in" wx:if="{{!solved && ((!art && !poolOn) || referenceUrl || (howto && howtoOpen))}}">
         <view class="hm__how-link" wx:if="{{!art && !poolOn}}" bindtap="onToggleHowto" aria-role="button" aria-expanded="{{howtoOpen}}" aria-label="怎么填" hover-class="hm__press" hover-start-time="{{art && !poolOn ? 0 : 50}}" hover-stay-time="80">怎么填</view>
@@ -35,9 +40,9 @@
       </view>
 
       <block wx:if="{{!solved && poolOn}}">
-        <!-- 字母池:候选字网格,每行 7 个;用掉的置灰、不可再点 -->
-        <view class="lp__grid" aria-role="group" aria-label="候选字">
-          <view wx:for="{{poolRows}}" wx:for-item="row" wx:key="r" class="lp__row">
+        <!-- 新版八字排成两行，其余沿用原字盘。 -->
+        <view class="lp__grid {{art && squareRows ? 'square' : ''}}" aria-role="group" aria-label="候选字">
+          <view wx:for="{{art && squareRows ? squareRows : poolRows}}" wx:for-item="row" wx:key="r" class="lp__row">
             <view wx:for="{{row.keys}}" wx:key="k" class="lp__key {{item.used ? 'is-used' : ''}}"
                   data-k="{{item.k}}" bindtap="onPickPool"
                   aria-role="button" aria-label="候选字 {{item.ch}}{{item.used ? '，已用' : ''}}" aria-disabled="{{item.used}}"

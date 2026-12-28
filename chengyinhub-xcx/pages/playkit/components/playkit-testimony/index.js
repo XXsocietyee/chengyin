@@ -2,6 +2,7 @@
 // 追问:不判定、不限次,服务端回下文并可能多出一句隐藏证言(emit press)。出示:当前这句 × 一件证据(emit submit)。
 // ★ 正解、专属回复、隐藏证言、没追问过的下文都不在客户端。可信度归零 = 证言从第一句重来,这一站不失败。
 const { toList } = require('../../utils/kit-list.js');
+const itemArt = require('../playkit-barter/item-art.js');
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 
@@ -9,6 +10,17 @@ Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   properties: { art: String },
   data: { pips: [], idx: 0, cur: null, picking: false, note: '' },
+  observers: {
+    'art, kit'(art, kit) {
+      if (!art || !kit) return;
+      const node = this.selectOwnerComponent?.()?.selectOwnerComponent?.()?.data?.advancedPlay?.node;
+      const stem = node && (kit.nodeId == null || kit.nodeId === node.id) ? node.question : '';
+      this.setData({
+        question: kit.prompt || kit.question || stem || kit.title || '',
+        pictures: toList(kit.evidence).map(e => e.owned ? itemArt(e) : null),
+      });
+    },
+  },
   methods: {
     onClose() { this._close(); },
     onHint() { this._hint(); },

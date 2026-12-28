@@ -12,6 +12,7 @@
 //
 // ★ 判定同样在服务端:客户端只报"我停在哪个数"。
 
+const trace = require('../playkit-estimate/trace.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { holdBackWhileDragging } = require('../../../../utils/native-back-guard.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -94,11 +95,9 @@ function okLine(r) {
   return (TIER_WORD[o.tier] || TIER_WORD.MISS) + (answer !== '' ? '答案是 ' + answer + (o.unit ? ' ' + o.unit : '') : '');
 }
 
-/** 开局停在哪一格:量程最左(下限)。
- *  真机 1219 R2(K-R2-1):以前停在量程正中,作者的答案常常就在中间附近(一猫三主 st6 默认 850、答案 773 判中),
- *  不动滑条直接「就猜这个」就过了。答案不下发,客户端没法挑一个「一定不中」的位置;停在下限,并且没拖过不让交。 */
-function initialIndex() {
-  return 0;
+// 新仪表开在量程中间，旧滑条仍从下限开始。未操作仍不能交卷。
+function initialIndex(ticks, art) {
+  return art ? nearestIndex(ticks, (Number(ticks[0]) + Number(ticks[ticks.length - 1])) / 2) : 0;
 }
 
 // L02-042
@@ -174,7 +173,9 @@ Component({
   observers: {
     // 台面可在量程之后才传入外观。只补画当前档位，不重开本局。
     art(value) {
-      if (value && this.data.show && this._ticks && !this.data.scale) this._paint(this._index);
+      if (value && this.data.show && this._ticks && !this.data.scale) {
+        this._paint(this.data.moved || this.data.result || this._retry ? this._index : initialIndex(this._ticks, true));
+      }
     },
     failureSeq: function (value) {
       if (this.data.art && (!this._pending || value === this._failure)) return;
@@ -234,7 +235,7 @@ Component({
       this.setData({ locked: !!this.data.result, submitting: false });
       if (!keep) {
         const back = !!(this.data.result || this._retry);
-        this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks));
+        this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks, this.data.art));
         const moved = this.data.art ? ticks.length === 1 && !this.data.result : back;
         if (moved !== this.data.moved) this.setData({ moved });
       }
@@ -256,12 +257,7 @@ Component({
       const k = Math.max(0, Math.min(last, Number(i) || 0));
       this._index = k;
       if (this.data.art) {
-        if (!this.data.wave) {
-          const wave = Array.from({ length: 32 }, (_, i) => ({
-            i, height: Math.round(8 + 80 * Math.sin(i * Math.PI / 31) * Math.abs(Math.sin(i * .56))),
-          }));
-          this.setData({ wave });
-        }
+        if (!this.data.wave) this.setData({ wave: trace(626, 250, 64) });
         const scale = [];
         // 只移动表盘，刻度与读数共用实际档位，短量程也铺开。
         const span = Math.max(1, Math.min(last, 40));
@@ -270,7 +266,7 @@ Component({
         for (let j = Math.max(0, k - 20); j <= Math.min(last, k + 20); j++) {
           const left = 50 + (j - k) * 100 / span;
           if (left < 0 || left > 100) continue;
-          const label = left >= 12 && left <= 88 && !(j % major) && digits <= 8 ? fmt(t[j]) : '';
+          const label = left >= 12 && left <= 88 && !((j - k) % major) && (j === k || digits <= 8) ? fmt(t[j]) : '';
           scale.push({ j, left, label, miss: this._missed?.has(j) || false });
         }
         this.setData({ scale, ratio: last ? Number((k / last).toFixed(4)) : 0, curText: fmt(t[k]) });

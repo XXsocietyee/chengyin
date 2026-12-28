@@ -1,18 +1,22 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- cy-playkit-estimate · 猜数字(2026-12-07 原型 web/src/world/games.js KIT.estimate 一比一:
      眉题 + 题目 + 大数字带单位 + 滑条 + 「就猜这个」;交过之后一行结果 + 「继续」)。
      判定在服务端:这里只报停在哪个数。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} es {{art}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} es {{art}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__ic gk-badge gk-badge--play {{result ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">猜数字</view>
     <view class="gk__t">{{title}}</view>
 
     <view wx:if="{{art}}" class="dice-hero radio">
       <view class="wave {{submitting ? 'tuning' : ''}} {{gres.ok ? 'clear' : gres ? 'noise' : ''}}" aria-hidden="true">
-        <view wx:for="{{wave}}" wx:key="i" class="amplitude" style="height:{{item.height}}%;animation-delay:{{index * -74}}ms"></view>
+        <view class="trace">
+          <view wx:for="{{wave}}" wx:key="i" class="amplitude" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;transform:rotate({{item.angle}}deg)"></view>
+        </view>
       </view>
     </view>
     <view class="{{art ? 'receiver' : ''}}">

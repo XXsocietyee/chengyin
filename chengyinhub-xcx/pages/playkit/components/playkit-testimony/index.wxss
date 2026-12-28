@@ -1,20 +1,24 @@
+@import "../playkit-barter/item-art.wxss";
 @import "../playkit/craft.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "/pages/playkit/style/deduce.wxss";
+@import "../playkit-qa/opening.wxss";
 .ts__h { display: flex; align-items: center; gap: 16rpx; }
 .ts__av { width: 88rpx; height: 88rpx; border-radius: 50%; }
 .ts__who { flex: 1; margin: 0; }
 
 .crafted .dice-hero.folio {
-  margin:24rpx 0;padding:18rpx 28rpx 18rpx 80rpx;min-height:34vh;
-  background:#fffdf7;color:#191915;border:0;border-radius:6rpx;
-  font-family:"Kaiti SC",KaiTi,serif;font-size:40rpx;line-height:1.65;box-shadow:0 14rpx 36rpx #0003
+  margin:24rpx 0;padding:32rpx 28rpx 32rpx 80rpx;min-height:34vh;
+  background:var(--sheet);color:var(--print);border:0;border-radius:6rpx;
+  font-family:"Kaiti SC",KaiTi,serif;font-size:40rpx;line-height:66rpx;box-shadow:0 14rpx 36rpx #0003
 }
 .binding {position:absolute;left:0;top:0;bottom:0;width:62rpx;display:flex;flex-direction:column;justify-content:space-around;align-items:center;border-right:3rpx solid #cd5148}
 .punch {width:16rpx;height:16rpx;border-radius:50%;background:#605b53;box-shadow:inset 0 4rpx 5rpx #0006}
-.folio .line {position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;word-break:break-all;border-bottom:2rpx solid #b8bbbd;padding:1.3vh 12rpx}
-.folio .line.marked {box-shadow:inset 5rpx 0 #b73426;background:#f7e9cd}
+.ruling {position:absolute;left:0;right:0;top:29rpx;bottom:0;overflow:hidden;display:flex;flex-direction:column}
+.rule {flex:none;height:3rpx;margin-top:63rpx;background:var(--print);opacity:.28}
+.folio .line {position:relative;display:flex;flex-direction:column;line-height:66rpx;word-break:break-all;padding:0 12rpx}
+.folio .line.marked {box-shadow:inset 5rpx 0 #b73426;background:transparent}
 .folio .pin {position:relative;align-self:flex-end;max-width:90%;padding:22rpx 22rpx 10rpx;background:#fffae9;color:#17171a;border:0;box-shadow:0 4rpx 12rpx #0003;transform:rotate(4deg);animation:pinDown .32s ease-out}
 .folio .pin::before {content:"";position:absolute;top:4rpx;left:50%;height:12rpx;width:12rpx;border-radius:50%;background:var(--cy-color-status-danger)}
 .folio .pin.fallen {position:absolute;right:12rpx;top:0;animation:unpin .4s forwards}
@@ -22,11 +26,11 @@
 @keyframes pinDown {from{transform:translateY(-44rpx) scale(1.3)}to{transform:rotate(4deg)}}
 @keyframes unpin {from{opacity:1;transform:rotate(4deg)}to{opacity:0;transform:translateY(146rpx) rotate(42deg)}}
 
-.crafted .ts__h { flex-shrink: 0; flex-wrap: wrap; padding-top: 24rpx; }
+.crafted .ts__h { flex-shrink: 0; flex-wrap: wrap; }
 .crafted .ts__who { min-width: 0; word-break: break-all; }
 
 .crafted .folio { display:flex;flex-direction:column;flex:1 0 auto; }
-.crafted .folio .line { min-height: 44px; box-sizing: border-box; }
+.crafted .folio .line { min-height: 132rpx; box-sizing: border-box; }
 .crafted .dk__chip { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; word-break: break-all; }
 .crafted .ts__confirm { margin-top: 28rpx; }
 .crafted .sbtn2 { min-height: 44px; }
@@ -35,9 +39,4 @@
 .crafted .dk__row {flex-direction:row;justify-content:center}
 .crafted .dk__chip {flex:1 0 27%;max-width:31%;min-width:0;flex-direction:column;justify-content:center;padding:18rpx 6rpx;gap:14rpx;border:0;background:var(--face);border-radius:var(--edge);text-align:center}
 .crafted .dk__chip.marked {box-shadow:inset 0 0 0 4rpx var(--hi);color:var(--hi)}
-.exhibit {position:relative;width:50rpx;height:58rpx;background:#f9edd0;border-radius:5rpx;transform:rotate(-6deg)}
-.clip {position:absolute;top:-6rpx;left:14rpx;width:22rpx;height:12rpx;background:#c34436;border-radius:4rpx}
-.lens {position:absolute;right:-6rpx;bottom:6rpx;width:24rpx;height:24rpx;border:5rpx solid #bc8240;border-radius:50%;background:#efe1be}
-.lens::after {content:"";position:absolute;right:-16rpx;bottom:-10rpx;width:20rpx;height:6rpx;transform:rotate(48deg);background:#bc8240}
-.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
-.crafted.paper {--hi:#f9b187}
+.crafted .dk__chip.marked {--pen:var(--hi)}

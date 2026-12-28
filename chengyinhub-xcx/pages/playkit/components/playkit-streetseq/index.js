@@ -10,7 +10,7 @@ const { toList } = require('../../utils/kit-list.js');
 function turnOf(item) {
   if (item.id === 'L' || /^(左|左转|向左|←)$/.test(item.label)) return -90;
   if (item.id === 'R' || /^(右|右转|向右|→)$/.test(item.label)) return 90;
-  if (item.id === 'F' || /^(前|上|直|前进|向前|向上|直走|直行|↑)$/.test(item.label)) return 0;
+  if (item.id === 'U' || item.id === 'F' || /^(前|上|直|前进|向前|向上|直走|直行|↑)$/.test(item.label)) return 0;
   if (item.id === 'B' || /^(后|下|后退|向后|向下|掉头|↓)$/.test(item.label)) return 180;
   return null;
 }
@@ -40,7 +40,7 @@ function road(steps, k) {
   return segments.map((s, i) => ({
     i, angle: s.angle, width: unit * s.length,
     x: 50 + (points[i].x - left - w / 2) * unit,
-    y: 50 + (points[i].y - top - h / 2) * unit,
+    y: 96 + (points[i].y - top - h) * unit,
     delay: Math.round(1400 * i / segments.length),
   }));
 }
@@ -86,7 +86,13 @@ Component({
     },
     _drawPads(kit) {
       const heading = kit.mode !== 'tap';
-      const pads = heading ? D.rose(kit.directions) : toList(kit.icons);
+      let pads = heading ? D.rose(kit.directions) : toList(kit.icons);
+      if (this.data.art && !heading && pads.length === 3) {
+        const ordered = ['L', 'U', 'R'].map(id => pads.find(p => p.id === id));
+        if (ordered.every(Boolean)) pads = ordered.map((p, i) => ({
+          ...p, label: p.label && p.label !== p.id ? p.label : ['左', '前', '右'][i],
+        }));
+      }
       this.setData({ pads: !this.data.art ? pads : pads.map((item, i) => ({
         ...item, angle: heading ? i * 360 / pads.length : turnOf(item),
       })) });
@@ -136,7 +142,7 @@ Component({
       if (this.data.art) return;
       if (steps.length >= this.data.k.length) this._send('submit', D.streetPayload(steps, this.data.sensor));
     },
-    onUndo() { if (this.data.art && !this._sending && this.data.show && this._ready()) this._steps(this._st.slice(0, -1)); },
+    onUndo() { if (this.data.art && this._st?.length && !this._sending && this.data.show && this._ready()) this._steps(this._st.slice(0, -1)); },
     onConfirm() {
       if (!this.data.art || !this.data.show || this._sending || !this._ready() || !this._st?.length || this._st.length !== this.data.k.length) return;
       this._sending = true;

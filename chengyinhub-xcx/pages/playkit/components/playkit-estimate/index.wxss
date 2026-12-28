@@ -1,6 +1,7 @@
 @import "../playkit/craft.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "../playkit-qa/opening.wxss";
 
 /* cy-playkit-estimate · 猜数字(原型 games.css .est / gameskin.css 大数字 + 滑条) */
 /* 整屏:数字与滑条落在题目下方的余白里(题目 margin-bottom:auto 把它们顶到底,原型 .gk--full) */
@@ -68,31 +69,34 @@
 .est__nb--up::after { transform: rotate(90deg); }
 .est__nb--press { transform: scale(.93, .9); }
 
-.crafted.es .radio {margin-top:auto;padding:24rpx 4%}
-.crafted .receiver {display:flex;flex-direction:column-reverse;flex:none;background:var(--face);padding:0 4% 18rpx;border-radius:0 0 var(--edge) var(--edge)}
+.es.opening {padding-left:31rpx;padding-right:31rpx}
+.es.opening .gk__t {margin-left:7rpx}
+.crafted.es .radio {margin-top:auto;padding:36rpx 31rpx 30rpx}
+.crafted .receiver {display:flex;flex-direction:column-reverse;flex:none;background:var(--face);padding:0 31rpx 60rpx;border-radius:0 0 var(--edge) var(--edge)}
 .receiver .est__row,.receiver .est,.wave {flex-direction:row}
-.receiver .est__row {justify-content:space-between;margin-top:26rpx}
-.receiver .est__nb {width:100rpx;height:100rpx;border-radius:50%;background:#80808040}
+.receiver .est__row {justify-content:space-between;margin-top:66rpx;min-height:108rpx}
+.receiver .est__nb {width:100rpx;height:100rpx;border-radius:50%;background:var(--inset)}
 .receiver .est__v {font-size:74rpx;max-width:100%;word-break:break-all}
 .receiver .est__u {max-width:100%}
-.receiver .est {flex:1;justify-content:center}
-.crafted.es .radio,.crafted.es .receiver {background:#16253f}
+.receiver .est {margin:0;flex:1;flex-direction:column;flex-wrap:nowrap;align-items:center;text-align:center;justify-content:center}
+.crafted.es .radio,.crafted.es .receiver {background:var(--case)}
 .crafted.es .radio {border:0;box-shadow:none}
 .crafted .est__v,.crafted .est__u {color:var(--ink8)}
-.wave {height:20vh;max-height:250rpx;display:flex;align-items:center;justify-content:space-evenly;background:#02060e;border-radius:var(--edge)}
-.amplitude {width:2%;background:var(--ink8);animation:tune .8s ease-in-out infinite}
-.tuning .amplitude {animation-duration:.28s}
+.wave {position:relative;height:250rpx;overflow:hidden;background:#02060e;border-radius:var(--edge)}
+.trace {position:absolute;top:0;bottom:0;left:0;right:0;animation:tune 2.4s ease-in-out infinite}
+.amplitude {position:absolute;height:3rpx;margin-top:-1.5rpx;border-radius:2rpx;transform-origin:0 50%;background:var(--ink8)}
+.tuning .trace {animation-duration:.38s}
 .noise .amplitude,.tick .miss {color:var(--cy-color-status-danger)}
 .noise .amplitude {background:var(--cy-color-status-danger)}
-.clear .amplitude {background:var(--hi);animation-duration:1.1s}
-.still .amplitude {animation:none}
-@keyframes tune {from{transform:scaleY(.22)}50%{transform:scaleY(1)}to{transform:scaleY(.22)}}
-.crafted.es .est__r {height:164rpx;flex:none;background:#fff;border-radius:18rpx;margin:0}
-.tick {position:absolute;top:0;width:25%;margin-left:-12.5%;text-align:center;align-items:center;display:flex;flex-direction:column;line-height:40rpx;color:#272017;font-size:24rpx;white-space:nowrap}
+.clear .amplitude {background:var(--hi)}
+.still .trace {animation:none}
+@keyframes tune {0%,100%{transform:scaleY(.88)}50%{transform:scaleY(1)}}
+.crafted.es .est__r {height:192rpx;flex:none;background:var(--sheet);border-radius:18rpx;margin:0}
+.tick {position:absolute;bottom:0;width:25%;margin-left:-12.5%;text-align:center;align-items:center;display:flex;flex-direction:column-reverse;line-height:44rpx;color:var(--print);font-size:30rpx;font-weight:700;white-space:nowrap}
 .notch {width:2rpx;height:28rpx;background:#897d6c}
-.major .notch {width:4rpx;height:54rpx;background:#272017}
-.tick .miss {position:absolute;top:110rpx}
-.crafted.es .est__thumb {top:0;width:6rpx;height:58rpx;border-radius:0;background:#cc3529;box-shadow:none}
+.major .notch {width:4rpx;height:54rpx;background:var(--print)}
+.tick .miss {position:absolute;bottom:98rpx}
+.crafted.es .est__thumb {top:0;width:6rpx;height:78rpx;border-radius:0;background:#cc3529;box-shadow:none}
 .needle {position:absolute;top:0;left:-8rpx;width:22rpx;height:22rpx;border-radius:50%;background:#cc3529}
 .crafted.es .est__thumb::before,.crafted.es .est__thumb::after {display:none}
 
@@ -102,5 +106,3 @@
 .crafted .est__nb::before, .crafted .est__nb--up::after { top: 50%; left: 50%; margin: -2rpx 0 0 -16rpx; }
 .crafted .est { min-width: 0; flex-wrap: wrap; word-break: break-all; }
 .crafted.still .est__nb--press { transform: none; opacity: .65; }
-.crafted.crafted {background:#081020;--face:#152440;--ink8:#f6f5ef;--gk-ink:#f6f5ef;--gk-mute:#bcc8dd;--gk-tile:#1c2c49;--gk-ink-rgb:246,245,239}
-.crafted.paper {--hi:#f9b187}

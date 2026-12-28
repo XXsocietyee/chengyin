@@ -1,16 +1,19 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- cy-playkit-testimony · 证言(r17 #18,G2 kit B):一句一句翻,「追问」听下文(可能多出一句),「出示」拿一件证据戳穿一句。
      判定在服务端(PRESS_TESTIMONY / SUBMIT_TESTIMONY);可信度归零只重来这段证言,这一站不会失败。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
-<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{art}} gk {{gkInl ? 'gk--inl' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
+  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="ts__h">
-      <image wx:if="{{k.speaker.avatar}}" class="ts__av" src="{{k.speaker.avatar}}" mode="aspectFill" />
-      <view class="gk__t ts__who">{{k.speaker.name}}</view>
+      <image wx:if="{{k.speaker.avatar}}" class="ts__av" aria-label="{{k.speaker.name}}" src="{{k.speaker.avatar}}" mode="aspectFill" />
+      <view class="gk__t ts__who">{{art ? question : k.speaker.name}}</view>
       <view wx:if="{{!art}}" class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     </view>
     <view wx:if="{{art}}" class="dice-hero folio">
+      <view class="ruling" aria-hidden="true"><view wx:for="{{20}}" wx:key="*this" class="rule"></view></view>
       <view class="binding" aria-hidden="true"><view class="punch" wx:for="{{9}}" wx:key="*this"></view></view>
-      <view wx:for="{{k.statements}}" wx:key="id" data-i="{{index}}" bindtap="onInspect" aria-role="button" aria-label="第{{index+1}}句，{{item.text}}{{item.pressed ? '' : '，追问'}}" aria-pressed="{{chosen === item.id}}" aria-disabled="{{sending || k.finished || k.passed || !!cooldownLeft}}" hover-start-time="0" hover-class="pressed" class="line {{chosen === item.id ? 'marked' : ''}}">
+      <view wx:for="{{k.statements}}" wx:key="id" data-i="{{index}}" bindtap="onInspect" aria-role="button" aria-label="第{{index+1}}句，{{item.text}}{{item.pressed ? '' : '，追问'}}" aria-pressed="{{chosen === item.id}}" aria-disabled="{{sending || k.finished || k.passed || !!cooldownLeft}}" hover-start-time="0" hover-class="pressed" class="line {{chosen === item.id && (pin || item.pressed) ? 'marked' : ''}}">
         <text class="{{k.passed && pin.id === item.id ? 'cross' : ''}}">{{item.text}}</text>
         <view wx:if="{{idx === index && cur.press}}">{{cur.press}}</view>
         <text wx:if="{{pin.id === item.id}}" class="pin">{{pin.label}}</text>
@@ -30,9 +33,13 @@
       </view>
       <view class="dk__row" wx:if="{{picking || art}}">
         <view wx:for="{{k.evidence}}" wx:key="id" class="dk__chip {{art && pin.evidence === item.id ? 'marked' : ''}} {{item.owned ? '' : 'is-q'}}" data-id="{{item.id}}" bindtap="onEvidence" aria-pressed="{{art && pin.evidence === item.id}}" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="{{item.owned ? item.label : '没到手的证据'}}">
-          <view wx:if="{{art && item.owned}}" class="exhibit" aria-hidden="true">
-            <view class="clip"></view><view class="lens"></view>
-          </view>
+          <block wx:if="{{art && item.owned}}">
+            <image wx:if="{{pictures[index].src}}" class="sketch" src="{{pictures[index].src}}" mode="aspectFit" aria-hidden="true" />
+            <view wx:elif="{{pictures[index].kind}}" class="sketch draw-{{pictures[index].kind}}" aria-hidden="true">
+              <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+            </view>
+            <view wx:else class="sketch badge-letter" aria-hidden="true">{{pictures[index].glyph}}</view>
+          </block>
           <text class="dk__in">{{item.owned ? item.label : '?'}}</text>
         </view>
       </view>

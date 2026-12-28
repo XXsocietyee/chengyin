@@ -1,0 +1,6 @@
+<template name="openingStars">
+  <view class="dust" aria-hidden="true">
+    <view wx:for="{{82}}" wx:key="*this" class="spark"
+          style="left:{{(item * 37 + item * item * 13) % 997 / 10}}%;top:{{(item * 59 + item * item * 3) % 991 / 10}}%;width:{{item % 6 ? 2 : 4}}rpx;height:{{item % 6 ? 2 : 4}}rpx;opacity:{{0.26 + (item % 7) * 0.09}}"></view>
+  </view>
+</template>

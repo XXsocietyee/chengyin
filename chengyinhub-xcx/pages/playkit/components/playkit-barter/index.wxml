@@ -1,9 +1,11 @@
+<import src="../playkit-qa/opening.wxml" />
 <!-- 以物换物 · 交换规划。点卡只是预演,「就这样换」才交整串顺序;判定在服务端重放。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" style="{{art ? '--pk-stage-bg:#081020' : ''}}" skin="qadark" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" class="{{art}}" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
-  <view class="{{art}} g-col bt {{inline ? 'bt--in' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{_sky?'k--sky':''}}">
+  <view class="{{art}} g-col bt {{inline ? 'bt--in' : art ? 'opening' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{_sky?'k--sky':''}}">
+    <template wx:if="{{art}}" is="openingStars" />
     <view class="bt__title pe pe--blur" wx:if="{{title}}">{{title}}</view>
 
     <!-- 原型 .sub「目标：老唱片」:一行灰字。正式版可以有几个目标,顿号隔开;达成 / 服务端确认没达成时才在名字前出 ✓ / ✗(开局和原型一样只有字) -->
@@ -13,16 +15,28 @@
       <view class="pan" aria-label="手上">
         <view class="sling" aria-hidden="true"></view><view class="sling right" aria-hidden="true"></view><view class="bowl" aria-hidden="true"></view>
         <view class="load" wx:for="{{v.bag}}" wx:key="key">
-          <view class="bt-ic bt-ic--{{item.icon || 'parcel'}}" aria-hidden="true"></view><text>{{item.name}}</text>
+          <image wx:if="{{item.pic.src}}" class="sketch" src="{{item.pic.src}}" mode="aspectFit" aria-hidden="true" />
+          <view wx:elif="{{item.pic.kind}}" class="sketch draw-{{item.pic.kind}}" aria-hidden="true">
+            <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+          </view>
+          <view wx:else class="sketch badge-letter" aria-hidden="true">{{item.pic.glyph}}</view><text>{{item.name}}</text>
         </view>
       </view>
       <view class="pan goal">
         <view class="sling" aria-hidden="true"></view><view class="sling right" aria-hidden="true"></view><view class="bowl" aria-hidden="true"></view>
         <view wx:if="{{v.given}}" class="load" aria-label="已给出{{v.given}}">
-          <view class="bt-ic bt-ic--{{v.givenIcon || 'parcel'}}" aria-hidden="true"></view><text>{{v.given}}</text>
+          <image wx:if="{{v.givenPic.src}}" class="sketch" src="{{v.givenPic.src}}" mode="aspectFit" aria-hidden="true" />
+          <view wx:elif="{{v.givenPic.kind}}" class="sketch draw-{{v.givenPic.kind}}" aria-hidden="true">
+            <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+          </view>
+          <view wx:else class="sketch badge-letter" aria-hidden="true">{{v.givenPic.glyph}}</view><text>{{v.given}}</text>
         </view>
         <block wx:else><view class="load" wx:for="{{v.goals}}" wx:key="id" aria-label="目标：{{item.label}}">
-          <view class="bt-ic bt-ic--{{item.icon}}" aria-hidden="true"></view><text>{{item.label}}</text>
+          <image wx:if="{{item.pic.src}}" class="sketch" src="{{item.pic.src}}" mode="aspectFit" aria-hidden="true" />
+          <view wx:elif="{{item.pic.kind}}" class="sketch draw-{{item.pic.kind}}" aria-hidden="true">
+            <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+          </view>
+          <view wx:else class="sketch badge-letter" aria-hidden="true">{{item.pic.glyph}}</view><text>{{item.label}}</text>
         </view></block>
       </view>
     </view>
@@ -52,7 +66,11 @@
             aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{item.state === 'ready' ? 0 : 1}}" hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
         <block wx:if="{{art}}">
-          <view class="bt-ic bt-ic--{{item.getIcon || 'parcel'}}" aria-hidden="true"></view>
+          <image wx:if="{{item.pic.src}}" class="sketch" src="{{item.pic.src}}" mode="aspectFit" aria-hidden="true" />
+          <view wx:elif="{{item.pic.kind}}" class="sketch draw-{{item.pic.kind}}" aria-hidden="true">
+            <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+          </view>
+          <view wx:else class="sketch badge-letter" aria-hidden="true">{{item.pic.glyph}}</view>
           <text>{{item.getName}}</text>
         </block>
         <block wx:else>
@@ -97,7 +115,7 @@
 
   <!-- 原型没有这颗钮:换到目标那一下就结。正式版的判定在服务端重放,所以留一颗「就这样换」,
        但只在本机预演里目标都达成时才出现(没设目标的旧配置:有一步就出)—— 换的过程中卡里和原型一样只有「重来」 -->
-  <view wx:if="{{!passed && (art ? !finished : (v.allMet || (!v.goalCount && v.canSubmit)))}}" class="g-btn gk-btn {{art ? 'scale-confirm' : ''}} {{inline ? 'bt__cta--in' : ''}} {{v.canSubmit && (!art || !v.goalCount || v.allMet) && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{!passed && (art ? !finished : (v.allMet || (!v.goalCount && v.canSubmit)))}}" class="g-btn gk-btn {{art ? 'scale-confirm ' + art : ''}} {{inline ? 'bt__cta--in' : ''}} {{v.canSubmit && (!art || !v.goalCount || v.allMet) && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : (art ? '确认' : '就这样换'))}}" aria-disabled="{{!v.canSubmit || (art && v.goalCount && !v.allMet) || submitting || !!cooldownLeft}}"
         bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!v.canSubmit || (art && v.goalCount && !v.allMet) || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : (art ? '确认' : '就这样换'))}}</view>
 </cy-play-stage>
