@@ -8,19 +8,26 @@ const SIDE = 640, AT_ONCE = 2;
 // 这张画出来有没有东西：缩成一小块读回来，全透明就是空的
 const LOOK = 24;
 function shows(im, make) {
-  const c = make(LOOK, LOOK), x = c.getContext('2d'); x.drawImage(im, 0, 0, LOOK, LOOK);
-  const d = x.getImageData(0, 0, LOOK, LOOK).data; freeCanvas(c);
-  for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
-  return false;
+  if (!im || !(im.width > 0 && im.height > 0)) return false;
+  let c;
+  try {
+    c = make(LOOK, LOOK);
+    const x = c.getContext('2d');
+    x.drawImage(im, 0, 0, LOOK, LOOK);
+    const d = x.getImageData(0, 0, LOOK, LOOK).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
+    return false;
+  } catch (e) { return false; } finally { freeCanvas(c); }
 }
 
 function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {
   const assets = createAssets({ canvas, base: '', limit: AT_ONCE, wait }), kept = new Map(), queue = [];
   let busy = 0, off = false;
   function put(url, im, side = SIDE) {
-    if (off || kept.get(url) || !im || !(im.width > 0)) return;
+    if (off || kept.get(url) || !im || !(im.width > 0 && im.height > 0)) return;
     const k = Math.min(1, side / Math.max(im.width, im.height)), c = make(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)));
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    try { c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); }
+    catch (e) { freeCanvas(c); return; }
     if (!shows(c, make)) { freeCanvas(c); console.warn('[passport-pic] 站图或背包图画出来是空的'); return; } // 真机上看得见
     kept.set(url, c);
   }
