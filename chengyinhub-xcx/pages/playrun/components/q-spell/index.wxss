@@ -13,5 +13,13 @@
 .qs__p { position: absolute; left: 0; top: 0; z-index: 3; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .16s; }
 .qs__s { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .qs__k.is-sub, .qs__h.is-sub { font-family: STKaiti, "Kaiti SC", KaiTi, serif; }
-.qs__print { box-sizing: border-box; display: flex; align-items: center; justify-content: center; margin: 44px auto 14px; }
-.qs__line { display: flex; flex-wrap: wrap; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; background: linear-gradient(155deg,rgba(255,255,255,.09),rgba(255,255,255,.19)); outline: 4px double rgba(128,128,128,.6); outline-offset: 3px; }
+/* 没有本局临时成品时，按原匾的纸幅、字格和材质排静帧。 */
+.qs__photo, .qs__print { margin: 32px auto 24px; }
+.qs__photo { display: block; }
+.qs__print { box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.qs__line { display: flex; flex-wrap: wrap; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; }
+.qs__print--stardust { border: 8px solid currentColor; box-shadow: 0 4px 12px rgba(0,0,0,.24); background-image: linear-gradient(174deg,#39393b,#29292b 54%,#333335); background-size: 9px 5px; }
+.qs__print--stardust .qs__line { padding: 7px 12px; border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.34); text-shadow: 0 0 4px rgba(255,255,255,.42); }
+.qs__print--paper { background-image: linear-gradient(90deg,rgba(255,255,255,.13) 96%,rgba(128,110,82,.2) 100%); background-size: 32px 100%; }
+.qs__print--survival { border: 3px solid currentColor; box-shadow: inset 0 0 0 3px var(--pr-bg),inset 0 0 0 4px currentColor; text-shadow: 0 1px 1px var(--pr-bg); }
+.qs__print--cyber { background-image: linear-gradient(0deg,transparent 94%,rgba(128,128,128,.25) 100%); background-size: 100% 30px; text-shadow: 0 0 3px currentColor,0 0 10px currentColor; }
