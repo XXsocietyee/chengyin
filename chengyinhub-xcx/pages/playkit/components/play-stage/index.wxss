@@ -329,9 +329,8 @@
   bottom: var(--action-bottom, 44px);
 }
 .st__stack { bottom: calc(var(--action-bottom, 44px) + 68px); display: flex; flex-direction: column; pointer-events: none; }
-.st__stack--empty { bottom: calc(var(--action-bottom, 44px) + 54px); }
 .st__veil {
-  position: absolute; left: -26px; right: -26px; top: 76px; bottom: -150px;
+  position: absolute; left: -26px; right: -26px; bottom: -150px; height: calc(100% + 24px);
   opacity: 0; transition: opacity .4s; pointer-events: none;
   backdrop-filter: blur(26px); -webkit-mask-image: linear-gradient(transparent, #000 84px); mask-image: linear-gradient(transparent, #000 84px);
 }
@@ -356,11 +355,12 @@
 .st__content .st__outcome-medal-name { flex: 1; font-size: 16px; overflow-wrap: anywhere; }
 .st__content .st__outcome-coupon:not(:first-child), .st__content .st__outcome-medals:not(:first-child),
 .st__content .st__outcome-medal:not(:first-child) { border-top: 2px dashed rgba(11,11,12,.15); }
-/* 脚跟随卡片上沿。空卡的裁剪边就在按钮上沿，宠物不进入按钮热区。 */
-.st__perch { position: relative; flex: none; margin: 0 -26px; height: 190px; overflow: hidden; pointer-events: none; }
-.st__perch .st__pal { bottom: -46px; left: 0; right: 0; width: auto; height: 236px; background: transparent; border-radius: 0; }
-.st__stack--empty .st__pal { bottom: -21px; }
-.st__seat { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+/* 画布与阴影完整占一行。空反馈同样保留按钮上方的 14px，探头起点还剩 10px。 */
+.st__perch { position: relative; flex: none; margin: 0 -26px; height: 240px; pointer-events: none; }
+.st__perch .st__pal { position: relative; right: auto; bottom: auto; width: 100%; height: 100%; background: transparent; border-radius: 0; }
+.st__seat { position: relative; height: 100%; }
+.st__perch .st__pal--fail { transform: translateY(4px); }
+.st__perch .st__pal--fail.st__pal--shown { transform: none; }
 .st__action {
   z-index: 14; pointer-events: none; height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center;
   background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-size: 17px; font-weight: 800;
