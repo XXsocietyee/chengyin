@@ -144,7 +144,7 @@
 .art__sun { left: 36%; top: 22%; width: 28%; height: 24%; border-radius: 50%; background: var(--two); }
 .art__line { position: absolute; top: 62%; left: 32%; width: 36%; height: 6rpx; background: #191919; }
 .deck__detail { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding: var(--pk-top, 120rpx) 52rpx 45vh; color: #3c4043; background: #f1f0f0; font-size: 29rpx; line-height: 1.85; transform-origin: left; animation: rdOpen .9s cubic-bezier(.55,.03,.25,1); }
-.deck__title { font-size: 56rpx; font-weight: 800; line-height: 1.16; color: #1f1f1f; margin: 24rpx 0 38rpx; }
+.deck__title { font-size: var(--cy-type-display); font-weight: 800; line-height: 1.16; color: #1f1f1f; margin: 24rpx 0 38rpx; }
 .deck__rule { height: 8rpx; width: 108rpx; margin: 50rpx 0; }
 .deck--still .deck__wash, .deck--still .deck__detail { animation: none; }
 

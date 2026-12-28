@@ -125,15 +125,15 @@
 .watch--win { background-color: #0b7a57; }
 .watch--lose { background-color: #d0323b; }
 .watch__intro, .watch__clock { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
-.watch__intro { color: #62666b; font-weight: 600; font-size: 28rpx; }
+.watch__intro { color: #62666b; font-weight: 600; font-size: var(--cy-type-body); }
 .watch__goal, .watch__margin, .watch__digits { line-height: 1; font-weight: 900; letter-spacing: -.03em; }
 .watch__goal { font-size: 128rpx; color: #111; margin-bottom: 44rpx; }
 .watch__margin { font-size: 68rpx; color: #111; }
-.watch__unit { margin-left: 10rpx; font-size: 36rpx; }
+.watch__unit { margin-left: 10rpx; font-size: var(--cy-type-section-title); }
 .watch__clock { align-items: center; gap: 36rpx; }
 .watch__digits { font-size: 202rpx; letter-spacing: -.055em; }
 .watch__rule { color: #111; border-radius: 44rpx; padding: 18rpx 30rpx; background: rgba(255,255,255,.78); backdrop-filter: blur(44rpx) saturate(180%); }
 .watch__note { margin-bottom: 16rpx; }
-.watch__btn { width: 100%; max-width: 640rpx; min-height: 44px; height: 108rpx; display: flex; align-items: center; justify-content: center; font-size: 32rpx; font-weight: 700; border-radius: 60rpx; background: #111; color: #fff; box-shadow: 0 20rpx 56rpx rgba(17,17,17,.26); }
+.watch__btn { width: 100%; max-width: 640rpx; min-height: 44px; height: 108rpx; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-button); font-weight: 700; border-radius: 60rpx; background: #111; color: #fff; box-shadow: 0 20rpx 56rpx rgba(17,17,17,.26); }
 .watch__press { opacity: .8; transform: scale(.97); }
 .watch--still .watch__press { transform: none; }
