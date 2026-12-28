@@ -21,7 +21,7 @@ function createMover(o) {
     const v0 = vel, was = !!job; finish(false); if (was) vel = v0;
     const goal = { x: q.x == null ? p.x : q.x, near: q.near == null ? p.near : q.near };
     return new Promise(done => {
-      if (reduced) { p = goal; vel = 0; return done(true); }
+      if (reduced && !(x && x.land)) { p = goal; vel = 0; return done(true); }
       const a = world(p), b = world(goal), d = Math.hypot(b.x - a.x, b.z - a.z);
       const l = x && x.land ? x : null; if (l && l.home && d <= (was ? .4 : 1.6) * unit()) { vel = 0; return done(true); }
       job = { goal, b, done, l, max: Math.max(x && x.run ? RUN : WALK, d * .7) }; if (!was) lt = clock();
@@ -51,7 +51,7 @@ function createMover(o) {
     carry(q, v, at) { p = { ...p, ...q }; lt = at; vel = (v || 0) * unit(); },
     get goal() { return job && job.goal; },
     setView(n) { v = n; if (job) job.b = world(job.goal); },
-    setReduced(on) { reduced = !!on; if (reduced && job) { p = job.goal; finish(true); } },
+    setReduced(on) { reduced = !!on; if (reduced && job && !job.l) { p = job.goal; finish(true); } },
     get moving() { return !!job; }
   };
 }

@@ -211,7 +211,7 @@ function create(page, put, soon) {
     lines = K.pets.createLines(id)
     put({ who: id, name: K.pets.PETS[id].name, face: faceStyle(id, K.art.petArt(id, 'idle', 'small').url, d().look) })
   }
-  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate() }, () => {})
+  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate(); paper() }, () => {})
 
   // 只保留本次问话可出示的摘要。退出只退订，背包操作仍由背包确认。
   let receipt, waiting, unsubscribe, revision = 0, owner, generation, topic, activity
@@ -255,7 +255,16 @@ function create(page, put, soon) {
     if (!run) return
     const at = distance(page.data, page._loc), l = run.leg, stop = l ? l.stop : run.road && run.road.now
     if (at && at.m != null) { m0[at.id] = Math.max(m0[at.id] || 0, at.m, 1); seen[at.id] = at }
-    if (!!at !== sheet) paper()
+    const over = !at && !!(page.data.allDone || (page.data.chapter || {}).ending || page.data.nextNode || run.road && run.road.over)
+    const sticker = at && l ? [run.sessionId, at.id, l.paper, l.thing].join('|') : ''
+    if (sheet !== sticker) {
+      drop(paste)
+      const delay = sheet || Date.now() - cheered < 500 ? 350 : 500
+      sheet = sticker
+      if (K) put({ at: 0 })
+      paste = sticker && later(() => { paste = null; paper() }, delay)
+      paper()
+    }
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
     const near = at && (at.here ? at : seen[at.id] || { m: null, here: true })   // 一次都没量到过：宠物模式里算到了，小游戏开得了；只管它，不记到站
     const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle,
@@ -269,12 +278,17 @@ function create(page, put, soon) {
       offer = { session, stop, waiting, themeVersion: theme.length ? receipt.version : null,
         items: askChoices(run, theme, page._diceKit.panelItems.nameOf) }
     }
-    setPage({ petMode: { ...d().page.petMode, bar: true, leg, offer } })
-    if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
+    setPage({ petMode: { ...d().page.petMode, bar: true, inStory: true, leg, offer, over } })
   }
 
   /** 它头上那张纸：这一趟送的是什么。本章没有下一站就不顶 */
-  const paper = () => { const l = run && run.leg; sheet = !!distance(page.data, page._loc); pet('carry', [K && K.paper && l && l.paper && sheet ? K.paper(l.paper) : '']) }
+  let paste
+  function paper() {
+    if (!K) return
+    const l = run && run.leg, at = sheet && !paste && distance(page.data, page._loc)
+    pet('carry', [at && l && l.paper ? K.paper(l.paper) : ''])
+    if (at && l && l.thing && K.art.PROP_BASE) put({ at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM })
+  }
   /** 先透明，下一拍再按给的样子淡进来 */
   function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
   /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
@@ -286,7 +300,7 @@ function create(page, put, soon) {
   /** 它的画布已经拿走了，用一张不动的图替它淡出：同屏不多开一块画布 */
   function ghost() {
     if (still() || !K) return
-    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(72px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
+    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(92px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
     put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
   }
   /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */
@@ -298,10 +312,9 @@ function create(page, put, soon) {
       later(() => arrive(mine, tries + 1), tries > 20 ? 1000 : 200)
       return
     }
-    paper(); const walk = first && !tucked
-    first = false
-    g.show(walk)
-    if (walk) put({ fade: calm() })
+    paper()
+    g.show(false)
+    if (first) { first = false; put({ fade: calm() }) }
   }
   /** 收起来没有：它自己不说，趁它还在的时候记下，下次挂上时给回去 */
   function keep() { if (last) setPage({ petAt: { tucked: tucked = !!last.data.tucked } }) }

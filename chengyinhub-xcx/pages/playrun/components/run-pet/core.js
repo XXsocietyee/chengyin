@@ -55,10 +55,10 @@ function createPet(o) {
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
   /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
   const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : o.storyCard ? seat(6, 22, 104 / CELL.w) : seat(-6, 10, .9));
-  /* 收起来：往右推 80，绕右下角歪 16 度，露半个头 */
+  /* 收起来：往右推 92，绕右下角歪 16 度，露半个头 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
-    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 80 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
+    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 92, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
   }
   const floor = () => { const h = home(); return { w: W, h: H, hor: h.y - 150, foot: h.y, tall: TALL * h.s }; };
   const ground = q => { const g = toScreen(floor(), q); return { x: g.x, y: g.y, s: g.tall / TALL, r: 0 }; };
