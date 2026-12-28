@@ -35,7 +35,7 @@ module.exports = Behavior({
       if (!this.k || !this.data.typing) return; const h = Math.max(0, Math.round(e.detail.height || 0)), was = this.kb, k = this.k; this.kb = h; if (!h) { if (was) this.kbClose = k.after(KEYS, () => { if (this.k === k && !this.kb) this.foldChat(); }); return; }
       if (this.kbClose) this.kbClose(); this.kbClose = null;
       const p = stand(space.view(this.data.mode, this.w, this.h), this.data.top + 44, this.h - h - GAP - BAR);
-      this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: this.data.face === 'arrive' ? -.6 : 0 /* 到站：别站到东西后面去 */, near: p.near }, { land: 1, max: 60, tol: .7 });
+      this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: -.4, near: p.near }, { land: 1, max: 60, tol: .7 });
     }
   }
 });

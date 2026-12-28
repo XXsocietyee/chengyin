@@ -51,7 +51,7 @@ function createChat(o) {
 /* 键盘上面还剩一截：它往后退几步，脚站在输入框上面，头上留一个气泡。退到 near=.35 还不够（小屏），整块地往上挪一点。
    top 是顶上那排的底，bar 是输入框的上沿 → {near, sink} */
 function stand(v, top, bar) {
-  const feet = bar - 10, high = v.tall * 1.3, k = (feet - v.hor) / (v.foot - v.hor), room = (feet - top - 64) / high, near = Math.round(Math.max(.35, Math.min(.99, k, room)) * 1000) / 1000;
+  const feet = bar - 10, high = v.tall * 1.3, k = (feet - v.hor) / (v.foot - v.hor), room = (feet - top - 64) / high, near = Math.round(Math.max(.35, Math.min(.99, 150 / v.tall, k, room)) * 1000) / 1000;
   return { near, sink: Math.max(0, Math.ceil(v.hor + (v.foot - v.hor) * near - feet)) };
 }
 module.exports = { MAX, SLOW, LEAST, TAG, createChat, stand, miss, cut, clean, fits };

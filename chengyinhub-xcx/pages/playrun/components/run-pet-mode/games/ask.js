@@ -21,9 +21,9 @@ function refresh(s, list, waiting) {
 // 主问题、反问和收尾共用同一排。背包用字符串标识，不能当作主问题序号。
 const options = s => s.back || (s.left.length ? s.left.slice(0, 3).map(i => s.items[i]) : s.more ? [] : [{ t: '聊完了' }]);
 const labels = s => options(s).map(q => q.t);
-function log(s, me, t) {
+function log(s, me, t, img = '') {
   if (s.log.length === 12) s.log.shift();
-  s.log.push({ id: s.next++, me, t });
+  s.log.push({ id: s.next++, me, t, img });
 }
 /* 它说着话也能接着点，照网页的 chips：st 一直是 you，只有等它开口的那一下是 think */
 function tell(s, say, hit) { if (s.log.length) K.buzz(s, 'tick'); log(s, 0, say); const ms = K.clamp(say.length * 120, 1100, 3400); s.from = s.t; s.talk = s.t + ms; s.prop.hop = .6; K.act(s, 'sniff'); K.later(s, ms, 'said', hit); }
@@ -38,6 +38,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   on: {
     open(s) { if (s.open) tell(s, s.open); },
+    follow(s, back) { s.st = 'you'; s.back = back; },
     answer(s, a) { s.st = 'you'; s.back = a.back; if (!s.back) s.source = null; tell(s, a.say, a.hit); },
     said(s, hit) { if (hit) { K.act(s, 'poke', 700 /* 抖完回到待机，脸朝玩家 */); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
     more(s) { tell(s, s.more); s.more = ''; }
@@ -56,11 +57,14 @@ module.exports = Object.assign(K.define('ask', {
     const hit = !local && !s.back;
     const back = s.back ? [] : valid(q.back, 't');
     s.was = local ? [] : labels(s);
-    if (hit) s.left.splice(i, 1);
+    if (hit) s.question = s.left.splice(i, 1)[0];
     s.back = null;
     if (!s.log.length && s.open) log(s, 0, s.open);
-    s.tm = []; log(s, 1, q.t); s.st = 'think'; K.buzz(s, 'press');
-    K.later(s, 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
+    s.tm = []; log(s, 1, q.t, q.img); s.st = 'think'; K.buzz(s, 'press');
+    if (local || s.source) { K.act(s, local ? 'sniff' : 'poke'); K.hop(s, local ? 1 : 2); }
+    // 出示后先放出追问。已经追问或物品失效时，清掉还没说的那句。
+    if (q.img && back.length) K.later(s, 450, 'follow', back);
+    K.later(s, q.img ? 700 : 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
   },
   step() {},
   view(s) {
