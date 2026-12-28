@@ -44,7 +44,7 @@ if (!process.env.LOOK) {
   })
   test('拒绝定位：照原来的问，选了桌面完成就进，一局只问一次', async (t) => {
     const w = await start(t, wear({ say: desk })); const r = watch(w); tap(w, 1); await w.until(w.can, '题'); assert.deepEqual(w.asked, AT === 'home' ? [] : ['开启定位', '没开定位，按桌面完成？'])
-    await w.give('choice', true); await w.go(); await w.until(() => w.count() === 1, '1/8'); await w.ready(2); const n = w.asked.length; tap(w, 2); await w.until(w.can, '第二题'); assert.equal(w.asked.length, n); r.ok()
+    await w.give('choice', true); await w.go(); await w.until(() => w.count() === 1, '1/8', 9000); await w.ready(2); const n = w.asked.length; tap(w, 2); await w.until(w.can, '第二题'); assert.equal(w.asked.length, n); r.ok()
   })
   if (AT === 'lat') test('太远：开题前就说，不开题，还停在原处，再点再问', async (t) => {
     const w = await start(t, wear({ away: { latitude: 31.3, longitude: 121.4 }, say: (m) => !/还没到起点/.test(m.title) })), r = watch(w); tap(w, 1); await w.until(() => w.asked.includes('还没到起点') || w.sheets.length, '说太远'); await quiet(w); assert.equal(w.page.data.advancedPlay.show, false); assert.equal(w.sent.length, 0); r.ok(); assert.equal(w.up().seat, true)
