@@ -81,6 +81,8 @@ function feedbackRows(config, rows) {
     const images = Array.isArray(row.images) ? row.images : [];
     const costs = (row.costs || []).length, effects = (row.effects || []).length;
     return { path: item.path, key: FB_KEYS[item.path], label: item.path === 'outcomeRules.pass' ? (isOnce ? '完成反馈' : '成功反馈') : '失败反馈',
+      preview: require('./preview-verdict.js').feedback(config, FB_KEYS[item.path] === 'pass' ? 'win' : 'fail'),
+      tryLabel: item.path === 'outcomeRules.fail' ? '看失败的样子' : isOnce ? '看完成的样子' : '看成功的样子',
       has: !!(row.reply || images.length || costs || effects || row.nextStepId), reply: row.reply || '', images,
       extra: [costs ? '消耗 ' + costs + ' 项' : '', effects ? '效果 ' + effects + ' 项' : ''].filter(Boolean).join(' · ') || '无',
       count: costs + effects,
@@ -129,6 +131,7 @@ function wholeConfigError(page, advanced) {
 }
 const data = { optAddOpen: false, cgOut: '', pvVerdict: { show: false, kind: 'win', text: '', images: [] }, fbOpenPass: false, fbOpenFail: false, sheetPick: '', sheetPickItem: null, sheetNavAnchor: '', toolPickerOpen: false, toolPickerItems: [], toolPickerHint: '', voiceSheetOpen: false, musicSheetOpen: false, musicDraft: { title: '', audioUrl: '', fileName: '', loop: true }, musicError: '',
   scanReplyKinds: [{ key: 'TEXT', label: '文字' }, { key: 'VOICE', label: '语音' }, { key: 'IMAGE', label: '图片' }, { key: 'OVERLAY', label: '显形' }],
+  fbPreview: '',
   scanSheetOpen: false, toolSheetKey: '', r5PanelError: '', effectScopeOptions: [], r5Editor: view({}, 0), afterEditor: { show: false, path: '', draft: after.empty(), error: '' } };
 const methods = {
   /* 2026-10-23 弹层动效:编辑器里页面自绘的半屏原来开合都是一帧切换。点遮罩 / 退出时先挂 is-out
@@ -153,14 +156,16 @@ const methods = {
   showPvVerdict(kit, detail, action) {
     const pv = require('./preview-verdict.js'), config = this._pvAdvanced || this.data.advanced, kind = pv.judge(config, kit, action || (detail && detail.action), detail && detail.detail);
     if (!kind) return false;
-    const fb = pv.feedback(config, kind, detail && detail.detail);
+    const fb = pv.feedback(config, kind, detail && detail.detail, kit.type);
     this.setData({ pvVerdict: { show: true, kind, text: fb.text, images: fb.images } });
     return true;
   },
   closePvVerdict() {
+    if (!this.data.pvVerdict.show) return;
     const kind = this.data.pvVerdict.kind, kit = this.data.pvKit;
     this.setData({ pvVerdict: { show: false, kind: 'win', text: '', images: [] } });
     // 只有玩法这一屏的试玩(选择玩法里的「预览」、「试玩当前玩法」)玩完就回编辑页
+    if (kind === 'fail' && (kit?.type === 'journeycheck' || kit?.mode === 'd20')) return this.closePreview();
     if (kind === 'win' || !kit) { if (this.data.pvStep >= this.data.pvSteps.length - 1) this.closePreview(); else this.pvNext(); return; }
     // 玩法组件的「已提交」是它自己的状态,卸掉重挂才回到开局那一屏(判定屏盖着,看不到这一下)
     this._pvTypeStartedAt = 0;
@@ -319,13 +324,26 @@ const methods = {
     config.outcomeRules[key] = row;
     this._setFormState({ 'advanced.outcomeRules': config.outcomeRules });
   },
+  previewOutcome(e) {
+    const { key } = e.currentTarget.dataset;
+    this.setData({ fbPreview: this.data.fbPreview === key ? '' : key });
+  },
   toggleOutcomeFeedback(e) {
-    const { path, key } = e.currentTarget.dataset, on = !!e.detail.value, flag = key === 'pass' ? 'fbOpenPass' : 'fbOpenFail';
-    if (on) { this.setData({ [flag]: true }); return; }
-    const row = (this.data.r5Editor.fbRows || []).find(item => item.path === path);
-    const clear = () => { this._writeOutcomeRow(path, item => { Object.keys(item).forEach(field => { delete item[field]; }); }); this.setData({ [flag]: false }); };
-    if (!row || !row.has) { this.setData({ [flag]: false }); return; }
-    require('../../../utils/modal.js').show({ title: '关掉' + row.label + '？', content: '这条反馈的文字、配图和消耗效果会一起清空', confirmText: '清空', success: res => { if (res.confirm) clear(); else this.setData({ 'r5Editor.fbRows': [] }, () => this._refreshR5Editor()); } });
+    const { path, key } = e.currentTarget.dataset, flag = key === 'pass' ? 'fbOpenPass' : 'fbOpenFail';
+    if (e.detail.value) { this.setData({ [flag]: true }); return; }
+    const row = this.data.r5Editor.fbRows.find(item => item.path === path);
+    if (!row) return;
+    const rewards = key === 'pass' && this.data.gameKey !== 'album' && (this.data.rwCoupon || this.data.rwMedal);
+    const close = () => {
+      if (row.has) this._writeOutcomeRow(path, item => { Object.keys(item).forEach(field => { delete item[field]; }); });
+      if (rewards) this._setRewards({ rwCoupon: false, rwMedal: false, selectedCouponName: '',
+        'formData.couponId': 0, 'formData.medalImg': '', 'formData.medalName': '', 'formData.medalStyle': 'glow' });
+      this.setData({ [flag]: false, fbPreview: this.data.fbPreview === key ? '' : this.data.fbPreview });
+    };
+    if (!row.has && !rewards) return close();
+    require('../../../utils/modal.js').show({ title: '关掉' + row.label + '？',
+      content: '将清空这条反馈的文字、配图、消耗和效果' + (rewards ? '，并移除优惠券和勋章' : ''),
+      confirmText: '清空', success: res => { if (res.confirm) close(); else this.setData({ [flag]: true }); } });
   },
   // 逐字只写 reply 这一字段(L04-012)。没有结果规则时才补上 outcomeRules，不 clone、不回传整份 advanced。
   inputOutcomeReply(e) {

@@ -31,6 +31,12 @@ function maybe(kit) {
 function dress(kit, advanced, form, theme) {
   if (!kit) return kit;
   const one = k => {
+    // 先让作者抛或掷，落定后才显示该面的反馈。点数沿用原试玩配置。
+    if (k.type === 'coinflip') return { ...k, previewFace: k.face, face: '' };
+    if (k.type === 'diceroll' && k.mode !== 'd20') {
+      const faces = (advanced.diceRoll?.faces || []).map(face => typeof face === 'string' ? face : face?.action || '');
+      return { ...k, faces, diceCount: k.values.length, previewValues: k.values, values: [] };
+    }
     if (!maybe(k)) return k;
     const policy = advanced.answerPolicy || {}, config = STEP.includes(k.type) ? advanced[k.type] : spelled(k) ? Object.assign({}, advanced.qa, { aliases: policy.acceptedAliases }) : null;
     const answer = config ? { config, no: verdict.feedback(advanced, 'fail').text } : null;

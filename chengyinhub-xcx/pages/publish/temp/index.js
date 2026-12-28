@@ -1569,7 +1569,7 @@ Page({
     }, ms);
   },
   _clearPageTimers: function () {
-    ['_scrollTimer', '_backGuardTimer', '_exitTimer'].forEach((name) => {
+    ['_scrollTimer', '_backGuardTimer', '_exitTimer', '_pvOutcomeTimer'].forEach((name) => {
       if (!this[name]) return;
       clearTimeout(this[name]);
       this[name] = null;
@@ -2019,13 +2019,13 @@ Page({
       patch['formData.couponId'] = 0;
       patch.selectedCouponName = '';
     }
-    this._setFormState(patch, this._syncRwAny);
+    this._setRewards(patch);
   },
   onToggleText: function (e) {
     const on = !!e.detail.value;
     const patch = { rwText: on };
     if (!on) patch['formData.feedbackText'] = '';
-    this._setFormState(patch, this._syncRwAny);
+    this._setRewards(patch);
   },
   onToggleMedal: function (e) {
     const on = !!e.detail.value;
@@ -2034,20 +2034,28 @@ Page({
       patch['formData.medalImg'] = '';
       patch['formData.medalName'] = '';
     }
-    this._setFormState(patch, this._syncRwAny);
+    this._setRewards(patch);
   },
-  _syncRwAny: function () {
-    this.setData({ rwAny: !!(this.data.rwCoupon || this.data.rwText || this.data.rwMedal) });
+  _setRewards(patch) {
+    const { rwCoupon, rwText, rwMedal, moduleList, availableModules } = { ...this.data, ...patch };
+    patch.rwAny = !!(rwCoupon || rwText || rwMedal);
+    // 旧稿没有奖励模块时，第一次开启同步接入原有校验和保存路径。
+    if (patch.rwAny && !this.hasModule('reward')) {
+      const def = MODULE_DEFS.find(item => item.key === 'reward');
+      patch.moduleList = moduleList.concat({ key: def.key, name: def.name });
+      patch.availableModules = availableModules.filter(item => item.key !== def.key);
+    }
+    this._setFormState(patch);
   },
 
   onRewardCouponChange: function (e) {
     const detail = e.detail || {};
     const couponId = Number(detail.couponId || 0);
-    this._setFormState({
+    this._setRewards({
       selectedCouponName: detail.couponName || '',
       'formData.couponId': couponId,
       rwCoupon: couponId > 0
-    }, this._syncRwAny);
+    });
   },
 
   onFeedbackTextChange: function (e) {
@@ -2056,7 +2064,7 @@ Page({
   uploadMedal: function (e) {
     var that = this;
     app.chooseImage(function (res) {
-      that._setFormState({ 'formData.medalImg': res[0] });
+      if (!that._disposed && that.data.rwMedal && res && res[0]) that._setFormState({ 'formData.medalImg': res[0] });
     }, 1, { crop: true, cropScale: '1:1' });
   },
   onMedalNameInput: function (e) {
@@ -2240,6 +2248,7 @@ Page({
       patch['formData.validationMethod'] = 0;
       patch.methodSupportsHint = false;
     }
+    if (key === 'reward') patch.fbOpenPass = true;
     if (key === 'story' && this.data.storyBeats.length === 0) {
       patch.storyBeats = [{ id: 1, text: '', tag: '', imgs: [] }];
     }
@@ -2297,12 +2306,16 @@ Page({
 
     // 新建态默认核心模块;复用/草稿态用反推结果
     const keys = (this._templateId > 0) ? onKeys : ['finish', 'reward'];
+    const hasFeedback = key => this.data.r5Editor.fbRows.some(row => row.key === key && row.has);
 
     this._setFormState({
       moduleList: this.MODULE_DEFS.filter(d => keys.includes(d.key)).map(d => ({ key: d.key, name: d.name })),
       availableModules: this.MODULE_DEFS.filter(d => !keys.includes(d.key) && ADDABLE_MODULES.includes(d.key)).map(d => this._availItem(d)),
       methodSupportsHint: HINT_METHODS.includes(f.validationMethod),
       hintEnabled: !!(f.hint1 || f.hint2 || f.answerReveal),
+      fbOpenPass: !!(f.couponId > 0 || f.medalImg || f.medalName || hasFeedback('pass')),
+      fbOpenFail: hasFeedback('fail'),
+      fbPreview: '',
       rwCoupon: f.couponId > 0,
       rwText: !!f.feedbackText,
       rwMedal: !!(f.medalImg || f.medalName),
@@ -2332,6 +2345,7 @@ Page({
     };
     const target = selectorMap[key];
     if (!target) return;
+    if (key === 'reward') this.setData({ fbOpenPass: true });
     // 折叠组里的项报错:先展开再滚过去(必填缺项不能藏在收起的组里)
     if (editorLayout.ADVANCED_GROUP_ERRORS.indexOf(key) >= 0 && !this.data.advancedOpen) this.setData({ advancedOpen: true });
     // 先清空再设置,确保同 id 重复触发也能滚动
@@ -2833,7 +2847,7 @@ Page({
     const authorEdit = !e.currentTarget.dataset.pristine && this._templateId > 0;
     const present = this._presentPatch(advanced, game.section);
     const patch = Object.assign({
-      gameKey: key,
+      gameKey: key, fbPreview: '',
       gameCurrent: game,
       gameSection: game.section,
       timerAvailable: nodeGameCatalog.supportsTimer(key),
@@ -2924,11 +2938,29 @@ Page({
     const d = e.detail || {};
     if (d.action === 'close') { this.closePreview(); return; }
     const kit = this.data.pvKit;
-    if (!kit || !this.data.previewVisible) return;
+    if (!kit || !this.data.previewVisible || this.data.pvVerdict.show || (d.type && d.type !== kit.type)) return;
+    if (kit.type === 'coinflip' && d.action === 'flip' && kit.previewFace && !kit.face) {
+      this.setData({ 'pvKit.face': kit.previewFace });
+      return;
+    }
+    if (kit.type === 'diceroll' && d.action === 'roll' && kit.previewValues && !kit.values.length) {
+      this.setData({ 'pvKit.values': kit.previewValues });
+      return;
+    }
+    if (d.action === 'settled' && !this.data.pvDone && !this._pvOutcomeTimer) {
+      const face = kit.type === 'coinflip' && kit.face && kit.face === d.detail?.face;
+      const roll = kit.type === 'diceroll' && kit.values?.length && kit.values.reduce((a, b) => a + b, 0) === d.detail?.sum;
+      if (!face && !roll) return;
+      this._armPageTimer('_pvOutcomeTimer', () => {
+        if (this.data.previewVisible && this.data.pvKit === kit && this.showPvVerdict(kit, d)) this.setData({ pvDone: true });
+      }, this.data.reducedMotion ? 0 : 1100);
+      return;
+    }
     // 找东西:范例图上点一下,按这份配置的热区本地判中没中(坐标只在作者本机,不进 kit)
     if (kit.type === 'hidden' && d.action === 'submit') { this._pvHiddenTap(kit, d.detail); return; }
     if (kit.type === 'branch' && d.action === 'choose' && this.onPvQuestion(e)) return;
     const result = applyPreviewAction(kit, d, this._pvTypeStartedAt);
+    if (!result && kit.type === 'typein' && d.action === 'submit') return;
     if (result) {
       this._pvTypeStartedAt = result.startedAt;
       this.setData({ pvKit: result.kit, pvDone: this.data.pvDone || !!result.ready });
@@ -2949,6 +2981,8 @@ Page({
     if (this.data.pvStep >= this.data.pvSteps.length - 1) this.closePreview(); else this.pvNext();
   },
   closePreview: function () {
+    clearTimeout(this._pvOutcomeTimer);
+    this._pvOutcomeTimer = null;
     this._pvTypeStartedAt = 0;
     const back = this._pvReturnSheet;
     this._pvReturnSheet = null;
@@ -3864,8 +3898,7 @@ Page({
     }, DECODED_FORM_TEXT);
 
     // 回填优惠券名称(用于奖励模块展示)
-    const couponPatch = {};
-    if (templateData.couponId && templateData.couponName) couponPatch.selectedCouponName = templateData.couponName;
+    const couponPatch = { selectedCouponName: templateData.couponId > 0 ? templateData.couponName || '' : '' };
 
     // 反序列化 storyJson -> storyBeats(后端返回驼峰 storyJson)
     const storyBeats = that._parseStoryJson(templateData.storyJson, templateData.storyText);
