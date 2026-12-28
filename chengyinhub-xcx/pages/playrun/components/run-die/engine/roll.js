@@ -50,6 +50,14 @@ function createRoll(S, B, o) {
     spare -= cut;
     return 1 - cut / dt;
   };
+  // 亮面按播放时间倒数。只补上停稳前还没播完的慢放，不消耗减速额度。
+  const faceLeft = () => {
+    const left = H.left, edge = H.edgeIn;
+    if (left >= FACE.hi || edge == null || spare <= 0) return left;
+    const start = Math.max(0, edge - EDGE.before * speed);
+    const slow = Math.max(0, Math.min(left, edge + EDGE.after * speed) - start);
+    return left + Math.min(spare, slow * (1 / speed - 1));
+  };
   return {
     promise, log, heft: H, get done() { return done; }, get n() { return n; },
     land(k, q) {
@@ -61,7 +69,7 @@ function createRoll(S, B, o) {
     step(dt) {
       if (done || o.still) return; ms += dt; H.step(dt * pace(dt)); put(...H.pose()); if (H.face) B.U.rf = H.face;
       if (fire) { const up = ease(clamp(ms / BURN.up, 0, 1)), ro = Math.min(up, ease(clamp((H.rem() - BURN.lo) / (BURN.hi - BURN.lo), 0, 1))); B.burn(up, ro); if (ro < up) B.want('heat', .22 + .28 * ro, 6); }
-      if (front) { const u = ease(clamp((FACE.hi - H.left) / (FACE.hi - FACE.lo), 0, 1)); if (u) { B.face(n); B.lit(u); } }
+      if (front) { const u = ease(clamp((FACE.hi - faceLeft()) / (FACE.hi - FACE.lo), 0, 1)); if (u) { B.face(n); B.lit(u); } }
       if (o.crown && !lit && n === 20 && H.left < .13) { lit = true; B.face(20); B.want('cr', 1, 30); }   // 停稳那一帧就要读得出，所以早一口气亮
       if (H.done) end();
     }
