@@ -1,5 +1,5 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
-const { createPet, BOX, TALL } = require('./core.js');
+const { createPet, BOX, TALL } = require('./core.js'), { CLIP } = require('./clips.js');
 const { take } = require('./pool.js'), { createSheets } = require('./sheets.js');
 const { store } = require('./store.js'), { still } = require('./still.js');
 const { paint, shade } = require('./painter.js');
@@ -17,7 +17,7 @@ const { readBig } = require('../../core/measure.js');
 /* 收没收记在手机里：换站、换章、退出再进都照上次的。没开掷骰的主题、恢复球那一场不看它 */
 const TUCK = 'dice.pet.tuck', mind = { get: () => { try { return !!wx.getStorageSync(TUCK); } catch (e) { return false; } }, set: v => { try { wx.setStorageSync(TUCK, v ? 1 : 0); } catch (e) { /* 存不下就只在这一页里记着 */ } } };
 /* 这些盖着故事时它不说话，存着；收起来 WAIT 毫秒后说 */
-const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200, NAP = 60;
+const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200, NAP = 60, STILL_AFTER = 12000;
 const makeCanvas = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height });
 // 只有故事角宠限两倍。静帧路径忽略倍数参数，角宠减动时也按同一上限取尺寸。
 function sizePet(cv, d, still) {
@@ -139,13 +139,21 @@ Component({
       if (!this._core || !this._cv || this._hid || this._stopped) return; this._core.resume(); if (this._raf) return;
       // 站着喘气一秒只有十二张图。这一格和上一格一样就歇一小会儿再看：每格都向画布要，整页就跟着每格重铺，放着也发烫
       const clk = this._clk, mark = this._turn = {}, next = () => { if (this._turn === mark) this._raf = clk.raf(tick); }, tick = () => {
-        this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
-        if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(NAP, next); } else next();
+        this._deep = 0; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
+        if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(this._still() || NAP, next); } else { this._calmAt = clk.now(); next(); }
       };
       next();
     },
     /* 站着喘气、睡着：一秒画十来格就够。画布每画一格，整页都要重铺一遍 */
     _quiet() { const c = this._core, f = this._f, w = c.actor.want; return (w === 'idle' || w === 'sleep') && !!f && !f.st.prev && !f.body.hop && c.free > NAP + 16; },
+    /* 安静够久了：喘完一口（回到第 0 格）就定住三口的工夫，再接着喘，接得上不跳。一秒画十来格也等于整页一直在重铺（真机 214% 对 52%） */
+    _still() {
+      const c = this._core, f = this._f, k = CLIP[f.st.name], n = this._clk.now(); if (this._calmAt == null) this._calmAt = n;
+      if (!k || !k.pp || f.st.frame || f.st.name !== c.actor.want || f.body.down || n - this._calmAt < STILL_AFTER) return 0;
+      const ms = (2 * k.n - 2) * 1000 / k.fps * 3; return c.free > ms + 16 ? (this._deep = ms) : 0;
+    },
+    /* 定着的时候有人叫它：马上醒 */
+    _stir() { if (this._clk) this._calmAt = this._clk.now(); if (!this._deep) return; this._deep = 0; if (this._nap && this._turn) { this._halt(); this._run(); } },
     /* 跟不上：画布小一档 */
     _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizePet(this._cv, this.data); this._last = ''; } })); },
     _halt() { this._pace().rest(); this._turn = null; if (this._nap) this._nap(); this._nap = null; if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
@@ -172,7 +180,7 @@ Component({
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, makeCanvas);
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
     },
-    _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); } return c[name](...a); },
+    _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); } this._stir(); return c[name](...a); },
     /* ---- 手指 ---- */
     onTap() { if (!this._swiped) this._call('tap', []); },
     onDown(e) { this._sx = e.touches[0].clientX; this._swiped = false; },
