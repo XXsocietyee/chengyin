@@ -554,10 +554,11 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._game = ''; this._restoreTitle?.(); clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { this._game = ''; this._restoreTitle?.(); clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._waveHidden = true; this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
-  pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
+  pageLifetimes: { hide() { this._waveHidden = true; this._stopWave(); this._stopTick(); this._stopServerDeadline(); },
     show() {
+      this._waveHidden = false;
       if (this.data.show && this.data.deadlineAt > 0) this._syncServerDeadline();
       // L02-024
       if (this.data.show && this._deadline && !this._done && !this._tick && this._runTotal > 0) this._startTick(this._runT0, this._runTotal);
@@ -737,7 +738,7 @@ Component({
     _stopDeadline() { if (this._deadline) { clearTimeout(this._deadline); this._deadline = null; } },
     _stopBurn() { if (this._burn) { clearTimeout(this._burn); this._burn = null; } this._burning = false; },
     _stopAll() {
-      this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer(); this._clearPalTimer();
+      this._stopWave(); this._stopTick(); this._stopDeadline(); this._stopBurn(); this._clearOutcomeTimer(); this._clearPalTimer();
       this._done = false;
       this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false, rowFull: false, outcomeShown: false, palKind: '', palShown: false });
     },
@@ -869,45 +870,54 @@ Component({
       const t = e && e.touches && e.touches[0];
       if (t && typeof t.clientX === 'number') this._press = { x: t.clientX, y: t.clientY };
     },
-    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } clearTimeout(this._waveSafeT); this._waveSafeT = null; },
-    /** 点阵波 + 内容弹一下(原型 dither.js ditherWave):对 = 彩色波 1050ms,错 = 红波 520ms。整屏 / 内嵌都画;减弱动态不画。
-        玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
+    _stopWave(keepCanvas) {
+      const w = this._wave;
+      this._wave = null;
+      if (w) {
+        clearTimeout(w.timer);
+        clearTimeout(w.retry);
+        const stop = w.stop;
+        w.stop = null;
+        stop?.();
+      }
+      if (!keepCanvas && this.data.waveOn) this.setData({ waveOn: false });
+    },
+    // 同一判定只扫一次。换波时复用节点，取消后旧查询不能再启动画布。
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
-      if (this._waveSeq && this._waveBad === !!bad && Date.now() - (this._waveAt || 0) < 400) return;   // 同一下判定只扫一遍
+      if (this._waveHidden || this._waveBad === !!bad && Date.now() - this._waveAt < 400) return;
       this._waveAt = Date.now(); this._waveBad = !!bad;
       this._chroma(bad);
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
-      const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
-      this._stopWave();
+      this._stopWave(true);
+      const w = this._wave = {};
       if (!noAnim(this)) {
-        const w = ditherWave.wobble(!!bad);
-        try { this.animate('.st__body', w.frames, w.duration, () => { this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
+        const { frames, duration } = ditherWave.wobble(!!bad);
+        try { this.animate('.st__body', frames, duration, () => { this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库 */ }
       }
-      /* VERDICT 1210-9(lead b14:画布只露出「Canvas」占位、从没出过点):
-         在组件自己的作用域里查(this.createSelectorQuery),节点 / 尺寸与屏上位置分两条取;节点还没好(刚挂上、尺寸 0)隔一拍再查一次;
-         画布按 dpr 出像素、下一帧才开画(dither-wave.run);任何一步不成就把画布摘掉,不留占位;兜底定时器到点也摘。 */
-      const off = () => { if (seq !== this._waveSeq) return; clearTimeout(this._waveSafeT); this._waveSafeT = null; this._waveStop = null; if (this.data.waveOn) this.setData({ waveOn: false }); };
-      clearTimeout(this._waveSafeT);
-      this._waveSafeT = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
-      const start = (tries) => {
-        if (seq !== this._waveSeq) return;
-        const q = typeof this.createSelectorQuery === 'function' ? this.createSelectorQuery() : wx.createSelectorQuery().in(this);
-        q.select('#st-wave').fields({ node: true, size: true });
-        q.select('#st-wave').boundingClientRect();
-        q.exec((res) => {
-          if (seq !== this._waveSeq) return;
-          const r = (res && res[0]) || null, box = (res && res[1]) || {};
-          if (!r || !r.node || !(r.width > 0) || !(r.height > 0)) {
-            if (tries > 0) { setTimeout(() => start(tries - 1), 50); return; }
-            off(); return;
-          }
-          try {
-            this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box.left, top: box.top, dpr: pixelRatio() }, this._press, !!bad, off);
-          } catch (e) { off(); }
-        });
+      const off = () => { if (this._wave === w) this._stopWave(); };
+      w.timer = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
+      const start = () => {
+        if (this._wave !== w || w.stop) return;
+        try {
+          const q = this.createSelectorQuery?.() || wx.createSelectorQuery().in(this);
+          q.select('#st-wave').fields({ node: true, size: true });
+          q.select('#st-wave').boundingClientRect();
+          q.exec(res => {
+            if (this._wave !== w || w.stop) return;
+            const r = res?.[0], box = res?.[1];
+            if (!r?.node || !(r.width > 0 && r.height > 0)) {
+              if (w.retry == null) w.retry = setTimeout(start, 50);
+              else off();
+              return;
+            }
+            try {
+              w.stop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box?.left, top: box?.top, dpr: pixelRatio() }, this._press, !!bad, () => { w.stop = null; off(); });
+            } catch (e) { off(); }
+          });
+        } catch (e) { off(); }
       };
-      if (this.data.waveOn) start(1); else this.setData({ waveOn: true }, () => start(1));
+      if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
     },
 
     /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
