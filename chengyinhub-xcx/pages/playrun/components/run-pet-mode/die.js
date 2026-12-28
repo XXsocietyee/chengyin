@@ -7,6 +7,7 @@
    const c = cube.spawn(d, x)  摆好，1 朝上    cube.roll(c, n, 随机数)  抛    cube.step(c, 秒) → 'hit' 磕了一下 / 'done' 停稳了    c 是能存成 JSON 的普通对象
    cube.draw(c, look, f)  → draw(画笔, 镜头, 透明度)    cube.blob(c)  地上那摊影子的半径 */
 const { createScene } = require('../run-die/engine/scene.js'), { body, FLAT, RAD } = require('../run-die/engine/body.js'), { createRoll, pen } = require('../run-die/engine/roll.js'), { pose, qm, qn, qv, qa } = require('../run-die/engine/geom.js'), { ink } = require('./ink.js'), { shine, fill, hull } = require('./sprites.js'), { EYE } = require('./cam.js');
+const { FLY } = require('./games/_kit.js');
 const DROP = 13, GRAV = 34;
 function createDie(o) {
   let S = null; try { S = createScene(o); } catch (e) { return null; }
@@ -14,8 +15,14 @@ function createDie(o) {
   S.view.hz = o.hor; let B = null, home = null, R = RAD, FL = 0, y = 0, vy = 0, act = null, last, off = false;
   const at = () => ({ d: -B.p[2], x: B.p[0] }), hit = v => { if (o.onHit) o.onHit(Object.assign({ v }, at())); };
   const step = dt => {
-    if (act) act.step(dt);
-    else if (y > 0 || vy > 0) { vy -= GRAV * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -3) { B.kick(Math.min(1, -vy / 24)); hit(-vy / 26); vy *= -.42; } else vy = 0; } B.p[1] = FL + y; }
+    if (act) {
+      // 沿用真实轨迹与碰撞。轨迹排好后按剩余时间走，和无 WebGL 时同一拍停稳。
+      const left = act.heft && act.heft.left;
+      const span = act.remaining;
+      act.remaining -= dt;
+      if (act.remaining <= 1e-6) { act.skip(); if (!act.done) act.step(dt); }
+      else act.step(left > 0 && left < 9 ? dt * left / span : dt);
+    } else if (y > 0 || vy > 0) { vy -= GRAV * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -3) { B.kick(Math.min(1, -vy / 24)); hit(-vy / 26); vy *= -.42; } else vy = 0; } B.p[1] = FL + y; }
     B.tick(dt);
   };
   const D = {
@@ -29,6 +36,7 @@ function createDie(o) {
       if (!B || off) return Promise.resolve(false); if (act) act.skip(); y = vy = 0; last = undefined;
       B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8);
       const a = act = createRoll(S, B, { ...pen(S.view, R, home.d, home.x, [1.6, 1.7, 1.5, 1.8]), still: S.reduced, random: o.random, beat: (k, d) => { if (k === 'hit') hit(d.k); } });
+      a.remaining = FLY / 1000;
       return a.land(n).then(() => { if (off || act !== a) return false; act = null; B.light(true, S.reduced); return true; });
     },
     glow(k) { if (!B || act || k === last || k == null) return; last = k; const c = B.k; B.light(true, true); B.tint(k === 'crit' ? c.crit : k ? c.ok : c.no, 620); B.kick(.8); },
