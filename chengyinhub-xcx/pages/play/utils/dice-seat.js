@@ -52,7 +52,7 @@ const methods = {
     if (active(d) && x.seat && seat && x.seat.sign !== seat.sign) this._seatOff()
     if (active(d) && this._leadLay) this._leadLay(seat)
     else this._diceSet({ seat })
-    if (!seat) { this._seatOff(); return }
+    if (!seat) { this._seatOff(left > 0); return }
     if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
       const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
       io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatSaw = !!r && r.intersectionRatio >= (this._seatIn ? 0.6 : 0.99); this._seatSee() })
@@ -78,10 +78,10 @@ const methods = {
     this._diceSet({ gate: open })
     if (near && !open) this._seatT = setTimeout(() => this._seatGate(), LOOK)
   },
-  _seatOff() {
+  _seatOff(keepWait) {
     if (this._seatT) clearTimeout(this._seatT)
     if (this._seatS) clearTimeout(this._seatS)
-    if (this._seatW) { clearTimeout(this._seatW); this._seatW = null }
+    if (!keepWait && this._seatW) { clearTimeout(this._seatW); this._seatW = null }
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
     this._seatIO = null; this._seatIn = false; this._seatOpen = ''
     this._diceSet({ gate: false })

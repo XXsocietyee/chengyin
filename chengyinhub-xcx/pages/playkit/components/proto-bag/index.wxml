@@ -121,7 +121,7 @@
       <!-- 掷骰局(原型 .bag2__task):这一章每站一行;归零时最上面多一行恢复 -->
       <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view></view>
       <slot name="tasks" /></view>
-    <view class="pb-pane {{tabs[tabIndex].key === 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'cast'}}"><slot name="cast" /></view>
+    <view wx:if="{{tabs[3]}}" class="pb-pane {{tabs[tabIndex].key === 'cast' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'cast'}}"><slot name="cast" /></view>
     </view>
   </view>
 </view>
