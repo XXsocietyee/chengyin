@@ -227,7 +227,7 @@
 </view>
 
 <view wx:if="{{still}}" class="qa-read gk-skin {{skin}}">
-  <view class="cyb cyb--full cyb--at" style="position:absolute;top:{{still.top}}px;--cyb-ink:var(--gk-ink)" catchtap="closeFrame" aria-role="button" aria-label="返回"/>
+  <view class="cyb cyb--full cyb--at" style="position:absolute;top:{{still.top}}px;--cyb-ink:var(--gk-ink)" catchtap="closeFrame" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"/>
   <scroll-view scroll-y enhanced bounces="{{false}}" style="{{still.box}}" type="list">
     <view class="g-col qa qa--reduced" style="padding:24px">
       <view class="qa__q gk-t">{{still.text}}</view>

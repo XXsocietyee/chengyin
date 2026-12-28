@@ -1,4 +1,6 @@
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ps__mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ps { position: fixed; inset: 0; z-index: var(--cy-z-sheet); }
 /* 商家主题会给根 view 铺实色；玻璃菜单外壳必须透明，才能采样真实页面。 */
 .ps.ps--quick { background: transparent; }

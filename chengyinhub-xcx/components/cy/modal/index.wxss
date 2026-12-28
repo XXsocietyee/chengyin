@@ -4,7 +4,8 @@
  * 按钮左右:取消 secondary 左 · 主/危险 右,至少 88rpx，长文案自然增高。色随主题。 */
 :host { display: block; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
-.mo__close:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.mo__close:not(.cy-pressed),
+.mo__mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mo {
   position: fixed;
   top:0; right:0; bottom:0; left:0;

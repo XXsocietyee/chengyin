@@ -280,7 +280,8 @@ test('LEAD-1 截图 harness:章首入场走完(settleRead)才挂玩法,同玩家
 
 test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开游玩页;故事页返回守卫让位', () => {
   const w = require('../lib/play-wxml').playWxml()
-  assert.match(w, /<cy-back-guard show="\{\{playKit\.show \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onGameStageBack" \/>/)
+  assert.match(w, /<cy-back-guard show="\{\{playKit\.show \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onCardSystemBack" \/>/)
+  assert.match(read('pages/play/utils/dice-run.js'), /onCardSystemBack\(e\) \{[\s\S]*?return this\.onGameStageBack\(e\)/)
   const story = w.match(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/)[1]
   assert.match(story, /&& !playKit\.show &&/, '弹窗开着时不弹离开确认(会被 z900 的弹窗盖住)')
   const js = read('pages/play/index.js')

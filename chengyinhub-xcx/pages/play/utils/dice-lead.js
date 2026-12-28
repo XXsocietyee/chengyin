@@ -229,7 +229,7 @@ function card(page, n, done, frozen, para) {
   const echo = (d.dice && d.dice.echo && d.dice.echo[n.nodeId]) || (para && para.echo) || null
   const echoText = text(echo && echo.answer) ? echo.answer.trim() : text(para && para.mine) ? para.mine.trim() : ''
   const doneImg = (para && text(para.mineImg) && para.mineImg.trim()) || (echo && text(echo.img) && echo.img.trim()) || ''
-  const result = review ? review.resultText : (echoText || (done ? '已完成' : ''))
+  const result = review ? review.resultText : echoText
   return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
     addr: !remote && !placed(n) && visible(n) || '',
     place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,

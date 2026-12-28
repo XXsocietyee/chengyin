@@ -1,7 +1,8 @@
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .ss__back:not(.cy-pressed),
-.ss__close:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.ss__close:not(.cy-pressed),
+.ss__mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ss {
   /* 旧别名须在弹层重新求值，否则从异色宿主页继承已计算的底色。 */
   --cy-bg-page: var(--cy-color-bg-page);

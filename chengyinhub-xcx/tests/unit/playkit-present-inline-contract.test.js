@@ -152,13 +152,13 @@ test('★kit 段的外层仍是循环里那个唯一的 .chfull__para —— 少
   // 内嵌 kit 的渲染分支在同一个循环体内(wx:elif),不是另起一个循环
   // V3-10/53/11:要整屏的玩法在同一块里换成入口卡(wx:if playKit.card),其余仍是同一份 playKit.kit 内嵌
   // L01-038:流里这份和页级那份绑同一份 kit,show 必须互斥,否则同一站两套传感器一起动
-  assert.match(wxml, /wx:elif="\{\{item\.kind === 'kit'\}\}"[\s\S]*?cy-playkit wx:else kit="\{\{playKit\.kit\}\}" show="\{\{!\(playKit\.show && !playKit\.pop\)\}\}"/,
+  assert.match(wxml, /wx:elif="\{\{item\.kind === 'kit'\}\}"[\s\S]*?<cy-playkit wx:else[^>]*kit="\{\{playKit\.kit\}\}" show="\{\{!\(playKit\.show && !playKit\.pop\)\}\}"/,
     'kit 段没有在循环里渲染，或 kit 绑的不是页面上那份 playKit.kit')
 })
 
 test('★故事流内嵌 cy-playkit 与页级 cy-playkit 不能同时 show', () => {
   const wxml = read('pages/play/index.wxml')
-  const story = wxml.match(/<cy-playkit wx:else kit="\{\{playKit\.kit\}\}" show="\{\{([^"]+)\}\}" inline="\{\{true\}\}"/)
+  const story = wxml.match(/<cy-playkit wx:else[^>]*kit="\{\{playKit\.kit\}\}" show="\{\{([^"]+)\}\}" inline="\{\{true\}\}"/)
   const page = wxml.match(/<cy-playkit id="playKit"[^>]*kit="\{\{playKit\.kit\}\}" show="\{\{([^"]+)\}\}"/)
   assert.ok(story, '故事流里的 cy-playkit 还在')
   assert.ok(page, '页级 cy-playkit 还在')

@@ -2,6 +2,10 @@
 /* cy-sheet · 底部弹起面板(action-sheet / 选择器 / 菜单容器)
  * 遮罩 + 底部圆角卡 + 上滑动画 + 安全区;内容走 slot。色随主题。 */
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.sh__mask:not(.cy-pressed),
+.sh__nav-btn:not(.cy-pressed),
+.sh__nav-btn--close:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .sh {
   position: fixed;
   top:0; right:0; bottom:0; left:0;

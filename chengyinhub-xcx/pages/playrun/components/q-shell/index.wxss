@@ -105,6 +105,7 @@
 .is-paper .qs__bit{background:#e3bc65;height:7px;border-radius:0}
 .is-cyber .qs__bit{background:var(--qs-k);height:10px;border-radius:0}
 .qs__star{position:absolute;width:100%;text-align:center;color:var(--qs-k);animation:qs-star .32s .2s both}
+.is-still .is-miss~.qs__kid,.is-still .is-shine~.qs__kid,.is-still .qs__light:before,.is-still .qs__bit,.is-still .qs__star{animation:none}
 @keyframes qs-pass{from{transform:translateX(-110%)}to{transform:translateX(180%)}}
 @keyframes qs-lift{48%,80%{transform:scale(1.028)}}
 @keyframes qs-sink{40%{transform:translateY(8px);opacity:.62}76%{transform:translateY(-2px)}}

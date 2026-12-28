@@ -1,5 +1,5 @@
 <view wx:if="{{still}}" class="qs" style="{{vars}};background:var(--pr-bg)">
-  <view class="qs__back" style="top:{{still.top - 22}}px" catchtap="closeFrame" aria-role="button" aria-label="返回"><view class="qs__disc {{look === 'cyber' ? 'is-cut' : ''}}"><view class="qs__chev"/></view></view>
+  <view class="qs__back" style="top:{{still.top - 22}}px" catchtap="closeFrame" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="qs__disc {{look === 'cyber' ? 'is-cut' : ''}}"><view class="qs__chev"/></view></view>
   <scroll-view scroll-y enhanced bounces="{{false}}" type="list" style="{{still.box}}">
     <view class="qs__title" style="padding:12px 24px 24px;font-size:{{stem.fs}}px;line-height:{{stem.lh}}px"><view wx:for="{{ln.rows(still.text)}}" wx:key="k">{{item.t}}</view></view>
     <q-choice id="r-choice" wx:if="{{still.type === 'choice'}}" dice="{{dice}}" frame="{{still}}"/>
