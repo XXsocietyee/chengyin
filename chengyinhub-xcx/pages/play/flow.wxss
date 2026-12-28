@@ -95,6 +95,8 @@
 .flow-brief__k, .flow-first__a, .chprior__who, .nxd__lk { color: var(--lk-mute, var(--cy-color-text-secondary)); }
 .chprior__who{ display:block; }
 .chprior__cur{ position:relative; height:0; }
+/* 当前章锚点在章名上方 400rpx，留给章首，上一章的末句和骰子上滑回看。 */
+.play.look-dice .chfull.has-cards.is-proto .chprior__cur{ margin-top:400rpx; }
 .chfull.ch-cin .chprior{ opacity:0; }
 .nxd__l{ display:flex; gap:var(--cy-space-2); }
 .nxd__l + .nxd__l{ margin-top:var(--cy-space-1); }

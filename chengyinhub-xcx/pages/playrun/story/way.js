@@ -78,7 +78,9 @@ function methods({ trail, resume, toast, land }) {
       // 名字自己走过去就是转场：散字、骑行、第几章完成、章节门、章首入场都当作放过了，不叠在一起
       resume.patch(scope, { gates: (s.gates || []).concat(id), ends: (s.ends || []).concat(id), fx: Object.assign({}, s.fx, { ['dissolve:' + was]: 1, ['enter:' + id]: 1 }) });
       this._legOrd = null;
-      this.setData({ 'dice.fly': fly && { fly } });
+      // 章名飞行时保留滚动区参与排版，只在落定后露正文。地图另有原生层，同帧收起。
+      this._wayHush = !!fly && !d.dice.hush;
+      this.setData(fly ? { 'dice.fly': { fly }, 'dice.hush': true, 'dice.maps': false, 'dice.mini': null } : { 'dice.fly': null });
       this._wayS = Date.now();
       this._wayT = setTimeout(() => this._wayLand(id, 0, null), LOOK);
       this.continueChapterStory();
@@ -110,7 +112,12 @@ function methods({ trail, resume, toast, land }) {
       clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC);
       this._wayT = this._wayQ = null; this._waySlow = false;
       if (this._playDisposed) return;
-      if (this.data.dice.fly) this.setData({ 'dice.fly': null });
+      if (this.data.dice.fly || this._wayHush) {
+        const reveal = this._wayHush;
+        this._wayHush = false;
+        this.setData(reveal ? { 'dice.fly': null, 'dice.hush': false } : { 'dice.fly': null });
+        if (this._next && this._next.track) this._next.track();
+      }
       this._wayC = setTimeout(() => this._waySeat(), SEAT);
     },
     /** 收尾再看两眼：章名停在下半屏、滚出了上沿（Skyline 屏外的行不回话），玩家没碰过，就再对准。真机 12-26：换章那一下新正文没排好，有时滚到一半，有时滚过头 */
