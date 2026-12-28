@@ -71,6 +71,7 @@ Page({
     if (this.data.submitting) return
     const err = vb.formError(this.data.form)
     if (err) { this.setData({ fieldError: err }); return }
+    const submitted = { ...this.data.form }
     this.setData({ submitting: true, submitError: '' })
     post('/api/video-bounty/submission', {
       campaignKey: this.data.campaignKey,
@@ -80,7 +81,11 @@ Page({
       originGroupKey: String(this.data.form.originGroupKey || '').trim() || null
     }).then((res) => {
       if (res && isBizOk(res)) {
-        this.setData({ submitting: false, form: { platform: '', sourceUrl: '', originGroupKey: '' }, tab: 'subs' })
+        // 回执只清空刚提交的那一份，保留等待时已经输入的下一条。
+        const unchanged = Object.keys(submitted).every(key => submitted[key] === this.data.form[key])
+        const patch = { submitting: false, tab: 'subs' }
+        if (unchanged) patch.form = { platform: '', sourceUrl: '', originGroupKey: '' }
+        this.setData(patch)
         cyToast('已提交')
         this.load()
         return
