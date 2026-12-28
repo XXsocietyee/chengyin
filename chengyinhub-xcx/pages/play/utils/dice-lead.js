@@ -302,6 +302,18 @@ const methods = {
       const dist = isCur ? freshDist(d, n, this._loc) : null
       const m = dist != null ? Math.ceil(dist / PACE) : 0
       const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
+      if (dist != null && m <= 60) {
+        leadObj.player = { lat: this._loc.latitude, lng: this._loc.longitude }
+        // 只用本段与当前定位相接的路网折线，拒绝把两站间的直线当步行路线。
+        const leg = d.storyLeg
+        const line = leg && leg.on && same(leg.toId, n.nodeId) && list(leg.polyline)[0]
+        const pts = line && list(line.points)
+        if (pts && pts.length > 2 && pts.every(p => p && placed({ lat: p.latitude, lng: p.longitude }))) {
+          const end = pts[pts.length - 1]
+          if (haversine(pts[0].latitude, pts[0].longitude, this._loc.latitude, this._loc.longitude) < 30 &&
+              haversine(end.latitude, end.longitude, +n.lat, +n.lng) < 30) leadObj.path = [line]
+        }
+      }
       if (isCur && dist != null && typeof this._diceLeadProgress === 'function') {
         const store = this._leadState || (this._leadState = {})
         const key = String(n.nodeId)
@@ -396,7 +408,7 @@ function track(page, put) {
     const d = page.data
     if (dead || page._playDisposed || page._themeHidden || !active(d)) return
     const ch = (d.chapter || {}).id, lead = (d.dice.leads || {})[ch]
-    if (lead && lead.result && (page._playLocationDeclined || !minutes(d, lead.pin, page._loc))) {
+    if (lead && (lead.player || lead.result) && (page._playLocationDeclined || freshDist(d, lead.pin, page._loc) == null)) {
       page._leadLay()
       return
     }

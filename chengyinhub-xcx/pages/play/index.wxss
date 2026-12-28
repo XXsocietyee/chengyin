@@ -2542,6 +2542,12 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice.look--paper.look-palette--default .story-map__back, .play.look-dice.look--paper.look-palette--default .story-map__hdt { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
 .rd-back.look-dice.look--paper.look-palette--default, .rd-low.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
 .play.look-dice .chfull.is-proto .chfull__pad:first-child { height: 476rpx; } /* 章名从弹出来的下一站卡、小地图的收起按钮下面开始 */
+.play .chfull.has-cards.is-proto .chfull__pad:first-child { height:315.38rpx; }
+.play .chfull.has-cards.is-proto .chh,.play .chfull.has-cards.is-proto .chprior__h { margin:0 57.69rpx 46.15rpx; }
+.play .chfull.has-cards.is-proto .chh__k { font-size:26.92rpx; line-height:1.4; font-weight:400; letter-spacing:0; color:var(--lk-ink); opacity:.76; }
+.play .chfull.has-cards.is-proto .chh__t { margin-top:7.69rpx; font-size:57.69rpx; line-height:1.2; }
+.play .chfull.has-cards.is-proto .dc-body,.play .chfull.has-cards.is-proto .chprior__p { white-space:pre-wrap; font-size:36.54rpx; line-height:1.85; margin-bottom:65.38rpx; }
+
 .chfull.is-proto.is-bar .chprior__h, .chfull.is-proto.is-bar .chh { padding-top: 112rpx; } /* 掷骰 · 活动倒计时在：章首再让过那一条 */
 .play.look-dice .chfull.is-proto .fx-story__t.theme-chapter-nav { left: 162rpx; } /* 罗盘 60px，章名让开 */
 .play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏 */

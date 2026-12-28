@@ -54,7 +54,7 @@ function createPet(o) {
   const seat = (right, bottom, s) => ({ x: W - right - CELL.w * (1 - .88) * (1 - s) - CELL.w * s / 2, y: H - bottom - LIFT * s, s, r: 0 });
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
   /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
-  const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : seat(-6, 10, .9));
+  const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : o.storyCard ? seat(6, 22, 104 / CELL.w) : seat(-6, 10, .9));
   /* 收起来：往右推 80，绕右下角歪 16 度，露半个头 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;

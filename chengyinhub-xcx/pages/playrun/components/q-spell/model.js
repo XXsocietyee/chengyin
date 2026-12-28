@@ -17,19 +17,24 @@ function tray(n, area, side, few) {
     const gap = [10, 6, 5].find((g) => (free - (co - 1) * g) / co >= 44) || 5;
     return put(n, area, co, gap, Math.max(44, Math.min(66, Math.floor((free - (co - 1) * gap) / co))));
   }
-  const want = co <= 4 ? 66 : co === 5 ? 58 : 48;
+  const want = co < 4 && area.trayTop != null ? 48 : co <= 4 ? 66 : co === 5 ? 58 : 48;
   const free = area.w - 24;
   const gap = co * want + (co - 1) * 10 <= free ? 10 : 6;
   return put(n, area, co, gap, Math.max(44, Math.min(want, Math.floor((free - (co - 1) * gap) / co))));
 }
 function put(n, area, co, gap, size) {
   const rows = Math.ceil(n / co);
+  // 矮屏先收字块，给下方两行字和匾边留出位置。
+  if (area.trayTop != null && rows) {
+    const room = area.bottom - area.trayTop - 14 - 114 - (rows - 1) * 3;
+    size = Math.max(44, Math.min(size, Math.floor(room / rows)));
+  }
   const w = co * size + (co - 1) * gap;
   // 地方紧（小屏、字多、题面长）时行距再收一点，多留给匾
   const row = rows * size + (rows - 1) * gap + 150 > area.bottom - area.top ? 3 : gap;
   const h = rows * size + (rows - 1) * row;
   const x = Math.round((area.w - w) / 2);
-  const y = area.bottom - h;
+  const y = area.trayTop == null ? area.bottom - h : area.trayTop;
   return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + row) }) };
 }
 
@@ -93,7 +98,9 @@ function Model(data) {
     me.vs.forEach((v) => { v.srv = d.slots[v.slot].ch || v.srv; if (v.srv) v.stub = null; });
     // 放在缺口里的先对上号：同样的字有两份、拿走一份时，先拿没用上的那份
     const spare = (t) => { let k = left.findIndex((b) => b.t === t && b.v); if (k < 0) k = left.findIndex((b) => b.t === t); return k < 0 ? null : left.splice(k, 1)[0]; };
-    d.pool.forEach((t) => next.push(spare(t) || { t, v: null }));
+    // 盘没变时保留同字的原位，回执刷新不能把后一个字换到前一个位置。
+    const samePool = d.modern && d.pool.length === left.length && d.pool.every((t, i) => t === left[i].t);
+    d.pool.forEach((t) => next.push(samePool ? left.shift() : spare(t) || { t, v: null }));
     left.forEach((b) => { if (b.v) free(b.v); });
     me.tiles = next;
     return me.vs.filter((v, k) => me.char(v) !== was[k]);

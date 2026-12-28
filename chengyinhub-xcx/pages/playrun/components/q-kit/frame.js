@@ -60,13 +60,15 @@ function layout(f) {
       return { ...pad(W, dice), pen: penX(W, dice), ink: C.ink, acc: C.acc };
     }
     case 'spell': {
-      const { tray, board } = require('../q-spell/model.js');
-      const { tile } = require('../q-spell/style.js');
-      const t = tray(f.pool.length, area, 24);
-      const b = board(labels, area, Math.max(170, t.y - 12), look, 1, 24);
-      const size = Math.max(24, Math.min(b.cw, b.ch));
-      const style = z => tile(C, { colors: { sheet: C.bg, neon: C.neon } }, z, false);
-      return { cols: b.co * size, tile: style(size), pool: style(t.size), gap: t.gap, w: t.w + t.gap };
+      const b = require('../q-spell/model.js').board(labels, area, bottom, look, 1, 0);
+      // 回看只排已完成的字，复用答题时的行列和匾面尺寸。
+      const rim = look === 'stardust' ? 7 : 2;
+      const w = b.co * b.cw;
+      return {
+        board: 'width:' + b.sheet[2] + 'px;min-height:' + b.sheet[3] + 'px;border:' + rim + 'px solid ' + C.ink + ';color:' + C.ink + ';background:' + C.bg,
+        line: 'width:' + w + 'px;font-size:' + Math.floor(b.cw * .82) + 'px;line-height:' + b.ch + 'px',
+        cell: 'width:' + b.cw + 'px',
+      };
     }
     case 'order': {
       const g = require('../q-order/layout.js').layout(labels, area, look, C.face, width, dice, true);

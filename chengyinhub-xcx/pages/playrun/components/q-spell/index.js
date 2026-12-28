@@ -33,7 +33,7 @@ Component(require('../q-kit/frame.js')({
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;
       if (!d.show || !data || !data.slots.length || !a || !a.w) { this.close(); return; }
-      const key = [d.look, d.pal, d.dice, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl, hold(JSON.stringify([data.q, data.pool]), d.look, () => this.open())].join();
+      const key = [d.look, d.pal, d.dice, data.modern, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl, hold(JSON.stringify([data.q, data.pool]), d.look, () => this.open())].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
       const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : !this.play && !this.asked && d.keep ? Object.assign({}, d.keep, { picks: Object.assign({}, data.done && data.done.picks, d.keep.picks) }) : null;
@@ -44,7 +44,7 @@ Component(require('../q-kit/frame.js')({
       const mine = (this.opening = {});
       // 手机上没有大小的画布取不到节点：先铺满，画起来再收到该在的地方
       const box = `width:${a.w}px;height:${a.h}px;`;
-      this.setData({ box, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '', brush: brush() }, () => {
+      this.setData({ box, plate: null, plated: false, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '', brush: brush() }, () => {
         pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;
@@ -96,8 +96,12 @@ Component(require('../q-kit/frame.js')({
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
     },
+    onPlate(e) {
+      if (this.live && this.data.plate && this.data.plate.src === e.currentTarget.dataset.src) this.setData({ plated: true });
+    },
     _send(q) {
       const all = () => {
+        if ('plate' in q) this.setData({ plate: q.plate });
         if ('box' in q) this.setData({ box: q.box }); if ('canvas' in q) this.setData({ canvas: q.canvas }); if ('tray' in q) this.setData({ tray: q.tray });
         if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) { const g = q.ghost && this.hand && !sky.ok(this) ? this.hand : ''; if (g !== this.data.grip) this.setData({ grip: g }); this.setData({ ghost: q.ghost }, () => { if (this.live && this.hand && this.data.ghost && sky.ok(this)) sky.bind(this); }); }
         if ('locked' in q) this.setData({ locked: q.locked }); if ('pad' in q) this.setData({ pad: q.pad }); if ('said' in q) this.setData({ said: q.said });
@@ -119,7 +123,7 @@ Component(require('../q-kit/frame.js')({
     // 匾正缩着：手指的位置换回没缩的时候
     un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
-    onUp() { this.handled = Date.now(); if (this.play) this.play.board.up(); },
+    onUp(e) { this.handled = Date.now(); if (this.play) this.play.board.up(...this.un(this.pt(e))); },
     onCancel() { if (this.play) this.play.board.cancel(); },
     // 读屏双击只来 tap，没有触摸；手指点的已经在 onUp 里做过
     onGap(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tapGap(e.currentTarget.dataset.k); },

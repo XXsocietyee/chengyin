@@ -38,7 +38,7 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false, o.dice !== false);
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false, o.dice !== false, data.modern);
   Object.assign(G, { C, K, make, reduced: !!reduced });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
@@ -79,6 +79,7 @@ function createOrder(o) {
     order: o.order,
     solved: o.solved,
     dice: o.dice,
+    modern: data.modern,
     on,
     fx: {
       ready: () => !jobs.length, // 错位的字做好了，工具就越过第一道缝；字在它走过的地方接着浮，等浮完才走会比网页晚 0.2 秒到底
@@ -230,6 +231,20 @@ function createOrder(o) {
       c.globalAlpha = s.a;
     }
     c.drawImage(p.txt, -P, -P, w, hh);
+    if (g.modern && !g.go && g.ph !== 'win') {
+      c.save();
+      c.globalAlpha *= 0.5 + lf * 0.5;
+      c.strokeStyle = m === 'stardust' ? '#fff' : C.ink;
+      c.lineWidth = 2;
+      c.lineCap = 'round';
+      c.beginPath();
+      for (let i = -1; i <= 1; i += 1) {
+        c.moveTo(W - 32, h / 2 + i * 6);
+        c.lineTo(W - 16, h / 2 + i * 6);
+      }
+      c.stroke();
+      c.restore();
+    }
     if (m === 'cyber' && lf > 0.01) {
       S.shape(c, h);
       c.lineWidth = 1.4;

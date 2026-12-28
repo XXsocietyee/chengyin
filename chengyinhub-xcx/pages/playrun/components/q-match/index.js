@@ -129,7 +129,7 @@ Component(require('../q-kit/frame.js')({
         m.receive({ ok: false, rows: bad.length ? bad : wait.slice(0, 1) });
       }
       if (this.data.data.modern) {
-        if (r.ok && !r.all) this.submit();
+        if (wait.length && r.ok && !r.all) this.submit();
         return;
       }
       // 没交上时外壳把后面排队的也清了：还贴着在等的，重新报一次，已经在路上的它自己会认出来

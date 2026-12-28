@@ -1,11 +1,11 @@
 <view wx:if="{{still}}" class="qs" style="{{vars}};background:var(--pr-bg)">
   <view class="qs__back" style="top:{{still.top - 22}}px" catchtap="closeFrame" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="qs__disc {{look === 'cyber' ? 'is-cut' : ''}}"><view class="qs__chev"/></view></view>
   <scroll-view scroll-y enhanced bounces="{{false}}" type="list" style="{{still.box}}">
+    <q-spell id="r-spell" wx:if="{{still.type === 'spell'}}" dice="{{dice}}" frame="{{still}}"/>
     <view class="qs__title" style="padding:12px 24px 24px;font-size:{{stem.fs}}px;line-height:{{stem.lh}}px"><view wx:for="{{ln.rows(still.text)}}" wx:key="k">{{item.t}}</view></view>
     <q-choice id="r-choice" wx:if="{{still.type === 'choice'}}" dice="{{dice}}" frame="{{still}}"/>
     <q-dot id="r-dot" wx:if="{{still.type === 'choice-dot'}}" dice="{{dice}}" frame="{{still}}"/>
     <q-image id="r-image" bind:close="closeFrame" wx:if="{{still.type === 'image'}}" dice="{{dice}}" frame="{{still}}"/>
-    <q-spell id="r-spell" wx:if="{{still.type === 'spell'}}" dice="{{dice}}" frame="{{still}}"/>
     <q-order id="r-order" wx:if="{{still.type === 'order'}}" dice="{{dice}}" frame="{{still}}"/>
     <q-match id="r-match" wx:if="{{still.type === 'match'}}" dice="{{dice}}" frame="{{still}}"/>
     <q-sorting id="r-sorting" wx:if="{{still.type === 'sorting'}}" dice="{{dice}}" frame="{{still}}"/>

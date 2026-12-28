@@ -42,6 +42,25 @@ test('几分钟：有新鲜且高精度定位按人算，否则不写；没解�
   p._leadLay(); A.equal(p.data.dice.leads[1].result, '走过去 2 分钟')
   const q = page([N(5, 1)]); q._leadLay(); A.equal(q.data.dice.leads[1].result, '')
 })
+test('章首只带有效定位和匹配的步行折线，过期后清空', () => {
+  const n = N(1, 1), p = page([n])
+  const pt = longitude => ({ latitude: n.lat, longitude })
+  p.data.gpsOk = true
+  p._loc = { ...pt(121.401), accuracy: 10, capturedAt: Date.now() }
+  const line = { points: [pt(121.401), pt(121.4)] }
+  p.data.storyLeg = { on: true, toId: 1, polyline: [line] }
+  const lead = () => { p._leadLay(); return p.data.dice.leads[1] }
+  A.deepEqual(lead().player, { lat: n.lat, lng: 121.401 })
+  A.equal(lead().path, undefined)
+  line.points.splice(1, 0, pt(121.4005))
+  A.deepEqual(lead().path, [line])
+  p.data.storyLeg.toId = 2
+  A.equal(lead().path, undefined)
+  p.data.storyLeg.toId = 1
+  p._loc.capturedAt = 1
+  A.equal(lead().player, undefined)
+  A.equal(lead().path, undefined)
+})
 test('没开掷骰、只读回看都不放', () => {
   const p = page([N(1, 1)]); p.data.dice.on = false; p._leadLay(); A.equal(p.data.dice.leads, undefined)
   const q = page([N(1, 1)]); q._chapterReadCursor = { }; q._leadLay(); A.equal(q.data.dice.leads, undefined)

@@ -41,7 +41,27 @@ function _batchByDistance(markers, refLat, refLng, size) {
 }
 
 // L10-139:进程内共用的地图图标临时文件(基础 8 张 + 按需生成的序号图标)。
-const SHARED_ICONS = { base: null, num: {} };
+const SHARED_ICONS = { base: null, num: {}, stops: {} };
+// 故事站卡的目的地和当前位置。其余地图继续用站点状态图标。
+const STOP_COLORS = {
+  stardust: ['#ffc46b', '#241400'], paper: ['#9e2c1e', '#fff6e4'],
+  survival: ['#ff8a3c', '#241000'], cyber: ['#f4e800', '#0a0a0a']
+};
+async function stopIcons(g, save, look) {
+  const [pin, ink] = STOP_COLORS[look];
+  g.save();
+  g.translate(54, 108); g.scale(1.8, 1.8);
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-15, -20, -23, -28, -23, -37);
+  g.arc(0, -37, 23, Math.PI, 0); g.bezierCurveTo(23, -28, 15, -20, 0, 0);
+  g.fillStyle = pin; g.fill();
+  g.beginPath(); g.arc(0, -37, 8, 0, 7); g.fillStyle = ink; g.fill();
+  g.restore();
+  const target = await save();
+  g.clearRect(0, 0, 108, 108);
+  g.beginPath(); g.arc(54, 54, 52, 0, 7); g.fillStyle = '#2f7bff'; g.fill();
+  g.beginPath(); g.arc(54, 54, 30, 0, 7); g.fillStyle = '#fff'; g.fill();
+  return { target, player: await save() };
+}
 
 Component({
   properties: {
@@ -52,6 +72,7 @@ Component({
     // target=null(默认)时 _rebuild 里所有相关分支都不触发,行为与改动前完全一致(回归安全)。
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
+    stopLook: { type: String, value: '' },
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上
@@ -159,6 +180,12 @@ Component({
         const g = cv.getContext('2d');
         const save = () => new Promise((res, rej) =>
           wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: r => res(r.tempFilePath), fail: rej }));
+        const look = this.data.stopLook;
+        if (STOP_COLORS[look]) {
+          this._icons = SHARED_ICONS.stops[look] || await stopIcons(g, save, look);
+          SHARED_ICONS.stops[look] = this._icons;
+          return;
+        }
         if (SHARED_ICONS.base) {
           this._icons = Object.assign({}, SHARED_ICONS.base);
           this._iconCanvas = { g, S, save };
@@ -257,6 +284,12 @@ Component({
         if (!n.lat || !n.lng) return;
         const isTarget = !!(t && t.nodeId != null && String(t.nodeId) === String(n.nodeId));
         if (this.data.compact && !isTarget) return;
+        if (isTarget && this.data.stopLook) {
+          const size = this.data.compact ? 32 : 60;
+          if (this._icons.target) mk.push({ id: Number(n.nodeId), latitude: n.lat, longitude: n.lng,
+            iconPath: this._icons.target, width: size, height: size, anchor: { x: .5, y: 1 }, zIndex: 12 });
+          return;
+        }
         const state = getPlayMapState(n.state, isTarget);
         // 用户裁决:目标点不再叠黑色靶心大图 —— 「第 N 站」白标与图钉重合很花。
         // target 与普通待办同用白色小点,身份由白底高亮 callout(序号胶囊)单独承担。
@@ -290,7 +323,7 @@ Component({
       });
       const p = this.data.player;
       if (p && p.lat && p.lng && this._icons.player) {
-        const psz = this.data.compact ? 20 : 30;
+        const psz = this.data.compact ? 20 : this.data.stopLook ? 26 : 30;
         mk.push({ id: PLAYER_MARKER_ID, latitude: p.lat, longitude: p.lng, width: psz, height: psz,
           anchor: { x: .5, y: .5 }, iconPath: this._icons.player, zIndex: 10 });
       }
@@ -321,7 +354,7 @@ Component({
         }
       });
       // 目标光晕:选中目标放大并加高亮外圈
-      if (t && t.lat && t.lng) {
+      if (!this.data.stopLook && t && t.lat && t.lng) {
         circles.push(Object.assign({ latitude: t.lat, longitude: t.lng, radius: 34, strokeWidth: 2 }, toneCircle('target', this.data.tone, this.data.palette)));
       }
       this.setData({ markers: mk, circles, photoCallouts, teamCallouts });

@@ -11,6 +11,7 @@ const LOOSE = 17;
 const TOUCH = { paper: 0.40, survival: 0.14, stardust: 0.44, cyber: 0.30 };     // 碰上到有结果，原型就停这么久
 // 阻尼都刚好够：一次到位，不来回摆
 const SPRING = { paper: [420, 41], survival: [500, 45], stardust: [380, 39], cyber: [560, 48] };
+const SPLIT = { paper: [120, 20], survival: [330, 36], stardust: [46, 9], cyber: [460, 27] };
 const GRAB = { paper: [571, 45], survival: [400, 40], stardust: [400, 38], cyber: [940, 58] };
 const KICK = { paper: 90, survival: 260, stardust: 110, cyber: 260 };
 const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
@@ -59,6 +60,8 @@ function createModel(o) {
   let early = false;    // 撕开以前就叫了示范
   const big = o.dice === true;
   const shows = demos(big);
+  const draft = o.step === 'draft';
+  const checking = () => draft && R.some(r => r.sent && !r.ok && !r.off);
 
   const at = (k) => S.find((s) => s.slot === k);
   const face = (s) => s.slot >= 0 && s.slot < N;      // 正对着左边的一行
@@ -78,18 +81,18 @@ function createModel(o) {
     o.moved();
   }
   function bite(r, s) {
-    Object.assign(r, { s, t: T, tv: 0, off: 0, said: false, ok: false, sent: false, hold: false, cy: H / 2 });
+    Object.assign(r, { s, t: T || 0.001, tv: 0, off: 0, said: false, ok: false, sent: false, hold: false, cy: H / 2 });
     s.on = r;
     nud = null;
     o.feel('touch');
-    if (o.step === 'draft') { o.moved(); o.kick(); return; }
+    if (draft) { o.moved(); o.kick(); return; }
     if (o.step || R.every((q) => q.t && !q.off)) shows.done();
     if (o.step) { r.sent = true; o.bite(r.k, s.i); } else if (R.every((q) => q.t && !q.off)) { R.forEach((q) => { q.sent = true; q.hold = false; }); o.all(R.map((q) => [q.k, q.s.i])); }
     o.kick();
   }
   // 没交上的再交一次：给外面的内容和上一次一样
   function submit(step) {
-    if (R.some(r => !r.t || r.off || r.sent && !r.tv)) return;
+    if (hand || checking() || R.some(r => !r.t || r.off || r.sent && !r.tv)) return;
     const todo = R.filter(r => !r.sent);
     if (!todo.length) return;
     shows.done();
@@ -139,9 +142,11 @@ function createModel(o) {
   }
 
   /* ---------- 服务器 ---------- */
-  function judge(r, ok, wait) {
+  function judge(r, ok, i) {
     if (!r || !r.t || r.tv) return;
-    Object.assign(r, { ok, hold: false, sent: true, tv: Math.max(T, r.t + h0) + (rm ? 0 : wait || 0) });
+    const wait = ok ? i * GAP : 0;
+    r.warn = !draft || i === 0;   // 整份判错时条都弹开，只报一次错
+    Object.assign(r, { ok, hold: false, sent: true, tv: Math.max(T, r.t + h0) + (rm ? 0 : wait) });
     r.due = !ok;
     o.kick();
   }
@@ -149,7 +154,7 @@ function createModel(o) {
   function receive(v) {
     const w = R.filter((r) => r.t && r.sent && !r.tv && !r.off);
     const list = v.rows ? v.rows.map((k) => R[k]).filter((r) => w.includes(r)) : w;
-    list.forEach((r, i) => judge(r, v.ok, v.ok ? i * GAP : 0));
+    list.forEach((r, i) => judge(r, v.ok, i));
     return list.length;
   }
   const back = () => { R.forEach((r) => { if (r.t && r.sent && !r.tv) r.hold = true; }); shows.touch(); o.kick(); };
@@ -176,7 +181,7 @@ function createModel(o) {
 
   /* ---------- 手 ---------- */
   function down(id, [px, py]) {
-    if (o.step === 'draft' && R.some(r => r.sent && !r.tv)) return false;
+    if (checking()) return false;
     if (hand || g.fin || g.end || !g.split) return false;
     const x = px - g.ox;
     const k = Math.floor(py / H);
@@ -188,7 +193,7 @@ function createModel(o) {
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
     if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
     else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[s.slot])) {
-      if (s.on) { hand.on = s.on; free(s.on); }
+      if (s.on) { hand.on = draft && s.on.off ? null : s.on; free(s.on); }
       if (want && want.s === s) { want = null; }
       Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
       nud = null;
@@ -227,16 +232,20 @@ function createModel(o) {
     o.busy(false);
     if (q.left != null) { if (q.mv < 7 && !lost && !q.again) tapLeft(q.left); } else if (s && !lost) {
       if (!q.go) tap(s.i);
-      else if (face(s) && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
+      else if (draft) {
+        // 用松手的位置，不等弹簧追上手指。已摆的能换，判对的不能动。
+        place(s, Math.round(q.gy / H));
+      } else if (face(s) && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
     } else if (s) {                                  // 被打断：怎么换过去的就怎么换回来，原来贴着的贴回去，不算交
       while (q.back.length) put(s, q.back.pop());
       if (q.on && !q.on.t && s.slot === q.on.k) { Object.assign(q.on, { s, t: T }); s.on = q.on; }
+      if (draft) o.moved();
     }
     o.kick();
   }
   // 不想拖：点右边一条，再点左边一行，它自己过去碰
   function tap(i) {
-    if (o.step === 'draft' && R.some(r => r.sent && !r.tv)) return;
+    if (checking()) return;
     const s = S[i];
     if (!s || s.done || g.fin) return;
     S.forEach((q) => { q.bad = false; });
@@ -252,8 +261,14 @@ function createModel(o) {
     o.moved();
     o.kick();
   }
+  function place(s, k) {
+    if (!R[k] || fixed(R[k])) { o.moved(); return; }
+    sel = null;
+    if (at(k) !== s) put(s, k);
+    bite(R[k], s);
+  }
   function tapLeft(k) {
-    if (sel && o.step === 'draft' && R[k] && !fixed(R[k]) && R[k].s) free(R[k]);
+    if (draft) { if (sel && !checking()) place(sel, k); return; }
     if (R[k] && R[k].hold) { resend(); return; }
     const s = sel;
     if (!s || k < 0 || k >= N || g.fin || R[k].ok || (busyRow(R[k]) && !R[k].sent)) return;
@@ -280,6 +295,7 @@ function createModel(o) {
       if (mat === 'paper') { z.wet = 34 * z.near; z.bl = Math.min(gap * D * 0.46, 13) * z.near * (0.8 + 0.2 * Math.sin(T * 5)); }
       return z;
     }
+    if (draft && !r.sent) return z;
     if (!r.tv || T < r.tv) {
       // 贴着，还不知道对不对：压住不动，等久了只有明暗（dim）；没交、没交上是静的
       const t = T - r.t;
@@ -340,7 +356,7 @@ function createModel(o) {
       r.s = fr;
       r.cy = H / 2 + (fr.y - fr.slot * H) * 0.4;
       r.near = clamp(1 - fr.x / 24) * clamp(1.3 - dy / (H * 0.5));
-      if (hand.go && fr.x < 2.5 && dy < H * 0.42 && Math.hypot(fr.vx, fr.vy) < 260) { hand.dw = (hand.dw || 0) + dt; if (hand.dw > 0.13) bite(r, fr); } else hand.dw = 0;
+      if (!draft && hand.go && fr.x < 2.5 && dy < H * 0.42 && Math.hypot(fr.vx, fr.vy) < 260) { hand.dw = (hand.dw || 0) + dt; if (hand.dw > 0.13) bite(r, fr); } else hand.dw = 0;
     }
     S.forEach((s) => { if (body(s, dt)) go = true; });
     // 左边那张也受力
@@ -362,7 +378,7 @@ function createModel(o) {
     }
     if (T < r.tv) return true;
     const t = T - r.tv;
-    if (!r.said) { r.said = true; if (r.ok) win(r); else o.feel('wrong'); }
+    if (!r.said) { r.said = true; if (r.ok) win(r); else if (r.warn) o.feel('wrong'); }
     if (r.ok) return t < 2.6;
     if (!r.off && t > 0.22 && (!(hand && hand.s === r.s) || t > 1.5)) letGo(r);
     if (r.due && t > (mat === 'cyber' ? 0.8 : 0.6)) tell(r);   // 减弱动态也等，照网页
@@ -378,8 +394,15 @@ function createModel(o) {
     let ty = (s.slot + g.rest) * H;
     let tr = lo ? s.rj : 0;
     let q = SPRING[mat];
+    if (draft && lo) {
+      // 裂口从上往下收窄。错落只跟格子走，不能从条的位置看出配对。
+      const spread = 1 - smooth(0, 0.85, s.slot / (SN - 1));
+      tx = 1.2 + (lo - 1.2) * spread;
+      ty += (s.slot % 2 ? 1 : -1) * Math.min(4, H * 0.04) * (0.3 + 0.7 * spread);
+      q = SPLIT[mat];
+    }
     if (r && busyRow(r)) {
-      tx = r.hold ? 8 : 0;
+      tx = r.hold ? 8 : draft && !r.sent ? 1.2 : 0;
       ty = r.k * H;
       tr = 0;
       q = r.hold ? SPRING[mat] : [640, 48];

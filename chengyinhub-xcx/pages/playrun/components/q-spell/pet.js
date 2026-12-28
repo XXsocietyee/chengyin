@@ -19,11 +19,16 @@ module.exports = {
   // 气泡：它缩到 .44，网页把气泡放大 2.27 倍补回来，这里直接写放大以后的数
   bub: { right: 132, bottom: 44, max: 476.7, size: 34.05, pad: [25, 34.05], zoom: 2.27 },
   // draw.js 摆好匾就来记一笔
-  mark(area, foot, sheet, side, few) { last = { area: Object.assign({}, area), foot, sheet, side, few }; },
+  mark(area, foot, sheet, side, few, modern) { last = { area: Object.assign({}, area), foot, sheet, side, few, modern }; },
   /** 匾整张的上下沿，外壳排话要用。没摆好回 null */
   sheet(area) { return last && area && same(last.area, area) ? last.sheet || null : null; },
   /** area 是题组件的 area；box = { H 屏幕高, n 候选字个数 } */
   spot(area, box) {
+    // 字块在上时，站在匾下、确认键上方。
+    if (last && last.modern && same(last.area, area)) {
+      const tight = area.bottom - last.foot < TALK;
+      return { right: 8, bottom: area.h - area.bottom, by: tight ? HEAD.by : 0.44, tight };
+    }
     const L = tray((box && box.n) || 8, area, last && same(last.area, area) ? last.side : 0, last && same(last.area, area) && last.few), H = (box && box.H) || area.h; // L.y 比真的字块低 2（draw.js 把盘子往上提了 2）
     const right = Math.round(area.w - (L.x + L.w) - 8), top = L.y - 2, foot = box && box.foot != null ? box.foot : last && same(last.area, area) ? last.foot : null;
     if (area.w < 390) { // 390 起照原型

@@ -28,7 +28,7 @@ function Play(o) {
   const { clock, out, reduced } = o;
   const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
-  const now = clock.now;
+  const now = () => clock.now() || Number.EPSILON;   // 首帧也可能收到确认或回执，0 留给未开始
   const steps = o.dice === true;   // 开了掷骰：每一步停手都示范，擦到一半、判错以后也算
   const shows = demos(steps);
   const did = (k) => Object.keys(k.picks || {}).length || k.wet.length || k.bad.length || k.hurt || k.rub;
@@ -37,9 +37,11 @@ function Play(o) {
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {}, mine: !!(K && K.rub) };   // mine：玩家自己抹过
   // 擦给他看：示范过几次、上次什么时候完、玩家擦过没有、正在示范哪一格、手碰上来的时刻和那时开了多少
   const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
-  // 原型的字块离底边 40，外壳给到 38
+  const modern = !!o.data.modern;
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
-  const side = lead(area.w, o.dice, true);
+  // 故事页已在题下留了 46px，窄屏留了 56px。
+  if (modern) area.trayTop = area.top + (area.w >= SMALL ? 10 : 0);
+  const side = modern ? 0 : lead(area.w, o.dice, true);
   let few = false;
   let deal = side;   // 字块盘让开多少。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
   let seen = o.keep ? o.keep.seen : null, L, B, m, st, id;
@@ -87,10 +89,14 @@ function Play(o) {
   }
 
   function build() {
-    const set = () => { L = tray(m0.tiles.length, area, deal, few); B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D, few ? NEAR : side); };
+    const set = () => {
+      L = tray(m0.tiles.length, area, deal, few);
+      const room = modern ? { ...area, top: L.y + L.h + 14 } : area;
+      B = board(m0.slots.map((s) => s.ch), room, modern ? area.bottom : L.y - 12, mat, D, few ? NEAR : side);
+    };
     set();
     // 开了掷骰、字少：匾和字块加起来不到空当一半的，两样都放大
-    if (steps && area.w >= SMALL && m0.slots.length <= 3 && (B.ph / D + L.h) < (area.bottom - area.top) * 0.5) { few = true; set(); }
+    if (!modern && steps && area.w >= SMALL && m0.slots.length <= 3 && (B.ph / D + L.h) < (area.bottom - area.top) * 0.5) { few = true; set(); }
     if (deal && Math.min(B.cw, B.ch) < LEAST * D) { deal = 0; set(); }
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
@@ -104,7 +110,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few);
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few, modern);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -117,9 +123,12 @@ function Play(o) {
     const wet = K ? known.filter((v) => K.wet.indexOf(v.i) >= 0) : known;
     if (wet.length) m.soak(round(wet));
     if (mat === 'survival') open(wet);
-    if (K && K.rub) rubIn(K.rub); else if (reduced || K) lay(known.filter((v) => wet.indexOf(v) < 0));
+    if (modern) {
+      const [x, y, w, h] = B.board;
+      for (let t = .02; t < 1; t += .13) m.line(x, y + h * t, x + w, y + h * (t + .06), true);
+    } else if (K && K.rub) rubIn(K.rub); else if (reduced || K) lay(known.filter((v) => wet.indexOf(v) < 0));
     if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; }
-    m.I = reduced || K ? 1 : 0;
+    m.I = modern || reduced || K ? 1 : 0;
     return true;
   }
   // 开场那一抹走的路，k 0～1
@@ -192,7 +201,7 @@ function Play(o) {
   }
 
   // ---------- 手 ----------
-  const free = () => !G.dead && !G.won && !G.wait && G.phase !== 'judging' && G.phase !== 'right';
+  const free = () => !G.dead && !G.won && !G.wait && !(modern && G.hurt) && G.phase !== 'judging' && G.phase !== 'right';
   const covered = (v) => m.cover(inGap([v]), 2) > 0.55;
   const ready = () => m0.full() && (o.data.modern || m0.vs.every(covered));
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
@@ -208,7 +217,7 @@ function Play(o) {
     out.fire('feel', { name: 'touch' });
     G.idle = now();
     told(`${b.t}，放进第 ${m0.vs.indexOf(r.v) + 1} 个空`, sure);
-    if (sure || o.data.modern) scrub([r.v]);
+    if (sure && !modern) scrub([r.v]);
   }
   function take(v) {
     if (!free() || !v.tile) return;
@@ -235,7 +244,7 @@ function Play(o) {
     G.idle = now();
     told(`${t}，挪到第 ${m0.vs.indexOf(to) + 1} 个空`);
   }
-  // 判错以后：自己放的字全飞回下面原来的位置，缺口空出来重新放
+  // 判错以后：自己放的字全飞回原位，缺口空出来重新放
   function home() {
     const vs = m0.vs.filter((v) => v.tile);
     if (!vs.length) return;
@@ -251,12 +260,12 @@ function Play(o) {
     if (!reduced) G.fly = { list: fly, t: now(), go: false };
     paint();
     out.fire('step', { n: m0.filled(), total: m0.vs.length });
-    out.set({ said: '字回到下面了，重新放' });
+    out.set({ said: modern ? '字已回到上方，重新放' : '字回到下面了，重新放' });
   }
   function told(t, sure) {
     paint();
     const n = m0.filled(), all = m0.vs.length;
-    out.set({ said: n < all ? `${t}，还差 ${all - n} 个` : sure ? t : `${t}，点一下匾` });
+    out.set({ said: n < all ? `${t}，还差 ${all - n} 个` : modern ? t + '，可以确认' : sure ? t : `${t}，点一下匾` });
     out.fire('step', { n, total: all });
   }
   // 摸不动的人：点一下匾，没摸过的缺口全算摸过。读屏点字块，放上就算摸过那一格，照网页
@@ -273,6 +282,7 @@ function Play(o) {
   }
   function judge(t, confirmed) {
     if (G.said || G.cut || !free() || G.down || !ready() || (!confirmed && t - G.idle < (cy ? 0.8 : 0.3))) return;
+    if (modern) scrub();
     G.said = true;
     G.wait = t;
     G.dim = false;
@@ -287,8 +297,8 @@ function Play(o) {
       if (!free()) return false;
       touched();
       const p = mine(x, y);
-      const v0 = steps && at(p[0], p[1]);
-      hand = { x: p[0], y: p[1], mv: 0, sx: x, sy: y, grab: v0 && v0.tile && covered(v0) ? v0 : null };   // 看得见的字能拿起来；还没抹出来的照旧是抹
+      const v0 = (modern || steps) && at(p[0], p[1]);
+      hand = { x: p[0], y: p[1], mv: 0, sx: x, sy: y, grab: v0 && v0.tile && (modern || covered(v0)) ? v0 : null };   // 看得见的字能拿起来；还没抹出来的照旧是抹
       G.down = true;
       if (mat === 'stardust') m.touch(p[0], p[1], 1);
       out.fire('busy', { on: true });
@@ -297,16 +307,16 @@ function Play(o) {
     },
     move(x, y) {
       if (!hand) return;
-      if (o.data.modern) { if (Math.hypot(x - hand.sx, y - hand.sy) > 10) hand.mv = 99; return; }
       if (hand.grab) {
         const v = hand.grab, q = L.at(m0.tiles.indexOf(v.tile)), far = Math.hypot(x - hand.sx, y - hand.sy);
         hand.px = x; hand.py = y;
         if (!hand.on && far <= 6) return;
-        if (!hand.on) { hand.on = true; hand.mv = 99; out.fire('feel', { name: 'touch' }); }
-        ghost(m0.tiles.indexOf(v.tile), x - q.x - L.size / 2, y - 26 - q.y - L.size / 2, 1.12);
+        if (!hand.on) { hand.on = true; hand.mv = 99; if (modern) paint(); out.fire('feel', { name: 'touch' }); }
+        ghost(m0.tiles.indexOf(v.tile), x - q.x - L.size / 2, y - (modern ? 0 : 26) - q.y - L.size / 2, 1.12);
         G.idle = now();
         return;
       }
+      if (modern) { if (Math.hypot(x - hand.sx, y - hand.sy) > 10) hand.mv = 99; return; }
       const p = mine(x, y), d = Math.hypot(p[0] - hand.x, p[1] - hand.y);
       if (d < 3 * D) return;
       hand.mv += d / D;
@@ -322,13 +332,15 @@ function Play(o) {
       G.idle = now();
       clock.kick(loop);
     },
-    up() {
+    up(x, y) {
       if (!hand) return;
       const h = hand;
       board_.cancel();
       G.cut = false;
       if (h.grab && h.on) {
-        const to = at(...mine(h.px, h.py - 26)) || at(...mine(h.px, h.py));
+        const to = modern
+          ? at(...mine(x == null ? h.px : x, y == null ? h.py : y))
+          : at(...mine(h.px, h.py - 26)) || at(...mine(h.px, h.py));
         if (!to) take(h.grab); else if (to !== h.grab) shift(h.grab, to);
         return;
       }
@@ -336,7 +348,7 @@ function Play(o) {
       const v = at(h.x, h.y);
       if (v) m0.last = v;
       if (m0.full() && !ready()) scrub();
-      else if (v && v.tile && id[(h.y | 0) * B.RW + (h.x | 0)] === v.no) take(v);
+      else if (v && v.tile && (modern || id[(h.y | 0) * B.RW + (h.x | 0)] === v.no)) take(v);
     },
     // 第二根手指、来电、下拉打断：松开手，已经摸出来的留着；正好摸满了也不交，手再碰一下才算
     cancel() {
@@ -417,8 +429,21 @@ function Play(o) {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
       tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && (tile.on || tile.up) && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + flown(b) + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
       gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : steps && !G.won && !G.wait && v.wrong && m0.char(v) === v.wrong ? S.pale(mat === 'survival' ? C.k : mat === 'stardust' ? '#1b1b1b' : mat === 'cyber' ? C.bg : m.colors.sheet) : ''),   /* ds-ok 画布里的材料色 */ label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
-      locked: wait || !!G.won,
+      locked: wait || !!G.won || !!(modern && G.hurt),
     };
+    if (modern && !G.won) {
+      const w = B.cw / D, h = B.ch / D, size = Math.round(Math.min(w, h) * 0.74);
+      p.gaps.forEach((g, k) => {
+        const v = m0.vs[k];
+        if (!v.tile && v.srv) return;
+        const inset = Math.min(10, Math.max(2, Math.min(w, h) - size - 4));
+        g.rim = 'width:' + (w - inset) + 'px;height:' + (h - inset) + 'px;';
+        if (!v.tile || (hand && hand.on && hand.grab === v)) return;
+        g.text = v.tile.t;
+        g.chip = S.tile(C, m, size, m0.abc);
+        if (p.locked) g.chip += reduced ? 'opacity:0;transition:none;' : 'opacity:0;transition-delay:' + Math.min(330, 50 + 280 * k) + 'ms;';
+      });
+    }
     const key = JSON.stringify(p);
     if (key !== shown) { shown = key; out.set(p); }
   }
@@ -526,7 +551,7 @@ function Play(o) {
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
-    if (tip(t)) on = true;
+    if (!modern && tip(t)) on = true;
     // 在等：整块停住，0.4 秒以后字块盘暗下来，等久了匾慢慢明暗，不挪位置
     if (G.wait) {
       const u = t - G.wait;
@@ -535,7 +560,7 @@ function Play(o) {
       if (dk !== m.dk) { m.dk = dk; m.dirty = true; }
       on = true;
     } else if (m.dk < 1) { m.dk = 1; m.dirty = true; on = true; }
-    if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; if (steps) home(); out.fire('settle', { seq: seen.seq }); } }
+    if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; if (modern || steps) home(); out.fire('settle', { seq: seen.seq }); } }
     if (G.fly) { const u = t - G.fly.t; on = true; if (u > 0.05 && !G.fly.go) { G.fly.go = true; paint(); } else if (u > 0.55) { G.fly = null; paint(); } }
     if (G.won) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
@@ -548,8 +573,16 @@ function Play(o) {
     m.calm = !!G.wait;
     const a = m.step(dt, t);
     if (a) m.draw(t);
+    // 原生画布会挡住缺口上的虚线和字块。摆字时只铺一次空匾，确认后再显示动态画布。
+    if (modern && !G.preview && !G.wait && !G.won && (reduced || t - G.t >= .45)) {
+      G.preview = true;
+      const { at, image } = snap();
+      image.then(src => {
+        if (src && !G.dead) out.set({ plate: { src, style: S.place(at.x, at.y) + 'width:' + at.w + 'px;height:' + at.h + 'px;' } });
+      });
+    }
     if (!o.data.modern) judge(t);
-    return on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
+    return (modern && !G.preview && t - G.t < .5) || on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
   }
 
   // ---------- 对和错 ----------
@@ -587,7 +620,7 @@ function Play(o) {
     m.I = 1;
     G.off = true;
     // 开了掷骰、外壳给「再交一次」的：放好的字留着。别的照旧淡回去，再摸一遍就是再交一次
-    const held = steps && G.phase === 'off';
+    const held = (modern || steps) && G.phase === 'off';
     if (!held) { if (cy) m.dark(tubeAt(m0.vs)); else m.wipe(inGap()); }
     out.set({ said: held ? '没交上，可以再交一次' : '没交上，点一下匾再交' });
     paint();
@@ -629,11 +662,18 @@ function Play(o) {
       if (rc.seq > old.seq) { G.wait = 0; m.I = 1; paint(); clock.kick(loop); }
     },
     /** 题面数据变了（提示拿走字、服务器揭开字）；换了题回 false，外面重开 */
-    submit() { if (m0.full()) { judge(now(), true); clock.kick(loop); } },
+    submit() {
+      if (!m0.full() || (modern && (G.phase !== 'play' || G.down || tile))) return;
+      if (modern && G.cut) touched();   // 拖动中断不交，之后主动按确认算一次新操作
+      judge(now(), true);
+      clock.kick(loop);
+    },
     sync(data) {
       if (!m0.same(data)) return false;
       const n = m0.tiles.length;
-      stopDemo(); tiles.cancel();
+      stopDemo();
+      if (modern && hand) board_.cancel();
+      tiles.cancel();
       const full = m0.full();
       const ch = m0.sync(data);
       if (m0.tiles.length !== n) L = tray(m0.tiles.length, area, deal, few);
@@ -658,7 +698,7 @@ function Play(o) {
     },
     free(gone) { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(gone); id = null; G.gl = {}; },
   };
-  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!K && !reduced && m0.blank()) shows.did(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
+  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!modern && !K && !reduced && m0.blank()) shows.did(); if (!modern && !K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;
 }
 

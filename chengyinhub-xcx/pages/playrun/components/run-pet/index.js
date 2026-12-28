@@ -35,7 +35,7 @@ const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、�
 const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)'], [130, 'scale(1)']];
 Component({
   behaviors: [base],
-  properties: { mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
+  properties: { storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
   data: { ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
@@ -58,7 +58,7 @@ Component({
       if (ball !== d.ball) this.setData({ ball });
       this._drop(); this._key = key; if (!key) return; readBig();
       const win = wx.getWindowInfo();
-      this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
+      this._core = createPet({ storyCard: mode === 'corner' && d.storyCard, base: () => (this._clk ? this._clk.now() : 0),
         W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode, reduced: d.reduced, data: ball ? {} : d.plain || !/^(corner|quiz)$/.test(mode) ? d.data : { tucked: mind.get(), ...d.data }, onTuck: mind.set,
         sheets: clock => createSheets({ make: makeCanvas, clock, store, take, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), mood: MOOD_ON && (hp => mood.text(this._mood().hurt(hp), d.pet)), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))

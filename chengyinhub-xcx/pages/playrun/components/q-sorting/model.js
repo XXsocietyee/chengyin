@@ -21,6 +21,7 @@ const noop = () => {};
 // o = { data, area, look, face, measure, reduced, receipt, now(), emit(name, detail) }
 function createModel(o) {
   const { data, measure } = o;
+  const modern = data.modern;
   const emit = o.emit || noop;
   const total = data.items.length;
   const W = o.area.w;
@@ -70,7 +71,7 @@ function createModel(o) {
   const lineTop = () => (G.lock ? rows()[G.lock - 1].y1 + 8 : G.L.top + G.L.hh);
   const lastRound = () => G.round >= data.bins.length - 2;
   const asks = () => data.step || lastRound();
-  const bottom = () => area.bottom - 20;
+  const bottom = () => area.bottom - (modern ? 6 : 20); // 确认键上方外壳已留 14
   const head = () => area.top + (W < SMALL ? 10 : 10.5); // 网页：题面底边 + 18 + 两行话 43.5
 
   function tell() {
@@ -81,17 +82,10 @@ function createModel(o) {
   }
 
   /* ---------- 一轮：把第 k 类划走 ---------- */
-  // 点同一行轮换到下一类。整份选好后仍按原顺序逐类问，判错停在这一类。
-  const draft = data.modern && new Map(o.kept && o.kept.draft);
-  const draftSide = id => !draft.has(id) ? 0 : draft.get(id) === G.round ? 1 : -1;
   function build(k, now) {
-    let left = data.items.filter((q) => !placed[q.id]);
-    if (draft && !rec.all) left = left.map(q => {
-      const bin = data.bins[draft.get(q.id)];
-      return bin ? { ...q, label: q.label + ' · ' + bin.label } : q;
-    });
+    const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, H: area.h, dice: o.dice, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
+    const L = sheet({ measure, W, H: area.h, dice: !modern && o.dice, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
@@ -102,7 +96,7 @@ function createModel(o) {
     };
     pathOf(G);
     const m = memo[k];
-    if (draft && draft.size && !rec.all) setLine(rows().map(r => draftSide(r.id)), true);
+    if (modern && m) setLine(rows().map((r) => m[r.id] || 0), true);
     else if (m) {
       const n = left.findIndex((q) => !m[q.id]);
       setLine(rows().map((r, i) => (n < 0 || i < n ? m[r.id] : 0)), true);
@@ -121,7 +115,7 @@ function createModel(o) {
       r.side = sides[i];
       if (r.side) {
         r.ux = lane(r, r.side);
-        end = i;
+        if (!modern || i === end + 1) end = i;   // 乱序点按时，线只走到第一条空位前
         if (now) {
           r.gx = r.ux;
           r.on = 1;
@@ -131,33 +125,26 @@ function createModel(o) {
     });
     G.full = R.every((r) => r.side);
     if (end >= 0) G.raw = [R[end].ux, G.full ? R[end].y1 + 12 : Math.min(R[end].y1 + 6, R[end + 1].y0 - 8)];
+    else if (modern) G.raw = [G.L.mid, G.L.top + G.L.hh];
     G.ph = G.full ? 'pull' : 'draw';
     park();
     if (now) G.tip = G.full ? [mix(G.raw[0], G.L.mid, 0.3), G.L.bot + 12] : G.raw.slice();
     G.dirty = true;
   }
 
-  function flip(i) {
+  function flip(i, sd) {
     shows.touch();
     wake();
     undemo();
     calm();
     if ((G.ph !== 'draw' && G.ph !== 'pull') || G.asked || i < G.lock || i >= rows().length) return;
-    if (draft) {
-      const { id } = rows()[i], next = draft.has(id) ? draft.get(id) + 1 : G.round;
-      draft.set(id, next < data.bins.length ? next : G.round);
-      const old = G;
-      build(G.round, G.now);
-      G.I = old.I;
-      G.used = true;
-      G.scroll = old.scroll;
-      emit('feel', 'touch');
-      kick();
-      return;
-    }
     const s = rows().map((r) => r.side);
-    for (let j = G.lock; j <= i; j += 1) if (!s[j]) s[j] = j === i ? 0 : 1;
-    s[i] = s[i] > 0 ? -1 : 1;
+    if (!modern) {
+      for (let j = G.lock; j <= i; j += 1) if (!s[j]) s[j] = j === i ? 0 : 1;
+    }
+    const next = sd || (s[i] > 0 ? -1 : 1);
+    if (s[i] === next) return;
+    s[i] = next;
     G.used = true;
     anew();
     if (G.off) {
@@ -212,8 +199,9 @@ function createModel(o) {
 
   // p 是组件里的位置；纸比屏幕长时纸会自己走，所以量距离时加上 scroll
   function down(p) {
-    if (!G || G.dn || (G.ph !== 'draw' && G.ph !== 'pull')) return false;
+    if (!G || G.dn || (modern && G.asked) || (G.ph !== 'draw' && G.ph !== 'pull')) return false;
     G.go = 0;
+    if (modern) G.used = true;
     shows.touch();
     anew();
     wake();
@@ -238,7 +226,7 @@ function createModel(o) {
     wake();
     q.p = p;
     const far = Math.hypot(p[0] - q.s[0], p[1] - q.s[1]);
-    if (draft) {
+    if (modern) {
       q.far = Math.max(q.far, far);
       G.scroll = Math.max(0, Math.min(G.L.bot - bottom() + 8, G.scroll - dy));
       kick();
@@ -280,11 +268,11 @@ function createModel(o) {
     const q = G && G.dn;
     if (!q) return;
     G.dn = null;
-    if (draft) {
+    if (modern) {
       if (!cut && q.far < 7) {
         const y = q.p[1] + G.scroll;
-        const i = rows().findIndex(r => y > r.y0 - 8 && y < r.y1 + 8);
-        if (i >= 0) flip(i);
+        const i = rows().findIndex(r => y >= r.y0 - 9 && y <= r.y1 + 9);
+        if (i >= 0) flip(i, q.p[0] < G.L.mid ? 1 : -1);
         return i >= 0;
       }
       return false;
@@ -403,6 +391,7 @@ function createModel(o) {
   }
   // 不逐项判、三类以上：错的可能在前几类，回到第一类，每一类的线都还在
   function again() {
+    if (modern) G.ph = 'held';   // 换回第一轮前，旧的确认不能再交
     placed = {};
     sigs = [];
     after(rm ? 0 : 0.35, () => build(0, G.now));
@@ -464,7 +453,6 @@ function createModel(o) {
         anew();
         build(G.round + 1, G.now);
         if (data.step) emit('settle', { seq });
-        if (draft && G.full) tap(-1);
         kick();
       });
       return;
@@ -680,8 +668,8 @@ function createModel(o) {
     };
     const { L } = G;
     const R = L.rows;
-    const e = ease(dt, 20);
-    const e2 = ease(dt, 18);
+    const e = ease(dt, modern ? 16 : 20);
+    const e2 = ease(dt, modern ? 9 : 18);
     if (G.swap != null) { // 两张叠着换：旧的 0.34 秒淡完，新的 0.4 秒浮上来
       G.swap += dt;
       G.I = EASE(G.swap / 0.4);
@@ -706,18 +694,28 @@ function createModel(o) {
         G.ph = 'draw';
       }
       G.full = false;
-      for (let j = G.lock; j < R.length; j += 1) if (G.raw[1] < band(R[j])[0]) R[j].side = 0;
+      if (!modern) {
+        for (let j = G.lock; j < R.length; j += 1) if (G.raw[1] < band(R[j])[0]) R[j].side = 0;
+      } else if (G.ph === 'draw') {
+        R[G.lock].side = 0;
+        setLine(R.map((r) => r.side));
+      }
       tell();
       if (G.ph === 'draw') emit('rows');
       act = true;
       G.dirty = true;
+    }
+    // 新版外壳不调示范；首轮无人触碰时，线从第一条两边各绕一次。
+    if (modern && !rm && !G.used && !G.round && !G.lock && now >= (G.nextDemo || G.born + 2.4) && !R.some((r) => r.side)) {
+      G.nextDemo = now + 7.8;
+      demo();
     }
     playDemo(dt, now);
     if (G.go) {
       act = true;
       if (G.ph !== 'pull' || G.asked || G.off) G.go = 0;
       else if (now >= G.go) { G.go = 0; pull(PULL * 0.6); }
-    } else if (tug(now)) act = true;
+    } else if (!modern && tug(now)) act = true;
     G.dk = G.tug * (TUG.open[look] || 2);
 
     // 绷着等：过不去第一条，也看不出对错；拉到哪停在哪，等久了只有明暗
@@ -813,7 +811,7 @@ function createModel(o) {
     }
 
     // 纸比屏幕长：镜头跟着线头，划完回到上面，再跟着裂口往下
-    if (L.tall && (!draft || G.asked)) {
+    if (L.tall && (!modern || G.asked)) {
       const view = bottom() - L.top;
       const intro = !G.used && !G.round && !rm && now - G.born < 2.2; // 先让人看见箱名全文
       if (intro) act = true;
@@ -851,6 +849,7 @@ function createModel(o) {
   // 纸滚下去以后箱名留在上沿
   const pins = () => (G.L.fold && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: G.L.hl[0].L, right: G.L.hl[1].L } : G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
+    if (modern && G.dn) return;
     if (i < 0) undemo();   // 示范到底的那一刻不算真划到底了
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
@@ -895,8 +894,11 @@ function createModel(o) {
   // 划到哪了：整份才判的带上已经收走的几类，再加这一轮每条在哪边
   function kept() {
     const lines = Object.assign({}, memo);
-    if (G.ph !== 'final' && G.ph !== 'done') { lines[G.round] = {}; rows().forEach((r) => { if (r.side) lines[G.round][r.id] = r.side; }); }
-    if (draft) return { draft: Array.from(draft), lines, placed: data.step ? {} : { ...placed } };
+    if (G.ph !== 'final' && G.ph !== 'done') {
+      const preview = modern && G.demo && G.demo.row;
+      lines[G.round] = {};
+      rows().forEach((r) => { if (r.side && r !== preview) lines[G.round][r.id] = r.side; });
+    }
     return { placed: data.step ? {} : Object.assign({}, placed), lines, tore, tugs };
   }
   // 按返回时存哪些。交出去还没回来的那一份不存：再进来看不出它错没错，照着再拉一次就多错一次

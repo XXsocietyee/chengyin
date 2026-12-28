@@ -18,7 +18,7 @@ function open(o) {
   const right = o.right.slice(0, 7);
   const { mat, face } = colors(o.look, o.pal, o.dice);
   const T = o.left.slice(0, N).concat(right);
-  const even = layout(Math.max(N, right.length), o.W, ROOM, o.H, o.dice !== false && o.mid ? { N, mid: o.mid } : null);
+  const even = layout(Math.max(N, right.length), o.W, ROOM, o.H, o.step !== 'draft' && o.dice !== false && o.mid ? { N, mid: o.mid } : null);
   const half = Object.assign({ lw: even.half, rw: even.half }, even);
   const L = even.lead != null ? half : split(o.W < SMALL && st.make2d(1, 1).ctx, T, N, mat, half, o.W, face);
   const pen = openPen({ st, look: o.look, pal: o.pal, dice: o.dice, T, N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, side: { N, lw: L.lw, rw: L.rw, small: o.W < SMALL, big: even.lead != null && Math.min(1, o.W / 390) }, y: L.y });

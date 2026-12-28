@@ -3,7 +3,7 @@
   <view class="rp__pet" style="{{move}}">
     <view wx:if="{{mode === 'corner' && !ball && tucked}}" class="rp__lit bub--{{look}} {{lit ? 'on' : ''}}" aria-hidden="true"></view>
     <view class="rp__body" aria-role="button" aria-label="{{(tucked ? '叫出' : '和') + (names[pet] || names.peng) + (tucked ? '' : '玩')}}" aria-hidden="{{ball || mode !== 'corner' && !tap}}" hover-class="rp-press" hover-stay-time="80" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp">
-      <canvas type="2d" class="rp__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
+      <canvas type="2d" class="rp__cv {{storyCard && !ball ? 'rp__cv--card' : ''}}" disable-scroll="{{false}}" aria-hidden="true"></canvas>
       <block wx:if="{{!ball}}"><view wx:if="{{mode === 'corner'}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" aria-hidden="true"></view></block>
     </view>
     <view wx:if="{{mode === 'corner' && !ball && !tucked}}" class="rp__fold" hover-class="rp-press" hover-stay-time="80" aria-role="button" aria-label="收起{{names[pet] || names.peng}}" catchtap="onFold"><view class="rp__knob bub bub--{{look}} bub--knob"><view class="rp__chev"></view></view></view>

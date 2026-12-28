@@ -143,7 +143,7 @@ function spread(g, c, words) {
   const e = g.now - g.lt;
   const pr = g.pk ? g.pk.sw : 0;
   const my = (g.top + g.hy1) / 2;
-  sheet(c, S, G, g);
+  if (!S.card || g.ph !== 'play') sheet(c, S, G, g);
   c.save();
   c.translate(LX, my - pr * 12);
   c.scale(1, g.hs.x * (1 - pr * 0.1));

@@ -19,6 +19,8 @@ function Scene(o) {
   const st = stage(canvas, { w: area.w, h: area.h, dpr: area.dpr });
   const clock = Clock(o.clock ? { clock: o.clock } : { canvas });
   const S = pack(colors(o.look, o.pal, o.dice), o.look, st.dpr * k); S.plain = o.dice === false;
+  // 新题壳的返回、提示和确认在画布外。静止时只让宿主铺底，字与圆同层。
+  S.card = !!o.data.modern;
   const meter = st.make2d(1, 1);
   S.mc = meter ? meter.ctx : st.ctx;
   let dead = false;
@@ -54,7 +56,7 @@ function Scene(o) {
     }
     draw(g, st.ctx);
     if (g.ph === 'play') keys();
-    if (g.ph === 'play' && !S.glow) {            // 灯管的字带光，普通文字做不出来，留在画布上
+    if (g.ph === 'play' && !S.glow && !S.card) {            // 灯管的字带光，普通文字做不出来，留在画布上
       still = true;
       // 普通文字先摆好，再把画布上的字擦掉，中间不闪空
       o.on('words', words(g).map(line), () => { if (still && !dead) draw(g, st.ctx, false); });

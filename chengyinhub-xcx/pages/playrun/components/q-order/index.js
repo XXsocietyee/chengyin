@@ -60,7 +60,7 @@ Component(require('../q-kit/frame.js')({
       if (!this.on) return;
       const { show, look, pal, dice, reduced, area } = this.data;
       const data = show ? this.question() : null;
-      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items, data.hasWord, hold(JSON.stringify(data.items), look, () => this.build().catch(() => dead(this)))]) : '';
+      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items, data.hasWord, data.modern, hold(JSON.stringify(data.items), look, () => this.build().catch(() => dead(this)))]) : '';
       if (key === this.key) return;
       const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : !this.game && this.data.keep ? this.data.keep.order : null; // 转屏、换肤：排到哪还在哪
       this.key = key;
@@ -86,7 +86,6 @@ Component(require('../q-kit/frame.js')({
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });
-      this.game.model.g.modern = data.modern;
       this.game.model.note(this.data.note);
       this.names();
       this.place();
@@ -154,26 +153,19 @@ Component(require('../q-kit/frame.js')({
     },
     onDown(e) {
       if (!this.game || !this.rect || !this.game.model.down(point(e, this.rect))) return false;
-      this.start = this.game.model.g.modern && point(e, this.rect);
       this.game.kick();
       return true;
     },
     onDrag(e) {
       if (!this.game || !this.rect) return;
-      const p = point(e, this.rect), m = this.game.model;
-      if (this.start) {
-        const dx = Math.abs(p[0] - this.start[0]), dy = Math.abs(p[1] - this.start[1]);
-        if (Math.max(dx, dy) < 6) return;
-        this.start = null;
-        if (dx >= dy) return this.onCancel();
-      }
-      m.drag(p);
+      if (this.game.model.drag(point(e, this.rect))) this.game.kick();
     },
     onUp() {
       if (!this.game) return;
-      if (this.start) return this.onCancel();
-      this.game.model.up();
-      if (this.game.model.g.modern) this.triggerEvent('step', { ready: this.game.model.g.moved });
+      const { model } = this.game;
+      const dragged = model.g.modern && model.g.hold;
+      model.up();
+      if (dragged) this.triggerEvent('step', { ready: model.g.moved });
       this.told();
       this.game.kick();
       this.place();
