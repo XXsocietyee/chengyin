@@ -382,9 +382,9 @@ function castHints(d) {
 }
 
 /* ---------------- 页面挂钩(pages/play/index.js) ---------------- */
-const emptyCast = () => ({ on: false, footer: '', cards: [], toast: createToastQueue(), start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
+const emptyCast = () => ({ on: false, footer: '', start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
   bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null });
-const data = {};
+const data = { cast: emptyCast() };
 
 let legacyCastCleaned = false;   // 旧格式 cast-run:<局号或主题> 每次启动只扫一遍
 function methods(req) {
