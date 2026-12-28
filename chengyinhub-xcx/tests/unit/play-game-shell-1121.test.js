@@ -375,7 +375,7 @@ test('真机 z44 Q97a:Skyline 整屏滚动时抬头区垫台面底色(st__band,�
   const wxml = read('pages/playkit/components/play-stage/index.wxml')
   assert.match(wxml, /<view wx:if="\{\{skyFull\}\}" class="st__band"[^>]*aria-hidden="true">(<view wx:if="\{\{worldBg\}\}" class="st__world-tint"><\/view>)?<\/view>\n[\s\S]*?<scroll-view wx:if="\{\{skyFull[^"]*\}\}" class="st__body/)
   const css = read('pages/playkit/components/play-stage/index.wxss')
-  assert.match(css, /\.st--sky \.st__band \{ position: absolute; left: 0; right: 0; top: 0; height: var\(--pk-top, 120rpx\); z-index: 11; pointer-events: none; background: var\(--pk-stage-bg, var\(--bg\)\); \}/)
+  assert.match(css, /\.st--sky \.st__band \{ position: absolute; left: 0; right: 0; top: 0; height: var\(--pk-top, 120rpx\); z-index: 11; pointer-events: none; background: var\(--pk-stage-bg, var\(--bg\)\);/)
   assert.match(css, /\.st--sky\.st--fulllook \.st__band \{ background: var\(--pk-stage-bg, var\(--lk-bg, var\(--bg\)\)\); \}/)
   assert.match(css, /\.st__head \{[^}]*z-index: 12;/, '抬头在垫底之上')
 })

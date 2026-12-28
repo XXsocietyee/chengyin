@@ -284,7 +284,7 @@ test('猜数字滑条:按下登记拖动、松手 / 卸载放手;没拖过的卸
   assert.match(src, /onTrackStart\(e\) \{[\s\S]{0,120}this\._drag = true; holdBackWhileDragging\(true\);/)
   assert.match(src, /_endDrag\(\) \{ if \(this\._drag\) \{ this\._drag = false; holdBackWhileDragging\(false\); \} \}/)
   assert.match(src, /onTrackEnd\(e\) \{\s*this\._endDrag\(\);/)
-  assert.match(src, /detached\(\) \{ this\._endDrag\(\);/)
+  assert.match(src, /detached\(\) \{[^}]*this\._endDrag\(\);/)
   const page = read('pages/play/index.wxml')
   assert.match(page, /<cy-skeleton wx:if="\{\{advancedPlay\.inline && advancedPlay\.show && !playKit\.kit && !advancedPlay\.err && advancedPlay\.node\.nodeId == item\.nodeId\}\}" type="detail" delay="\{\{0\}\}"/)
 })

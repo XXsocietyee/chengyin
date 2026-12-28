@@ -83,7 +83,7 @@ test('P-09 第三轮:交过之后滚筒收矮,只留中间那个数', () => {
   const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/playkit/components/playkit-estimate')
   // 2026-12-07 kitsB:原型 KIT.estimate 没有滚筒(大数字 + 滑条,一共 54px + 44px 高),交过之后不再需要收矮
-  assert.match(fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8'), /<view class="\{\{reducedMotion \? 'pk--reduced' : ''\}\} gk \{\{gkInl \? 'gk--inl' : art \? 'opening' : ''\}\} es /)   // 2026-12-08 proto/kitsA:根上多了内嵌卡面的 gk--inl 绑定(逐外观卡面),其余不变
+  assert.match(fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8'), /<view class="\{\{reducedMotion \? 'pk--reduced' : ''\}\}(?: \{\{idleRest \? 'is-rest' : ''\}\})? gk \{\{gkInl \? 'gk--inl' : art \? 'opening' : ''\}\} es /)   // 2026-12-08 proto/kitsA:根上多了内嵌卡面的 gk--inl 绑定(逐外观卡面),2026-12-28 多了 idleRest 暂停态,其余不变
   const css = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')
   assert.match(css, /\.est__r \{ position: relative; height: 88rpx; \}/)
   // AUDIT-1122 L01-131:变量从内联 style 收进 .chfull__kit 规则(同一元素、同一取值)
