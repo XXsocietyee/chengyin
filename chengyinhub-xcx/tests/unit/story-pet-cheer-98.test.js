@@ -31,7 +31,7 @@ function rig(t, { inline = false, map = true, tucked = false } = {}) {
   t.after(() => { delete global.getCurrentPages; delete global.wx })
   const pet = { ...component.methods, _on: true, data: { ...component.data, mode: 'corner', storyCard: true },
     setData(p) { Object.assign(this.data, p) },
-    _clk: { wait: ms => new Promise(resolve => later(() => resolve(true), ms)) } }
+    _clk: { now: () => 0, wait: ms => new Promise(resolve => later(() => resolve(true), ms)) } }
   const core = pet._core = createPet({ base: () => now, W, H, mode: 'corner', storyCard: true, data: { tucked },
     onView: p => pet._show(p), emit() {} })
   const g = guide({ now: () => now, later, drop: k => jobs.delete(k), pet: (k, a) => pet[k](...a), line: k => k })

@@ -7,8 +7,8 @@ const { _run, _halt, _quiet } = new Function('NAP', `return {${['_run', '_halt',
 
 function mount(x = {}) {
   let id = 0, asks = 0; const rafs = new Map(), naps = new Map()
-  const p = { _run, _halt, _quiet, _cv: {}, _frame() { this._f = { st: { prev: x.prev }, body: { hop: x.hop || 0 } } }, _pace: () => ({ frame() {}, rest() {} }), _core: { resume() {}, free: x.free === undefined ? 1e9 : x.free, actor: { want: x.want || 'idle' } },
-    _clk: { raf: (f) => { asks += 1; rafs.set(++id, f); return id }, caf: (i) => rafs.delete(i), later: (ms, f) => { const i = ++id; naps.set(i, f); return () => naps.delete(i) } } }
+  const p = { _run, _halt, _quiet, _still: () => 0 /* 久了歇三口另见 pet-still-1228 */, _cv: {}, _frame() { this._f = { st: { prev: x.prev }, body: { hop: x.hop || 0 } } }, _pace: () => ({ frame() {}, rest() {} }), _core: { resume() {}, free: x.free === undefined ? 1e9 : x.free, actor: { want: x.want || 'idle' } },
+    _clk: { now: () => 0, raf: (f) => { asks += 1; rafs.set(++id, f); return id }, caf: (i) => rafs.delete(i), later: (ms, f) => { const i = ++id; naps.set(i, f); return () => naps.delete(i) } } }
   const go = (m) => { const l = [...m.values()]; m.clear(); l.forEach((f) => f()) }
   return { p, frame: () => go(rafs), nap: () => go(naps), get asks() { return asks }, get napping() { return naps.size } }
 }
