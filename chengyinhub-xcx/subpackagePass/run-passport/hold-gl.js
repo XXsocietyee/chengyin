@@ -30,8 +30,9 @@ function createHoldGl(g, { sw, sh }) {
     N, quad, drop,
     // 借：记下别人的状态。还：放回去
     lend() { if (!old) old = [g.getParameter(g.ACTIVE_TEXTURE), g.getParameter(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL), g.getParameter(g.UNPACK_FLIP_Y_WEBGL)]; g.activeTexture(g.TEXTURE0); if (old.length < 4) old.push(g.getParameter(g.TEXTURE_BINDING_2D)); },
-    back() { if (!old) return; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, old[3]); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, old[1]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, old[2]); g.activeTexture(old[0]); old = null; },
-    tex(canvas) { const t = bare(true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, canvas); g.generateMipmap(g.TEXTURE_2D); return t; },
+    // 揭起一半上传失败时，还没有 hold 对象可以调用 end。只归还这支画笔自建的贴图。
+    back() { if (!old) return; made.splice(0).forEach((t) => g.deleteTexture(t)); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, old[3]); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, old[1]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, old[2]); g.activeTexture(old[0]); old = null; },
+    tex(canvas) { const t = bare(true); try { g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, canvas); g.generateMipmap(g.TEXTURE_2D); return t; } catch (e) { drop(t); throw e; } },
     // 把屏上这一格抄下来
     copy() { const t = bare(false); g.copyTexImage2D(g.TEXTURE_2D, 0, g.RGB, 0, 0, g.drawingBufferWidth, g.drawingBufferHeight, 0); return t; },
     ready() { g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, g.drawingBufferWidth, g.drawingBufferHeight); g.disable(g.CULL_FACE); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(p); g.activeTexture(g.TEXTURE0); g.uniform1i(un.uT, 0); g.uniform2fv(un.uSc, [2 / sw, -2 / sh]); g.bindBuffer(g.ARRAY_BUFFER, buf); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); },

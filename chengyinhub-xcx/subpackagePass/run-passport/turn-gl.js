@@ -78,10 +78,12 @@ function createTurn(gl, box, dpr) {
       const { width: w, height: h } = canvas;
       const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
       const t = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
-        .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+          .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+      } catch (e) { gl.deleteTexture(t); throw e; }
       tex.set(id, t);
     },
     drop(id) { gl.deleteTexture(tex.get(id)); tex.delete(id); },
