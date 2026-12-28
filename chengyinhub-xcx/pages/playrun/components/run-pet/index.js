@@ -109,7 +109,7 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
-    _drop() { this._mark = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _drop() { this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
       const measure = this._measuring = {};
@@ -139,7 +139,20 @@ Component({
     _halt() { this._pace().rest(); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
     _frame() {
       if (this._stage && this._onBall() !== this.data.ball) return this._build();
-      const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
+      const core = this._core, f = core.step(); if (core !== this._core) return;
+      if (this.data.storyCard && this.data.mode === 'corner' && !this.data.ball) {
+        const cheer = core.actor.want === 'cheer' || f.st.name === 'cheer' || f.st.prev?.name === 'cheer';
+        if (cheer !== !!this._cheer) {
+          const turn = this._cheer = cheer ? { folding: !this.data.reduced } : null;
+          this.avoid();
+          // 上一站先等 24ms 再收高 500ms，结束后量一次已经落位的按钮。
+          if (turn?.folding) this._clk.wait(550).then(ok => {
+            turn.folding = false;
+            if (ok && this._cheer === turn && !this._hid && !this._stopped) this.avoid();
+          });
+        }
+      }
+      if (f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
       const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y - sizeOf(this.data.pet).foot * TALL, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && !this.data.ball && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); if (f.st.name) this._pin(c, f.body.hop - (f.body.down || 0));
@@ -174,7 +187,13 @@ Component({
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
           if (this._core) this._core.inline(!!small);
           if (!!small !== !!this.data.inline) this.setData({ inline: !!small });
-          const clearance = require('./clearance.js')(rows, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1);
+          // host 在 quiz.leave 已解锁正文，此时角宠也已挂回，不能等 scene 切完。
+          const story = dice?.scene === 'story' || (dice?.scene === 'quiz' && dice.lock === false);
+          const cheer = story && !small && !this.data.tucked && (!!this._cheer || this._core?.actor.want === 'cheer');
+          const card = dice?.cards?.[page.data.nextNode?.nodeId], lead = dice?.leads?.[page.data.chapter?.id];
+          const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
+          const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
+          const clearance = require('./clearance.js')(rows, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
           if (clearance !== this.data.clearance) this.setData({ clearance });
         });
       });

@@ -1,8 +1,9 @@
 'use strict';
 // 角落画布按 104 / 150 显示，头顶的收起按钮也算在内；气泡最多四行。
-module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh }, scale = 1) {
+module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh }, scale = 1, { cheer, map, folding } = {}) {
   const left = tucked ? w - 56 : line ? 0 : w - 122;
-  const high = tucked ? 108 : line ? Math.max(158, (bubbleHigh || 174) + 8) : 158;
+  // 欢呼先让出最大起跳幅度，长气泡仍按实际高度算。
+  const high = tucked ? 108 : Math.max(158 + (cheer ? 34 : 0), line ? (bubbleHigh || 174) + 8 : 0);
   const visible = (rows || []).flat().filter(r => r && r.right > left && r.left < w &&
     r.bottom > top && r.top < h && r.width > 0 && r.height > 0);
   // 两个选项之间也不放宠物，整组选项共用最上面的边。
@@ -10,7 +11,12 @@ module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh 
     const options = visible.filter(r => group?.includes(r));
     if (options.length > 1) visible.push({ top: Math.min(...options.map(r => r.top)), bottom: Math.max(...options.map(r => r.bottom)) });
   }
-  let foot = h;
+  // Skyline 刚挂下一站时按钮可能还量不到，或仍在随上张卡上移。
+  // 先让出底部交叠区和一整颗按钮，收高结束后再贴合实测上沿。
+  const buttons = rows?.[0];
+  const pending = cheer && map && (!buttons?.some(r => r && r.width > 0 && r.height > 0) ||
+    folding && buttons.some(r => r && r.bottom > h - high));
+  let foot = pending ? h - high - Math.max(44, 96.15 * w / 750) - 10 : h;
   for (const r of visible.sort((a, b) => b.top - a.top)) {
     if (r.bottom > foot - high && r.top < foot) foot = Math.min(foot, r.top - 10);
   }
