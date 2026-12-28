@@ -15,10 +15,10 @@
       <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{attempts}}" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{(!art || gkInl) && (gres.ok)}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
     <view class="gk-hint" wx:if="{{hintOn && !passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
-    <view class="acts mx__acts">
+    <view wx:if="{{!art || (passed ? hasAudio : audioBefore)}}" class="acts mx__acts">
       <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"
             aria-role="button" aria-label="播放这一段" aria-disabled="{{!hasAudio}}"
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!hasAudio) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark" aria-hidden="true"></view><text>播放这一段</text></view>
@@ -27,12 +27,16 @@
     <view wx:if="{{art}}" class="dice-hero tapes {{spinning ? 'rolling' : ''}}">
       <view wx:for="{{rows}}" wx:key="id" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
         data-id="{{item.id}}" bindtap="onArtPick" hover-class="pressed" hover-start-time="0" aria-role="button"
-        aria-label="{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
+        aria-label="{{item.label}}" aria-pressed="{{selectedId === item.id}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
         <view class="wheels"><view class="wheel"></view><view class="wheel"></view></view>
-        <text>{{item.label}}</text><view class="signal"></view>
+        <view class="recording"><text>{{item.label}}</text><view class="signal"></view></view>
       </view>
     </view>
-    <view wx:else class="mx">
+    <view wx:if="{{art && !locked}}" class="acts">
+      <view class="sbtn2 pri {{!selectedId || submitting || cooldownLeft ? 'sbtn2--off' : ''}}" bindtap="onConfirm" hover-class="pressed" hover-start-time="0"
+            aria-role="button" aria-label="确认" aria-disabled="{{!selectedId || submitting || !!cooldownLeft}}">确认</view>
+    </view>
+    <view wx:if="{{!art}}" class="mx">
       <!-- 真机 1219 z23:推子跟手(fader.wxs,只改这一轨的电平,不算指认);指认 = 点 M(唯一会交的一下) -->
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id">
         <view class="mx__m {{item.muted !== (selectedId === item.id || item.state === 'yes') ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"

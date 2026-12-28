@@ -308,6 +308,10 @@ Component({
       if (seen == null || now <= seen) return;
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
       if (!this.data.passed && typeof this.selectComponent === 'function') { gkResult.judge(this, true); }
+      if (this.data.art && this.data.show && !this.data.passed && !this.data.keepGoing && this._submittedText) {
+        const miss = { n: now, text: this._submittedText };
+        this.setData({ misses: (this.data.misses || []).concat(miss).slice(-3) });
+      }
       if (this.data.passed || this.data.finished) return;
       startCooldown(this, escalatedSeconds(this.data.mistakeCooldownSec, now));
       if (this.data.mode !== 'type') {
@@ -346,7 +350,7 @@ Component({
       this.setData({ feedback: '' });
     },
     failureSeq: function (value) {
-      if (!value || this.data.finished || this.data.passed) return;
+      if (!value || this.data.finished || this.data.passed || (this.data.art && value === this._failure)) return;
       this._choosingMedia = false;
       this._multiDismiss = false;
       if (this.data.mode === 'pick') {
@@ -365,7 +369,7 @@ Component({
         return;
       }
       const hasText = !!String(typedNow(this)).trim();
-      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
+      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: this.data.art ? '确认' : (hasText ? '重试' : '提交') });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
       this._syncProps(show, options, mode, multi, passed, finished);
@@ -410,8 +414,13 @@ Component({
       this._choosingMedia = false;
       const identity = JSON.stringify([String(this.data.sessionId || ''), String(this.data.nodeId || '')]);
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
+      if (this.data.art && !fresh && this.data.submitted && !passed && !finished &&
+          !this.data.keepGoing && this._sentAttempt === this.data.attempts) return;
       this._qaIdentity = identity;
-      if (fresh && this.data.art) this.setData({ lettering: null });
+      if (fresh && this.data.art) {
+        this._seenTypeAttempts = Number(this.data.attempts) || 0;
+        this.setData({ lettering: null, misses: [] });
+      }
       if (fresh) { this._submittedText = ''; this._typed = null; }
       if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) this._markSig = null;   // 换站 / 重进:下一张列表只记底,不弹回、不震
@@ -463,7 +472,7 @@ Component({
         fbHead: passed ? (mode === 'shot' ? HEAD_SHOT : HEAD_OK) : HEAD_NO, playing: false,
         burning: fresh ? false : !!this.data.burning,
         triesCap: this.data.judge === false || finished ? 0 : cappedTries(this.data.maxTries, opts.length),
-        ctaLabel: passed ? '继续' : (confirmPick ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
+        ctaLabel: passed ? '继续' : (confirmPick || (mode === 'type' && this.data.art) ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
         // 多选一进来一个都没勾,按钮就得是灰的 —— 亮着一颗按不动的按钮比灰着更糟
         ctaDisabled: !passed && (finished || (mode === 'type' && !String(typedNow(this, !fresh)).trim())
           || ((isMultiPick || confirmPick) && !opts.some((o) => o.state === 'is-on'))),   // 重建保留了本地选中就别把「确认」灰掉
@@ -653,7 +662,7 @@ Component({
       if (this.data.passed || this.data.finished || this.data.submitted) return;
       const typed = String(e.detail.value || '');
       this._typed = typed;
-      if (this.data.art) this.setData({ lettering: typed });
+      if (this.data.art) this.setData({ lettering: Array.from(typed, (ch, i) => ({ ch, id: i + ':' + ch })) });
       const off = !typed.trim();
       const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
       // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图
@@ -752,7 +761,7 @@ Component({
     },
     onSubmitText() { this.onCta(); },
     onCta() {
-      if (this.data.ctaDisabled) return;
+      if (this.data.ctaDisabled || (this.data.art && (!this.data.show || this.data.passed || this.data.finished))) return;
       if (this._pendingEvidence || this.data.passed) { this.triggerEvent('continue'); return; }
       if (this.data.finished || this.data.submitted) return;
       // 多选答错后点「重新选择」只清除错误态并回到待选,绝不重复提交错答案
@@ -794,6 +803,8 @@ Component({
       }
       const text = typedNow(this);
       if (!String(text).trim()) return;
+      this._failure = this.data.failureSeq;
+      this._sentAttempt = this.data.attempts;
       this._submittedText = text;
       if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') wx.hideKeyboard({ fail() {} });   // 收起键盘,判定那句不被盖住
       this.setData({ submitted: true, ctaDisabled: true });
@@ -895,7 +906,7 @@ Component({
           // 图片选项点选时变淡的其余几张在判错后回到原样,还能再选(原型答错 2.4s 后复位,这里随回执即复位)
           return o.state === 'is-dim' ? Object.assign({}, o, { state: '' }) : o;
         }) : this.data.optionList,
-        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认') : (exhausted ? this.data.ctaLabel : '提交'),
+        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认') : (exhausted ? this.data.ctaLabel : (this.data.art ? '确认' : '提交')),
         // 单选答错后要先另选一条才能再确认;多选未用尽点「重新选择」清除错误态不重提;打字题保留了输入,可以直接改了再交
         ctaDisabled: exhausted || (pick && !multi) || (this.data.mode === 'type' && !kept.trim()),
       });

@@ -157,3 +157,25 @@
 .k--sky .bt__goals { display: flex; align-items: center; gap: 0; }   /* Skyline 不认 inline(目标退成一行一个):改成可折行的 flex 行 */
 .k--sky .bt__thing .bt-ic::before { background: linear-gradient(var(--gk-on), var(--gk-on)) center/92% 92% no-repeat; }   /* 背包胶囊里的图标:上面 .bt__thing .bt-ic::before 整块填色压过了 92% 那条 → Skyline 四边又出方框;同 .bt-ic 只填居中 92% */
 @supports (display: block) { .bt-ic::before { background: currentColor; } }
+
+.crafted .scale {padding:194rpx 3% 88rpx}
+.scale .arm {left:24%;right:24%;top:54rpx;transform:rotate(9deg);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
+.scale .arm::before {display:none}
+.scale .arm::after {content:"";position:absolute;left:50%;top:50%;width:28rpx;height:28rpx;margin:-14rpx;border-radius:50%;background:var(--ink8)}
+.scale::before {content:"";position:absolute;top:56rpx;bottom:26rpx;left:50%;border-left:7rpx solid var(--ink8)}
+.scale .pan {transform:translateY(-24rpx);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
+.scale .goal {transform:translateY(24rpx);color:var(--hi)}
+.scale .pan::before,.scale .pan::after {content:"";position:absolute;bottom:100%;left:50%;height:142rpx;border-left:3rpx solid var(--ink8);transform-origin:top;transform:rotate(22deg)}
+.scale .pan::after {transform:rotate(-22deg)}
+.scale.loaded .arm {transform:rotate(5deg)}
+.loaded .pan {transform:translateY(-13rpx)}
+.loaded .goal {transform:translateY(13rpx)}
+.scale.balanced .arm,.balanced .pan {transform:none}
+.scale .bt-ic {margin:0 auto}
+.crafted.lit .pan .load {animation:bloom .45s ease-out}
+.still .scale .arm,.still .scale .pan,.crafted.still .load {transition:none;animation:none}
+
+.crafted.bt .bt__title { padding-right: 0; }
+.crafted.bt .bt__undo, .crafted.bt .bt__offer, .scale-confirm { min-height: 44px; }
+.crafted.bt .pan { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.crafted.bt .pan .load { overflow-wrap: anywhere; }

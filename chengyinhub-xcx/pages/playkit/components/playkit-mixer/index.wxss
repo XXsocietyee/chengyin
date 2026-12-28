@@ -66,3 +66,21 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
+
+.crafted .tapes {margin:auto 0;padding:0;background:transparent;box-shadow:none}
+.crafted .tape {position:relative;flex:1 0 100%;padding:24rpx 24%;min-height:158rpx;background:var(--face);border-color:#80849055;transition:opacity .35s}
+.crafted .tape.chosen,.crafted .tape.yes {border-color:var(--hi)}
+.tape .wheels {position:absolute;top:0;bottom:0;left:5%;right:5%;justify-content:space-between;align-items:center;margin:0}
+.tape .wheel {animation:reel 16s linear infinite;box-sizing:border-box;width:96rpx;height:96rpx;background:var(--ink8);border:18rpx solid #080910;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.tape .wheel::before {content:"";width:32rpx;height:32rpx;border:8rpx dashed var(--face);border-radius:50%}
+.tape .wheel:last-child {width:80rpx;height:80rpx}
+.tape.chosen .wheel,.tape.yes .wheel {animation:reel 2s linear infinite}
+.tape .signal {background:repeating-linear-gradient(90deg,var(--hi) 0 5rpx,transparent 5rpx 12rpx);margin:14rpx 0 0;height:32rpx;transition:transform .25s}
+.tape.no .signal {opacity:.5}
+.tape.chosen .signal {transform:scaleY(1.3)}
+.tape.yes .signal {animation:bloom .85s ease-out;transform-origin:left}
+.still .tape .wheel,.still .tape .signal,.still .tape {animation:none;transition:none}
+
+.crafted .acts { padding: 18rpx 0; }
+.crafted .sbtn2 { min-height: 44px; }
+.crafted .recording { position: relative; }
