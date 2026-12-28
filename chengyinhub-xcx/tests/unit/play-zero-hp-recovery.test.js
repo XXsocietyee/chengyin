@@ -23,8 +23,13 @@ function load(view = fixtures.personal) {
     getWeRunData(options) { wxCalls.push('werun'); options.success({ encryptedData: 'test-cipher', iv: 'test-iv' }); },
     openSetting(options) { options.success({ authSetting: { 'scope.werun': true } }); },
   };
-  delete require.cache[pagePath]; require(pagePath);
-  const page = { ...definition, ...require('../helpers/play-acts.js').taken('theme-backpack', () => Promise.resolve({ code: 500 })), data: { ...clone(definition.data), topicId: 9, nodes: [{ nodeId: 41, name: '主挑战' }] }, _themeHidden: true };
+  // 分包动作沿用本次 Page 注入的 req，回包由各用例的 sendRequest 桩决定。
+  const methods = test.mock.method(require('../../pages/play/utils/theme-backpack.js'), 'methods');
+  try { delete require.cache[pagePath]; require(pagePath); }
+  finally { methods.mock.restore(); }
+  const [req] = methods.mock.calls[0].arguments;
+  const actions = require('../helpers/play-acts.js').taken('theme-backpack', req);
+  const page = { ...definition, ...actions, data: { ...clone(definition.data), topicId: 9, nodes: [{ nodeId: 41, name: '主挑战' }] }, _themeHidden: true };
   page.setData = function(patch) { for (const [key, value] of Object.entries(patch)) {
     const parts = key.split('.'); let target = this.data;
     for (const part of parts.slice(0, -1)) target = target[part] || (target[part] = {});
