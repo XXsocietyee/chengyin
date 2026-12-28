@@ -299,7 +299,7 @@
   transform: none;
 }
 .st__pal--fail {
-  background: #E5484D; /* ds-ok */
+  background: var(--cy-color-status-danger); /* ds-ok */
   transform: translateY(172px);
   transition: transform 460ms cubic-bezier(.2,.9,.3,1), opacity .2s ease;
 }

@@ -54,7 +54,7 @@
 /* —— E4 角色卡(壳 = proto-sheet) —— */
 .tb-row, .ccard__head, .fx-hero__hdr, .fx-perk, .fx-story__cta, .fx-msg__ops, .fx-npc__bar { gap: var(--cy-space-3); }
 .ccard__face{ flex:none; width:112rpx; height:112rpx; border-radius:50%; overflow:hidden; }
-.ccard__face--i{ font-size:44rpx; font-weight:600; color:#FFFFFF; } /* ds-ok 角色色底上的白字首字 */
+.ccard__face--i{ font-size:44rpx; font-weight:600; color:var(--cy-color-play-story-cta-fg); } /* ds-ok 角色色底上的白字首字 */
 .tb-pass, .hud-clk, .fest-b, .flow-brief__s, .flow-first__c, .ccard__copy, .ccard__ticks, .fx-tile__lock, .fx-tile__lockn { gap: var(--cy-space-1); }
 .ccard__copy{ flex:1; min-width:0; display:flex; flex-direction:column; }
 .tb-root.is-read-big .tb-flow .tb-title, .tb-root.is-read-big .tb-flow .tb-heading, .tb-root.is-read-big .tb-flow .tb-name, .tb-root.is-read-big .tb-flow .tb-purpose, .tb-root.is-read-big .tb-flow .tb-section, .tb-root.is-read-big .tb-flow .tb-detail-row, .tb-root.is-read-big .tb-section.tb-flow, .ccard__name { font-size: var(--cy-type-sheet-title); }
@@ -99,13 +99,13 @@
 
 /* 角色卡 2 列网格(player.html:25) & 未遇见模糊 */
 .pb-cast{ display:grid; grid-template-columns:1fr 1fr; gap:24rpx; }
-.pb-cast__card{ position:relative; height:412rpx; border-radius:44rpx; overflow:hidden; background:rgba(127,127,127,.16); color:#fff; transition:transform .16s; }
+.pb-cast__card{ position:relative; height:412rpx; border-radius:44rpx; overflow:hidden; background:rgba(127,127,127,.16); color:var(--cy-color-play-story-cta-fg); transition:transform .16s; }
 .pb-cast__card:active{ transform:scale(.96); }
 .pb-cast__av{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.pb-cast__av--i{ display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:600; color:#fff; }
+.pb-cast__av--i{ display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:600; color:var(--cy-color-play-story-cta-fg); }
 .pb-cast__card::after{ content:""; position:absolute; inset:0; background:linear-gradient(transparent 48%, rgba(0,0,0,.82)); pointer-events:none; }
 .pb-cast__copy{ position:absolute; z-index:2; left:28rpx; right:24rpx; bottom:24rpx; display:flex; flex-direction:column; gap:4rpx; }
-.pb-cast__name{ font-size:40rpx; font-weight:600; line-height:1.25; color:#fff; }
+.pb-cast__name{ font-size:40rpx; font-weight:600; line-height:1.25; color:var(--cy-color-play-story-cta-fg); }
 .pb-cast__id{ font-size:26rpx; color:rgba(255,255,255,.82); }
 .pb-cast__card.is-unmet .pb-cast__av{ filter:blur(16px) brightness(.4) saturate(.5); transform:scale(1.25); }
 .pb-cast__card.is-unmet::before{ content:"?"; position:absolute; z-index:3; inset:0; display:flex; align-items:center; justify-content:center; font-size:92rpx; font-weight:600; color:rgba(255,255,255,.55); }
