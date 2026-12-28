@@ -5,6 +5,7 @@
 // ★ 限时交给 cy-play-stage:它那条截止时刻是单独 setTimeout 钉死的,切后台也会到点判负;
 //   组件自己再数一遍秒只负责显示,不参与判定。
 // ★ 判定在服务端:内容相等 + 用时 <= seconds 都在后端算,组件只报原始输入。
+const keyboard = require('./keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -82,9 +83,22 @@ Component({
       if (prev !== undefined && prev !== value) this.replayMotion();
     },
     'show, attempts, passed, target': function (show, attempts, passed, target) {
-      if (!show) { this._roundSignature = ''; this._firstKey = null; this._clearRes(); if (this.data.res || this.data.won) this.setData({ res: null, won: '' }); return; }
+      if (!show) {
+        if (this.data.full) keyboard.clear(this);
+        (this._offTimers || []).forEach(clearTimeout);
+        clearTimeout(this._submitGuard); this._submitGuard = null;
+        this._stopBar();
+        this._roundSignature = ''; this._firstKey = null; this._clearRes();
+        this._seenPassed = this._seenAttempts = undefined;
+        this._timedOut = false;
+        this._setVerdict('');
+        if (this.data.res || this.data.won) this.setData({ res: null, won: '' });
+        return;
+      }
       const signature = JSON.stringify([attempts, passed, target]);
       if (signature === this._roundSignature) return;
+      (this._offTimers || []).forEach(clearTimeout);
+      if (this.data.full) keyboard.clear(this);
       this._roundSignature = signature;
       clearTimeout(this._submitGuard); this._submitGuard = null;
       this._stopBar();
@@ -96,7 +110,8 @@ Component({
          ⚠️ 首次进屏(_seenAttempts 还没有)不抖,否则重进一次就平白抖一下。 */
       const seen = this._seenAttempts;
       const now = Number(attempts) || 0;
-      if (seen != null && now > seen && !passed) {
+      const missed = sameTarget && seen != null && now > seen && !passed;
+      if (missed) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage && stage.nudge) stage.nudge();
       }
@@ -108,7 +123,7 @@ Component({
       this.setData({
         extraKeys: extraKeysFor(target, this.data.caseSensitive),
         phase: 'intro',
-        typed: passed && sameTarget ? this.data.typed : '',
+        typed: sameTarget && (passed || (this.data.full && missed && !this.data.terminalSkin)) ? this.data.typed : '',
         ghost: target || '',
         nextKey: (target || '').charAt(0),
         mistyped: false,
@@ -132,6 +147,7 @@ Component({
         if (passed && justPassed && this.data.terminalSkin && !this.data.reducedMotion) this._powerOff(stage);
         else if (passed) { if (typeof stage.win === 'function') stage.win('一字不差'); this._setVerdict('win', stage); }
         else if (tries > 0 && attempts >= tries) { if (typeof stage.fail === 'function') stage.fail(false); this._setVerdict('fail', stage); }
+        else if (missed) this._setVerdict('fail', stage);
       }
       // 原型 gameApi:一字不差 = 勾 + 一句 + 「继续」;到点没打完 = 红叉「超时了」。终端样式仍走台面判定屏
       if (!this.data.terminalSkin) {
@@ -140,10 +156,23 @@ Component({
       }
     },
   },
+  pageLifetimes: { resize: keyboard.resize, hide() { if (this.data.full) keyboard.clear(this); } },
   lifetimes: {
-    detached() { this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      const page = owner && owner.selectOwnerComponent && owner.selectOwnerComponent();
+      const host = d.lookClass != null ? d : page && page.data || {};
+      const full = !this.data.inline && !d.inline && !d.carol && !host.carol;
+      const look = host.lookClass || '';
+      const baseLook = !look || (/\blook--stardust\b/.test(look) && !/\blook-palette--(?!default\b)/.test(look));
+      if (full) this._window = keyboard.windowHeight();
+      this.setData({ full, baseLook });
+    },
+    detached() { clearTimeout(this._blurTimer); this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
   },
   methods: {
+    ...keyboard.methods,
     /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----
      * 对 = 记号 + 一句 + 「继续」,内嵌 750ms 后收成一条(原型 .gk-won);错 = 记号 + 一句,2.2s 开始淡、2.7s 收掉。
      * 只是把台面已经记下的判定摆出来(台面 self-result 不再盖判定屏);判定圈走 stage.ring。 */
@@ -174,8 +203,9 @@ Component({
     },
     /** 「开始」→ 服务端确认开局 → 台面直接开跑(原型 G:235 不数 3-2-1),bind:run 回到这儿 */
     onStart() {
-      if (this.data.locked || this.data.phase === 'arming') return;
-      this.setData({ phase: 'arming' });
+      if ((this.data.full && !this.data.show) || this.data.locked || this.data.phase !== 'intro') return;
+      this._setVerdict('');
+      this.setData({ phase: 'arming', typed: '' });
       if (this.data.r5 && this.data.startConfirmed) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin({ immediate: true }); else this.onRun();   // 原型 G:235 渲染即开跑,不数 3-2-1
@@ -208,6 +238,7 @@ Component({
     },
 
     onRun() {
+      if (this.data.full && (!this.data.show || this.data.phase !== 'arming' || this.data.locked)) return;
       this._t0 = Date.now();
       this._timedOut = false;
       this.setData({ phase: 'run', typed: '', mistyped: false });
@@ -234,24 +265,33 @@ Component({
     },
 
     _terminalInput(key) {
-      const typed = key === 'back' ? this.data.typed.slice(0, -1) : this.data.typed + key;
+      const typed = key === 'back' ? Array.from(this.data.typed).slice(0, -1).join('') : this.data.typed + key;
       const target = this.data.target || '';
       if (typed.length > target.length) return;
       const same = this.data.caseSensitive ? typed : typed.toLowerCase();
       const expected = this.data.caseSensitive ? target : target.toLowerCase();
       this.setData({ typed, ghost: target.slice(typed.length), nextKey: target.charAt(typed.length),
         mistyped: same !== expected.slice(0, typed.length) });
-      if (typed.length === target.length) this.onSubmit();
+      if (target && same === expected) this.onSubmit();
     },
 
-    /** 原型:打偏了(不再是目标的开头)就描红;打到与目标一字不差就直接交 —— 目标本来是明牌,判定仍在服务端 */
+    /** 打偏描红。整屏由键盘完成或确认提交，内嵌沿用自动交卷。 */
     onInput(e) {
+      if (!this.data.show || this.data.phase !== 'run' || this.data.submitting || this.data.locked) return;
       const typed = e.detail.value == null ? '' : String(e.detail.value);
       const target = this.data.target || '';
       const same = this.data.caseSensitive ? typed : typed.toLowerCase();
       const expected = this.data.caseSensitive ? target : target.toLowerCase();
       this.setData({ typed, mistyped: expected.indexOf(same) !== 0 });
-      if (target && same === expected) this.onSubmit();
+      if (!this.data.full && target && same === expected) this.onSubmit();
+    },
+
+    // 输入法的完成事件可能比最后一帧 input 先到，和屏幕确认共用同一把提交锁。
+    onConfirm(e) {
+      if (!this.data.full || !this.data.show || this.data.terminalSkin || this.data.phase !== 'run' ||
+          this.data.submitting || this.data.locked) return;
+      if (e && e.detail && typeof e.detail.value === 'string') this.onInput(e);
+      if (this.data.target && this.data.typed.length === this.data.target.length) this.onSubmit();
     },
 
     onSubmit() {
@@ -259,6 +299,7 @@ Component({
       // 交卷不可撤销 —— 与作答同一档触感。提交中锁住按钮:幂等键能兜住重复,但连点两次
       // 会多发一次请求,等回读那段时间里按钮看着还能点
       this.setData({ submitting: true });
+      if (this.data.full && !this.data.terminalSkin) keyboard.dismiss(this);
       this._stopBar();
       // L02-050
       clearTimeout(this._submitGuard);
@@ -291,6 +332,6 @@ Component({
       const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
       if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
-    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
+    onClose() { if (this.data.full) keyboard.dismiss(this); this._setVerdict(''); this.triggerEvent('close'); },
   },
 });

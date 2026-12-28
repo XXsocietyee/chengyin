@@ -123,3 +123,21 @@
 .k--sky .ti__res.pk-in { animation: none; }
 .k--sky .terminal__input { display: flex; flex-wrap: wrap; align-items: center; } /* Skyline 无 inline 布局:三段 text 会一段一行、空 text 光标在 text 嵌套里没尺寸(DevTools 实测)→ 输入行改 flex 行,光标作块 */
 .k--sky .terminal__cursor { display: block; flex: none; }
+
+.ti--full .ti__t {
+  font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 700);
+  font-size: var(--cy-type-sheet-title); line-height: 1.4; overflow-wrap: anywhere;
+}
+.ti--full { min-height: var(--pk-col-minh, auto); }
+.ti--full .ti__line { flex: none; font-family: var(--gk-t-font, 'Kaiti SC', serif); font-size: 42rpx; }
+.ti--full .ti__input { box-sizing: border-box; min-height: 44px; color: var(--gk-ink, var(--ink)); }
+.ti--full .g-btn { min-height: 44px; }
+.ti--full .g-btn--disabled { opacity: .48; }
+.ti--full .ti__acts { margin-top: 18px; }
+
+/* 只收紧输入列，原限时条仍在输入与确认之间。 */
+.ti--full.editing { overflow: hidden; justify-content: flex-end; }
+.ti--full.editing .ti__t, .ti--full.editing .ti__attempt { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ti--full.editing .ti__line { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ti--full.editing .ti__acts { margin-top: 8px; }
+.ti--full.editing .g-btn { margin: 0; }

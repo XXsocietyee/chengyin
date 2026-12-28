@@ -1,7 +1,7 @@
 <!-- 限时打字。目标文本是明牌 —— 这玩法考的是手速不是猜谜。
      限时条与超时判负由 cy-play-stage 出(它的截止时刻是钉死的,切后台也会到点)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" self-result="{{!terminalSkin}}"
+<cy-play-stage id="cy-play-stage" style="{{full && baseLook ? '--pk-stage-bg:#050407' : ''}}" skin="qadark" show="{{show}}" back-label="退出" self-result="{{!terminalSkin || (phase === 'intro' && !locked)}}"
                limit-seconds="{{r5 ? 0 : seconds}}" deadline-at="{{r5 ? deadlineAt : 0}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict" bind:deadline="onDeadline">
   <view wx:if="{{terminalSkin}}" class="terminal {{off ? 'ti--' + off : ''}} {{reducedMotion ? 'pk--reduced' : ''}}{{_sky ? ' k--sky' : ''}}">
@@ -17,52 +17,59 @@
     <view class="terminal__keyboard pe pe--up" aria-label="键盘">
       <view class="terminal__row" wx:for="{{keyRows}}" wx:for-item="row" wx:for-index="rowIndex" wx:key="r">
         <view wx:if="{{rowIndex === 2}}" class="terminal__key terminal__fn" aria-hidden="true">⇧</view>
-        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{row.keys}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
-        <view wx:if="{{rowIndex === 2}}" class="terminal__key terminal__fn" data-key="back" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="退格">⌫</view>
+        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{row.keys}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-start-time="0" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
+        <view wx:if="{{rowIndex === 2}}" class="terminal__key terminal__fn" data-key="back" bindtap="onKey" hover-start-time="0" hover-class="terminal__key--hit" aria-role="button" aria-label="退格">⌫</view>
       </view>
       <view wx:if="{{extraKeys.length}}" class="terminal__row terminal__row--extra">
-        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{extraKeys}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
+        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{extraKeys}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-start-time="0" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
       </view>
-      <view class="terminal__row"><view class="terminal__key terminal__space {{nextKey === ' ' ? 'terminal__key--next' : ''}}" data-key=" " bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="空格">space</view></view>
+      <view class="terminal__row"><view class="terminal__key terminal__space {{nextKey === ' ' ? 'terminal__key--next' : ''}}" data-key=" " bindtap="onKey" hover-start-time="0" hover-class="terminal__key--hit" aria-role="button" aria-label="空格">space</view></view>
     </view>
   </view>
   <block wx:else>
   <!-- 2026-12-07 kitsC:逐项照 HTML 原型 KIT.typeIn(games.js)—— 眉标「输入挑战」+ 标题,目标那行(22px 衬线),
-       输入框(占位就是那行字,打偏了描红),下面一条随时间退的分段条。打到一字不差自动交;判定仍在服务端。
+       输入框(占位就是那行字,打偏了描红),下面一条随时间退的分段条。整屏点确认或键盘完成，内嵌打对自动交。判定仍在服务端。
        2026-12-08 kitsB:输入框与时间条从一开始就在(原型就绪态),开表前框是锁着的、条是满的,下面多一句说明和「开始」(开表要等服务端);
        结果照原型 gameApi:一字不差 = 点阵勾 + 一句 +「继续」(内嵌 750ms 后收成 眉标 + 「输入完成」+ 结果行),超时 = 红叉「超时了」2.2s 淡掉。
        台面不再盖判定屏、不再画顶上那行限时条(self-result,计时与到点判负仍归台面)。 -->
-  <view class="ti{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
-    <view class="ti__k pe pe--blur">输入挑战</view>
+  <view style="{{keyRoom ? 'height:' + keyRoom + 'px;min-height:0;bottom:auto;padding-bottom:0;' : ''}}" class="{{keyRoom ? 'editing' : ''}} ti{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{full ? 'ti--full' : ''}}">
+    <view wx:if="{{!full}}" class="ti__k pe pe--blur">输入挑战</view>
     <block>
-    <view class="ti__t pe pe--blur" wx:if="{{title}}">{{title}}</view>
+    <view class="ti__t pe pe--blur" wx:if="{{title && (!full || title !== target)}}">{{title}}</view>
     <view class="ti__attempt" wx:if="{{attemptLabel}}">{{attemptLabel}}</view>
 
     <view class="ti__line pk-in">{{target}}</view>
 
     <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
            placeholder="{{target}}" placeholder-class="ti__input-ph"
-           confirm-type="done" bindinput="onInput"
+           focus="{{full && show && phase === 'run' && !locked && !submitting}}" adjust-position="{{!full}}" hold-keyboard="{{full}}"
+           bindfocus="onEditFocus" bindblur="onEditBlur" bindkeyboardheightchange="onKeys"
+           confirm-type="done" bindinput="onInput" bindconfirm="onConfirm"
            aria-label="照着上面那行打一遍" />
     <view class="ti__bar" wx:if="{{phase === 'run' ? barOn : (r5 ? deadlineAt > 0 : seconds > 0)}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{phase === 'run' ? barScale : (locked && !passed ? 0 : 1)}});transition-duration:{{phase === 'run' ? barDur : 0}}s"></view></view>
 
-    <block wx:if="{{phase === 'intro' && !passed}}">
+    <block wx:if="{{phase === 'intro' && !passed && (!full || locked || (attempts > 0 && !timedOut))}}">
       <!-- 第十二轮 k7 N8:交错了不再悄悄回到「开始」:这一行先说没打对 -->
       <view class="ti__hint pe pe--up">{{locked ? '次数用完了' : attempts > 0 && !passed && !timedOut ? (wrongFeedback || '没打对，再打一次') : r5 ? (deadlineAt ? '在限时挑战结束前完成输入' : '不限时，一字不差地打完它') : seconds + ' 秒内一字不差地打完它'}}</view>
     </block>
 
     <view class="ti__acts" wx:if="{{phase === 'intro' && !locked}}">
       <view class="g-btn" bindtap="onStart"
-            aria-role="button" aria-label="开始" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+            aria-role="button" aria-label="{{!full && attempts ? '再试一次' : '开始'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">{{!full && attempts ? '再试一次' : '开始'}}</view>
     </view>
     </block>
 
+    <view wx:if="{{full && phase === 'run'}}" class="ti__acts">
+      <view class="g-btn {{submitting || !typed || typed.length !== target.length ? 'g-btn--disabled' : ''}}" catchtap="onConfirm"
+            aria-role="button" aria-label="确认" aria-disabled="{{submitting || !typed || typed.length !== target.length}}"
+            hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">确认</view>
+    </view>
     <!-- 外层只管淡出(入场的 pk-in 停在 opacity:1,淡出要落在另一层上) -->
-    <view wx:if="{{res}}" class="ti__fade {{res.fade ? 'ti__fade--on' : ''}}">
+    <view wx:if="{{res && !full}}" class="ti__fade {{res.fade ? 'ti__fade--on' : ''}}">
       <view class="ti__res pk-in {{won ? 'ti__res--won' : ''}}" aria-live="polite">
         <cy-gk-mark class="ti__res-m" ok="{{res.ok}}" size="big" />
         <view class="ti__res-t">{{res.t}}</view>
-        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-start-time="0" hover-stay-time="80">继续</view>
       </view>
     </view>
   </view>
