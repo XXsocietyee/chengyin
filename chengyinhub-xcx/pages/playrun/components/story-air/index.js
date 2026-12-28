@@ -19,7 +19,7 @@ Component({
   },
   lifetimes: {
     attached() { this._up = true; this._seen = true; this._build(); },
-    detached() { this._up = false; this._quiet(); clearTimeout(this._in); if (this._e) this._e.free(); this._e = null; },
+    detached() { this._up = false; this._quiet(); clearTimeout(this._in); clearTimeout(this._swap); if (this._e) this._e.free(); this._e = null; },
   },
   pageLifetimes: {
     hide() { this._seen = false; this._turn(); },
@@ -35,7 +35,7 @@ Component({
       if (!air) { this._e.set({}); this._storm = null; this.setData({ list: [], on: false }); return; }
       const m = M.build(air, this.data.part);
       this._storm = m.storm ? M.storm : null;
-      this.setData({ list: m.list, sheen: air.k === 'paper' ? M.sheen(air) : null });
+      this.setData({ list: this._fresh(m.list), sheen: air.k === 'paper' ? M.sheen(air) : null });
       this._e.set(m.tracks);
       this._lean(this.data.tilt);
       if (air.k !== 'paper' && !this.data.on) this._in = setTimeout(() => this.setData({ on: true }), 120);   // 图先装好，再从静的那张化过来
@@ -44,8 +44,11 @@ Component({
     _turn() {
       const go = this._up && this._seen && !this.data.stop && !!this.data.air;
       if (!this._e) return;
-      if (go) { clock.go(); this._e.go(); this._sky(); } else { this._e.hold(); clock.hold(); this._quiet(); }
+      clearTimeout(this._swap);
+      if (go) { this._ran = true; clock.go(); this._e.go(); this._sky(); } else { this._e.hold(); clock.hold(); this._quiet(); if (this._up && this._seen && this._ran) this._swap = setTimeout(() => { this._ran = false; this.setData({ list: this._fresh(this.data.list) }); }, 80); }
     },
+    /* 停稳后换一批没动过的节点：动过的，题盖上来以后引擎还一直接着算，整页跟着重铺（真机 170% 对 53%） */
+    _fresh(list) { const n = this._gen = (this._gen || 0) + 1; return list.map((i) => Object.assign({}, i, { u: i.k + '~' + n })); },
     _lean(v) {
       if (!this.data.air || this.data.stop) return;
       const l = M.lean(v);
