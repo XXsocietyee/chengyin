@@ -13,6 +13,12 @@ const flowWalk = require('./flow-walk.js');
 const chapterFlip = require('./chapter-flip-data.js');
 const storyPrint = require('./story-print.js');
 const storyResume = require('./story-resume.js');
+const { clickMixin } = require('./play-lazy.js');
+const flyActs = clickMixin(() => require.async('../../../subpackagePass/play/utils/play-fly-acts.js'), [
+  '_briefBg',
+  '_flatImage', '_flatLeg', '_flatFix', '_flatProgress',
+  '_radarPaint', 'openMapPopup', 'openBriefGreet',
+]);
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const OSS_FILM = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-film/list-1/';   // 片子的清单另一份,只有掷骰的线取;换片子传 list-2,不覆盖
@@ -183,44 +189,6 @@ function methods() {
     },
     /** 原型 kindForLook:浅色外观用浅底图 */
     _flyKind() { const c = LC.colorsFor(this._look); return LC.luminance(c.bg) > LC.luminance(c.ink) ? 'light' : 'dark'; },
-    /** 出发前背景(原型 showBrief 里的 World):静层导成图片 */
-    _briefBg() {
-      const look = this._look;
-      if (!protoWorld.handles(look) || !wx.createOffscreenCanvas) return;
-      try {
-        const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-        const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
-        const cv = wx.createOffscreenCanvas({ type: '2d', width: W, height: H }); const ctx = cv.getContext('2d');
-        // proto/home-1208:原型 weather.js 的天不画主题照片(wxBase 只有天色渐变 + 云),这里不再传 img —— 之前半透明封面把雪天的蓝灰压成了深灰(r2 yeye-intro 84%)
-        const pw = protoWorld.create(look, W, H, { canvas: cv });
-        const bake = () => {
-          ctx.clearRect(0, 0, W, H);
-          if (protoWorld.backdrop(pw, ctx) === false) return false;
-          protoWorld.draw(pw, ctx, Date.now(), true);
-          // 雪天:原型 230 片雪(weather.js:40 / 84-87 的大小与透明度),烘成一帧静的,在字的下面
-          if (pw.weather === 'snow') for (let i = 0; i < 230; i++) {
-            const x = pw.r() * W, y = pw.r() * H, z = Math.pow(pw.r(), 1.8);
-            const rad = z < 0.55 ? 1 + z * 2.4 : z < 0.9 ? 2.6 + (z - 0.55) * 9 : 6 + (z - 0.9) * 70;
-            if (z > 0.55) { const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, 'rgba(255,255,255,' + (z > 0.9 ? 0.55 : 0.8) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; } else ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + z * 0.4).toFixed(2) + ')';
-            ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.29); ctx.fill();
-          }
-          return true;
-        };
-        const finish = () => { cv.width = cv.height = 0; protoWorld.free(pw); };   // 烘完即缩 0
-        const put = (url) => { if (url && !this._playDisposed && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url }); };
-        // r17-L07(c5 P1-2):导成临时文件,data 里只放几十字节的路径;原来 toDataURL 把 100–300KB 的 base64 JPEG 过桥、逻辑层与渲染层各存一份。
-        // 官方 wx.canvasToTempFilePath(developers.weixin.qq.com/miniprogram/dev/api/canvas/wx.canvasToTempFilePath.html)。
-        // 不支持 / 失败(离屏画布导出在个别基础库上不可用)时退回原来的 dataURL。临时文件由微信在小程序退出后清理,不另删。
-        const viaDataUrl = () => { let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; } put(url); finish(); };
-        setTimeout(() => {   // storyIntro 还没落
-          if (!bake()) { finish(); return; }
-          if (typeof wx.canvasToTempFilePath !== 'function') { viaDataUrl(); return; }
-          wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.86,
-            success: (res) => { if (res && res.tempFilePath) { put(res.tempFilePath); finish(); } else viaDataUrl(); },
-            fail: viaDataUrl });
-        }, 60);
-      } catch (e) { /* 离屏画布不可用:留外观底色 */ }
-    },
     /** 有没有路线可飞 */
     _flyReady() { const L = this._flyLayout; return !this.data.carol && (!!(this.data.storyIntro || {}).brief || !!(this.data.dice || {}).on) && !!L && !!L.path && L.path.length >= 2; },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
@@ -396,18 +364,32 @@ function methods() {
     _noteChapterShown() {
       const ch = this.data.chapter || {};
       if (ch.id == null || ch.ending) return;
+      const entering = this._shownChapterId == null;
       this._shownChapterId = String(ch.id);
       this._legOrd = this._chapterOrd();
       this._legPrev = String(ch.id);
+      // 真机 8：从列表落在续章时只略过本页的开场，不写存档，不代替队长放行或章间交接。
+      const d = this.data;
+      if (!entering || this._legOrd < 1 || ch.opening || d.carol || d.isPreview || d.isMock || this._leadHolds(ch.id)) return;
+      const scope = JSON.stringify(this._runSessionScope());
+      if (this._chapterGateScope !== scope) {
+        this._chapterGateScope = scope;
+        this._seenChapterGates = new Set();
+        this._booted = false;
+      }
+      this._seenChapterGates.add(String(d.topicId) + ':' + String(ch.id));
     },
-    /** 返回 false = 下一站还没到,先不记这一章,等下一次再试。 */
+    _flatNext() {
+      const nodes = this.data.nodes || []; const next = this.data.nextNode;
+      const i = next ? nodes.findIndex((n) => String(n.nodeId) === String(next.nodeId)) : -1;
+      return Math.max(0, i);
+    },
     _legStart(L) {
       const ch = this.data.chapter || {};
       const nodes = this.data.nodes || [];
       const next = this.data.nextNode;
       const leg = flowWalk.legView({ nodes, fmNodes: this.data.fmNodes, nextNode: next, chapter: ch });
       if (!leg.on) return false;
-      // 下一站就在脚下(圣诞颂歌第二节末的幽灵选择站借上一站坐标,在哪里都能选):没有路可走,不出路线卡,直接进章
       if (leg.meters != null && leg.meters < 20) return 'skip';
       const prev = leg.fromId != null ? nodes.find((n) => String(n.nodeId) === String(leg.fromId)) : null;
       const nxt = nodes.find((n) => String(n.nodeId) === String(leg.toId)) || next;
@@ -432,94 +414,31 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn ? this._flyUnder() : {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn ? this._flyUnder() : {}, glow: c.a || '#5AB8FF',
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
-        video: {},   // 真机 Q107e:章间不放片子,也得给 {}(属性是 Object,缺省 undefined 报类型告警)
+        video: {},
         card: {
-          leg: true, dice: !!(this.data.dice || {}).on, a, b, meters, minutes, etaName: name.slice(0, 10), head: (this.data.topicName || '') + ' · 第' + cn + '章',   /* 原型 vmLeg .tophd__t */
+          leg: true, dice: !!(this.data.dice || {}).on, a, b, meters, minutes, etaName: name.slice(0, 10), head: (this.data.topicName || '') + ' · 第' + cn + '章',
           kicker: '第' + cn + '章 · 下一站', title: name, addr: String((nxt && nxt.address) || '').slice(0, 30),
-          go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,   /* 原型路线卡的「腾讯地图」 */
+          go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,
         },
       } });
       this._flyGuard();
       return true;
     },
-    /** 导航弹层(playkit 分包)不能同步 require 本包的 route-fly.js:向页面要 */
     _flyRF() { return RF; },
     /** 对照截图(scripts/_mp2.js):飞越停在 t */
     flySeek(t) { const c = this.selectComponent('#routeFly'); if (c) c.seek(t); },
-    /** 底图图片(离屏画布能画的 Image),取一次缓存 */
-    _flatImage(cb) {
-      if (this._flatImgObj && this._flatImgObj.src === this._flyFlat) { cb(this._flatImgObj.ready ? this._flatImgObj.img : null); return; }
-      if (!this._flyFlat || !wx.createOffscreenCanvas) { cb(null); return; }
-      try {
-        const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); const img = cv.createImage();
-        const rec = { src: this._flyFlat, img, ready: false, cv }; this._flatImgObj = rec;
-        img.onload = () => { rec.ready = true; cb(img); };
-        img.onerror = () => { const q = img.src.indexOf('?x-oss'); if (q > 0) { img.src = img.src.slice(0, q); return; } cb(null); };   // 现缩不可用:退回原图
-        img.src = this._flyFlat;
-      } catch (e) { cb(null); }
-    },
-    _flatNext() {
-      const nodes = this.data.nodes || []; const next = this.data.nextNode;
-      const i = next ? nodes.findIndex((n) => String(n.nodeId) === String(next.nodeId)) : -1;
-      return Math.max(0, i);
-    },
-    /** 进下一站那段的起点序号(下一站 = stopPts[si + 1];code-perf P1-6) */
-    _flatLeg() {
-      const L = this._flyLayout; const nodes = this.data.nodes || [];
-      return Math.max(0, this._flatNext() - (L && L.stopPts && L.stopPts.length === nodes.length ? 1 : 0));
-    },
-    _flatFix() { const pl = this.data.fmPlayer; return !!(pl && pl.lat); },
-    /** 这一段走了几成:只认真实定位,没有就是 0(KNOWN 9) */
-    _flatProgress(L, si) {
-      const pl = this.data.fmPlayer;
-      const g = pl && pl.lat && FMc ? FMc.progressFromGps(L, si, Number(pl.lat), Number(pl.lng)) : null;
-      return g != null ? g : 0;
-    },
-    /** 左上雷达(原型 storyHud radar):烘图底图上画这一段、下一站、我;位置 / 进度变了才重画(≤ 2 次 / 秒) */
-    _radarPaint(force) {
-      const L = this._flyLayout;
-      if (!this.data.navMap || !L || !L.img) { if (this.data.radarImg && !this.data.navMap) this.setData({ radarImg: '' }); return; }
-      // code-perf P0-4b:定位(约 5 m)或这一段变了才重画,≤ 1 次 / 3 秒
-      const now = Date.now(); if (!force && now - (this._radarAt || 0) < 3000) return;
-      const si = this._flatLeg(); const fix = this._flatFix(); const pl = this.data.fmPlayer;
-      const key = si + ':' + (fix ? Math.round(Number(pl.lat) * 2e4) + ',' + Math.round(Number(pl.lng) * 2e4) : '-');
-      if (!force && key === this._radarKey) return; this._radarAt = now; this._radarKey = key;
-      flatMap().then((FM) => this._flatImage((img) => {
-        const r = FM.radarView(L, si, fix ? this._flatProgress(L, si) : 0); const kind = this._flyKind();
-        if (!fix) r.o.player = null;
-        const url = FM.render(132, 132, 2, (ctx) => FM.draw(ctx, 132, 132, L, img, kind, r.view, r.o));
-        if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
-      }), () => { this._radarKey = ''; });
-    },
-    /** 点雷达 → 导航弹层(原型 mapPopup) */
-    openMapPopup() {
-      const L = this._flyLayout; const si = this._flatLeg(); const ni = this._flatNext(); const node = (this.data.nodes || [])[ni];
-      if (!node) return;
-      const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
-      if (!L || !L.path || !nodeLL(node)) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '', (this.data.dice || {}).on ? this._flyKind() : '') } }); return; }   // 没有路线、这一站没坐标:只写站名和距离
-      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
-      const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
-      const fix = this._flatFix();
-      const show = () => this._flatImage(() => {
-        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, fix, p: fix ? this._flatProgress(L, si) : 0, full,
-          stop: { num: ni + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
-      });
-      if (FMc || !fix) show(); else flatMap().then(show, show);   // 有定位才要平面图算进度
-    },
     closeMapPopup() { this.setData({ 'mapPopup.show': false }); },
     openMapFull() { this.setData({ 'mapPopup.show': false }); this.openStoryMap(); },
-    /** 「先听 X 说两句」(原型 greet):角色开场白 */
-    openBriefGreet() {
-      const story = (this._look && this._look.story) || {};
-      if (!story.guide) return;
-      const who = this.data.companionInfo; this.setData({ briefGreet: { show: true, name: story.guide, open: story.open || '', img: (who && who.idle) || '', acts: GREET_ACTS } });   // audit AU-01:角色立绘 = 陪伴角色静帧(没有角色就只出气泡)
-    },
     closeBriefGreet() { this.setData({ 'briefGreet.show': false }); },
     goBriefGreet() { this.setData({ 'briefGreet.show': false }); this.startStoryIntro(); },
   };
-  return api;
+  return Object.assign(api, flyActs.methods(kit()));
+}
+
+function kit() {
+  return { RF, flatMap, getFMc: () => FMc, nodeLL, stripNo, mapPopupPlain, LC, flowWalk, CN, protoWorld };
 }
 
 const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'
@@ -530,4 +449,4 @@ function mapPopupPlain(node, si, distText, kind) {
   return { si, plain: true, kind, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
     m: meters > 0 ? meters : 0, min: meters > 0 ? Math.max(1, Math.round(meters / 70)) : 0 } };
 }
-module.exports = { data, methods };
+module.exports = { data, methods, kit };
