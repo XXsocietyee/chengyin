@@ -97,7 +97,6 @@ Component({
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
     stopLook: { type: String, value: '' },
     stopCard: { type: String, value: '' },
-    under: { type: Boolean, value: false },   // 站卡被整屏盖住：图不撤，只藏。它露着，引擎就每一帧重铺整页
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上

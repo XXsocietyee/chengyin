@@ -850,7 +850,6 @@ function methods(req, tools) {
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
     if (e.detail.scene === 'story') this._airWake(true); else { clearTimeout(this._airT); this._airRest(true) }   // 题、骰子、护照盖着故事：背后不用动
-    this._mapUnder(e.detail.scene !== 'story' && !['back', 'leave'].includes(e.detail.step))
     if (!this.data.carol && e.detail.scene === 'duel' && e.detail.kind === 'mid' && e.detail.step === 'leave') this._midRevealPending = true
     if (!this.data.carol && e.detail.scene === 'story' && this._midRevealPending) this._diceMidReveal()
     if (!fly) this._taleLet() },
@@ -914,12 +913,6 @@ function methods(req, tools) {
     clearTimeout(this._airT)
     this._airT = this._playDisposed ? null : setTimeout(() => this._airRest(true), AIR_REST)
     this._airRest(false)
-  },
-  /** 站卡的实时地图露着，引擎就每一帧重铺整页：盖满了再藏，一开始往回走就先露出来 */
-  _mapUnder(on) {
-    clearTimeout(this._underT)
-    const put = () => { if (!this._playDisposed && this.data.dice && !!this.data.dice.under !== on) this._diceSet({ under: on }) }
-    if (on) this._underT = setTimeout(put, 1200); else put()
   },
   _airRest(on) {
     const d = this.data.dice
