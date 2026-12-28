@@ -126,6 +126,33 @@ test('手指：点、catch、冒泡、mut-bind、按住的样子、拖、打字�
   await close();
 });
 
+test('root-portal：切换位置保留节点、查询和冒泡，父级卸载无残留', async () => {
+  const dir = little({
+    wxml: '<view wx:if="{{show}}" class="clip" bindtap="hit"><root-portal enable="{{!!data.kit}}"><view id="mark" class="mark" /></root-portal><view id="tail" /></view>',
+    wxss: '.clip{height:1px;overflow:hidden;transform:translateY(100px)} .mark{position:fixed;top:20px;left:20px;width:40px;height:40px}',
+    js: 'Component({data:{show:true,data:{}},methods:{hit(){this.hits=(this.hits||0)+1}}})',
+  });
+  const { ev, errors, close } = await stage(dir, 'a');
+  try {
+    const result = await ev(async ({ self, step, $ }) => {
+      const mark = $('#mark'), clip = $('.clip');
+      const inline = clip.contains(mark);
+      self.setData({ data: { kit: true } });
+      const root = mark.parentElement.parentElement === $('#phone');
+      const found = await new Promise(resolve => self.createSelectorQuery().select('#mark').boundingClientRect(resolve).exec());
+      await step({ tap: '#mark' });
+      self.setData({ data: {} });
+      const back = clip.contains(mark) && clip.lastElementChild === $('#tail');
+      self.setData({ data: { kit: true } });
+      const same = mark === $('#mark');
+      self.setData({ show: false });
+      return [inline, root, found.top, self.hits, back, same, $('wx-root-portal'), $('#mark')];
+    });
+    assert.deepEqual(result, [true, true, 20, 1, true, true, null, null]);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('时间：定时器、CSS 动画、过渡结束、画布逐帧都跟着假时间走', async () => {
   const { ev, close } = await stage(CARD, 'idle');
   const r = await ev(async ({ self, step, $ }) => {

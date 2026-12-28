@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BUILTIN = new Set(['view', 'text', 'image', 'canvas', 'button', 'scroll-view', 'input', 'textarea', 'pan-gesture-handler', 'tap-gesture-handler', 'page-container']);
+const BUILTIN = new Set(['view', 'text', 'image', 'canvas', 'button', 'scroll-view', 'input', 'textarea', 'pan-gesture-handler', 'tap-gesture-handler', 'page-container', 'root-portal']);
 const LEAF = new Set(['image', 'canvas', 'input', 'textarea']);
 const q = JSON.stringify;
 

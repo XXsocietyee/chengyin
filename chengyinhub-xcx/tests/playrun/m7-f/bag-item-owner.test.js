@@ -484,7 +484,7 @@ for (const bound of [false, true]) for (const path of ['新点击', '刷新失�
       const gate = new Promise(resolve => { release = resolve; });
       const f = fixture(() => gate, true), { page, bag, sent } = f;
       const host = definition('Page', 'pages/play/index.js');
-      for (const k of ['_diceOff', '_diceFree', '_dicePetOff', '_dicePanels', '_applyRunPanels']) page[k] = host[k];
+      for (const k of ['_diceOff', '_diceFree', '_diceReleaseHost', '_dicePetOff', '_dicePanels', '_applyRunPanels']) page[k] = host[k];
       for (const k of ['_diceLeft', '_goEnd', '_seatOff', '_diceHush', '_plainStop', '_quizMove', '_orderDone']) page[k] = () => {};
       Object.assign(page, require('../../../pages/playrun/story/bag').methods(panel, { toast: assert.fail }));
       page.data.clueDrawer = {};
@@ -524,7 +524,13 @@ for (const bound of [false, true]) for (const path of ['新点击', '刷新失�
         raw.call(page, patch, cb);
         draw(before);
       };
+      const freed = [];
+      for (const key of ['_diceLook', '_diceWallet']) page[key] = { free: () => freed.push(key) };
       host._dicePage.call(page).off();
+      assert.deepEqual(freed, ['_diceLook', '_diceWallet']);
+      assert.equal(page._dice, null);
+      assert.equal(page._diceLook, null);
+      assert.equal(page._diceWallet, null);
       if (path === '刷新失败') {
         rig.answers.push({ netFail: true });
         assert.equal(await page.refreshThemeBackpack(), false);
