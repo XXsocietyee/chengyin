@@ -3,6 +3,7 @@
 @import "/pages/playkit/style/letter-pool.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "../../style/same-finish-loop.wxss";
+@import "../playkit-qa/opening.wxss";
 
 /* cy-playkit-hangman · 逐字猜词(UG-01,l-kits 2026-11-10 照 proto/game page.css .hang / .tiles / .tile / .hang__in,px × 2 = rpx)。
    问答暗版皮肤;整屏居中;格子 68×84rpx;圆角 / 切角 / 字体读主题外观 --lk-*,没有外观时落回皮肤色。 */
@@ -13,7 +14,7 @@
   width: 100%;
   flex-direction: column;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
 }
-.hm--inline .hm__stage { padding-bottom: 0; }
+
 .hm__q {
   max-width: 100%;
   word-break: keep-all;                   /* 短题面不在字中间折行(「一只 / 猫」),超宽才折 */
@@ -22,7 +23,6 @@
 /* 格子板:词组之间可换行,一个词里不换行 */
 .hm__board {
   flex-wrap: wrap;
-  margin-top: var(--cy-space-6);           /* ds-ok 原型 .hang__q margin-bottom 26px */
   max-width: 100%;
 }
 .hm__word-row { display: flex; flex-wrap: nowrap; }   /* ds-ok 原型 .tiles gap 7px */
@@ -32,7 +32,6 @@
   box-sizing: border-box;
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
 }
-.hm__cell.is-given { background: var(--lk-ctl, rgba(var(--lk-ink-rgb, 255, 255, 255), .14)); }   /* ds-ok 原型 .tile.pre 深一档 */
 .hm__cell.is-active { border-color: var(--lk-a, var(--ink)); }       /* 当前格只留后文的高亮环,不再上抬 */
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
@@ -55,15 +54,12 @@
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
 /* 答错:红字落在输入框下,升 16rpx 淡入(规则:红字,不弹窗) */
 .hm__err {
-  font-size: var(--cy-type-body);
   color: var(--cy-color-status-danger);
   opacity: 0;
-  transition: opacity var(--cy-motion-slow) var(--cy-ease-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
-.hm__err.is-show { opacity: 1; transform: none; }
+  transition: opacity var(--cy-motion-slow) var(--cy-ease-out); }
+.hm__err.is-show { opacity: 1; }
 .hm__fb {
-  font-size: var(--cy-type-body);
   color: var(--cy-color-status-success);
-  text-align: center;
   word-break: break-all; }
 .hm--reduced .hm__cell, .hm--reduced .hm__err, .hm--reduced .hm__in { transition: none; }
 .hm--reduced .hm__cell.is-pop, .hm--reduced .hm__cell.is-active { transform: none; }
@@ -97,17 +93,16 @@
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
 .hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
 .hm__in.is-wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
-.hm__res, .hm__res--bad { margin-top: 31rpx; }
-.hm__res { flex-direction: column; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
+.hm__res { margin-top: 31rpx; flex-direction: column; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
 .hm__res--fade { opacity: 0; }
 .hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
-.hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
-.hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
+
+.hm__fb { font-family: inherit; letter-spacing: 0; }
 
 /* ===== 2026-12-08 原型逐值补齐(kitsA) =====
  * 结果那一句(原型 .gres__t):正文色 14.5px / 1.6,对错的颜色只在 56px 点阵 ✓ / ✗ 上 —— 不再整句染绿 / 染红;收起后(gk-won)上距 10px。
  * 候选字 / 格子 / 提交:按下挤一下、松手弹回(spring.js;小控件 .93 / .9,宽钮 .975 / .96)。 */
-.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; }
+.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; line-height: 1.6; text-align: center; }
 .hm--inline.g-col { gap: 0; }
 .hm .g-btn.gk-btn, .g-btn.gk-btn { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; }
 .g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
@@ -154,3 +149,77 @@
 .hm__again { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); font-weight: 600; } /* ds-ok 外观变量 --gk-btn-r 的兜底,无 48rpx 圆角 token */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }
+
+.crafted .hm__cta--in {position:relative;left:auto;right:auto;bottom:auto}
+.crafted.hm .lp__row {display:flex;flex-direction:row;justify-content:center;width:100%;gap:8rpx}
+.crafted.hm .hm__board {display:flex;flex-direction:row;align-self:stretch;justify-content:center;border-radius:var(--edge);padding:36rpx 12rpx 48rpx;background:var(--case);border:6rpx solid var(--inset);box-sizing:border-box}
+.crafted .hm__word-row {flex-direction:row;max-width:100%;gap:8rpx;justify-content:center;flex-wrap:wrap;row-gap:30rpx}
+.crafted.hm .hm__cell {position:relative;width:180rpx;height:274rpx;line-height:274rpx;background:var(--sheet);color:var(--print);border-radius:10rpx;font-family:"Songti SC",serif;font-size:104rpx;box-shadow:inset 0 -7rpx 0 #c9cbd2}
+.crafted.hm .long-row .hm__cell {flex:1 0 15%;max-width:146rpx;height:210rpx;line-height:210rpx;font-size:76rpx}
+.crafted.hm .long-row {width:100%}
+.hm .single,.hm .single .hm__word-row {flex-wrap:nowrap;gap:8rpx}
+.hm .single .hm__word-row {flex:none;width:auto}
+.hm.hm--keys .single .hm__cell {flex:none;max-width:none;min-width:0;min-height:0}
+.hm--editing.hm .single {padding:12rpx 12rpx 28rpx;margin:8rpx 0}
+.crafted.hm .lp__key {flex:1;max-width:13%;min-width:0}
+.crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--print)}
+.crafted.hm .hm__cell::after {content:"";position:absolute;bottom:-22rpx;left:46%;width:10rpx;height:10rpx;border-radius:50%;background:var(--face);transition:background .18s;transition-delay:calc(var(--i) * 90ms)}
+.crafted.hm .hm__cell.is-ok::after {background:var(--hi);box-shadow:0 0 16rpx var(--hi)}
+.crafted.hm .hm__cell.is-active {box-shadow:inset 0 0 0 5rpx var(--hi)}
+.crafted.hm .hm__cell.is-typed {animation:flip .26s ease-out}
+.crafted.hm .is-no .hm__cell.is-typed {box-shadow:inset 0 -8rpx var(--cy-color-status-danger)}
+.crafted.hm.still .hm__cell.is-typed,.crafted.hm.still .hm__cell::after {animation:none;transition:none}
+
+/* C02 系统键盘。题干从上沿排起，窗口缩小时不随剩余高度重新居中。 */
+.hm__scroll { width: 100%; flex: none; margin: auto 0; }
+.hm--keys .hm__scroll, .hm--inline .hm__scroll { margin: 0; }
+.hm.hm--screen {
+  position: relative; height: 100vh; min-height: 0; gap: 0; overflow: hidden;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 36rpx);
+}
+.hm--screen.hm--editing { padding-bottom: 0; }
+.hm--screen .hm__scroll { flex: 1; height: 0; min-height: 0; }
+/* 同一列在流内占位。输入始终紧随题面，确认在预留的键盘空间上沿。 */
+.hm__dock { display: flex; flex-direction: column; width: 100%; flex: none; padding-top: 8px; }
+.hm__dock .hm__confirm { position: relative; width: 100%; }
+.hm--keys .hm__stage { justify-content: flex-start; flex: none; }
+.hm--keys .hm__q { margin-bottom: 0; }
+.hm--keys .hm__how { align-items: flex-start; gap: 0; text-align: left; }
+.hm--keys .hm__how-link { min-height: 44px; min-width: 44px; padding: 0; font-size: var(--cy-type-caption); color: var(--gk-mute); }
+.hm--keys .hm__how-body { padding: 0 0 var(--cy-space-2); border: 0; color: var(--gk-ink); }
+.hm--keys.hm .hm__board { margin: 16rpx 0 24rpx; transition: transform .25s ease-out; }
+.hm--keys.hm .hm__board.is-no { animation-fill-mode: backwards; }
+.hm--keys.hm .hm__cell { min-width: 44px; min-height: 44px; }
+.hm--keys.hm .is-no .hm__cell.is-typed { box-shadow: none; }
+.hm--keys.hm--miss { box-shadow: inset 0 0 28rpx rgba(223,65,52,.24); }
+.hm--keys.hm--miss .hm__board { transform: translateY(5rpx); transition-duration: 95ms; }
+.hm--keys .hm__entry { margin: 0; height: 48px; letter-spacing: normal; }
+.hm--keys .hm__entry-hint { letter-spacing: normal; color: var(--gk-mute); }
+.hm__reply, .hm__tools, .hm__tool, .hm__confirm { display: flex; align-items: center; justify-content: center; }
+.hm__reply { flex-direction: column; margin-top: var(--cy-space-2); gap: var(--cy-space-2); flex-shrink: 0; }
+.hm__line { width: 100%; min-width: 0; line-height: 1.5; font-size: var(--cy-type-body); overflow-wrap: anywhere; color: var(--gk-ink); }
+/* run-pet 原画布 198 × 205，脚底在 (99,191)。原生画布独占一行，不缩放父层。 */
+.hm__pet { position: relative; width: 198px; max-width: 100%; height: 212px; flex: none; pointer-events: none; }
+.hm__tools { flex-wrap: wrap; gap: 0 var(--cy-space-4); }
+.hm__tool { padding: 0 var(--cy-space-2); min-height: 44px; min-width: 44px; color: var(--gk-mute); font-size: var(--cy-type-body); }
+.hm__confirm {
+  flex: none; margin-top: var(--cy-space-3); height: 50px; font-size: var(--gk-fs-btn); font-weight: 700;
+  background: var(--gk-hi); color: var(--gk-on); border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none);
+}
+.hm__confirm--off { opacity: .55; }
+.hm--editing .hm__entry { background: var(--face); color: var(--ink8); }
+.hm--editing .hm__confirm--off { opacity: 1; background: var(--face); color: var(--gk-mute); }
+.hm--keys .hm__press, .hm__down { opacity: .68; }
+.hm--keys.still .pk-in { animation: none; }
+.hm--keys.hm--reduced .hm__board, .hm--keys.hm--reduced .hm__cell.is-typed, .hm--keys.still .hm__board,
+.hm--keys.hm--reduced .hm__cell::after, .hm--keys.still .hm__cell { transition: none; animation: none; }
+.hm--keys.still .hm__cell.hm__press, .hm--keys.still .hm__cell.is-pop, .hm--keys.hm--reduced .hm__board { transform: none; }
+
+.hm--pool.g-col {padding:250rpx 38rpx 77rpx;min-height:100vh}
+.hm--pool .hm__scroll {margin:0}
+.hm--pool .hm__stage {display:flex;justify-content:flex-start;min-height:calc(100vh - 327rpx)}
+.hm--pool .hm__cta--in {margin:auto 0 0;height:100rpx;min-height:44px;flex:none}
+.hm--pool .hm__board {margin:auto 0 42rpx}
+.crafted.hm .square {gap:15rpx;padding-bottom:22rpx}
+.crafted.hm .square .lp__row {gap:15rpx}
+.crafted.hm .square .lp__key {flex:0 1 127rpx;width:127rpx;max-width:23%;background:var(--inset);color:var(--line);height:131rpx;line-height:131rpx;font-family:"Songti SC",serif;font-size:50rpx}
