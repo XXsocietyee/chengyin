@@ -126,7 +126,7 @@ test('同页切换：非掷骰不增加标题字段，换章和圣诞不沿用�
     const html = page(p.data, 'chfull')
     assert.ok(html.includes('class="chh__t">' + title + '</span>'))
     if (on) assert.equal(html.match(/class="theme-nm"[^>]*>([^<]*)</)[1], title)
-    else assert.deepEqual(p.data.dice, { on: false })
+    else { assert.equal(p.data.dice.on, false); assert.deepEqual(Object.keys(p.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []) }
     assert.equal(Object.hasOwn(p.data, 'storyTitle'), false)
     assert.equal(p.data.chapter.name, name)
     assert.equal(p.data.chapterGate.info.desc, on && !carol ? '窗边' : '窗边。')

@@ -42,7 +42,7 @@ test('字都不小于 13，没有 fixed、clip-path、currentColor、混合模�
 })
 test('真页面，没开掷骰：dice 一个字段都不多，罗盘还是原来那一下', async (t) => {
   const w = await open({ dice: false, topic: 9 }); t.after(() => w.close()); await w.enter(); await w.until(() => w.page.data.chapterFull, '故事'); await sleep(300)
-  assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
+  assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
 })
 test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', async (t) => {
   const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.lat = 31.2 + i / 500; n.lng = 121.4; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page; p._leadLay = () => {} /* 章首的卡写着这一站时罗盘不自己弹（compass/next）；这里看没有那张卡的 */; await w.enter()

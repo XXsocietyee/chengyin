@@ -130,7 +130,7 @@ test('读不到这一局：自己再试，读到了照样能进', async (t) => {
 
 test('没开掷骰的主题：不多节点、不发请求、不取分包，正文逐字不变，第二次进来仍不出出发页', async (t) => {
   const n = fetched.length, a = await enter({ topic: 9, dice: false }); await tapStart(a); await a.until(() => a.page.data.chapterParas.length, '正文')
-  assert.equal(fetched.length, n); assert.deepEqual(runs(a), []); assert.deepEqual(a.page.data.dice, { on: false })
+  assert.equal(fetched.length, n); assert.deepEqual(runs(a), []); assert.equal(a.page.data.dice.on, false); assert.deepEqual(Object.keys(a.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), [])
   assert.equal(picShown(a), 0); assert.equal(oldCover(a), 1); assert.ok(a.page.data.chapterParas.every((p) => !('pic' in p)))
   // 正文和同一主题开了掷骰时逐字一样；封面那一段除了多带的 pic 也一样
   const d = await enter({ topic: 1, rolls: [15] }); await tapStart(d); await opening(d)

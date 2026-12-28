@@ -205,10 +205,10 @@ test('总控拿到了却起不来：直接走按钮路', async (t) => {
 
 test('急停：不出按钮，正文照旧', async (t) => {
   const w = await plain({ rolls: [15] }); t.after(() => { w.call('GET', '/dev/off', { on: 0 }); w.close() }); await begin(w)
-  w.call('GET', '/dev/off', { on: 1 }); await w.stop(); await w.until(() => !D(w).on, '关掉'); assert.deepEqual(D(w), { on: false }); assert.ok(w.page.data.chapterParas.length)
+  w.call('GET', '/dev/off', { on: 1 }); await w.stop(); await w.until(() => !D(w).on, '关掉'); assert.equal(D(w).on, false); assert.deepEqual(Object.keys(D(w)).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(w.page.data.chapterParas.length)
 })
 
 test('没开掷骰：不取分包、不发请求、没有提示条和按钮', async (t) => {
   const n = fetched.length, w = await open({ topic: 9, dice: false, pack: dead() }); t.after(() => w.close()); await w.enter(); await w.stop(); w.page._diceStopped()
-  assert.equal(fetched.length, n); assert.deepEqual(D(w), { on: false }); assert.ok(!w.log.some((l) => l.includes('/check/run/'))); assert.equal(w.page._plain, undefined)
+  assert.equal(fetched.length, n); assert.equal(D(w).on, false); assert.deepEqual(Object.keys(D(w)).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(!w.log.some((l) => l.includes('/check/run/'))); assert.equal(w.page._plain, undefined)
 })

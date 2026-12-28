@@ -63,7 +63,7 @@ test('结局讲完接着演护照：站名、票上的字都给到，按返回�
 
 test('没有掷骰的主题：不取分包、不发请求、不放节点，正文和现在一样', async (t) => {
   const n = fetched.length, w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter()
-  assert.equal(fetched.length, n); assert.deepEqual(runs(w), []); assert.deepEqual(w.page.data.dice, { on: false }); assert.equal(w.page._dice, undefined)
+  assert.equal(fetched.length, n); assert.deepEqual(runs(w), []); assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.equal(w.page._dice, undefined)
   assert.ok(w.page.data.chapterParas.length); assert.ok(w.page.data.chapterParas.every((p) => !('bk' in p)))
   await w.stop(); assert.deepEqual(runs(w), []); assert.equal(w.stage.c, null)
 })

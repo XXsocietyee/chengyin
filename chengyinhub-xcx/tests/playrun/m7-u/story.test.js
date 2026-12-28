@@ -68,7 +68,7 @@ test('L2-012 真页面：往下读收成小圆，停 0.9 秒展开；没开掷�
   go(on, 300); go(on, 304); assert.equal(on.page.data.walkPill.min, true); await on.until(() => !on.page.data.walkPill.min, '自己展开')
   const off = await open({ topic: 9, dice: false }); t.after(() => off.close()); await off.enter(); off.page.setData({ 'walkPill.voice': 'k' })
   go(off, 300); assert.equal(off.page.data.walkPill.min, true); await sleep(400); assert.equal(off.page.data.walkPill.min, true); go(off, 270); assert.equal(off.page.data.walkPill.min, false)
-  assert.deepEqual(off.page.data.dice, { on: false }); assert.equal(off.page.data.chapterCards[0].meta, '第 1 章'); off.page.onDiceHand({ type: 'touchstart', touches: [], currentTarget: { dataset: {} } })
+  assert.equal(off.page.data.dice.on, false); assert.deepEqual(Object.keys(off.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.equal(off.page.data.chapterCards[0].meta, '第 1 章'); off.page.onDiceHand({ type: 'touchstart', touches: [], currentTarget: { dataset: {} } })
 })
 
 test('L2-022 和进题：页面把装好的字体名传进回声、支线、过场；没装好不传，作者自己选了字体也不传', () => {

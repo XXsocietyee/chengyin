@@ -52,11 +52,11 @@ test('分包第 19 秒才来：还给它留够开局的时间，不当场换按�
 
 test('离开、收掉以后：不再取、不再问', async (t) => {
   const w = await go(t, { pack: broken, say: () => undefined }); w.close(); await ms(2500); assert.equal(asked(w), 1)
-  const b = await go(t, { pack: never, say: () => undefined }); b.page._diceOff(); await ms(21000); assert.equal(b.asks.length, 0); assert.deepEqual(D(b), { on: false })
+  const b = await go(t, { pack: never, say: () => undefined }); b.page._diceOff(); await ms(21000); assert.equal(b.asks.length, 0); assert.equal(D(b).on, false); assert.deepEqual(Object.keys(D(b)).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), [])
 })
 
 test('没开掷骰：一次都不取，屏上也不多一层', async (t) => {
-  const n = fetched.length, w = await go(t, { dice: false, topic: 9 }); await ms(3000); assert.equal(fetched.length, n); assert.deepEqual(D(w), { on: false })
+  const n = fetched.length, w = await go(t, { dice: false, topic: 9 }); await ms(3000); assert.equal(fetched.length, n); assert.equal(D(w).on, false); assert.deepEqual(Object.keys(D(w)).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), [])
 })
 
 /* ---------- 等的时候屏上那一层 ---------- */

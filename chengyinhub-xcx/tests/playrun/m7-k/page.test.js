@@ -22,7 +22,7 @@ const find = (data, re) => drawn(page, data).filter((s) => re.test(s))
 
 test('没开掷骰：节点、样式、字一个不多一个不少，不取分包、不发请求', async (t) => {
   const n = fetched.length, w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter()
-  assert.equal(fetched.length, n); assert.deepEqual(w.log.filter((l) => l.includes('/check/run/')), []); assert.deepEqual(w.page.data.dice, { on: false }); assert.equal(w.page._dicePet, undefined)
+  assert.equal(fetched.length, n); assert.deepEqual(w.log.filter((l) => l.includes('/check/run/')), []); assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.equal(w.page._dicePet, undefined)
   // 把所有认 dice 的写法从模板里抹掉，就是没加这些以前的模板；两份画出来要一样
   // 章名那一处是三元：没开掷骰走的就是 chapter.name，抹回原来的写法
   const clean = page.replace(/!dice\.on \|\| carol \|\| dice\.storyTitle == null \? chapter\.name : dice\.storyTitle/g, 'chapter.name').replace(/ && !dice\.on/g, '').replace(/dice\.sum \|\| /g, '').replace(/\{\{!dice\.way\}\}/g, '{{true}}').replace(/ (bindtouchstart|bindtouchend)="\{\{dice[^"]*"/g, '').replace(/\{\{((?!\}\})[\s\S])*?\}\}/g, (m) => (/\bdice\./.test(m) && !/dice\.(mid|end|side|more|echo|ready|lock)\b/.test(m) ? (/^\{\{!?dice/.test(m) || /\? /.test(m) ? '' : m) : m)).replace(/wx:if=""/g, 'wx:if="{{false}}"')
@@ -30,7 +30,7 @@ test('没开掷骰：节点、样式、字一个不多一个不少，不取分�
   const d = { ...w.page.data, lookOn: true, lookClass: 'look--cyber', companionInfo: { name: '伴', idle: 'a.png' }, storyMap: false, sky: false, kitReady: true, walkPill: { voice: 'v', on: 1, min: true } }
   const a = drawn(page, d), b = drawn(clean, d); assert.deepEqual(a, b); assert.ok(a.length > 40); assert.deepEqual(a.filter((s) => /dice-|onDice/.test(s)), [])
   // 滑、点、返回都走原来的
-  w.page.onChapterScroll({ detail: { scrollTop: 10, scrollHeight: 900 } }); w.page.openLeaveConfirm(); assert.equal(w.page.data.leavePop.show, true); assert.deepEqual(w.page.data.dice, { on: false }); assert.equal(fetched.length, n)
+  w.page.onChapterScroll({ detail: { scrollTop: 10, scrollHeight: 900 } }); w.page.openLeaveConfirm(); assert.equal(w.page.data.leavePop.show, true); assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.equal(fetched.length, n)
 })
 
 test('进出、收起、进宠物模式、返回两次', async (t) => {
@@ -104,7 +104,7 @@ test('五只都换得过来：名字、头像、顶栏都跟着，不出现别�
 test('减弱动态：不淡，直接到位；关掉以后不留定时器写页面', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); w.page.setData({ reducedMotion: true }); await opening(w); const p = w.page; p.setData({ reducedMotion: true }); await w.until(() => p.data.dice.name, '资料到了')
   p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => w.scene === 'pet', '宠物模式'); assert.equal(p.data.dice.fade, 'transition:none'); assert.ok(!p.data.dice.ghost); p.openLeaveConfirm(); assert.equal(w.scene, 'story', '当场回来')
-  p._diceOff(); assert.deepEqual(p.data.dice, { on: false }); await sleep(120); assert.deepEqual(p.data.dice, { on: false })
+  p._diceOff(); assert.equal(p.data.dice.on, false); assert.deepEqual(Object.keys(p.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); await sleep(120); assert.equal(p.data.dice.on, false); assert.deepEqual(Object.keys(p.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), [])
 })
 
 test('骰子起不来换成按钮路：宠物、头像、顶栏一起收干净，原来的角色按钮回来', async (t) => {

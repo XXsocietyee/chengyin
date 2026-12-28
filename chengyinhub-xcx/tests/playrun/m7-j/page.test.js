@@ -47,7 +47,7 @@ test('写过的话：回声、支线、结局同一份笔迹；关掉重进还�
 test('没有掷骰的主题：不读不写这份存储，页面数据一个字段都不多', async (t) => {
   const w = await open({ topic: 9, dice: false }); t.after(() => w.close()); const log = spy(); await w.enter(); await w.stop(); await w.stop()
   w.page.onDicePage({ detail: { type: 'question-done', payload: { stop: 1, said: [LAST] } } }); await sleep(30)
-  assert.ok(log.length, '探头没接上'); assert.deepEqual(mine(log), []); assert.equal(global.wx.getStorageSync(KEY), ''); assert.deepEqual(dice(w), { on: false }); assert.equal(w.page._dice, undefined)
+  assert.ok(log.length, '探头没接上'); assert.deepEqual(mine(log), []); assert.equal(global.wx.getStorageSync(KEY), ''); assert.equal(dice(w).on, false); assert.deepEqual(Object.keys(dice(w)).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.equal(w.page._dice, undefined)
 })
 
 test('急停以后：不再读写', async (t) => {

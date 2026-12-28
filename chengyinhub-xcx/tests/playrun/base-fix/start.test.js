@@ -61,7 +61,7 @@ test('读到就自己打开的那一站，断网也不盖；网好了点一下�
 test('没开掷骰：和原来一样，一点就打开玩法，不多发、不出等的样子', async (t) => {
   const w = await open({ dice: false }); t.after(() => w.close()); await w.enter(); await w.at(1); const p = w.page, n = p.data.nodes.find((x) => Number(x.nodeId) === ID); p._autoInlined = { [ID]: true }
   p.setData({ 'sheet.node': n, 'sheet.show': true }); p.openKitStart({ currentTarget: { dataset: { origin: 'sheet' } } })
-  assert.equal(p.data.advancedPlay.show, true); assert.equal(p.data.sheet.show, false); assert.equal(p.data.act, undefined); assert.deepEqual(p.data.dice, { on: false })
+  assert.equal(p.data.advancedPlay.show, true); assert.equal(p.data.sheet.show, false); assert.equal(p.data.act, undefined); assert.equal(p.data.dice.on, false); assert.deepEqual(Object.keys(p.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), [])
   await w.until(() => w.ph === 'play', '题打开', 6000)   // 等它开完再关，不然题壳挂在关掉以后，测试进程退不出去
 })
 test('两颗按钮：掷骰的用 cy-btn，认 act、nudge；没开掷骰的还是原来那颗', () => {

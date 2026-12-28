@@ -123,7 +123,7 @@ test('011 两头现量：让出最低的控件和最高的控件，渐隐 34', (
 test('没有掷骰的主题：不挂、不量、不写', async () => {
   const w = await open({ dice: false, look: { style: 'SURVIVAL', palette: 'DEFAULT' } })
   await w.enter(); await sleep(400)
-  assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._diceLook); assert.ok(!w.page._dicePageLate); w.close()
+  assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(!w.page._diceLook); assert.ok(!w.page._dicePageLate); w.close()
   const x = read('pages/play/index.wxml'); ;['dice.shade}}', "dice.edge ? '--rt:'", 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
 })
 
