@@ -9,6 +9,6 @@ test('圣诞颂歌（d.carol === true，非 9920001 主题号）：第 0～8 步
   assert.ok(got.length >= 9)
   for (let i = 0; i <= 8; i += 1) {
     assert.equal(got[i].data.carol, true, `step ${i} (${got[i].name}) carol must be true`)
-    assert.equal(got[i].data.modern, false, `step ${i} (${got[i].name}) modern must be false`)
+    assert.equal(!!got[i].data.modern, false, `step ${i} (${got[i].name}) modern must be false`)
   }
 })

@@ -382,13 +382,9 @@ function castHints(d) {
 }
 
 /* ---------------- 页面挂钩(pages/play/index.js) ---------------- */
-const data = {
-  cast: { on: false, footer: '', cards: [], toast: createToastQueue(), start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
-    bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null },
-  pickupFly: false,
-  pickupBounce: false,
-  pickupBadge: false,
-};
+const emptyCast = () => ({ on: false, footer: '', cards: [], toast: createToastQueue(), start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
+  bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null });
+const data = {};
 
 let legacyCastCleaned = false;   // 旧格式 cast-run:<局号或主题> 每次启动只扫一遍
 function methods(req) {
@@ -486,12 +482,12 @@ function methods(req) {
       if (!cfg && !was) return;
       if (cfg && !(this.data && this.data.carol)) {
         this._castInit();
-        this.setData({ 'cast.on': true });
+        this.setData(this.data.cast ? { 'cast.on': true } : { cast: Object.assign(emptyCast(), { on: true }) });
         this._castSyncDialogue();
-      } else {
+      } else if (this.data.cast) {
         this.setData({ 'cast.on': false, 'cast.cards': [], castUnread: 0 });
       }
-      if (this.data.chapterFull && !this.data.cast.start.show) this.openChapterFull();   // 已在读:按角色样式重铺(与刷新同一路径)
+      if (this.data.chapterFull && !(this.data.cast && this.data.cast.start && this.data.cast.start.show)) this.openChapterFull();   // 已在读:按角色样式重铺(与刷新同一路径)
     },
     _castOn() { return !!this._cast; },
     /** 读取本局(按 memberId, topicId, sessionId)持久化的人物遇见、未读与对话记录 */
@@ -618,18 +614,18 @@ function methods(req) {
     },
     /** chapterParas 定稿前:{玩家}/{身份}、首字下沉、页脚 */
     _castParas(items) {
-      if (!this._cast) { if (this.data.cast.footer) this.setData({ 'cast.footer': '' }); return items; }
+      if (!this._cast) { if (this.data.cast && this.data.cast.footer) this.setData({ 'cast.footer': '' }); return items; }
       const chapter = this.data.chapter || {};
       const own = (this.data.nodes || []).filter((n) => String(n.chapterId) === String(chapter.id));
       const footer = chapter.ending ? '' : footerText(chapter.name, own.filter((n) => n.done).length + 1, own.length);
-      if (footer !== this.data.cast.footer) this.setData({ 'cast.footer': footer });
+      if (footer !== ((this.data.cast && this.data.cast.footer) || '')) this.setData({ 'cast.footer': footer });
       return castParas(items, this._cast, this._castProfile);
     },
     /** _openStory 前置:C 起名 → E1 登场人物 → 正文。返回 true = 已接管,做完调 next */
     _castGate(next) {
       if (this.data.isPreview || this._chapterReadCursor) { this._castFlushLocation(); return false; }
       const c = this.data.cast;
-      if (c.start.show || (c.bill.show && !c.bill.menu)) { this._castAfter = next; return true; }   // 起名 / 人物表还开着:刷新回包不越过它们开正文
+      if (c && ((c.start && c.start.show) || (c.bill && c.bill.show && !c.bill.menu))) { this._castAfter = next; return true; }   // 起名 / 人物表还开着:刷新回包不越过它们开正文
       if (this._castGated) return false;
       if (this._castLoading && !this._castWaited) {
         this._castWaited = true;   // 只等一次:超时就照常进故事,配置晚到只重铺正文

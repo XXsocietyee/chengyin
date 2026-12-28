@@ -133,7 +133,7 @@ test('Batch 5 #4: _castSet hydrates saved conversations and unread counts via _c
     const makePage = () => {
       let syncCalls = 0;
       const p = Object.assign({
-        data: { carol: false, topicId: 7, chapter: { id: 1, name: '第一章' }, castUnread: 0, cast: JSON.parse(JSON.stringify(cast.data.cast)) },
+        data: { carol: false, topicId: 7, chapter: { id: 1, name: '第一章' }, castUnread: 0, cast: { on: false, cards: [] } },
         _routeState: { sessionId: 'run_9' },
         _cast: null,
         _boundPlayOwner: () => 99,

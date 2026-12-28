@@ -59,4 +59,4 @@ function methods(req) {
   return Object.assign({}, track.methods(req), api);   // 页上方法写成字面量 api(动作台账按字面量找 handler 源码行)
 }
 
-module.exports = { methods, data: { castMoment: { show: false } } };
+module.exports = { methods, data: {} };
