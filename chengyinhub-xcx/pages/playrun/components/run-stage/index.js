@@ -60,7 +60,7 @@ Component({
     detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
-    hide() { this._away = true; this._quiet(); this._dice.pause(); },
+    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._dice.pause(); },
     show() {
       if (!this._away) return;
       this._away = false;
@@ -72,13 +72,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home, manualSta = this.data.modern }) {
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map, home }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map, home }), kept, manualSta, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -354,7 +354,7 @@ Component({
       const { type, payload } = e.detail;
       if (type === 'map') {
         const { step, x, y } = payload;
-        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+        if (step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(x - w.windowWidth / 2)}px,${Math.round(y - w.windowHeight / 2)}px) scale(.002);opacity:0` }); }
         else if (step === 'fail' || step === 'wait' && !this.data.leaf) this.setData({ leaf: this._push() });
       }
       if (type === 'die-canvas-freed' && this._away) { if (!this._freed || this._freed.all) this._freed = payload || {}; return; }   // 切在后台才还掉的：原样记住，回来再说，不在没人看的时候写。两种都来过，按不带 all 的算
