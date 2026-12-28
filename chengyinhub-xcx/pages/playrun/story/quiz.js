@@ -67,7 +67,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), hintLeft: !!this._quizHintRow(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !(this.data.dice || {}).on }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), hintLeft: !!this._quizHintRow(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !this.data.modern && !(this.data.dice || {}).on }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
