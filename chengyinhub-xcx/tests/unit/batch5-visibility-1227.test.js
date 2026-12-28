@@ -94,16 +94,18 @@ test('Batch 5 #2: lastLine (#last-*) renders visibly with passport label 阿蓬�
 test('Batch 5 #3: bag button red badge at line 207 includes !carol && castUnread, leaves Carol unchanged', () => {
   const lines = WXML.split('\n');
   const line207 = lines[206];
-  const m = line207.match(/<text class="pbag-n" wx:if="\{\{([^}]+)\}\}" aria-hidden="true">\{\{([^}]+)\}\}<\/text>/);
-  assert.ok(m, 'line 207 must contain .pbag-n badge');
-  assert.equal(m[1], m[2]);
+  const carol = line207.match(/<block wx:if="\{\{carol \|\| !castUnread\}\}"><text class="pbag-n" wx:if="\{\{([^}]+)\}\}" aria-hidden="true">\{\{([^}]+)\}\}<\/text><\/block>/);
+  const modern = line207.match(/<text wx:else class="pbag-n" aria-hidden="true">\{\{([^}]+)\}\}<\/text>/);
+  assert.ok(carol && modern, 'line 207 must contain both Carol and modern .pbag-n badges');
+  assert.equal(carol[1], carol[2]);
+  const badge = (d) => (d.carol || !d.castUnread ? evalExpr(carol[2], d) : evalExpr(modern[1], d));
 
   const base = { themeBag: { counts: { items: 1, clues: 0 } }, carolBag: { used: 0 }, castUnread: 2, carol: false };
-  assert.equal(evalExpr(m[1], base), 3);
-  assert.equal(evalExpr(m[1], { ...base, themeBag: { counts: { items: 0, clues: 0 } } }), 2);
+  assert.equal(badge(base), 3);
+  assert.equal(badge({ ...base, themeBag: { counts: { items: 0, clues: 0 } } }), 2);
   // Carol unchanged
-  assert.equal(evalExpr(m[1], { ...base, carol: true }), 1);
-  assert.equal(evalExpr(m[1], { ...base, carol: true, carolBag: { used: 2 } }), 3);
+  assert.equal(badge({ ...base, carol: true }), 1);
+  assert.equal(badge({ ...base, carol: true, carolBag: { used: 2 } }), 3);
 });
 
 test('Batch 5 #4: _castSet hydrates saved conversations and unread counts via _castSyncDialogue on reload and same-cfg call', () => {

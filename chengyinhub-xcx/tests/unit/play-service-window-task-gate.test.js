@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
-const body = source.slice(source.indexOf('  startGame(nodeOverride) {'), source.indexOf('  async onAdvancedReady(e) {'));
+const body = source.slice(source.indexOf('  startGame(nodeOverride) {'), source.indexOf('  /** QA-451:'));
 const startGame = new Function('cyToast', 'return function ' + body.trim().replace(/,\s*$/, ''));
 
 test('服务端不允许游玩时不打开任务表单，重新允许后可打开；试玩不受旧场次状态影响', () => {
