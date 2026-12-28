@@ -1,0 +1,7 @@
+<!-- 进场遮住原有骨架时才补等待点，短版票面已有自己的进度条。 -->
+<view wx:if="{{!carol && !isPreview && !isMock && !emptyTip && !showFinish && !netOff && !leavePop.show && !cast.start.show && !cast.bill.show && !storyIntro.show && !chapterGate.show && !chapterParas.length && !enterIn.short && !enterIn.bar && !enterIn.again && !dice.lost && !dice.plain && !dice.note && !dice.fall && ((enterIn.on && (!order || order === 'enter')) || (order === 'dice' && dice.on && dice.scene === 'boot'))}}"
+  class="lg-wait {{reducedMotion ? 'chhold--still' : ''}}"
+  style="position:fixed;left:0;right:0;top:78%;z-index:891;pointer-events:none;flex-direction:row;justify-content:center;--cy-color-text-tertiary:var(--cy-color-play-accent)"
+  aria-role="status" aria-live="polite" aria-label="正在加载路线">
+  <view class="lg-wait__d"></view><view class="lg-wait__d"></view><view class="lg-wait__d"></view>
+</view>
