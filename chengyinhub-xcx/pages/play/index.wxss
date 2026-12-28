@@ -781,7 +781,7 @@ page { background: var(--cy-color-bg-page); }
 /* 开包前只该看见包:通行证头和小标题藏起来,跟第一张卡一起出来 */
 .fx-veil{ transform:translateY(-16rpx); }
 .fx-veil.is-in{ opacity:1; transform:translateY(0); pointer-events:auto;
-  transition:opacity .38s ease-out, transform .38s cubic-bezier(.2,.8,.3,1); }
+  transition:opacity .38s ease-out, transform .38s var(--cy-ease-duel); }
 .play--reduced-motion .fx-veil{ transition:none; }
 
 /* 行高由 _measureDeal() 按剩余高度等分后**内联**回填(内联优先级高于这里的 268rpx),
@@ -949,7 +949,7 @@ page { background: var(--cy-color-bg-page); }
   margin:-280rpx 0 0 -280rpx;
   background:radial-gradient(circle, rgba(255,255,255,.92) 0%, rgba(242,227,184,.72) 22%, /* ds-ok 开包核心光 */
     rgba(245,214,200,.40) 44%, rgba(216,200,232,.16) 66%, rgba(191,232,224,0) 84%); /* ds-ok 同上 */
-  animation:fxBloom 1.24s cubic-bezier(.1,.7,.3,1) forwards; }
+  animation:fxBloom 1.24s var(--cy-ease-card-fill) forwards; }
 @keyframes fxBloom{ 0%{ opacity:0; transform:scale(.5); } 14%{ opacity:1; }
   100%{ opacity:0; transform:scale(1.15); } }
 
@@ -1263,7 +1263,7 @@ page { background: var(--cy-color-bg-page); }
 /* z-index 要高过正文滚动区:正文现在从顶栏下面就开始铺,盖住卡片就点不到也拖不动了 */
 .fx-hero__card{ z-index:4; perspective:1100rpx;
   transform-origin:0 0; transform:translate(0,0) scale(1);
-  transition:transform .42s cubic-bezier(.2,.8,.2,1); }
+  transition:transform .42s var(--cy-ease-story-focus); }
 /* --hx/--hy/--hs 是「从瓦片飞到位」那一段;--sx/--ss 是随正文滚动缩进顶栏那一段。
    两段乘在一起,互不干扰。 */
 /* ⚠️ transform-origin 必须保持 0 0:飞入那段的 --hx/--hy 是按左上角为原点算出来的,
@@ -1595,14 +1595,14 @@ page { background: var(--cy-color-bg-page); }
 /* 开始与结束(2026-09-24 用户:开始和结束要有一些动画)。照原型「开机」一组:flashl 白线 + warm 亮光(游玩页单色,改白);
    结束反过来「关机」bootout:压成一条亮线再收掉。只用 transition,不加新 keyframes。 */
 .st-boot{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:120; background:#000000; pointer-events:none; transition:opacity var(--cy-motion-read-transition) ease; } /* ds-ok 开机黑场,压过开场门(chapter-gate) */
-.st-boot__line{ position:absolute; left:0; right:0; top:50%; height:4rpx; margin-top:-2rpx; background:#FFFFFF; transform:scaleX(0); opacity:1; transition:transform var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1), opacity var(--cy-motion-read-fade) ease; } /* ds-ok 原型 flashl 白线 */
+.st-boot__line{ position:absolute; left:0; right:0; top:50%; height:4rpx; margin-top:-2rpx; background:#FFFFFF; transform:scaleX(0); opacity:1; transition:transform var(--cy-motion-read-rise) var(--cy-ease-story-focus), opacity var(--cy-motion-read-fade) ease; } /* ds-ok 原型 flashl 白线 */
 .st-boot--line .st-boot__line{ transform:scaleX(1); }
 .st-boot--open .st-boot__line, .st-boot--fade .st-boot__line{ transform:scaleX(1) scaleY(.2); opacity:0; }
 .pv-ending, .st-boot__warm { opacity: 0; transition: opacity var(--cy-motion-read-rise) ease; }
 .st-boot__warm{ position:absolute; left:-30%; right:-30%; top:15%; bottom:15%; background:radial-gradient(closest-side, rgba(255,255,255,.32), rgba(255,255,255,0)); } /* ds-ok 原型 warm 那一下亮光;游玩页单色契约,用白不用橙 */
 .fx-hero.is-open .fx-hero__bg, .fx-npc.is-open, .drow--static, .st-boot--open .st-boot__warm, .pv-ending--in { opacity: 1; }
 .st-boot--fade{ opacity:0; }
-.pv-ending__k, .pv-ending__title, .pv-ending__copy, .life-arc, .pv-ending__go{ opacity:0; transform:translateY(24rpx); transition:opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1); }
+.pv-ending__k, .pv-ending__title, .pv-ending__copy, .life-arc, .pv-ending__go{ opacity:0; transform:translateY(24rpx); transition:opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) var(--cy-ease-story-focus); }
 .pv-ending__title{ transition-delay:var(--cy-motion-read-stagger); }
 .pv-ending__copy{ transition-delay:calc(2 * var(--cy-motion-read-stagger)); }
 .life-arc{ transition-delay:calc(3 * var(--cy-motion-read-stagger)); }
@@ -1853,16 +1853,16 @@ page { background: var(--cy-color-bg-page); }
 .tfx--type .tfx__c{ opacity:0; transition:opacity 80ms linear calc(var(--i) * 46ms); }
 .tfx--type.is-in .tfx__c{ opacity:1; }
 /* 墨晕:湿墨约 700ms 收进纸里,笔还是 46ms 一步 */
-.tfx--ink .tfx__c{ opacity:0; filter:blur(14rpx); transform:scale(1.35); transition:opacity 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), filter 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), transform 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms); }
+.tfx--ink .tfx__c{ opacity:0; filter:blur(14rpx); transform:scale(1.35); transition:opacity 700ms var(--cy-ease-story-ink) calc(var(--i) * 46ms), filter 700ms var(--cy-ease-story-ink) calc(var(--i) * 46ms), transform 700ms var(--cy-ease-story-ink) calc(var(--i) * 46ms); }
 .tfx--ink.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* 星尘对焦:一行里的字在 0.9s 里从虚到清,相邻字错开 14ms(原型 chFocus) */
-.tfx--gather .tfx__c{ opacity:0; filter:blur(20rpx); transition:opacity 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), filter 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), transform 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms); }
+.tfx--gather .tfx__c{ opacity:0; filter:blur(20rpx); transition:opacity 900ms var(--cy-ease-story-focus) calc(var(--i) * 14ms), filter 900ms var(--cy-ease-story-focus) calc(var(--i) * 14ms), transform 900ms var(--cy-ease-story-focus) calc(var(--i) * 14ms); }
 .tfx--gather.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* proto-1208 跟随外观时的三处定值(play-look LOOK_FX;--i 已换算成各自一步的毫秒):
    纸本的笔:字一露出来墨是湿的(深一点、往纸里洇一点),约 700ms 收干(原型 paperWrite 的 wet / bleed → ink / dry);
    城市打字:一个字一步到位,没有淡入(原型 chType 1ms steps);
    末世凝结:整段从 5px 的虚里清出来,单字 0.7s 一颗一颗凝出(原型 .ln.mist + chBead)。 */
-.look--paper .tfx--type .tfx__c{ text-shadow:0 0 1rpx rgba(var(--lk-ink-rgb, 42,33,24), .9), 0 0 5rpx rgba(var(--lk-ink-rgb, 42,33,24), .3); transition:opacity 80ms linear calc(var(--i) * 46ms), text-shadow 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms); } /* ds-ok 回落纸本墨色 */
+.look--paper .tfx--type .tfx__c{ text-shadow:0 0 1rpx rgba(var(--lk-ink-rgb, 42,33,24), .9), 0 0 5rpx rgba(var(--lk-ink-rgb, 42,33,24), .3); transition:opacity 80ms linear calc(var(--i) * 46ms), text-shadow 700ms var(--cy-ease-story-ink) calc(var(--i) * 46ms); } /* ds-ok 回落纸本墨色 */
 .look--paper .tfx--type.is-in .tfx__c{ text-shadow:0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0), 0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0); } /* ds-ok 回落纸本墨色 */
 .look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
 .chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
@@ -2248,7 +2248,7 @@ page { background: var(--cy-color-bg-page); }
 .pb-clue__img, .ccp__ic::before, .gp2__ctl-ref, .lbx__pic { display: block; width: 100%; }
 .pv-ending, .lbx__pic { background: #000000; /* ds-ok 原处已标 */ } /* ds-ok 原型定值 */
 .frow__b, .lbx__cap { font-size: 31rpx; font-weight: 500; /* ds-ok 原处已标 */ }
-.lbx__cap { max-width: 635rpx; margin-top: 35rpx; text-align: center; line-height: 1.7; color: #F4F3EE; opacity: 0; transform: translateY(15rpx); transition: opacity .35s .22s, transform .45s .22s cubic-bezier(.2,.8,.2,1); } /* ds-ok 原型 .lbx__cap 16px */
+.lbx__cap { max-width: 635rpx; margin-top: 35rpx; text-align: center; line-height: 1.7; color: #F4F3EE; opacity: 0; transform: translateY(15rpx); transition: opacity .35s .22s, transform .45s .22s var(--cy-ease-story-focus); } /* ds-ok 原型 .lbx__cap 16px */
 .lbx.look--paper .lbx__cap { font-family: var(--lk-fd, serif); }
 .lbx.is-sky .lbx__cap { width: 635rpx; max-width: 100%; } /* ds-ok 同上 635rpx。z42 Q91c:居中列里只给 max-width 的字 Skyline 按一行 max-content 排、出右屏 → 定宽折行;WebView 不挂 is-sky */
 .lbx.is-on .lbx__cap { opacity: 1; transform: none; }
@@ -2392,10 +2392,10 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--arm .chfull__runfoot,
 .chfull.ch-cin--on .ch-cin__hide,
 .chfull.ch-cin--on .ch-route,
-.chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s var(--cy-ease-story-focus), transform 1s var(--cy-ease-story-focus); }
 .chfull.ch-cin--go .ch-cin__hide,
 .chfull.ch-cin--go .ch-route,
-.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s); }
+.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s var(--cy-ease-story-focus) calc(0.16s + var(--cin-i, 8) * 0.04s), transform 1s var(--cy-ease-story-focus) calc(0.16s + var(--cin-i, 8) * 0.04s); }
 .chfull.ch-cin--arm .ch-li,
 .chfull.ch-cin--on .ch-li,
 .chfull.ch-cin--go .ch-li { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
@@ -2404,7 +2404,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin .chh { opacity: 0; transform: translateY(19rpx); transition: none; }
 .chfull.ch-cin--arm .chh,
 .chfull.ch-cin--on .chh,
-.chfull.ch-cin--go .chh { transition: opacity 1.1s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--go .chh { transition: opacity 1.1s, transform 1.2s var(--cy-ease-story-focus); }
 .chfull.ch-cin--on .chh,
 .chfull.ch-cin--go .chh { opacity: 1; transform: none; }
 .chfull.ch-cin .fx-story__hd { opacity: 0; transition: none; }
@@ -2439,14 +2439,14 @@ page { background: var(--cy-color-bg-page); }
    便宜版 —— 一层外观底色盖在背景层之上、正文之下,hold/arm/on 不透明,go 时 1.8s 淡掉;不用 filter。 */
 .play.look-dice.look--paper .look-tex { opacity: 1; filter: none; mix-blend-mode: normal; background: linear-gradient(155.2deg, rgba(255,240,200,0), rgba(255,240,200,.03) 50%, rgba(0,0,0,.04)); } /* ds-ok 网页 d_paper 的斜光；纸纹、朱丝栏都烘在底图里 */
 .ch-cin__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; background: var(--lk-bg, #000000); opacity: 1; } /* ds-ok 原型 .cin--dark 底 #000 */
-.chfull.ch-cin--go .ch-cin__veil { opacity: 0; transition: opacity 1.8s var(--cy-ease-standard); } /* = cubic-bezier(.4,0,.2,1),原型同曲线 */
+.chfull.ch-cin--go .ch-cin__veil { opacity: 0; transition: opacity 1.8s var(--cy-ease-standard); } /* = var(--cy-ease-standard),原型同曲线 */
 .ch-carol .ch-cin__veil { background: #000; } /* ds-ok */
 .ch-carol.ch-cin .chh, .ch-carol.ch-cin .ch-cin__keep { color: #fff; } /* ds-ok */
 /* AUDIT-PLAY 1.10 故事流里的站卡进屏时翻下来(原型 fx.js:66-67 .enter → .in;v4.css:350-351):
    perspective translateY(46px) rotateX(-18deg) scale(.96)、透明 → 原位,.9s 回弹曲线、透明度 .6s。
    翻的是包在卡外的 .kc-flip:锚点(chfullKitAnchor)和段落本身不动,scroll-into-view 量到的位置不受影响;按压留在卡上。 */
 .kc-flip { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
-.chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.22, 1.2, .36, 1), opacity .6s ease; }
+.chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s var(--cy-ease-stop-card), opacity .6s ease; }
 .play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }
 /* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
 .chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */
