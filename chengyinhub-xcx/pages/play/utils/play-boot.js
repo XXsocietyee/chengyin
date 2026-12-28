@@ -74,6 +74,10 @@ function left(page) {
     page._enter = null;
   }
   page._enterOn = false;
+  // 还没读到最后一句时，台词观察器不会自行断开。先作废排队的 nextTick。
+  const eye = page._castEye;
+  page._castEye = page._castPending = null;
+  if (eye) { try { eye.disconnect(); } catch (e) { /* 节点已拆 */ } }
   if (page._skyOff) page._skyOff();
   if (page._readingOff) page._readingOff();
 }
