@@ -122,7 +122,7 @@
 .qt--full .qt__t { margin: 0; padding: 0; color: inherit; }
 .qt--full .qt__n {
   margin-top: auto;
-  font-size: 158rpx;
+  --cy-play-quiethold-number-size: 158rpx; font-size: var(--cy-play-quiethold-number-size);
   font-weight: 900;
   letter-spacing: -5rpx;
   color: #3ecf8e;
@@ -134,7 +134,7 @@
 .qt--full.qt--hot .qt__n { color: #e0464c; }
 .qt--full .qt__s { margin: 0; line-height: 1.75; color: #bec9c0; }
 .qt--full .qt__acts { margin: 0 0 auto; }
-.qt--full .g-btn { font-size: 31rpx; font-weight: 800; min-height: 44px; height: 100rpx; background: #e8f0ea; color: #0d1512; border-radius: 50rpx; box-shadow: none; }
+.qt--full .g-btn { --cy-play-quiethold-button-size: 31rpx; font-size: var(--cy-play-quiethold-button-size); font-weight: 800; min-height: 44px; height: 100rpx; background: #e8f0ea; color: #0d1512; border-radius: 50rpx; box-shadow: none; }
 .qt--full .qt__skip { min-height: 44px; line-height: 44px; color: #e8f0ea; }
 .qt--full.pk--reduced .qt__n { transition: none; }
 .qt--full .qt__res-t { color: #e8f0ea; }

@@ -114,8 +114,8 @@
 .rk__field.rk__screen--early { background: #1b1b22; }
 .rk__field.rk__screen--done { background: #0f172a; }
 .rk__prompt { font-weight: 800; letter-spacing: .12em; }
-.rk__number { font-size: 162rpx; line-height: 1; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.rk__number { --cy-play-reaction-number-size: 162rpx; font-size: var(--cy-play-reaction-number-size); line-height: 1; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .rk__touch .rk__number { opacity: .75; }
 .rk--rm .rk__field { transition: none; }
 
-.rk__number--long { font-size: 98rpx; }
+.rk__number--long { --cy-play-reaction-number-long-size: 98rpx; font-size: var(--cy-play-reaction-number-long-size); }

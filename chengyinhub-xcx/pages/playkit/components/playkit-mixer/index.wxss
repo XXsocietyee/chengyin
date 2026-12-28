@@ -87,4 +87,4 @@
 .still .tape .wheel,.still .tape .signal,.still .tape {animation:none;transition:none}
 
 .crafted .sbtn2 { min-height: 44px; }
-.crafted .recording {position:relative;display:flex;flex-direction:column;align-items:center;width:100%;font-size:48rpx;line-height:1.25;font-weight:700}
+.crafted .recording {position:relative;display:flex;flex-direction:column;align-items:center;width:100%;--cy-play-mixer-recording-size: 48rpx; font-size: var(--cy-play-mixer-recording-size);line-height:1.25;font-weight:700}

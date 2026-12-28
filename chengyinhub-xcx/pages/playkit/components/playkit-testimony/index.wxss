@@ -11,7 +11,7 @@
 .crafted .dice-hero.folio {
   margin:24rpx 0;padding:27rpx 28rpx 27rpx 80rpx;
   background:var(--sheet);color:var(--print);border:0;border-radius:6rpx;
-  font-family:"Kaiti SC",KaiTi,serif;font-size:46rpx;line-height:81rpx;box-shadow:0 14rpx 36rpx #0003
+  font-family:"Kaiti SC",KaiTi,serif;--cy-play-testimony-hero-size: 46rpx; font-size: var(--cy-play-testimony-hero-size);line-height:81rpx;box-shadow:0 14rpx 36rpx #0003
 }
 .binding {position:absolute;left:0;top:0;bottom:0;width:62rpx;display:flex;flex-direction:column;justify-content:space-around;align-items:center;border-right:3rpx solid #cd5148}
 .punch {width:16rpx;height:16rpx;border-radius:50%;background:#605b53;box-shadow:inset 0 4rpx 5rpx #0006}

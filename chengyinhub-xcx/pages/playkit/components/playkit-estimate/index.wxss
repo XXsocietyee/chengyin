@@ -76,7 +76,7 @@
 .receiver .est__row,.receiver .est,.wave {flex-direction:row}
 .receiver .est__row {justify-content:space-between;margin-top:66rpx;min-height:108rpx}
 .receiver .est__nb {width:100rpx;height:100rpx;border-radius:50%;background:var(--inset)}
-.receiver .est__v {font-size:74rpx;max-width:100%;word-break:break-all}
+.receiver .est__v {--cy-play-estimate-value-size: 74rpx; font-size: var(--cy-play-estimate-value-size);max-width:100%;word-break:break-all}
 .receiver .est__u {max-width:100%}
 .receiver .est {margin:0;flex:1;flex-direction:column;flex-wrap:nowrap;align-items:center;text-align:center;justify-content:center}
 .crafted.es .radio,.crafted.es .receiver {background:var(--case)}
@@ -92,7 +92,7 @@
 .still .trace {animation:none}
 @keyframes tune {0%,100%{transform:scaleY(.88)}50%{transform:scaleY(1)}}
 .crafted.es .est__r {height:192rpx;flex:none;background:var(--sheet);border-radius:18rpx;margin:0}
-.tick {position:absolute;bottom:0;width:25%;margin-left:-12.5%;text-align:center;align-items:center;display:flex;flex-direction:column-reverse;line-height:44rpx;color:var(--print);font-size:30rpx;font-weight:700;white-space:nowrap}
+.tick {position:absolute;bottom:0;width:25%;margin-left:-12.5%;text-align:center;align-items:center;display:flex;flex-direction:column-reverse;line-height:44rpx;color:var(--print);--cy-play-estimate-tick-size: 30rpx; font-size: var(--cy-play-estimate-tick-size);font-weight:700;white-space:nowrap}
 .notch {width:2rpx;height:28rpx;background:#897d6c}
 .major .notch {width:4rpx;height:54rpx;background:var(--print)}
 .tick .miss {position:absolute;bottom:98rpx}

@@ -119,13 +119,13 @@
 .deck--1 { background-color: #f7b326; }
 .deck--2 { background-color: #dd363c; }
 .deck__wash { position: absolute; left: -127%; top: -82%; width: 330%; height: 264%; border-radius: 50%; background-image: radial-gradient(12% 24% at 54% 49%,rgba(255,255,255,.12),transparent 70%); animation: rdSweep .95s cubic-bezier(.62,.02,.3,1); }
-.deck__action { position: relative; min-height: 44px; display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: 40rpx; gap: 18rpx; }
+.deck__action { position: relative; min-height: 44px; display: flex; justify-content: center; align-items: center; font-weight: 800; --cy-play-random-action-size: 40rpx; font-size: var(--cy-play-random-action-size); gap: 18rpx; }
 .deck__touch { opacity: .68; }
 .deck__stack { position: relative; width: 412rpx; height: 655rpx; max-height: 49vh; perspective: 2885rpx; }
 .deck__paper { position: absolute; top: 0; bottom: 0; left: 0; right: 0; border-radius: 42rpx; background: #e6e3e4; color: #1f1f1f; box-shadow: 0 30rpx 58rpx rgba(0,0,0,.32); }
 .deck__last { transform: translate(9%,-4%) rotate(5.5deg) scale(.97); }
 .deck__next { transform: translate(5%,-2%) rotate(2deg) scale(.985); }
-.deck__name { margin: 13% 8% 0; font-size: 33rpx; line-height: 1.18; font-weight: 800; }
+.deck__name { margin: 13% 8% 0; --cy-play-random-name-size: 33rpx; font-size: var(--cy-play-random-name-size); line-height: 1.18; font-weight: 800; }
 .deck__fold { transform-origin: 92% 50%; animation: deckFold .9s cubic-bezier(.38,.06,.32,1) forwards; }
 @keyframes deckFold { from { transform: rotate(-2.2deg); } 45% { transform: translate(-58%,2%) rotateY(-48deg) rotate(-4deg); } 75% { transform: translate(-95%,3%) rotateY(-92deg) rotate(-5deg); } to { transform: translate(-112%,4%) rotateY(-116deg) rotate(-6deg); opacity: 0; } }
 .art { position: absolute; bottom: 5%; left: 4%; width: 92%; height: 49%; --one: #1ba96e; --two: #f7b326; --three: #dd363c; }
@@ -143,8 +143,8 @@
 .art__dot--2 { background: #1ba96e; }
 .art__sun { left: 36%; top: 22%; width: 28%; height: 24%; border-radius: 50%; background: var(--two); }
 .art__line { position: absolute; top: 62%; left: 32%; width: 36%; height: 6rpx; background: #191919; }
-.deck__detail { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding: var(--pk-top, 120rpx) 52rpx 45vh; color: #3c4043; background: #f1f0f0; font-size: 29rpx; line-height: 1.85; transform-origin: left; animation: rdOpen .9s cubic-bezier(.55,.03,.25,1); }
-.deck__title { font-size: 56rpx; font-weight: 800; line-height: 1.16; color: #1f1f1f; margin: 24rpx 0 38rpx; }
+.deck__detail { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding: var(--pk-top, 120rpx) 52rpx 45vh; color: #3c4043; background: #f1f0f0; --cy-play-random-detail-size: 29rpx; font-size: var(--cy-play-random-detail-size); line-height: 1.85; transform-origin: left; animation: rdOpen .9s cubic-bezier(.55,.03,.25,1); }
+.deck__title { --cy-play-random-title-size: 56rpx; font-size: var(--cy-play-random-title-size); font-weight: 800; line-height: 1.16; color: #1f1f1f; margin: 24rpx 0 38rpx; }
 .deck__rule { height: 8rpx; width: 108rpx; margin: 50rpx 0; }
 .deck--still .deck__wash, .deck--still .deck__detail { animation: none; }
 

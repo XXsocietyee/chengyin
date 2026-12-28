@@ -38,7 +38,7 @@ function newGenWxss() {
 /** 裸字号 = font-size 后面不是 var(--cy-…)。注释里写的不算。 */
 function bareFontSizes(src) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '')
-  return [...code.matchAll(/font-size:\s*([^;]+);/g)]
+  return [...code.matchAll(/(?<![\w-])font-size\s*:\s*([^;}]+)(?=;|})/g)]
     .map((m) => m[1].trim())
     .filter((v) => !v.startsWith('var(--cy-'))
 }
@@ -83,6 +83,12 @@ test('★玩法屏显示档不参与缩放 —— 与 data-xl / display 同口�
 test('negative control:塞一个裸字号进新代玩法屏,必须被抓出来', () => {
   assert.deepEqual(bareFontSizes('.a { font-size: 30rpx; }'), ['30rpx'])
   assert.deepEqual(bareFontSizes('.a { font-size: var(--cy-type-body); }'), [])
+})
+
+test('negative control:末项省略分号仍须判裸字号，不能吞到下一条规则', () => {
+  assert.deepEqual(bareFontSizes('.a { font-size: 30rpx } .b { font-size: 48rpx; }'), ['30rpx', '48rpx'])
+  assert.deepEqual(bareFontSizes('.a { font-size: 30rpx } .b { font-size: var(--cy-type-body); }'), ['30rpx'])
+  assert.deepEqual(bareFontSizes('.a { --cy-play-example-size: 30rpx; font-size: var(--cy-play-example-size) }'), [])
 })
 
 test('negative control:注释里的旧值不算违规 —— 判据看声明不看说明', () => {

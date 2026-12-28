@@ -20,7 +20,7 @@
 .paving {flex:1;margin:9rpx;border-radius:12rpx;background:var(--inset)}
 .directions,.options {justify-content:center}
 .crafted .options .dk__chip {min-width:44px;padding:0 8rpx;justify-content:center;border:0}
-.undo-mark {font-size:56rpx;line-height:48rpx;color:var(--hi)}
+.undo-mark {--cy-play-streetseq-undo-size: 56rpx; font-size: var(--cy-play-streetseq-undo-size);line-height:48rpx;color:var(--hi)}
 .crafted .dk__acts {margin-top:auto}
 .crafted .directions .dk__chip {flex:1 0 20%;min-width:48px;min-height:134rpx;justify-content:center;flex-direction:column;gap:12rpx;padding:16rpx 8rpx;background:var(--face);color:var(--ink8);border:0;border-radius:var(--edge)}
 .arrow {position:relative;width:7rpx;height:48rpx;background:var(--hi);border-radius:3rpx}

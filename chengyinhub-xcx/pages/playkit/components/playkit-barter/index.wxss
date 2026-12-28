@@ -160,7 +160,7 @@
 .k--sky .bt__thing .bt-ic::before { background: linear-gradient(var(--gk-on), var(--gk-on)) center/92% 92% no-repeat; }   /* 背包胶囊里的图标:上面 .bt__thing .bt-ic::before 整块填色压过了 92% 那条 → Skyline 四边又出方框;同 .bt-ic 只填居中 92% */
 @supports (display: block) { .bt-ic::before { background: currentColor; } }
 
-.crafted.bt .bt__undo {align-self:center;width:44px;height:44px;margin-top:8rpx;font-size:48rpx}
+.crafted.bt .bt__undo {align-self:center;width:44px;height:44px;margin-top:8rpx;--cy-play-barter-undo-size: 48rpx; font-size: var(--cy-play-barter-undo-size)}
 .crafted.bt .scale {flex-direction:row;padding:70rpx 3% 108rpx;min-height:41vh;margin:auto 0;align-items:stretch;background:transparent;box-shadow:none;border:0}
 .stand {position:absolute;top:46rpx;bottom:30rpx;left:50%;margin-left:-5rpx;width:10rpx;background:var(--ink8)}
 .foot {position:absolute;bottom:0;left:-105rpx;width:220rpx;height:18rpx;border-radius:8rpx;background:var(--ink8)}

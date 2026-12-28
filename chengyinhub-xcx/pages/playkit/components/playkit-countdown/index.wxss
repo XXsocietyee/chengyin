@@ -145,12 +145,12 @@
 
 .oc__mask, .oc__counter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 .oc__counter { display: flex; align-items: center; justify-content: center; transition: transform 0s linear; }
-.oc-full .oc__clock--large { mix-blend-mode: normal; text-shadow: none; font-size: 169rpx; letter-spacing: -.03em; line-height: 1; }
+.oc-full .oc__clock--large { mix-blend-mode: normal; text-shadow: none; --cy-play-countdown-clock-large-size: 169rpx; font-size: var(--cy-play-countdown-clock-large-size); letter-spacing: -.03em; line-height: 1; }
 .oc-full .oc__clock--dark { color: #0b0b0c; }
 .oc-full .oc__t--dark { color: #0b0b0c; mix-blend-mode: normal; text-shadow: none; }
 .oc-full .oc .oc__start { margin-top: auto; min-height: 44px; height: 100rpx; margin-left: 8rpx; margin-right: 8rpx; background: #fff; color: #0b0b0c; border: 4rpx solid #0b0b0c; border-radius: 52rpx; font-weight: 800; box-shadow: none; }
 .oc-full .oc__wave { animation-duration: 4.6s; }
 .oc-full .oc__wave--back { animation-duration: 7.4s; }
-.oc__flood { position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 58rpx; background: #0b0b0c; color: #fff; font-size: 84rpx; font-weight: 900; text-align: center; animation: ocRise 1.05s cubic-bezier(.5,.02,.28,1); }
+.oc__flood { position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 58rpx; background: #0b0b0c; color: #fff; --cy-play-countdown-flood-size: 84rpx; font-size: var(--cy-play-countdown-flood-size); font-weight: 900; text-align: center; animation: ocRise 1.05s cubic-bezier(.5,.02,.28,1); }
 @keyframes ocRise { from { transform: translateY(100%); } }
 .oc--reduced .oc__wave, .oc--reduced .oc__flood { animation: none; }

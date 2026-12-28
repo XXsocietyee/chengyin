@@ -78,8 +78,8 @@
   transition: transform .14s cubic-bezier(.2,.8,.2,1), box-shadow .14s, background .18s;
 }
 .bg--full .bg__c--dark { background: #111114; color: #fff; }
-.bg--full .bg__t { color: inherit; font-size: 21rpx; font-weight: 700; }
-.bg--full .bg__how { color: inherit; font-size: 18rpx; font-weight: 700; opacity: .8; margin: 0; letter-spacing: .05em; }
+.bg--full .bg__t { color: inherit; --cy-play-bingo-title-size: 21rpx; font-size: var(--cy-play-bingo-title-size); font-weight: 700; }
+.bg--full .bg__how { color: inherit; --cy-play-bingo-how-size: 18rpx; font-size: var(--cy-play-bingo-how-size); font-weight: 700; opacity: .8; margin: 0; letter-spacing: .05em; }
 .bg--full .bg__c.bg__press, .bg--full .bg__c.on {
   transform: translateY(6rpx);
   box-shadow: 0 2rpx 0 #000, 0 4rpx 8rpx rgba(0,0,0,.3);

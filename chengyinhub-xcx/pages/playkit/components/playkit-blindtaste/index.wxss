@@ -145,17 +145,17 @@
   padding: var(--pk-top, 160rpx) 50rpx calc(80rpx + env(safe-area-inset-bottom));
   background: radial-gradient(60% 40% at 50% 18%, rgba(255,255,255,.045), transparent 70%), #050505;
 }
-.bt__lead { margin-top: 35rpx; font-size: 77rpx; line-height: 1.16; font-weight: 900; letter-spacing: -.02em; }
-.bt__note { margin-top: 27rpx; font-size: 25rpx; line-height: 1.8; max-width: 481rpx; color: #999; }
+.bt__lead { margin-top: 35rpx; --cy-play-blindtaste-lead-size: 77rpx; font-size: var(--cy-play-blindtaste-lead-size); line-height: 1.16; font-weight: 900; letter-spacing: -.02em; }
+.bt__note { margin-top: 27rpx; --cy-play-blindtaste-note-size: 25rpx; font-size: var(--cy-play-blindtaste-note-size); line-height: 1.8; max-width: 481rpx; color: #999; }
 .bt__step { display: flex; align-items: center; gap: 16rpx; }
 .bt__rules .bt__step { flex-direction: row; }
-.bt__rules { display: flex; flex-wrap: wrap; margin-top: 42rpx; gap: 16rpx; font-size: 23rpx; color: #999; }
+.bt__rules { display: flex; flex-wrap: wrap; margin-top: 42rpx; gap: 16rpx; --cy-play-blindtaste-rules-size: 23rpx; font-size: var(--cy-play-blindtaste-rules-size); color: #999; }
 .bt--full .bt__opts { margin: 50rpx 0; }
 .bt--full .bt__opt {
   padding: 36rpx 4rpx;
   min-height: 44px;
   color: #9a9a9a;
-  font-size: 33rpx;
+  --cy-play-blindtaste-option-size: 33rpx; font-size: var(--cy-play-blindtaste-option-size);
   font-weight: 500;
   border-color: #1c1c1c;
   transition: padding-left .18s ease, color .18s ease;
@@ -173,9 +173,9 @@
   border-radius: 54rpx;
   border: 2rpx solid #444;
   color: #ededed;
-  font-size: 30rpx;
+  --cy-play-blindtaste-confirm-size: 30rpx; font-size: var(--cy-play-blindtaste-confirm-size);
 }
 .bt__confirm--off { opacity: .5; }
 .bt__confirm--press { background: #191919; }
 .bt--full .bt__opts--picked .bt__opt { color: #828282; }
-.bt--full .bt__foot { color: #999; font-size: 23rpx; }
+.bt--full .bt__foot { color: #999; --cy-play-blindtaste-foot-size: 23rpx; font-size: var(--cy-play-blindtaste-foot-size); }
