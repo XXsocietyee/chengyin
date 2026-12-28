@@ -162,10 +162,12 @@ const methods = {
   },
   /** 上一章的收尾屏盖满以后，下一章就在底下铺好、滚到章名：点了只剩淡掉，手机慢也不空。没等到盖满就点的，淡的时候补铺。等队长放行的不铺 */
   _endLay() {
-    if (this._playDisposed || this._endLaid || !this._chapterEndThen || !this.data.chRide || !this._orderLeads() || this._leadHolds((this.data.chapter || {}).id)) return
+    if (this._playDisposed || this._endLaid || this._chapterReadCursor || !this._chapterEndThen || !this.data.chRide || !this._orderLeads() || this._leadHolds((this.data.chapter || {}).id)) return
+    const fn = this._chapterEndThen
     this._endLaid = this._legInTx = true
     this.setData({ 'chapterGate.under': true })
-    try { this._chapterEndThen() } finally { this._legInTx = false }
+    try { fn.call(this) } finally { this._legInTx = false }
+    if (this._chapterEndThen === fn) this._endLaid = false
   },
   /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
   _orderLand() {
