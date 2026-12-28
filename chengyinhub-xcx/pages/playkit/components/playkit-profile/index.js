@@ -5,6 +5,7 @@
 // ★ options[].effects 服务端不下发(契约 §2.1)—— 数值加成是暗的,组件也不许自己算:
 //   这里只收「玩家填了什么」,effects 由服务端落到它自己的 state 变量上。
 // ★ 提交一次即锁档(服务端 done 后拒绝改档),组件看到的 done 就是服务端的权威值。
+const keyboard = require('../playkit-typein/keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
@@ -43,22 +44,37 @@ Component({
     draftKey: { type: String, value: '' },
   },
   lifetimes: {
-    detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && !host.inline && !host.carol) {
+        this._window = keyboard.windowHeight();
+        this.setData({ fullPlay: true });
+      }
+    },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
+    detached() { this._detached = true; clearTimeout(this._blurTimer); clearTimeout(this._busyTimer); kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
   },
-  pageLifetimes: { hide() { kitDraft.flush(this); } },
+  pageLifetimes: { resize: keyboard.resize, hide() { if (this.data.fullPlay) keyboard.clear(this); kitDraft.flush(this); } },
   data: {
     form: {},
     rows: [],
     avatarEnabled: false,
     avatarRequired: false,
     ctaLabel: '建档',
+    sending: false,
     gres: null,
     gkWon: '',
     gkFlash: false,
   },
   observers: {
+    'form, questions, avatar, avatarUrl, sending': function () {
+      const ready = !this.data.sending && this._complete(this.data.form);
+      if (ready !== this.data.ready) this.setData({ ready });
+    },
     'show, questions, answers, done': function (show, questions, answers, done) { questions = toList(questions);
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
+      if (this.data.fullPlay && (!show || done)) keyboard.clear(this);
       if (!show) {
         if (done) kitDraft.drop(this);
         else kitDraft.flush(this);
@@ -78,6 +94,7 @@ Component({
         rows.push({ key: q.key, label: q.label || q.key, kind: q.kind === 'pick' ? 'pick' : 'text',
           maxLength: q.maxLength || 12, placeholder: q.placeholder || q.hint || '', options: q.options || [] });
       });
+      clearTimeout(this._busyTimer);
       releaseSubmit(this);   // 回执到了(落档或被退回):放开「建档」
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       else {
@@ -85,7 +102,7 @@ Component({
         Object.keys(form).forEach((k) => { if (!form[k] && draft.form && draft.form[k]) form[k] = String(draft.form[k]); });
       }
       const avatar = this.data.avatar || {};
-      this.setData({ form, rows, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
+      this.setData({ form, rows, sending: false, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
       // 原型 api.ok:落档之后绿勾 + 一句 + 继续;只有刚在这一屏交上去的才震
       if (done) {
         const first = (questions || []).find(q => q && q.key);
@@ -107,6 +124,7 @@ Component({
     },
   },
   methods: {
+    ...keyboard.methods,
     _answered: answered,     // 纯算法出口,供单测
 
     /** 整张表齐不齐:每题都答了(空格不算),必填头像已上传 */
@@ -142,8 +160,10 @@ Component({
 
     /** 头像只是**选一张**:上传是两步走,页面传完把地址写回 avatarUrl 属性 */
     onAvatar() {
-      if (this.data.done) return;
+      if (this.data.done || this._choosing) return;
+      this._choosing = true;
       wx.chooseMedia({
+        complete: () => { this._choosing = false; },
         count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
@@ -155,6 +175,12 @@ Component({
     },
 
     /** 「建档」:缺一项 → 原型 api.bad('每一项都填一下');齐了只报原始输入,加成与落档都在服务端 */
+    onEditDone(e) {
+      if (this._detached || !this.data.fullPlay || !this.data.show || this.data.done || this._sending) return;
+      if (this._field && this._field !== e.currentTarget.id) return;
+      if (typeof e.detail.value === 'string') this.onInput(e);
+      if (this._complete(this.data.form)) this.onSubmit();
+    },
     onSubmit() {
       if (this.data.done) return;
       if (!this._complete(this.data.form)) {
@@ -164,6 +190,12 @@ Component({
       }
       // 连点两下只交一次:回执到之前(或 8 秒没回)不再交
       if (!holdSubmit(this)) return;
+      if (this.data.fullPlay) {
+        keyboard.dismiss(this);
+        // 只映射 submit-hold 的等待态。回执提前到时取消，超时后按当前表单重新判断。
+        this.setData({ sending: true });
+        this._busyTimer = setTimeout(() => this.setData({ sending: false }), 8000);
+      }
       // 档案提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', {
@@ -177,6 +209,7 @@ Component({
       if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
     onClose() {
+      if (this.data.fullPlay) keyboard.dismiss(this);
       this._setVerdict('');
       if (this.data.done) kitDraft.drop(this);
       else kitDraft.flush(this);

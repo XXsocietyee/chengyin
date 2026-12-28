@@ -3,44 +3,56 @@
      有一项空着 → 红叉「每一项都填一下」;服务端落档之后 → 绿勾「档案已建好，后面的故事会用到它」+ 继续)。
      点选题(kind=pick)与头像位是线上配置,原型里没有:点选题用同一排短句胶囊,头像放在最后一行。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+<template name="fields">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">角色建档</view>
+    <view class="gk__k" wx:if="{{gkInl}}">角色建档</view>
     <view class="gk__t">{{title || '给自己建一份档案'}}</view>
-    <view class="sub" wx:if="{{lead}}">{{lead}}</view>
+    <view class="sub" wx:if="{{lead && (!fullPlay || lead !== title)}}">{{lead}}</view>
 
     <block wx:for="{{rows}}" wx:key="key">
       <view class="pf__l">{{item.label}}</view>
       <input wx:if="{{item.kind !== 'pick'}}" class="gin" value="{{form[item.key]}}" maxlength="{{item.maxLength}}"
              disabled="{{done}}" placeholder="{{item.placeholder}}" placeholder-class="gin__ph"
+             id="pf-{{index}}" adjust-position="{{!fullPlay}}" hold-keyboard="{{fullPlay}}"
+             bindfocus="onEditFocus" bindblur="onEditBlur" bindkeyboardheightchange="onKeys"
+             confirm-type="done" bindconfirm="{{fullPlay ? 'onEditDone' : ''}}"
              data-key="{{item.key}}" bindinput="onInput" aria-label="{{item.label}}" />
       <view class="phrases pf__opts" wx:else>
         <view class="phrase {{form[item.key] === opt.key ? 'pf__opt--on' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="key"
               data-key="{{item.key}}" data-opt="{{opt.key}}" bindtap="onPick"
               aria-role="radio" aria-checked="{{form[item.key] === opt.key}}"
-              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="phrase--press" hover-stay-time="80">{{opt.label || opt.key}}</view>
+              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="phrase--press" hover-start-time="0" hover-stay-time="80">{{opt.label || opt.key}}</view>
       </view>
     </block>
 
     <block wx:if="{{avatarEnabled}}">
       <view class="pf__l">{{avatarRequired ? '放一张照片' : '放张照片（可选）'}}</view>
       <view class="pf__ava" bindtap="onAvatar" aria-role="button" aria-label="{{avatarUrl ? '换一张头像' : '选一张头像'}}"
-            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="phrase--press" hover-stay-time="80">
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="phrase--press" hover-start-time="0" hover-stay-time="80">
         <image wx:if="{{avatarUrl}}" class="pf__ava-img" src="{{avatarUrl}}" mode="aspectFill" />
         <cy-icon wx:else name="camera" size="44" />
       </view>
     </block>
+</template>
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
+  <view style="{{keyRoom ? 'height:' + keyRoom + 'px;min-height:0;bottom:auto;padding-bottom:0;' : ''}}" class="{{keyRoom ? 'editing' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <scroll-view wx:if="{{fullPlay}}" class="pf__scroll" scroll-y type="list" scroll-into-view="{{keyAnchor || ''}}">
+      <view class="pf__stack">
+        <template is="fields" data="{{rows, form, done, avatarEnabled, avatarRequired, avatarUrl, title, lead, fullPlay, reducedMotion, gkInl}}" />
+      </view>
+    </scroll-view>
+    <block wx:else><template is="fields" data="{{rows, form, done, avatarEnabled, avatarRequired, avatarUrl, title, lead, fullPlay, reducedMotion, gkInl}}" /></block>
 
     <!-- 原型:建档成功后按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧落档即撤 -->
     <view class="acts" wx:if="{{!done || gkInl}}">
-      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="建档" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{ctaLabel}}</view>
+      <view class="sbtn2 pri {{ready ? (fullPlay ? 'pf__ready' : '') : 'sbtn2--off'}}" aria-disabled="{{!ready}}" bindtap="{{ready ? 'onSubmit' : ''}}" aria-role="button" aria-label="建档" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{fullPlay && !ready ? 1 : 0}}"
+            hover-class="{{fullPlay && !ready ? 'none' : 'sbtn2--press'}}" hover-start-time="0" hover-stay-time="80">{{ctaLabel}}</view>
     </view>
 
-    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres && (!fullPlay || !gres.ok)}}" aria-role="status">
       <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>
