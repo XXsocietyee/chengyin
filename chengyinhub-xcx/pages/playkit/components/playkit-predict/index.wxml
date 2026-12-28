@@ -10,12 +10,12 @@
     <view class="gk__t">{{question}}</view>
 
     <view class="opts {{gkAns}}" wx:if="{{!(closed && !myOptionKey) && !skipped}}">
-      <view wx:if="{{!gkInl}}" class="pd__arc" bindtouchstart="onArcStart" bindtouchend="onArcEnd" bindtouchcancel="onArcCancel">
+      <view wx:if="{{!gkInl}}" class="pd__arc {{full && count === 3 ? 'pd__arc--three' : ''}}" bindtouchstart="onArcStart" bindtouchend="onArcEnd" bindtouchcancel="onArcCancel">
         <view wx:for="{{cards}}" wx:key="key" data-i="{{index}}" bindtap="onPick"
               aria-role="button" aria-label="{{item.label}} {{item.meta}}" aria-selected="{{item.sel}}" aria-disabled="{{committed || closed}}" hover-class="pd__press" hover-start-time="0" hover-stay-time="80"
               class="pd__card pd__pos{{(index - center + count) % count}} {{item.sel ? 'pd__picked' : ''}}"
-              style="{{index !== center && (index + 1) % count === center ? 'transform:translateX(-291rpx) rotateY(-35deg);opacity:1;pointer-events:auto' : ''}}">
-          <view wx:if="{{_sky || skyCard}}" class="pd__face"><block wx:if="{{full}}"><text class="pd__key">{{item.letter}}</text><text class="pd__label {{item.label.length > 18 ? 'pd__label--long' : ''}}">{{item.label}}</text><text class="pd__meta">{{item.meta}}</text></block><block wx:else>{{item.label}} {{item.meta}}</block></view>
+              style="{{!(full && count === 3) && index !== center && (index + 1) % count === center ? 'transform:translateX(-291rpx) rotateY(-35deg);opacity:1;pointer-events:auto' : ''}}">
+          <view wx:if="{{_sky || skyCard || (full && count === 3)}}" class="pd__face"><block wx:if="{{full}}"><text class="pd__key">{{item.letter}}</text><text class="pd__label {{item.label.length > 18 ? 'pd__label--long' : ''}}">{{item.label}}</text><text class="pd__meta">{{item.meta}}</text></block><block wx:else>{{item.label}} {{item.meta}}</block></view>
           <block wx:else>
           <view wx:for="{{[0,1,2,3,4,5,6,7,8,9]}}" wx:for-item="k" wx:key="*this" class="pd__slice" aria-hidden="true"
                 style="transform:{{item.sel ? 'translateX(' + (k - 4.5) * 26.6 + 'rpx)' : 'translateZ(-508rpx) rotateY(' + (k - 4.5) * 3 + 'deg) translateZ(508rpx)'}}">

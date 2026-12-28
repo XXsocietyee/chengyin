@@ -82,7 +82,7 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  data: { full: false,
+  data: { full: false, caption: '',
     stageKeys: [0],
     trail: [], edge: '',
     hits: 0,
@@ -93,6 +93,13 @@ Component({
     gres: null,          // 撞够了的结果行 { ok, t }(utils/gk-result.js)
   },
   observers: {
+    // 目标由计数器显示，时限由本局配置显示。只去掉重复的标准短句，保留作者自己的话。
+    kicker(value) {
+      const caption = String(value || '')
+        .replace(/(^|[，,。·、\n])\s*(撞够\s*\d+\s*次|\d+\s*秒内撞满|不限时|撞满为止)\s*(?=[，,。·、\n]|$)/g, '')
+        .replace(/^[，,。·、\s]+/, '').trim();
+      if (caption !== this.data.caption) this.setData({ caption });
+    },
     challenge: function (challenge) {
       if (!challenge) return;
       // 刚交上去、等着的这一局被判成 = 原型 api.ok(触感 + 彩波 + 圈);重进时早就成了的只安静摆着(FEEDBACK 1210-d)

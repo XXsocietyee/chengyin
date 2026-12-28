@@ -107,3 +107,50 @@
 .pd--full .sub, .pd--full .gres__t { color: #f4f4f6; }
 .pd--full.gk--reduced .pd__seal { animation: none; }
 .pd__label--long { font-size: 26rpx; }
+
+/* 三张同时在场，文字撑高整排。只抬起选中的卡，左右留白不变。 */
+.pd--full .pd__arc--three {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: auto;
+  overflow: visible;
+  padding: 52rpx 12rpx;
+}
+.pd__arc--three .pd__card {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  left: auto;
+  top: auto;
+  margin: 0 12rpx;
+  width: auto;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.pd__arc--three .pd__face {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 330rpx;
+  padding: 28rpx 17rpx;
+  gap: 20rpx;
+}
+.pd__arc--three .pd__label { font-size: 32rpx; line-height: 1.32; overflow-wrap: anywhere; }
+.pd__arc--three .pd__label--long { font-size: 26rpx; }
+.pd__arc--three .pd__picked { transform: translateY(-16rpx); }
+.pd__arc--three .pd__seal {
+  top: -24rpx;
+  right: 6rpx;
+  bottom: auto;
+  width: 68rpx;
+  height: 68rpx;
+  font-size: 32rpx;
+  line-height: 68rpx;
+}
+.pd__arc--three .pd__press { opacity: .72; }

@@ -156,7 +156,7 @@ Component({
   methods: {
     onArcCancel() { this._origin = null; this._spin(); },
     onArcStart(e) {
-      if (!this.data.full || this.data.committed || this.data.closed || this.data.skipped) return;
+      if (!this.data.full || this.data.count === 3 || this.data.committed || this.data.closed || this.data.skipped) return;
       this._origin = e.touches && e.touches[0];
       clearTimeout(this._spinTimer);
     },
@@ -174,7 +174,7 @@ Component({
     _spin() {
       clearTimeout(this._spinTimer);
       const d = this.data;
-      if (this._paused || !d.show || d.gkInl !== false || d.reducedMotion || d.closed || d.skipped
+      if ((d.full && d.count === 3) || this._paused || !d.show || d.gkInl !== false || d.reducedMotion || d.closed || d.skipped
           || d.picked >= 0 || d.cards.length < 2) return;
       this._spinTimer = setTimeout(() => {
         this.setData({ center: (this.data.center + 1) % this.data.cards.length });

@@ -19,7 +19,7 @@
       <view class="ds__paper {{printing ? 'is-printing' : ''}} {{printed ? 'is-printed' : ''}} {{torn ? 'is-torn' : ''}} {{dragging ? 'is-dragging' : ''}}"
             style="{{paperStyle}}"
             catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
-            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
+            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperCancel' : ''}}">
         <view class="ds__slip">
           <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
@@ -56,7 +56,7 @@
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
             <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
                   catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
-                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
+                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperCancel' : ''}}">
               <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>
@@ -80,10 +80,28 @@
   <cy-play-stage id="cy-play-stage" show="{{show}}" self-result style="--pk-stage-bg:#eaebef"
                  outcome-rules="{{outcomeRules}}" bind:back="onClose">
     <view class="ds__stage {{claimed ? 'ds__stage--done' : ''}}">
-      <template is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
-      <view class="ds__cta" wx:if="{{torn && writing && !claimed}}">
-        <cy-btn variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">收下这张签</cy-btn>
-      </view>
+      <block wx:if="{{mail}}">
+        <view class="ds__mail">
+          <view class="ds__box {{sinking && !reducedMotion ? 'ds__box--in' : ''}}">
+            <image class="ds__image" src="/pages/playkit/components/playkit-dailysign/postbox.webp"
+                   mode="scaleToFill" aria-label="邮筒" binderror="onBoxError" />
+            <view class="ds__mouth {{armed ? 'ds__mouth--armed' : ''}}" aria-hidden="true"></view>
+          </view>
+          <view class="ds__clip">
+            <view class="ds__letter" style="{{letterStyle}}" aria-label="拖到投信口"
+                  catchtouchstart="onMailStart" catchtouchmove="onMailMove"
+                  catchtouchend="onMailEnd" catchtouchcancel="onMailCancel">
+              <view class="ds__copy" aria-hidden="true">
+                <template is="ticket" data="{{torn, printed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed: !noLine, noLine, lineList, bars}}" />
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="ds__cta">
+          <cy-btn variant="primary" disabled="{{posting || ctaDisabled}}" bindtap="onAccept">投进信箱</cy-btn>
+        </view>
+      </block>
+      <template wx:else is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
     </view>
   </cy-play-stage>
   <view wx:if="{{claimed}}" class="ds__album" style="top:{{stagePadTop}}px">

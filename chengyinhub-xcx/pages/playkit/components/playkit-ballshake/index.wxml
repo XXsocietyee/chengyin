@@ -20,7 +20,7 @@
     </view>
 
     <view wx:if="{{full}}" class="bl__score" aria-live="polite">{{hits}}<text class="bl__goal"> / {{goal}} 次</text></view>
-    <view class="bl__sub" wx:if="{{full && kicker}}">{{kicker}}</view>
+    <view class="bl__sub" wx:if="{{full && caption}}">{{caption}}</view>
     <view class="bl__sub" wx:if="{{sharedChallenge && challenge}}">本队 {{challenge.progress}} / {{challenge.goal}} · 本次撞击 {{hits}}</view>
     <view class="bl__sub" wx:elif="{{!full && (hits > 0 || !inline)}}">撞到边缘 {{hits}} / {{goal}}</view>
     <view class="bl__sub" wx:elif="{{!full}}">倾斜手机，或点下面的方向键 · 0 / {{goal}}</view>

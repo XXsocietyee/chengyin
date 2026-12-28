@@ -65,6 +65,7 @@ Component({
   },
   data: { full: false, lineList: [],
     outcomeCard: null,
+    mail: false, posting: false, sinking: false, armed: false, letterStyle: '',
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
     pullArmed: false,    // 出完纸、还连着机器:这段时间票自己接住拖拽(catch),别的时候不拦,故事流照常滚(业主 12-11 内嵌进流)
@@ -86,6 +87,15 @@ Component({
       if (!show) { this._opened = false; this._reset(); return; }
       if (!this._opened) { this._opened = true; this._open(); }
     },
+    'show, full, torn, writing, claimed': function (show, full, torn, writing, claimed) {
+      const mail = !!(show && full && torn && writing && !claimed);
+      if (mail === this.data.mail) return;
+      this._cancelMail();
+      this._boxMissing = false;
+      this.setData({ mail, posting: false, sinking: false, armed: false, letterStyle: '' }, () => {
+        if (mail && this.data.mail && !this._detached) this._measureMail();
+      });
+    },
     'show, claimed': function () {
       if (typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => this._syncVerdict());
       else this._syncVerdict();
@@ -94,9 +104,10 @@ Component({
       if (revealed && !this._unlocked) this._unlock();
     },
     'claimed': function (claimed) {
+      if (this.data.full && this._accepted && !claimed && this.data.mail) this._retryMail();
       releaseSubmit(this); this._syncStep();
       // 只认本机刚「收下」的那一下(重进带着 claimed=true 不震不闪)
-      if (claimed && this._accepted) { this._accepted = false; this._won(); }
+      if (claimed && this._accepted) { this._accepted = false; if (!this.data.full) this._won(); }
     },
     'claimed, outcomeRules': function (claimed, outcomeRules) {
       const raw = claimed ? buildOutcomeCard(outcomeRules) : null;
@@ -123,10 +134,18 @@ Component({
       if (this.renderer === 'skyline') this.setData({ _sky: true });   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .ds__back.is-sky)
     },
     ready() { this._syncVerdict(); },
-    detached() { this._clearTimers(); releaseSubmit(this); },
+    detached() { this._detached = true; this._clearTimers(); releaseSubmit(this); },
+  },
+  pageLifetimes: {
+    hide() {
+      if (!this.data.full) return;
+      this.onPaperCancel();
+      if (this.data.mail && !this._accepted && (this._finger || this._postRun)) this._retryMail();
+    },
   },
   methods: {
     _syncVerdict() {
+      if (this._detached) return;
       const stage = typeof this.selectComponent === 'function' && this.selectComponent('#cy-play-stage');
       const verdict = this.data.show && this.data.claimed ? 'win' : '';
       if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
@@ -171,6 +190,7 @@ Component({
     },
     _reset() {
       this._clearTimers();
+      if (this.data.full) releaseSubmit(this);
       this._accepted = false;
       this._drag = null;
       this._unlocked = false;
@@ -182,6 +202,7 @@ Component({
     /** 收下那一下:判对触感(原型 accept → api.ok)。业主 12-11 不再套玩法卡,也就没有卡框那一圈绿闪 */
     _won() { judgeHaptic.ok(this); },
     _clearTimers() {
+      this._cancelMail();
       if (this._printTimer) { clearTimeout(this._printTimer); this._printTimer = null; }
       if (this._printDoneTimer) { clearTimeout(this._printDoneTimer); this._printDoneTimer = null; }
       if (this._tearTimer) { clearTimeout(this._tearTimer); this._tearTimer = null; }
@@ -207,7 +228,7 @@ Component({
     /* ── 拉纸 ── */
     onPaperStart(e) {
       // 出纸中途不许抓(抓了纸会瞬移到位);已经按着的时候第二根手指进来也不重算起点
-      if (this.data.torn || !this.data.printed || this.data.printing || this._drag) return;
+      if (this.data.torn || !this.data.printed || this.data.printing || this._drag || (this.data.full && this._tearTimer)) return;
       const t = e.touches && e.touches[0];
       if (!t) return;
       this._drag = { x0: t.clientX, y0: t.clientY, dy: 0, lastY: 0 };
@@ -231,6 +252,12 @@ Component({
       d.lastY = y;
       this.setData({ paperStyle: this._paperStyle(y, rot) });
     },
+    onPaperCancel() {
+      if (!this.data.full) return this.onPaperEnd();
+      if (!this._drag) return;
+      this._drag = null;
+      this.setData({ dragging: false, paperStyle: '' });
+    },
     onPaperEnd() {
       const d = this._drag;
       if (!d) return;
@@ -241,7 +268,8 @@ Component({
     },
     /** 撕断:先往下再甩半步(视频里那一下),再落到手里 */
     _tear(fromY) {
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      if (this.data.full && (this._tearTimer || this.data.torn)) return;
+      if (!this.data.full) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ dragging: false, paperStyle: this._paperStyle(fromY + 54, -6) });
       this._tearTimer = setTimeout(() => {
         this.setData({ torn: true, paperStyle: '', hint: this.data.revealed || this.data.noLine ? '' : HINT.scratch });
@@ -255,9 +283,115 @@ Component({
       this._tear(0);
     },
 
+    // 量票本身与实物槽口，拖动、无障碍按钮共用同一条入箱路径。
+    _measureMail() {
+      const request = this._measureRequest = {};
+      const query = this.createSelectorQuery();
+      query.select('.ds__letter').boundingClientRect();
+      query.select('.ds__mouth').boundingClientRect();
+      query.exec(([paper, slot]) => {
+        if (request !== this._measureRequest || !this.data.mail || this.data.posting) return;
+        if (!paper || !slot || !paper.height || !paper.width || !slot.width) {
+          this.setData({ letterStyle: 'opacity:1;transform:scale(.5)' });
+          return;
+        }
+        const depth = slot.top + slot.height / 2 - paper.top;
+        const scale = Math.min(.68, (depth - 20) / paper.height);
+        if (scale <= 0) return this.setData({ letterStyle: 'opacity:1;transform:scale(.5)' });
+        this._mail = {
+          x: slot.left + slot.width / 2 - paper.left - paper.width / 2,
+          depth, scale, height: paper.height * scale, width: slot.width,
+          endScale: (slot.width - 4) / paper.width,
+        };
+        this.setData({ letterStyle: this._pose(0, 0) });
+      });
+    },
+    _pose(x, y, ms = 0, sink = false) {
+      const m = this._mail;
+      const sx = sink ? m.endScale : m.scale;
+      const transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.45,0,.2,1),opacity ' + ms + 'ms ease-in' : 'none';
+      return 'transform:translate(' + x + 'px,' + y + 'px) scale(' + sx + ',' + m.scale +
+        ');opacity:' + (sink ? 0 : 1) + ';transition:' + transition;
+    },
+    onMailStart(e) {
+      if (e.touches.length !== 1) return this.onMailCancel();
+      if (!this._mail || !this.data.mail || this.data.posting || this._boxMissing) return;
+      this._finger = e.touches[0];
+    },
+    onMailMove(e) {
+      if (!this._finger) return;
+      if (e.touches.length !== 1) return this.onMailCancel();
+      const t = e.touches[0], m = this._mail;
+      const dx = t.clientX - this._finger.clientX, dy = t.clientY - this._finger.clientY;
+      const armed = dy > 6 && Math.abs(dx - m.x) <= m.width / 2 + 24 &&
+        dy + m.height >= m.depth - 10 && dy < m.depth;
+      const y = clamp(dy, 0, m.depth - m.height / 2);
+      this.setData({ armed, letterStyle: this._pose(armed ? m.x : dx, y) });
+    },
+    onMailEnd(e) {
+      if (!this._finger) return;
+      if (e.touches && e.touches.length) return this.onMailCancel();
+      if (e.changedTouches && e.changedTouches.length) this.onMailMove({ touches: e.changedTouches });
+      if (!this.data.armed) return this.onMailCancel();
+      this._finger = null;
+      this._post(true);
+    },
+    onMailCancel() {
+      if (!this._finger) return;
+      this._finger = null;
+      this.setData({ armed: false, letterStyle: this._pose(0, 0, this.data.reducedMotion ? 0 : 340) });
+    },
+    onBoxError() { this._boxMissing = true; },
+    _cancelMail() {
+      clearTimeout(this._postTimer);
+      this._measureRequest = this._mail = this._finger = this._postRun = null;
+    },
+    _retryMail() {
+      clearTimeout(this._postTimer);
+      this._postRun = this._finger = null;
+      this._accepted = false;
+      releaseSubmit(this);
+      this.setData({ posting: false, sinking: false, armed: false, letterStyle: this._mail ? this._pose(0, 0) : 'opacity:1;transform:scale(.5)' });
+    },
+    _post(dragged) {
+      const d = this.data;
+      if (!d.show || !d.mail || !d.writing || d.claimed || d.posting || this._sending || this._detached) return;
+      const run = this._postRun = {};
+      this._finger = null;
+      const m = this._mail;
+      const later = (ms, fn) => {
+        this._postTimer = setTimeout(() => {
+          if (this._postRun === run && this.data.mail && this.data.show && !this.data.claimed) fn();
+        }, ms);
+      };
+      const send = () => {
+        if (!holdSubmit(this)) return;
+        this._accepted = true;
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        // 沿用 submit-hold 的八秒保护。未收到领取回执，仅恢复手动重试。
+        later(8000, () => this._retryMail());
+        this.triggerEvent('accept', {});
+      };
+      this.setData({ posting: true, armed: false });
+      if (!m || this._boxMissing || d.reducedMotion) return send();
+      const half = dragged ? 180 : 290;
+      const fly = () => {
+        // 票中心到达裁切线时，恰好半张入槽。后半程才收窄。
+        this.setData({ letterStyle: this._pose(m.x, m.depth - m.height / 2, half) });
+        later(half, () => {
+          this.setData({ sinking: true, letterStyle: this._pose(m.x, m.depth + 10, half, true) });
+          later(half, send);
+        });
+      };
+      if (dragged) return fly();
+      this.setData({ letterStyle: this._pose(0, -8, 160) });
+      later(190, fly);
+    },
+
     /* ── 刮开 / 留一句 / 收下 ── */
     onReveal() { if (this.data.noLine) return; this._unlock(); },   // 空签不算揭示(刮层此时被锁层盖着,这是第二道)
     onAccept() {
+      if (this.data.full) return this._post(false);
       if (this.data.claimed) { this.triggerEvent('close'); return; }
       // cy-btn disabled 已拦,这里是第二道
       if (!this.data.writing || !holdSubmit(this)) return;
@@ -489,7 +623,10 @@ Component({
         });
       });
     },
-    onClose() { this.triggerEvent('close'); },
+    onClose() {
+      this._cancelMail();
+      this.triggerEvent('close');
+    },
     noop() {},
   },
 });
