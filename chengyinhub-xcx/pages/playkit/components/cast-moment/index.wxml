@@ -1,4 +1,35 @@
-<view wx:if="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" aria-live="polite">
+<view wx:if="{{moment.show && (moment.kind === 'notice' || moment.kind === 'find')}}"
+  class="cue {{moment.look}} {{entered ? 'in' : ''}} {{moment.go ? 'go' : ''}} {{moment.reduced ? 'rm' : ''}}"
+  style="--bg:{{moment.colors.bg}};--ink:{{moment.colors.ink}};--a:{{moment.colors.a}}">
+  <view wx:if="{{moment.kind === 'notice'}}" class="notice" style="{{moment.go ? flight : ''}}" bindtransitionend="aim" catchtap="onCue" hover-class="cm--press" hover-start-time="0" hover-stay-time="80"
+    aria-live="polite" aria-role="button" aria-label="{{moment.name}}：{{moment.text}}">
+    <view class="cm-face" style="background:{{moment.color}}">
+      <image wx:if="{{moment.face}}" class="cm-img" src="{{moment.face}}" mode="aspectFill" />
+      <text wx:else>{{moment.name[0]}}</text>
+    </view>
+    <view class="cm-body"><text class="who">{{moment.name}}</text><text class="excerpt">{{moment.text}}</text></view>
+  </view>
+  <view wx:else class="find" aria-role="dialog" aria-modal="true" aria-live="polite" aria-label="{{moment.name}}捡到了{{moment.item.name}}">
+    <view class="card">
+      <view class="hero" aria-hidden="true">
+        <image wx:if="{{moment.face}}" class="portrait" src="{{moment.face}}" mode="aspectFill" />
+        <view wx:elif="{{sprite}}" class="peng"><image src="{{sprite}}" bindload="onCheer" style="width:800%;height:200%;transform:translate({{-x*12.5}}%,{{-y*50}}%)" /></view>
+        <text wx:elif="{{!moment.pet}}">{{moment.name}}</text>
+      </view>
+      <text>{{moment.name}}捡到了</text>
+      <view class="space"></view>
+      <text class="who">{{moment.item.name}}</text>
+      <scroll-view scroll-y class="desc" wx:if="{{moment.item.effectText}}">{{moment.item.effectText}}</scroll-view>
+      <view class="take" catchtap="onCue" hover-class="cm--press" hover-start-time="0" hover-stay-time="80" aria-role="button" aria-label="放进背包">放进背包</view>
+    </view>
+    <view class="bit" wx:for="{{bits}}" wx:key="i" aria-hidden="true" style="background:{{item.color}};transform:{{entered ? 'translate(' + item.x + 'rpx,' + item.y + 'rpx) rotate(590deg)' : 'none'}}"></view>
+    <view class="got" style="{{moment.go ? flight : ''}}" bindtransitionend="aim" aria-hidden="true">
+      <image wx:if="{{moment.item.image || moment.item.art}}" class="art" mode="aspectFit" src="{{moment.item.image || moment.item.art}}" />
+      <text wx:else>{{moment.item.initial}}</text>
+    </view>
+  </view>
+</view>
+<view wx:elif="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" aria-live="polite">
   <view class="cm-face" style="background-color:{{moment.color}}">
     <image wx:if="{{moment.avatar}}" class="cm-img" src="{{moment.avatar}}" mode="aspectFill"></image>
     <text wx:else class="cm-ini">{{moment.initial}}</text>

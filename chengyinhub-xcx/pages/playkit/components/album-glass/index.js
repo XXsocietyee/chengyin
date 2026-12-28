@@ -24,10 +24,10 @@ const SETTLE_MS = 450;
 Component({
   properties: {
     images: { type: null, value: [], observer() { this._imgs = {}; this._draw(); } },
-    cur: { type: Number, value: 0, observer(v) { this._goTo(v); } },
+    cur: { type: Number, value: 0, observer(v) { this._goTo(v); this.setData({ current: v }); } },
   },
   lifetimes: {
-    attached() { this._pos = this.data.cur; this._imgs = {}; },
+    attached() { this._pos = this.data.cur; this._imgs = {}; this.setData({ current: this.data.cur }); },
     ready() {
       this.createSelectorQuery().select('#ag').fields({ node: true, size: true }).exec((res) => {
         const node = res && res[0] && res[0].node;
@@ -67,7 +67,11 @@ Component({
         const host = this._off ? this._off[0] : this._canvas;
         const img = host.createImage();
         this._imgs[url] = { img, ok: false };
-        img.onload = () => { this._imgs[url].ok = true; this._draw(); };
+        img.onload = () => {
+          if (this._gone || !this._imgs[url] || this._imgs[url].img !== img) return;
+          this._imgs[url].ok = true;
+          this._draw();
+        };
         img.src = url;
       }
       return this._imgs[url].ok ? this._imgs[url].img : null;
@@ -228,7 +232,9 @@ Component({
       if (!n) return;
       this._animateTo(target);
       const cur = ((target % n) + n) % n;
-      if (cur !== this.data.cur) this.triggerEvent('change', { cur });
+      if (cur === this.data.current) return;
+      this.setData({ current: cur });
+      this.triggerEvent('change', { cur });
     },
   },
 });

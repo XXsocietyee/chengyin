@@ -4,3 +4,4 @@
   bindtap="onTap" aria-role="button" aria-label="相册，左右滑动或轻点两侧切换" hover-class="ag--press" hover-stay-time="80">
   <canvas type="2d" id="ag" class="ag__canvas"></canvas>
 </view>
+<scroll-view wx:if="{{images[current].line}}" class="ag__line" scroll-y aria-live="polite">{{images[current].line}}</scroll-view>
