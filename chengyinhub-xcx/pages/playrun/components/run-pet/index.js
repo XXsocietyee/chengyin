@@ -140,7 +140,7 @@ Component({
       // 站着喘气一秒只有十二张图。这一格和上一格一样就歇一小会儿再看：每格都向画布要，整页就跟着每格重铺，放着也发烫
       const clk = this._clk, mark = this._turn = {}, next = () => { if (this._turn === mark) this._raf = clk.raf(tick); }, tick = () => {
         this._deep = 0; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
-        if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(this._still() || NAP, next); } else { this._calmAt = clk.now(); next(); }
+        if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(this._still() || NAP, next); } else { if (this._core.actor.want !== 'sleep') this._calmAt = clk.now(); next(); }
       };
       next();
     },
@@ -148,9 +148,9 @@ Component({
     _quiet() { const c = this._core, f = this._f, w = c.actor.want; return (w === 'idle' || w === 'sleep') && !!f && !f.st.prev && !f.body.hop && c.free > NAP + 16; },
     /* 安静够久了：喘完一口（回到第 0 格）就定住三口的工夫，再接着喘，接得上不跳。一秒画十来格也等于整页一直在重铺（真机 214% 对 52%） */
     _still() {
-      const c = this._core, f = this._f, k = CLIP[f.st.name], n = this._clk.now(); if (this._calmAt == null) this._calmAt = n;
-      if (!k || !k.pp || f.st.frame || f.st.name !== c.actor.want || f.body.down || n - this._calmAt < STILL_AFTER) return 0;
-      const ms = (2 * k.n - 2) * 1000 / k.fps * 3; return c.free > ms + 16 ? (this._deep = ms) : 0;
+      const c = this._core, f = this._f, k = CLIP[f.st.name], n = this._clk.now(); if (this._calmAt == null) this._calmAt = n; if (f.st.frame) this._breath = true;   // 歇完先喘完整一口，才能再歇
+      if (!this._breath || !k || !k.pp || f.st.frame || f.st.name !== c.actor.want || f.body.down || n - this._calmAt < STILL_AFTER) return 0;
+      const ms = (2 * k.n - 2) * 1000 / k.fps * 3; if (c.free <= ms + 16) return 0; this._breath = false; return (this._deep = ms);
     },
     /* 定着的时候有人叫它：马上醒 */
     _stir() { if (this._clk) this._calmAt = this._clk.now(); if (!this._deep) return; this._deep = 0; if (this._nap && this._turn) { this._halt(); this._run(); } },
