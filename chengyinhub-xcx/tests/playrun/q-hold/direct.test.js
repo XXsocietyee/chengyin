@@ -5,32 +5,7 @@ const { start, sleep, KINDS, X } = require('../q-stuck/kit.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const host = require('../../helpers/route-playthrough-page.js')
 const { createEnv } = require('../pet/lib/host.js')
-
-// 总控接线，仅内存编译。每处必须唯一，接完后直接跑落盘源码。
-const wiring = [
-  ["const diceEntry = require('./utils/dice-question-entry.js');", "const diceEntry = require('./utils/dice-question-entry.js');\nconst direct = require('./utils/direct-question.js');"],
-  ['if (activeDone) {', 'if (activeDone && !direct.holding(this)) {'],
-  ['if (this._applyR5AdvancedView(view))', 'if (this._applyR5AdvancedView(direct.panel(this, view)))'],
-  ['diceEntry.submit(this, req, kit, payload);', 'direct.submit(this, kit); diceEntry.submit(this, req, kit, payload);'],
-  ['playKit: this._quizTake(this._withShellHead(', 'playKit: direct.take(this, view, this._withShellHead('],
-  ['onKitVerdictTap() {', 'onKitVerdictTap() {\n    if (direct.next(this)) return;'],
-  ['if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }',
-    'if (!(await this.refreshRouteState()) || !current()) { if (this._advancedReadyIntent === context) { this._advancedReadyIntent = null; direct.retry(this); } return; }'],
-  ['this._advancedReadyNodeId = node.nodeId;', 'if (direct.land(this, node)) return;\n    this._advancedReadyNodeId = node.nodeId;'],
-]
-function wired() {
-  let src = fs.readFileSync(path.join(X, 'pages/play/index.js'), 'utf8')
-  for (const [before, after] of wiring) {
-    if (!src.includes(after)) {
-      assert.equal(src.split(before).length, 2, before)
-      src = src.replace(before, after)
-    }
-    assert.equal(src.split(after).length, 2, after)
-  }
-  return src
-}
 
 // 接上真实整屏 playKit、键盘、台面，沿用页面模板的两个事件。
 function mount(w) {
@@ -75,13 +50,8 @@ function mount(w) {
 }
 
 async function open(t, dice = true) {
-  const load = host.loadPageConfig
-  let w
-  try {
-    host.loadPageConfig = () => load(wired())
-    w = await start({ dice, kinds: ['spell'], present: 'fullscreen', r5: true, rolls: [15],
+  const w = await start({ dice, kinds: ['spell'], present: 'fullscreen', r5: true, rolls: [15],
       face: { spell: { inputMode: 'keyboard', pool: [] } } })
-  } finally { host.loadPageConfig = load }
   t.after(() => w.close())
   if (dice) await w.opening()
   else await w.enter()

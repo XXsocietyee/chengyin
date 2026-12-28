@@ -26,6 +26,7 @@ const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
 const diceEntry = require('./utils/dice-question-entry.js');
+const direct = require('./utils/direct-question.js');
 const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const startWait = require('./utils/start-wait.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); const anyPass = require('./utils/any-pass.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
@@ -1257,7 +1258,7 @@ Page({
       && previousNodes.some(previous => String(previous.nodeId) === String(node.nodeId) && !previous.done));
     const activeNode = this.data.advancedPlay && this.data.advancedPlay.node;
     const activeDone = activeNode && nodes.some(node => String(node.nodeId) === String(activeNode.nodeId) && node.done);
-    if (activeDone) {
+    if (activeDone && !direct.holding(this)) {
       this._advancedReadyIntent = null;
       this._playKitNodeId = null;
       this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null }, 'journeyCheck.show': false });
@@ -7530,10 +7531,15 @@ Page({
     if (!this.data.isPreview && !this.data.isMock && this._quizSent !== String(node.nodeId)
         && this._routeState
         && (this._routeState.routeMode === 'BRANCH_GRAPH' || this._routeState.sessionId)) {
-      if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }
-      if (!current()) return;
-    }
-    if (!current()) return;
+      if (!(await this.refreshRouteState()) || !current()) {
+        if (this._advancedReadyIntent === context) {
+          this._advancedReadyIntent = null;
+          direct.retry(this);
+        }
+        return;
+      }
+    } else if (!current()) return;
+    if (direct.land(this, node)) return;
     this._advancedReadyNodeId = node.nodeId;
     const readyState = (context.component && context.component.data && context.component.data.state) || {};
     const photoCheck = (readyState.playKit || {}).photoCheck || {};
@@ -8792,7 +8798,7 @@ Page({
     const current = () => this._advancedSessionContext === context && scopeCurrent();
     const qaKey = this._qaInputKey(view.sessionId, active.node.nodeId);
     const submitted = this._qaTypedInputs && this._qaTypedInputs[qaKey];
-    if (this._applyR5AdvancedView(view)) { this._startOpened(); return; }
+    if (this._applyR5AdvancedView(direct.panel(this, view))) { this._startOpened(); return; }
     if (this._themeChallengeNodeId === Number(active.node.nodeId)) {
       const kit = pickPlayKit(view, new Date());
       this.setData({ playKit: { show: !!kit, kit: kit && Object.assign(kit, { challenge: view.challenge || null, challengeShared: view.ownerType === 2 }), readyForBase: false } });
@@ -8856,7 +8862,7 @@ Page({
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String((this._helpLate || this.data.helpPanel).nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._quizTake(this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (current()) diceEntry.panel(this, req); if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder(true)); }); this._startOpened();   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: direct.take(this, view, this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (current()) diceEntry.panel(this, req); if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder(true)); }); this._startOpened();   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};
@@ -8990,6 +8996,7 @@ Page({
   onStoryDone() { if (this._diceTail()) return; if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
   onKitVerdictTap() {
+    if (direct.next(this)) return;
     if (this.data.playKit.show) this.closePlayKit();
   },
   /** 故事流里内嵌的玩法:玩的时候点它自己的控件;玩完(readyForBase)点玩法区任意处回故事。 */
@@ -9193,7 +9200,7 @@ Page({
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
     const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
-    if (action === 'submit') { diceEntry.submit(this, req, kit, payload); if (kit.type === 'qa' || kit.type === 'hangman') diceEntry.tiles(this, kit, payload); }
+    if (action === 'submit') { direct.submit(this, kit); diceEntry.submit(this, req, kit, payload); if (kit.type === 'qa' || kit.type === 'hangman') diceEntry.tiles(this, kit, payload); }
     if (kit.type === 'typein' && action === 'start') {
       if (!this._isPlayAccountCurrent() || !this.data.advancedPlay.show) return;
       const context = { owner: this._boundPlayOwner(), epoch: this._playLoadEpoch,
