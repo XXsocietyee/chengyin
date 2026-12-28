@@ -2652,3 +2652,6 @@ page { background: var(--cy-color-bg-page); }
 .tp__press { opacity: .6; }
 .tp__fade { opacity: 0; pointer-events: none; }
 .play--reduced-motion .tp__option { transition: none; }
+
+/* 断网横幅盖在滚动区顶部，站名和重试说明一起下移，保留原按钮位置。 */
+.play.look-dice.play--offline .dc-place .dc-head .dc-copy { padding-top: var(--cy-touch-min, 48px); }
