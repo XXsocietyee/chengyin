@@ -124,6 +124,7 @@ async function openBall(w) {
   const p = w.page, d = p.data
   await w.until(() => d.order === 'read' && d.chapterFull && !d.chapterGate.show && !d.routeFly.show && d.chapterParas.length && d.chapterParas.length <= d.paraLimit, '读完正文')
   await sleep(200)
+  if (w.run.road.over) { await w.until(() => w.scene === 'ball', '走完最后一站，球自己来'); return }
   assert.equal(w.scene, 'story', '没点恢复就弹球了')
   assert.ok(w.run.zero.includes('sta') && d.bagRunOn, '背包没有归零的体力')
   await p.openThemeBackpack()

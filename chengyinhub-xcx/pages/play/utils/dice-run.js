@@ -849,7 +849,7 @@ function methods(req, tools) {
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
-    if (e.detail.scene === 'story') this._airWake()
+    if (e.detail.scene === 'story') this._airWake(); else if (e.detail.scene === 'passport') { clearTimeout(this._airT); this._airRest(true) }
     if (!this.data.carol && e.detail.scene === 'duel' && e.detail.kind === 'mid' && e.detail.step === 'leave') this._midRevealPending = true
     if (!this.data.carol && e.detail.scene === 'story' && this._midRevealPending) this._diceMidReveal()
     if (!fly) this._taleLet() },
@@ -910,8 +910,14 @@ function methods(req, tools) {
   /** 背后的星星、云：半分钟没人碰就停在那一帧，手一碰接着走。它一直走，整页就每一帧重铺，手机放着发烫（12-28 真机：光停在故事页就占近三个核） */
   _airWake() {
     clearTimeout(this._airT)
-    this._airT = this._playDisposed ? null : setTimeout(() => { if (!this._playDisposed && this.data.dice && this.data.dice.on) this._diceSet({ calm: true }) }, AIR_REST)
-    if (this.data.dice && this.data.dice.calm) this._diceSet({ calm: false })
+    this._airT = this._playDisposed ? null : setTimeout(() => this._airRest(true), AIR_REST)
+    this._airRest(false)
+  },
+  _airRest(on) {
+    const d = this.data.dice
+    if (this._playDisposed || !d || !d.on || !!d.calm === on) return
+    this._diceSet({ calm: on })
+    if (this._skyRest) this._skyRest(on)
   },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {

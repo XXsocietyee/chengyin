@@ -99,6 +99,7 @@ function bindStyle(page, sel, updater, options, motion) {
   return slot;
 }
 
+function runDots(c) { const W = wx.worklet, s = Number(c.value) || 0; c.value = W.timing(s + 1e6, { duration: 1e9, easing: W.Easing.linear }); }
 function stopDots(page) {
   cancel(page._skyClock);
   if (page._skyClock) page._skyAt = page._skyClock.value;   // 换外观或切回前台时接着走
@@ -351,13 +352,19 @@ const methods = {
     stopDots(this);
     this._skyDotCount = dots.length;
     const W = wx.worklet;
-    if (!this._skyClock) { const s = this._skyAt || 0; this._skyClock = W.shared(s); this._skyClock.value = W.timing(s + 1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
+    if (!this._skyClock) { this._skyClock = W.shared(this._skyAt || 0); if (!(this.data.dice && this.data.dice.calm)) runDots(this._skyClock); }   // 秒
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || {}, H = win.windowHeight || 844;
     this._skyDotsKey = kind + ':' + dots.length;
     dots.forEach((d, i) => {
       const sp = dotSpec(kind, d.z);
       if (sp) bindStyle(this, '#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
+  },
+  /** 没人碰(dice-run.js _airWake):钟停在这一刻。钟只要在走,整页每一帧都要重铺,放着也发烫 */
+  _skyRest(on) {
+    const c = this._skyClock;
+    if (!c || inactive(this)) return;
+    if (on) c.value = Number(c.value) || 0; else runDots(c);
   },
   /** 页面走了、外观换了:漂浮物的钟一走 11 天,不停的话界面线程还在每帧改已经拆掉的节点 */
   _skyOff() {
