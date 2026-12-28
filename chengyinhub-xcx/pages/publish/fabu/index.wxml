@@ -1183,7 +1183,7 @@
     <view class="pop-top flex-cb">
       <view class="cs-close cs-exit" bindtap="cancelChapter" aria-role="button" aria-label="退出章节设置" hover-class="cy-pressed" hover-stay-time="80">退出</view>
       <view class="tit">{{popChapterAction==0?'添加章节':'编辑章节'}}</view>
-      <view class="cs-close"></view>
+      <view class="node-sheet__done" bindtap="confirmChapter" aria-role="button" aria-label="完成" hover-class="cy-pressed" hover-stay-time="80">完成</view>
     </view>
       <view class="david_tk chapter-settings-body">
         <!-- 2026-09-05 按 Figma:原来是「大标题 + 半截 228rpx 蓝下划线」,标题与输入内容

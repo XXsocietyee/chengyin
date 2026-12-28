@@ -130,7 +130,7 @@
   border-radius: 50%;
   background: rgba(52, 199, 89, .95);       /* ds-ok 命中态绿底 */
   color: #FFFFFF;                           /* ds-ok 白勾 */
-  font-size: 52rpx;                         /* ds-ok */
+  font-size: var(--cy-type-display);
   font-weight: 700;
   line-height: 96rpx;
   text-align: center;
