@@ -164,11 +164,22 @@ const E = {
   },
   // 排序：一行一行变成条子，先换了次序，再从两边抽走
   order(c, t, S, Z) {
-    const n = Z.last + 1;
-    const rows = [];
-    S.forEach((q) => {
-      rows[q.ln] = q;
-    });
+    const dust = Z.look === 'stardust';
+    // 进场拿到的是段落原文。只裁掉排序动效里的行尾标点，不改正文和回看数据。
+    if (!Z.strips) {
+      const lines = [];
+      S.forEach((q) => {
+        if (!lines[q.ln]) lines[q.ln] = [];
+        lines[q.ln].push(q);
+      });
+      if (dust) lines.forEach((line) => {
+        while (line.length && NOH.includes(line[line.length - 1].c)) line.pop();
+      });
+      Z.strips = lines.filter((line) => line.length);
+    }
+    const rows = Z.strips.map((line) => line[line.length - 1]);
+    const n = rows.length;
+    if (!n) return 2;
     for (let l = 0; l < n; l += 1) {
       const p = n < 2 ? 0 : (l * 2 + 1) % (n + (n % 2 ? 0 : 1));
       const k = io(seg(t, 0.16 + l * 0.03, 0.62 + l * 0.03));
@@ -178,10 +189,21 @@ const E = {
       c.save();
       c.globalAlpha *= 0.13 * seg(t, 0, 0.2);
       c.fillStyle = Z.C.ink;
-      c.fillRect(18 + dx, rows[l].t + dy + 1, Z.W - 36, rows[l].h - 2);
+      // 星尘先让字在原位收成纸带，再让纸带换位、抽走。
+      const fold = dust ? io(seg(t - Math.min(l * 0.03, 0.12), 0, 0.16)) : 0;
+      const w = dust ? Math.min(Z.W - 36, Math.max(rows[l].h, rows[l].x + rows[l].w - 8)) * (1 - fold * 0.2) : Z.W - 36;
+      if (dust && c.createLinearGradient) {
+        const band = c.createLinearGradient(18 + dx, 0, 18 + dx + w, 0);
+        band.addColorStop(0, 'transparent');
+        band.addColorStop(0.18, Z.C.ink);
+        band.addColorStop(0.82, Z.C.ink);
+        band.addColorStop(1, 'transparent');
+        c.fillStyle = band;
+      }
+      c.fillRect(18 + dx, rows[l].t + dy + 1, w, (rows[l].h - 2) * (1 - fold * 0.4));
       c.restore();
-      S.forEach((q) => {
-        if (q.ln === l) chr(c, q, q.x + dx, q.y + dy);
+      if (fold < 1) Z.strips[l].forEach((q) => {
+        chr(c, q, q.x + dx, q.y + dy, dust ? { a: 1 - fold, sy: 1 - fold * 0.6 } : null);
       });
     }
     if (t > 1.3) return 2;
