@@ -5291,7 +5291,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: String(d.topicDesc || '').replace(/^\s*【[^】]*】\s*/, ''), topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId) || d.carol === true, routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: String(d.topicDesc || '').replace(/^\s*【[^】]*】\s*/, ''), topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
         storyGate: mode === 2 && d.storyTotal != null, storyUnlocked: Number(d.storyUnlocked) || 0, storyTotal: Number(d.storyTotal) || 0, storyOffline: false,
@@ -5456,7 +5456,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: String(d.topicDesc || '').replace(/^\s*【[^】]*】\s*/, ''), topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId) || d.carol === true, routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: String(d.topicDesc || '').replace(/^\s*【[^】]*】\s*/, ''), topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
