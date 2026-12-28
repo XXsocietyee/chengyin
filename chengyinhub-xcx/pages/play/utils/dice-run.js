@@ -32,6 +32,7 @@ const { FADE_RPX } = require('./kit-aim.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, lead = require('./dice-lead.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
+const AIR_REST = 25000
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
@@ -747,6 +748,7 @@ function methods(req, tools) {
     this._memorySession = null
     this._lostClaim = null
     if (this._midRevealT) { clearTimeout(this._midRevealT); this._midRevealT = null }
+    clearTimeout(this._airT); this._airT = null
     this._midRevealPending = false
     this._midRevealKey = null
     if (this._diceStartT) { clearTimeout(this._diceStartT); this._diceStartT = null }
@@ -847,6 +849,7 @@ function methods(req, tools) {
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
+    if (e.detail.scene === 'story') this._airWake()
     if (!this.data.carol && e.detail.scene === 'duel' && e.detail.kind === 'mid' && e.detail.step === 'leave') this._midRevealPending = true
     if (!this.data.carol && e.detail.scene === 'story' && this._midRevealPending) this._diceMidReveal()
     if (!fly) this._taleLet() },
@@ -904,9 +907,15 @@ function methods(req, tools) {
   onDicePage(e) {
     if (e.detail.type === 'pet.take' && (e.detail.payload || {}).lead) return
     if (e.detail.type === 'wallet-again') { this._diceHomeAgain(); return } if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
+  /** 背后的星星、云：半分钟没人碰就停在那一帧，手一碰接着走。它一直走，整页就每一帧重铺，手机放着发烫（12-28 真机：光停在故事页就占近三个核） */
+  _airWake() {
+    clearTimeout(this._airT)
+    this._airT = this._playDisposed ? null : setTimeout(() => { if (!this._playDisposed && this.data.dice && this.data.dice.on) this._diceSet({ calm: true }) }, AIR_REST)
+    if (this.data.dice && this.data.dice.calm) this._diceSet({ calm: false })
+  },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {
-    if (e.type === 'touchstart') { this._storyTouching = true; this._storyTouchAt = Date.now() }
+    if (e.type === 'touchstart') { this._storyTouching = true; this._storyTouchAt = Date.now(); this._airWake() }
     else if (e.type === 'touchend' || e.type === 'touchcancel') this._storyTouching = false
     if (e.type && e.type.startsWith('touch') && frame.playing(this)) { if (this._stuckState) this._diceStuckTouch(); return }
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
