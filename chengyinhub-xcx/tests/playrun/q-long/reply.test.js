@@ -1,6 +1,6 @@
 'use strict'
 // 第 98 条：手动断开的话不靠 white-space。Skyline 只有 normal、nowrap，写 pre-wrap 靠 \n：真机上整句不折、冲出右边，\n 画成一个空格。量宽的在 look.js（浏览器）。
-// 第 99 条：没开掷骰的不出宠物；答错时作者没写回话的，题面自己有一句，用的是原来宠物说的那句里不带「我」的。
+// 第 99 条：普通和掷骰都由宠物回应，题面保留作者回话，不重复宠物的话。
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const { open, KINDS } = require('../m7-q/kit.js'), C = path.join(__dirname, '../../../pages/playrun/components'), read = (f) => fs.readFileSync(path.join(C, f), 'utf8')
 
@@ -20,7 +20,7 @@ test('开了掷骰的，题面、那句话、回复、普通文字的剧情都�
   }
 })
 
-for (const kind of Object.keys(KINDS)) for (const dice of [false, true]) test(kind === 'story' ? `story，${dice ? '开了' : '没开'}掷骰：行内续写，不报对错` : `${kind}，${dice ? '开了' : '没开'}掷骰：${dice ? '宠物照出' : '不出宠物，答错了题面自己说一句'}`, async (t) => {
+for (const kind of Object.keys(KINDS)) for (const dice of [false, true]) test(kind === 'story' ? `story，${dice ? '开了' : '没开'}掷骰：行内续写，不报对错` : `${kind}，${dice ? '开了' : '没开'}掷骰：宠物回应，题面不重复说话`, async (t) => {
   const w = await open({ kinds: [kind], dice, rolls: dice ? [15] : null, mute: true }); t.after(() => w.close()); if (dice) await w.opening(); else await w.enter()
   await w.start(1)
   if (kind === 'story') {
@@ -28,12 +28,21 @@ for (const kind of Object.keys(KINDS)) for (const dice of [false, true]) test(ki
     await w.give(kind, false); A.equal(w.kit.told.prev.length, 1); A.deepEqual(w.verdicts, [])
     return
   }
-  await w.until(() => w.shell.data.kind, '题出来'); A.equal(w.shell.data.pets, dice)
+  await w.until(() => w.shell.data.kind, '题出来')
+  const shell = w.shell, pet = () => shell.selectComponent('.qs__pet')
+  A.equal(shell.data.pets, true)
+  A.equal(pet().data.plain, !dice)
+  const cues = [], dispatch = shell._do
+  shell._do = function (x) {
+    if (x.t === 'pet' && x.m === 'bad') cues.push(x)
+    return dispatch.call(this, x)
+  }
   const said = []; const v = () => w.shell._m.view(), set = w.shell.setData; w.shell.setData = function (p, cb) { const r = set.call(this, p, cb); const s = w.shell.data; if (s.st.msg) said.push(s.st.msg); if (s.receipt && s.receipt.text) said.push(s.receipt.text); return r }
-  await w.give(kind, false); await w.until(() => v().ph === 'play', '又能动'); A.equal(w.shell.data.pets, dice)
+  await w.give(kind, false); await w.until(() => v().ph === 'play', '又能动'); A.equal(w.shell.data.pets, true)
+  A.ok(pet().live)
+  A.ok(cues.length, '答错没有通知宠物')
   const { petOf } = require(path.join(C, 'q-shell/kinds.js')), own = petOf(kind).bad
-  if (dice) { A.ok(!said.some((s) => own.includes(s)), '掷骰的题面替宠物说了'); return }
-  A.ok(said.length, '答错了题面什么都没说'); if (process.env.SAY) console.log(kind, [...new Set(said)]); A.ok(said.every((s) => !s.includes('我')), said.join()); A.ok(said.some((s) => own.includes(s)), said.join())
+  A.ok(!said.some((s) => own.includes(s)), '题面替宠物说了')
 })
 test('圆形句号、证据表也有一句；作者写了就用作者的；次数用完那一下不替它说；开了掷骰的不说', () => {
   const { Machine } = require(path.join(C, 'q-shell/machine.js'))

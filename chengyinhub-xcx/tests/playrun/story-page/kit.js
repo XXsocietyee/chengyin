@@ -24,8 +24,11 @@ const HAND = {
   'run-duel': (c, i) => () => (c.data.ask ? (i ? c.onAccept() : c.onAgain()) : c.onCast()),   // 每按一次都看一眼在不在问：慢的时候那两个按钮晚一点才出来
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
-  // 恢复球：这里没有画布，它自己补满，手指不用动
-  'run-ball': () => () => {},
+  // 无画布时只按组件实际露出的弹球按钮，计数、节流和恢复回执走原流程。
+  'run-ball': (c) => () => {
+    const d = c.data
+    if (d.on && d.vis && !d.away && !d.back && d.retry && d.canTap) c.onBounce()
+  },
   // 题：外壳收题组件的作答；这里直接交第 i 个，剩下的（发、等、演、回复、继续）都是真的
   'q-shell': (c, i) => () => { const p = c._m.view().ph; if (p === 'read') c.onNext(); else if (p === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
   'run-pet': (c) => () => c.onTap(),
