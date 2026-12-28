@@ -152,7 +152,19 @@ const methods = {
     ask(null)
   },
   /** 封面没有等到章名的位置，只能淡出：底下的章名这时就露，两层字接着，中间不空 */
-  onGateBare() { if (this.data.chapterGate.show) this.setData(this.data.chapterGate.endOnly ? { 'chapterGate.bare': true, 'chapterGate.under': true } : { 'chapterGate.bare': true }) },
+  onGateBare() {
+    const g = this.data.chapterGate
+    if (!g.show) return
+    if (!g.endOnly) { this.setData({ 'chapterGate.bare': true }); return }
+    // 上一章的收尾屏刚开始淡：下一章这时就在底下铺好、滚到章名，淡掉的时候字已经在了。等队长放行的不铺
+    const lay = !!(this._chapterEndThen && this.data.chRide && this._orderLeads() && !this._leadHolds((this.data.chapter || {}).id))
+    this.setData({ 'chapterGate.bare': true, 'chapterGate.under': true }, () => {
+      if (!lay || this._playDisposed) return
+      this._endLaid = this._legInTx = true
+      try { this._chapterEndThen() } finally { this._legInTx = false }
+      if (this._chEnterPending) this.setData(LEAD)
+    })
+  },
   /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
   _orderLand() {
     if (!this._orderLeads() || !this.data.chapterGate.show) return false

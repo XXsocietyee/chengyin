@@ -5113,9 +5113,20 @@ Page({
     if (this._chapterHoldAway && !this.data.chapterFull && this._chapterHoldAway === String(this.data.topicId) + ':' + String(chapterId)
       && !this._leadHolds(chapterId)) { this._chapterHoldAway = ''; this.openChapterFull(); }
   },
+  /** 收尾屏撤下。下一章已经在底下铺好的（onGateBare），只接着放入场和声音 */
+  _endGateOff() {
+    const laid = this._endLaid; this._endLaid = false;
+    this.setData({ chapterGate: { show: false } }, () => {
+      if (!laid) { if (this._chapterEndThen) this._chapterEndThen(); if (!this.data.chapterGate.show) this._orderDone('gate'); return; }
+      this._syncStatusBar();
+      if (!this.playChapterVideo(true)) this.playChapterAudio(true);
+      this._lead = !!this._chEnterPending; this._chEnterPending = false;
+      if (this._lead) this._runChapterEntrance(); else this._orderDone('gate');
+    });
+  },
   continueChapterGate() {
     this._chapterTap();   // r17-L04:每次点「继续」都留痕(被挡住的写 blocked 原因码,3 秒内被挡 3 次再记 tap_dead);只记录,不改行为
-    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) { const lead = !!(this._chapterEndThen && this._orderLeads && this._orderLeads()); return this.setData({ chapterGate: { show: false } }, () => { if (lead) this._lead = true; if (this._chapterEndThen) this._chapterEndThen(); if (!this.data.chapterGate.show) this._orderDone('gate'); }); }   // routes16 五轮:只放了「第 N 章完成」那一屏；掷骰局直接接上第二章章名(chLead,不经 chWait/.is-set 空等)
+    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) return this._endGateOff();   // routes16 五轮:只放了「第 N 章完成」那一屏
     // P-08:等待放行屏上不会有 continue;这里只是兜底,仍被挡着就留在等待屏上
     if (this.data.chapterGate.held) {
       if (this._leadHolds((this.data.chapter || {}).id)) return;

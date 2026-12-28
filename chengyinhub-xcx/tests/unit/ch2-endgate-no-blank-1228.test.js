@@ -42,7 +42,7 @@ function makePage({ dice = true, carol = false } = {}) {
 
 test('endOnly 收尾屏退出进第二章：_orderEnter 直接走 chLead 立即露章名，不经过 chWait/.is-set', () => {
   const idx = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8');
-  assert.match(idx, /if \(this\.data\.chapterGate\.endOnly\) \{ const lead = !!\(this\._chapterEndThen && this\._orderLeads && this\._orderLeads\(\)\); return this\.setData\(\{ chapterGate: \{ show: false \} \}, \(\) => \{ if \(lead\) this\._lead = true; if \(this\._chapterEndThen\) this\._chapterEndThen\(\);/);
+  assert.match(idx, /endOnly\) return this\._endGateOff\(\);/.source ? /endOnly\) return this\._endGateOff\(\);/ : /$^/);
 
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8');
   assert.match(wxss, /\.chfull\.ch-cin\.ch-lead \.ch-li,\s*\.chfull\.ch-cin\.ch-lead \.chh\s*\{\s*opacity:\s*1;\s*transition:\s*none;\s*\}/);
@@ -71,3 +71,15 @@ test('重进（无 endOnly）仍保留 chWait + _orderSpot；圣诞颂歌不受�
   const carol = makePage({ dice: false, carol: true });
   assert.equal(carol.p._orderEnter(), false);
 });
+
+test('收尾屏一开始淡，下一章就在底下铺好；等队长放行、没有章间骑行、圣诞颂歌的不铺', () => {
+  const run = (o = {}) => {
+    let went = 0
+    const p = Object.assign({ _chapterEndThen() { went += 1; p.inTx = p._legInTx; p._chapterEndThen = null; p._chEnterPending = true }, _orderLeads: () => !o.carol, _leadHolds: () => !!o.held,
+      data: { chRide: o.ride !== false, chapter: { id: 2 }, chapterGate: { show: true, endOnly: true } }, setData(x, cb) { Object.assign(this.data, x); if (cb) cb.call(this) } })
+    order.methods.onGateBare.call(p); return { went, p }
+  }
+  const { went, p } = run()
+  assert.equal(went, 1); assert.equal(p.inTx, true, '不再盖一层外观转场'); assert.equal(p._legInTx, false); assert.equal(p._endLaid, true); assert.equal(p.data.chEnter, 'hold')
+  for (const o of [{ held: true }, { ride: false }, { carol: true }]) { const r = run(o); assert.equal(r.went, 0); assert.ok(!r.p._endLaid) }
+})
