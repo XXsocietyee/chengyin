@@ -21,11 +21,12 @@ const chapterDissolve = require('./utils/chapter-dissolve.js');   // 章末溶�
 const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
-const app = getApp();
+const nodesFailure = require('./utils/nodes-failure.js'); const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
 const diceEntry = require('./utils/dice-question-entry.js');
+const direct = require('./utils/direct-question.js');
 const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const startWait = require('./utils/start-wait.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); const anyPass = require('./utils/any-pass.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
@@ -371,10 +372,10 @@ function secureOwnMedia(url) {
       // 否则首屏加载与节点提交的恢复逻辑会永久等待。
       // HTTP 已返回并不等于请求没送达；尤其 POST 可能已经执行，不能开放盲重试。
       // 强制覆盖 body.code，避免网关错误体里的 200/402 被误当成业务成功/购票态。
-      successStatusAbnormal: (res) => settle(fromHttpStatusAbnormal(res)),
+      successStatusAbnormal: (res, status) => settle(nodesFailure.failed(url, fromHttpStatusAbnormal(res), res, status)),
       // netFail 让调用方能区分「请求没送到」与「服务端说不行」—— 二者都走 code!=200,
       // 光看 code 分不出来(submitGame 曾因此把断网当成答错)。
-      fail: (failData, status) => { playFeedback.netFail(url); settle(connectionFailure(failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
+      fail: (failData, status) => { playFeedback.netFail(url); settle(nodesFailure.failed(url, connectionFailure(failData, status), failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
     }); job.send();
   }));
 }
@@ -513,6 +514,7 @@ Page({
   _routeState: normalizeRouteState(null),
 
   data: {
+    mapBusy: false,
     ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...diceRun.data, ...playOrder.data, ...playQuiz.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
@@ -702,6 +704,11 @@ Page({
     this.setData({ privacyGateShow: false });
   },
 
+  onStopGuard(e) { this.setData({ mapBusy: !!e.detail.hold }); },
+  onReady() {
+    // 首屏画完预取背包、面板和宠物游戏。预取失败时由点击入口重试。
+    if (require.async && !this.data.carol) require.async('../../subpackagePass/play/utils/theme-backpack-ops.js').catch(() => {});
+  },
   onLoad(options) {
     playBoot.boot(this); this._skyBoot(); if (this._enterNote()) this._enterStart(); /* 从票夹演着进来:先盖上交接那张图,再做别的 */ this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off;
       if (off && typeof this._clearDiceReview === 'function') this._clearDiceReview();
@@ -936,7 +943,7 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false; diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
+    this._themeHidden = false; this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
     else if (this._locAsked && !this.data.gpsOk && !this.data.isPreview && !this.data.isMock) this._recheckLocationSetting();   // E-C5 回前台:系统里已开启就静默定位
     if (this._teamTrail && this._watching) this._teamTrail.start();
@@ -1253,7 +1260,7 @@ Page({
       && previousNodes.some(previous => String(previous.nodeId) === String(node.nodeId) && !previous.done));
     const activeNode = this.data.advancedPlay && this.data.advancedPlay.node;
     const activeDone = activeNode && nodes.some(node => String(node.nodeId) === String(activeNode.nodeId) && node.done);
-    if (activeDone) {
+    if (activeDone && !direct.holding(this)) {
       this._advancedReadyIntent = null;
       this._playKitNodeId = null;
       this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null }, 'journeyCheck.show': false });
@@ -1428,6 +1435,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
+    this._endStoryMoments();
     if (this._flyFree) this._flyFree(); this._flatImgObj = null;   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
@@ -2206,6 +2214,7 @@ Page({
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)
           || (!chapterFull && !that.data.chapStory.show)) return;
+        if (chapterFull && !that.data.carol) that._readStoryMoments(box, list);
         // 氛围跟着正文流走:取视口里最靠上那一行的基调。空值不切 —— 作者只在要换的地方
         // 插标记,没标记的段落沿用上一个基调(与原型 n.dataset.cos 的取法一致)。
         if (chapterFull) {
@@ -4312,6 +4321,7 @@ Page({
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
     const wasOpen = this.data.chapterFull && !(this.data.order === 'gate' && !this.data.chapterParas.length);   // 开场前那层空底不算开过
+    this._beginStoryMoments(readOnly);
     const items = [];
     const claims = [];     // 读到了、但服务端还没下发的伏笔 —— 渲染完再认领
     const chap0 = this.data.chapter || {};
@@ -4448,6 +4458,8 @@ Page({
           (b.images || []).filter((im) => im && im.url).forEach((im, i) => {
             items.push({ kind: 'image', text: '', url: String(im.url), altText: i === 0 && typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd });
           });
+        } else if (b.type === 'storyPickup') {
+          this._markStoryMoment(b, items);
         } else if (b.type === 'line' || b.type === 'branch') {
           const beforeLine = items.length;
           const stopCast = this._castBlock(b, items, { mood: curMood, odd: curOdd, vars, readOnly, cond: condOf(b) }) === 'stop';
@@ -4530,7 +4542,7 @@ Page({
       chapterParas: flowWalk.placeRoute(this._castParas(this._carolParas(items)).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!this._sky || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
-      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     }, () => {
       if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
@@ -4789,6 +4801,7 @@ Page({
     this._syncStatusBar();
   },
   closeChapterFull() {
+    this._endStoryMoments();
     // 收起就停章节音频:它属于这一屏,留在后台继续念会跟节点语音导览抢同一个播放器。
     // 整章旁白('chapter')和故事流音频块('ch<i>')都属于这一屏,收起时一并停。
     this.closeAlbum();
@@ -5155,7 +5168,7 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
-    if (this._enterAway()) return;
+    if (!this.data.nodeFailure && this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
       if (getCurrentPages().length > 1) wx.navigateBack();
@@ -5190,7 +5203,7 @@ Page({
     const onNodes = (res) => {
       settled();
       if (!isCurrent()) return;
-      if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
+      if (nodesFailure.receive(that, res)) return; if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
       if (res.code == 402 || res.code == '402') {
         diceEntry.source(that, null, false);
         // C-26:未购/过期自玩通行证 → needPass 空态 + 「获取通行证」按钮(goGetPass 跳主题详情)。
@@ -5370,7 +5383,7 @@ Page({
       generation = shared || !online() ? null : requestGeneration;
       return shared || req(url, 'GET', params);
     };
-    const read = () => requestNodes().then(onNodes).catch(() => {
+    const read = () => requestNodes().then(onNodes).catch((err) => { const received = that._playLoadSettled === loadEpoch;
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。
@@ -5380,7 +5393,7 @@ Page({
         console.error('[play] 首屏数据已落地，后处理异常');
         return;
       }
-      if (that._applyFeOfflineCache()) return;
+      if (nodesFailure.rejected(that, err, received)) return; if (that._applyFeOfflineCache()) return;
       if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });
     });
@@ -7520,10 +7533,15 @@ Page({
     if (!this.data.isPreview && !this.data.isMock && this._quizSent !== String(node.nodeId)
         && this._routeState
         && (this._routeState.routeMode === 'BRANCH_GRAPH' || this._routeState.sessionId)) {
-      if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }
-      if (!current()) return;
-    }
-    if (!current()) return;
+      if (!(await this.refreshRouteState()) || !current()) {
+        if (this._advancedReadyIntent === context) {
+          this._advancedReadyIntent = null;
+          direct.retry(this);
+        }
+        return;
+      }
+    } else if (!current()) return;
+    if (direct.land(this, node)) return;
     this._advancedReadyNodeId = node.nodeId;
     const readyState = (context.component && context.component.data && context.component.data.state) || {};
     const photoCheck = (readyState.playKit || {}).photoCheck || {};
@@ -8646,7 +8664,7 @@ Page({
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
   _triggerCelebration(moment) {
-    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
+    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this._holdBadgeNext(); this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
     if ((this.data.dice || {}).on && !/finish/.test(moment)) return;   // 开了掷骰的：题自己答对时已经庆祝过，到站不再落彩片
     this._celebrationSeq = (this._celebrationSeq || 0) + 1;
     this.setData({ celebrationEvent: moment + ':' + this._celebrationSeq });
@@ -8782,7 +8800,7 @@ Page({
     const current = () => this._advancedSessionContext === context && scopeCurrent();
     const qaKey = this._qaInputKey(view.sessionId, active.node.nodeId);
     const submitted = this._qaTypedInputs && this._qaTypedInputs[qaKey];
-    if (this._applyR5AdvancedView(view)) { this._startOpened(); return; }
+    if (this._applyR5AdvancedView(direct.panel(this, view))) { this._startOpened(); return; }
     if (this._themeChallengeNodeId === Number(active.node.nodeId)) {
       const kit = pickPlayKit(view, new Date());
       this.setData({ playKit: { show: !!kit, kit: kit && Object.assign(kit, { challenge: view.challenge || null, challengeShared: view.ownerType === 2 }), readyForBase: false } });
@@ -8834,14 +8852,19 @@ Page({
        (2026-10-27 生产实测:南京路结案三选一,选完直接跳进附录章节卡)。玩家读完点下面的「继续」。 */
     /* 抛硬币 / 抽卡 / 音乐角 / 相册首屏就「可继续」,但结果本身就是要看的:自动接走会 0.9 秒把抽到的卡翻走(实走 A18)。 */
     const skipped = !!this._skipPhotoNode && this._skipPhotoNode === String(active.node.nodeId); if (skipped && ready) this._skipPhotoNode = '';
-    const advanceStory = !this._quizOn() && this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
+    // 新版整屏玩法必须先读完结果；跳过拍照仍按原流程接着走。
+    const waitForResult = this.data.modern && !this.data.carol && !skipped && [
+      'countdown', 'reaction', 'stopwatch', 'predict', 'ballshake', 'bingo', 'blindtaste',
+      'dailysign', 'walk', 'journeycheck', 'photocheck', 'objectcard', 'profile', 'note'
+    ].includes(kit.type);
+    const advanceStory = !waitForResult && !this._quizOn() && this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
       && !['branch', 'random', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
     // 填了一半的草稿按「账号 + 局 + 站」存本地(建档 / 留言组件自取);试玩不存
     if (kit.type === 'profile') this._profileNodeId = String(active.node.nodeId);
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String((this._helpLate || this.data.helpPanel).nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._quizTake(this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (current()) diceEntry.panel(this, req); if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder(true)); }); this._startOpened();   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: direct.take(this, view, this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (current()) diceEntry.panel(this, req); if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder(true)); }); this._startOpened();   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};
@@ -8975,6 +8998,7 @@ Page({
   onStoryDone() { if (this._diceTail()) return; if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
   onKitVerdictTap() {
+    if (direct.next(this)) return;
     if (this.data.playKit.show) this.closePlayKit();
   },
   /** 故事流里内嵌的玩法:玩的时候点它自己的控件;玩完(readyForBase)点玩法区任意处回故事。 */
@@ -9178,7 +9202,7 @@ Page({
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
     const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
-    if (action === 'submit') { diceEntry.submit(this, req, kit, payload); if (kit.type === 'qa' || kit.type === 'hangman') diceEntry.tiles(this, kit, payload); }
+    if (action === 'submit') { direct.submit(this, kit); diceEntry.submit(this, req, kit, payload); if (kit.type === 'qa' || kit.type === 'hangman') diceEntry.tiles(this, kit, payload); }
     if (kit.type === 'typein' && action === 'start') {
       if (!this._isPlayAccountCurrent() || !this.data.advancedPlay.show) return;
       const context = { owner: this._boundPlayOwner(), epoch: this._playLoadEpoch,
@@ -9603,6 +9627,8 @@ Page({
     if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
     const sessionKey = this._sessionKey();
     const kit = this._kit();
+    const walk = !this.data.carol && kit.type === 'walk';
+    if (walk && (kit.syncing || game.data?.acting)) return;
     const nodeKey = () => String(this._playKitNodeId || (this.data.advancedPlay && this.data.advancedPlay.node
       && this.data.advancedPlay.node.nodeId) || '');
     const nodeId = nodeKey();
@@ -9610,14 +9636,17 @@ Page({
     const isCurrent = () => this._isPlayAccountCurrent() && sequence === this._stepsSubmitSequence
       && sessionKey === this._sessionKey() && nodeId === nodeKey()
       && this._kit() === kit && this._advancedGameComponent() === game;
+    const sync = value => { if (walk) this.setData({ 'playKit.kit.syncing': value }); };
+    sync(true);
     wx.login({
       success: (login) => {
         if (!isCurrent()) return;
-        if (!login || !login.code) { cyToast('微信登录态获取失败'); return; }
+        if (!login || !login.code) { sync(false); cyToast('微信登录态获取失败'); return; }
         /* 第十一轮 i1:读不到微信运动(拒了授权、这台设备没有)要在屏上说清楚,不能静默;
            拒授权等同罗盘读不出数,报给服务端记到门槛,之后服务端给「跳过这一站」。 */
         const weRunDenied = () => {
           if (!isCurrent()) return;
+          sync(false);
           this.setData({ 'playKit.kit.readError': '需要授权微信运动才能计步' });
           game.action('REPORT_SENSOR_FAILURE', { game: 'steps', denied: true });
         };
@@ -9626,6 +9655,7 @@ Page({
           wx.getWeRunData({
             success: (run) => {
               if (!isCurrent()) return;
+              sync(false);
               if (this._kit().readError) this.setData({ 'playKit.kit.readError': '' });
               game.action('SUBMIT_STEPS', { code: login.code, encryptedData: run.encryptedData, iv: run.iv });
             },
@@ -9633,7 +9663,7 @@ Page({
           });
         } catch (error) { weRunDenied(); }
       },
-      fail: () => { if (isCurrent()) cyToast('微信登录态获取失败'); },
+      fail: () => { if (isCurrent()) { sync(false); cyToast('微信登录态获取失败'); } },
     });
   },
   /** 治愈音乐角:音频归页面持有,弹窗收起后还能继续放(这一站的玩法就是"听完") */
