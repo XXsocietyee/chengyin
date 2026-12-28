@@ -24,6 +24,7 @@ const templateIdOf = require('./template-adoption.js').id;
 const attributeBinding = require('./attribute-binding.js');
 const themeLook = require('./theme-look.js');
 const initial = require('./story-initial-state.js');
+const moments = require('./story-moments.js');
 const routeGraph = require('./topic-route-graph.js');
 const vocabulary = require('./story-vocabulary.js');
 const { PRESETS, LEGACY_ALIAS, normalizeAtmosphere } = require('../../../../utils/chapter-atmosphere.js');
@@ -214,8 +215,36 @@ function authoredRoute(raw, positions) {
   return stable(routeGraph.normalizeGraph(graph).graph);
 }
 
+// 提交和回读各自对照目录、正文位置和全篇唯一性。不能用目录内容覆盖回包后再比较。
+function pickupVerifier(config, rules) {
+  const used = new Set();
+  let catalog;
+  return blocks => {
+    if (!blocks.some(b => b.type === 'storyPickup')) return;
+    if (!catalog) catalog = moments.catalog(parseConfig(config), parseConfig(rules).diceRun);
+    const projected = { blocks };
+    moments.project(projected, 0, catalog, null, used);
+    blocks.forEach((block, index) => {
+      if (block.type !== 'storyPickup') return;
+      const item = block.item;
+      const expected = projected.blocks[index].item;
+      if (Object.keys(block).length !== 4 || block.storyPickup !== true
+          || !item || Object.keys(item).length !== 3 || item.id !== expected.id || item.name !== expected.name
+          || typeof item.img !== 'string' || imageIdentity(item.img) !== imageIdentity(expected.img)) {
+        throw new Error('invalid story pickup');
+      }
+    });
+  };
+}
+
 // 对照 ChapterFlowCompiler.materializeBlocks；只忽略服务端补出的 key，不能忽略正文、条件或节点引用。
 function storedBlock(block, nodes, submitted, keepKey) {
+  if (block?.type === 'storyPickup') {
+    return { ...block, item: { ...block.item, img: imageIdentity(block.item.img) } };
+  }
+  if (block?.storyPickup != null || block?.item != null || block?.pickupSurprise || block?.source === 'story_pickup') {
+    throw new Error('invalid pickup block type');
+  }
   const row = {};
   const fields = {
     text: ['content', 'who', 'level', 'when', 'beat', 'field', 'qid', 'npcId', 'claimLater'],
@@ -334,6 +363,9 @@ function savedContentIssue(sent, detail) {
     };
     if (!sent.tickets.every((ticket, index) => match(index, new Set()))) return '云端保存的票种内容与本机不一致';
   }
+  const verifySent = pickupVerifier(sent.themeRuntimeConfig, sent.journeyRules);
+  const verifySaved = pickupVerifier(detail.themeRuntimeConfig || detail.topic.themeRuntimeConfigJson,
+    detail.journeyRules || detail.topic.journeyRulesJson);
   const chapterIds = new Set(), nodeIds = new Set();
   for (let ci = 0; ci < (sent.chapters || []).length; ci++) {
     const before = sent.chapters[ci], after = detail.chapters[ci], nodes = after.cmsTopicNodeList || [];
@@ -350,6 +382,8 @@ function savedContentIssue(sent, detail) {
       try {
         const blocks = after.blocks == null ? JSON.parse(after.blocksJson || 'null') : after.blocks;
         if (!Array.isArray(blocks) || blocks.length !== before.blocks.length) return '云端保存的章节剧情块与本机不一致';
+        verifySent(before.blocks);
+        verifySaved(blocks);
         for (let bi = 0; bi < blocks.length; bi++) {
           const keepKey = !!before.blocks[bi].key;
           if (stable(storedBlock(before.blocks[bi], nodes, true, keepKey))
@@ -425,6 +459,13 @@ function readbackIssue(sent, detail, expectDraft) {
     attributeBinding.frozenReadback(detail.journeyRules || detail.topic.journeyRulesJson,
       detail.topic.configVersion, detail.topic.id);
   } catch (invalid) { return invalid.message; }
+  try {
+    const story = raw => typeof raw === 'string' ? JSON.parse(raw.trim() || '{}') : raw || {};
+    const before = story(sent && sent.journeyStory), after = story(detail.journeyStory || detail.topic.journeyStoryJson);
+    for (const field of ['storyPickups', 'albumFeedback']) {
+      if (stable(before[field] || []) !== stable(after[field] || [])) return '云端保存的拾取物品或相册反馈与本机不一致';
+    }
+  } catch (_) { return '云端保存的故事配置无法确认'; }
   if (initialOf(sent && sent.journeyRules) !== initialOf(detail.journeyRules || detail.topic.journeyRulesJson)) return '云端保存的初始状态与本机不一致';
   if (!authoredRulesMatch(sent && sent.journeyRules, detail.journeyRules || detail.topic.journeyRulesJson)) return '云端保存的旅程规则与本机不一致';
   if (sent && sent.look != null) { if (themeLook.serializeLook(sent.look) !== themeLook.serializeLook(detail.look)) return '云端保存的画面风格与本机不一致'; }

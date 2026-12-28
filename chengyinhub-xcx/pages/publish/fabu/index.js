@@ -143,6 +143,7 @@ function emptyChapterForm(name = '', opening = false) {
 
 const proEditorMaterials = require('../utils/publish/pro-editor-materials.js');
 const proEditorStory = require('../utils/publish/pro-editor-story.js');
+const storyMoments = require('../utils/publish/story-moments.js');
 const storyInline = require('../utils/publish/story-inline.js');
 const { safeDecode } = require('../../../utils/safe-decode.js');
 // 段首哨兵:非首段的 textarea 前面垫一个零宽空格。微信 textarea 在段首按退格不发任何事件,
@@ -310,6 +311,7 @@ const diceRun = require('./theme-dice-run.js'); // 掷骰一局
 const initialCarry = require('./theme-initial-carry.js'); // 文档二 L1;L2 线索与物品 · 物品一组;初始状态 · 开局带着
 const themeMedia = require('./theme-media.js');
 const imageUrl = require('../../../utils/image-url.js'); // L03-099:编辑器缩略图按槽位出图(img.wxs fit)
+const { isCarol } = require('../../../utils/xmas-gate.js');
 const themeCast = require('./theme-cast.js');
 const themeCorridor = require('./theme-corridor.js');   // r17-L10 沿途语音
 const storyCast = require('../utils/publish/story-cast.js'); // 角色(cast-contract-1119)
@@ -403,8 +405,10 @@ Page({
     storyCover: '',
     // 编辑器原型 v2(l-editor):顶部添加栏;章节开始 / 结束卡的话;图片组各格;分支任务弹窗
     storyAddItems: STORY_ADD_ITEMS,
+    storyTools: [STORY_ADD_ITEMS[0], themeCast.STORY_LINE_ITEM, ...STORY_ADD_ITEMS.slice(1)],
     storyMoreItems: STORY_MORE_ITEMS,
     storyScene: '',
+    storyArtwork: { main: {}, pv: {} },
     storyAbc: ['A', 'B', 'C'],
     storyCaps: { open: '', end: '', next: '' },
     storyGalleryCells: {},
@@ -1313,6 +1317,12 @@ Page({
 
   // 编辑器派生态:有格式的段切成小段、编号列表的序号、字数、封面。只在块变化时算一次。
   // 章节开始卡的画面 = 玩家走到这一章看到的背景:主题外观 + 这一章自己的子样式
+  _storyBarStyle(chrome, menu) {
+    if (!menu || !(menu.bottom > menu.top)) return '';
+    const height = 44;
+    const top = Math.max(0, (menu.top + menu.bottom - height) / 2);
+    return 'box-sizing:content-box;height:' + height + 'px;padding-top:' + top + 'px;padding-right:' + chrome.actionRight + 'px';
+  },
   _storySceneOf(chapter) {
     const look = storyThemeLook.normalizeLook(this.data.formData && this.data.formData.look);
     return look.style + '-' + String((chapter && chapter.atmospherePreset) || look.palette || 'DEFAULT').toUpperCase();
@@ -1384,21 +1394,28 @@ Page({
       return;
     }
     if (!this.createSelectorQuery) return;
-    const sel = isPv ? '#storyScenePvCv' : '#storySceneCv';
+    // 原生画布会越过滚动裁剪和弹层。只在离屏绘制，展示层和自选封面一样用 image。
+    const snapshot = !this.data.storyCarol;
+    const sel = snapshot ? (isPv ? '.pvl--page' : '.ed-cap__cover') : (isPv ? '#storyScenePvCv' : '#storySceneCv');
     const chapter = isPv ? (this.data.popChapter ? this.data.chapterForm : this._storyChapter()) : this._storyChapter();
-    const weather = chapter && chapter.weather ? String(chapter.weather).toLowerCase() : '';
+    const sky = this.data.storyCarol ? {} : storyThemeLook.chapterLook(this.data.formData.look, frame);
+    const weather = String(sky.weather || (chapter && chapter.weather) || '').toLowerCase();
     this._loadStorySceneMod('protoWorld').then((protoWorld) => {
       if (!protoWorld || !alive()) return;
-      this.createSelectorQuery().select(sel).fields({ node: true, size: true }).exec((res) => {
+      this.createSelectorQuery().select(sel).fields({ node: !snapshot, size: true }).exec((res) => {
         if (!alive()) return;
         const item = res && res[0];
-        const cv = item && item.node;
-        const W = Math.max(1, Math.round((item && item.width) || 0));
-        const H = Math.max(1, Math.round((item && item.height) || 0));
-        if (!cv || !W || !H) return;
+        if (!item || !item.width || !item.height) return;
+        const W = Math.max(1, Math.round(item.width));
+        const H = Math.max(1, Math.round(item.height));
         const dpr = Math.min(2, (wx.getSystemInfoSync && wx.getSystemInfoSync().pixelRatio) || 1);
-        cv.width = Math.round(W * dpr);
-        cv.height = Math.round(H * dpr);
+        const size = { width: Math.round(W * dpr), height: Math.round(H * dpr) };
+        const cv = snapshot ? wx.createOffscreenCanvas({ type: '2d', ...size }) : item.node;
+        if (!cv) return;
+        if (!snapshot) {
+          cv.width = size.width;
+          cv.height = size.height;
+        }
         const ctx = cv.getContext('2d');
         if (!ctx) return;
         if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1409,16 +1426,30 @@ Page({
         this._storySceneWorlds[key] = world;
         protoWorld.backdrop(world, ctx);
         if (style === 'STARDUST' && typeof protoWorld.draw === 'function') protoWorld.draw(world, ctx, Date.now(), true);
+        const display = () => {
+          if (!snapshot || !alive()) return;
+          const show = url => {
+            if (url && alive()) this.setData({ ['storyArtwork.' + key]: { scene: raw, url } });
+          };
+          wx.canvasToTempFilePath({
+            canvas: cv, fileType: 'png',
+            success: result => show(result.tempFilePath),
+            fail: () => { if (alive() && cv.toDataURL) show(cv.toDataURL('image/jpeg', 0.92)); },
+            complete: () => { cv.width = cv.height = 0; },
+          });
+        };
         if (style === 'SURVIVAL' || weather) {
           this._loadStorySceneMod('weatherLive').then((weatherLive) => {
-            if (!weatherLive || !alive()) return;
+            if (!alive()) return;
+            if (!weatherLive) return display();
             const wxKey = weather || (protoWorld.WEATHER_OF && protoWorld.WEATHER_OF[pal]) || 'storm';
             const off = wx.createOffscreenCanvas ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }) : null;
             const live = weatherLive.create(wxKey, W, H, { sky: style === 'SURVIVAL', light: wxKey === 'rain' || wxKey === 'fog', lite: true, offscreen: off });
             weatherLive.step(live, Date.now(), { reduced: true });
             weatherLive.draw(live, ctx);
+            display();
           });
-        }
+        } else display();
       });
     });
   },
@@ -1486,7 +1517,12 @@ Page({
     const rolePatch = this._storyRolePatch();
     const derived = this._storyDerived(chapters[chapterIndex], chapterIndex);
     this._pendingInsertAt = null;
+    const storyPickupItems = isCarol(this.data.editingTopicId) || this.data.editScope !== 'FULL' ? [] : this._storyPickupItems();
+    const storyPickupNames = Object.create(null);
+    storyPickupItems.forEach(item => { storyPickupNames[item.id] = item.name; });
     this._setChapters(chapters, {
+      storyCarol: isCarol(this.data.editingTopicId),
+      storyPickupItems, storyPickupNames,
       storyWhenOptions: when.storyWhenOptions,
       storyWhenLabelOf: when.storyWhenLabelOf,
       storyEditor: { show: true, chapterIndex, focusBlockKey: '', focusCursor: -1, selectedBlockKey: '', kb: 0 },
@@ -1883,8 +1919,54 @@ Page({
 
   // 故事中的玩法选择：相册物化为展示块，其余模板继续走节点配置。
   insertStoryGameAt(e) {
+    if (!this.data.storyCarol && this.data.popChapterNodes) return;
     this.insertStoryNodeAt({ currentTarget: { dataset: { index: e.currentTarget.dataset.index, kind: 'game' } } });
-    this.showTemp();
+    if (this.data.storyCarol || this.data.popChapterNodes) this.showTemp();
+  },
+  _storyPickupItems() {
+    const form = this.data.formData;
+    let config;
+    try { config = this._runtimeConfig(); }
+    catch (_) { return []; } // 配置损坏时仍能进入正文，保存时不会把无效引用当物品。
+    return storyMoments.catalog(config, diceRun.runOf(form.journeyRules));
+  },
+  onPickupParagraph(e) {
+    const row = this.data.pickupParagraphs[Number(e.detail.value)];
+    if (row) this.setData({ pickupParagraph: row });
+  },
+  onStoryPickupDelete(e) {
+    if (this.data.storyCarol || this.data.editScope !== 'FULL' || !this.data.storyEditor.show) return;
+    const { blockkey: key } = e.currentTarget.dataset;
+    if (this._storyChapter().blocks.some(b => b.key === key && b.type === 'storyPickup')) this.removeStoryMedia(e);
+  },
+  onStoryPickupChange(e) {
+    if (this.data.storyCarol || this.data.editScope !== 'FULL' || !this.data.storyEditor.show) return;
+    const picked = this.data.storyPickupItems[Number(e.detail.value)];
+    const item = picked && this._storyPickupItems().find(x => x.id === picked.id);
+    if (!item) return cyToast('请重新选择物品');
+    const { blockkey: blockKey } = e.currentTarget.dataset;
+    const blocks = this._storyChapter().blocks;
+    const current = blockKey && blocks.find(b => b.key === blockKey && b.type === 'storyPickup');
+    if (current && current.itemId === item.id) return;
+    if (storyMoments.usedItems(this.data.formData.chapters).has(item.id)) return cyToast('同一物品只能在故事中放一次');
+    if (blockKey) {
+      if (!current) return;
+      this._pushUndo();
+      this._storyCommand({ type: 'updatePlainBlock', blockKey, patch: { itemId: item.id } });
+      this._storyUndoBar('已更换物品');
+      return;
+    }
+    const row = this.data.pickupParagraph;
+    if (this.data.storySheet !== 'more' || !row) return;
+    const at = blocks.findIndex((b, i) => b.key === row.key && storyMoments.canInsert(blocks, i));
+    if (at < 0) return cyToast('请先选择正文段落');
+    this._storyPendingCaret = null;
+    this._storyAddAt = null;
+    this._pushUndo();
+    if (this._insertStoryMedia('storyPickup', at + 1, { itemId: item.id })) {
+      this.closeStorySheet();
+      this._storyUndoBar('已添加物品');
+    }
   },
   _insertAlbumTemplate(template) {
     const parsed = advancedGameConfig.parse(template.advancedConfigJson);
@@ -1898,6 +1980,7 @@ Page({
     }
     const inserted = this._insertStoryMedia('dream', this._pendingInsertAt, {
       title: template.title || '相册', images: parsed.value.album.images,
+      ...(!this.data.storyCarol ? storyMoments.feedback(parsed.value.outcomeRules?.pass) : {}),
     });
     if (inserted) { this._pendingInsertAt = null; this.setData({ popChapterNodes: false, selectedTempId: null, selectedTempInfo: null }); }
     return true;
@@ -2088,6 +2171,82 @@ Page({
 
 
 
+  // 底栏预览和提交共用章节投影，预览只传当前章。
+  previewStoryChapter(e) {
+    if (this.data.storyCarol) return this.openStoryPreviewPop(e);
+    if (this._navigating) return;
+    const { formData: form, popChapter, chapterForm } = this.data;
+    const adding = popChapter && this.data.popChapterAction == 0;
+    const i = adding ? form.chapters.length : Number(popChapter ? this.data.popChapterIndex : this.data.storyEditor.chapterIndex);
+    const source = adding ? chapterForm : form.chapters[i];
+    if (!source) return;
+    const current = Object.assign({}, source, popChapter && chapterSheetPatch(chapterForm, form.productType));
+    let chapter, nodes;
+    try {
+      const byStops = Number(form.productType) === 2 && this.data.editScope === 'FULL' && diceRun.runOf(form.journeyRules);
+      chapter = this._storyPayloadChapter(byStops ? diceRun.orderChapter(current) : current, i);
+      storyMoments.project(chapter, i, this._storyPickupItems(), null,
+        storyMoments.usedItems(form.chapters.filter((_, at) => at !== i)));
+      chapter.id = chapter.id || current._localId || this.data.draftUuid || this._genLocalId();
+      const number = this.data.chapterNumbers[i] || (adding ? form.chapters.filter(c => !c.opening && !c.ending).length + 1 : 0);
+      if (number && !chapter.opening && !chapter.ending) chapter.idxLabel = '第' + number + '章';
+      const beats = popChapter && !adding ? this._corridorKept() : require('../utils/publish/story-corridor.js').parse(form.journeyStory).beats;
+      chapter.corridorBeats = (beats || []).filter(b => this._corridorMine(b, i));
+      nodes = chapter.nodes.map(n => this._storyPreviewNode(n, chapter.id));
+    } catch (err) { cyToast(err.message || '请先补全本章内容'); return; }
+    delete chapter.nodes;
+    chapter.blocks.forEach(b => {
+      if (Number.isInteger(b.nodeIndex) && nodes[b.nodeIndex]) b.nodeId = nodes[b.nodeIndex].nodeId;
+    });
+    const look = storyThemeLook.normalizeLook(form.look);
+    Object.assign(look, storyThemeLook.chapterLook(look, i), { palette: chapter.atmospherePreset || look.palette });
+    delete look.times;
+    delete look.weathers;
+    const data = {
+      startStory: true, productType: form.productType, mode: form.productType,
+      topicName: form.name, topicDesc: form.description, topicCover: form.imgUrl,
+      look, diceRun: { enabled: !!this.data.diceOn }, chapters: [chapter], nodes,
+      castConfig: chapter.castOn === false ? null : form.castConfig, thoughts: thoughtListOf(form.journeyRules),
+    };
+    this.destroyPreviewAudio();
+    this._navigating = true;
+    wx.navigateTo({
+      url: '/pages/play/index?preview=1',
+      success: res => wx.nextTick(() => {
+        if (this._unloaded) return;
+        const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+        const player = pages[pages.length - 1];
+        // 仅向自己刚打开的隔离预览交付。页面还没就绪时走同次导航的事件通道。
+        if (pages[pages.length - 2] !== this || player.route !== 'pages/play/index'
+            || !player.data.isPreview || player._playDisposed || typeof player.applyPreviewData !== 'function') {
+          res.eventChannel.emit('storyChapter', data);
+          return;
+        }
+        if (data.castConfig && player._castSet && player._rememberCast) player._castSet(player._rememberCast('', data.castConfig));
+        player.applyPreviewData(data);
+      }),
+      fail: () => cyToast('预览没有打开，请重试'),
+      complete: () => { this._navigating = false; },
+    });
+  },
+
+  // 只带题面与玩法类型，不把模板的完整配置、答案或比赛状态交给预览页。
+  _storyPreviewNode(n, chapterId) {
+    const t = Object.assign({}, n.templateInfo, (this._templateDetailsById || {})[n.templateId]);
+    const parsed = advancedGameConfig.parse(t.advancedConfigJson);
+    const kit = !parsed.error && require('../utils/publish/advanced-game-preview.js').buildPreviewKit(parsed.value, { title: t.title });
+    return {
+      nodeId: n.id || n.clientNodeKey, chapterId, name: n.name, address: n.address,
+      description: n.description, imgUrl: n.imgUrl, audioUrl: n.audioUrl, hookText: n.hookText,
+      gameTitle: t.title, validationMethod: t.validationMethod, hasGame: !!n.templateId,
+      previewKit: kit || null, advancedConfigJson: kit ? JSON.stringify({ [kit.type]: { enabled: true } }) : '',
+      question: t.questionName || t.question, questionImg: t.questionImg, questionAudio: t.questionAudio,
+      options: t.options || { A: t.questionA, B: t.questionB, C: t.questionC, D: t.questionD },
+      optionMedia: require('../utils/publish/option-media.js').fromJson(t.questionOptionMediaJson || t.optionMedia),
+      storyText: t.storyText, storyImg: t.storyImg, duration: t.duration, hint1: t.hint1, hint2: t.hint2,
+    };
+  },
+
   // ── 玩家端弹窗预览(编辑器原型 v2 · 6):主题开始 / 章节开始 / 章节结束 / 玩法开始 / 玩法结束 / 分支选择。
   //    按主题的画面风格(formData.look)着色;底部切阶段 / 风格 / 配色只改预览自己的状态,不写回主题设置。
   //    内容只用作者已经写的东西(章节名、开场白、结语、模板名、分支),没有的就空着,不编数字。
@@ -2129,7 +2288,9 @@ Page({
     const blocks = chapter.blocks || [];
     const style = storyThemeLook.styleOf(pv.style) || storyThemeLook.styleOf(storyThemeLook.DEFAULT_STYLE);
     const palLabel = storyThemeLook.paletteLabel(style.value, pv.palette);   // theme-settings-1208:子类名按外观(纸名 / 天气 / 时段)
-    const lookClass = 'look--' + style.value.toLowerCase() + ' look-palette--' + String(pv.palette).toLowerCase();
+    const lookClass = this.data.storyCarol ? 'look--' + style.value.toLowerCase() + ' look-palette--' + String(pv.palette).toLowerCase()
+      : storyThemeLook.lookClass({ ...storyThemeLook.normalizeLook(this.data.formData.look), style: style.value, palette: pv.palette })
+        + (this.data.diceOn ? ' look-dice' : '');
     const caps = this.data.popChapter ? { open: chapter._capOpen, end: chapter._capEnd, next: chapters[chapterIndex + 1] ? '下一章 · ' + (chapters[chapterIndex + 1].name || '') : '结束主题' } : (this.data.storyCaps || { open: '', end: '', next: '结束主题' });
     const byKey = (type) => blocks.find((b) => b && b.type === type && b.key === pv.blockKey) || blocks.find((b) => b && b.type === type);
     let card = { kick: '', title: '', body: '', meta: '', cta: '', opts: [], mark: '' };
@@ -2180,6 +2341,7 @@ Page({
       const chapters = JSON.parse(JSON.stringify(this.data.formData.chapters));
       const rest = String(current.imgArr || '').split(/[,;]/).filter(Boolean).slice(1);
       chapters[chapterIndex].imgArr = [url].concat(rest).join(',');
+      if (!this.data.storyCarol) this._cleanupStoryScene('main');
       this._setChapters(chapters, { storyCover: url });
     }, 1);
   },
@@ -2234,10 +2396,17 @@ Page({
     } else if (kind === 'line') {
       // 对白:先问「谁在说话」,选完才落块(旁白 = 普通段落)
       this._storyAddAt = anchor.index;
-      this._openSpeakerSheet('');
+      this.chooseStorySpeaker();
     } else if (kind === 'gallery' || kind === 'more') {
       this._storyAddAt = anchor.index;
-      this.setData({ storySheet: kind });
+      if (kind === 'more' && !this.data.storyCarol && this.data.editScope === 'FULL') {
+        const rows = [];
+        this._storyChapter().blocks.forEach((b, i, blocks) => {
+          if (storyMoments.canInsert(blocks, i)) rows.push({ key: b.key, index: i, number: rows.length + 1, label: (rows.length + 1) + ' · ' + b.content.trim().slice(0, 32) });
+        });
+        const row = rows.filter(r => r.index < anchor.index).pop() || rows[0];
+        this.setData({ storySheet: kind, pickupParagraphs: rows, pickupParagraph: row || null });
+      } else this.setData({ storySheet: kind });
     } else if (kind === 'branch') {
       this._pushUndo();
       const key = this._insertStoryMedia('branch', anchor.index, {});
@@ -2250,7 +2419,9 @@ Page({
       this.insertStoryImageAt(dataset);
     } else if (kind === 'node' || kind === 'game') {
       const chapter = this._storyChapter();
-      if (kind === 'game' || (chapter && chapter.opening)) this.insertStoryGameAt(dataset); else this.insertStoryNodeAt(dataset);
+      if (kind === 'game' || (chapter && chapter.opening) || (!this.data.storyCarol && !this.data.storyPendingMaterialLocalId)) {
+        this.insertStoryGameAt(dataset);
+      } else this.insertStoryNodeAt(dataset);
     }
   },
 
@@ -2262,6 +2433,16 @@ Page({
     this.setData({ storySheet: '' });
     this._pushUndo();
     if (this._insertStoryMedia('gallery', index, { layout: n })) this._storyUndoBar('已添加图片');
+  },
+  chooseStorySpeaker(e) {
+    if (e && this.data.storyEditor.preview) return;
+    if (e && (this.data.storyCarol || (this.data.castOn && this._storyChapter().castOn !== false))) {
+      return this.onStoryLineSpeakerTap(e);
+    }
+    this._openSpeakerSheet(e ? e.currentTarget.dataset.blockkey : '');
+    if (!this.data.storyCarol && (!this.data.castOn || this._storyChapter().castOn === false)) {
+      this.setData({ storySpeakers: storyCast.speakerOptions(null) });
+    }
   },
   // 「更多」:九宫格 = 9 格图片组;相册 = 先选一张再落块(空相册存不进去);分割线直接落
   onStoryMorePick(e) {
@@ -2525,19 +2706,20 @@ Page({
   // 「写了字但整段不要了」—— 有内容才值得二次确认。
   removeStoryText(e) {
     const blockKey = e.currentTarget.dataset.blockkey;
+    const remove = () => {
+      try {
+        this._pushUndo();
+        this._storyCommand({ type: 'removeText', blockKey }, { 'storyEditor.selectedBlockKey': '' });
+        this._storyUndoBar('已删除段落');
+      } catch (error) {
+        cyToast(app.getRequestErrorMessage(error, '删除失败'));
+      }
+    };
+    if (!this.data.storyCarol) return remove();
     modal.show({
       title: '删除这段文字？',
       content: '前后的文字块会保持原样，不会自动合并。',
-      success: (res) => {
-        if (!res.confirm) return;
-        try {
-          this._pushUndo();
-          this._storyCommand({ type: 'removeText', blockKey }, { 'storyEditor.selectedBlockKey': '' });
-          this._storyUndoBar('已删除段落');
-        } catch (error) {
-          cyToast(app.getRequestErrorMessage(error, '删除失败'));
-        }
-      },
+      success: (res) => { if (res.confirm) remove(); },
     });
   },
 
@@ -2582,6 +2764,7 @@ Page({
 
   removeStoryNode(e) {
     const blockKey = e.currentTarget.dataset.blockkey;
+    if (!this.data.storyCarol) return this._removeStoryNodeNow(blockKey);
     modal.show({
       title: '确认删除节点',
       content: '删除后 5 秒内可以撤销，过后不可恢复。',
@@ -3062,6 +3245,7 @@ Page({
     // 不上屏 —— 原来那句唯一的 WXML 用法(「愿意商家参与 / 开放给商家市场」按入口切文案)
     // 已按 0905 用户拍板删掉,再走 setData 就是白渲染一次。放实例属性。
     this._lockClub = !!options.clubId;
+    const chrome = resolveMenuChrome(windowInfo, menuButtonInfo);
     this.setData({
       editingTopicId,
       editLoading: !!editingTopicId,
@@ -3070,7 +3254,8 @@ Page({
       'formData.name': options.templateName ? safeDecode(options.templateName) : '',
       'formData.clubId': options.clubId || '',   // 从俱乐部入口发团:预选并锁定归属
       'editingTicket.mode': entryMode,
-      chrome: resolveMenuChrome(windowInfo, menuButtonInfo),
+      chrome,
+      storyBarStyle: this._storyBarStyle(chrome, menuButtonInfo),
     });
 
     // movable-view y 单位是 px,把行定高按屏宽折算成 px。
@@ -3236,6 +3421,9 @@ Page({
     }));
     // 结局 = 结局章(2026-09-24):带 chapterId 的结局挂回那一章;老结局(没有 chapterId)转成新的结局章,
     // 下次保存就按章存 —— 作者不用手工搬。
+    if ((!detail.editScope || detail.editScope === 'FULL') && !isCarol(topic.id || this.data.editingTopicId)) {
+      storyMoments.restore(rawChapters, detail.journeyStory || topic.journeyStoryJson);
+    }
     const attached = storyEnding.attachEndingsToChapters(rawChapters, detail.journeyStory || topic.journeyStoryJson);
     const chapters = attached.chapters.concat(attached.legacy.map((item) => this._endingChapterFrom(item)));
     this._hydrateStructureAlts(detail, chapters);
@@ -3933,6 +4121,7 @@ Page({
         fragmentText: n.fragmentText || ''
       }))
     }));
+    if (!isCarol(sourceData.id) && !draft.formData) storyMoments.restore(chapters, sourceData.journeyStory);
     const pendingMaterials = Array.isArray(draft.pendingMaterials)
       ? JSON.parse(JSON.stringify(draft.pendingMaterials)) : [];
     chapters.forEach((chapter) => {
@@ -4097,6 +4286,7 @@ Page({
 
     this._assignPendingLocalId = '';
     this.setData({
+      storyCarol: isCarol(this.data.editingTopicId), chapterSlide: false,
       popChapterAction: 0,
       popChapter: true, chapterVideoError: '', 'mounted.chapter': true,
       popChapterIndex: chapterIndex,
@@ -4165,8 +4355,13 @@ Page({
       atmospherePreset: normalizeAtmosphere(newChapters.atmospherePreset),
     });
     this._assignPendingLocalId = '';
+    const lostLines = diceRun.runOf(this.data.formData.journeyRules)?.lostLines;
     this.setData({
+      storyCarol: isCarol(this.data.editingTopicId),
+      chapterSlide: !!(this.data.chapterSettingsFromStory && this.data.chapterSlide),
       chapterForm: chapterForm,
+      chapterLostLines: Array.isArray(lostLines) ? lostLines.join('\n') : '',
+      chapterLostEdited: false,
       popChapter: true, chapterVideoError: '', 'mounted.chapter': true,
       popChapterAction: 1,
       popChapterIndex: chapterIndex,
@@ -4290,6 +4485,11 @@ Page({
   // 章节剧情:弹窗内唯一编辑入口(2026-08-10 从章节卡的页面内 textarea 迁来)
   onChapterDescInput(e) {
     this.setData({ 'chapterForm.description': e.detail.value });
+  },
+
+  onChapterLostInput(e) {
+    if (this.data.storyCarol || this.data.editScope !== 'FULL' || !this.data.diceOn) return;
+    this.setData({ chapterLostLines: e.detail.value, chapterLostEdited: true });
   },
 
   onChapterAtmosphereSelect(e) {
@@ -4490,18 +4690,34 @@ Page({
       // L03-041:不原地改 this.data。弹层开着时故事流可能已改了本章的块、节点和概述，
       // 只回写弹层自己的字段，避免用打开时的整章快照把那些改动盖掉。
       const chapters = that.data.formData.chapters.slice();
+      let lostRun;
+      if (this.data.chapterLostEdited && this.data.diceOn && !this.data.storyCarol && this.data.editScope === 'FULL') {
+        const run = diceRun.runOf(this.data.formData.journeyRules);
+        if (!run || !run.enabled) return false;
+        const lines = this.data.chapterLostLines.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length > 5) { cyToast('掷输后续最多 5 行'); return false; }
+        if (lines.join('\n').length > 600) { cyToast('掷输后续最多 600 字'); return false; }
+        lostRun = { ...run };
+        if (lines.length) lostRun.lostLines = lines;
+        else delete lostRun.lostLines;
+      }
       if (!this._chapterVoiceReady()) return false;
       if (!this._saveChapterRules()) return false;
       this._chapterRulesOpenFor = null;
       this._pushUndo();
+      if (lostRun) {
+        this.onDiceRunChange({ detail: { value: lostRun } });
+        const saved = diceRun.runOf(this.data.formData.journeyRules);
+        if (!saved || JSON.stringify(saved.lostLines) !== JSON.stringify(lostRun.lostLines)) return false;
+      }
       this._saveChapterVoice();
       chapters[chapterIndex] = Object.assign({}, chapters[chapterIndex], chapterSheetPatch(newChapter, this.data.formData.productType));
       this.destroyPreviewAudio(); // R9-36:完成编辑=弹层关闭,正在播的本章旁白一起收
       this._assignPendingLocalId = '';
       this._setChapters(chapters, {
         'popChapter': false,
-        // 重置表单
-        chapterForm: emptyChapterForm()
+        // 退场时保留原画面，下次打开由 showEditChapter 填入最新数据。
+        chapterForm: this.data.chapterSlide ? this.data.chapterForm : emptyChapterForm()
       }, undefined, chapterIndex);
       // 从故事流进来的:完成只收章节设置,回到正在写的地方
       if (this.data.chapterSettingsFromStory) {
@@ -4516,7 +4732,7 @@ Page({
           storyCaps: derived.storyCaps,
           storyGalleryCells: derived.storyGalleryCells,
           storyBranchToLabel: derived.storyBranchToLabel,
-        });
+        }, () => { if (!this.data.storyCarol) this._renderStoryScene('main'); });
       }
     }
 
@@ -4529,8 +4745,20 @@ Page({
   // 叠不叠层不需要额外的层级机制 —— pop-model z-index=333 本来就压在 story-editor(240)之上,
   // 这里只是**不关故事流**而已;下层压暗由 .story-editor.is-stacked 负责。
   openChapterSettingsFromStory(e) {
-    this.setData({ chapterSettingsFromStory: true });
+    if (!this.data.storyCarol && this.data.popChapter) return;
+    this.setData({ chapterSettingsFromStory: true, chapterSlide: !this.data.storyCarol && !readReducedMotion() });
     this.showEditChapter(e);
+  },
+
+  addChapterCast() {
+    if (!this.data.storyCarol && this.data.chapterCast.length >= 6) return;
+    this.addCastMember();
+  },
+  selectChapterCast(e) {
+    const id = e.currentTarget.dataset.id;
+    const ids = this.data.chapterForm.castIds || [];
+    if (!this.data.storyCarol && !ids.includes(id) && ids.length >= 6) return cyToast('每章最多 6 人');
+    this.toggleChapterCast(e);
   },
 
   // 关闭章节弹框
@@ -7716,7 +7944,7 @@ Page({
     }
     const draft = !!(options && options.draft);
     const productType = Number(this.data.formData.productType) === 2 ? 2 : 1;
-    let chapters, journeyRules, castConfig;
+    let chapters, journeyRules, journeyStory, castConfig;
     try {
       const currentRules = this.data.editScope !== 'FULL' ? this.data.formData.journeyRules || ''
         : diceRun.rulesForSave(this.data.formData, this._routeGraph);
@@ -7727,6 +7955,10 @@ Page({
       journeyRules = this.data.editScope === 'WHITELIST' ? currentRules
         : require('./theme-d20.js').withoutPlaySetup(attributeBinding.requestRules(currentRules, this._loadedAttributeRules || '', this.data.attributeRegistrySnapshot));
       chapters = this._buildSubmitChapters(productType);
+      journeyStory = storyEnding.withoutEndingList(this.data.formData.journeyStory);
+      if (this.data.editScope === 'FULL' && !isCarol(this.data.editingTopicId)) {
+        journeyStory = storyMoments.pack(chapters, journeyStory, this._storyPickupItems());
+      }
       castConfig = themeCast.payloadOf(this, draft || !!(options && options.quiet));
     } catch (error) {
       // 组装章节 payload 抛错(节点引用失效等)时点「确认发布」原来是静默无反应 —— 兜住给提示。
@@ -7813,7 +8045,7 @@ Page({
       journeyRules: journeyRules || null,
       themeRuntimeConfig: this._runtimePayload(), look: this._lookPayload(),
       // 结局都在章节上(结局章):剧情里的结局清单交给服务端按章重建
-      journeyStory: storyEnding.withoutEndingList(this.data.formData.journeyStory) || null,
+      journeyStory: journeyStory || null,
       // 角色(cast-contract-1119):没开过就不带这个键,老主题的请求一字不变
       ...(castConfig ? { castConfig } : {}),
       publishMode: this.data.aiSimple ? 'ai_simple' : 'pro',
@@ -8576,6 +8808,8 @@ Page({
       if (this._initialSessionWait && !this._creatorOwner && memberId(app) && !this._loginPending) this._resumeCreatorLoad();
       return;
     }
+    if (!this.data.storyCarol && this.data.storyEditor.show && !this.data.storyCover) this._renderStoryScene('main');
+    if (!this.data.storyCarol && this.data.storyPreviewPop.show && !this.data.storyPreviewPop.cover) this._renderStoryScene('pv');
     this.syncNodeGameSwitchWithTemplate();
     if (this._editingBoundTemplateId && this.data.popChapterNodes) this._loadNodeTemplateDetail(this.data.nodesForm);
     this._editingBoundTemplateId = 0; // L03-071:回到本页就消费掉,不留给之后无关的 onShow
@@ -8890,6 +9124,11 @@ Page({
   inspectAdoptedTemplates() {
     this.setData({ nodeSheetView: 'games' });
   },
+  _pickingStoryGame() {
+    return !this.data.storyCarol && this.data.storyEditor.show && this.data.popChapterNodes
+      && this.data.nodeSheetView === 'games' && this._pendingInsertAt != null
+      && this.data.popChapterNodesAction === 0 && this.data.nodesForm._storyGame;
+  },
   // L03-183:返回 'bound' | 'pending'(详情还在读,读回后再绑,绑上时调 onBound)| 'rejected'
   _bindNodeTemplate(selectedTemplate, onBound) {
     if (!Object.prototype.hasOwnProperty.call(selectedTemplate, 'advancedConfigJson')) {
@@ -8929,6 +9168,7 @@ Page({
         .concat(Object.keys(previous.items || {}).map(key => ({ key, kind: 'ITEM' }))) : [];
     const binding = slots.length ? templateBinding.reconcile(slots, selectedTemplate.id, previous, previousSlots,
       this.data.formData.journeyRules, this.data.formData.themeRuntimeConfig, selectedTemplate) : null;
+    const insert = this._pickingStoryGame();
     const currentNode = Object.assign({}, this.data.nodesForm, { templateId: selectedTemplate.id });
     this._nodeBindingSlots = slots;
     this._nodeBindingDraft = binding;
@@ -8946,6 +9186,8 @@ Page({
       'nodesForm.name': String(this.data.nodesForm.name || '').trim() || selectedTemplate.title || '',
     });
     this._openNodePlanEndings(selectedTemplate, previous);
+    // 作者已确定模板；需要绑定资源或结局时，仍由原表单收齐再确认。
+    if (insert && !slots.length && !this.data.nodePlanEndingRows.length) this.confirmNode();
     return 'bound';
   },
   _openNodeBinding(node) {
@@ -9244,6 +9486,7 @@ Page({
   },
   // 返回按钮：回到节点详情视图
   backToNodeDetail: function () {
+    if (this._pickingStoryGame() && !this.data.nodesForm.templateId) return this.cancelPopChapter();
     this._nodeTemplateLoadToken = (this._nodeTemplateLoadToken || 0) + 1;
     this._loadingSelectedTemplate = 0;
     // 开关开了却没选模板就退回来:开关跟着关(开关态按 templateId 派生),别留「开着但没挂玩法」的假已配置
