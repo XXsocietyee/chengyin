@@ -109,7 +109,7 @@ test('第 N 章完成：四套用自己开场的那种章号，用时和站数�
     for (const [style, art] of [['STARDUST', 'pyr'], ['PAPER', 'gp'], ['SURVIVAL', 'fogView'], ['CYBER', 'boardView']]) {
       const c = show(style); await sleep(20); assert.deepEqual([c.data.endCard, c.data.cap.k, c.data.cap.t, c.data.cap.go, c.data.capIn], [null, '第一章完成', '最后一夜', '去下一站 登记簿上的四个人', true], style); assert.ok(c.data[art], style + ' 没有章号'); assert.deepEqual(c.data.endStats, [{ k: '用时', v: '00:10' }, { k: '站', v: '3/3' }])
       if (art === 'pyr') assert.equal(c.data.pyr.faces[0].img, 'a', '正对的是刚走完的这一章'); if (art === 'gp') assert.equal(c.data.gp.chars.map((x) => x.c).join(''), '第一章'); if (art === 'fogView') assert.equal(c.data.fogView.num, '1')
-      c.onTap(); assert.equal(c.data.out, true); await sleep(1000); assert.deepEqual(c.sent, [['continue']], style)
+      c.onTap(); assert.equal(c.data.out, true); await sleep(1000); assert.deepEqual(c.sent, [['bare'], ['continue']], style)
     }
     const plain = show('PAPER', { dice: false }); assert.equal(plain.data.cap, null); assert.deepEqual([plain.data.endCard.kicker, plain.data.endCard.next], ['第 1 章完成', '登记簿上的四个人'])
   } finally { global.wx = was }

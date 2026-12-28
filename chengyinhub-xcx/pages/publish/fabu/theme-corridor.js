@@ -69,12 +69,12 @@ const methods = {
   _corridorKept() { return this.data.chapterVoiceOn ? this._corridor : (this._corridor || []).filter((b) => !this._corridorMine(b)); },
   _chapterVoiceReady() {
     if (!this.data.storyCarol && this.data.chapterVoiceOn && !(this._corridor || []).some(b => this._corridorMine(b))) {
-      cyToast('沿途语音：请添加一条语音或关闭开关');
+      cyToast('请添加沿途语音或关闭开关');
       return false;
     }
     const kept = this._corridorKept() || [];
     if (kept.some(b => pendingVoice.has(b))) {
-      cyToast('沿途语音：录音上传或配音生成中，请稍后再完成');
+      cyToast('沿途语音生成中，请稍后重试');
       return false;
     }
     const errs = storyCorridor.issues(kept);

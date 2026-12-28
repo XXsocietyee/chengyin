@@ -380,7 +380,7 @@ Component({
       }).exec();
     },
     _fade() {
-      if (this.data.first || this.data.lead) this.triggerEvent('bare');   // 底下的章名先露，淡掉的时候屏上一直有字
+      if (this.data.first || this.data.lead || (this.data.endOnly && this.data.look && this.data.look.dice)) this.triggerEvent('bare');   // 底下的章名先露，淡掉的时候屏上一直有字
       this.setData({ out: true });
       // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
       this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
