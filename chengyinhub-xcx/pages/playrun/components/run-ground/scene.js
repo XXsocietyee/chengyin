@@ -291,7 +291,7 @@ function createScene(o) {
     soon(fn) { after('soon', 34, fn); },
     /* 气泡淡掉用多久，见 index.wxss 的 is-bye */
     fade(fn) { cancel('fade'); after('fade', 250, fn); },
-    stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); pic.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } if (glow) { glow.c.width = glow.c.height = 1; glow = null; } last = ''; },
+    stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); pic.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = pad.x = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } if (glow) { glow.c.width = glow.c.height = 1; glow = null; } last = ''; },
     /* 它有没有得画了；图取不到也算，免得一直等 */
     seen() { return !!actor.state.name || sheets && sheets.failed('idle'); },
     sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }

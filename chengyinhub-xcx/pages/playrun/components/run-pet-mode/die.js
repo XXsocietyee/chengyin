@@ -10,7 +10,20 @@ const { createScene } = require('../run-die/engine/scene.js'), { body, FLAT, RAD
 const { FLY } = require('./games/_kit.js');
 const DROP = 13, GRAV = 34;
 function createDie(o) {
-  let S = null; try { S = createScene(o); } catch (e) { return null; }
+  // 暂停后仍可能收到旧帧。只让本次启动的循环进入共用骰子引擎。
+  let loop = null;
+  const clock = {
+    now: () => o.clock.now(),
+    raf(fn) {
+      if (!loop) {
+        const tick = () => { if (loop === tick) fn(); };
+        loop = tick;
+      }
+      return o.clock.raf(loop);
+    },
+    caf(id) { loop = null; o.clock.caf(id); }
+  };
+  let S = null; try { S = createScene({ ...o, clock }); } catch (e) { return null; }
   if (!S.gl) { S.free(); return null; }
   S.view.hz = o.hor; let B = null, home = null, R = RAD, FL = 0, y = 0, vy = 0, act = null, last, off = false;
   const at = () => ({ d: -B.p[2], x: B.p[0] }), hit = v => { if (o.onHit) o.onHit(Object.assign({ v }, at())); };
@@ -42,7 +55,7 @@ function createDie(o) {
     glow(k) { if (!B || act || k === last || k == null) return; last = k; const c = B.k; B.light(true, true); B.tint(k === 'crit' ? c.crit : k ? c.ok : c.no, 620); B.kick(.8); },
     look: () => Object.assign(at(), { body: B }),
     start() { if (B && !off) S.start(); }, stop() { S.stop(); },
-    free() { if (off) return; off = true; act = null; S.free(); }
+    free() { if (off) return; off = true; act = null; S.free(); B = home = null; }
   };
   return D;
 }

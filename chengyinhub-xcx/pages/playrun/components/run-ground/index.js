@@ -64,7 +64,7 @@ Component({
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; this._bare(); },
+    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = this._canvasNode = null; this._key = ''; this._off = this._rest = false; this._bare(); },
     _bare() { this._spot = null; if (this.data.line) this.setData({ line: '', lines: [], bye: false }); },
     /* 只是跟着身子挪：Skyline 在渲染层挪，别处只发位置那两样，不把整句再发一遍 */
     _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || d.bye || v.line !== d.line || a.box !== this._box || (v.tag || '') !== d.tag || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },
@@ -111,15 +111,31 @@ Component({
     _measure() {
       const s = this._s; if (!s) return; this.createSelectorQuery().select('.rg').boundingClientRect().exec(r => {
         if (s !== this._s) return; if (this.data.scene) this._inset(wx.getWindowInfo()); const b = r && r[0]; if (b && b.width && b.height) { this._w = b.width; this._h = b.height; this._x = b.left; this._y = b.top; s.resize(b.width, b.height); this._place(); }
-        if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
+        if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { this._canvasNode = null; if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });
     },
     _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; if (!this._less) this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
     /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
     _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
-    _run() { if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); if (!this._veil) this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
-    _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
+    _run() {
+      if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest || this._tick) return;
+      this._s.resume();
+      const cv = this._cv, tick = () => {
+        if (this._tick !== tick) return; // 取消前已出队的帧不能接管新一轮
+        this._raf = cv.requestAnimationFrame(tick);
+        if (!this._veil) this._pace().frame(Date.now());
+        this._frame();
+      };
+      this._tick = tick;
+      this._raf = cv.requestAnimationFrame(tick);
+    },
+    _halt() {
+      this._tick = null;
+      this._pace().rest();
+      if (this._raf != null && this._cv) this._cv.cancelAnimationFrame(this._raf);
+      this._raf = null;
+    },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; if (this._veil && this._inked) return; this._inked = true; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
@@ -141,7 +157,7 @@ Component({
     zoom() { return this._f ? this._f.k : 0; },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
-    flush() { if (this._raf) this._frame(); },
+    flush() { if (this._tick) this._frame(); },
     /* 上面整个盖着（进场还没让开）：照样往前走，只是不画；第一格画一次，把用到的都备好。掀开那一下补上现在这一格 */
     veil(on) { on = !!on; if (!!this._veil === on) return; this._veil = on; this._pace().rest(); if (!on && this._s) this._s.repaint(); },
     /* 上面盖着面板：钟和画面一起停在这一格 */

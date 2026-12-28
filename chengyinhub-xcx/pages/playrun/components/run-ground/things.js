@@ -26,7 +26,7 @@ function createThings(load, now) {
   /* 同一张只取一次；用过的先留着，太多了再放掉眼下没用到的 */
   function pic(src) {
     if (!src || !load) return null; let e = pool.get(src);
-    if (!e) { const im = load(); if (!im) return null; e = { im, ok: false, n: 0, at: 0 }; pool.set(src, e); im.onload = () => { e.ok = true; got++; }; im.onerror = () => { if (e.n++) { e.at = now() + AGAIN; due = due || e.at; } else { im.src = ''; im.src = src; } }; im.src = src; }
+    if (!e) { const im = load(); if (!im) return null; e = { im, ok: false, n: 0, at: 0 }; pool.set(src, e); im.onload = () => { if (pool.get(src) !== e) return; e.ok = true; got++; }; im.onerror = () => { if (pool.get(src) !== e) return; if (e.n++) { e.at = now() + AGAIN; due = due || e.at; } else { im.src = ''; im.src = src; } }; im.src = src; }
     else if (!e.ok && e.at && now() >= e.at) { e.at = 0; e.im.src = ''; e.im.src = src; }
     return e.ok ? e.im : null;
   }

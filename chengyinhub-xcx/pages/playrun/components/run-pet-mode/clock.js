@@ -5,7 +5,7 @@ function createClock(o) {
   const now = (o && o.now) || Date.now, set = (o && o.set) || ((f, ms) => setTimeout(f, ms)), un = (o && o.clear) || (t => clearTimeout(t));
   const all = new Set(); let held = 0, base = 0;
   const time = () => (held || now()) - base;
-  const arm = j => { j.id = set(() => { j.id = null; if (!all.has(j)) return; if (j.every) { j.at = time() + j.every; arm(j); } else all.delete(j); j.fn(); }, Math.max(0, j.at - time())); };
+  const arm = j => { const id = j.id = set(() => { if (held || j.id !== id || !all.has(j)) return; j.id = null; if (j.every) { j.at = time() + j.every; arm(j); } else all.delete(j); j.fn(); }, Math.max(0, j.at - time())); };
   const add = j => { all.add(j); if (!held) arm(j); return () => { if (j.id != null) un(j.id); j.id = null; all.delete(j); }; };
   return {
     now: time,

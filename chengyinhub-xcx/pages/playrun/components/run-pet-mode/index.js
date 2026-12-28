@@ -40,16 +40,22 @@ Component({
   },
   methods: {
     /* 上面盖着设置、背包：停在这一格，收起来接着走。切后台也停，两样都没了才走 */
-    freeze(on) { if (!this.k || this.data.ice === !!on) return; this.setData({ ice: !!on }); this.flow(); this.tell('freeze', on); },
-    flow() { if (this.bg || this.data.ice) { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); } else { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); } },
+    freeze(on) { if (!this.k || this.data.ice === !!on) return; this.setData({ ice: !!on }); this.flow(); },
+    flow() {
+      const paused = !!(this.bg || this.data.ice);
+      if (this.k) this.tell('freeze', paused);
+      if (paused) { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); } else { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); } },
     /* ---------- 进来、出去 ---------- */
     open() {
       if (this.data.on) return; const d = this.data.data || {}, w = this.size();
       this.coming = 1; this.hereAt = this.pace = null; this.k = createClock(); this.sp = createSprites((w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }), () => { this.sig = this.cap = ''; }); this.w3 = createWords((w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h })); this.mv = M.create(); this.sig = this.cap = ''; this.pr = this.pi = this.fly = this.bite = this.seal = this.bp = null; this.ft = this.k.now(); this.seq = this.seq || {}; this.seen = this.seen || {}; this.mem = this.mem || L.create(); this.rw = this.rw || R.create(); this.w = w.w; this.h = w.h; this.askKey = ''; this.r = stillScale(300, 300); this.job = 0; this.eating = 0; this.touchAt = 0; this.taps = 0; this.gs = null; this.playing = this.digging = this.waitNext = this.busyTill = this.slept = 0; this.demoAt = -1e9; this.todo = []; this.rw = R.onRun(this.rw, this.data.run).mem;
       if (this.snack == null) this.snack = d.snack == null ? SNACK : d.snack;
       const opening = this.k;
+      if (this.bg) opening.pause();
       this.setData({ on: true, quick: false, top: w.top, snack: this.snack, askPx: n1(14 * w.big), logTop: w.h <= 660 ? 340 : w.h <= 770 ? 400 : 470, face: 'none', ballOut: false, end: null }, () => {
-        if (!this.data.on || opening !== this.k) return; this.paint(); this.pkStar(); this.tell('roof', this.data.top + 52); this.tell('act', 'talk'); this.coming = this.k.now() + COME; this.come();
+        if (!this.data.on || opening !== this.k) return;
+        if (this.bg || this.data.ice) this.tell('freeze', true);
+        this.paint(); this.pkStar(); this.tell('roof', this.data.top + 52); this.tell('act', 'talk'); this.coming = this.k.now() + COME; this.come();
       });
     },
     /* 故事中的托盘不等动作图；单独打开时等它到场，最多等 COME。 */
@@ -67,6 +73,11 @@ Component({
     },
     shut() {
       if (!this.k) return; this.chatDrop(); this.chatFold(); this.job++; this.wish = null; this.k.clear(); this.k = null; this.dieOff(); this.keep = null; this.sp.free(); this.w3.clear(); this.gs = null; this.g = null; this.touch = null; this.drag = null; this.flying = null; this.fxAt = 0; this.pk = this.pw = this.pkOff = null; this.pkFree();
+      if (this.probes) {
+        this.probes.forEach(im => { im.onload = im.onerror = null; im.src = ''; });
+        this.probes.clear();
+      }
+      this.probes = this.rc = this.rd = this.dot1 = this.sp = this.w3 = this.calls = null;
       if (this.digging === 1 || (this.todo || []).some(e => e.k === 'dig')) delete this.mem.said.dig;   // 还没刨出来就收了，下次再刨
       this.digging = 0; this.todo = [];
       const p = this.selectComponent && this.selectComponent('#pet'); if (p && p.stop) p.stop();
@@ -154,7 +165,25 @@ Component({
     /* 一样大件某个角度的图到齐了没有：没到就先不转 */
     faces(name, v) { return ['', ...T.VIEW[v][name].l.map(q => '-' + (q[0] === 'reel2' ? 'reel' : q[0]))].map(n => this.src('o:' + name + n + '@' + v)); },
     ready(list) {
-      const r = this.rd = this.rd || {}, now = Date.now(); return list.map(u => { if (!u || r[u] === 1) return 1; if (r[u] > now) return 0; r[u] = now + 8000; const im = (this.rc = this.rc || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 })).createImage(); const end = v => { r[u] = v; im.onload = im.onerror = null; im.src = ''; }; im.onload = () => end(1); im.onerror = () => end(Date.now() + 5000); im.src = u; return 0; }).every(Boolean);
+      const r = this.rd = this.rd || {}, now = Date.now();
+      const probes = this.probes || (this.probes = new Set());
+      return list.map(u => {
+        if (!u || r[u] === 1) return 1;
+        if (r[u] > now) return 0;
+        r[u] = now + 8000;
+        const im = (this.rc = this.rc || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 })).createImage();
+        probes.add(im);
+        const end = v => {
+          if (!probes.delete(im)) return;
+          r[u] = v;
+          im.onload = im.onerror = null;
+          im.src = '';
+        };
+        im.onload = () => end(1);
+        im.onerror = () => end(Date.now() + 5000);
+        im.src = u;
+        return 0;
+      }).every(Boolean);
     },
     /* 现在斜多少（百分之一弧度）→ {a 从哪一套, b 到哪一套, u 走了多少}。每秒 7 倍，同网页；图没到齐就停着 */
     turnTo(name, ms) {
@@ -414,12 +443,13 @@ Component({
     tapPart() { if (!this.k) return; this.fireFeel('press'); if (this.data.face === 'arrive') this.start(); else this.say('far'); },
     start() {
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return;
-      if (!G.get(l.play)) { G.load().then(() => { if (this.up && !this.gs) this.start(); }, () => {}); return; }
+      if (!G.get(l.play)) { const k = this.k; G.load().then(() => { if (this.up && this.k === k && !this.gs) this.start(); }, () => {}); return; }
       this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = this.dieK = 0; this.petKey = ''; this.pr0 = this.pr;
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
       this.syncAsk(true);
-      this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (this.gs && this.g.view(this.gs).die) this.dieIn(); }); this.draw(0);   // 点下去这一下就换好，不等下一帧
+      const session = this.k, job = this.job;
+      this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (session === this.k && job === this.job && this.gs && this.g.view(this.gs).die) this.dieIn(); }); this.draw(0);   // 点下去这一下就换好，不等下一帧
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
     tapBtn() { if (this.gs && !(this.data.btn || {}).hold) { this.fireFeel('press'); this.gs = this.g.input(this.gs, { type: 'btn' }); this.draw(0); } },
@@ -464,14 +494,18 @@ Component({
     },
     /* 骰子的画布：掷骰时才有；拿不到、丢了就换成画好的那张 */
     dieIn() {
-      const g = this.gs, k = this.k, same = () => this.k === k && this.gs && this.gs.id === g.id && this.data.dieOn; this.dieOff(); this.dieK = 0; this.dzWait = 1; k.after(1200, () => { if (same() && !this.dz) this.dzWait = 0; });
-      this.setData({ dieOn: true }, () => pickCanvas(this, '#die').then(q => {
+      this.dieOff();
+      const g = this.gs, k = this.k, turn = this.dieTurn = {};
+      const same = () => this.dieTurn === turn && this.k === k && this.gs && this.gs.id === g.id && this.data.dieOn;
+      this.dieK = 0; this.dzWait = 1; k.after(1200, () => { if (same() && !this.dz) this.dzWait = 0; });
+      this.setData({ dieOn: true }, () => same() && pickCanvas(this, '#die').then(q => {
+        this._canvasNode = null;
         if (!same() || this.dz) return; const c = q && q.canvas, W = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         this.dz = c && createDie({ canvas: c, W: this.w, H: this.h, dpr: W.pixelRatio || 2, hor: this.cam().hor, look: this.ground, pal: this.data.pal, reduced: this.data.reduced, clock: { now: () => k.now(), raf: f => c.requestAnimationFrame(f), caf: i => c.cancelAnimationFrame(i) }, canvas2d: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), onLost: () => this.dieLost(), onHit: h => { sound.play('dieFloor'); this.fireFeel('bounce'); this.tell('puff', Object.assign(C.at(this.cam(), h.d, h.x), { n: 1 })); } }) || null;
         if (!this.dz) this.dzWait = 0;
       }));
     },
-    dieOff() { this.roll = null; if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
+    dieOff() { this.dieTurn = this._canvasNode = this.roll = null; if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
     dieLost() {
       const roll = this.roll;
       this.dieOff();
