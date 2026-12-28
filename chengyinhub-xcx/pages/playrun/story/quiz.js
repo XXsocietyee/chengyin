@@ -606,7 +606,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       this._quizSync({ kit: q.kit })
       return true
     }
-    if (v.kind !== 'win' || !last || Date.now() - last.at > 8000) return false
+    if (v.kind !== 'win' || !last || Date.now() - last.at > 8000 || last.current && !last.current()) return false
     const s = this._quizSaid[last.nodeId]                     // 回执比「继续」还晚：补在那一站后面
     if (!this.data.dice.on) { if (s.lines.indexOf(str(v.text)) >= 0) v.text = ''; return !v.text && !(v.images || []).length && !v.remember }   // 没开掷骰的主题照旧弹那一屏，题里读过的那句不再说
     s.lines.push(str(v.text)); s.images = (v.images || []).slice(0, 3); s.remember = str(v.remember) || s.remember

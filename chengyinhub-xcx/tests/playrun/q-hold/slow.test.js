@@ -16,7 +16,13 @@ async function reading(t, kind, ready, slow) {
   }
   w.page.refreshRouteState = () => new Promise((ok) => setTimeout(() => ok(true), Math.max(0, (w.slow['重读路线'] || 0) - Date.now())))
   await w.opening(); w.clear(); w.jumpy = true; await w.start(1); if (kind === 'story') await w.give(kind, false); if (slow) { w.slow = slow(); w.from = Date.now() } await w.give(kind, true)
-  await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); assert.equal(w.kit.readyForBase, !!ready, '台子没搭好')
+  if (kind === 'story') {
+    assert.equal(w.shell, null)
+    assert.equal(w.kit.quiz, 'told')
+    assert.ok(w.kit.kit.ended && w.kit.told.text)
+    w.ending = w.kit.told.text
+  } else await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000)
+  assert.equal(w.kit.readyForBase, !!ready, '台子没搭好')
   w.once = new Set(); const set = w.page.setData; w.page.setData = (p, cb) => { set(p, cb); const d = w.page.data, k = d.playKit || {}; if (d.sheet && d.sheet.show) w.once.add('老卡'); if (k.kit && !k.quiz) w.once.add('老面板') }
   return w
 }
@@ -52,7 +58,13 @@ if (!process.env.KIND) {
   for (const what of Object.keys(SLOW)) for (const lag of process.env.LAG ? [+process.env.LAG] : [13000, 30000]) for (const ready of [true, false]) test(`${kind}：${what}慢 ${lag / 1000} 秒，readyForBase ${ready ? '到了' : '没到'}`, async (t) => {
     const late = () => ({ [what]: Date.now() + lag }), early = ready && what !== '玩法状态', w = await reading(t, kind, ready, early && late); if (!early) w.slow = late()   // 判对那一刻就在后面交站了（story-gate）：慢要从交以前算起。服务器到这一刻才缓过来：请求自己 20 秒会超时，再问一次才拿得到
     if (what === '玩法状态' && !ready) w.shut = false; else if (!ready) setTimeout(() => { w.shut = false }, 13000)
-    const f = w.film(), t0 = w.from || Date.now(); w.shell.onNext(); await w.until(() => w.done.has(1) && next(w), '自己接着走', 7000); f.stop(); clean(w, f)
+    const f = w.film(), t0 = w.from || Date.now(); if (kind !== 'story') w.shell.onNext(); await w.until(() => w.done.has(1) && next(w), '自己接着走', 7000); f.stop(); clean(w, f)
+    if (kind === 'story') {
+      assert.deepEqual(w.arrived, [1])
+      assert.equal(w.srv.sessions[9001].version, 3)
+      assert.ok(f.l.some(x => x.up.includes('正文选择')))
+      assert.ok(w.ending.split('\n').every(line => w.paras().filter(p => p.text === line).length === 1))
+    }
     if (what !== '玩法状态' || !ready) assert.ok(Date.now() - t0 >= lag - 200, '没慢下来，白测了')
   })
 }

@@ -41,17 +41,41 @@ for (const [kind, look, name] of [['image', 'stardust', '图片'], ['image', 'pa
   })
 }
 
-test('剧情选择：留下写过的那一句，整宽，不是小记号；成品图落在同一处；作者的话不重复', async (t) => {
-  const r = await play(t, 'story', 'stardust')
-  assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, []]]); assert.deepEqual(r.under.slice(0, 2), ['走出门', '天亮了。'], '结局的正文没跟着，等服务器来了才补会顶一下')
-  assert.equal(r.echo.kind, 'said'); assert.deepEqual(r.echo.said, r.laid.said, '落地以后又变了')
-  assert.ok(Math.abs(r.img.w - r.win.windowWidth) < 0.1, '整宽，不缩'); assert.deepEqual(r.img.crop, AT.story.crop)
-  const x = r.img.x + 76 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 76 起（penX），那一条上面空 12
-  assert.ok(Math.abs(x - 30) <= 1 && Math.abs(y - (r.top + 30)) <= 1, '差 ' + (x - 30) + '、' + (y - r.top - 30)); assert.ok(Math.abs(r.top - r.stop) <= 1); assert.equal(r.moved, 0)
-  assert.deepEqual(r.paras().filter((s) => /走出门|天亮了/.test(s || '')), ['走出门', '天亮了。'], '结局的话只在正文行里出一遍')
+test('剧情选择：两次落笔都留在原行，接下来的结局只出一遍', async t => {
+  const w = await open({ dice: true, rolls: [15], kinds: ['story'] })
+  t.after(() => w.close())
+  await w.opening()
+  await w.start(1)
+  const { options } = require('../m7-q/told.js')
+  const first = options(w)[0].text, row = () => w.paras().findIndex(p => p.nodeId == 9001)
+  const at = row(), top = w.page._storyTop
+  assert.ok(at >= 0)
+  await w.give('story', false)
+  assert.equal(row(), at)
+  assert.deepEqual(w.kit.told.prev.map(x => x.line), [first])
+  const last = options(w)[1].text
+  await w.give('story', true)
+  assert.equal(w.shell, null)
+  assert.equal(w.page.data.quiz.veil, false)
+  assert.equal(w.page._storyTop, top)
+  assert.equal(row(), at)
+  const chosen = [first, last]
+  assert.deepEqual(w.kit.told.prev.map(x => x.line), chosen)
+  const step = w.srv.sessions[9001].state.story.currentStep
+  const end = [step.title, step.body].map(x => x.replace(/。/g, ''))
+  assert.deepEqual(w.kit.told.text.split('\n'), end)
+  await w.until(() => w.done.has(1) && w.page.data.dice.echo[9001]?.said, '原行留存')
+  const echo = w.page.data.dice.echo[9001]
+  assert.equal(echo.kind, 'said')
+  assert.deepEqual(echo.said.map(x => x.text), chosen)
+  assert.deepEqual(echo.said.flatMap(x => x.after || []), [])
+  assert.equal(row(), at)
+  assert.deepEqual(w.paras().slice(at + 1, at + 3).map(x => x.text), end)
+  assert.deepEqual(w.paras().filter(p => end.includes(p.text)).map(p => p.text), end)
 })
 
-test('剧情选择没开掷骰：照旧，回复接着留在完成卡那一套里，不认写过的那一句', async (t) => {
+test('剧情选择没开掷骰：行内续写，完成后不用掷骰回声', async (t) => {
   const w = await open({ dice: false, kinds: ['story'] }); t.after(() => w.close()); await w.enter(); await w.start(1); await w.give('story', false); await w.give('story', true); await w.go(); await w.until(() => w.done.has(1), '走完')
+  await w.until(() => w.paras().some(x => x.kind === 'stopdone'), '完成行')
   const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.echo, null); assert.equal((w.page.data.dice || {}).on, false)
 })

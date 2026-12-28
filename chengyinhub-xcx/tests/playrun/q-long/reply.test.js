@@ -20,9 +20,15 @@ test('开了掷骰的，题面、那句话、回复、普通文字的剧情都�
   }
 })
 
-for (const kind of Object.keys(KINDS)) for (const dice of [false, true]) test(`${kind}，${dice ? '开了' : '没开'}掷骰：${dice ? '宠物照出' : '不出宠物，答错了题面自己说一句'}`, async (t) => {
+for (const kind of Object.keys(KINDS)) for (const dice of [false, true]) test(kind === 'story' ? `story，${dice ? '开了' : '没开'}掷骰：行内续写，不报对错` : `${kind}，${dice ? '开了' : '没开'}掷骰：${dice ? '宠物照出' : '不出宠物，答错了题面自己说一句'}`, async (t) => {
   const w = await open({ kinds: [kind], dice, rolls: dice ? [15] : null, mute: true }); t.after(() => w.close()); if (dice) await w.opening(); else await w.enter()
-  await w.start(1); await w.until(() => w.shell.data.kind, '题出来'); A.equal(w.shell.data.pets, dice); if (kind === 'story') return
+  await w.start(1)
+  if (kind === 'story') {
+    A.equal(w.kit.quiz, 'told'); A.equal(w.shell, null); A.equal(w.page.data.dice.on, dice)
+    await w.give(kind, false); A.equal(w.kit.told.prev.length, 1); A.deepEqual(w.verdicts, [])
+    return
+  }
+  await w.until(() => w.shell.data.kind, '题出来'); A.equal(w.shell.data.pets, dice)
   const said = []; const v = () => w.shell._m.view(), set = w.shell.setData; w.shell.setData = function (p, cb) { const r = set.call(this, p, cb); const s = w.shell.data; if (s.st.msg) said.push(s.st.msg); if (s.receipt && s.receipt.text) said.push(s.receipt.text); return r }
   await w.give(kind, false); await w.until(() => v().ph === 'play', '又能动'); A.equal(w.shell.data.pets, dice)
   const { petOf } = require(path.join(C, 'q-shell/kinds.js')), own = petOf(kind).bad

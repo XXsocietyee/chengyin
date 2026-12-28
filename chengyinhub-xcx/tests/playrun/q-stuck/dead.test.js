@@ -27,20 +27,32 @@ function spoil(how) {
     }
   }
 }
-async function turn(w, n) {   // 开题，数到换成能做完的面板用了多久
-  await w.at(n); w.read(n); await sleep(60); w.page.onStoryTap({}); await w.until(() => w.kit.quiz === 'on', '开题'); const t0 = Date.now()
+async function turn(w, n, kind) {   // 开题，数到换成能做完的面板用了多久
+  await w.at(n); const opened = Date.now(); w.read(n); await sleep(60); w.page.onStoryTap({})
+  if (kind === 'story') {
+    await w.until(() => w.kit.told && require('../m7-q/told.js').options(w).length, '无画布也能点正文', 3000)
+    assert.equal(w.shell, null)
+    return { ms: Date.now() - opened, inline: true }
+  }
+  await w.until(() => w.kit.quiz === 'on', '开题'); const t0 = Date.now()
   const plain = () => { const k = w.shell && w.shell.kids && Object.values(w.shell.kids).find((c) => c.data && (c.data.plain === true || typeof c.data.plain === 'string' && c.data.gl === false && c.m)); return !!k }
   await w.until(() => w.old() || plain(), '换成能做完的', 2000); return { ms: Date.now() - t0, plain: !w.old() }
 }
 for (const kind of Object.keys(KINDS)) for (const how of Object.keys(HOW)) test(`${kind}，${how}：3 秒内换成能做完的面板，同一局，次数不清零`, async (t) => {
   const w = await start({ kinds: [kind], dead: true }); t.after(() => { component.before = null; w.close() }); await w.opening(); w.clear(); spoil(how)
-  const r = await turn(w, 1), id = w.kit.kit.sessionId; assert.ok(r.ms <= 3000 + 250, '用了 ' + r.ms); assert.equal(w.srv.sent.filter((x) => x[0] === 'start').length, 1)
-  if (r.plain) { assert.ok(['choice', 'story'].includes(kind)); if (kind === 'story') await w.give(kind, false); await w.give(kind, true); await w.go() } else {
+  const r = await turn(w, 1, kind), id = w.kit.kit.sessionId; assert.ok(r.ms <= 3000 + 250, '用了 ' + r.ms); assert.equal(w.srv.sent.filter((x) => x[0] === 'start').length, 1)
+  if (r.inline) {
+    assert.equal(kind, 'story')
+    assert.equal(w.page.data.quiz.veil, false)
+    assert.equal(w.page.data.dice.lock, false)
+    await w.give(kind, false)
+    assert.equal(w.kit.kit.sessionId, id)
+    await w.give(kind, true)
+    assert.equal(w.srv.sessions[9001].version, 3)
+  } else if (r.plain) { assert.equal(kind, 'choice'); await w.give(kind, true); await w.go() } else {
     assert.equal(w.scene, 'story'); assert.equal(w.page.data.quiz.veil, false); assert.equal(w.page.data.dice.lock, false)
-    if (kind === 'story') { const go = async (i) => { const s = w.kit.kit.stepId, o = w.kit.kit.options[i]; w.page.onPlayKitAction({ detail: { type: 'branch', action: 'choose', detail: { optionId: o.id, stepId: s } } }); await sleep(60) }; await go(0); await go(1) } else {
-      const o = OLD[kind], act = (d) => w.page.onPlayKitAction({ detail: { type: o.type, action: 'submit', detail: d } })
-      act(o.wrong); await w.until(() => w.srv.sessions[9001].state[kind].attempts === 1 && w.srv.sent.length, '记一次错', 2000); await sleep(60); if (kind !== 'spell') assert.equal(w.kit.kit.attempts, 1); assert.equal(w.kit.kit.sessionId, id); act(o.right)
-    }
+    const o = OLD[kind], act = (d) => w.page.onPlayKitAction({ detail: { type: o.type, action: 'submit', detail: d } })
+    act(o.wrong); await w.until(() => w.srv.sessions[9001].state[kind].attempts === 1 && w.srv.sent.length, '记一次错', 2000); await sleep(60); if (kind !== 'spell') assert.equal(w.kit.kit.attempts, 1); assert.equal(w.kit.kit.sessionId, id); act(o.right)
     if (!w.done.has(1)) { await w.until(() => w.kit.readyForBase || w.done.has(1), '判对', 3000); if (!w.done.has(1)) w.page.closePlayKit() }
   }
   await w.until(() => w.done.has(1), '走完', 6000)
