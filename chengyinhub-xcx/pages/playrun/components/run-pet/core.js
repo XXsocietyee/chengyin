@@ -37,7 +37,7 @@ function tugAt(g, t) {
 }
 function createPet(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, turns = sheets ? createTurns({ sheets }) : null;
-  const actor = createActor({ clock: now, sheets, reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
+  const actor = createActor({ clock: now, sheets, idleFirst: o.mode === 'corner', reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
   let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0, spin = null, tug = null, tint = { dark: 0, rim: 0, color: LIGHT };
@@ -55,10 +55,10 @@ function createPet(o) {
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
   /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
   const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : o.storyCard ? seat(6, 22, 104 / CELL.w) : seat(-6, 10, .9));
-  /* 收起来：往右推 80，绕右下角歪 16 度，露半个头 */
+  /* 收起来：往右推 92，绕右下角歪 16 度，露半个头 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
-    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 80 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
+    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 92, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
   }
   const floor = () => { const h = home(); return { w: W, h: H, hor: h.y - 150, foot: h.y, tall: TALL * h.s }; };
   const ground = q => { const g = toScreen(floor(), q); return { x: g.x, y: g.y, s: g.tall / TALL, r: 0 }; };
@@ -74,11 +74,11 @@ function createPet(o) {
   }
 
   /* ---- 气泡 ---- */
-  const put1 = text => { const p = bub.at || P; return quiz && bub.place !== 'low' ? web(text, bub.box, { x: p.x, y: p.y, s: p.s, W, H, safe: o.safe, act: bub.tap }) : layout(text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, box: bub.box, size: sizeOf(o.pet) }); };
+  const put1 = text => { const p = bub.at || P; return quiz && bub.place !== 'low' ? web(text, bub.box, { x: p.x, y: p.y, s: p.s, W, H, safe: o.safe, act: bub.tap }) : layout(text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, inline: o.inline, card: o.storyCard, box: bub.box, size: sizeOf(o.pet) }); };
   function lay() {
     if (!bub) return; const b = put1(bub.text), side = b.pr != null;
     const cut = b.rest && !bub.rest; bub.text = b.text; bub.rest = b.rest + bub.rest; bub.act = actor.want;
-    o.onView({ line: b.text, lines: b.lines, say: `${b.right == null ? `left:${b.left}` : `right:${b.right}`}px;${b.top == null ? `bottom:${b.bottom}` : `top:${b.top}`}px;min-width:${b.w}px;min-height:${b.h}px;font-size:${b.size}px;padding:${b.py}px ${side ? b.pr : b.px}px ${b.py}px ${b.px}px${side ? `;line-height:${b.lh};text-align:left;--rp-sink:${b.sink}px` : ''}`, tail: b.tail, tap: !!bub.tap, more: !!(bub.rest || bub.skip) });
+    o.onView({ line: b.text, lines: b.lines, continued: !!bub.rest, bubbleHigh: b.bottom + b.h, say: `${b.right == null ? `left:${b.left}` : `right:${b.right}`}px;${b.top == null ? `bottom:${b.bottom}` : `top:${b.top}`}px;min-width:${b.w}px;min-height:${b.h}px;font-size:${b.size}px;padding:${b.py}px ${side ? b.pr : b.px}px ${b.py}px ${b.px}px${side ? `;line-height:${b.lh};text-align:left;--rp-sink:${b.sink}px` : ''}`, tail: b.tail, tap: !!bub.tap, more: !!(bub.rest || bub.skip) });
     if (cut) hold();
   }
   /* 一句放不下的，前一句停够读完的时间再换，点一下提前换；最后一句才按原来的时间收 */
@@ -223,6 +223,7 @@ function createPet(o) {
   return {
     act(name, ms, x) { if (away) return; used = now(); unspin(); halt(); actor.act(name, ms, x); lay(); },
     pose(name, frame, x) { if (away) return; used = now(); unspin(); halt(); actor.pose(name, frame, x); lay(); },
+    inline(value) { if (!!o.inline !== value) { o.inline = value; lay(); } },
     to, put, enter, leave, tuck, good, bad, calm, gone, hush, tap, bubble,
     at() { const p = where(), g = toGround(floor(), p.x, p.y); return { x: g.x, near: g.near }; },
     box() { const p = where(); return boxOf({ x: p.x, y: p.y, tall: TALL * p.s }, body.step().hop, sizeOf(o.pet)); },

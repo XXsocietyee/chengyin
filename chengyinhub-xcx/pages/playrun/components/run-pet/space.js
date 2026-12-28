@@ -12,11 +12,20 @@ const VIEW = {
 const rowY = (h, r) => 200 + (h - 350) * r;
 const EYE = 9.6;   // 眼睛离地多高，和 run-ground/lens.js 一份
 /* 宠物模式的路上、到站：底下有两行问话、球和饼干（到站还有「回到故事」），一共高 LOW（index.wxss），脚站在它们上面，near 是站的那一处。
-   镜头和小游戏一样高，路上、到站、开玩，地平线都不动；离它多远不变，所以大小和东西的比例还是原来的 */
+   优先用原型的地平线和脚位；窄屏给托盘留出位置。 */
 const LOW = { free: 184, arrive: 244 }, STAND = { free: .99, arrive: 1.02 }, SAFE = 34;
-function stand(k, w, h) { const o = VIEW[k], low = h - LOW[k] - (h >= 700 ? SAFE : 0), hor = Math.min(rowY(h, .10), low - 140), span = (low - hor) / STAND[k]; return { w, h, hor, foot: hor + span, tall: o.tall * Math.max(.62, Math.min(1.05, h / 844)) * span / ((o.foot - o.hor) * (h - 350)) }; }
-function view(name, w, h) {
-  if (LOW[name]) return stand(name, w, h);
+function stand(k, w, h, scene) {
+  const o = VIEW[k], low = h - LOW[k] - (h >= 700 ? SAFE : 0);
+  if (!scene) {
+    const hor = Math.min(rowY(h, .10), low - 140), span = (low - hor) / STAND[k];
+    return { w, h, hor, foot: hor + span, tall: o.tall * Math.max(.62, Math.min(1.05, h / 844)) * span / ((o.foot - o.hor) * (h - 350)) };
+  }
+  const hor = Math.min(rowY(h, o.hor), low - 140), foot = Math.min(rowY(h, o.foot), low);
+  return { w, h, hor, foot: hor + (foot - hor) / STAND[k], tall: o.tall * Math.max(.62, Math.min(1.05, h / 844)) / STAND[k] };
+}
+function view(name, w, h, scene) {
+  if (name === 'chat') return { w, h, hor: rowY(h, .44), foot: rowY(h, .99), tall: 232 };
+  if (LOW[name]) return stand(name, w, h, scene);
   const [k, pu] = String(name || '').split(':'), o = VIEW[k] || VIEW.free, hor = rowY(h, o.hor), foot = k === 'play' ? Math.max(rowY(h, o.foot), hor + 424.84 * Math.max(.72, h / 844)) : rowY(h, o.foot);   // 小游戏里 near=1 总是离眼睛 13.6 格。矮屏按行算会远到 22 格，走近一点就超过 1.15
   return { w, h, hor, foot, tall: pu > 0 ? pu * (foot - hor) / EYE : o.tall * Math.max(.62, Math.min(1.05, h / 844)) };
 }
