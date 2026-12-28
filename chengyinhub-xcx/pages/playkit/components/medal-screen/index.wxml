@@ -1,6 +1,6 @@
 <!-- v13 通关勋章页(业主 2026-10-22「和 HTML 一模一样」):放射光 + 六边形勋章叠放(点或拖动切换)
      + 勋章名 / 第几枚 + 大标题 + 四格统计(彩色字形图标)+ 新纪录卡(有真数据才出)+ 两颗按钮。 -->
-<view class="md {{on ? 'on' : ''}} {{dropped ? 'dropped' : ''}} {{reducedMotion ? 'md--reduced' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
+<view class="md {{on ? 'on' : ''}} {{dropped ? 'dropped' : ''}} {{reducedMotion ? 'md--reduced' : ''}} {{idleRest ? 'md--rest' : ''}}" wx:if="{{show}}" bindtouchstart="onIdleWake" catchtouchmove="noop">
   <view class="md__rays"></view>
   <view class="md__back cyb cyb--at {{_sky ? 'is-sky' : ''}}" style="top: {{backTop}}px;" bindtap="onClose" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
   <image wx:for="{{sparks}}" wx:key="*this" class="spark" src="./gl_spark.svg" style="{{item}}" />

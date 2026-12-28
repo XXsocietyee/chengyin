@@ -38,7 +38,7 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, follow: true, map: '', pulse: null, turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1, live: false },
+  data: { on: false, out: false, follow: true, map: '', pulse: null, turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1, live: false, idleRest: false },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
@@ -61,10 +61,20 @@ Component({
       const m = motionScale(); if (m !== 1) this.setData({ ms: m });
       const o = this._owner = ownerOf(this); const live = isLive(o); if (live) this.setData({ live });
       if (live) o._navMove = this._hook = () => this._move();   // 页面每次拿到定位叫一声(flow-walk.js _onFlowLocation)
+      this.onIdleWake();
     },
-    detached() { this._quiet(); if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
+    detached() { clearTimeout(this._idleT); this._idleT = null; this._quiet(); if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
+  },
+  pageLifetimes: {
+    hide() { clearTimeout(this._idleT); this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); },
+    show() { this.onIdleWake(); },
   },
   methods: {
+    onIdleWake() {
+      clearTimeout(this._idleT);
+      if (this.data.idleRest) this.setData({ idleRest: false });
+      this._idleT = setTimeout(() => { this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); }, 12000);
+    },
     _plain(v) {
       const st = v.stop || {}; const m = Number(st.m) || 0;
       this.setData({

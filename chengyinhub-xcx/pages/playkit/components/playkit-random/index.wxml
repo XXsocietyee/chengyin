@@ -13,7 +13,7 @@
           </view>
 </template>
 <cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:' + (paper === 1 ? '#f7b326' : paper === 2 ? '#dd363c' : '#0b6adc') : ''}}" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view wx:if="{{full && front}}" class="deck deck--{{fold ? fold.paper : paper}} {{reducedMotion ? 'deck--still' : ''}}">
+  <view wx:if="{{full && front}}" class="deck deck--{{fold ? fold.paper : paper}} {{reducedMotion ? 'deck--still' : ''}} {{idleRest ? 'deck--rest' : ''}}" bindtouchstart="onIdleWake">
     <view wx:for="{{[paper]}}" wx:key="*this" class="deck__wash deck--{{item}}" aria-hidden="true"></view>
     <block wx:if="{{picked < 0 || !front.opened}}">
       <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" bindtap="onCycle" hover-class="deck__touch" hover-start-time="0"><view class="deck__arrows deck__arrows--left" aria-hidden="true"><view class="deck__arrow"></view><view class="deck__arrow deck__arrow--1"></view><view class="deck__arrow deck__arrow--2"></view></view>换一张</view>

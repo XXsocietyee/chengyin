@@ -168,8 +168,16 @@ Component({
     gres: null,
     gkWon: '',
     gkFlash: false,
+    idleRest: false,
   },
-  lifetimes: { detached() { this._endDrag(); gkResult.clearTimers(this); clearTimeout(this._sendT); } },
+  lifetimes: {
+    attached() { this.onIdleWake(); },
+    detached() { clearTimeout(this._idleT); this._idleT = null; this._endDrag(); gkResult.clearTimers(this); clearTimeout(this._sendT); },
+  },
+  pageLifetimes: {
+    hide() { clearTimeout(this._idleT); this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); },
+    show() { this.onIdleWake(); },
+  },
   observers: {
     // 台面可在量程之后才传入外观。只补画当前档位，不重开本局。
     art(value) {
@@ -248,6 +256,11 @@ Component({
     },
   },
   methods: {
+    onIdleWake() {
+      clearTimeout(this._idleT);
+      if (this.data.idleRest) this.setData({ idleRest: false });
+      this._idleT = setTimeout(() => { this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); }, 12000);
+    },
     _resultLine: resultLine,   // 纯算法出口,供单测(没人读的几个已撤:z37 体积棘轮)
     _xToIndex: xToIndex,
 

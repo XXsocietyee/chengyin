@@ -20,6 +20,7 @@
 .mapv__pulse--light { background-image: radial-gradient(circle closest-side, rgba(255,59,48,0) 26.77%, #FF3B30 26.77%, #FF3B30 33.07%, rgba(255,59,48,0) 33.07%); } /* ds-ok 原型 MAPKIND.light.pin */
 @supports (display: block) { .mapv__pulse { background: radial-gradient(circle closest-side, rgba(255,69,58,0) calc(100% - 4rpx), #FF453A calc(100% - 4rpx), #FF453A 100%, rgba(255,69,58,0) 100%) center / 42rpx 42rpx no-repeat; } .mapv__pulse--light { background-image: radial-gradient(circle closest-side, rgba(255,59,48,0) calc(100% - 4rpx), #FF3B30 calc(100% - 4rpx), #FF3B30 100%, rgba(255,59,48,0) 100%); } } /* WebView 原样;Skyline 丢 @supports、rpx 色标与小格径向渐变都不对 → 上面按 127rpx 本框算 % */
 .is-rm .mapv__pulse { animation: none; } /* 减弱动效:停在起点那一圈(半径 10) */
+.is-rest .mapv__pulse { animation: none; }
 @keyframes mpPulse { from { background-size: 42rpx 42rpx; opacity: 1; } to { background-size: 127rpx 127rpx; opacity: 0; } }
 .mapv__lab { position: absolute; right: 19rpx; top: 19rpx; height: 54rpx; padding: 0 21rpx; border-radius: 27rpx; background: rgba(255,255,255,.92); color: #111111; font-weight: 600; font-size: 23rpx; line-height: 54rpx; box-shadow: 0 4rpx 15rpx rgba(0,0,0,.15); } /* ds-ok 原型 .mapv__lab 28px 高 / 12px */
 .mapv__all { right: auto; left: 2rpx; top: 2rpx; border: 17rpx solid transparent; background-clip: padding-box; } /* ds-ok 热区 88rpx */
