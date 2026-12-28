@@ -54,12 +54,13 @@ function build(now, raf, caf, canvas) {
 function canvasClock(canvas) {
   const t0 = Date.now();
   const has = canvas && typeof canvas.requestAnimationFrame === 'function';
-  return build(
+  // later：没东西可画时歇一会儿，不向画布要帧。用 clearTimeout 取消；检查用的假钟没有它，照旧一格一格走
+  return Object.assign(build(
     () => Date.now() - t0,
     has ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16),
     has ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id),
     canvas,
-  );
+  ), { later: (fn, ms) => setTimeout(fn, ms) });
 }
 
 // 检查和截图：adv(ms) 才往前走，一格 frame 毫秒

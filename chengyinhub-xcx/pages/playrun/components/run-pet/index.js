@@ -17,7 +17,7 @@ const { readBig } = require('../../core/measure.js');
 /* 收没收记在手机里：换站、换章、退出再进都照上次的。没开掷骰的主题、恢复球那一场不看它 */
 const TUCK = 'dice.pet.tuck', mind = { get: () => { try { return !!wx.getStorageSync(TUCK); } catch (e) { return false; } }, set: v => { try { wx.setStorageSync(TUCK, v ? 1 : 0); } catch (e) { /* 存不下就只在这一页里记着 */ } } };
 /* 这些盖着故事时它不说话，存着；收起来 WAIT 毫秒后说 */
-const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200;
+const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200, NAP = 50;
 const makeCanvas = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height });
 // 只有故事角宠限两倍。静帧路径忽略倍数参数，角宠减动时也按同一上限取尺寸。
 function sizePet(cv, d, still) {
@@ -137,11 +137,17 @@ Component({
     /* ---- 每帧 ---- */
     _run() {
       if (!this._core || !this._cv || this._hid || this._stopped) return; this._core.resume(); if (this._raf) return;
-      const clk = this._clk, tick = () => { this._raf = clk.raf(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = clk.raf(tick);
+      // 站着喘气一秒只有十二张图。这一格和上一格一样就歇一小会儿再看：每格都向画布要，整页就跟着每格重铺，放着也发烫
+      const clk = this._clk, mark = this._turn = {}, next = () => { if (this._turn === mark) this._raf = clk.raf(tick); }, tick = () => {
+        const was = this._last; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
+        if (this._last !== was || this._warm > 0 || !this._idle() || !(this._core.free > NAP + 16)) { this._warm = this._last !== was && !this._idle() ? 12 : this._warm - 1; next(); } else { this._pace().rest(); if (clk.later) this._nap = clk.later(next, NAP); else next(); }
+      };
+      next();
     },
+    _idle() { const a = this._core && this._core.actor; return !!a && a.want === 'idle'; },
     /* 跟不上：画布小一档 */
     _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizePet(this._cv, this.data); this._last = ''; } })); },
-    _halt() { this._pace().rest(); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
+    _halt() { this._pace().rest(); this._turn = null; clearTimeout(this._nap); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
     _frame() {
       if (this._stage && this._onBall() !== this.data.ball) return this._build();
       const core = this._core, f = core.step(); if (core !== this._core) return;

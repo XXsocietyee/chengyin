@@ -12,6 +12,7 @@ const isSky = c => c.renderer === 'skyline';
 const rpx = n => n * (win('Width') || 375) / 750;
 let left;   // 刚拆掉的那一块：重铺会把它换成新的，滑没滑过要接着算
 
+const LURE = 15000;
 Component({
   behaviors: [base],
   properties: {
@@ -136,8 +137,9 @@ Component({
       };
       if (this.data.lk === 'stardust') line(true);
       tap();
+      this._tEnd = setTimeout(() => this._rest(), LURE);   // 招呼过几遍就停住：它一直动，整页每一帧都要重铺；划走再划回来又招呼
     },
-    _rest() { clearTimeout(this._tFlow); clearTimeout(this._tTap); if (this.data.flow || this.data.tap) this.setData({ flow: false, tap: false }); },
+    _rest() { clearTimeout(this._tEnd); clearTimeout(this._tFlow); clearTimeout(this._tTap); if (this.data.flow || this.data.tap) this.setData({ flow: false, tap: false }); },
     /* 停稳了就走。弹层开着（way.hold）先不走，关了再数 */
     _settle() {
       clearTimeout(this._tEnd);
