@@ -2,6 +2,7 @@ const protoWorld = require('./proto-world.js');
 // 主题画面风格在玩家页的两个入口(theme-look.js 读 / look-transition 转场)。从 index.js 抽出:
 // 那个文件的 UI 门禁基线按行号登记,新方法放这里,index.js 只留单行挂钩,行号不动。
 const themeLook = require('./theme-look.js');
+const { LEGACY_ALIAS } = require('../../../utils/chapter-atmosphere.js');
 const mapStyle = require('../../../utils/map-style.js');
 const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
@@ -162,9 +163,15 @@ function methods() {
       const later = typeof wx !== 'undefined' && wx.nextTick ? wx.nextTick : (fn) => setTimeout(fn, 0);
       later(() => { if (!this._playDisposed) this.setData(patch); });
     },
-    /** 主题配色设了就统一用它,没设(老主题)各章沿用自己的章节配色。 */
+    /** 掷骰阅读面保留章色；没配或无效时沿用主题。 */
     _themePalette(chapterPreset) {
-      return (this._look && this._look.palette) || chapterPreset;
+      const look = this._look;
+      if (look && look.dice && !look.legacy && !this.data.carol && !themeLook.isXmas(look)) {
+        const value = String(chapterPreset || '').trim().toUpperCase();
+        const palette = LEGACY_ALIAS[value] || value;
+        if (themeLook.PALETTES.some(pair => pair[0] === palette)) return palette;
+      }
+      return (look && look.palette) || chapterPreset;
     },
     /** 第 i 章的时间段 + 天气类(theme-look chapterLook:章节设了用章节的,否则用主题的 tod / weather)。
      *  proto-1208 theme 车道:所有风格都有(原先只有末世的时间段);老主题(没配风格)不加。 */
@@ -176,12 +183,15 @@ function methods() {
     },
     /** 当前章节的天气(读章节类里的 look-wx--*,与 _chapterTime 同源);没设 = ''。 */
     _chapterWeather() {
-      const m = /look-wx--(\w+)/.exec(String(((this.data || {}).chapter || {}).atmosphereClass || ''));
+      const d = this.data || {};
+      const tone = d.dice && d.dice.on && !d.carol && d.chapterFull && d.storyTone;
+      const m = /look-wx--(\w+)/.exec(String(tone || (d.chapter || {}).atmosphereClass || ''));
       return m ? m[1].toUpperCase() : '';
     },
     /** 换章后字后漂浮物跟着本章天气换(最多每 300ms 看一次)。 */
     _syncChapterWx(now) {
-      const look = this._look;
+      const d = this.data;
+      const look = d.chapterFull && d.dice && d.dice.on && !d.carol && this._storyBase === this._look && this._storyLook || this._look;
       if (!look || look.legacy || now - (this._wxSyncAt || 0) < 300) return;
       this._wxSyncAt = now;
       const kind = protoWorld.particlesFor(look, this._chapterWeather());

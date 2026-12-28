@@ -12,8 +12,163 @@ const { lazyMixin } = require('./play-lazy.js');
 // 接近 / 停留 / 答错的角色反应(纯规则 + 请求)在 playkit 分包 cast-moment-track.js,按需 require.async;载不到就不出声
 const track = lazyMixin(() => (typeof require.async === 'function' ? require.async('../../playkit/utils/cast-moment-track.js') : Promise.reject(new Error('async'))), ['_momentTick', '_momentWrong', '_momentReact', '_momentShow']);
 const str = (v) => (v == null ? '' : String(v));
+const pickup = require('./story-pickup.js');
+const chapterSwitch = require('./chapter-switch.js');
+const { colorsFor } = require('./look-colors.js');
+const { DIALOGUE_TOAST_MS, pickupTimings } = require('./cast-play.js');
+
+function live(p, q) {
+  if (!q || p._moments !== q || q.chapter !== str((p.data.chapter || {}).id)) return false;
+  const run = pickup.scope(p);
+  return !!run && q.key === run.key;
+}
+function show(p, cue) {
+  const look = p._storyLook || p._look || {};
+  const id = p._cueSeq = (p._cueSeq || 0) + 1;
+  p.setData({ storyCue: { ...cue, id, show: true, reduced: !!p.data.reducedMotion,
+    look: 'cm--' + str(look.style || 'STARDUST').toLowerCase(), colors: colorsFor(look) } });
+  if (!p.data.reducedMotion && p.createSelectorQuery) {
+    p.createSelectorQuery().select('#storyBag').boundingClientRect(rect => {
+      if (!rect || p._playDisposed || !p.data.storyCue || p.data.storyCue.id !== id) return;
+      p.setData({ 'storyCue.target': { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } });
+    }).exec();
+  }
+  if (cue.kind === 'notice') {
+    p._cueAt = Date.now();
+    p._cueTimer = setTimeout(() => land(p, id), DIALOGUE_TOAST_MS);
+  }
+}
+function land(p, id) {
+  const q = p._moments, m = p.data.storyCue;
+  if (!live(p, q) || !m || m.id !== id || m.go) return;
+  clearTimeout(p._cueTimer);
+  const t = pickupTimings(m.reduced), find = m.kind === 'find';
+  p.setData({ 'storyCue.go': true });
+  p._cueTimer = setTimeout(() => {
+    if (!live(p, q)) return;
+    clearTimeout(p._bounceTimer);
+    p.setData({ storyCue: null, storyBounce: true });
+    p._bounceTimer = setTimeout(() => {
+      if (live(p, q)) p.setData({ storyBounce: false });
+    }, t.bounceMs);
+    p._cueTimer = setTimeout(() => drain(p, q), m.reduced ? 1 : find ? t.badgeMs - t.flyMs : 220);
+  }, find ? t.flyMs : m.reduced ? 1 : 480);
+}
+function drain(p, q) {
+  if (!live(p, q) || p._themeHidden) return;
+  const d = p.data;
+  if (!d.chapterFull || d.storyMap || d.themeBackpackOpen || d.sessionToolsOpen || d.chEnter ||
+      [d.album, d.chapterGate, d.playKit, d.advancedPlay, d.castMoment, d.cast && d.cast.card].some(x => x && x.show)) return;
+  // 先读到标记时等背包回包，不能挡住后面的对白。
+  while (true) {
+    const at = q.marks.findIndex(x => x.ready && (x.line || pickup.confirmed(p, x.id)));
+    if (!q.gains.length && at < 0) return;
+    const m = d.storyCue;
+    if (m) {
+      if (m.kind === 'notice' && !m.go) {
+        clearTimeout(p._cueTimer);
+        p._cueTimer = setTimeout(() => land(p, m.id), Math.max(0, p._cueAt + 1300 - Date.now()));
+      }
+      return;
+    }
+    const mark = q.gains.shift() || q.marks.splice(at, 1)[0];
+    if (mark.line) {
+      p._castBlock(mark.line, mark.prev, { vars: p._storyVars, readOnly: false });
+    } else {
+      const cue = pickup.find(p, q, mark.id);
+      if (cue) show(p, cue);
+    }
+  }
+}
 function methods(req) {
   const api = {
+    _resumeStoryMoments() {
+      if (!this._moments) return;
+      if (!live(this, this._moments)) return this._clearStoryMoments();
+      drain(this, this._moments);
+    },
+    _endStoryMoments() {
+      this._clearStoryMoments();
+      chapterSwitch.clear(this);
+    },
+    _clearStoryMoments() {
+      clearTimeout(this._cueTimer);
+      clearTimeout(this._bounceTimer);
+      this._moments = null;
+      if (!this._playDisposed && (this.data.storyCue || this.data.storyBounce)) this.setData({ storyCue: null, storyBounce: false });
+    },
+    _beginStoryMoments(readOnly) {
+      const run = !readOnly && pickup.scope(this);
+      if (!run || !live(this, this._moments)) this._clearStoryMoments();
+      if (!run) return;
+      if (!this._moments) {
+        pickup.restore(this, run);
+        this._moments = { ...run, chapter: str(this.data.chapter.id), gains: [] };
+      }
+      this._moments.marks = [];
+    },
+    // 标记跟着上一段走，不造空段。封面插入、语音排版完成后再按实际行号取位置。
+    _markStoryMoment(b, items) {
+      const q = this._moments;
+      const marker = b.type === 'storyPickup';
+      if (!pickup.marked(b) && b.type !== 'line') return false;
+      if (!live(this, q)) return marker;
+      const line = b.type === 'line' && this._cast && this._cast.cast.some(x => x.id === str(b.speaker));
+      const id = pickup.marked(b) && pickup.idOf(b.item || b);
+      if (!line && !id) return marker;
+      const anchor = items[items.length - 1];
+      if (line) {
+        let i = items.length;
+        while (i && items[i - 1].kind !== 'text') i--;
+        q.marks.push({ line: b, anchor, items, prev: i ? [items[i - 1]] : [] });
+      }
+      if (id && anchor && !q.marks.some(x => x.id === id)) q.marks.push({ id, anchor, items });
+      return marker || !!line;
+    },
+    _readStoryMoments(box, rows) {
+      if (this.data.dice && this.data.dice.on && !this.data.carol) chapterSwitch.watch(this, box.height);
+      const q = this._moments;
+      if (!q || !live(this, q) || (!q.marks.length && !q.gains.length)) return;
+      const y = this._storyTop || 0, n = this.data.chapterParas.length;
+      const end = rows[n - 1];
+      const bottom = end && end.bottom <= box.top + box.height && (!this._storyScrollH || y + box.height >= this._storyScrollH - 20);
+      if (y > 4 || bottom) {
+        const edge = box.top + box.height * 360 / 844;
+        let last = -1;
+        rows.forEach((r, i) => { if (r && r.top <= edge) last = i; });
+        for (const mark of q.marks) {
+          const i = mark.anchor ? mark.items.indexOf(mark.anchor) : -1;
+          if (mark.anchor && i < 0 && !bottom) continue;
+          if (bottom || i < last || (rows[i] && rows[i].bottom <= edge)) mark.ready = true;
+        }
+      }
+      drain(this, q);
+    },
+    _storyNotice(item) {
+      if (!item || !live(this, this._moments) || !item.castId) return false;
+      const c = this._cast.cast.find(x => x.id === item.castId);
+      if (!c) return false;
+      show(this, { kind: 'notice', castId: c.id, name: c.name, face: c.avatarUrl || '', color: c.color, text: item.text });
+      return true;
+    },
+    _storyGain(item) {
+      const q = this._moments;
+      const id = pickup.idOf(item && { id: item.storyItemId || item.id });
+      if (!live(this, q) || !id || item.from === 'mid' || !pickup.confirmed(this, id)) return false;
+      if (!pickup.inChapter(this, id) && !q.marks.some(x => x.id === id) && !q.gains.some(x => x.id === id)) {
+        q.gains.push({ id });
+      }
+      drain(this, q);
+      return true;
+    },
+    onStoryCue(e) {
+      const m = this.data.storyCue;
+      if (!m || m.go || m.id !== e.detail.id || !live(this, this._moments)) return;
+      if (m.kind === 'find') return land(this, m.id);
+      clearTimeout(this._cueTimer);
+      this.setData({ storyCue: null });
+      this.onCastToastTap({ currentTarget: { dataset: { id: m.castId } } });
+    },
     /** #11 导航态不熄屏(cloud-9 §2.3 模式 A):startNav 开,stopNav / 到站 / 切后台放 */
     _lvAwake(on) { audioSession.keepAwake('walk', !!on); },
     /** 沿途语音的作用域:导航目标,没有就取第一个没做完的站 */

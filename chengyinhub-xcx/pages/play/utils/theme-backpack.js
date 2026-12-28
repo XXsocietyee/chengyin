@@ -23,6 +23,7 @@ function illusFor(name) {
   return 'gem';
 }
 const themeCommand = require('./theme-command.js');
+const pickup = require('./story-pickup.js');
 const { itemArtFor } = require('./item-art.js');
 const { evidenceCards } = require('./evidence-cards.js');
 const toast = require('../../../utils/toast.js');
@@ -291,13 +292,35 @@ function retainBag(p) {
       if (patch.themeBag && retry && retry.epoch) patch.themeBag.retryEpoch = retry.epoch;
     }
     const result = rawSet.call(p, patch, cb);
+    if (dice && patch.themeBag && p._moments) p._resumeStoryMoments();
     if (p._themeView && p.data && p.data.themeBag) retainRaw(p.data.themeBag, p._themeView);
     const shown = p.data.themePendingClaim;
     if (dice && (!shown || (patch.themeBag && p._claimKey !== claimKey(p, shown.source)))) p._claimKey = null;
     return result;
   };
 }
+// 在页面方法入口分流，延迟加载的获得提示也不能把故事名称当作库存。
 function methods(req) {
+  const api = bagApi(req);
+  const add = api.addPickupSurprise, gains = api._showGains;
+  api.addPickupSurprise = function (item, opts) {
+    if (!diceBag(this.data)) return add.call(this, item, opts);
+    if (!this._storyGain || (opts && (opts.carol || opts.isCarol))) return null;
+    return this._storyGain(item) || null;
+  };
+  api._showGains = function (cards) {
+    if (diceBag(this.data) && Array.isArray(cards)) {
+      cards = cards.filter(card => {
+        if (!pickup.marked(card)) return true;
+        this.addPickupSurprise(card.item || card, card.opts);
+        return false;
+      });
+    }
+    return gains.call(this, cards);
+  };
+  return api;
+}
+function bagApi(req) {
   const client = themeCommand.clientFor(req);   // L02-091:共用一份适配器,一个 methods() 只建一个客户端
   const bagMethods = {
     _watchBagItems(listener) {
@@ -316,12 +339,13 @@ function methods(req) {
       inventory(this, true);
       if (on && !this._bagRun) return;
       if (!on && !this._themePending && !this._itemListener) this._inventory = null;
-      const same = on && was && was.run.sessionId === run.sessionId;
+      const same = on && was && was.run.sessionId === run.sessionId && (!diceBag(this.data) || was.owner === owner);
       if (this._themeView) this._applyThemeView(this._themeRaw, !same);
       else {
         const prev = this.data.themeBag;
         const next = on ? this._bagView(present({}, this.data.nodes)) : Object.assign({}, this._bagBare, { taskRows: null, healRow: null });
         this.setData({ themeBag: viewBag(next) });
+        if (on && diceBag(this.data) && this._resumeStoryMoments) this._resumeStoryMoments();
         if (same) this._showGains(gainCards(prev, next));
       }
       if (!on) this._bagBare = null;
@@ -333,7 +357,25 @@ function methods(req) {
     _bagView(bag) {
       const next = this._bagRun.panel.bag(bag, this._bagRun.run, { nodes: this.data.nodes, chapterId: (this.data.chapter || {}).id, art: itemArtFor });
       next.counts = countsOf(next);
-      return next;
+      return diceBag(this.data) ? pickup.project(this, next) : next;
+    },
+    _storyItem(id) {
+      if (!diceBag(this.data) || !id) return null;
+      const bound = this._bagRun, session = bagSession(this);
+      if (!session || !this._isPlayAccountCurrent || !this._isPlayAccountCurrent() || this.data.themeBagUnknown) return null;
+      if (bound) {
+        if (bound.owner !== bagOwner(this, session) || bagId(bound.run.sessionId) !== session) return null;
+        const item = (bound.run.items || []).find(x => pickup.idOf(x) === id);
+        if (item) {
+          if (item.in !== 'bag' || item.from === 'mid' || item.from === 'part') return null;
+          const row = this.data.themeBag.items.find(x => x.id === pickup.rowId(item));
+          return { ...item, art: row && row.art, effectText: row && row.effectText };
+        }
+      }
+      const bag = this._inventory, raw = this._themeRaw;
+      if (!bag || !raw || bag.confirmed !== raw || !bag.accepts(raw) || raw.inventoryEnabled !== true ||
+          this._themePending || raw.status !== 'ACTIVE') return null;
+      return (raw.contents || []).find(x => x.kind === 'ITEM' && !x.pending && Number.isSafeInteger(x.quantity) && x.quantity > 0 && pickup.idOf(x) === id);
     },
     _freeBagJob() {
       if (!this._bagJob) return;
@@ -926,7 +968,7 @@ function methods(req) {
 function gainCards(prev, next) {
   if (!prev || !(prev.items || prev.pendingRows)) return [];
   const had = new Set((prev.items || []).concat(prev.pendingRows || []).map(i => String(i.id)));
-  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)) && !i.part);   // 零件挖到那一下宠物模式自己弹过了
+  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)) && !i.part && !i.lostGift);   // 零件挖到那一下宠物模式自己弹过了
   const card = (x, s) => {
     const name = x.name || '物品';
     const out = { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() };
