@@ -60,9 +60,9 @@ test('原生暗面只在深色故事地图下层，保留步行点列', () => {
       const c = component(map, { target, stopCard, tone, stopLook: 'stardust', mapPolyline: [line] })
       c._mergeLines()
       const dark = !!stopCard && !['white', 'paper'].includes(tone)
-      assert.equal(!!c.data.stopShade, dark)
+      assert.equal(!!c.data.stopShade, dark && !tone)   // 主题自己的深色底图不再压暗
       assert.deepEqual(c.data.lines[0].points, points)
-      if (dark) assert.ok(c.data.lines[0].zIndex > c.data.stopShade[0].zIndex)
+      if (dark) assert.equal(c.data.lines[0].zIndex, 5)
       c.setData({ stopCard: '' })
       assert.ok(!c.data.stopShade)
       assert.equal(line.zIndex, undefined)

@@ -90,7 +90,7 @@ function build(air, part) {
       flying = !flying;
       if (!flying) { const off = { x: -200, y: -200, r, o: 0 }, ms = wait * 1000; wait = rand(...METEOR.gap) - METEOR.ms / 1000; return { a: off, b: off, ms }; }
       const x = W * rand(0.3, 1), y = H * rand(0, 0.45);
-      return { a: { x, y, r, o: METEOR.o }, b: { x: x + METEOR.dx, y: y + METEOR.dy, r, o: 0 }, ms: METEOR.ms };
+      return { a: { x, y, r, o: METEOR.o }, b: { x: x + METEOR.dx, y: y + METEOR.dy, r, o: 0 }, ms: METEOR.ms, brief: true };
     };
     return { list, tracks };
   }

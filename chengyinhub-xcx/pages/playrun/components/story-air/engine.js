@@ -46,7 +46,8 @@ function createEngine(write) {
     const now = ms(), due = Math.min(...list.map((t) => t.arm || t.t0 + t.g.ms));
     timer = setTimeout(tick, Math.max(8, due - now));
   }
-  const still = () => { const now = ms(), out = {}; list.forEach((t) => { t.arm = 0; out[t.k] = css(pose(t.g, now - t.t0)); }); if (list.length) write(out); };
+  // brief 的（流星）停下就收掉，不定在半空
+  const still = () => { const now = ms(), out = {}; list.forEach((t) => { t.arm = 0; const p = pose(t.g, now - t.t0); if (t.g.brief) p.o = 0; out[t.k] = css(p); }); if (list.length) write(out); };
   return {
     /** 换一批；先摆在起点，go 了才走 */
     set(tracks) { const now = ms(); list = Object.keys(tracks).map((k) => ({ k, next: tracks[k], g: tracks[k](now / 1000), t0: now, arm: 0 })); still(); if (run) { list.forEach((t) => { t.arm = now + ARM; }); plan(); } },

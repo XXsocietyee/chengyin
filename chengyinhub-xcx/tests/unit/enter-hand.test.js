@@ -48,7 +48,7 @@ test('游戏页：拖开不快进、轻点照旧快进，落地收场把 noop �
   try {
     const noop = () => {}, page = { noop, data: {}, setData() {}, selectComponent: () => null }, wait = (ms) => new Promise((f) => setTimeout(f, ms))
     const enter = require(path.join(X, 'subpackagePass/enter/game.js')).create(page, { note: { look: 'SURVIVAL', pic: 'a' }, done() {}, away() {} })
-    await wait(50)
+    for (let i = 0; i < 60 && page.noop === noop; i += 1) await wait(50)
     assert.notEqual(page.noop, noop)
     enter.tap(100, 300); page.noop({ touches: [{ clientX: 200, clientY: 300 }] }); await wait(230)
     assert.equal(fast, 0, '拖的时候不快进'); assert.deepEqual([given.down, given.x], [true, 200])

@@ -297,12 +297,14 @@ const methods = {
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     if (cur) {
-      if ((this.data.chapterPrior || []).length) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
-      else this.setData({ 'chapterPick.show': false })
+      if (this._readBack) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
+      else this.setData({ 'chapterPick.show': false })   // 就在这一章里：只关弹窗，不跳回章首（业主 1.06）
+      this._readBack = false
       return true
     }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
     if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
+    this._readBack = true   // 从列表去看了前面的章：再点正在走的这章就带回来
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
     this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true
@@ -331,7 +333,7 @@ const methods = {
     if (typeof this.createSelectorQuery !== 'function') { fallback(); return }
     // Skyline:故事流 type="list" 里不在屏的段不渲染,boundingClientRect 永不回调(真机 z30/z31「不能立即回调」)→ 直接 scroll-into-view。
     // 玩法正开着时不抢:内嵌玩法自己对准 chapter-kit-<id>(kit-aim 换了锚点就放弃,这里再设续读锚点会把玩家带回原段落)
-    if (this.data.sky) { if (!(this.data.advancedPlay && this.data.advancedPlay.show)) fallback(); return }
+    if (this.data.sky) { if (!(this.data.advancedPlay && this.data.advancedPlay.show)) this.setData({ landFor: anchor, chapterGameAnchor: anchor }); return }   // 让出顶栏交给 scroll-into-view-offset
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).select('#' + anchor).boundingClientRect().exec((res) => {
       const box = res && res[0]
       const el = res && res[1]

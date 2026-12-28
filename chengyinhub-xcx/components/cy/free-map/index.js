@@ -183,6 +183,7 @@ Component({
       if (this.data.stopCard) {
         this._stopLock();
         this.setData({ stopStyle: stopStyle(this.data) });
+        if (this._styled()) this._styleVisibleAt = Date.now() + 3500;
       }
       // 首值不只靠 observer:挂上时按调用方的 center / scale 对齐内部副本(2026-11-24 复核 #947,非上海城市首屏不能停在上海)
       if (this.data.center || this.data.scale) {
@@ -205,6 +206,8 @@ Component({
     }
   },
   methods: {
+    /* 换了样式的底图会先露一下官方那张；样式到了（onStyleReady）再化出来，等不到回话最多 3.5 秒 */
+    _styled() { const s = this.data.stopStyle; return this.data.tone === '2077' || !!(this.data.stopCard && s && s.subkey); },
     _stopLock() {
       clearTimeout(this._stopTimer);
       this._stopToken = ++stopSerial;
@@ -235,7 +238,7 @@ Component({
         if (this._mapGone || generation !== this._mapGeneration) return;
         this._stopLock();
         const token = this._stopToken;
-        this._styleVisibleAt = this.data.tone === '2077' ? Date.now() + 3500 : 0;
+        this._styleVisibleAt = this.data.tone === '2077' || this.data.subkey ? Date.now() + 3500 : 0;
         this.setData({ stopStyle: stopStyle(this.data), mapInstances: [{ generation }] }, () => this._stopMounted(token));
       }));
     },
@@ -254,7 +257,8 @@ Component({
         const lines = base.concat(trail).map(line => ({
           ...line, zIndex: 5, color: line.color === '#2f7bff' ? '#529aff' : route
         }));
-        this.setData({ lines, stopShade: [{ points, fillColor: '#090e1cb8', strokeWidth: 0, strokeColor: '#00000000', zIndex: 0 }] });
+        // 主题自己的深色底图已经够暗，再压一层就看不清路
+        this.setData({ lines, stopShade: tone ? null : [{ points, fillColor: '#090e1cb8', strokeWidth: 0, strokeColor: '#00000000', zIndex: 0 }] });
         return;
       }
       if (this.data.stopShade) this.setData({ stopShade: null });
@@ -517,7 +521,7 @@ Component({
       if (this.data.stopCard && (generation == null || generation === '')) return;
       if (!this.data.mapInstances.length || (generation != null && Number(generation) !== (this._mapGeneration || 0))) return;
       if (!this.data.mapLoaded) {
-        const remaining = this.data.tone === '2077' ? Math.max(0, (this._styleVisibleAt || 0) - Date.now()) : 0;
+        const remaining = this._styled() ? Math.max(0, (this._styleVisibleAt || 0) - Date.now()) : 0;
         clearTimeout(this._styleLoadTimer);
         // shortcut: runtimes without layer-style readiness retain the measured 3.5s fallback.
         if (remaining) this._styleLoadTimer = setTimeout(() => {

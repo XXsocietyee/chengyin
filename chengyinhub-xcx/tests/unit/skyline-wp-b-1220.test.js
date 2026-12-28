@@ -225,7 +225,7 @@ test('1221 z31:_landAt 在 Skyline 直接 scroll-into-view(不等永不回调的
   const mk = (sky, adv) => { const p = { data: { sky, advancedPlay: { show: adv }, chapterGameAnchor: '' }, set: [], createSelectorQuery: () => ({ select: () => ({ fields: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }) }) };
     p.setData = (d) => { p.set.push(d); Object.assign(p.data, d); }; return p; };
   const a = mk(true, false); sc.methods._landAt.call(a, 'chapter-block-3');
-  assert.deepEqual(a.set, [{ chapterGameAnchor: 'chapter-block-3' }]);
+  assert.deepEqual(a.set, [{ landFor: 'chapter-block-3', chapterGameAnchor: 'chapter-block-3' }]);
   const b = mk(true, true); sc.methods._landAt.call(b, 'chapter-block-3');
   assert.deepEqual(b.set, [], '玩法开着:内嵌玩法自己对准');
   const c = mk(false, false); sc.methods._landAt.call(c, 'chapter-block-3');

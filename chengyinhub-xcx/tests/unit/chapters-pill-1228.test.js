@@ -92,6 +92,7 @@ test('_scrollToChapter: 选当前章也关弹窗并回到 chapter-cur；选已�
   )
 
   // 点当前章
+  page._readBack = true   // 从列表看过前面的章才带回来；本来就在这章只关弹窗（业主 1.06）
   assert.equal(page._scrollToChapter(CARDS[1]), true)
   assert.equal(patches[0]['chapterPick.show'], false)
   assert.equal(patches.some((p) => p.chapterGameAnchor === 'chapter-cur'), true, 'picking current chapter should scroll back to chapter-cur')
