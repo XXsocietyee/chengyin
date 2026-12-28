@@ -2,6 +2,7 @@
   "component": true,
   "styleIsolation": "isolated",
   "usingComponents": {
+    "run-pet": "/pages/playrun/components/run-pet/index",
     "cy-play-verdict": "/pages/play/components/play-verdict/index",
     "cy-play-countin": "/pages/playkit/components/play-countin/index",
     "cy-play-calibrate": "/pages/playkit/components/play-calibrate/index",
@@ -9,6 +10,7 @@
     "cy-icon": "/components/cy/icon/index"
   },
   "componentPlaceholder": {
+    "run-pet": "view",
     "cy-play-verdict": "view"
   }
 }

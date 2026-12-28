@@ -13,7 +13,8 @@
     <cy-btn variant="secondary" bindtap="onClose">关闭</cy-btn>
   </view>
 </template>
-<cy-sheet wx:if="{{kit.terminal && !inline}}" show="{{show}}" handle="{{true}}" bind:close="onClose">
+<block wx:if="{{restartKit}}"></block>
+<cy-sheet wx:elif="{{kit.terminal && !inline && !retryHere}}" show="{{show}}" handle="{{true}}" bind:close="onClose">
   <template is="terminal-result" data="{{kit: kit}}" />
 </cy-sheet>
 <view wx:elif="{{kit.terminal && inline && show}}"><template is="terminal-result" data="{{kit: kit}}" /></view>
