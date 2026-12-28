@@ -32,7 +32,7 @@
        2026-12-08 kitsB:输入框与时间条从一开始就在(原型就绪态),开表前框是锁着的、条是满的,下面多一句说明和「开始」(开表要等服务端);
        结果照原型 gameApi:一字不差 = 点阵勾 + 一句 +「继续」(内嵌 750ms 后收成 眉标 + 「输入完成」+ 结果行),超时 = 红叉「超时了」2.2s 淡掉。
        台面不再盖判定屏、不再画顶上那行限时条(self-result,计时与到点判负仍归台面)。 -->
-  <view class="ti{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{full ? 'ti--full' : ''}}">
+  <view style="{{keyRoom ? 'height:' + keyRoom + 'px;min-height:0;bottom:auto;padding-bottom:0;' : ''}}" class="{{keyRoom ? 'editing' : ''}} ti{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{full ? 'ti--full' : ''}}">
     <view wx:if="{{!full}}" class="ti__k pe pe--blur">输入挑战</view>
     <block>
     <view class="ti__t pe pe--blur" wx:if="{{title && (!full || title !== target)}}">{{title}}</view>
@@ -42,7 +42,8 @@
 
     <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
            placeholder="{{target}}" placeholder-class="ti__input-ph"
-           focus="{{full && show && phase === 'run' && !locked && !submitting}}" cursor-spacing="{{full ? 118 : 0}}"
+           focus="{{full && show && phase === 'run' && !locked && !submitting}}" adjust-position="{{!full}}" hold-keyboard="{{full}}"
+           bindfocus="onEditFocus" bindblur="onEditBlur" bindkeyboardheightchange="onKeys"
            confirm-type="done" bindinput="onInput" bindconfirm="onConfirm"
            aria-label="照着上面那行打一遍" />
     <view class="ti__bar" wx:if="{{phase === 'run' ? barOn : (r5 ? deadlineAt > 0 : seconds > 0)}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{phase === 'run' ? barScale : (locked && !passed ? 0 : 1)}});transition-duration:{{phase === 'run' ? barDur : 0}}s"></view></view>

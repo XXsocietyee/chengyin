@@ -40,3 +40,10 @@
 .kit-full .sbtn2 { min-height: 44px; }
 .kit-full .phrase { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; }
 .kit-full .pf__ava { min-width: 44px; min-height: 44px; }
+
+/* 只滚字段，操作行留在表单底边。输入节点在键盘开合期间不重建。 */
+.pf.kit-full { height: 100vh; min-height: 0; overflow: hidden; }
+.pf__scroll { flex: 1; height: 0; min-height: 0; }
+.pf__stack { display: flex; flex-direction: column; min-height: 100%; }
+.pf__stack .gin { flex: none; min-height: 44px; }
+.pf.editing .acts { flex: none; margin-top: 8px; }

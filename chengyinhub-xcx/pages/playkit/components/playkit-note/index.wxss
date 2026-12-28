@@ -31,3 +31,10 @@
   color: #17191c; font-size: var(--cy-type-body); font-weight: 600; line-height: 1.7; font-family: var(--gk-t-font, serif);
 }
 .nt__slip .gin__ph { color: #b3b8c0; font-weight: 500; }
+
+/* 编辑时不让历史留言和短句挤走输入框。 */
+.nt.editing { overflow: hidden; justify-content: flex-end; }
+.nt.editing .nt__prev, .nt.editing .phrases { display: none; }
+.nt.editing .gk__t { min-height: 0; overflow: hidden; padding-bottom: 0; }
+.nt.editing .nt__slip, .nt.editing .acts { flex: none; }
+.nt.editing .acts { margin-top: 8px; }

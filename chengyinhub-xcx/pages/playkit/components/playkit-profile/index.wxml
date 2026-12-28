@@ -3,8 +3,7 @@
      有一项空着 → 红叉「每一项都填一下」;服务端落档之后 → 绿勾「档案已建好，后面的故事会用到它」+ 继续)。
      点选题(kind=pick)与头像位是线上配置,原型里没有:点选题用同一排短句胶囊,头像放在最后一行。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+<template name="fields">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k" wx:if="{{gkInl}}">角色建档</view>
     <view class="gk__t">{{title || '给自己建一份档案'}}</view>
@@ -14,6 +13,9 @@
       <view class="pf__l">{{item.label}}</view>
       <input wx:if="{{item.kind !== 'pick'}}" class="gin" value="{{form[item.key]}}" maxlength="{{item.maxLength}}"
              disabled="{{done}}" placeholder="{{item.placeholder}}" placeholder-class="gin__ph"
+             id="pf-{{index}}" adjust-position="{{!fullPlay}}" hold-keyboard="{{fullPlay}}"
+             bindfocus="onEditFocus" bindblur="onEditBlur" bindkeyboardheightchange="onKeys"
+             confirm-type="done" bindconfirm="{{fullPlay ? 'onEditDone' : ''}}"
              data-key="{{item.key}}" bindinput="onInput" aria-label="{{item.label}}" />
       <view class="phrases pf__opts" wx:else>
         <view class="phrase {{form[item.key] === opt.key ? 'pf__opt--on' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="key"
@@ -31,6 +33,15 @@
         <cy-icon wx:else name="camera" size="44" />
       </view>
     </block>
+</template>
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
+  <view style="{{keyRoom ? 'height:' + keyRoom + 'px;min-height:0;bottom:auto;padding-bottom:0;' : ''}}" class="{{keyRoom ? 'editing' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <scroll-view wx:if="{{fullPlay}}" class="pf__scroll" scroll-y type="list" scroll-into-view="{{keyAnchor || ''}}">
+      <view class="pf__stack">
+        <template is="fields" data="{{rows, form, done, avatarEnabled, avatarRequired, avatarUrl, title, lead, fullPlay, reducedMotion, gkInl}}" />
+      </view>
+    </scroll-view>
+    <block wx:else><template is="fields" data="{{rows, form, done, avatarEnabled, avatarRequired, avatarUrl, title, lead, fullPlay, reducedMotion, gkInl}}" /></block>
 
     <!-- 原型:建档成功后按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧落档即撤 -->
     <view class="acts" wx:if="{{!done || gkInl}}">

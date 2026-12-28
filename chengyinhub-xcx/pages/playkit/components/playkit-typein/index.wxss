@@ -134,3 +134,10 @@
 .ti--full .g-btn { min-height: 44px; }
 .ti--full .g-btn--disabled { opacity: .48; }
 .ti--full .ti__acts { margin-top: 18px; }
+
+/* 只收紧输入列，原限时条仍在输入与确认之间。 */
+.ti--full.editing { overflow: hidden; justify-content: flex-end; }
+.ti--full.editing .ti__t, .ti--full.editing .ti__attempt { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ti--full.editing .ti__line { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ti--full.editing .ti__acts { margin-top: 8px; }
+.ti--full.editing .g-btn { margin: 0; }

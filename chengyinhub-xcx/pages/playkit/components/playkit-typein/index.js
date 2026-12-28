@@ -5,6 +5,7 @@
 // ★ 限时交给 cy-play-stage:它那条截止时刻是单独 setTimeout 钉死的,切后台也会到点判负;
 //   组件自己再数一遍秒只负责显示,不参与判定。
 // ★ 判定在服务端:内容相等 + 用时 <= seconds 都在后端算,组件只报原始输入。
+const keyboard = require('./keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -83,6 +84,7 @@ Component({
     },
     'show, attempts, passed, target': function (show, attempts, passed, target) {
       if (!show) {
+        if (this.data.full) keyboard.clear(this);
         (this._offTimers || []).forEach(clearTimeout);
         clearTimeout(this._submitGuard); this._submitGuard = null;
         this._stopBar();
@@ -96,6 +98,7 @@ Component({
       const signature = JSON.stringify([attempts, passed, target]);
       if (signature === this._roundSignature) return;
       (this._offTimers || []).forEach(clearTimeout);
+      if (this.data.full) keyboard.clear(this);
       this._roundSignature = signature;
       clearTimeout(this._submitGuard); this._submitGuard = null;
       this._stopBar();
@@ -153,6 +156,7 @@ Component({
       }
     },
   },
+  pageLifetimes: { resize: keyboard.resize, hide() { if (this.data.full) keyboard.clear(this); } },
   lifetimes: {
     attached() {
       const owner = this.selectOwnerComponent && this.selectOwnerComponent();
@@ -162,11 +166,13 @@ Component({
       const full = !this.data.inline && !d.inline && !d.carol && !host.carol;
       const look = host.lookClass || '';
       const baseLook = !look || (/\blook--stardust\b/.test(look) && !/\blook-palette--(?!default\b)/.test(look));
+      if (full) this._window = keyboard.windowHeight();
       this.setData({ full, baseLook });
     },
-    detached() { this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
+    detached() { clearTimeout(this._blurTimer); this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
   },
   methods: {
+    ...keyboard.methods,
     /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----
      * 对 = 记号 + 一句 + 「继续」,内嵌 750ms 后收成一条(原型 .gk-won);错 = 记号 + 一句,2.2s 开始淡、2.7s 收掉。
      * 只是把台面已经记下的判定摆出来(台面 self-result 不再盖判定屏);判定圈走 stage.ring。 */
@@ -293,6 +299,7 @@ Component({
       // 交卷不可撤销 —— 与作答同一档触感。提交中锁住按钮:幂等键能兜住重复,但连点两次
       // 会多发一次请求,等回读那段时间里按钮看着还能点
       this.setData({ submitting: true });
+      if (this.data.full && !this.data.terminalSkin) keyboard.dismiss(this);
       this._stopBar();
       // L02-050
       clearTimeout(this._submitGuard);
@@ -325,6 +332,6 @@ Component({
       const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
       if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
-    onClose() { this._setVerdict(''); this.triggerEvent('close'); },
+    onClose() { if (this.data.full) keyboard.dismiss(this); this._setVerdict(''); this.triggerEvent('close'); },
   },
 });
