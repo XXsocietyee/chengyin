@@ -192,8 +192,8 @@ page{ background: var(--cy-bg-page);}
 
 /* 页面内的标签栏样式 */
 .det4 .page-tab {
-  /* .hidden 只改 opacity/visibility/height */
-  transition: opacity var(--cy-dur) var(--cy-ease), visibility var(--cy-dur) var(--cy-ease), height var(--cy-dur) var(--cy-ease);
+  /* .hidden 只改 opacity/visibility（height:auto 无法过渡） */
+  transition: opacity var(--cy-dur) var(--cy-ease), visibility var(--cy-dur) var(--cy-ease);
 }
 
 .det4 .page-tab.hidden {
