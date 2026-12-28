@@ -29,6 +29,9 @@ Component(require('../q-kit/frame.js')({
     hide() { this.onCancel(); this.onTileCancel(); },
   },
   methods: edge(edge({
+    onFrameError() {
+      if (!this._goneFrame && this.data.frame) this.setData({ lostFrame: true });
+    },
     open() {
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;

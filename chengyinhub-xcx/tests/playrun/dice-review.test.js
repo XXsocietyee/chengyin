@@ -39,11 +39,13 @@ const table = example('choice', { options, variant: 'table', columns: ['甲', '�
   rows: [{ id: 'u', cells: ['A', 'B'] }, { id: 'v', cells: ['C', 'D'] }] }, { ids: ['u'] })
 const photo = example('image', { options: options.map(o => ({ ...o, image: '/profile/upload/2020/01/01/' + o.id + '.png' })) }, { ids: ['u'] })
 const steps = [{ step: '1', text: '先', options }, { step: '2', text: '后', options: [item('p'), item('q')] }]
+const feedback = '完成反馈'
 const samples = [
   [choice, 'uv', ['v']],
   [table, '甲乙ABCD', ['u']],
   [photo, 'uv', ['u']],
-  [example('spell', { slots: [item('a', ''), item('b', '一'), item('c', '')], candidates: [item('d', '文'), item('e', '文')] }, { picks: ['e', 'd'] }), '文一文文文', ['a', 'c']],
+  // 12-27 业主 A06 更正：四套选字只留解好的匾和作者反馈，不重复候选池、答案或题干。
+  [example('spell', { slots: [item('a', ''), item('b', '一'), item('c', '')], candidates: [item('d', '文'), item('e', '文')] }, { picks: ['e', 'd'] }), '文一文', ['a', 'c']],
   [example('order', { items: options }, { order: ['v', 'u'] }), 'vu'],
   [example('match', { left: options, right: [item('x'), item('y'), item('z')] }, { pairs: [['v', 'x'], ['u', 'z']] }), 'uzvxy'],
   [example('sorting', { bins: options, items: [item('a'), item('b'), item('c')] }, { placement: [{ binId: 'v', ids: ['a'] }, { binId: 'u', ids: ['c', 'b'] }] }), 'ucbva'],
@@ -115,7 +117,12 @@ for (const look of ['paper', 'stardust', 'survival', 'cyber']) {
   for (const [sample, words, selected] of samples) {
     const variant = sample.question.variant || (sample === choice && ['stardust', 'survival'].includes(look) ? 'choice-dot' : sample.kind)
     test(look + ' ' + variant + (sample.question.steps ? ' 多步' : ''), () => noEffects(() => {
-      const p = page(sample, look), before = copy(p.data)
+      const p = page(sample, look, n => {
+        if (variant === 'spell') {
+          n.diceReview.resultText = words
+          n.feedbackText = '[手写] ' + feedback
+        }
+      }), before = copy(p.data)
       assert.equal(p._openDiceReview('37'), true)
       assert.equal(p._openDiceReview('37'), false)
       assert.equal(p.data.dice.lock, true)
@@ -124,10 +131,14 @@ for (const look of ['paper', 'stardust', 'survival', 'cyber']) {
       assert.equal(f.type, variant)
       if (variant === 'spell') assert.deepEqual(f.rows.map(x => x.pick), ['e', null, 'd'])
       if (variant === 'match') assert.deepEqual(f.rows.map(x => x.rightId), ['z', 'x'])
-      assert.equal(f.text, sample.question.text)
+      if (variant === 'spell') {
+        assert.equal(f.text, feedback)
+        assert.ok(!('pool' in f) && !('candidates' in f))
+      } else assert.equal(f.text, sample.question.text)
       assert.ok(!('resultText' in f))
       const env = world({ load, measure: () => assert.fail('不应创建画布') })
       const sh = env.mount(shell, { still: f, look }, { close: e => p.onCloseDiceReview(e) })
+      if (variant === 'spell') assert.equal(sh._tree.map(env.text).join(''), feedback)
       assert.equal(env.insts.length, 2)
       const child = env.insts[1]
       assert.equal(child._host.id, 'r-' + (variant === 'choice-dot' ? 'dot' : variant))
@@ -178,6 +189,38 @@ for (const look of ['paper', 'stardust', 'survival', 'cyber']) {
     }))
   }
 }
+
+test('选字回看取本局成品，临时图失效仍可读，缺完成句不拿题干或答案补', () => noEffects(() => {
+  const [sample, words] = samples[3]
+  for (const dice of [false, true]) {
+    const open = edit => reviewPage('stardust', dice, edit, sample)
+    const bare = open()
+    assert.ok(bare._openDiceReview(37))
+    assert.equal(bare.data.diceReview.text, '')
+    bare._clearDiceReview()
+    const p = open(n => { n.passText = feedback })
+    assert.ok(p._openDiceReview(37))
+    assert.equal(p.data.diceReview.text, feedback)
+    p.onCloseDiceReview()
+    const image = 'wxfile://tmp/plate.png'
+    const reply = '回执反馈'
+    p._quizSaid = { 37: { lines: [reply] } }
+    p._keepSpellReview({ nodeId: '37', kit: { type: 'hangman', solved: true }, read: { at: { w: 300, h: 180 } } },
+      { kind: 'spell', image, text: reply })
+    assert.ok(p._openDiceReview(37))
+    const f = p.data.diceReview, env = world({ load })
+    const sh = env.mount(shell, { still: f, look: f.look }), child = env.insts[1]
+    const pics = () => env.find(child, n => n.tag === 'image').map(x => x.n.at)
+    assert.deepEqual(pics().map(a => [a.src, a['aria-label']]), [[image, words]])
+    assert.equal(sh._tree.map(env.text).join(''), reply)
+    child.onFrameError()
+    assert.equal(pics().length, 0)
+    assert.equal(child._tree.map(env.text).join(''), words)
+    sh.detach()
+    assert.deepEqual(env.log, [])
+    p._clearDiceReview()
+  }
+}))
 
 test('未确认的内容和失效的归属都不打开', () => noEffects(() => {
   for (const patch of [{ done: false }, { locked: true }, { skipped: true }, { visitedByTeam: true }, { completedByTeam: true },
@@ -551,6 +594,13 @@ test('在线旧章必须绑定本次登录、原局、配置和成功快照，�
     p._bindDiceHistoryReview(d, h, trusted)
     return p
   }
+  const spell = loadHistory((d, h) => {
+    d.nodes[0].diceReview = h.nodes[0].diceReview = copy(samples[3][0])
+    d.nodes[0].feedbackText = feedback
+  })
+  assert.ok(spell._openDiceReview(37))
+  assert.equal(spell.data.diceReview.text, feedback)
+  spell._clearDiceReview()
   for (const change of [(d, h) => { h.owner = '20' }, d => { d.routeSessionId = '99' }, d => { d.configVersion = '8' },
     d => { d.configVersion = null }, d => { d.configVersion = 7 }, d => { d.activityId = 8 },
     d => { d.topicId = 68 }, d => { d.routeSessionId = 83 }, d => { d.nodes[0].results = [{}]; delete d.nodes[0].diceReview },

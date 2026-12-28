@@ -82,6 +82,9 @@ test('卡片插槽的宿主事件传原节点，单点使用原坐标，拒绝�
   d.chapter.routeGeometry = [[1, 2], [3, 4]]
   const fix = { latitude: 1.001, longitude: 2, accuracy: 12, capturedAt: Date.now() }
   p._loc = fix
+  // 12-27 业主 A01 更正：章首大图带本人和到本站的步行路线，小图只带站点。
+  const line = { points: [1.001, 1.0005, 1].map(latitude => ({ latitude, longitude: 2 })) }
+  d.storyLeg = { on: true, toId: 7, polyline: [line] }
   p._next = lead.track(p, x => p._diceSet(x))
   t.after(() => p._next.free())
   p._leadLay()
@@ -91,7 +94,10 @@ test('卡片插槽的宿主事件传原节点，单点使用原坐标，拒绝�
   const map = tpl.tpl.stopMap[0].attrs
   assert.equal(map.nodes, '{{[m.pin]}}')
   assert.equal(map.center, '{{m.pin}}')
-  assert.ok(!map['map-polyline'] && !map.player)
+  assert.deepEqual(l.player, { lat: fix.latitude, lng: fix.longitude })
+  assert.deepEqual(l.path, [line])
+  assert.equal(map.player, '{{small ? null : m.player}}')
+  assert.equal(map['map-polyline'], '{{small ? [] : m.path || []}}')
   for (const x of [{ ...fix, capturedAt: Date.now() - 46000 }, { ...fix, capturedAt: Date.now() + 60000 },
     { ...fix, accuracy: 999 }, { ...fix, latitude: undefined, lat: 1.001 }, { ...fix, capturedAt: 0 }]) {
     assert.equal(lead.minutes(d, d.nodes[0], x), 0)

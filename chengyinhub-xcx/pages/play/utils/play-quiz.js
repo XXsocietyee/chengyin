@@ -5,7 +5,7 @@
 //   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
-const { qaOptions } = require('./playkit-questo.js')
+const { qaOptions, stripLeadingHandMark } = require('./playkit-questo.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard, compassView } = require('./flow-walk.js')
 const entry = require('./dice-question-entry.js')
@@ -59,7 +59,7 @@ function finished(view, kit) {
 const { key: historyKey, scope: historyScope } = require('./play-history.js')
 const { id: exactId, integer } = require('./orient-score-view.js')
 const { toTimestamp } = require('../../../utils/datetime.js')
-const { onIdentityChange } = require('../../../utils/identity-sync.js')
+const { onIdentityChange, isLocalFile } = require('../../../utils/identity-sync.js')
 const { normalizeRouteState, ROUTE_MODE_BRANCH } = require('./play-route-state.js')
 const record = (o, keys) => o && Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).every(k => keys.includes(k))
 const list = a => Array.isArray(a) && a.length > 0 && Object.keys(a).length === a.length
@@ -141,7 +141,8 @@ function finalFrame(review, look) {
       const pick = x.text ? null : find(q.candidates, s.picks[i++])
       return { id: x.id, text: x.text || pick.text, pick: pick && pick.id, on: !!pick }
     })
-    out.pool = q.candidates.map(x => ({ id: x.id, text: x.text, on: s.picks.includes(x.id) }))
+    out.text = ''
+    out.rtl = /从右[往向]左/.test(q.text) && !out.rows.some(x => /^[\x21-\x7e]+$/.test(x.text))
   } else if (kind === 'order') {
     if (!rows(q.items) || q.items.length < 2 || !record(s, ['order']) || !subset(q.items, s.order) || s.order.length !== q.items.length) return
     out.rows = s.order.map(id => find(q.items, id))
@@ -201,6 +202,22 @@ function reviewTheme(page, response) {
     }
   }
   return { look, pal, dice: on }
+}
+
+// 选字的 resultText 是卡片上的答案。只从同一份已核验节点取作者完成句。
+function spellFeedback(n) {
+  if (n.diceReview.kind !== 'spell') return ''
+  const line = [n.feedbackText, n._heldPass, n.passText].find(text)
+  return line ? stripLeadingHandMark(line.trim()) : ''
+}
+
+// 临时成品跟随这次答对的回复，不写入页面节点、历史或缓存。
+const spellPrints = new WeakMap()
+function spellKey(page) {
+  const pin = page._historyConfigPin, theme = reviewTheme(page)
+  if (pin && theme && page._playLoginContext && pin.key && pin.version) {
+    return JSON.stringify([pin.key, pin.version, page._playLoginContext.generation, theme])
+  }
 }
 
 function fitFrame(f, d, theme) {
@@ -350,7 +367,7 @@ function bindHistory(page, d, h, options) {
     if (node && node.diceReview === raw.diceReview && exactId(raw.chapterId) && node.chapterId === exactId(raw.chapterId)) {
       const digest = reviewDigest(raw.diceReview)
       if (!digest) continue
-      earned.set(node.diceReview, { id, chapter: node.chapterId, digest })
+      earned.set(node.diceReview, { id, chapter: node.chapterId, digest, feedback: spellFeedback(raw) })
       hasHistory = true
     }
   }
@@ -396,7 +413,7 @@ function projectReviews(page, nodes, d, options) {
     const chapter = exactId(n.chapterId)
     const digest = reviewDigest(n.diceReview)
     if (!chapter || !digest) continue
-    proofs.set(n.diceReview, { id: exactId(n.nodeId), chapter, at: toTimestamp(n.doneAt), digest })
+    proofs.set(n.diceReview, { id: exactId(n.nodeId), chapter, at: toTimestamp(n.doneAt), digest, feedback: spellFeedback(n) })
     any = true
   }
   if (!any && nodes.some(n => n && n.diceReview)) return
@@ -478,6 +495,15 @@ function methods(req) {
     if (frame && !canShowReview(this)) this.onCloseDiceReview()
     return true
   },
+  _keepSpellReview(q, p) {
+    if (p.kind !== 'spell' || !passed(q.kit) || this.data.carol || this.data.isPreview || this.data.isMock) return
+    const key = spellKey(this), said = this._quizSaid?.[q.nodeId]
+    if (!key || !said) return
+    const at = q.read?.at
+    const shot = text(p.image) && isLocalFile(p.image) && Number.isFinite(at?.w) && at.w > 0 && Number.isFinite(at.h) && at.h > 0
+      ? { src: p.image, w: at.w, h: at.h } : null
+    spellPrints.set(said, { key, shot, feedback: text(p.text) ? p.text : '' })
+  },
   _canDiceReview(nodeId) {
     const id = exactId(nodeId)
     if (!id || !reviewReady(this)) return false
@@ -495,6 +521,13 @@ function methods(req) {
     if (!frame || !fitFrame(frame, d, scope.theme)) return false
     scope.fromHistory = n.history === true
     frame.nodeId = id
+    if (frame.type === 'spell') {
+      const proof = (scope.fromHistory ? scope.earned : scope.proofs).get(n.diceReview)
+      const saved = spellPrints.get(this._quizSaid?.[id])
+      const live = saved && saved.key === spellKey(this) ? saved : null
+      frame.text = live?.feedback || proof.feedback
+      if (live?.shot) frame.shot = live.shot
+    }
     // 下一拍显示前重验，期间换号、切后台、换局或开题都不能把旧画面带回来。
     const show = () => {
       if (scope !== this._reviewScope || scope.pending !== show) return

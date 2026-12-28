@@ -105,3 +105,20 @@
 .play.play--reduced-motion .dc-lead-jump { animation:none; }
 @keyframes dcLeadJump { 0% { transform:translateY(0); } 35% { transform:translateY(-14rpx); } 65% { transform:translateY(0); } 82% { transform:translateY(-6rpx); } 100% { transform:translateY(0); } }
 .play.look-dice .dc-done-img { display:block; width:100%; max-height:420rpx; border-radius:var(--cy-radius-sm); position:relative; z-index:2; }
+
+/* A08：正文停稳时由宿主在 chfull 标记 is-story-reading。沿用底图上、正文下的天光层。 */
+.play.look-dice.look--paper.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading {
+  background-color: #2b2823;
+}
+.play.look-dice.look--paper.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .look-tint {
+  background-image: linear-gradient(180deg, #2b2823, rgba(43,40,35,.55) 28%, rgba(43,40,35,.55) 72%, #2b2823);
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading {
+  background-color: #141a26;
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .look-tint {
+  background-image: linear-gradient(180deg, #141a26, rgba(20,26,38,.76) 28%, rgba(20,26,38,.76) 72%, #141a26);
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .fx-story__hd::before {
+  background: none;
+}

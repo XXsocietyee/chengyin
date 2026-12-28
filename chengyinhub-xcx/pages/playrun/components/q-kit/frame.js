@@ -60,14 +60,19 @@ function layout(f) {
       return { ...pad(W, dice), pen: penX(W, dice), ink: C.ink, acc: C.acc };
     }
     case 'spell': {
-      const b = require('../q-spell/model.js').board(labels, area, bottom, look, 1, 0);
-      // 回看只排已完成的字，复用答题时的行列和匾面尺寸。
-      const rim = look === 'stardust' ? 7 : 2;
-      const w = b.co * b.cw;
+      const b = require('../q-spell/model.js').board(labels, area, bottom, look, 2, 0);
+      const w = b.co * b.cw / 2;
+      const abc = labels.every(t => /^[A-Za-z\u00c0-\u024f]+$/.test(t));
+      const ink = look === 'cyber' ? C.neon : look === 'stardust' ? '#f6f4ee' : C.k;
+      const shot = f.shot;
+      const k = shot && Math.min(1, (W - 24) / shot.w, bottom / shot.h);
       return {
-        board: 'width:' + b.sheet[2] + 'px;min-height:' + b.sheet[3] + 'px;border:' + rim + 'px solid ' + C.ink + ';color:' + C.ink + ';background:' + C.bg,
-        line: 'width:' + w + 'px;font-size:' + Math.floor(b.cw * .82) + 'px;line-height:' + b.ch + 'px',
-        cell: 'width:' + b.cw + 'px',
+        answer: labels.join(''),
+        photo: shot ? 'width:' + shot.w * k + 'px;height:' + shot.h * k + 'px' : '',
+        board: 'width:' + b.sheet[2] / 2 + 'px;min-height:' + b.sheet[3] / 2 + 'px;color:' + ink + ';background-color:' + C.bg,
+        line: 'width:' + w + 'px;font-size:' + b.ch * (abc ? .35 : .45) + 'px;line-height:' + b.ch / 2 + 'px;' +
+          (abc ? 'font-family:' + require('../q-spell/style.js').SANS + ';' : '') + (f.rtl ? 'flex-direction:row-reverse;' : ''),
+        cell: 'width:' + b.cw / 2 + 'px',
       };
     }
     case 'order': {
