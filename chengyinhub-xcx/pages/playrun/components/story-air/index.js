@@ -9,19 +9,17 @@ const LEAD = 60;   // 先把那道闪电摆好，隔这么久再亮
 
 Component({
   properties: {
-    air: { type: null, value: null }, tilt: { type: String, value: '' }, stop: { type: Boolean, value: false }, under: { type: Boolean, value: false }, part: { type: String, value: '' }, off: { type: Boolean, value: false },
+    air: { type: null, value: null }, tilt: { type: String, value: '' }, stop: { type: Boolean, value: false }, part: { type: String, value: '' }, off: { type: Boolean, value: false },
   },
-  data: { list: [], s: {}, lean: { x: 0, y: 0 }, sheen: null, on: false, away: false, none: [] },
+  data: { list: [], s: {}, lean: { x: 0, y: 0 }, sheen: null, on: false },
   observers: {
     air() { this._build(); },
     tilt(v) { this._lean(v); },
     stop() { this._turn(); },
-    /* 题目盖满了就整层收起：光停下，引擎在盖住的时候还接着算没走完的过渡，整页一直重铺（真机 162% 对 61%） */
-    under(v) { clearTimeout(this._go); if (v) this._go = setTimeout(() => this.setData({ away: true }), 1200); else if (this.data.away) this.setData({ away: false }); },
   },
   lifetimes: {
     attached() { this._up = true; this._seen = true; this._build(); },
-    detached() { this._up = false; this._quiet(); clearTimeout(this._in); clearTimeout(this._go); if (this._e) this._e.free(); this._e = null; },
+    detached() { this._up = false; this._quiet(); clearTimeout(this._in); if (this._e) this._e.free(); this._e = null; },
   },
   pageLifetimes: {
     hide() { this._seen = false; this._turn(); },

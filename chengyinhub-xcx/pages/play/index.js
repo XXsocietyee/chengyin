@@ -7437,6 +7437,7 @@ Page({
       return;
     }
     this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
+    if (this._airRest) { clearTimeout(this._airT); this._airRest(true); }   // 背后的星点先定住再盖上题：没走完就被盖住的过渡引擎停不下来，整页一直重铺
     const node = this.data.sheet.node;
     if (!node || node.ahead) return;   // routes16 五轮:线性路线还没轮到的站不开玩法(卡上写「先完成」)
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9
