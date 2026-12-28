@@ -1,16 +1,7 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
 <!-- 业主 12-11 第三轮:「不要黑底 —— 直接放进内容流里」。故事流里(inline)打印机 + 白票就排在正文里,底是故事页自己的底(外观的纸 / 暗底),
      左右与正文同页边;没有卡、没有眉标 / ⚡、没有遮罩、没有自己的返回 / 标题。票永远白纸黑字。整屏(别的宿主选了全屏)才有返回 + 标题。 -->
-<view wx:if="{{show}}">
-<view class="ds {{inline ? 'ds--embed' : ''}}">
-  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
-  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
-  <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
-    <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
-    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at {{_sky ? 'is-sky' : ''}}" style="top:{{backMid}}px" bindtap="onClose"
-          aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
-    <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
-
+<template name="ticket">
     <!-- 打印机:拉丝是 .ds__sheen 的 repeating-linear-gradient,不是图片。中间一道内凹出纸槽,撕完槽里留一小截锯齿纸头(同一套渐变) -->
     <view class="ds__printer" aria-hidden="true">
       <view class="ds__sheen"></view>
@@ -83,6 +74,33 @@
       <view class="ds__alt" wx:if="{{printed && !printing && !torn}}" bindtap="onTearTap"
             aria-role="button" aria-label="直接撕下小票" hover-class="cy-pressed" hover-stay-time="80">撕不下来？点这里</view>
     </view>
+</template>
+
+<view wx:if="{{show && full}}" class="ds ds--full">
+  <cy-play-stage id="cy-play-stage" show="{{show}}" self-result style="--pk-stage-bg:#eaebef"
+                 outcome-rules="{{outcomeRules}}" bind:back="onClose">
+    <view class="ds__stage {{claimed ? 'ds__stage--done' : ''}}">
+      <template is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
+      <view class="ds__cta" wx:if="{{torn && writing && !claimed}}">
+        <cy-btn variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">收下这张签</cy-btn>
+      </view>
+    </view>
+  </cy-play-stage>
+  <view wx:if="{{claimed}}" class="ds__album" style="top:{{stagePadTop}}px">
+    <cy-btn variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? '生成中…' : '保存到相册'}}</cy-btn>
+  </view>
+</view>
+<view wx:elif="{{show}}">
+<view class="ds {{inline ? 'ds--embed' : ''}}">
+  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
+  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
+  <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
+    <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
+    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at {{_sky ? 'is-sky' : ''}}" style="top:{{backMid}}px" bindtap="onClose"
+          aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
+    <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
+
+    <template is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
 
     <view class="ds__outcome">
       <cy-play-stage id="cy-play-stage" show="{{show}}" card-inline self-result

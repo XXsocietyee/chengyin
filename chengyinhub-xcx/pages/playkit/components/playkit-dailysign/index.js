@@ -63,7 +63,7 @@ Component({
     claimed:     { type: Boolean, value: false },
     outcomeRules:{ type: Object,  value: null },
   },
-  data: { lineList: [],
+  data: { full: false, lineList: [],
     outcomeCard: null,
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
@@ -117,6 +117,9 @@ Component({
   },
   lifetimes: {
     attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full });
       if (this.renderer === 'skyline') this.setData({ _sky: true });   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .ds__back.is-sky)
     },
     ready() { this._syncVerdict(); },

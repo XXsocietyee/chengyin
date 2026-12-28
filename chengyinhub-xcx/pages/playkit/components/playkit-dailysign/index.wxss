@@ -183,3 +183,23 @@
 
 /* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
 .ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
+
+.ds--full .ds__stage {
+  position: var(--pk-col-pos, absolute);
+  left: 0; right: 0; top: 0; bottom: 0;
+  overflow-y: var(--pk-col-overflow, auto);
+  min-height: 100vh;
+  padding-top: var(--pk-top, 160rpx);
+  padding-bottom: calc(70rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(#f6f7f9, #eef0f3, #e6e8ec);
+}
+.ds--full .ds__stage--done { padding-top: calc(var(--pk-top, 160rpx) + 48px); }
+.ds--full .ds__paperwrap { flex: none; }
+.ds--full .ds__hint { color: #535963; flex-wrap: wrap; }
+.ds--full .ds__alt { min-height: 44px; line-height: 44px; color: #30343a; }
+.ds__album {
+  position: absolute;
+  z-index: var(--cy-z-modal);
+  right: 42rpx;
+  min-height: 44px;
+}

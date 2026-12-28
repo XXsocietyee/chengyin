@@ -109,3 +109,32 @@
 .qt--live.qt--hot { --signal: #E0464C; background: rgba(224,70,76,.18); }
 .qt--live .qt__n { color: var(--signal); }
 .qt--live .qt__lvl-i { background: var(--signal); }
+
+/* 三档由整屏和数字同时提示，读数仍取麦克风实测值。 */
+.qt.qt--full {
+  min-height: 100vh;
+  padding: var(--pk-top, 108rpx) 54rpx max(66rpx, env(safe-area-inset-bottom));
+  gap: 38rpx;
+  background: linear-gradient(180deg, #0d1512, #050a08);
+  color: #e8f0ea;
+  text-align: center;
+}
+.qt--full .qt__t { margin: 0; padding: 0; color: inherit; }
+.qt--full .qt__n {
+  margin-top: auto;
+  font-size: 158rpx;
+  font-weight: 900;
+  letter-spacing: -5rpx;
+  color: #3ecf8e;
+  transition: color .18s linear;
+}
+.qt--full.qt--mid { background: linear-gradient(180deg, #1a1408, #0a0805); }
+.qt--full.qt--mid .qt__n { color: #d9a327; }
+.qt--full.qt--hot { background: linear-gradient(180deg, #2a0f10, #120607); }
+.qt--full.qt--hot .qt__n { color: #e0464c; }
+.qt--full .qt__s { margin: 0; line-height: 1.75; color: #bec9c0; }
+.qt--full .qt__acts { margin: 0 0 auto; }
+.qt--full .g-btn { font-size: 31rpx; font-weight: 800; min-height: 44px; height: 100rpx; background: #e8f0ea; color: #0d1512; border-radius: 50rpx; box-shadow: none; }
+.qt--full .qt__skip { min-height: 44px; line-height: 44px; color: #e8f0ea; }
+.qt--full.pk--reduced .qt__n { transition: none; }
+.qt--full .qt__res-t { color: #e8f0ea; }

@@ -55,3 +55,48 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
+
+.gk.bg--full {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: var(--pk-top, 160rpx) 42rpx calc(84rpx + env(safe-area-inset-bottom));
+  background: #cfe2f5;
+  color: #111114;
+}
+.bg--full .gk__t { text-align: left; padding: 0; color: #111114; margin: 24rpx 0 36rpx; }
+.bg--full .bg { gap: 17rpx; margin: 8rpx 0 27rpx; }
+.bg--full .bg__c {
+  width: calc(33.33% - 12rpx);
+  min-height: 208rpx;
+  gap: 6rpx;
+  padding: 12rpx 8rpx;
+  border: 4rpx solid #000;
+  border-radius: 6rpx;
+  background: #fff;
+  color: #111114;
+  box-shadow: 0 8rpx 0 #000, 0 14rpx 17rpx rgba(0,0,0,.28);
+  transition: transform .14s cubic-bezier(.2,.8,.2,1), box-shadow .14s, background .18s;
+}
+.bg--full .bg__c--dark { background: #111114; color: #fff; }
+.bg--full .bg__t { color: inherit; font-size: 21rpx; font-weight: 700; }
+.bg--full .bg__how { color: inherit; font-size: 18rpx; font-weight: 700; opacity: .8; margin: 0; letter-spacing: .05em; }
+.bg--full .bg__c.bg__press, .bg--full .bg__c.on {
+  transform: translateY(6rpx);
+  box-shadow: 0 2rpx 0 #000, 0 4rpx 8rpx rgba(0,0,0,.3);
+}
+.bg--full .bg__c.on { background: #3fd2d2; color: #00363a; }
+.bg--full .bg__c.on.bg__c--line { background: #fc7ebd; color: #5c0030; }
+.bg__icon { width: 28rpx; height: 28rpx; box-sizing: border-box; }
+.bg__diamond { border: 3rpx solid currentColor; transform: rotate(45deg) scale(.7); }
+.bg__scan { border: 8rpx double currentColor; }
+.bg__tick { width: 14rpx; border: solid currentColor; border-width: 0 4rpx 4rpx 0; transform: rotate(45deg); }
+.gk.bg--full .sub { color: #00363a; }
+.bg--full .gres__t { color: #111114; }
+.bg--full.bg--reduced .bg__c { transition: none; transform: none; }
+.bg--full .bg__c--just { animation: bg-pop .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes bg-pop {
+  0% { transform: scale(.94); }
+  55% { transform: scale(1.04); }
+  100% { transform: translateY(6rpx); }
+}
+.bg--reduced .bg__c--just { animation: none; }

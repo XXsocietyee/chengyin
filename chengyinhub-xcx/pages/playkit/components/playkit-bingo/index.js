@@ -59,8 +59,13 @@ Component({
     fullReward: { type: String, value: '' },
     limitSeconds: { type: Number, value: 0 },
   },
-  data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
+  data: { full: false, cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
   lifetimes: {
+    attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full });
+    },
     ready() { if (this.data.show && this.data.gres) setStageVerdict(this, 'win'); },
     detached() { gkResult.clearTimers(this); },
   },
@@ -84,6 +89,7 @@ Component({
         count: filled.filter(Boolean).length,
         cells: Array.from({ length: 9 }, (_, i) => {
           const spec = toList(this.data.cellSpecs)[i] || {};
+          const prior = this.data.cells && this.data.cells[i];
           const how = spec.how || '走到即亮';
           return {
             i, no: i + 1, n: (i < 9 ? '0' : '') + (i + 1),
@@ -91,6 +97,7 @@ Component({
             how: how,
             // 扫码格 vs 玩法格:按「怎么点亮」里有没有「扫码」分,与原型同一条判据
             kind: /扫码/.test(how) ? 'scan' : 'play',
+            just: !!prior && !prior.filled && filled[i],
             shade: shadeOf(i), filled: filled[i], inLine: inLine[i],
           };
         }),

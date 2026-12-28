@@ -82,7 +82,7 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  data: {
+  data: { full: false,
     stageKeys: [0],
     trail: [], edge: '',
     hits: 0,
@@ -98,7 +98,7 @@ Component({
       // 刚交上去、等着的这一局被判成 = 原型 api.ok(触感 + 彩波 + 圈);重进时早就成了的只安静摆着(FEEDBACK 1210-d)
       const fresh = !!this.data.awaitingResult;
       const stage = this.selectComponent('#cy-play-stage');
-      if (!fresh && challenge.success === true && stage && stage.data.verdict === 'win') return;
+      if (!fresh && challenge.success === true && stage && stage.data && stage.data.verdict === 'win') return;
       this.setData({ awaitingResult: false });
       if (challenge.success === true || challenge.disabledReason) {
         this._interrupt(() => {
@@ -126,6 +126,9 @@ Component({
   },
   lifetimes: {
     attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full });
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },
@@ -374,7 +377,7 @@ Component({
       if (!hit && was.x === bx && was.y === by && !this.data.edge) return;
       const trail = full && !this.data.reducedMotion
         ? [was].concat(this.data.trail).slice(0, 4).map((p, i) => ({ i, x: p.x, y: p.y })) : [];
-      const edge = trail.length && this._lastHit && now - this._lastHit < 130 ? this._edge : '';
+      const edge = trail.length && this._lastHit && now - this._lastHit < (this.data.full ? 420 : 130) ? this._edge : '';
 
       if (hit) {
         this._hits += 1;

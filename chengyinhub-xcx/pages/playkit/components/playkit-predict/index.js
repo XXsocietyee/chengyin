@@ -25,6 +25,12 @@ function setStageVerdict(comp, verdict) {
   stage.setData({ verdict });
 }
 
+function syncSettlement(comp) {
+  const d = comp.data;
+  const settled = d.myOptionKey && Number(d.settleStatus) === 1;
+  setStageVerdict(comp, settled ? (d.won ? 'win' : 'fail') : '');
+}
+
 const STEP_MS = 40;        // 「先摆到起点、下一拍再放开」的那一拍(与 playkit-qa 的 _popRow 同)
 const OPT_IN_MS = 700;     // 原型 optIn .5s + 末行晚 .15s,留 50ms 收尾
 
@@ -81,15 +87,25 @@ Component({
     skipped: { type: Boolean, value: false },
     failureSeq: { type: Number, value: 0 },
   },
-  data: {
-    center: 0, count: 0,
+  data: { full: false,
+    center: 0, count: 0, skyCard: false,
     cards: [], picked: -1, committed: false, skipping: false, waitLabel: '',
     optIn: '',          // 选项入场的两拍:'pd--pre'(起点)→ 'pd--in'(过渡回原位)→ ''
     popI: -1,           // 刚选中、圆点正在弹的那一行
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
-  lifetimes: { detached() { clearFx(this); } },
+  lifetimes: {
+    attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full, skyCard: full && this.renderer === 'skyline' });
+    },
+    ready() {
+      const d = this.data;
+      if (d.full && d.show) syncSettlement(this);
+    },
+    detached() { clearFx(this); } },
   pageLifetimes: {
     hide() { this._paused = true; clearTimeout(this._spinTimer); },
     show() { this._paused = false; this._spin(); },
@@ -106,6 +122,9 @@ Component({
       this.setData({ committed: false });
       this._paint();
     },
+    myOptionKey() {
+      if (this.data.full && this.data.show) syncSettlement(this);
+    },
     'show, settleStatus, settledOption, won, shopAnswers': function (show) {
       if (!show) { setStageVerdict(this, ''); return; }
       // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段
@@ -115,8 +134,7 @@ Component({
         revealHead: reveal.revealHead,
         revealText: reveal.revealText,
       });
-      if (this.data.myOptionKey && Number(this.data.settleStatus) === 1) setStageVerdict(this, this.data.won ? 'win' : 'fail');
-      else setStageVerdict(this, '');
+      syncSettlement(this);
     },
     'show, options, closeAtHour, revealDays, revealHour, shopAnswers, myOptionKey': function (show) {
       if (!show) { this._failureSeq = 0; this._pending = false; this._entered = false; clearFx(this); return; }
@@ -136,8 +154,23 @@ Component({
     },
   },
   methods: {
-
-
+    onArcCancel() { this._origin = null; this._spin(); },
+    onArcStart(e) {
+      if (!this.data.full || this.data.committed || this.data.closed || this.data.skipped) return;
+      this._origin = e.touches && e.touches[0];
+      clearTimeout(this._spinTimer);
+    },
+    onArcEnd(e) {
+      const start = this._origin, end = e.changedTouches && e.changedTouches[0], d = this.data;
+      this._origin = null;
+      if (!start || !end || d.committed || d.closed || d.skipped || !d.show) return;
+      const dx = end.clientX - start.clientX;
+      if (d.count > 1 && Math.abs(dx) > Math.max(24, Math.abs(end.clientY - start.clientY))) {
+        const center = (d.center + (dx < 0 ? 1 : -1) + d.count) % d.count;
+        this.setData({ center });
+      }
+      this._spin();
+    },
     _spin() {
       clearTimeout(this._spinTimer);
       const d = this.data;
@@ -156,6 +189,7 @@ Component({
         return {
           key: o.key || ('k' + i),
           label: o.label || ('选项 ' + (i + 1)),
+          letter: String.fromCharCode(65 + i),
           meta: o.meta || '',
           sel,
           cls: sel ? 'opt--sel' : (locked ? 'opt--locked' : ''),   // opt--locked 只是个记号:原型押定之后其余选项不变淡
@@ -193,7 +227,7 @@ Component({
       this._pending = true;
       this.setData({ committed: true });
       this._paint();
-      stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波
+      if (!this.data.full) stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波
       const opt = toList(this.data.options)[this.data.picked] || {};
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },
