@@ -73,7 +73,12 @@ Component(require('../q-kit/frame.js')({
       this._rows();
     },
     // 组件在屏幕上的位置，手指坐标要减掉它
-    _where() { this.createSelectorQuery().select('.qso').boundingClientRect((r) => { if (r) this._rect = { left: r.left, top: r.top }; }).exec(); },
+    _where() {
+      const a = this.properties.area;
+      this.createSelectorQuery().select('.qso').boundingClientRect((r) => {
+        if (r) this._rect = { left: r.left, top: r.top, width: r.width, height: r.height, w: a.w, h: a.h };
+      }).exec();
+    },
     _free() {
       this._lift();
       this._key = '';

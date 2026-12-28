@@ -167,12 +167,14 @@ function createModel(o) {
     const w = G.raw;
     for (let i = 0; i < n; i += 1) {
       w[0] = Math.max(38, Math.min(W - 38, w[0] + dx / n));
+      const prevY = w[1];
       w[1] = Math.max(lo, Math.min(hi, w[1] + dy / n));
       for (let j = G.lock; j < R.length; j += 1) {
         const r = R[j];
         const b = band(r);
-        if (w[1] < b[0]) r.side = 0;
-        else if (w[1] <= b[1]) {
+        if (w[1] < b[0]) {
+          if (!modern || prevY >= b[0]) r.side = 0;   // 回划只撤经过的行，保留下方已点的选择
+        } else if (w[1] <= b[1]) {
           if (!r.side) {
             r.side = w[0] < r.cx ? -1 : 1;
             r.tb = G.now;
@@ -211,6 +213,8 @@ function createModel(o) {
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
     G.parked = false;
     G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
+    // 示范收回后 raw 已复位，手指抓的是屏上还看得见的圆头。
+    if (modern && G.ph === 'draw') G.dn.trace = Math.hypot(p[0] - G.dot[0], y - G.dot[1]) <= 32;
     G.far = 0;
     G.grab = p[0] < sideX(y) ? -1 : 1;
     kick();
@@ -228,7 +232,9 @@ function createModel(o) {
     const far = Math.hypot(p[0] - q.s[0], p[1] - q.s[1]);
     if (modern) {
       q.far = Math.max(q.far, far);
-      G.scroll = Math.max(0, Math.min(G.L.bot - bottom() + 8, G.scroll - dy));
+      if (q.trace) {
+        if (q.far >= 7) feed(p[0] - G.raw[0], p[1] + G.scroll - G.raw[1]);
+      } else G.scroll = Math.max(0, Math.min(G.L.bot - bottom() + 8, G.scroll - dy));
       kick();
       return;
     }
@@ -269,6 +275,16 @@ function createModel(o) {
     if (!q) return;
     G.dn = null;
     if (modern) {
+      if (q.trace && q.far >= 7) {
+        const end = rows()[rows().length - 1];
+        if (!cut && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
+        if (!cut && G.raw[1] < band(end)[0] && rows().every(r => r.side)) setLine(rows().map(r => r.side));
+        if (G.full) G.ph = 'pull';   // 只开放确认，松手不撕、不提交
+        else park();
+        emit('rows');
+        kick();
+        return true;
+      }
       if (!cut && q.far < 7) {
         const y = q.p[1] + G.scroll;
         const i = rows().findIndex(r => y >= r.y0 - 9 && y <= r.y1 + 9);
@@ -598,7 +614,7 @@ function createModel(o) {
 
   /* ---------- 示范怎么划：线头先从右边绕一下，退回，再从左边绕一下。不透露答案 ---------- */
   function demo() {
-    if (!G || !shows.can() || G.dn || G.demo || G.asked || G.ph !== 'draw') return;
+    if (!G || (modern && G.used) || !shows.can() || G.dn || G.demo || G.asked || G.ph !== 'draw') return;
     shows.did();
     const row = rows().find((r, i) => i >= G.lock && !r.side);
     G.demo = { t: 0, raw: G.raw.slice(), row, end: steps && !row };
@@ -764,8 +780,10 @@ function createModel(o) {
       if (r.off !== off || r.gx !== gx) G.dirty = true;
     });
     const [t0, t1] = G.tip;
-    mv(G.tip, 0, tx, e);
-    mv(G.tip, 1, ty, e);
+    if (!(G.dn && G.dn.trace && G.dn.far < 7)) {
+      mv(G.tip, 0, tx, e);
+      mv(G.tip, 1, ty, e);
+    }
     if (G.tip[0] !== t0 || G.tip[1] !== t1) G.dirty = true;
 
     // 从上往下分开
