@@ -145,7 +145,7 @@
   feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-pricepair wx:elif="{{kit.type === 'pricepair'}}"
+<cy-playkit-pricepair direct="{{carol}}" wx:elif="{{kit.type === 'pricepair'}}"
   attempts="{{kit.attempts}}" finished="{{kit.finished}}" passed="{{kit.passed}}" last-pick-id="{{kit.lastPickId}}" answer-id="{{kit.answerId}}"
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}"
   limit-seconds="{{kit.limitSeconds}}" max-tries="{{kit.maxTries}}" failure-seq="{{kit.failureSeq}}"

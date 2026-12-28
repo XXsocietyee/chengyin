@@ -4,7 +4,7 @@
 /* cy-playkit-pricepair · 猜图(原型 games.css .pp:两列方图成行,间距 8px,圆角 16px) */
 .pp { display: flex; flex-wrap: wrap; gap: 15rpx; }   /* ds-ok 原型 8px */
 .pp__i {
-  box-sizing: border-box; width: calc(49.99% - 7.5rpx);
+  box-sizing: border-box; width: calc(49.5% - 7.5rpx);
   position: relative;
   aspect-ratio: 1;
   padding: 0;
@@ -16,7 +16,9 @@
 /* 对:3px 绿圈 + 放大一点;错:变淡缩小(原型 .pp__i.yes / .no) */
 .pp__i.yes { box-shadow: 0 0 0 6rpx var(--gk-mark-ok); transform: scale(1.02); }   /* 原型 #34C759(gk-kit .gk --gk-mark-ok),不是 status-success #22C55E */
 .pp__i.no { opacity: .3; transform: scale(.96); }
+.pp__i--on { box-shadow: 0 0 0 5rpx var(--gk-ink); }   /* 选中:一圈本主题的墨色,对错的颜色留给判定 */
 .pp__i--busy { opacity: .7; }
+.pp__go { width: 100%; margin-top: 40rpx; }
 .pp__press { scale: .93 .9; transition: transform .25s, opacity .25s, scale var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }   /* 原型 LIQ_PRESS(.gk button,157px 宽 → .93 / .9);点错过的那张原型照样能按、照样挤一下 */
 .pp--reduced .pp__i { transition: none; }
 
@@ -30,5 +32,5 @@
 .pp--reduced .pp__press { scale: none; opacity: .85; }
 
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):aspect-ratio 不认 → 方图没高度;底内距按包含块宽 = 自身宽,图铺满 */
-.k--sky .pp__i { height: 0; padding-bottom: calc(49.99% - 7.5rpx); }
+.k--sky .pp__i { height: 0; padding-bottom: calc(49.5% - 7.5rpx); }
 .k--sky .pp__img, .k--sky .pp__ph { position: absolute; left: 0; top: 0; }

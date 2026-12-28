@@ -43,6 +43,7 @@ Component({
   properties: {
     hintOn: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
+    direct: { type: Boolean, value: false },   // 圣诞颂歌:照旧点一张就交;其余先选,按「确认」才判(业主 12-27)
     title: { type: String, value: '' },
     items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     limitSeconds: { type: Number, value: 0 },
@@ -109,12 +110,21 @@ Component({
     },
     _paint: paint,          // 纯算法出口,供单测
 
-    /* 原型:点一张就交(没有「确认」钮)。判定回来之前不再收第二下。 */
+    /* 先选一张(再点一次取消),「确认」才交;判定回来之前不再收第二下。 */
     onPick(e) {
       if (this.data.revealed || this.data.submitting) return;
       const i = Number(e.currentTarget.dataset.i);
       const poster = this.data.posters[i];
       if (!poster || poster.state === 'no') return;
+      if (!this.data.direct) { this.setData({ chosen: this.data.chosen === i ? -1 : i }); return; }
+      this._send(i);
+    },
+    onConfirm() {
+      if (this.data.revealed || this.data.submitting || this.data.chosen < 0) return;
+      this._send(this.data.chosen);
+    },
+    _send(i) {
+      const poster = this.data.posters[i];
       this.setData({ chosen: i, submitting: true });
       /* 带上这张海报自己的 id:服务端按 id 判「是不是当前这一对里的」,
          下标在服务端那边没有意义(它手里的顺序不一定是屏上这个)。 */

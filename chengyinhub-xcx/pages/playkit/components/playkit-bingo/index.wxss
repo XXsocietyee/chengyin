@@ -63,7 +63,7 @@
   background: #cfe2f5;
   color: #111114;
 }
-.bg--full .gk__t { text-align: left; padding: 0; color: #111114; margin: 24rpx 0 36rpx; }
+.bg--full .gk__t { text-align: left; padding: 0; color: #111114; margin: 8rpx 0 24rpx; }
 .bg--full .bg { gap: 17rpx; margin: 8rpx 0 27rpx; }
 .bg--full .bg__c {
   width: calc(33.33% - 12rpx);
@@ -91,6 +91,7 @@
 .bg__scan { border: 8rpx double currentColor; }
 .bg__tick { width: 14rpx; border: solid currentColor; border-width: 0 4rpx 4rpx 0; transform: rotate(45deg); }
 .gk.bg--full .sub { color: #00363a; }
+.bg--full .gres { margin-top: 8rpx; }
 .bg--full .gres__t { color: #111114; }
 .bg--full.bg--reduced .bg__c { transition: none; transform: none; }
 .bg--full .bg__c--just { animation: bg-pop .2s cubic-bezier(.2,.8,.2,1); }

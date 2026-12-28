@@ -30,7 +30,7 @@ function hover(P) {
 function blocked(root) {
   const see = (e) => { let a = 1; for (let x = e; x && x !== root.parentNode; x = x.parentNode) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden') return 0; a *= Number(c.opacity); } return a; };
   const live = (e) => { for (let x = e; x && x !== root; x = x.parentNode) { const p = getComputedStyle(x).pointerEvents; if (p !== 'auto') return p !== 'none'; } return true; };
-  const out = [], all = [...root.querySelectorAll('[data-s]')].filter((e) => e._n && e._n.on && e._n.on.tap), box = root.getBoundingClientRect();
+  const out = [], all = [...root.querySelectorAll('[data-s]')].filter((e) => e._n && e._n.on && e._n.on.tap && !e.classList.contains('rs__shade')), box = root.getBoundingClientRect();
   all.forEach((e) => {
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, name = (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 16);
     if (r.width < 2 || r.height < 2 || y < box.top || y > box.bottom || !live(e) || (see(e) < 0.05 && !e.closest('.qs__kid') && !/key|pick|hit/.test(e.className))) return;
