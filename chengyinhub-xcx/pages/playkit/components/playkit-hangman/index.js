@@ -100,7 +100,7 @@ Component({
     hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { stillKeys: false, keys: false, lift: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
@@ -256,6 +256,7 @@ Component({
   lifetimes: {
     detached() {
       this._closed = true;
+      clearTimeout(this._releaseT);
       this._keyHeight = 0;
       this._fullHeight = 0;
       clearTimeout(this._pulseT);
@@ -271,13 +272,34 @@ Component({
     // 键盘高度和窗口高度均为 px。安卓可能先缩窗，也可能在高度事件后才缩窗。
     _dock(height, win) {
       this._keyHeight = height;
+      if (this._holding) return;
       const shrink = win ? Math.max(0, this._fullHeight - win) : 0;
       const lift = Math.max(0, height - shrink);
-      if (this.data.keys !== !!height || this.data.lift !== lift) this.setData({ keys: !!height, lift });
+      const viewport = height ? win : 0;
+      if (this.data.keys !== !!height || this.data.lift !== lift || this.data.viewport !== viewport) {
+        this.setData({ keys: !!height, lift, viewport });
+      }
     },
     onKeys(e) {
-      if (this._closed || !this._keyboard() || !this.data.show || this.data.solved || !this.data.focused) return;
-      this._dock(Math.max(0, Number(e.detail.height) || 0), this._height());
+      if (this._closed || !this._keyboard() || !this.data.show || this.data.solved || this.data.submitting) return;
+      const height = Math.max(0, Number(e.detail.height) || 0);
+      if (this.data.focused) this._dock(height, this._height());
+      else if (this._entryTouch) this._earlyHeight = height;
+    },
+    // 安卓可能在 touchstart 和 tap 中间先收键盘。等 tap 再排版，滑走或取消不提交。
+    onConfirmDown() {
+      if (!this.data.keys) return;
+      clearTimeout(this._releaseT);
+      this._holding = true;
+    },
+    onConfirmUp() {
+      if (this._holding) this._releaseT = setTimeout(() => this.onConfirmCancel(), 120);
+    },
+    onConfirmCancel() {
+      if (!this._holding) return;
+      this._holding = false;
+      if (this._heldBlur) this.onBlur();
+      else this._dock(this._keyHeight, this._height());
     },
     _clearMiss() {
       clearTimeout(this._pulseT);
@@ -444,19 +466,28 @@ Component({
       const n = i >= 0 ? Math.min(Number(e.currentTarget.dataset.n) || 0, filled) : filled;
       this.setData({ active: i >= 0 ? i : cellAt(toList(this.data.slots), filled), cursor: n, focused: true });
     },
+    // 直接点输入框时，键盘高度可能先于 focus 到达。忽略后台和失焦后迟到的高度。
+    onEntryDown() { this._entryTouch = true; },
     onFocus(e) {
       if (this._keyboard()) {
         if (!this.data.show || this.data.solved || this.data.submitting) return;
         const win = this._height();
         this._fullHeight = Math.max(this._fullHeight || 0, win);
-        if (e?.detail?.height > 0) this._dock(e.detail.height, win);
+        const height = e?.detail?.height || this._earlyHeight;
+        this._earlyHeight = 0;
+        this._entryTouch = false;
+        if (height > 0) this._dock(height, win);
       }
       if (!this.data.focused) this.setData({ focused: true });
     },
     /** 键盘收起:格子退出编辑态,已补的字留着。 */
-    onBlur() {
+    onBlur(e) {
+      if (e && this._holding) { this._heldBlur = true; return; }
+      clearTimeout(this._releaseT);
+      this._holding = this._heldBlur = this._entryTouch = false;
+      this._earlyHeight = 0;
       this._keyHeight = 0;
-      this.setData({ focused: false, active: -1, keys: false, lift: 0 });
+      this.setData({ focused: false, active: -1, keys: false, lift: 0, viewport: 0 });
     },
     onInput(e) {
       if (this.data.art && (this.data.submitting || this.data.solved)) return;

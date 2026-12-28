@@ -168,6 +168,17 @@
 .crafted.hm.still .hm__cell.is-typed,.crafted.hm.still .hm__cell::after {animation:none;transition:none}
 
 /* C02 系统键盘。题干从上沿排起，窗口缩小时不随剩余高度重新居中。 */
+.hm__scroll { width: 100%; flex: none; margin: auto 0; }
+.hm--keys .hm__scroll, .hm--inline .hm__scroll { margin: 0; }
+.hm.hm--screen {
+  position: relative; height: 100vh; min-height: 0; gap: 0; overflow: hidden;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 36rpx);
+}
+.hm--screen.hm--editing { padding-bottom: 0; }
+.hm--screen .hm__scroll { flex: 1; height: 0; min-height: 0; }
+/* 同一列在流内占位。输入始终紧随题面，确认在预留的键盘空间上沿。 */
+.hm__dock { display: flex; flex-direction: column; width: 100%; flex: none; padding-top: 8px; }
+.hm__dock .hm__confirm { position: relative; width: 100%; }
 .hm--keys .hm__stage { justify-content: flex-start; flex: none; }
 .hm--keys .hm__q { margin-bottom: 0; }
 .hm--keys .hm__how { align-items: flex-start; gap: 0; text-align: left; }
@@ -191,11 +202,8 @@
 .hm__confirm {
   flex: none; margin-top: var(--cy-space-3); height: 50px; font-size: var(--gk-fs-btn); font-weight: 700;
   background: var(--gk-hi); color: var(--gk-on); border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none);
-  position: fixed; z-index: 5; left: 40rpx; right: 40rpx; bottom: calc(env(safe-area-inset-bottom) + 36rpx);
 }
-.hm--inline .hm__confirm { position: relative; left: auto; right: auto; bottom: auto; }
 .hm__confirm--off { opacity: .55; }
-.hm--editing .hm__entry, .hm--editing .hm__confirm { position: fixed; z-index: 6; left: 40rpx; right: 40rpx; width: calc(100% - 80rpx); margin: 0; }
 .hm--editing .hm__entry { background: var(--face); color: var(--ink8); }
 .hm--editing .hm__confirm--off { opacity: 1; background: var(--face); color: var(--gk-mute); }
 .hm--keys .hm__press, .hm__down { opacity: .68; }
