@@ -23,14 +23,19 @@ function open(t, kit, dice) {
   }
 }
 
-test('C03 量程中点与针下刻度一致，未操作不能交，调整后刻度跟随', t => {
+// 12-28 业主更正：中点只定位尺面，第一次操作后才显示选值。
+test('C03 初始未选不能交，调整后读数与针下刻度一致', t => {
   const { child, buttons, sends } = open(t, { type: 'estimate', min: -13, max: 31 }, false)
   const center = () => child.self.data.scale.find(tick => tick.left === 50).label
-  assert.equal(+center(), 9)
+  assert.equal(center(), '')
+  assert.equal(child.self.data.curText, '')
+  assert.ok(child.text().includes('—'))
+  assert.ok(buttons('onSubmit')[0].at['aria-disabled'])
   child.tap(buttons('onSubmit')[0])
   assert.equal(sends().length, 0)
   child.tap(buttons('onNudge')[1])
   assert.equal(+center(), 10)
+  assert.equal(buttons('onSubmit')[0].at['aria-disabled'], false)
   assert.equal(center(), child.self.data.curText)
 })
 

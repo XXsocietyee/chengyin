@@ -22,8 +22,8 @@
     <view class="{{art ? 'receiver' : ''}}">
       <view class="est__row">
         <view class="est__nb" wx:if="{{!locked}}" bindtap="onNudge" data-d="-1" aria-role="button" aria-label="减一" hover-start-time="0" hover-class="est__nb--press" hover-stay-time="80"></view>
-        <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
-          <text class="est__v" style="{{art && curText.length > 6 ? 'font-size:46rpx' : ''}}">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
+        <view class="est" aria-role="text" aria-label="{{art && !curText ? '未选择' : curText + unit}}">
+          <text class="est__v" style="{{art && curText.length > 6 ? 'font-size:46rpx' : ''}}">{{art && !curText ? '—' : curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
         </view>
         <view class="est__nb est__nb--up" wx:if="{{!locked}}" bindtap="onNudge" data-d="1" aria-role="button" aria-label="加一" hover-start-time="0" hover-class="est__nb--press" hover-stay-time="80"></view>
       </view>

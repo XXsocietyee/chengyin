@@ -95,7 +95,7 @@ function okLine(r) {
   return (TIER_WORD[o.tier] || TIER_WORD.MISS) + (answer !== '' ? '答案是 ' + answer + (o.unit ? ' ' + o.unit : '') : '');
 }
 
-// 新仪表开在量程中间，旧滑条仍从下限开始。未操作仍不能交卷。
+// 新仪表只用量程中点定位尺面，操作前不选数；旧滑条仍从下限开始。
 function initialIndex(ticks, art) {
   return art ? nearestIndex(ticks, (Number(ticks[0]) + Number(ticks[ticks.length - 1])) / 2) : 0;
 }
@@ -174,7 +174,8 @@ Component({
     // 台面可在量程之后才传入外观。只补画当前档位，不重开本局。
     art(value) {
       if (value && this.data.show && this._ticks && !this.data.scale) {
-        this._paint(this.data.moved || this.data.result || this._retry ? this._index : initialIndex(this._ticks, true));
+        const blank = !this.data.moved && !this.data.result && !this._retry;
+        this._paint(blank ? initialIndex(this._ticks, true) : this._index, blank);
       }
     },
     failureSeq: function (value) {
@@ -235,8 +236,8 @@ Component({
       this.setData({ locked: !!this.data.result, submitting: false });
       if (!keep) {
         const back = !!(this.data.result || this._retry);
-        this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks, this.data.art));
-        const moved = this.data.art ? ticks.length === 1 && !this.data.result : back;
+        this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks, this.data.art), !back);
+        const moved = !this.data.art && back;
         if (moved !== this.data.moved) this.setData({ moved });
       }
       // L02-036
@@ -251,7 +252,7 @@ Component({
     _xToIndex: xToIndex,
 
     /** 大数字 + 滑钮位置一起跟着当前格走。 */
-    _paint(i) {
+    _paint(i, blank = false) {
       const t = this._ticks || [];
       const last = Math.max(0, t.length - 1);
       const k = Math.max(0, Math.min(last, Number(i) || 0));
@@ -267,9 +268,9 @@ Component({
           const left = 50 + (j - k) * 100 / span;
           if (left < 0 || left > 100) continue;
           const label = left >= 12 && left <= 88 && !((j - k) % major) && (j === k || digits <= 8) ? fmt(t[j]) : '';
-          scale.push({ j, left, label, miss: this._missed?.has(j) || false });
+          scale.push({ j, left, label: blank && j === k ? '' : label, miss: this._missed?.has(j) || false });
         }
-        this.setData({ scale, ratio: last ? Number((k / last).toFixed(4)) : 0, curText: fmt(t[k]) });
+        this.setData({ scale, ratio: last ? Number((k / last).toFixed(4)) : 0, curText: blank ? '' : fmt(t[k]) });
         return;
       }
       this.setData({ ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
@@ -277,7 +278,8 @@ Component({
 
     onSlide(e) {
       const i = Number(e.detail && e.detail.value) || 0;
-      if (i === this._index || (this.data.art && this._pending)) return;
+      if (this.data.art && this._pending) return;
+      if (i === this._index && !(this.data.art && this.data.curText === '')) return;
       // L02-042
       if (this.data.locked) { this._paint(this._index); return; }
       this._paint(i);

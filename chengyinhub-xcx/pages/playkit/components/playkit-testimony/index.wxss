@@ -9,15 +9,15 @@
 .ts__who { flex: 1; margin: 0; }
 
 .crafted .dice-hero.folio {
-  margin:24rpx 0;padding:32rpx 28rpx 32rpx 80rpx;min-height:34vh;
+  margin:24rpx 0;padding:27rpx 28rpx 27rpx 80rpx;
   background:var(--sheet);color:var(--print);border:0;border-radius:6rpx;
-  font-family:"Kaiti SC",KaiTi,serif;font-size:40rpx;line-height:66rpx;box-shadow:0 14rpx 36rpx #0003
+  font-family:"Kaiti SC",KaiTi,serif;font-size:46rpx;line-height:81rpx;box-shadow:0 14rpx 36rpx #0003
 }
 .binding {position:absolute;left:0;top:0;bottom:0;width:62rpx;display:flex;flex-direction:column;justify-content:space-around;align-items:center;border-right:3rpx solid #cd5148}
 .punch {width:16rpx;height:16rpx;border-radius:50%;background:#605b53;box-shadow:inset 0 4rpx 5rpx #0006}
-.ruling {position:absolute;left:0;right:0;top:29rpx;bottom:0;overflow:hidden;display:flex;flex-direction:column}
-.rule {flex:none;height:3rpx;margin-top:63rpx;background:var(--print);opacity:.28}
-.folio .line {position:relative;display:flex;flex-direction:column;line-height:66rpx;word-break:break-all;padding:0 12rpx}
+.ruling {position:absolute;left:0;right:0;top:-27rpx;bottom:0;overflow:hidden;display:flex;flex-direction:column}
+.rule {flex:none;height:3rpx;margin-top:78rpx;background:var(--print);opacity:.28}
+.folio .line {position:relative;display:flex;flex-direction:column;line-height:81rpx;word-break:break-all;padding:40rpx 12rpx 41rpx}
 .folio .line.marked {box-shadow:inset 5rpx 0 #b73426;background:transparent}
 .folio .pin {position:relative;align-self:flex-end;max-width:90%;padding:22rpx 22rpx 10rpx;background:#fffae9;color:#17171a;border:0;box-shadow:0 4rpx 12rpx #0003;transform:rotate(4deg);animation:pinDown .32s ease-out}
 .folio .pin::before {content:"";position:absolute;top:4rpx;left:50%;height:12rpx;width:12rpx;border-radius:50%;background:var(--cy-color-status-danger)}
@@ -29,10 +29,10 @@
 .crafted .ts__h { flex-shrink: 0; flex-wrap: wrap; }
 .crafted .ts__who { min-width: 0; word-break: break-all; }
 
-.crafted .folio { display:flex;flex-direction:column;flex:1 0 auto; }
-.crafted .folio .line { min-height: 132rpx; box-sizing: border-box; }
+.crafted .folio { display:flex;flex-direction:column;flex:none; }
+.crafted .folio .line { flex: none; box-sizing: border-box; }
 .crafted .dk__chip { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; word-break: break-all; }
-.crafted .ts__confirm { margin-top: 28rpx; }
+.crafted .ts__confirm { margin-top: auto; padding-top: 28rpx; }
 .crafted .sbtn2 { min-height: 44px; }
 .crafted.still .sbtn2 { transition: none; }
 

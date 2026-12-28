@@ -37,6 +37,10 @@
             <image wx:if="{{pictures[index].src}}" class="sketch" src="{{pictures[index].src}}" mode="aspectFit" aria-hidden="true" />
             <view wx:elif="{{pictures[index].kind}}" class="sketch draw-{{pictures[index].kind}}" aria-hidden="true">
               <view class="stroke a"></view><view class="stroke b"></view><view class="stroke c"></view>
+              <block wx:if="{{pictures[index].kind === 'umbrella'}}">
+                <view wx:for="{{3}}" wx:for-item="arc" wx:key="*this" class="stroke scallop" style="left:{{1 + arc * 24}}rpx"></view>
+                <view class="stroke hook"></view>
+              </block>
             </view>
             <view wx:else class="sketch badge-letter" aria-hidden="true">{{pictures[index].glyph}}</view>
           </block>

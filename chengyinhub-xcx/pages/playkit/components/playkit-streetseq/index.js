@@ -76,7 +76,12 @@ Component({
         this._sending = false;
         this._failure = kit.failureSeq;
       }
-      if (first) { this._fb = false; this._steps([]); }
+      if (first) {
+        // 宿主可能晚一拍传 art。新版等玩家手动切到罗盘，旧版保留原路径。
+        const host = this.selectOwnerComponent?.()?.data;
+        this._fb = !!(this.data.art || (host?.modern && !host.carol));
+        this._steps([]);
+      }
       else if (!this.data.art && (kit.attempts || 0) !== this._seen) this._steps([]);
       const sensor = heading && !this._fb && !kit.finished && !(this.data.art && kit.passed);
       this.setData({ sensor });
@@ -87,15 +92,22 @@ Component({
     _drawPads(kit) {
       const heading = kit.mode !== 'tap';
       let pads = heading ? D.rose(kit.directions) : toList(kit.icons);
-      if (this.data.art && !heading && pads.length === 3) {
-        const ordered = ['L', 'U', 'R'].map(id => pads.find(p => p.id === id));
-        if (ordered.every(Boolean)) pads = ordered.map((p, i) => ({
-          ...p, label: p.label && p.label !== p.id ? p.label : ['左', '前', '右'][i],
-        }));
+      if (!this.data.art) { this.setData({ pads }); return; }
+      // 历史方位题点选仍交原方位编号，保留南和斜向；纯罗盘题不能绕过传感器。
+      const extra = heading ? pads.filter(p => !['W', 'N', 'E'].includes(p.id)) : [];
+      if (heading) pads = kit.sensorFallback === 'none' ? [] : ['W', 'N', 'E'].map(id => ({ id }));
+      else if (pads.length === 3) {
+        const ordered = [-90, 0, 90].map(a => pads.find(p => turnOf(p) === a));
+        if (ordered.every(Boolean)) pads = ordered;
       }
-      this.setData({ pads: !this.data.art ? pads : pads.map((item, i) => ({
-        ...item, angle: heading ? i * 360 / pads.length : turnOf(item),
-      })) });
+      this.setData({
+        extra: pads.length ? extra : [],
+        pads: pads.map((item, i) => {
+          const angle = heading ? (i - 1) * 90 : turnOf(item);
+          const label = { '-90': '左', 0: '前', 90: '右' }[angle];
+          return { ...item, angle, label: label && (!item.label || item.label === item.id) ? label : item.label };
+        }),
+      });
     },
     _steps(steps, n) {
       const dots = [];
@@ -104,7 +116,7 @@ Component({
       this.setData({ dots });
       if (this.data.art) this.setData({
         walking: !!(this.data.k.passed || this._sending), path: road(steps, this.data.k),
-        trail: steps.map(s => s.deg == null ? (this.data.pads.find(p => p.id === s.id) || {}).label : D.DIR_ZH[D.dirOf(s.deg, this.data.k.directions)]),
+        trail: steps.map(s => s.deg == null ? (this.data.pads.concat(this.data.extra).find(p => p.id === s.id) || {}).label : D.DIR_ZH[D.dirOf(s.deg, this.data.k.directions)]),
       });
     },
     _start() {
@@ -160,9 +172,16 @@ Component({
       }, (+this.data.k.holdSeconds || 0) * 1000);
     },
     onRelease() { clearTimeout(this._holdT); if (this.data.holding) this.setData({ holding: false }); },
+    onCompass() {
+      if (!this.data.art || !this.data.show || this.data.k.mode !== 'heading' || this.data.sensor ||
+          this._st?.length || this._sending || !this._ready()) return;
+      this._fb = false;
+      this.setData({ sensor: true, noSensor: false });
+      this._start();
+    },
     onPad(e) {
       const id = e.currentTarget.dataset.id;
-      if (this.data.art && (this.data.sensor || !this.data.pads.some(p => p.id === id))) return;
+      if (this.data.art && (this.data.sensor || !this.data.pads.concat(this.data.extra).some(p => p.id === id))) return;
       this._push({ id });
     },
     onReset() { if (!this._busy) this._steps([]); },

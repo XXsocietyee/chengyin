@@ -1,4 +1,4 @@
-/* 图形由三个实节点构成，避免依赖 Skyline 遮罩。 */
+/* 图形用实节点构成，避免依赖 Skyline 遮罩。 */
 .sketch {position:relative;flex:none;width:78rpx;height:78rpx;align-self:center;margin:0 auto 8rpx}
 .stroke {position:absolute;box-sizing:border-box;border:4rpx solid var(--pen,#f6f5ef);border-radius:6rpx}
 .badge-letter {height:78rpx;line-height:78rpx;font-size:48rpx;font-family:serif;text-align:center}
@@ -6,9 +6,12 @@
 .draw-key .a {left:20rpx;top:0;width:38rpx;height:38rpx;border-radius:50%}
 .draw-key .b {left:37rpx;top:35rpx;width:4rpx;height:42rpx;border-width:2rpx}
 .draw-key .c {left:38rpx;top:55rpx;width:16rpx;height:18rpx;border-left:0;border-right:0;border-radius:0}
-.draw-umbrella .a {top:9rpx;left:2rpx;width:74rpx;height:35rpx;border-radius:44rpx 44rpx 0 0}
-.draw-umbrella .b {top:9rpx;left:26rpx;width:26rpx;height:35rpx;border-radius:50% 50% 0 0}
-.draw-umbrella .c {left:19rpx;top:42rpx;width:22rpx;height:31rpx;border-top:0;border-radius:0 0 16rpx 16rpx}
+.draw-umbrella .a,.draw-umbrella .b {top:6rpx;height:36rpx;border-radius:40rpx 40rpx 0 0;border-bottom:0}
+.draw-umbrella .a {left:1rpx;width:76rpx}
+.draw-umbrella .b {left:25rpx;width:28rpx}
+.draw-umbrella .scallop {top:30rpx;width:28rpx;height:14rpx;border-radius:16rpx 16rpx 0 0;border-bottom:0}
+.draw-umbrella .c {left:18rpx;top:32rpx;width:23rpx;height:43rpx;border-top:0;border-left:0;border-radius:0 0 14rpx 0}
+.draw-umbrella .hook {left:18rpx;top:61rpx;width:13rpx;height:14rpx;border-top:0;border-right:0;border-radius:0 0 0 14rpx}
 .draw-ticket {transform:rotate(-16deg)}
 .draw-ticket .a,.draw-tape .a,.draw-letter .a {left:2rpx;top:15rpx;width:74rpx;height:48rpx}
 .draw-ticket .b {top:16rpx;left:48rpx;height:44rpx;border:0;border-left:4rpx dashed var(--pen,#f6f5ef)}

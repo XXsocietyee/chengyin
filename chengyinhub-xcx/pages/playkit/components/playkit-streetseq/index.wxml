@@ -34,7 +34,7 @@
         <view class="sq__ring"><view class="sq__n" style="transform:rotate({{-deg}}deg)"></view><text>{{dir}}</text></view>
         <view class="dk__note sq__c" wx:if="{{noSensor}}">读不到方向</view>
       </block>
-      <view class="dk__row {{art ? 'directions' : ''}}" wx:else>
+      <view class="dk__row {{art ? 'directions' : ''}}" wx:elif="{{!art || pads.length}}">
         <view wx:for="{{pads}}" wx:key="id" class="dk__chip" aria-disabled="{{art && (walking || cooldownLeft || trail.length === k.length)}}" data-id="{{item.id}}" bindtap="onPad" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="{{item.label}}">
           <view wx:if="{{art && item.angle != null}}" class="arrow" aria-hidden="true" style="transform:rotate({{item.angle}}deg)"><view class="tip"></view></view>
           <text class="dk__in">{{item.label}}</text>
@@ -43,6 +43,12 @@
               aria-role="button" aria-label="退一步" aria-disabled="{{!trail.length || walking || !!cooldownLeft}}">
           <text class="undo-mark" aria-hidden="true">↶</text><text class="dk__in">退一步</text>
         </view>
+      </view>
+      <view wx:if="{{art && !sensor && k.mode === 'heading'}}" class="dk__row options">
+        <view wx:for="{{extra}}" wx:key="id" class="dk__chip" bindtap="onPad" data-id="{{item.id}}" hover-class="dk--on" hover-start-time="0"
+              aria-role="button" aria-disabled="{{walking || !!cooldownLeft || trail.length === k.length}}" aria-label="{{item.label}}">{{item.label}}</view>
+        <view wx:if="{{!trail.length}}" class="dk__chip" bindtap="onCompass" hover-class="dk--on" hover-start-time="0"
+              aria-role="button" aria-disabled="{{!!cooldownLeft}}" aria-label="使用罗盘">罗盘</view>
       </view>
       <view wx:if="{{art && sensor && trail.length < k.length}}" class="dk__acts">
         <view class="sbtn2 {{holding || !dir || walking || cooldownLeft ? 'sbtn2--off' : ''}}"
