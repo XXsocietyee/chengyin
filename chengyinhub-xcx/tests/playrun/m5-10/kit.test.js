@@ -218,6 +218,11 @@ function paper() {
     save: () => stack.push({ ...st }),
     restore: () => { st = stack.pop(); },
     measureText: (s) => meter.measureText.call(st, s),
+    createLinearGradient(...points) {
+      const stops = [];
+      log.push(['createLinearGradient', st.globalAlpha, ...points, stops]);
+      return { addColorStop(offset, color) { stops.push([offset, color]); } };
+    },
     log,
     depth: () => stack.length,
   };
@@ -233,6 +238,20 @@ function paper() {
     },
   });
 }
+
+test('画布按渐变分别记录纸带的色标，交错绘制也不串色', () => {
+  const c = paper();
+  const a = c.createLinearGradient(0, 0, 1, 0);
+  const b = c.createLinearGradient(1, 0, 2, 0);
+  a.addColorStop(0, 'transparent');
+  b.addColorStop(0, '#fff');
+  a.addColorStop(1, '#000');
+  assert.deepEqual(c.log, [
+    ['createLinearGradient', 1, 0, 0, 1, 0, [[0, 'transparent'], [1, '#000']]],
+    ['createLinearGradient', 1, 1, 0, 2, 0, [[0, '#fff']]],
+  ]);
+});
+
 const FROM = [{ text: '管理员把那盘带子放在桌上，说它等了三十年。', x: 28, y: 380, w: 334, z: 17, lh: 30.6 }, { text: '盒子上没有名字，只有一行铅笔字：天亮以前，请交给她。', x: 28, y: 460, w: 334, z: 17, lh: 30.6 }];
 
 test('entry：八种 × 四套，1.2 秒内演完（排序照网页 1.3 秒，句号 1.7 秒），重放一模一样', () => {
