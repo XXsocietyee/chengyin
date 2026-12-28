@@ -26,16 +26,13 @@ const xml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'),
 const button = xml.match(/<view class="rd-back [^>]+>/)[0]
 const gate = button.match(/wx:if="{{([^}]+)}}"/)[1]
 const system = xml.match(/<cy-back-guard show="{{([^}]+)}}" bind:back="openLeaveConfirm"/)[1]
-// 主文件由总控接线。未合入时只在内存中追加这一项，合入后直接测页面条件。
-const extra = " || !lookOn && dice.on && !carol && chapterFull && !isPreview && !storyMap && !chapterGate.show && !album.show && !heroBox.show && screen !== 'gamePlay' && !routeFly.show && !diceReview && rb.reading(order, chEnter, dice, playKit, advancedPlay, quiz)"
-const wired = gate.includes('rb.reading(')
-const show = wired ? gate : gate + extra
+const show = gate
 const calc = (expr, data) => Function('d', 'with (d) { return (' + expr + ') }')(
   new Proxy({ ...data, rb }, { has: () => true }))
 const style = data => button.match(/style="([^"]*)"/)[1].replace(/{{([^}]+)}}/g, (_, expr) => calc(expr, data))
 
 test('七站走完还没掷最后一次：默认和显式星尘都只用原返回，点一次先问', () => {
-  if (wired) assert.match(xml, /<wxs src="\.\/utils\/wxs\/story-back.wxs" module="rb"/)
+  assert.match(xml, /<wxs src="\.\/utils\/wxs\/story-back.wxs" module="rb"/)
   assert.equal(xml.match(/class="rd-back /g).length, 1)
   for (const look of [null, { style: 'STARDUST' }]) {
     const p = resume(look), d = p.data
@@ -43,7 +40,6 @@ test('七站走完还没掷最后一次：默认和显式星尘都只用原返�
     assert.equal(d.lookOn, !!look)
     assert.equal(d.dice.end.state, 'idle')
     assert.equal(!!calc(system, d), true)
-    if (!wired) assert.equal(!!calc(gate, d), !!look)
     assert.equal(!!calc(show, d), true)
     assert.match(style(d), /z-index:108/)
     assert.doesNotMatch(style(d), /opacity:0|visibility:hidden|pointer-events:none/)
