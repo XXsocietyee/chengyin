@@ -100,12 +100,30 @@ Component({
     hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { stillKeys: false, keys: false, lift: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
     errFade: false, errOn: false, errSeq: 0, shake: 0 },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
+  pageLifetimes: {
+    resize(e) {
+      if (!this._keyboard()) return;
+      const h = e?.size?.windowHeight || this._height();
+      if (this._keyHeight) this._dock(this._keyHeight, h);
+      else if (!this.data.focused) this._fullHeight = Math.max(this._fullHeight || 0, h);
+    },
+    hide() { if (this._keyboard()) this.onBlur(); },
+  },
   observers: {
+    'show, art, inputMode, solved'(show, art, mode, solved) {
+      const stillKeys = !!art && mode === 'keyboard' && art.includes('still');
+      if (stillKeys !== this.data.stillKeys) this.setData({ stillKeys });
+      if (!show || !art || mode !== 'keyboard' || solved) {
+        if (this._fullHeight || this.data.keys) this.onBlur();
+        this._fullHeight = 0;
+        this._clearMiss();
+      } else if (!this._fullHeight) this._fullHeight = this._height();
+    },
     /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
     /* 冷却走完时字已放满(冷却中填满的)→ 这时再自动交 */
     cooldownLeft(value) { if (!value) this._autoCheck(); },
@@ -117,7 +135,7 @@ Component({
       // 真机 1219:判错那句不再 2.2s 淡掉 —— 留到玩家下一次动手(改字 / 点字 / 清空,见 _dropErr)
       this.setData({ errOn: true, errFade: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
       this._revealErr();   // 1219 R6 BUG-8:判错那一块一出现就推进可见范围
-      if (this.data.reducedMotion) return;
+      if (this.data.reducedMotion || this._keyboard()) return;
       // 原型 shake2 .4s 的五段(每段 80ms,ease):-7 → 6 → -4 → 2 → 0px。本组件不加关键帧(l-kits 门禁),逐段切类走 transition;先回 0 一拍,连错两次也重抖
       const step = (k) => {
         this._shakeT = setTimeout(() => {
@@ -145,7 +163,7 @@ Component({
         this._paintPool(this.data.verdict, this.data.active, -1);
         return;
       }
-      const canSubmit = !this.data.overLimit && !!hangmanPayload(this.data.slots, this._typed, '');
+      const canSubmit = !this.data.overLimit && !!hangmanPayload(this._draftSlots(), this._typed, '');
       this.setData({ submitting: false, canSubmit });
     },
     /* 2026-12-07 原型 gk-won:判对 750ms 后收起,只留答案一行 + ✓ + 「补全了：…」;一打开就是已答对的旧视图 = 直接收起 */
@@ -190,7 +208,14 @@ Component({
         this._syncPool(slots, solved, pool);
         return;
       }
+      // 同版重绘或局部属性更新不是判错。新版键盘等分发器核实本次提交的版本。
+      if (this._keyboard() && this._pending && !solved && this._kbTitle === this.data.title) {
+        if (this.selectOwnerComponent?.()?.data?.kit?.version == null && !this.data.failureSeq &&
+            (this.data.wrongFeedback || slots.some(slot => slot.kind === 'FILLED'))) this.keyboardMiss();
+        return;
+      }
       if (fresh || this._kbTitle !== this.data.title) {
+        if (this._keyboard()) { this._pending = false; this._dropErr(); }
         this._kbTitle = this.data.title;
         this._typed = null;
         if ((!fresh && this.data.typedText) || this.data.overLimit) this.setData({ typedText: '', verdict: '', overLimit: false });
@@ -198,9 +223,11 @@ Component({
       /* 刚交过、服务端回来仍未解开:提示一句,保留已填的格子让玩家直接改(F02;服务端不给逐格对错) */
       const wrong = this._pending && !solved;
       this._pending = false;
-      if (this._typed == null) { this._typed = distribute(slots, fresh ? initialText(slots) : (this.data.typedText || initialText(slots))); }
+      const draft = this._keyboard() && !solved && this._typed != null;
+      const text = fresh ? initialText(slots) : (this.data.typedText || (draft ? '' : initialText(slots)));
+      if (this._typed == null) this._typed = distribute(slots, text);
+      if (draft) slots = this._draftSlots();
       const cells = paintCells(slots, this._typed);
-      const text = fresh ? initialText(slots) : (this.data.typedText || initialText(slots));
       const limit = editable(slots).length;
       const overLimit = limit > 0 && codePoints(text).filter((c) => c.trim()).length > limit;
       this.setData({
@@ -226,19 +253,82 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
+  lifetimes: {
+    detached() {
+      this._closed = true;
+      this._keyHeight = 0;
+      this._fullHeight = 0;
+      clearTimeout(this._pulseT);
+      clearCooldown(this); this._clearPop(); clearTimeout(this._wonT);
+      clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+    },
+  },
   methods: {
+    _keyboard() { return !!this.data.art && this.data.inputMode === 'keyboard'; },
+    _height() {
+      try { return wx.getWindowInfo().windowHeight || 0; } catch (e) { return 0; }
+    },
+    // 键盘高度和窗口高度均为 px。安卓可能先缩窗，也可能在高度事件后才缩窗。
+    _dock(height, win) {
+      this._keyHeight = height;
+      const shrink = win ? Math.max(0, this._fullHeight - win) : 0;
+      const lift = Math.max(0, height - shrink);
+      if (this.data.keys !== !!height || this.data.lift !== lift) this.setData({ keys: !!height, lift });
+    },
+    onKeys(e) {
+      if (this._closed || !this._keyboard() || !this.data.show || this.data.solved || !this.data.focused) return;
+      this._dock(Math.max(0, Number(e.detail.height) || 0), this._height());
+    },
+    _clearMiss() {
+      clearTimeout(this._pulseT);
+      if (this.data.sadPet || this.data.missPulse) this.setData({ sadPet: '', missPulse: false });
+    },
+    keyboardMiss() {
+      if (!this._pending || this._closed || !this._keyboard() || !this.data.show || this.data.solved) return;
+      this._pending = false;
+      const host = this.selectOwnerComponent?.();
+      const page = host?.selectOwnerComponent?.();
+      const corner = host?.data.dice && page?._diceStage?.selectComponent('#pet');
+      const still = this.data.reducedMotion || this.data.stillKeys;
+      const tucked = corner && corner.tucked();
+      const useCorner = this.data.inline && !tucked && corner;
+      this._clearMiss();
+      this.setData({
+        submitting: false, canSubmit: true, verdict: 'no', missPulse: !still,
+        sadPet: tucked || useCorner ? '' : (page?.data?.dice?.pet || 'peng'),
+      }, () => {
+        if (this._closed || !this.data.errOn || !this.data.show || this.data.solved) return;
+        const pet = useCorner || (this.data.sadPet && this.selectComponent('#missPet'));
+        if (!pet || !pet.act) return;
+        if (!useCorner) pet.put({ x: 0, near: 1 });
+        if (still) {
+          if (!useCorner) pet.pose('sad', 0);
+        } else pet.act('sad', 1800);
+      });
+      if (!still) {
+        gkResult.hapticBad(this);
+        this._pulseT = setTimeout(() => this.setData({ missPulse: false }), 410);
+      }
+      startCooldown(this, this.data.mistakeCooldownSec);
+    },
     /** 玩家又动手了:判错那一块收掉 */
     /** 1219 R6 BUG-8:判错那一块(✗ + 回复 + 清空重填)在时推卡底进可见范围;同一次判错同一句只推一回 */
     _revealErr() { if (this.data.errOn) gkResult.reveal(this, this.data.errSeq + '|' + (this.data.wrongShown || '')); },
-    _dropErr() { if (this.data.errOn) this.setData({ errOn: false, errFade: false }); },
-    onHint() { this.triggerEvent('hint'); },
-    /** 判错后那颗「清空重填」:字母池 = 全部退回;键盘 = 清掉补的字(预填格不动),再把键盘叫出来 */
+    _dropErr() { this._clearMiss(); if (this.data.errOn) this.setData({ errOn: false, errFade: false }); },
+    onHint() {
+      if (this._keyboard() && this.data.submitting) return;
+      this.triggerEvent('hint');
+    },
+    // 回读的 FILLED 可改，清空或删除后不能从服务器的旧字自动补回。
+    _draftSlots() {
+      const slots = toList(this.data.slots);
+      return this._keyboard() ? slots.map(s => s.kind === 'FILLED' ? { ...s, kind: 'BLANK', ch: '' } : s) : slots;
+    },
     onClearAll() {
       if (this.data.solved || this.data.submitting) return;
       this._dropErr();
       if (this.data.poolOn) { if (this.data.canClear) this.onClearPool(); return; }
-      const slots = toList(this.data.slots);
+      const slots = this._draftSlots();
       this._typed = distribute(slots, initialText(slots));
       this.setData({ typedText: initialText(slots), groups: groupCells(paintCells(slots, this._typed)), verdict: '', overLimit: false,
         canSubmit: false, active: cellAt(slots, 0), cursor: 0, focused: true });
@@ -354,14 +444,23 @@ Component({
       const n = i >= 0 ? Math.min(Number(e.currentTarget.dataset.n) || 0, filled) : filled;
       this.setData({ active: i >= 0 ? i : cellAt(toList(this.data.slots), filled), cursor: n, focused: true });
     },
-    onFocus() {
+    onFocus(e) {
+      if (this._keyboard()) {
+        if (!this.data.show || this.data.solved || this.data.submitting) return;
+        const win = this._height();
+        this._fullHeight = Math.max(this._fullHeight || 0, win);
+        if (e?.detail?.height > 0) this._dock(e.detail.height, win);
+      }
       if (!this.data.focused) this.setData({ focused: true });
     },
     /** 键盘收起:格子退出编辑态,已补的字留着。 */
-    onBlur() { this.setData({ focused: false, active: -1 }); },
+    onBlur() {
+      this._keyHeight = 0;
+      this.setData({ focused: false, active: -1, keys: false, lift: 0 });
+    },
     onInput(e) {
       if (this.data.art && (this.data.submitting || this.data.solved)) return;
-      const slots = toList(this.data.slots);
+      const slots = this._draftSlots();
       const value = String(e.detail.value || '');
       const chars = codePoints(value).filter((c) => c.trim());
       const limit = editable(slots).length;
@@ -397,13 +496,18 @@ Component({
       const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots))
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
+      if (this._keyboard()) {
+        if (this._pending) return;
+        this._dropErr();
+        this.onBlur();
+      }
       this._failure = this.data.failureSeq;
       this._pending = true;
       this._sentKey = JSON.stringify(payload);
       this.setData({ submitting: true, canSubmit: false });
       this.triggerEvent('submit', payload);
     },
-    onClose() { this.triggerEvent('close'); },
+    onClose() { if (this._keyboard()) this.onBlur(); this.triggerEvent('close'); },
     /* 解开后的「继续」:内嵌在故事流里时没有可关的整屏,要把「继续」交给页面去收尾本站(到站打卡);
        整屏时仍是关闭(页面 closePlayKit 在 readyForBase 时同样接着走)。 */
     /** 答错:台面淡红闪一下(和其余玩法同一处 stage.nudge;2026-11-24 业主「答错轻轻闪一下红」) */

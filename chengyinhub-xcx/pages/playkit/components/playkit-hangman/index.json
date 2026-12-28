@@ -1,7 +1,9 @@
 {
   "component": true,
   "styleIsolation": "isolated",
+  "componentPlaceholder": { "run-pet": "view" },
   "usingComponents": {
+    "run-pet": "/pages/playrun/components/run-pet/index",
     "cy-play-stage": "/pages/playkit/components/play-stage/index",
     "cy-gk-mark": "/pages/playkit/components/gk-mark/index"
   }

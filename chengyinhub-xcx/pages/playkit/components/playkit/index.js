@@ -176,16 +176,21 @@ Component({
         this._respond(true);
       } else if (!ok && n > f.n && !k.lastCorrect && !k.keepGoing && k.type !== 'hangman') this._respond(false);
       // 同一份字格判错时内容可能完全没变。仅在本次确认拿到新回执且子组件仍在等时，
-      // 交给原字格观察器收尾，避免重复反馈或把断网解锁当成判错。
+      // 键盘可无回复文字，此时还须有服务端回填的格子，不能把其它版本更新当成判错。
       if (k.type === 'hangman' && f.sent != null && !k.solved && !k.terminal &&
-          k.version > f.sent && k.wrongFeedback && !k.failureSeq) {
+          k.version > f.sent && !k.failureSeq && (k.wrongFeedback ||
+            (k.inputMode === 'keyboard' && Object.values(k.slots || {}).some(s => s?.kind === 'FILLED')))) {
         f.sent = null;
         wx.nextTick(() => {
           const current = this.data.kit;
           if (this._focusKit !== f || f.sent != null || !current || current.version !== k.version ||
               current.failureSeq || current.solved || current.terminal) return;
           const child = this.selectComponent('.kit-piece');
-          if (child && child._pending && !child.data.solved) child.setData({ slots: k.slots });
+          if (!child || !child._pending || child.data.solved) return;
+          if (k.inputMode === 'keyboard') {
+            f.failed = true;
+            child.keyboardMiss();
+          } else child.setData({ slots: k.slots });
         });
       }
       f.ok = ok; f.n = n;

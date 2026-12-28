@@ -166,3 +166,40 @@
 .crafted.hm .hm__cell.is-typed {animation:flip .26s ease-out}
 .crafted.hm .is-no .hm__cell.is-typed {box-shadow:inset 0 -8rpx var(--cy-color-status-danger)}
 .crafted.hm.still .hm__cell.is-typed,.crafted.hm.still .hm__cell::after {animation:none;transition:none}
+
+/* C02 系统键盘。题干从上沿排起，窗口缩小时不随剩余高度重新居中。 */
+.hm--keys .hm__stage { justify-content: flex-start; flex: none; }
+.hm--keys .hm__q { margin-bottom: 0; }
+.hm--keys .hm__how { align-items: flex-start; gap: 0; text-align: left; }
+.hm--keys .hm__how-link { min-height: 44px; min-width: 44px; padding: 0; font-size: var(--cy-type-caption); color: var(--gk-mute); }
+.hm--keys .hm__how-body { padding: 0 0 var(--cy-space-2); border: 0; color: var(--gk-ink); }
+.hm--keys.hm .hm__board { margin: 16rpx 0 24rpx; transition: transform .25s ease-out; }
+.hm--keys.hm .hm__board.is-no { animation-fill-mode: backwards; }
+.hm--keys.hm .hm__cell { min-width: 44px; min-height: 44px; }
+.hm--keys.hm .is-no .hm__cell.is-typed { box-shadow: none; }
+.hm--keys.hm--miss { box-shadow: inset 0 0 28rpx rgba(223,65,52,.24); }
+.hm--keys.hm--miss .hm__board { transform: translateY(5rpx); transition-duration: 95ms; }
+.hm--keys .hm__entry { margin: 0; height: 48px; letter-spacing: normal; }
+.hm--keys .hm__entry-hint { letter-spacing: normal; color: var(--gk-mute); }
+.hm__reply, .hm__tools, .hm__tool, .hm__confirm { display: flex; align-items: center; justify-content: center; }
+.hm__reply { margin-top: var(--cy-space-2); gap: var(--cy-space-2); flex-shrink: 0; }
+.hm__line { min-width: 0; line-height: 1.5; font-size: var(--cy-type-body); overflow-wrap: anywhere; color: var(--gk-ink); }
+.hm__pet { position: relative; width: 70px; height: 74px; flex: none; overflow: hidden; pointer-events: none; }
+.hm__seat { position: absolute; top: 0; left: 0; width: 175px; height: 185px; transform-origin: top left; transform: scale(.4); }
+.hm__tools { flex-wrap: wrap; gap: 0 var(--cy-space-4); }
+.hm__tool { padding: 0 var(--cy-space-2); min-height: 44px; min-width: 44px; color: var(--gk-mute); font-size: var(--cy-type-body); }
+.hm__confirm {
+  flex: none; margin-top: var(--cy-space-3); height: 50px; font-size: var(--gk-fs-btn); font-weight: 700;
+  background: var(--gk-hi); color: var(--gk-on); border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none);
+  position: fixed; z-index: 5; left: 40rpx; right: 40rpx; bottom: calc(env(safe-area-inset-bottom) + 36rpx);
+}
+.hm--inline .hm__confirm { position: relative; left: auto; right: auto; bottom: auto; }
+.hm__confirm--off { opacity: .55; }
+.hm--editing .hm__entry, .hm--editing .hm__confirm { position: fixed; z-index: 6; left: 40rpx; right: 40rpx; width: calc(100% - 80rpx); margin: 0; }
+.hm--editing .hm__entry { background: var(--face); color: var(--ink8); }
+.hm--editing .hm__confirm--off { opacity: 1; background: var(--face); color: var(--gk-mute); }
+.hm--keys .hm__press, .hm__down { opacity: .68; }
+.hm--keys.still .pk-in { animation: none; }
+.hm--keys.hm--reduced .hm__board, .hm--keys.hm--reduced .hm__cell.is-typed, .hm--keys.still .hm__board,
+.hm--keys.hm--reduced .hm__cell::after, .hm--keys.still .hm__cell { transition: none; animation: none; }
+.hm--keys.still .hm__cell.hm__press, .hm--keys.still .hm__cell.is-pop, .hm--keys.hm--reduced .hm__board { transform: none; }
