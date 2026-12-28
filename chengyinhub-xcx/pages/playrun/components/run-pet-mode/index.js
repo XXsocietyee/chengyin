@@ -23,7 +23,7 @@ Component({
     fur: require('../run-pet/pets.js').FUR,
     on: false, vars: '', skinCls: '', face: 'road', mode: 'free', home: { pos: HOME.free }, top: 96, logTop: 470, names: NAMES, ic: {}, cue: {},
     held: null, got: '', star: null, starPic: '', starDrag: '', part: null, asks: [], askPx: 14, toy: {}, snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', toss: '', shake: '',
-    things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], options: [], pick: '', flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, way: null, fin: false, tail: false, dieOn: false, hit: '', away: false, ice: false, rest: false, beat: 0
+    things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], options: [], pick: '', flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', routeToast: false, toastPre: false, way: null, fin: false, tail: false, dieOn: false, hit: '', away: false, ice: false, rest: false, beat: 0
   },
   lifetimes: { attached() { this.up = 1; G.load().catch(() => {}); if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
   pageLifetimes: { show() { this.bg = 0; this.setData({ away: false }); this.flow(); }, hide() { this.chatDrop(); this.chatFold(); this.bg = 1; if (this.pk && this.pk.got) this.pkEnd(); this.flow(); this.setData({ away: true }); } },
@@ -295,8 +295,10 @@ Component({
     onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
     body() { const b = this.tell('box'); if (b && b.h) return b; const end = this.data.face === 'end', c = end ? this.cam() : C.make(this.w, this.h, this.data.mode), p = this.tell('at') || (end ? { x: 0, near: 1 } : HOME.free), t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
     take() {
-      const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(); this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: this.hold.a, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w - 48, c.h - 104 - this.bottomInset] }; } this.setData({ held: null }); const w = this.owe; this.owe = null; if (w) { this.tell('act', ...w); this.busyTill = this.k.now() + w[1] + 200; } else this.tell('act', 'poke', 700); sound.play('takePart'); this.fireFeel('press'); this.k.after(45, () => this.fireFeel('hit')); this.last = this.k.now();
-      this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); this.tray();
+      const l = this.leg(); if (!this.data.held || !l) return;
+      this.mine().got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(); this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: this.hold.a, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w - 48, c.h - 104 - this.bottomInset] }; } this.setData({ held: null }); const w = this.owe; this.owe = null; if (w) { this.tell('act', ...w); this.busyTill = this.k.now() + w[1] + 200; } else this.tell('act', 'poke', 700); sound.play('takePart'); this.fireFeel('press'); this.k.after(45, () => this.fireFeel('hit')); this.last = this.k.now();
+      if (!l.localPart) this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) });
+      this.tray();
     },
     /* 收进来的那件的图：「获得」由页面统一提示，和背包得的排一队 */
     partArt(l) { const t = W.tagOf(l.part); return (t ? this.sp.tagUrl(t) : this.src('p:' + l.part, 'pic')) || ''; },
@@ -306,7 +308,12 @@ Component({
     /* 新挂上去的隔一帧再放开，过渡才会播 */
     soon(fn) { const k = this.k; k.after(RISE, () => { if (this.k === k) fn(); }); },
     /* 上面飘一句 */
-    tip(t) { const n = this.tn = (this.tn || 0) + 1; this.setData({ toast: t, toastPre: !this.data.reduced }); this.soon(() => this.setData({ toastPre: false })); this.k.after(2400, () => { if (this.tn === n) this.setData({ toast: '' }); }); },
+    tip(t, routeToast = false) {
+      const n = this.tn = (this.tn || 0) + 1;
+      this.setData({ toast: t, routeToast, toastPre: !this.data.reduced });
+      this.soon(() => this.setData({ toastPre: false }));
+      this.k.after(2400, () => { if (this.tn === n) this.setData({ toast: '', routeToast: false }); });
+    },
     /* 每秒看一眼：停手五秒再示范。扔球、收下各最多两次，碰过就再也不出 */
     tick() {
       const k = this.k; if (!k || this.gs) return; const now = k.now(), rest = now - this.last, l = this.leg(), free = !this.playing && !this.touch && now > (this.busyTill || 0);
@@ -443,7 +450,12 @@ Component({
     start() {
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return;
       if (!G.get(l.play)) { const k = this.k; G.load().then(() => { if (this.up && this.k === k && !this.gs) this.start(); }, () => {}); return; }
-      this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
+      this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = [];
+      if (this.data.held) this.take();
+      else if (!this.got()) {
+        this.mine().got = 1;
+        if (!l.localPart) this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) });
+      }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = this.dieK = 0; this.petKey = ''; this.pr0 = this.pr;
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
       this.syncAsk(true);
@@ -546,6 +558,31 @@ Component({
       return items;
     },
     thing(q, st) { return { id: q.id, text: q.text || '', st, cls: q.shadow ? 'has-sh' : '' }; },
+    // 仅认本轮主问题新回的开路凭据。送物、支线和重进时已有的路线都不算。
+    watchUnlock({ stop, i }) {
+      const before = this.data.run, round = this.round;
+      if (!before?.sessionId || before.road?.now !== stop || this.gs?.id !== 'ask' ||
+          this.askStop !== stop || !Number.isInteger(i) || i < 0) return;
+      const active = () => this.k && !this.bg && !this.data.ice && this.gs?.id === 'ask' &&
+        this.round === round && this.data.run?.sessionId === before.sessionId && this.leg()?.stop === stop;
+      return run => {
+        const q = run?.askUnlock;
+        if (!active() || !q || run.enabled !== true || run.sessionId !== before.sessionId ||
+            run.road?.now !== stop || run.road.over || run.leg?.stop !== stop || run.leg.play !== 'ask' ||
+            q.stop !== stop || q.i !== i ||
+            !Number.isInteger(run.stateVersion) || !(run.stateVersion > before.stateVersion) ||
+            typeof q.receiptId !== 'string' || !q.receiptId.trim() || q.receiptId === before.askUnlock?.receiptId ||
+            q.receiptId === this.lastUnlock || typeof q.routeName !== 'string' || !q.routeName.trim()) return;
+        this.lastUnlock = q.receiptId;
+        const show = () => {
+          if (!active() || this.lastUnlock !== q.receiptId) return;
+          this.tip('多了一条路 ' + q.routeName.trim(), true);
+          this.tell('act', 'cheer', 1500);
+          this.fireFeel('cheer');
+        };
+        if (this.data.toast) this.k.after(2400, show); else show();
+      };
+    },
     /* 问了哪一句告诉外面（合同的 ask）；送的东西在回来的 run.items 里，演一次 */
     gifted(run) {
       const q = this.wish && L.given(run, this.wish);
@@ -599,7 +636,10 @@ Component({
       this.draw();
     },
     /* 不玩了 */
-    leave() { const q = this.gs && this.gs.prop; if (q) this.pr = q.on ? { d: q.d, x: q.x, k: q.z * q.g / T.of(this.leg()).k } : this.gs.id !== 'light' && this.pr0 ? Object.assign({}, this.pr0) : null; /* 玩的时候没露面的，从原来站的地方走过来 */ if (this.pr) this.pr.back = 1; this.gs = null; this.g = null; this.seal = null; this.mv = M.create(); this.dieOff(); if (!this.keep) this.sp.free(); this.sig = this.cap = ''; this.tell('raise', 0); this.up0 = null; this.setData({ face: 'none' }); this.bare(); },
+    leave() {
+      if (this.data.routeToast) this.setData({ toast: '', routeToast: false });
+      const q = this.gs && this.gs.prop; if (q) this.pr = q.on ? { d: q.d, x: q.x, k: q.z * q.g / T.of(this.leg()).k } : this.gs.id !== 'light' && this.pr0 ? Object.assign({}, this.pr0) : null; /* 玩的时候没露面的，从原来站的地方走过来 */ if (this.pr) this.pr.back = 1; this.gs = null; this.g = null; this.seal = null; this.mv = M.create(); this.dieOff(); if (!this.keep) this.sp.free(); this.sig = this.cap = ''; this.tell('raise', 0); this.up0 = null; this.setData({ face: 'none' }); this.bare();
+    },
     bare() { this.setData({ things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, log: [], options: [], finder: false, end: null, gift: null, tail: false }); },
     /* 返回键：页面先调它。开着就先回故事，返回 true */
     /* 说点别的：按钮都在这里接，做事的在 chat.js */

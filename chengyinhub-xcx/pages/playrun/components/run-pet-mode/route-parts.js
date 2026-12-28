@@ -14,7 +14,7 @@ function resolveStop(config, stop, kind) {
   const scene = authored || (kind === 'photoCheck' ? { thing: 'camera', part: 'film', play: 'pose' }
     : kind === 'branch' ? { thing: 'mailbox', part: 'stamp', play: 'toss', count: 6 }
       : { thing: 'gate', part: 'ring', play: 'code' });
-  return { ...scene, stop, paper: config.petPaper };
+  return { ...scene, stop, ...(config.petPaper ? { paper: config.petPaper } : {}) };
 }
 
 // 头顶用地面的光照，托盘和背包用同一张正面图。无图的自填吊牌仍由组件绘制。

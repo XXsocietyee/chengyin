@@ -268,7 +268,7 @@ function create(page, put, soon) {
     }
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
     const near = at && (at.here ? at : seen[at.id] || { m: null, here: true })   // 一次都没量到过：宠物模式里算到了，小游戏开得了；只管它，不记到站
-    const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle,
+    const leg = at && stop ? { ...l, stop, carry: l?.paper || '', m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle ?? null,
       got: !!got[run.sessionId + '-' + stop] || (run.deeds || []).includes(stop), done: (run.deeds || []).includes(stop) } : null
     // 旧小游戏可沿用上次距离，新增出示和追问必须有当前站的距离。
     const session = askSession()
@@ -279,7 +279,14 @@ function create(page, put, soon) {
       offer = { session, stop, waiting, themeVersion: theme.length ? receipt.version : null,
         items: askChoices(run, theme, page._diceKit.panelItems.nameOf) }
     }
-    setPage({ petMode: { ...d().page.petMode, bar: true, inStory: true, leg, offer, over } })
+    // nextNode 是精简卡片。只带当前站的题型，不把整份配置送进宠物模式。
+    let defaultKind = ''
+    if (leg && !page.data.carol && !('leg' in run) && run.road?.nodeId && String(at.id) === String(run.road.nodeId)) {
+      const node = (page.data.nodes || []).find(n => String(n.nodeId) === String(at.id))
+      const c = node?.advancedConfig
+      if (node) defaultKind = c?.photoCheck?.enabled ? 'photoCheck' : c?.branch?.enabled ? 'branch' : 'other'
+    }
+    setPage({ petMode: { ...d().page.petMode, bar: true, inStory: true, leg, offer, over, defaultKind } })
   }
 
   /** 它头上那张纸：这一趟送的是什么。本章没有下一站就不顶 */

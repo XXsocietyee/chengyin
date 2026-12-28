@@ -1,5 +1,5 @@
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
-<view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'rm--reduced' : ''}} {{typing ? 'is-typing' : ''}} {{away ? 'rm--away' : ''}} {{ice ? 'rm--ice' : ''}}" style="{{vars}}" aria-role="dialog" aria-modal="true" aria-label="宠物模式">
+<view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'rm--reduced' : ''}} {{typing ? 'is-typing' : ''}} {{away ? 'rm--away' : ''}} {{ice ? 'rm--ice' : ''}} {{away || ice ? 'rm--inactive' : ''}}" style="{{vars}}" aria-role="dialog" aria-modal="true" aria-label="宠物模式" aria-hidden="{{away || ice}}" inert="{{away || ice}}">
   <view class="rm__scene">
   <run-ground id="pet" class="rm__gnd" head="{{top + (face === 'road' && way ? 44 : 0)}}" tray="{{face === 'arrive' ? 184 : face === 'road' || face === 'none' ? 136 : 0}}" raised="{{typing ? lift + 44 : 0}}" shift="{{sink}}" style="{{sink ? 'transform:translateY(-' + sink + 'px)' : ''}}" show="{{true}}" pet="{{run && run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" scene="{{true}}" dim="{{0.2}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   </view>
@@ -16,7 +16,7 @@
     <view wx:if="{{way && face === 'road'}}" class="rm__way" style="background-color:{{ink.popc}};color:{{ink.ink}}"><image wx:if="{{way.a !== null}}" class="rm__ico" src="{{ic.arrow}}" style="transform:rotate({{way.a}}deg)"/><text>{{way.m || 0}} 米</text></view>
   </view>
   <view wx:if="{{face === 'play' || face === 'end'}}" class="rm__quit" style="top:{{top + 103}}px" hover-class="rm-press" hover-stay-time="80" bindtap="quit" aria-role="button" aria-label="不玩了"><image class="rm__ico" src="{{ic.close}}"/></view>
-  <view wx:if="{{toast}}" class="rm__toast {{toastPre ? 'is-pre' : ''}}" style="top:{{top + 56}}px" aria-role="status" aria-live="polite">{{toast || ''}}</view>
+  <view wx:if="{{toast}}" class="rm__toast {{routeToast ? 'is-route' : ''}} {{toastPre ? 'is-pre' : ''}}" style="top:{{top + 56}}px" aria-role="status" aria-live="polite">{{toast || ''}}</view>
 
   <view wx:if="{{face === 'road' || face === 'arrive'}}" class="rm__foot">
     <!-- 到站时问话在上，路上相反。 -->
@@ -41,7 +41,7 @@
 
   <view wx:if="{{typing}}" class="rm__away" hover-class="is-press" hover-stay-time="80" catchtap="chatFold" catchtouchmove="noop" aria-role="button" aria-label="收起输入框"/>
   <view wx:if="{{typing || data.inStory && !quick && (face === 'road' || face === 'arrive')}}" class="rm__type" style="transform:translateY(-{{typing ? lift : 0}}px)">
-    <input class="rm__in bub bub--{{look}} bub--pick" placeholder="跟{{names[run && run.pet || pet] || names.peng}}说点什么…" style="background-color:{{ink.ctl}};color:{{ink.ink}}" placeholder-style="color:{{ink.ink}}" value="{{typed}}" maxlength="{{most}}" focus="{{typing}}" data-id="chat" bindtap="chatOpen" bindfocus="chatOpen" adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="send" confirm-hold="{{true}}" bindinput="chatInput" bindconfirm="chatSend" bindkeyboardheightchange="chatKeys" aria-label="跟{{names[run && run.pet || pet] || names.peng}}说"/>
+    <input disabled="{{away || ice}}" class="rm__in bub bub--{{look}} bub--pick" placeholder="跟{{names[run && run.pet || pet] || names.peng}}说点什么…" style="background-color:{{ink.ctl}};color:{{ink.ink}}" placeholder-style="color:{{ink.ink}}" value="{{typed}}" maxlength="{{most}}" focus="{{typing}}" data-id="chat" bindtap="chatOpen" bindfocus="chatOpen" adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="send" confirm-hold="{{true}}" bindinput="chatInput" bindconfirm="chatSend" bindkeyboardheightchange="chatKeys" aria-label="跟{{names[run && run.pet || pet] || names.peng}}说"/>
     <view wx:if="{{!typing}}" class="rm__send" style="background-color:{{ink.main}};color:{{ink.on}}" hover-class="rm-press" hover-stay-time="80" catchtap="quickAsk" aria-role="button">问话</view>
     <view wx:else style="background-color:{{ink.main}};color:{{ink.on}}" class="rm__send {{full ? '' : 'is-wait'}}" hover-class="{{full ? 'rm-press' : 'none'}}" hover-stay-time="80" catchtap="chatSend" aria-role="button" aria-disabled="{{!full}}">发送</view>
   </view>

@@ -87,6 +87,7 @@
 .rm__fill{width:100%;height:100%;background:var(--pip);transform-origin:0 50%;transition:transform .2s linear}
 /* 玩完 */
 .rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:40px;margin-bottom:12px}.rm__won .rm__cookie{width:40px;height:40px;margin:0 2px}
+.rm__toast.is-route{left:16px;right:16px;width:auto;margin-left:0;padding:0 14px;background:var(--pr-acc);color:var(--on-fin);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm__toast,.rm__won{transition:transform .4s,opacity .4s}.rm__toast.is-pre,.rm__won.is-pre{opacity:0;transform:scale(.8);transition:none}
 /* 外框透明，只管按得到 */
 .rm__gift{height:44px;margin-left:16px;display:flex;align-items:center;pointer-events:auto}.rm__chip{height:33px;min-width:86px;box-sizing:border-box;justify-content:center;padding:0 14px;border-radius:20px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);line-height:33px;font-weight:700;display:flex;align-items:center}
@@ -109,6 +110,7 @@
 /* 减弱动态：循环和进出都停，直接是最后的样子；手势示范保留；按下去只变淡，不缩 */
 .rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 /* 上面盖着面板：停在这一格 */
+.rm--inactive,.rm--inactive .rm__opts,.rm--inactive .rm__quit,.rm--inactive .rm__toy,.rm--inactive .rm__ball,.rm--inactive .rm__ck,.rm--inactive .rm__part,.rm--inactive .rm__asks,.rm--inactive .rm__btn,.rm--inactive .rm__gift{pointer-events:none}
 .rm--ice .rm__btn,.rm--ice .rm__opt,.rm--ice .rm__cue,.rm--ice .rm__held.is-demo .rm__heldcue,.rm--ice .rm__part,.rm--ice .rm__d{animation-play-state:paused}
 /* 页面不在眼前：循环的都停，回来再接着 */
 .rm--away .rm__btn.is-hint,.rm--away .rm__opt.is-hint,.rm--away .rm__cue,.rm--away .rm__part.is-now,.rm--away .rm__d{animation:none}
