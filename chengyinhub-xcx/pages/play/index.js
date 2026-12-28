@@ -9001,9 +9001,9 @@ Page({
     }).catch(() => {});
   },
 
-  continueStoryGame() {
+  continueStoryGame(force) {
     const game = this.selectComponent('#advancedGame');
-    if (game && this.data.playKit.readyForBase) this._flowHoldKit(() => game.continueBase());   // proto/flow:先记下玩法块此刻的高度再继续,重铺之前不让它塌掉
+    if (game && (force || this.data.playKit.readyForBase)) this._flowHoldKit(() => game.continueBase());   // proto/flow:先记下玩法块此刻的高度再继续,重铺之前不让它塌掉
   },
 
   /* 2026-11-24 业主:故事流里除了到站的「我已到达」和答题的确认钮,不留任何按钮 —— 点屏幕往下走。
