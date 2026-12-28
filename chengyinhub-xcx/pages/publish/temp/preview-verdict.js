@@ -11,6 +11,7 @@ function judge(advanced, kit, action, detail) {
   const d = detail || {};
   if (!kit) return '';
   if (action === 'verdict') return d.kind === 'fail' ? 'fail' : 'win';
+  if (action === 'settled' && (kit.type === 'coinflip' || (kit.type === 'diceroll' && kit.mode !== 'd20'))) return 'win';
   if (action === 'drawn' || action === 'scanned') return 'win';
   if (kit.type === 'typein') return kit.passed ? 'win' : 'fail';
   if (kit.type === 'journeycheck') return kit.receipt && kit.receipt.settled ? (kit.receipt.success ? 'win' : 'fail') : '';
@@ -66,15 +67,28 @@ function judge(advanced, kit, action, detail) {
 }
 
 /** 判定屏上那句话和配图:作者在「结果反馈」里打开了哪一边就带哪一边,没打开就只有对勾 / 两个字。 */
-function feedback(advanced, kind, detail) {
-  const rules = (advanced && advanced.outcomeRules) || {};
-  // 单选题里这个选项自己写了一份就用它的,和服务端 GameplayOutcomeRules.select 同一口径
-  const qa = (advanced && advanced.qa) || {}, ids = pickIds(detail || {});
-  const picked = detail && detail.mode === 'pick' && !qa.multi ? (qa.options || []).find((o, i) => (ids.length ? o.id === ids[0] : i === detail.index)) : null;
-  const row = (picked && picked.after) || (kind === 'win' ? rules.pass : rules.fail) || {};
+function feedback(advanced, kind, detail, type) {
+  const config = advanced || {}, rules = config.outcomeRules || {}, d = detail || {};
+  const qa = config.qa || {}, ids = pickIds(d);
+  let picked;
+  if (d.mode === 'pick' && !qa.multi) {
+    picked = (qa.options || []).find((o, i) => ids.length ? o.id === ids[0] : i === d.index);
+  } else if (type === 'coinflip' && (d.face === 'HEADS' || d.face === 'TAILS')) {
+    picked = config.coinFlip?.[d.face.toLowerCase()];
+  } else if (type === 'diceroll' && config.diceRoll?.mode !== 'd20' && config.diceRoll?.diceCount !== 2) {
+    picked = config.diceRoll?.faces?.[d.sum - 1];
+  } else if (type === 'random' && !(config.random?.drawCount > 1)) {
+    picked = config.random?.items?.[d.index];
+  } else if (type === 'blindtaste' && d.key) {
+    picked = config.blindTaste?.options?.find(o => o.key === d.key);
+  }
+  // 与 GameplayOutcomeRules.select 一致，选中 after 时整行替换，不拼接另一行的配图。
+  const row = picked?.after || (kind === 'win' ? rules.pass : rules.fail) || {};
+  const legacy = d.mode === 'pick' && !picked?.after ? picked : null;
+  const images = legacy?.fbImgs?.length ? legacy.fbImgs : row.images;
   return {
-    text: typeof row.reply === 'string' ? row.reply.trim() : '',
-    images: (Array.isArray(row.images) ? row.images : []).filter(url => typeof url === 'string' && url).slice(0, 3),
+    text: String(legacy?.fb || '').trim() || (typeof row.reply === 'string' ? row.reply.trim() : ''),
+    images: (Array.isArray(images) ? images : []).filter(url => typeof url === 'string' && url).slice(0, 3),
   };
 }
 
@@ -109,14 +123,13 @@ function branchStep(advanced, kit, detail) {
     话用作者刚填的:选项自己的那句先说,没写才用「答对 / 答错」那两句。 */
 function next(advanced, kit, action, detail) {
   const d = detail || {};
-  if (!kit) return null;
+  if (!kit || kit.finished) return null;
   if (kit.type === 'branch') return action === 'choose' && !kit.ended ? branchStep(advanced, kit, d) : null;
   const kind = action === 'submit' ? judge(advanced, kit, action, d) : action === 'miss' ? 'fail' : '';
   if (!kind) return null;
   const win = kind === 'win', attempts = (Number(kit.attempts) || 0) + 1, max = Number(kit.maxTries || kit.maxAttempts) || 0;
-  const mine = kit.type === 'qa' && d.mode === 'pick' && ((advanced.qa && advanced.qa.options) || []).find(o => o.id === d.optionId);
-  const text = String((mine && mine.fb) || '').trim() || feedback(advanced, kind).text;
-  const out = Object.assign({}, kit, { attempts, feedback: text, finished: win || (max > 0 && attempts >= max) });
+  const { text, images: feedbackImages } = feedback(advanced, kind, d, kit.type);
+  const out = Object.assign({}, kit, { attempts, feedback: text, feedbackImages, finished: win || (max > 0 && attempts >= max) });
   if (kit.type === 'hangman') return Object.assign(out, { solved: win, wrongFeedback: win ? '' : text });
   return Object.assign(out, { passed: win, lastOptionId: d.optionId || '' });
 }
