@@ -46,8 +46,8 @@ Component({
   },
   pageLifetimes: {
     resize() { if (this._live && this._m) { this._lay(); this._paintAll(); } },
-    hide() { this._slept = Date.now(); clearTimeout(this._timer); this._stopInk(); },
-    show() { const at = this._slept; this._slept = 0; if (this._live && this._flow) { if (at) this._flow.nap(Date.now() - at); this._run([]); this._startInk(); } },
+    hide() { this._slept = Date.now(); clearTimeout(this._timer); this._releaseCanvases(); },
+    show() { const at = this._slept; this._slept = 0; if (this._live && this._flow) { if (at) this._flow.nap(Date.now() - at); this._run([]); if (at && this._flow) this._paintAll(); else this._startInk(); } },
   },
   methods: {
     _sync() {
@@ -140,12 +140,12 @@ Component({
         this.setData({ at: s.at, cut, move: this._move() });
         if (s.at === 'last' && !d.go) { this._show(cut ? 0 : was === 'solo' ? s.ms : SHOW_MS); }
       }
-      if (this._gone() && d.on) this.setData({ on: false });   // 那句话已经让开，别挡着下面的故事
+      if (this._gone() && d.on) { this._releaseCanvases(); this.setData({ on: false }); }   // 那句话已经让开，别挡着下面的故事
       if (s.at !== 'solo') this._stopInk();
       if (s.wrote) this._drawInk(1);
       clearTimeout(this._timer);
       const due = f.due();
-      if (due !== null) this._timer = setTimeout(() => this._run([]), Math.max(0, due - Date.now()));
+      if (due !== null && !this._slept) this._timer = setTimeout(() => this._run([]), Math.max(0, due - Date.now()));
       all.forEach((e) => this._tell(e));
     },
     _tell(e) {
@@ -203,8 +203,10 @@ Component({
         if (!cv) return done(null);
         const scale = draw.scaleFor(w, h, this._screen.dpr);
         try {
+          const nodes = this._cvs || (this._cvs = {}), old = nodes[id];
+          if (old && old !== cv) old.width = old.height = 1;
+          nodes[id] = cv;
           cv.width = Math.ceil(w * scale); cv.height = Math.ceil(h * scale);
-          (this._cvs = this._cvs || []).push(cv);
           done(cv, cv.getContext('2d'), scale);
         } catch (e) { done(null); }
       };
@@ -212,6 +214,7 @@ Component({
       try { this.createSelectorQuery().select(id).fields({ node: true }).exec(finish); } catch (e) { finish(); }
     },
     _paintAll() {
+      if (this._slept || this._gone()) return;
       const b = this._ink, size = this._die;
       this._stopInk(); this._cv = null;
       if (b) this._canvas('#se-ink', b.w, b.h, (cv, ctx, scale) => { if (!ctx) { this.setData({ plain: true }); return; } this._cv = { cv, ctx, scale }; this._startInk(); });
@@ -235,11 +238,17 @@ Component({
       step();
     },
     _stopInk() { clearTimeout(this._ink_t); this._ink_t = 0; },
-    _drop() {
-      Object.values(this._pending).concat(this._timer, this._nt, this._gt).forEach(clearTimeout);
+    // 先让旧查询失效。隐藏只还画布，回来按暂停时的进度重画。
+    _releaseCanvases() {
+      Object.values(this._pending).forEach(clearTimeout);
       this._pending = {}; this._stopInk();
-      (this._cvs || []).forEach((c) => { c.width = c.height = 1; }); this._cvs = null;
-      this._flow = this._cv = this._from = null; this._armed = undefined;
+      Object.values(this._cvs || {}).forEach((c) => { c.width = c.height = 1; });
+      this._cvs = this._cv = null;
+    },
+    _drop() {
+      [this._timer, this._nt, this._gt].forEach(clearTimeout);
+      this._releaseCanvases();
+      this._flow = this._from = null; this._armed = undefined;
       if (this._live) this.setData({ ...reset });
     },
   },

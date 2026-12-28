@@ -48,11 +48,52 @@ Component({
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
     data(d) { if (this._out && !this._backed && d && d.tale && d.tale !== this._tale) this._fade(d.tale); if (d && d.back) this._back(d.from, d.corner); else if (this._backed) { this._backed = false; if (this._out) this._free(); if (this.properties.show && !this._s) this._open(); } },
     hold(v) { if (this._s) this._s.hold(v); },
-    'look, pal': function (l, p) { if (!this._s || this._backed) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink, sky: this.data.sky && skin(l, p).bg }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); this._letters(); }
+    'look, pal': function (l, p) { this._dress(l, p); }
   },
   lifetimes: { created() { this._timers = []; }, attached() { this._timers = this._timers || []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
-  pageLifetimes: { hide() { this._hid = true; if (this._s && !this._bare) this._s.stop(); this.setData({ away: true }); }, show() { this._hid = false; if (this._s && !this._parked && !this._bare) this._s.start(); this.setData({ away: false }); } },   // stop 会把没松手的骰子放回手里
+  pageLifetimes: {
+    hide() {
+      if (this._hid) return;
+      this._hid = true;
+      // 还在等节点或分包时没有场景可暂停。作废这一轮，回来再量，不让超时分支在后台开演。
+      if (this._opening) {
+        this._resumeOpen = true; this._opening = false; this._token++;
+        this._timers.splice(0).forEach(clearTimeout);
+        this.setData({ cvs: [] });
+      }
+      if (this._cancelPulse) this._cancelPulse();
+      if (this._s && !this._bare) this._s.stop();
+      this.setData({ away: true });
+    },
+    show() {
+      this._hid = false;
+      if (this._resumeOpen && this.properties.show) this._open();
+      if (this._resumeDress) {
+        this._resumeDress = false;
+        this._dress(this.properties.look, this.properties.pal);
+      }
+      if (this._s && !this._bare) {
+        if (this._parked && !this.properties.park) this._go();
+        else if (!this._parked) this._s.start();
+        if (this._resumeMount) this._resumeMount();
+        if (this._resumePulse && !this._cancelPulse && !this._out) this._resumePulse();
+        if (this._resumeWarm) this._warm();
+        if (this._resumeLetters) this._letters();
+      }
+      this.setData({ away: false });
+    }
+  },
   methods: {
+    _dress(l, p) {
+      if (!this._s || this._backed || this._bare) return;
+      if (this._hid) { this._resumeDress = true; return; }
+      if (this._parked) { this._again(); return; }
+      const c = this._paint(l, p);
+      this.setData({ art: c.art, ink: c.ink, sky: this.data.sky && skin(l, p).bg });
+      this._s.dress(l, p, this._cv);
+      if (this._lit) this._warm();
+      this._letters();
+    },
     _paint(look, pal) {
       const s = tint(look, pal), light = !!skin(look, pal).light, warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, how: how(look, s.ink, light), popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn, low: `rgba(8,14,24,${low(look, pal)})` }; /* ds-ok 骰子上幸运数字的颜色 */
       // 纸本小图还没解好时，先用同一套纸色铺出地面。
@@ -65,8 +106,8 @@ Component({
     _key(run) { const p = this.properties, k = run && this._kind(run); return run ? JSON.stringify([k, run.need && run.need[SLOT[k]], run.stat && run.stat.luck, run.clue || '', p.pet, !!p.reduced]) : ''; },
     _again() { this._free(); this._open(); },
     _go() {
-      if (!this._parked) return; const p = this.properties, same = this._key(p.run) === this._parked, s = this._s; if (!same) { this._again(); return; }
-      this._parked = ''; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s) s.start();
+      if (!this._parked || this._hid) return; const p = this.properties, same = this._key(p.run) === this._parked, s = this._s; if (!same) { this._again(); return; }
+      this._parked = ''; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s && !this._hid) s.start();
     },
     /* 做成过的那几件的图（run.made），掷之前先下到手机里；没有图、没下来的用爪印 */
     _things(run) {
@@ -77,7 +118,10 @@ Component({
       const p = this.properties, run = p.run; if (this._s || this._opening || !run || (p.data && p.data.back)) return;
       const kind = this._kind(run);
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
-      this._things(run); this._opening = true; this._said = []; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
+      if (this._hid) { this._resumeOpen = true; return; }
+      this._things(run); this._opening = true;
+      if (!this._resumeOpen || !this._said) this._said = [];
+      this._resumeOpen = false; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
@@ -120,11 +164,31 @@ Component({
     },
     /* 画布给了，可是一帧都不走：也算不能用。切到后台本来就不走，回来再数 */
     _pulse(flat) {
-      const s = this._s; let beat = false; if (!s) return; this._clock.raf(() => { beat = true; this._said = null; });
-      const look = () => { if (beat || this._s !== s || this._out) return; if (this._hid) { this._later(look, WAIT); return; } const c = this._cv; this._drop(); freeCanvas(c); flat(); };
-      this._later(look, Math.max(300, this._due - Date.now()));
+      const s = this._s, clock = this._clock;
+      if (!s) return;
+      const check = ms => {
+        const id = clock.raf(() => { this._said = this._resumePulse = null; cancel(); });
+        const timer = setTimeout(() => {
+          cancel();
+          if (this._s !== s || this._out) return;
+          const c = this._cv; this._drop(); freeCanvas(c); flat();
+        }, ms);
+        const cancel = () => { clearTimeout(timer); clock.caf(id); this._cancelPulse = null; };
+        this._cancelPulse = cancel;
+        this._resumePulse = () => check(WAIT);
+      };
+      check(Math.max(300, this._due - Date.now()));
     },
-    _drop() { const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._parked = ''; if (this._lit) { this._lit.free(); this._lit = null; } if (s) s.free(); if (c) c.free(); },
+    _drop() {
+      if (this._cancelPulse) this._cancelPulse();
+      this._resumePulse = this._resumeMount = null;
+      this._resumeDress = this._resumeLetters = this._resumeWarm = false;
+      const s = this._s, c = this._clock;
+      this._s = this._clock = this._cv = null; this._parked = '';
+      if (this._lit) { this._lit.free(); this._lit = null; }
+      if (s) s.free();
+      if (c) c.free();
+    },
     _start(kind, run, box, canvas, win, safe) {
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       readBig(); const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
@@ -146,16 +210,28 @@ Component({
     },
     /* 输赢两个大字的材质：等你掷的时候就画好、取好，赢一张输一张。画不出来、没取到就还是原来的白字 */
     _letters(i) {
-      const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look) || !this._s) return;
-      const mine = this._pics, next = () => { if (this._pics === mine && this._s) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
+      if (!this._s || this._out) return;
+      this._resumeLetters = !!this._hid;
+      if (this._hid) return;
+      const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look)) return;
+      const mine = this._pics, next = () => { if (this._pics === mine && this._s && !this._out) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
       try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
-      const px = SIZE(this._box.height), end = src => { d.free(); if (src && this._pics === mine && this._s) this.setData({ art2: this.data.art2.concat({ k, src, W: d.W, H: d.H, px }) }); next(); };
+      const px = SIZE(this._box.height), end = src => {
+        d.free();
+        if (this._pics !== mine || !this._s || this._out) return;
+        if (this._hid) { this._resumeLetters = true; return; }
+        if (src) this.setData({ art2: this.data.art2.concat({ k, src, W: d.W, H: d.H, px }) });
+        next();
+      };
       try { wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: r => end(r.tempFilePath), fail: () => end('') }); } catch (e) { end(''); }
     },
     onGround() { if (this.data.wait) this.setData({ wait: false }); },
     onLetter(e) { const q = this.data.art2.find(a => a.k === e.currentTarget.dataset.k); if (q && this._pics) this._pics[q.k] = q; },
     /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
     _warm() {
+      if (!this._s || this._out) return;
+      this._resumeWarm = !!this._hid;
+      if (this._hid) return;
       const S = this._s && this._s.scene, was = this._lit, p = this.properties; this._lit = null;
       if (S && S.film) try { this._lit = parts.withCanvas(small).prepareWin({ scene: S, look: S.look, pal: S.pal, who: petOf(p.pet).id }); } catch (e) { this._lit = null; }
       if (was) was.free();
@@ -163,7 +239,25 @@ Component({
     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
     _remount() {
       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
-      this._later(() => this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+      const current = () => this._token === token && this._s && !this._out;
+      const mount = () => {
+        this._resumeMount = null;
+        if (!current()) return;
+        if (this._hid) { this._resumeMount = mount; return; }
+        this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
+          if (!current()) return;
+          this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
+            const c = r && r[0] && r[0].node;
+            if (!current() || this._hid) {
+              if (c && c !== this._cv) freeCanvas(c);
+              if (current()) this._resumeMount = mount;
+              return;
+            }
+            if (c) { this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }
+          });
+        });
+      };
+      this._later(mount, 0);
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
@@ -192,7 +286,8 @@ Component({
     },
     /* 收场：路上那颗先飞回去，整屏淡掉，然后什么都不留 */
     _leave() {
-      this._opening = false; const s = this._s; if (!s) { if (this.data.live && !this.data.out) this.setData({ live: false }); return; }
+      const s = this._s;
+      if (!s) { if (this._opening || this._resumeOpen || this.data.live) this._free(); return; }
       if (this._parked) { this._free(); return; } if (this._out) return; this._out = true; s.leave(() => {}); this._fade((this.properties.data || {}).tale || '');
     },
     /* 后面接什么（总控的 tale）：wait 还没备好，宠物和骰子留着慢慢暗，不先黑；ink、last 这一套还没淡完那一屏就要写字，大骰子先走，走了把画布让给它；别的照常 */
@@ -200,11 +295,23 @@ Component({
       const swift = tale === 'ink' || tale === 'last'; this._tale = tale; clearTimeout(this._end); this.setData({ out: true, slow: tale === 'wait', swift }); if (tale === 'wait') return;
       if (swift) { if (this._s) this._s.ebb(200); this._later(() => this._strip(), 200); } this._end = this._later(() => this._free(), 460);
     },
-    _strip() { const s = this._s, c = this._cv; if (!s || this._bare) return; this._bare = true; s.bare(); this._clock.use(canvasClock(null)); this._cv = null; if (this._lit) { this._lit.free(); this._lit = null; } this.setData({ cvs: [], flat: false }); if (c) freeCanvas(c); this.fireAct('die-canvas-freed'); },
+    _strip() {
+      const s = this._s, c = this._cv;
+      if (!s || this._bare) return;
+      this._bare = true;
+      if (this._cancelPulse) this._cancelPulse();
+      this._resumeMount = this._resumePulse = null;
+      s.bare(); this._clock.free(); this._cv = null;
+      if (this._lit) { this._lit.free(); this._lit = null; }
+      this.setData({ cvs: [], flat: false });
+      if (c && (c.width !== 1 || c.height !== 1)) freeCanvas(c);
+      this.fireAct('die-canvas-freed');
+    },
     _free() {
-      this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
-      const s = this._s; this._out = this._bare = false; this._tale = ''; this._drop();
-      if (s && this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] });
+      this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
+      this._out = this._bare = false; this._tale = ''; this._drop();
+      this._pics = this._thing = this._stone = this._pick = this._v = this._box = null;
+      if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
       if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },
