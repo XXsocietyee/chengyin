@@ -1417,12 +1417,12 @@ Page({
     if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
     playBoot.left(this); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
+    if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._coverT) { clearTimeout(this._coverT); this._coverT = null; }
     if (this._spotT) { clearTimeout(this._spotT); this._spotT = null; }
     if (this._chEnterSafe) { clearTimeout(this._chEnterSafe); this._chEnterSafe = null; }
     if (this._landT) { clearTimeout(this._landT); this._landT = null; }
     if (this._airT) { clearTimeout(this._airT); this._airT = null; }
-    if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
