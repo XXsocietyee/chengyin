@@ -50,12 +50,14 @@ Component({
     /* 有画布就跟着画布走；画布停了、拆了，还有定时器接着，不会卡在半路。整个能停：切后台就停在那一刻 */
     _clock() {
       const slow = canvasClock(null), live = new Map(); let n = 0;
-      const drop = id => { const r = live.get(id); if (!r) return; live.delete(id); slow.caf(r.s); if (r.fast) r.fast.caf(r.f); };
+      const drop = id => { const r = live.get(id); if (!r) return; live.delete(id); if (r.off) r.off(); if (r.s) slow.caf(r.s); if (r.fast) r.fast.caf(r.f); };
       const both = {
         now: slow.now, caf: drop, free: () => { [...live.keys()].forEach(drop); slow.free(); },
         raf: fn => {
-          const id = ++n, r = { fast: this._fast || null, s: 0, f: 0 }, go = () => { if (live.has(id)) { drop(id); fn(); } }, due = slow.now() + (r.fast ? 100 : 0);
-          live.set(id, r); const watch = () => { if (slow.now() >= due) go(); else r.s = slow.raf(watch); }; r.s = slow.raf(watch);
+          const id = ++n, r = { fast: this._fast || null, s: 0, f: 0, off: null }, go = () => { if (live.has(id)) { drop(id); fn(); } }, wait = r.fast ? 100 : 0;
+          live.set(id, r);
+          if (typeof slow.later === 'function') r.off = slow.later(wait, go);
+          else { const due = slow.now() + wait, watch = () => { if (slow.now() >= due) go(); else r.s = slow.raf(watch); }; r.s = slow.raf(watch); }
           if (r.fast) r.f = r.fast.raf(go); return id;
         }
       };

@@ -3,7 +3,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path'); le
 const im = () => { let s = ''; const o = { width: 240, height: 162 }; Object.defineProperty(o, 'src', { get: () => s, set(v) { s = v; if (v) { got.push(v); next.push(() => (lost && lost.test(v) ? o.onerror && o.onerror() : o.onload && o.onload())); } } }); return o; };
 const ctx = () => new Proxy({ globalAlpha: 1, translate: (x, y) => put.push([x, y]) }, { get: (o, k) => (k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { if (k !== 'translate') o[k] = v; return true; } });
 const make = (width, height) => { const x = ctx(); return { width, height, getContext: () => x, createImage: im, requestAnimationFrame: f => { frames.set(++id, f); return id; }, cancelAnimationFrame: i => frames.delete(i) }; };
-{ const real = setTimeout; global.setTimeout = (f, ms, ...a) => (ms === 70 ? (frames.set(++id, f), id) : real(f, ms, ...a)); }   // 站着不动时歇的那 70 毫秒（index.js 的 NAP）也归这只假钟
+{ const real = setTimeout; global.setTimeout = (f, ms, ...a) => (ms === 60 ? (frames.set(++id, f), id) : real(f, ms, ...a)); }   // 站着不动时歇的那 60 毫秒（index.js 的 NAP）也归这只假钟
 global.getCurrentPages = () => [{ data: {} }]; global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), getAppBaseInfo: () => ({ fontSizeSetting: 16 }), nextTick: f => next.push(f), createOffscreenCanvas: o => make(o.width, o.height) }; global.Component = d => { D = d; }; global.Behavior = d => d; require('../index.js');
 const { createPet, TALL, BOX } = require('../core.js'), { SIZE, SAY, speakAs } = require('../pets.js'), { MOOD } = require('../../../core/pet-words.js'), { createScene } = require('../../run-ground/scene.js'), { setBig } = require('../bubble.js'), PETS = Object.keys(SIZE);
 /* 脚底在哪：待机那张图上量的，比画图的落脚点高几个身高（dice/pet-art） */
@@ -39,6 +39,7 @@ function corner(pet, text, W, H) { const v = {}, p = createPet({ W, H, pet, mode
       const p = createPet({ W: 320, H: 568, safe: 0, pet, mode: 'quiz', reduced: true, base: () => T, onView() {}, emit() {} }); p.bad({ nth: 1, hp: 3 }); for (let i = 0; i < 40; i++) { T += 16; p.step(); } const q = p.box(), tall = q.h / SIZE[pet].top, under = (q.bottom - 568) / tall; assert(SAD[pet] - under > .4, pet + ' 只露 ' + (SAD[pet] - under).toFixed(2)); p.stop();
     }
   });
+  frames.clear();   // 前面几条留在场上的宠物到点会睡，别混进来
   await it('换宠物、切后台再回来、缺一张图：要的画的都是选的那一只', async () => {
     const c = Object.create(D.methods); c.data = { ...D.data, show: true, mode: 'corner', pet: 'peng', look: 'paper', pal: 'default', data: {}, reduced: false }; c.setData = d => Object.assign(c.data, d); c.fireAct = c.fireFeel = c.fireDone = () => {}; c.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: () => q, node: () => q, exec: f => f([{ width: 390, height: 844 }, { node: make(1, 1) }]) }; return q; };
     D.lifetimes.attached.call(c); await flush(); await go(200); for (const pet of PETS.slice(1)) {

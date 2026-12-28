@@ -6,7 +6,7 @@ let T = 0, D = null, id = 0; const frames = new Map(), next = [], base = Date.no
 const im = () => { let s = ''; const o = { width: 1920, height: 508 }; Object.defineProperty(o, 'src', { get: () => s, set(v) { s = v; if (v) next.push(() => o.onload && o.onload()); } }); return o; };
 const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 const cv = () => ({ getContext: () => ctx, createImage: im, requestAnimationFrame: (f) => { frames.set(++id, f); return id; }, cancelAnimationFrame: (i) => frames.delete(i) });
-{ const real = setTimeout; global.setTimeout = (f, ms, ...a) => (ms === 70 ? (frames.set(++id, f), id) : real(f, ms, ...a)); }   // 站着不动时歇的那 70 毫秒（index.js 的 NAP）也归这只假钟
+{ const real = setTimeout; global.setTimeout = (f, ms, ...a) => (ms === 60 ? (frames.set(++id, f), id) : real(f, ms, ...a)); }   // 站着不动时歇的那 60 毫秒（index.js 的 NAP）也归这只假钟
 global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), getAppBaseInfo: () => ({ fontSizeSetting: 16 }), createOffscreenCanvas: cv, nextTick: (f) => next.push(f) }; global.Behavior = (d) => d; global.Component = (d) => { D = d; };
 require(R + 'run-pet/index.js'); const { read } = require(R + '../core/lines.js');   // 说多久照字数（pack-7），不再是死的 2.2 秒
 const flush = async () => { while (next.length) next.shift()(); for (let i = 0; i < 4; i += 1) await null; };

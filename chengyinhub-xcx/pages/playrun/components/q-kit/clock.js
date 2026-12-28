@@ -21,12 +21,33 @@ function Clock(opts) {
   let loop = [];
   let timers = [];
   let queued = false;
+  let waitCancel = null;
   let dead = false;
   let last = 0;
   const now = () => base.now() / 1000;
 
+  function dropWait() {
+    if (waitCancel) { waitCancel(); waitCancel = null; }
+  }
+
   function ask() {
-    if (queued || dead) return;
+    if (dead) return;
+    if (loop.length) {
+      dropWait();
+      if (queued) return;
+      queued = true;
+      base.raf(tick);
+      return;
+    }
+    if (!timers.length) { dropWait(); return; }
+    if (queued) return;
+    if (typeof base.later === 'function') {
+      dropWait();
+      const earliest = Math.min(...timers.map((t) => t.at));
+      const ms = Math.max(0, (earliest - now()) * 1000);
+      waitCancel = base.later(ms, () => { waitCancel = null; tick(); });
+      return;
+    }
     queued = true;
     base.raf(tick);
   }
@@ -78,6 +99,7 @@ function Clock(opts) {
     // 离开时调用：还没跑的全部作废，之后 kick 也不再动
     stop() {
       dead = true;
+      dropWait();
       loop = [];
       timers = [];
       if (base !== o.clock && base.free) base.free();
