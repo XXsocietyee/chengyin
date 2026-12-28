@@ -106,7 +106,7 @@ Component({
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: { cta: '提交', spoken: '提交', off: true, stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
-    modernFallback: false, question: null,
+    question: null,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
@@ -121,11 +121,8 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
-    'canSubmit, submitting, cooldownLeft, art, modernFallback'(can, busy, left, art, modern) {
-      const go = art || modern ? '确认' : '提交';
-      this.setData({ off: !can || busy || !!left,
-        cta: busy ? '提交中…' : left ? left + 's 后可重试' : go,
-        spoken: busy ? '提交中' : left ? left + ' 秒后可提交' : go });
+    'canSubmit, submitting, cooldownLeft, art'() {
+      this._syncSubmit();
     },
     // 格子按同一比例收小。viewport 已扣系统缩窗，lift 只扣剩余键盘高度。
     'art, inputMode, inline, slots, viewport, lift'(art, mode, inline, slots, viewport, lift) {
@@ -289,6 +286,13 @@ Component({
     },
   },
   methods: {
+    _syncSubmit() {
+      const { canSubmit: can, submitting: busy, cooldownLeft: left, art } = this.data;
+      const go = art || this._modernFallback ? '确认' : '提交';
+      this.setData({ off: !can || busy || !!left,
+        cta: busy ? '提交中…' : left ? left + 's 后可重试' : go,
+        spoken: busy ? '提交中' : left ? left + ' 秒后可提交' : go });
+    },
     _syncQuestion() {
       const d = this.data;
       const host = this.selectOwnerComponent?.()?.data;
@@ -301,8 +305,11 @@ Component({
       const prompt = host?.kit?.prompt;
       const title = typeof prompt === 'string' && prompt.trim() && prompt !== heading ? prompt : d.title;
       const question = modern ? (title === heading ? '' : title) : null;
-      if (modernFallback !== d.modernFallback || question !== d.question || held !== d.held) {
-        this.setData({ modernFallback, question, held });
+      const fallbackChanged = modernFallback !== !!this._modernFallback;
+      this._modernFallback = modernFallback;
+      if (fallbackChanged) this._syncSubmit();
+      if (question !== d.question || held !== d.held) {
+        this.setData({ question, held });
       }
     },
     _keyboard() { return !!this.data.art && this.data.inputMode === 'keyboard'; },
