@@ -364,9 +364,20 @@ function methods() {
     _noteChapterShown() {
       const ch = this.data.chapter || {};
       if (ch.id == null || ch.ending) return;
+      const entering = this._shownChapterId == null;
       this._shownChapterId = String(ch.id);
       this._legOrd = this._chapterOrd();
       this._legPrev = String(ch.id);
+      // 真机 8：从列表落在续章时只略过本页的开场，不写存档，不代替队长放行或章间交接。
+      const d = this.data;
+      if (!entering || this._legOrd < 1 || ch.opening || d.carol || d.isPreview || d.isMock || this._leadHolds(ch.id)) return;
+      const scope = JSON.stringify(this._runSessionScope());
+      if (this._chapterGateScope !== scope) {
+        this._chapterGateScope = scope;
+        this._seenChapterGates = new Set();
+        this._booted = false;
+      }
+      this._seenChapterGates.add(String(d.topicId) + ':' + String(ch.id));
     },
     _flatNext() {
       const nodes = this.data.nodes || []; const next = this.data.nextNode;
