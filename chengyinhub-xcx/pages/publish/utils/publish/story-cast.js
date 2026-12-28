@@ -27,6 +27,7 @@ var ID_TITLE_MAX = 8;
 var ID_SUB_MAX = 24;
 var MAX_CLUES = 6;
 var CLUE_MAX = 40;
+var INTRO_MAX = 120;
 var ENDING_LINE_MAX = 60;
 var LINE_MAX = 300;
 var TRUST_MIN = -2;
@@ -59,13 +60,18 @@ function normalizeMember(raw, index) {
     id: str(m.id),
     name: str(m.name),
     identity: str(m.identity),
+    gender: str(m.gender),
     avatarUrl: str(m.avatarUrl).trim(),
     color: COLORS.indexOf(m.color) >= 0 ? m.color : COLORS[(Number(index) || 0) % COLORS.length],
     voice: voice,
     clues: (Array.isArray(m.clues) ? m.clues : []).map(function (c) {
       var clue = isObj(c) ? c : {};
       var chapterId = clue.chapterId == null || clue.chapterId === '' ? null : clue.chapterId;
-      return { text: str(clue.text), chapterId: chapterId };
+      var row = { text: str(clue.text), chapterId: chapterId };
+      if (clue.intro === true) row.intro = true;
+      // 只在编辑器内使用序号键，避免预览把尚未绑定的介绍当成通用介绍。
+      if (chapterId == null && clue.chapterNo != null) row.chapterId = 'chapterNo:' + clue.chapterNo;
+      return row;
     }),
     endingLines: { low: str(lines.low), mid: str(lines.mid), high: str(lines.high) },
   };
@@ -143,7 +149,7 @@ function memberIssues(member, others, chapterIds) {
   else if ((others || []).some(function (o) { return o && o.id !== m.id && str(o.name).trim() === name; })) {
     out.push({ field: 'name', message: '已经有叫「' + name + '」的角色' });
   }
-  if (len(str(m.identity).trim()) > IDENTITY_MAX) out.push({ field: 'identity', message: '一句话身份最多 ' + IDENTITY_MAX + ' 字' });
+  if (len(str(m.identity).trim()) > IDENTITY_MAX) out.push({ field: 'identity', message: '职业最多 ' + IDENTITY_MAX + ' 字' });
   var avatar = str(m.avatarUrl).trim();
   if (avatar && !MEDIA_URL.test(avatar)) out.push({ field: 'avatar', message: '头像没有上传成功，请重新选一张' });
   if (COLORS.indexOf(m.color) < 0) out.push({ field: 'color', message: '选一个颜色' });
@@ -152,11 +158,12 @@ function memberIssues(member, others, chapterIds) {
   else if (voice.mode === 'preset' && !presetLabel(voice.preset)) out.push({ field: 'voice', message: '选一种声音' });
   else if (voice.mode === 'record' && !MEDIA_URL.test(str(voice.url).trim())) out.push({ field: 'voice', message: '录音还没有上传，请重录' });
   var clues = Array.isArray(m.clues) ? m.clues : [];
-  if (clues.length > MAX_CLUES) out.push({ field: 'clues', message: '「你知道的」最多 ' + MAX_CLUES + ' 条' });
+  if (clues.length > MAX_CLUES) out.push({ field: 'clues', message: '介绍最多 ' + MAX_CLUES + ' 条' });
   clues.forEach(function (c, i) {
     var text = str(c && c.text).trim();
+    var limit = c && c.intro === true ? INTRO_MAX : CLUE_MAX;
     if (!text) out.push({ field: 'clue' + i, message: '第 ' + (i + 1) + ' 条还没写' });
-    else if (len(text) > CLUE_MAX) out.push({ field: 'clue' + i, message: '每条最多 ' + CLUE_MAX + ' 字' });
+    else if (len(text) > limit) out.push({ field: 'clue' + i, message: '每条最多 ' + limit + ' 字' });
     if (c && c.chapterId != null && chapterIds && chapterIds.map(String).indexOf(String(c.chapterId)) < 0) {
       out.push({ field: 'clue' + i, message: '第 ' + (i + 1) + ' 条解锁的章节已经不在了，重新选一章' });
     }
@@ -242,7 +249,16 @@ function serializeCastConfig(cfgArg, chapterIds, options) {
       if (voice.mode === 'preset') voice.preset = m.voice.preset;
       if (voice.mode === 'record') voice.url = str(m.voice.url).trim();
       var row = { id: m.id, name: str(m.name).trim(), identity: str(m.identity).trim(), avatarUrl: str(m.avatarUrl).trim(), color: m.color, voice: voice };
-      var clues = (m.clues || []).map(function (c) { return { text: str(c.text).trim(), chapterId: c.chapterId == null ? null : c.chapterId }; });
+      if (str(m.gender).trim()) row.gender = str(m.gender).trim();
+      var clues = (m.clues || []).map(function (c) {
+        var clue = { text: str(c.text).trim() };
+        if (c.intro === true) clue.intro = true;
+        var opt = options && options.chapters && options.chapters.find(function (o) { return o.value === c.chapterId; });
+        if (opt && opt.chapterNo) clue.chapterNo = opt.chapterNo;
+        else if (/^chapterNo:[1-9][0-9]*$/.test(str(c.chapterId))) clue.chapterNo = Number(c.chapterId.slice(10));
+        else clue.chapterId = c.chapterId == null ? null : c.chapterId;
+        return clue;
+      });
       if (clues.length) row.clues = clues;
       var lines = {};
       BANDS.forEach(function (b) { var t = str(m.endingLines && m.endingLines[b]).trim(); if (t) lines[b] = t; });
@@ -276,12 +292,13 @@ function cardView(cfg) {
 }
 
 /** 角色列表行 */
-function listView(cfg) {
+function listView(cfg, previews) {
   return ((cfg && cfg.cast) || []).map(function (m) {
     var voice = m.voice || {};
     return {
       id: m.id, name: str(m.name).trim() || '未命名角色', identity: str(m.identity).trim(),
-      initial: initialOf(m.name), color: m.color, img: shownAvatar(m.avatarUrl),
+      gender: str(m.gender).trim(), initial: initialOf(m.name), color: m.color,
+      img: (previews && previews[m.avatarUrl]) || shownAvatar(m.avatarUrl),
       voiceLabel: voice.mode === 'preset' ? presetLabel(voice.preset) : voice.mode === 'record' ? '自己录的' : '',
     };
   });
@@ -435,17 +452,38 @@ function parseCastQuery(raw) {
 
 /* ===== 线索 / 结局台词 ===== */
 
-/** 线索解锁章节的选项:开局就有 + 已保存(有 id)的普通章节。 */
-function clueChapterOptions(chapters) {
+/** 新章在草稿里跟随本地编号，提交时按服务端的正文章序号绑定。 */
+function clueChapterOptions(chapters, includeDraft) {
   var out = [{ value: null, label: '开局就有' }];
   var n = 0;
   (chapters || []).forEach(function (c) {
     if (!c || c.opening || c.ending) return;
     n += 1;
-    if (c.id == null || c.id === '') return;
-    out.push({ value: c.id, label: '第 ' + n + ' 章' + (str(c.name).trim() ? ' · ' + str(c.name).trim() : '') });
+    var label = '第 ' + n + ' 章' + (str(c.name).trim() ? ' · ' + str(c.name).trim() : '');
+    if (c.id == null || c.id === '') {
+      if (includeDraft) out.push({ value: c._localId || 'chapterNo:' + n, chapterNo: n, label: label });
+    } else if (/^[1-9][0-9]{0,18}$/.test(str(c.id)) && (typeof c.id !== 'number' || Number.isSafeInteger(c.id))) {
+      var saved = { value: c.id, label: label };
+      if (includeDraft) {
+        saved.storyNo = n;
+        if (c._localId) saved.localId = c._localId;
+      }
+      out.push(saved);
+    }
   });
   return out;
+}
+
+// 兼容草稿中的正文章序号和新章首次保存前的本地编号，不把失效引用改成公开。
+function bindIntroChapters(member, options) {
+  (member.clues || []).forEach(function (clue) {
+    if (clue.chapterId == null) return;
+    var match = options.find(function (o) {
+      var no = o.chapterNo || o.storyNo;
+      return o.localId === clue.chapterId || (no && 'chapterNo:' + no === clue.chapterId);
+    });
+    if (match) clue.chapterId = match.value;
+  });
 }
 
 function clueChapterLabel(options, chapterId) {
@@ -478,5 +516,5 @@ module.exports = {
   memberRefs: memberRefs, dropMemberRefs: dropMemberRefs,
   normalizeTrust: normalizeTrust, setTrust: setTrust, trustRows: trustRows,
   castQuery: castQuery, parseCastQuery: parseCastQuery,
-  clueChapterOptions: clueChapterOptions, clueChapterLabel: clueChapterLabel, endingForOptions: endingForOptions,
+  bindIntroChapters: bindIntroChapters, clueChapterOptions: clueChapterOptions, clueChapterLabel: clueChapterLabel, endingForOptions: endingForOptions,
 };

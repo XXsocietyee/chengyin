@@ -7,6 +7,8 @@ const cyToast = require('../../../utils/toast.js');
 const modal = require('../../../utils/modal.js');
 
 const STORY_LINE_ITEM = { kind: 'line', label: '对白', icon: 'comment' };
+const JOBS = ['店主', '售票员', '邮差', '船长', '医生', '摄影师', '学生', '侦探'];
+const GENDERS = ['女', '男', '不公开'];
 const REC_MAX_MS = 60000;
 const VOICE_CHIPS = storyCast.PRESETS.map((p) => ({ value: p.value, label: p.label })).concat([{ value: 'none', label: '不出声' }]);
 // 成员弹窗里各字段的锚点(问题 field → scroll-into-view 的 id)
@@ -20,6 +22,30 @@ function ttsNotConfigured(res) {
   return data.errorCode === 'CAST_TTS_NOT_CONFIGURED' || Number(res && res.code) === 503;
 }
 
+// 旧线索可以指向仍存在的序章或结局；新介绍只从正文章选。
+function clueRefs(chapters, options) {
+  return (chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id)
+    .concat(options.filter((o) => o.chapterNo).map((o) => o.value));
+}
+
+function introTab(options, clue) {
+  return clue.chapterId == null ? 0 : options.findIndex((o) => o.value != null && String(o.value) === String(clue.chapterId));
+}
+
+// 同章可有多条，始终按原下标编辑。空章只画输入框，输入前不占线索名额。
+function introRows(m, options, tab) {
+  const rows = [];
+  const clues = m.clues || [];
+  clues.forEach((c, i) => {
+    const at = introTab(options, c);
+    if (at === tab || (at < 0 && tab === 0)) rows.push({ i, tab: at, text: c.text });
+  });
+  if (clues.length < storyCast.MAX_CLUES && !rows.some((r) => r.tab === tab)) {
+    rows.unshift({ i: clues.length, tab, text: '', empty: true });
+  }
+  return rows;
+}
+
 const data = {
   castCard: { on: false, count: 0, faces: [] },
   castOn: false,
@@ -27,6 +53,8 @@ const data = {
   castView: { list: [], playerName: false, playerIdentity: false, identities: [], atMax: false, idAtMax: false },
   castError: { field: '', message: '' },
   castEdit: { show: false, isNew: false, m: null, initial: '', errField: '', errMsg: '', scrollTo: '', recording: false, avatarPreview: '', clueLabels: [], atClueMax: false },
+  castGenders: GENDERS,
+  castJobs: JOBS,
   castVoiceChips: VOICE_CHIPS,
   castColors: storyCast.COLORS,
   castClueOptions: [],
@@ -55,7 +83,7 @@ const methods = {
     if (memo === this._castViewMemo) return;
     this._castViewMemo = memo;
     const on = storyCast.isEnabled(cfg);
-    const list = storyCast.listView(cfg);
+    const list = storyCast.listView(cfg, this._castAvatarPreview);
     const items = this.data.storyAddItems || [];
     const hasLine = items.some((i) => i.kind === 'line');
     const patch = {
@@ -242,27 +270,36 @@ const methods = {
 
   // ── 编辑角色弹窗 ──
   _openMember(member, isNew) {
-    const options = storyCast.clueChapterOptions(this.data.formData.chapters);
+    const options = storyCast.clueChapterOptions(this.data.formData.chapters, true);
+    storyCast.bindIntroChapters(member, options);
+    options.forEach((o, i) => { o.tabLabel = i ? o.label.split(' · ')[0].replace(/ /g, '') : '通用'; });
     this.setData({
       castClueOptions: options,
       castEdit: Object.assign({}, this.data.castEdit, {
         show: true, isNew, m: member, errField: '', errMsg: '', scrollTo: '', recording: false, initial: storyCast.initialOf(member.name),
-        avatarPreview: (this._castAvatarPreview || {})[member.id] || (/^https:\/\//.test(member.avatarUrl || '') ? member.avatarUrl : ''),
+        pickedJob: JOBS.includes(member.identity), jobMax: Math.max(6, Array.from(member.identity || '').length),
+        tab: 0, rows: introRows(member, options, 0),
+        avatarPreview: (this._castAvatarPreview || {})[member.avatarUrl] || (/^https:\/\//.test(member.avatarUrl || '') ? member.avatarUrl : ''),
         clueLabels: (member.clues || []).map((c) => storyCast.clueChapterLabel(options, c.chapterId)),
         atClueMax: (member.clues || []).length >= storyCast.MAX_CLUES,
       }),
     });
   },
-  _patchMember(mutate, clearField) {
+  _patchMember(mutate, clearField, pickedJob) {
     const m = clone(this.data.castEdit.m);
     if (!m) return;
     mutate(m);
     const patch = {
       'castEdit.m': m,
+      'castEdit.rows': introRows(m, this.data.castClueOptions, this.data.castEdit.tab),
       'castEdit.initial': storyCast.initialOf(m.name),
       'castEdit.clueLabels': (m.clues || []).map((c) => storyCast.clueChapterLabel(this.data.castClueOptions, c.chapterId)),
       'castEdit.atClueMax': (m.clues || []).length >= storyCast.MAX_CLUES,
     };
+    if (clearField === 'identity') {
+      patch['castEdit.pickedJob'] = !!pickedJob;
+      patch['castEdit.jobMax'] = Math.max(6, Array.from(m.identity).length);
+    }
     if (clearField && (this.data.castEdit.errField === clearField || clearField === '*')) Object.assign(patch, { 'castEdit.errField': '', 'castEdit.errMsg': '' });
     this.setData(patch);
   },
@@ -292,6 +329,11 @@ const methods = {
     if (field !== 'name' && field !== 'identity') return;
     this._patchMember((m) => { m[field] = e.detail.value; }, field);
   },
+  onCastProfilePick(e) {
+    const { field, value } = e.currentTarget.dataset;
+    if (field === 'gender' && GENDERS.includes(value)) this._patchMember((m) => { m.gender = value; }, field);
+    if (field === 'identity' && JOBS.includes(value)) this._patchMember((m) => { m.identity = value; }, field, true);
+  },
   onCastColor(e) {
     const color = e.currentTarget.dataset.color;
     if (storyCast.COLORS.indexOf(color) < 0) return;
@@ -320,7 +362,7 @@ const methods = {
             this.setData({ 'castEdit.errField': 'avatar', 'castEdit.errMsg': up.msg || '头像上传失败，请重试', 'castEdit.scrollTo': 'cm-avatar' });
             return;
           }
-          this._castAvatarPreview = Object.assign({}, this._castAvatarPreview, { [id]: file.tempFilePath });
+          this._castAvatarPreview = Object.assign({}, this._castAvatarPreview, { ['media-asset:' + up.data.assetId]: file.tempFilePath });
           this.setData({ 'castEdit.avatarPreview': file.tempFilePath });
           this._patchMember((m) => { m.avatarUrl = 'media-asset:' + up.data.assetId; }, 'avatar');
         });
@@ -447,18 +489,36 @@ const methods = {
   },
 
   // ── 你知道的(线索)/ 结局台词 ──
+  selectCastIntro(e) { this._showCastIntro(Number(e.currentTarget.dataset.tab)); },
+  _showCastIntro(tab) {
+    const options = this.data.castClueOptions;
+    if (!options[tab]) return;
+    this.setData({ 'castEdit.tab': tab, 'castEdit.rows': introRows(this.data.castEdit.m, options, tab) });
+  },
   addCastClue() {
     const m = this.data.castEdit.m;
     if (!m) return;
     if ((m.clues || []).length >= storyCast.MAX_CLUES) {
-      this.setData({ 'castEdit.errField': 'clues', 'castEdit.errMsg': '「你知道的」最多 ' + storyCast.MAX_CLUES + ' 条', 'castEdit.scrollTo': 'cm-clues' });
+      this.setData({ 'castEdit.errField': 'clues', 'castEdit.errMsg': '介绍最多 ' + storyCast.MAX_CLUES + ' 条', 'castEdit.scrollTo': 'cm-clues' });
       return;
     }
-    this._patchMember((x) => { x.clues = (x.clues || []).concat([{ text: '', chapterId: null }]); }, 'clues');
+    const opt = this.data.castClueOptions[this.data.castEdit.tab];
+    if (opt) this._patchMember((x) => { x.clues = (x.clues || []).concat([{ text: '', chapterId: opt.value, intro: true }]); }, 'clues');
   },
   onCastClueInput(e) {
     const i = Number(e.currentTarget.dataset.i);
-    this._patchMember((x) => { if (x.clues[i]) x.clues[i].text = e.detail.value; }, 'clue' + i);
+    const tab = Number(e.currentTarget.dataset.tab);
+    const opt = this.data.castClueOptions[tab];
+    this._patchMember((x) => {
+      const clue = x.clues[i];
+      if (clue) {
+        if (tab !== introTab(this.data.castClueOptions, clue) && e.currentTarget.dataset.tab != null) return;
+        if (clue.text !== e.detail.value) clue.intro = true;
+        clue.text = e.detail.value;
+      } else if (opt && i === x.clues.length && i < storyCast.MAX_CLUES && e.detail.value) {
+        x.clues.push({ text: e.detail.value, chapterId: opt.value, intro: true });
+      }
+    }, 'clue' + i);
   },
   onCastClueChapter(e) {
     const i = Number(e.currentTarget.dataset.i);
@@ -487,9 +547,14 @@ const methods = {
       return;
     }
     const cfg = clone(this._castConfig()) || storyCast.emptyCastConfig();
-    const chapterIds = (this.data.formData.chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id);
+    const chapters = this.data.formData.chapters;
+    const chapterIds = clueRefs(chapters, storyCast.clueChapterOptions(chapters, true));
     const issues = storyCast.memberIssues(m, cfg.cast, chapterIds);
     if (issues.length) {
+      const clue = /^clue(\d+)$/.exec(issues[0].field);
+      if (clue) {
+        this._showCastIntro(Math.max(0, introTab(this.data.castClueOptions, m.clues[clue[1]])));
+      }
       this.setData({ 'castEdit.errField': issues[0].field, 'castEdit.errMsg': issues[0].message, 'castEdit.scrollTo': '' },
         () => this.setData({ 'castEdit.scrollTo': anchorOf(issues[0].field) }));
       return;
@@ -639,10 +704,11 @@ const methods = {
 // 保存闸:上送前把整份配置过一遍,第一处问题直接抛错,由提交方 toast 原因(L03-212:不会自动打开角色弹窗定位)
 // 草稿 / 自动保存:写了一半的不带、带不了就整份不带(服务端不改这一列),不拦整份主题的保存
 function payloadOf(page, draft) {
-  const cfg = page._castConfig();
+  const cfg = clone(page._castConfig());
   if (!cfg) return null;
-  const chapterIds = (page.data.formData.chapters || []).filter((c) => c && c.id != null && c.id !== '').map((c) => c.id);
-  return storyCast.serializeCastConfig(cfg, chapterIds, { draft: !!draft });
+  const chapters = storyCast.clueChapterOptions(page.data.formData.chapters, true).slice(1);
+  (cfg.cast || []).forEach((m) => storyCast.bindIntroChapters(m, chapters));
+  return storyCast.serializeCastConfig(cfg, clueRefs(page.data.formData.chapters, chapters), { draft: !!draft, chapters });
 }
 
 module.exports = { data, methods, payloadOf, STORY_LINE_ITEM };
