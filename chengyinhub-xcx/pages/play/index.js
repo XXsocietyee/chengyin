@@ -929,7 +929,8 @@ Page({
     // 只看账号是否已切换(卸载态由各回调自己的 _isPlayAccountCurrent 挡)
     if (this._playOwner !== undefined && this._playOwner !== this._playMember()) {
       this._stopLeadPoll(); this._stopTracking(); audioSession.pauseAll(); audioSession.releaseAwake();
-      wx.reLaunch({ url: '/pages/index/index' });
+      const leave = () => wx.reLaunch({ url: '/pages/index/index' });
+      if (!this.data.mapStay || !this._waitStopMap(leave)) leave();
       return;
     }
     diceEntry.flush(this, req);
@@ -1407,6 +1408,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    this._mapLeave = null;
     diceEntry.hide(this);
     if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
     playBoot.left(this); this._diceFree(); this._quizFree();
@@ -3853,7 +3855,7 @@ Page({
       success: (r) => {
         if (!r.confirm) return;
         const url = ticketWalletUrl(this.data.topicId);
-        wx.navigateTo({ url, fail: () => wx.reLaunch({ url }) });
+        wx.navigateTo({ url, fail: () => { const leave = () => wx.reLaunch({ url }); if (!this.data.mapStay || !this._waitStopMap(leave)) leave(); } });
       },
     });
   },
@@ -5165,7 +5167,37 @@ Page({
   },
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
+  // 只保住已挂载的站图所在的模板，不延迟开题、菜单和业务数据更新。
+  onStopGuard(e) {
+    if (this._playLeft || this._playDisposed || this.data.carol) return;
+    const { host, row, node } = e.currentTarget.dataset, { token, hold } = e.detail;
+    const d = this.data, x = d.dice, slots = { ...d.mapStay };
+    if (hold) {
+      const card = host === 'lead' ? x.leads[d.chapter.id] : x.cards[node];
+      if (!card || !card.pin || card.done || slots[host]?.token >= token) return;
+      slots[host] = { token, card, i: host === 'game' ? row : null, seat: host === 'seat' ? x.seat : null };
+    } else {
+      if (slots[host]?.token !== token) return;
+      delete slots[host];
+    }
+    const mapStay = Object.keys(slots).length ? slots : null;
+    this.setData({ mapStay });
+    if (!mapStay && this._mapLeave) {
+      const leave = this._mapLeave;
+      this._mapLeave = null;
+      leave();
+    }
+  },
+  _waitStopMap(leave) {
+    if (!this.data.mapStay) return false;
+    if (!this._mapLeave) {
+      this._mapLeave = leave;
+      this.setData({ mapLeaving: true });
+    }
+    return true;
+  },
   goBackDetail() {
+    if (this.data.mapStay && this._waitStopMap(() => this.goBackDetail())) return;
     if (!this.data.nodeFailure && this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
@@ -6969,6 +7001,7 @@ Page({
     this.setData({ 'previewEnding.idx': idx });
   },
   previewGoBack() {
+    if (this.data.mapStay && this._waitStopMap(() => this.previewGoBack())) return;
     wx.navigateBack({
       delta: 1,
       fail: () => wx.switchTab({ url: '/pages/template/index' })
@@ -10770,7 +10803,8 @@ Page({
     if (typeof app.canUseCommunity !== 'function' || !app.canUseCommunity(true)) { cyToast('当前身份不能发布到广场'); return; }
     // 2026-10-29 业主:「动态」二级页已删,通关后去发现页的全站帖文。
     discoverNav.markDiscoverFeed(app);
-    wx.switchTab({ url: '/pages/talent/list/index' });
+    const leave = () => wx.switchTab({ url: '/pages/talent/list/index' });
+    if (!this.data.mapStay || !this._waitStopMap(leave)) leave();
   },
 
   // ---------- 音频播放 ----------

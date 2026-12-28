@@ -63,6 +63,10 @@ async function stopIcons(g, save, look) {
   return { target, player: await save() };
 }
 
+// 站卡上每次挂原生图都有独立编号，不能用上次的 updated 放行。
+let stopSerial = 0;
+function stopStyle(d) { return { subkey: d.subkey, layerStyle: d.layerStyle, tone: d.tone }; }
+
 Component({
   properties: {
     scene:  { type: String, value: 'route' },
@@ -73,6 +77,7 @@ Component({
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
     stopLook: { type: String, value: '' },
+    stopVisible: { type: Boolean, value: true },
     stopCard: { type: String, value: '' },
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
@@ -122,7 +127,7 @@ Component({
     // 第九轮 m4 第 2 项:底图是哪一套(black / white / paper / 2077;'' = 没配 key 的官方默认底图)。
     // 浅底上把白线白圈换成墨色,见 utils/map-style.js toneLines / toneCircle。
     tone: { type: String, value: '', observer(next, previous) {
-      if (next !== previous && (next === '2077' || previous === '2077')) {
+      if (!this.data.stopCard && next !== previous && (next === '2077' || previous === '2077')) {
         const generation = this._mapGeneration = (this._mapGeneration || 0) + 1;
         this._fitRendered = false;
         clearTimeout(this._styleLoadTimer);
@@ -144,6 +149,9 @@ Component({
   data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }] },
   // L10-034:页面一次 setData 同时改 nodes/player/target/compact 时只重建一次(原来每个属性各自重建)。
   observers: {
+    'subkey, layerStyle, tone, stopVisible': function () {
+      if (this.data.stopCard && this.data.stopStyle) this._stopRestyle();
+    },
     'stopCard, stopLook, target': function () {
       if (this.data.stopCard || this.data.stopShade) this._mergeLines();
     },
@@ -154,6 +162,10 @@ Component({
   },
   lifetimes: {
     attached() {
+      if (this.data.stopCard) {
+        this._stopLock();
+        this.setData({ stopStyle: stopStyle(this.data) });
+      }
       // 首值不只靠 observer:挂上时按调用方的 center / scale 对齐内部副本(2026-11-24 复核 #947,非上海城市首屏不能停在上海)
       if (this.data.center || this.data.scale) {
         this.setData({ _center: this.data.center || this.data._center, _scale: this.data.scale || this.data._scale });
@@ -164,9 +176,43 @@ Component({
       this._genIcons().then(() => { if (!this._mapGone) this._rebuild(); });
     },
     // 卸载时清掉 dropIn 挂起的定时器,避免组件销毁后 setTimeout 仍触发 setData
-    detached() { this._mapGone = true; clearTimeout(this._styleLoadTimer); if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; } }
+    ready() { if (this.data.stopCard) this._stopMounted(this._stopToken); },
+    detached() { this._mapGone = true; clearTimeout(this._stopTimer); this._stopToken = 0; clearTimeout(this._styleLoadTimer); if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; } }
   },
   methods: {
+    _stopLock() {
+      clearTimeout(this._stopTimer);
+      this._stopToken = ++stopSerial;
+      this.triggerEvent('stopguard', { token: this._stopToken, hold: true });
+    },
+    _stopMounted(token) {
+      // 首次从 ready 起算，换代从新 map 已写到视图层起算。
+      if (!token || this._mapGone || token !== this._stopToken) return;
+      clearTimeout(this._stopTimer);
+      this._stopTimer = setTimeout(() => this._stopRelease(token), 3000);
+    },
+    _stopRelease(token) {
+      if (!token || this._mapGone || token !== this._stopToken) return;
+      clearTimeout(this._stopTimer);
+      this._stopToken = 0;
+      this.triggerEvent('stopguard', { token, hold: false });
+      this._stopRestyle();
+    },
+    _stopRestyle() {
+      const d = this.data, old = d.stopStyle;
+      if (!old || this._mapGone || this._stopToken || !d.stopVisible || !d.mapInstances.length) return;
+      if (old.subkey === d.subkey && old.layerStyle === d.layerStyle && old.tone === d.tone) return;
+      const generation = this._mapGeneration = (this._mapGeneration || 0) + 1;
+      this._fitRendered = false;
+      clearTimeout(this._styleLoadTimer);
+      this.setData({ mapInstances: [], mapLoaded: false }, () => wx.nextTick(() => {
+        if (this._mapGone || generation !== this._mapGeneration || !this.data.stopVisible) return;
+        this._stopLock();
+        const token = this._stopToken;
+        this._styleVisibleAt = this.data.tone === '2077' ? Date.now() + 3500 : 0;
+        this.setData({ stopStyle: stopStyle(this.data), mapInstances: [{ generation }] }, () => this._stopMounted(token));
+      }));
+    },
     onExitTap() { this.triggerEvent('exit'); },
     _mergeLines() {
       const base = this.data.mapPolyline || [], trail = this.data.trailPolyline || [];
@@ -427,6 +473,7 @@ Component({
     onUpdated(e) {
       if (this._mapGone) return;
       const generation = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.generation;
+      if (this.data.stopCard && (generation == null || generation === '')) return;
       if (!this.data.mapInstances.length || (generation != null && Number(generation) !== (this._mapGeneration || 0))) return;
       if (!this.data.mapLoaded) {
         const remaining = this.data.tone === '2077' ? Math.max(0, (this._styleVisibleAt || 0) - Date.now()) : 0;
@@ -439,6 +486,7 @@ Component({
       }
       if (this.data.fit && this._fitKey && !this._fitRendered) { this._fitRendered = true; this._applyFit(); }
       this.triggerEvent('updated', e.detail);
+      if (this.data.stopCard) this._stopRelease(this._stopToken);
     },
     onRegionChange(e) {
       this.triggerEvent('regionchange', Object.assign({}, e.detail || {}, {
