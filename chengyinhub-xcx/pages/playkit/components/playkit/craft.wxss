@@ -71,7 +71,7 @@
 .arm {position:absolute;top:40rpx;left:24%;right:24%;height:8rpx;background:var(--hi);transition:transform .24s}
 .still .arm {transition:none}
 .arm::before {content:"";position:absolute;top:-20rpx;left:50%;height:200rpx;border-left:7rpx solid currentColor}
-.pan {position:relative;width:44%;border-bottom:8rpx solid var(--hi);border-radius:0 0 40rpx 40rpx;text-align:center;padding-bottom:16rpx;word-break:break-all}
+.pan {position:relative;width:44%;border-bottom:8rpx solid var(--hi);border-radius:0 0 var(--cy-radius-xl) var(--cy-radius-xl);text-align:center;padding-bottom:16rpx;word-break:break-all}
 .pan .load {display:block}
 .pan::before {content:"";position:absolute;bottom:100%;left:50%;height:146rpx;border-left:2rpx solid}
 .crafted .folio {padding:62rpx 26rpx 62rpx 62rpx;margin:5vh 0;background:radial-gradient(circle at 22rpx 22rpx,#0006 7rpx,transparent 8rpx) 0 0/44rpx 66rpx repeat-y,linear-gradient(90deg,transparent 45rpx,var(--hi) 45rpx 47rpx,transparent 47rpx),var(--face)}

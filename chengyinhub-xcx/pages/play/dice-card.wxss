@@ -93,4 +93,4 @@
 .play.look-dice .dc-lead-jump { animation:dcLeadJump .42s ease-out; }
 .play.play--reduced-motion .dc-lead-jump { animation:none; }
 @keyframes dcLeadJump { 0% { transform:translateY(0); } 35% { transform:translateY(-14rpx); } 65% { transform:translateY(0); } 82% { transform:translateY(-6rpx); } 100% { transform:translateY(0); } }
-.play.look-dice .dc-done-img { display:block; width:100%; max-height:420rpx; border-radius:16rpx; position:relative; z-index:2; }
+.play.look-dice .dc-done-img { display:block; width:100%; max-height:420rpx; border-radius:var(--cy-radius-sm); position:relative; z-index:2; }

@@ -82,15 +82,15 @@
 
 /* —— G 故事阅读器对齐 webpage(player.html:25,40,82,96) —— */
 .casttoast{ position:fixed; z-index:120; left:24rpx; right:24rpx; top:196rpx; min-height:112rpx; padding:16rpx 28rpx; display:flex; flex-direction:column; justify-content:center; gap:4rpx; border-radius:52rpx; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); box-shadow:0 32rpx 88rpx rgba(0,0,0,.44); }
-.casttoast__sp{ font-size:32rpx; font-weight:600; }
-.casttoast__tx{ font-size:32rpx; opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.casttoast__sp{ font-size:var(--cy-type-card-title); font-weight:600; }
+.casttoast__tx{ font-size:var(--cy-type-card-title); opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* 拾取惊喜弹窗与飞入背包(620ms cubic-bezier(.5,0,.6,1) · 弹跳 320ms · 红点 750ms) */
 .castpick{ position:fixed; z-index:150; inset:0; display:flex; align-items:center; justify-content:center; padding:48rpx; background:rgba(0,0,0,.45); }
-.castpick__card{ position:relative; width:100%; max-width:560rpx; padding:48rpx 40rpx; border-radius:40rpx; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); text-align:center; box-shadow:0 24rpx 64rpx rgba(0,0,0,.4); }
+.castpick__card{ position:relative; width:100%; max-width:560rpx; padding:48rpx 40rpx; border-radius:var(--cy-radius-xl); background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); text-align:center; box-shadow:0 24rpx 64rpx rgba(0,0,0,.4); }
 .castpick__line{ display:block; font-size:30rpx; opacity:.8; }
 .castpick__name{ display:block; margin-top:16rpx; font-size:40rpx; font-weight:600; }
-.castpick__btn{ margin-top:36rpx; min-height:88rpx; display:flex; align-items:center; justify-content:center; border-radius:44rpx; background:var(--cy-color-text-primary); color:var(--cy-color-text-inverse); font-size:32rpx; font-weight:600; }
+.castpick__btn{ margin-top:36rpx; min-height:88rpx; display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-2xl); background:var(--cy-color-text-primary); color:var(--cy-color-text-inverse); font-size:var(--cy-type-card-title); font-weight:600; }
 .castpick__fly{ position:fixed; z-index:151; left:50%; top:50%; width:120rpx; height:120rpx; margin:-60rpx 0 0 -60rpx; border-radius:24rpx; background:var(--cy-color-text-primary); opacity:0; pointer-events:none; transform:scale(1.1); transition:transform 620ms cubic-bezier(.5,0,.6,1), opacity 620ms cubic-bezier(.5,0,.6,1); }
 .castpick__fly.is-go{ opacity:1; transform:translate(210rpx, -772rpx) scale(.22) rotate(24deg); }
 .castpick__fly.is-rm, .play--reduced-motion .castpick__fly{ transition-duration:1ms; }
@@ -99,7 +99,7 @@
 
 /* 角色卡 2 列网格(player.html:25) & 未遇见模糊 */
 .pb-cast{ display:grid; grid-template-columns:1fr 1fr; gap:24rpx; }
-.pb-cast__card{ position:relative; height:412rpx; border-radius:44rpx; overflow:hidden; background:rgba(127,127,127,.16); color:var(--cy-color-play-story-cta-fg); transition:transform .16s; }
+.pb-cast__card{ position:relative; height:412rpx; border-radius:var(--cy-radius-2xl); overflow:hidden; background:rgba(127,127,127,.16); color:var(--cy-color-play-story-cta-fg); transition:transform .16s; }
 .pb-cast__card:active{ transform:scale(.96); }
 .pb-cast__av{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .pb-cast__av--i{ display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:600; color:var(--cy-color-play-story-cta-fg); }
