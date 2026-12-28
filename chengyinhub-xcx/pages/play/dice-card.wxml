@@ -1,18 +1,24 @@
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <template name="stopMap">
-  <free-map wx:if="{{m.pin && mapOn}}" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
-    stop-look="{{look}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{[80,48,158,48]}}"
+  <free-map wx:if="{{m.pin && (mapOn || stay)}}" data-host="{{host}}" data-row="{{row}}" data-node="{{m.id}}" bind:stopguard="onStopGuard" stop-visible="{{!!mapOn}}" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
+    stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead ? 'lead' : 'arrival'}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{[80,48,44,48]}}"
     nodes="{{[m.pin]}}" center="{{m.pin}}" target="{{m.pin}}" scale="{{small ? 15 : 16}}" compact="{{small}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
-    subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" reduced-motion="{{reducedMotion}}" accessibility-label="{{m.name}}" />
+    subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" reduced-motion="{{reducedMotion}}" accessibility-label="{{small ? m.name : m.mapTitle || m.name}}" />
 </template>
 
 <template name="stopCard">
-  <story-stop wx:if="{{m}}" class="{{plain ? 'play look-dice' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? 454 : m.lead ? 831 : m.place ? 808 : 715) + 'rpx;margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
-    <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{plain ? 'dc-plain' : ''}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : ''}}"
-      aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.name}} {{m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
+  <story-stop wx:if="{{m && !m.covered}}" class="{{plain ? 'play look-dice' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{park ? 'position:absolute;visibility:hidden;pointer-events:none;' : ''}}{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? 454 : m.lead ? 831 : m.place ? 808 : 715) + 'rpx;margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
+    <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{plain ? 'dc-plain' : ''}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : m.pin && !past ? 'dc-live' : ''}}"
+      aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.mapTitle || m.name}} {{m.place && !m.done && !m.lead && !past && busy === 'late' ? '没确认到站' : !m.mapTitle && m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
       data-nodeid="{{m.review ? m.id : null}}" catchtap="{{m.review ? 'onDoneStopTap' : 'noop'}}" hover-class="{{m.review && !reducedMotion ? 'dc-touch' : 'none'}}" hover-start-time="0" hover-stay-time="80">
-      <view wx:if="{{m.pin}}" class="dc-field" aria-hidden="true">
-        <template is="stopMap" data="{{m,look,mapOn,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
+      <view wx:if="{{m.pin && !m.done && !past}}" class="dc-field" aria-hidden="true">
+        <view wx:if="{{!m.done && !past}}" class="dc-grid">
+          <view wx:for="{{[16,32,44,65,77,89]}}" wx:key="*this" class="dc-road" style="top:{{item}}%"></view>
+          <view wx:for="{{[19,29,52,68,84]}}" wx:key="*this" class="dc-cross" style="left:{{item}}%"></view>
+        </view>
+        <template is="stopMap" data="{{m,look,mapOn,stay,host,row,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
+        <!-- 到站卡固定以目的地为中心，地图挂载前后共用一枚针。 -->
+        <cover-view wx:if="{{m.place && !m.done && !past}}" class="dc-pin"><cover-view class="dc-eye"></cover-view></cover-view>
       </view>
       <view wx:if="{{subject && subject.id == m.id && !m.lead && !past && !m.place}}" class="dc-art" aria-hidden="true" style="{{subject.style ? 'opacity:0' : ''}}">
         <image wx:if="{{subject.photo}}" class="dc-subject dc-photo" style="transform:none;left:23%" src="{{img.one(subject.photo)}}" mode="aspectFit" />
@@ -36,12 +42,13 @@
         <text wx:if="{{m.leadText}}" class="dc-lead-badge">{{m.leadText}}</text>
         <text wx:if="{{m.pickupToast}}" class="dc-pickup-badge">{{m.pickupToast}}</text>
       </view>
-      <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view class="dc-fade"></view>
+      <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view wx:if="{{!m.pin || m.done || past}}" class="dc-fade"></view>
       <image wx:if="{{m.done && m.img}}" class="dc-done-img" src="{{img.one(m.img)}}" mode="widthFix" aria-label="{{m.result || '已完成'}}" />
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <view class="dc-copy">
-          <text class="dc-title" max-lines="{{m.done ? 1 : 2}}" overflow="ellipsis">{{m.name}}</text>
-          <text wx:if="{{m.addr}}" class="dc-sub" max-lines="2" overflow="ellipsis">{{m.addr}}</text>
+          <text class="dc-title" max-lines="{{m.done ? 1 : 2}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>
+          <text wx:if="{{m.place && !m.done && !m.lead && !past && busy === 'late'}}" class="dc-sub">没确认到站</text>
+          <text wx:elif="{{m.addr && !m.mapTitle}}" class="dc-sub" max-lines="2" overflow="ellipsis">{{m.addr}}</text>
           <view wx:if="{{m.line}}" class="dc-result dc-pair">
             <text class="dc-value" max-lines="1" overflow="ellipsis">{{m.line.text}}</text>
             <text class="dc-count">{{m.line.suffix}}</text>
@@ -49,10 +56,10 @@
           <text wx:elif="{{m.result}}" class="{{m.lead ? 'dc-sub' : 'dc-result'}}" max-lines="2" overflow="ellipsis">{{m.result}}</text>
           <text wx:elif="{{m.doneLabel}}" class="dc-result" max-lines="1" overflow="ellipsis">{{m.doneLabel}}</text>
         </view>
-        <view wx:if="{{m.lead && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
+        <view wx:if="{{(m.lead || m.goMap) && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
         <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onSeatGo" aria-role="button"
-          aria-label="{{m.name}}，{{busy === 'late' ? '再试一次' : busy ? '正在准备' : m.place ? '已到达' : '开始'}}" aria-disabled="{{busy === 'sent' || busy === 'wait'}}"
-          style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'wait' ? '…' : busy === 'late' ? '再试一次' : m.place ? '已到达' : '开始'}}</view>
+          aria-label="{{m.mapTitle || m.name}}，{{busy === 'late' ? '再试一次' : busy ? '正在准备' : m.place ? '已到达' : '开始'}}" aria-disabled="{{busy === 'sent' || busy === 'wait'}}"
+          style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'late' ? '再试一次' : m.place && busy ? '正在准备' : busy === 'wait' ? '…' : m.place ? '已到达' : '开始'}}</view>
       </view>
       <view wx:if="{{m.review}}" class="dc-arrow" aria-hidden="true"><view class="dc-tip"></view></view>
     </view>
