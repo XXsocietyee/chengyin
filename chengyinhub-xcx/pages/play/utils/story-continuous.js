@@ -30,7 +30,7 @@ function priorCards(cards, currentId, nodes, history, dice) {
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, mine, bk, after, dice) {
+function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn) {
   const items = []
   const list = nodes || []
   const text = (t, who, key) => String(t || '').split(/\n+/).forEach((x) => {
@@ -58,10 +58,11 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice) {
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       const from = items.length
-      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
+      const said = mine?.[String(n.nodeId)]?.said
+      if (bk || dice && said?.told) saidParas(said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       for (let k = from; k < items.length; k += 1) items[k].say = true
       if (n.story) text(n.story)
-    } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
+    } else if (b.type === 'text' || (b.type === 'line' && !castOn)) text(b.content, b.who ? String(b.who) : '', b.key)
     else if (after && (b.type === 'voice' || b.type === 'thought')) items.push({ kind: b.type, src: b, who: b.who, text: applyStoryVars(b.content || '', vars) })   // 掷骰：playrun/story/voice.js 接着摆
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
     else if ((b.type === 'image') && b.url) items.push({ kind: 'image', url: String(b.url), altText: String(b.altText || '') })
@@ -99,8 +100,8 @@ function priorView(cards, currentId, nodes, opts) {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
     const frozen = o.frozen && o.frozen.chapters.find(ch => sameId(ch.id, id))
-    const items = frozen ? chapterItems(frozen, o.frozen.nodes, null, null, false, null, true)
-      : chapterItems(c, rows, o.vars || null, o.mine, o.bk, o.after, o.dice)
+    const items = frozen ? chapterItems(frozen, o.frozen.nodes, null, null, false, null, true, o.castOn)
+      : chapterItems(c, rows, o.vars || null, o.mine, o.bk, o.after, o.dice, o.castOn)
     if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
@@ -180,8 +181,8 @@ function saidParas(s, story, end, add) {
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || ''), echo = v && v.echo, said = echo && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
-  if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
+  const img = String((v && v.img) || ''), echo = v && v.echo, said = (echo || v?.said?.told) && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
+  if (nodeId == null || nodeId === '' || (!t && !img && !echo && !said)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
   all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null, said ? { said } : null)
@@ -210,7 +211,11 @@ function kitMine(kit, action, detail) {
 const methods = {
   /** 提交那一刻记下玩家自己的答案(试玩 / 演示不记) */
   _noteMine(nodeId, v) { if (!this.data.isPreview && !this.data.isMock && v) noteMine(this._runSessionScope(), nodeId, v) },
-  _noteKitMine(kit, action, detail) { if (action === 'textconfirm' && kit) this._noPhotoSession = String(kit.sessionId); if (action === 'submit' || action === 'choose' || action === 'textconfirm') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail)) },
+  _noteKitMine(kit, action, detail) {
+    if (action === 'choose' && this.data.playKit?.told) return
+    if (action === 'textconfirm' && kit) this._noPhotoSession = String(kit.sessionId)
+    if (action === 'submit' || action === 'choose' || action === 'textconfirm') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail))
+  },
   /** 旧题卡:选项题记选项文字,填空记原文 */
   _legacyMine(g, answer) { const o = Number(g && g.vm) === 3 && ((g && g.opts) || []).find((x) => x && sameId(x.k, answer)); return o ? { t: String(o.v || o.k || ''), img: o.v ? '' : o.img || '' } : { t: String(answer || '') } },
   _mineFor(nodeId) { return this.data.isPreview ? null : mineMap(this._runSessionScope())[String(nodeId)] || null },
@@ -220,10 +225,12 @@ const methods = {
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
     const dice = active(d), frozen = dice && this._currentCompletedHistory && this._currentCompletedHistory()
-    const list = priorView(d.chapterCards, chap.id, d.nodes, { dice, frozen, history: dice && this._historyReadAttempted ? frozen && frozen.nodes : this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
-    if (d.dice && d.dice.on) list.forEach((c) => {
-      this._dicePics(c.items, c.id)
-      if (!d.carol) { c.t = storyPrint.text(c.t); c.items = c.items.map(p => storyPrint.row(p, d)) }
+    const castOn = !d.carol && !!(this._cast || d.cast?.on)
+    const list = priorView(d.chapterCards, chap.id, d.nodes, { dice, frozen, castOn, history: dice && this._historyReadAttempted ? frozen && frozen.nodes : this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
+    list.forEach(c => {
+      if (d.dice && d.dice.on) this._dicePics(c.items, c.id)
+      if (storyPrint.enabled(d)) c.t = storyPrint.text(c.t)
+      if (!d.carol) c.items = c.items.map(p => storyPrint.row(p, d, true))
     })
     return list
   },

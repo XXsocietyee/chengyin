@@ -1,0 +1,62 @@
+'use strict';
+const { colorsFor } = require('./look-colors.js');
+const { PALETTES, isXmas } = require('./theme-look.js');
+
+// 只换阅读面的配色，不改正在玩的章节、地图或题目。上一层等新底铺上再退。
+function paint(p, id) {
+  const d = p.data, base = p._look;
+  const card = (d.chapterCards || []).find(c => String(c.id) === String(id)) || d.chapter;
+  const raw = String(card.storyPalette || card.atmospherePreset || '').toUpperCase();
+  const palette = PALETTES.some(pair => pair[0] === raw) ? raw : base.palette || 'DEFAULT';
+  const cls = 'atmosphere--' + palette.toLowerCase() + String(card.atmosphereClass || '').replace(/atmosphere--\w+/, '');
+  if (d.storyTone === cls && p._storyBase === base) return;
+  const old = p._toneTopic === d.topicId && p._storyLook;
+  p._toneTopic = d.topicId;
+  p._storyBase = base;
+  p._storyLook = { ...base, palette };
+  const fade = old && !d.reducedMotion && d.storyTone !== cls;
+  const layer = fade ? { bg: colorsFor(old).bg, url: d.worldBg || d.lookCity || '', out: false } : null;
+  clearTimeout(p._fadeT);
+  const look = p._storyLook;
+  const current = () => !p._playDisposed && !p.data.carol && p._storyLook === look;
+  p.setData({ storyTone: cls, storyFade: layer }, () => {
+    if (!current()) return;
+    if (d.dice && d.dice.on && p._diceLook) p._diceLook.laid();
+    if (!fade) return;
+    p._fadeT = setTimeout(() => {
+      if (!current()) return;
+      p.setData({ 'storyFade.out': true });
+      p._fadeT = setTimeout(() => { if (current()) p.setData({ storyFade: null }); }, 1300);
+    }, 34);
+  });
+}
+function clear(p) {
+  clearTimeout(p._fadeT);
+  if (p._toneIO) p._toneIO.disconnect();
+  p._toneIO = p._toneKey = p._storyBase = p._storyLook = null;
+  if (!p._playDisposed && p.data.storyTone) p.setData({ storyTone: '', storyFade: null });
+}
+function watch(p, height) {
+  const d = p.data;
+  if (!p._look || p._look.legacy || d.carol || !d.chapterFull || p._playDisposed || isXmas(p._look)) return;
+  const prior = d.chapterPrior || [], id = d.chapter.id;
+  const key = JSON.stringify([d.topicId, id, height, prior.map(c => c.id)]);
+  if (p._toneKey === key && p._storyBase === p._look) return;
+  if (p._toneIO) p._toneIO.disconnect();
+  p._toneIO = null;
+  p._toneKey = key;
+  paint(p, id);
+  if (!prior.length || !height || !p.createIntersectionObserver) return;
+  const io = p._toneIO = p.createIntersectionObserver({ observeAll: true });
+  const y = Math.round(height * 240 / 844);
+  let at = '';
+  io.relativeTo('.chfull__scroll', { top: -y, bottom: y + 1 - height }).observe('.chprior', r => {
+    if (io !== p._toneIO || p._playDisposed || p.data.carol || !p.data.chapterFull ||
+        p.data.topicId !== p._toneTopic || (p.data.chapter || {}).id !== id || !r || !r.id) return;
+    if (r.intersectionRatio > 0) at = r.id;
+    else if (at === r.id) at = '';
+    else return;
+    paint(p, at ? at.slice('chapter-prior-'.length) : id);
+  });
+}
+module.exports = { watch, clear };
