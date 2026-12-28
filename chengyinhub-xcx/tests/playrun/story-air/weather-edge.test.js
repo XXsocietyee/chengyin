@@ -13,8 +13,8 @@ function render(look, h, top, patch = {}, sky = true) {
 test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', () => {
   const css = style()
   // 真机不认后加的遮罩：没开始淡之前就得挂着一张全实的
-  assert.match(css, /\.play--sky \.chfull\.has-cards \.chfull__stage \{ --mask-full: url\("data:image\/svg\+xml,[^"]+"\); mask-image: var\(--mask-full\); mask-size: 100% 100%; mask-repeat: no-repeat;/)
-  assert.match(css, /\.play--sky \.chfull\.has-cards\.is-trim \.chfull__stage \{ mask-image: var\(--read-mask, var\(--mask-full\)\);/)
+  assert.match(css, /\n\.chfull__stage \{ --mask-full: url\("data:image\/svg\+xml,[^"]+"\); mask-image: var\(--mask-full\); mask-size: 100% 100%; mask-repeat: no-repeat;/)
+  assert.match(css, /\n\.chfull\.is-trim \.chfull__stage \{ mask-image: var\(--read-mask, var\(--mask-full\)\);/)
   assert.match(css, /\.ch-carol \.chfull__stage \{ mask-image: none;/)
   assert.equal(css.match(/var\(--read-mask/g).length, 1)
   assert.match(css, /\.chfull__edges \.chfull__edge \{ left: var\(--edge-inset, 0\); right: var\(--edge-inset, 0\); opacity: var\(--edge-strength, 1\)/)
