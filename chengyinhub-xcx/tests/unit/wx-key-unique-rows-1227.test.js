@@ -10,13 +10,15 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 function loadComp(rel) {
   let def
-  const prev = global.Component
+  const prev = global.Component, behavior = global.Behavior
+  global.Behavior = d => d
   global.Component = (d) => { def = d }
   try {
     delete require.cache[path.join(ROOT, rel)]
     require(path.join(ROOT, rel))
   } finally {
     global.Component = prev
+    global.Behavior = behavior
   }
   return def
 }

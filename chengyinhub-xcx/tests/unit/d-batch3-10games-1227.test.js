@@ -234,7 +234,7 @@ test('dailysign: outcomeCard from outcomeRules.pass when claimed, no .length in 
   assert.equal(vm.data.outcomeCard, null);
 
   obs.call(vm, true, { pass: { reply: '签收完成', images: ['https://a.test/1.png'] } });
-  assert.deepEqual(vm.data.outcomeCard, { reply: '签收完成', images: ['https://a.test/1.png'], hasImages: true });
+  assert.deepEqual(vm.data.outcomeCard, { reply: '签收完成', images: ['https://a.test/1.png'], hasImages: true, imageRows: [{ i: 0, src: 'https://a.test/1.png' }] });
 
   obs.call(vm, false, { pass: { reply: '签收完成' } });
   assert.equal(vm.data.outcomeCard, null);
@@ -252,7 +252,7 @@ test('objectcard: outcomeCard from outcomeRules.pass when passed, no .length in 
   assert.equal(vm.data.outcomeCard, null);
 
   obs.call(vm, true, { pass: { reply: '藏品已收录', images: ['https://a.test/2.png'] } });
-  assert.deepEqual(vm.data.outcomeCard, { reply: '藏品已收录', images: ['https://a.test/2.png'], hasImages: true });
+  assert.deepEqual(vm.data.outcomeCard, { reply: '藏品已收录', images: ['https://a.test/2.png'], hasImages: true, imageRows: [{ i: 0, src: 'https://a.test/2.png' }] });
 
   obs.call(vm, false, { pass: { reply: '藏品已收录' } });
   assert.equal(vm.data.outcomeCard, null);

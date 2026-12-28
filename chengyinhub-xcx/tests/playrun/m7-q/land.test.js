@@ -49,10 +49,12 @@ test('点了「继续」，下面几段才放行；没开掷骰的不等', async
   const p = await open({}); t.after(() => p.close()); await p.enter(); await p.start(1); await p.give('choice', true); assert.equal(p.page._landWait, undefined)
 })
 test('接着的一站要走过去：章底只有空位，不是「轻点」那一行；服务器回话以后还是它，点了走原来的到站', async (t) => {
-  const w = await open({ dice: true, rolls: [15], kinds: ['choice'], body: (d) => { d.nodes[1].name = '阁楼的箱子'; d.nodes[1].address = '白塔渡口' } }), p = w.page; t.after(() => w.close()); w.page.data.reducedMotion = false; await w.opening()
-  const real = p._isStoryGame; p._isStoryGame = (n) => String(n.nodeId) !== '9002' && real.call(p, n)   // 第二站要到场
+  const w = await open({ dice: true, rolls: [15], kinds: ['choice'], placed: true, body: (d) => { d.chapters[0].blocks.find(b => String(b.nodeId) === '9001').locationRequired = false; d.nodes[1].name = '阁楼的箱子'; d.nodes[1].address = '白塔渡口' } }), p = w.page; t.after(() => w.close()); w.page.data.reducedMotion = false; await w.opening()
   await w.start(1); await w.give('choice', true); await w.until(() => (p.data.dice.seat || {}).id === 9002, '铺好'); assert.equal(p.data.dice.gate, false, '还在读回复就露出来了')
-  await w.go(); const c = p.data.dice.seat; assert.deepEqual([c.name, c.addr, c.see], ['阁楼的箱子', '白塔渡口', true])
+  await w.go(); const c = p.data.dice.seat; assert.deepEqual([c.name, c.addr, c.see], ['继续', '', false])
   await w.until(() => w.done.has(1) && w.scene === 'story', '走完'); await sleep(900); assert.equal(p.data.dice.seat.id, c.id, '服务器回话以后空位没了')
-  let n = 0; p.continueChapterStory = () => { n += 1; return Promise.resolve() }; assert.equal(p.goStop(9002), true); assert.equal(n, 1)
+  let n = 0; p.continueChapterStory = () => { n += 1; return Promise.resolve() }; const m = p.data.dice.cards[c.id]
+  assert.deepEqual([m.name, m.addr, m.place, p.data.dice.seat.see], ['阁楼的箱子', '白塔渡口', true, true])
+  p.onSeatGo({ currentTarget: { dataset: { nodeid: m.id, ch: m.ch } } })
+  assert.equal(p._going.id, '9002'); assert.equal(n, 1)
 })

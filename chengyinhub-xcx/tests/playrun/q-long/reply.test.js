@@ -13,8 +13,9 @@ test('断行：一行一块，块里没有换行符，拼回来一个字不多',
   A.deepEqual(m.exports.rows('好\n好').map((r) => r.k), [0, 1])   // 两行字一样，key 也不撞
 })
 test('开了掷骰的，题面、那句话、回复、普通文字的剧情都一行一块，自己写明能折', () => {
-  for (const [f, cls, n] of [['q-shell', 'qs__row', 6], ['q-story', 'qst__r', 5]]) {
+  for (const [f, cls, n] of [['q-shell', 'qs__row', 6], ['q-story', 'qst__r', 7]]) {
     const x = read(f + '/index.wxml'), css = read(f + '/index.wxss'); A.equal(x.split('class="' + cls + '"').length - 1, n); A.match(css, new RegExp('\\.' + cls + ' ?\\{[^}]*white-space: ?normal'))
+    if (f === 'q-story') A.deepEqual([...x.matchAll(/ln\.rows\(([^)]+)\)/g)].map(m => m[1]), ['step.prev', 'step.q', 'item.t', 'hint', 'item.t', 'item.text', 'item.text'])
     A.ok(x.includes('<wxs module="ln"')); for (const v of ['stem.q', 'q.body', 'st.msg', 'step.q', 'hint']) x.split('>{{' + v + '}}').slice(0, -1).forEach((l) => A.match(l, /<block wx:else$/, v))
   }
 })

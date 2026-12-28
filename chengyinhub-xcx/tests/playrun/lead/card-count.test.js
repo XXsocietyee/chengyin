@@ -37,7 +37,7 @@ test('长结果与次数同排，只省略结果，撤回后无残留', () => {
   assert.equal(find('dc-value')[2]['max-lines'], '1')
   assert.deepEqual(find('dc-pair')[3].map(n => n[3][0][2]), [resultText, ' · 试了 3 次'])
   assert.equal(m.result, resultText + ' · 试了 3 次')
-  assert.ok(tpl.tree[0].kids[0].attrs['aria-label'].includes('{{m.result}}'))
+  assert.ok(tpl.tree[0].kids[0].attrs['aria-label'].includes("{{m.result || m.doneLabel || ''}}"))
   const css = require('node:fs').readFileSync(file.replace('.wxml', '.wxss'), 'utf8')
   assert.match(css, /\.dc-pair\s*\{[^}]*display:flex;[^}]*flex-direction:row;/)
   assert.match(css, /\.dc-count\s*\{[^}]*flex:none;[^}]*white-space:pre;/)

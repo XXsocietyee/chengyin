@@ -149,7 +149,8 @@ test('Batch 3 #2: 无角色老主题与圣诞颂歌(carol)保持原行为不变'
   assert.equal(legacyItems[0].who, '');
   assert.equal(legacy._toasts.length, 0);
   assert.equal(legacy.data.castUnread, 0);
-  assert.deepEqual(legacy.data.cast.cards, []);
+  assert.deepEqual(legacy.data.cast, cast.data.cast);
+  assert.equal(Object.hasOwn(legacy.data.cast, 'cards'), false);
 
   // 圣诞颂歌主题（即使传入了 castCfg）
   const carol = makePage({ castCfg: cfg, carol: true, sessionId: 'carol_1' });

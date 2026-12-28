@@ -44,9 +44,21 @@ test('真页面，没开掷骰：dice 一个字段都不多，罗盘还是原来
   const w = await open({ dice: false, topic: 9 }); t.after(() => w.close()); await w.enter(); await w.until(() => w.page.data.chapterFull, '故事'); await sleep(300)
   assert.equal(w.page.data.dice.on, false); assert.deepEqual(Object.keys(w.page.data.dice).filter((k) => !['on', 'look', 'pal', 'leads', 'cards', 'seat', 'maps', 'mini'].includes(k)), []); assert.ok(w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
 })
-test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', async (t) => {
-  const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.lat = 31.2 + i / 500; n.lng = 121.4; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page; p._leadLay = () => {} /* 章首的卡写着这一站时罗盘不自己弹（compass/next）；这里看没有那张卡的 */; await w.enter()
+for (const legacy of [false, true]) test(legacy ? '旧罗盘回退：读到正文自己出一次；goStop 接住' : '真页面：章首卡打开本站位置，罗盘不重复出现', async (t) => {
+  const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.latitude = 1 + i / 500; n.longitude = 2; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page
+  if (legacy) t.mock.method(require('../../../pages/play/utils/dice-lead.js'), 'active', () => false)
+  if (legacy) p._leadLay = () => {}
+  await w.enter()
   await w.tap('run-duel'); await w.until(() => w.run.start, '掷出'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points')
+  if (!legacy) {
+    await w.until(() => p.data.order === 'read' && p.data.dice.leads?.[p.data.chapter.id], '章首卡挂上', 9000)
+    const m = p.data.dice.leads[p.data.chapter.id], n = p.data.nextNode
+    assert.equal(m.id, n.nodeId); assert.ok(!p.data.dice.next)
+    const got = []; wx.openLocation = ({ latitude, longitude, address }) => got.push([latitude, longitude, address])
+    p.onDiceLead({ currentTarget: { dataset: { nodeid: m.id, ch: m.ch } } })
+    assert.deepEqual(got, [[n.lat, n.lng, '样例']])
+    return
+  }
   await w.until(() => p.data.order === 'read' && p.data.dice.next, '卡挂上', 9000); assert.equal(p.data.dice.next.s, 'noloc'); assert.equal(p.data.dice.seatH, 108)
   await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 9000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
 })

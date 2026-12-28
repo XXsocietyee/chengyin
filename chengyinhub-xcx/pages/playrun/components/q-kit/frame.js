@@ -10,7 +10,7 @@ module.exports = (d, own, loose) => {
   }, own && own !== 'sorting' && { pet: { type: String, value: 'peng' } }, d.properties);
   for (const group of [d.observers, d.lifetimes, d.pageLifetimes]) {
     for (const k of Object.keys(group)) {
-      if (k === 'created') continue;
+      if (k === 'created' || k === 'frame') continue;
       const run = group[k];
       group[k] = function (...args) {
         if (!this.data.frame) return run.apply(this, args);
@@ -29,17 +29,17 @@ function layout(f) {
   const { width: W, look, rows } = f;
   const bottom = Math.max(260, f.height - 110);
   const area = { w: W, h: bottom, top: 0, bottom };
-  const d = !!f.dice;
-  const C = require('./colors.js').colors(look, f.pal, d);
+  const dice = !!f.dice;
+  const C = require('./colors.js').colors(look, f.pal, dice);
   const labels = rows.map(r => r.text);
   const measure = (s, z) => Array.from(s).reduce((w, ch) => w + (ch < '\u2000' ? .56 : 1), 0) * z;
   const width = (font, s) => measure(s, Number(font.match(/([\d.]+)px/)[1]));
   switch (f.type) {
     case 'choice': {
       const { layout, roomy } = require('../q-choice/engine/type.js');
-      const base = layout(labels, bottom, W, measure, d);
+      const base = layout(labels, bottom, W, measure, dice);
       const g = roomy(labels, bottom, W, measure, base) || base;
-      const ink = require('../q-choice/engine/draw.js').palette(look, f.pal, d);
+      const ink = require('../q-choice/engine/draw.js').palette(look, f.pal, dice);
       return { z: g.z, board: ink.board, lamp: ink.lamp, heights: g.rows.map(r => r.need) };
     }
     case 'choice-dot': {
@@ -57,7 +57,7 @@ function layout(f) {
     }
     case 'story': {
       const { pad, penX } = require('../q-story/engine/model.js');
-      return { ...pad(W, d), pen: penX(W, d), ink: C.ink, acc: C.acc };
+      return { ...pad(W, dice), pen: penX(W, dice), ink: C.ink, acc: C.acc };
     }
     case 'spell': {
       const { tray, board } = require('../q-spell/model.js');
@@ -69,7 +69,7 @@ function layout(f) {
       return { cols: b.co * size, tile: style(size), pool: style(t.size), gap: t.gap, w: t.w + t.gap };
     }
     case 'order': {
-      const g = require('../q-order/layout.js').layout(labels, area, look, C.face, width, d, true);
+      const g = require('../q-order/layout.js').layout(labels, area, look, C.face, width, dice, true);
       return { z: g.fs, gap: g.tx, h: g.h, line: g.lh };
     }
     case 'match': {
@@ -90,7 +90,7 @@ function layout(f) {
       if (bins.length === 2) {
         // 两组保留原纸上的行序，按成功时归属向左右分开。
         const byId = new Map(items.map(x => [x.id, x]));
-        const L = sheet({ measure: width, W, H: bottom, face: C.face, look, dice: d, names: labels,
+        const L = sheet({ measure: width, W, H: bottom, face: C.face, look, dice, names: labels,
           items: f.sequence.map(id => byId.get(id)), top: W < require('./break.js').SMALL ? 10 : 10.5, bot: bottom - 20, fold: bottom });
         const gap = { paper: 9, survival: 5 }[look] || 0;
         const lines = L.rows.map(r => {
@@ -107,7 +107,7 @@ function layout(f) {
       return { side: L.sl, size: L.s, head: L.hs };
     }
     case 'table': {
-      const g = require('../q-table/engine/layout.js').layout({ columns: f.columns, rows, rules: [], W, top: 0, bottom, measure, dice: d });
+      const g = require('../q-table/engine/layout.js').layout({ columns: f.columns, rows, rules: [], W, top: 0, bottom, measure, dice });
       return { cw: g.cw, z: g.z, hz: g.hz, left: g.cx[0], heights: g.rows.map(r => r.h) };
     }
     default: return {};

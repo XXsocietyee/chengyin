@@ -19,7 +19,7 @@ test('相册照片带关闭自动滚动(autoplay="{{false}}")', () => {
 });
 
 test('全屏相册挂载 cy-album-glass 且「合上」按钮绑定 closeAlbum', () => {
-  const block = wxml.match(/<view wx:if="\{\{album\.show\}\}" class="album"[\s\S]*?<\/view>\s*<\/view>/);
+  const block = wxml.match(/<view wx:if="\{\{album\.show && !carol\}\}" class="album"[\s\S]*?<\/view>\s*<\/view>/);
   assert.ok(block, '未找到全屏 .album 挂载块');
   assert.match(block[0], /<cy-album-glass\b[^>]*images="\{\{album\.images\}\}"[^>]*cur="\{\{album\.cur\}\}"/);
   assert.match(block[0], /<view[^>]*class="album__close"[^>]*bindtap="closeAlbum"[^>]*>合上<\/view>/);
