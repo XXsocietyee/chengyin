@@ -124,7 +124,7 @@ class PlayCrewMySqlIT {
         db.execute("CREATE TABLE audit_task (id BIGINT PRIMARY KEY AUTO_INCREMENT, biz_type VARCHAR(32), biz_id BIGINT,"
                 + " status INT) ENGINE=InnoDB");
         db.execute("CREATE TABLE cms_activity (id BIGINT PRIMARY KEY, topic_id BIGINT, end_date DATETIME) ENGINE=InnoDB");
-        db.execute("CREATE TABLE cms_topic (id BIGINT PRIMARY KEY, game_module_config_json TEXT) ENGINE=InnoDB");
+        db.execute("CREATE TABLE cms_topic (id BIGINT PRIMARY KEY, name VARCHAR(255), img_url VARCHAR(512), img_arr TEXT, game_module_config_json TEXT) ENGINE=InnoDB");
         db.execute("CREATE TABLE game_session (id BIGINT PRIMARY KEY, activity_id BIGINT) ENGINE=InnoDB");
 
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
