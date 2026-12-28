@@ -182,9 +182,11 @@ function cardView(cfg, castId, ctx) {
       .map((k) => str(k.text).trim())
       .filter(Boolean)
   ));
-  const conversations = Array.isArray(c2.conversations)
-    ? chapterConversations(c2.conversations.filter((x) => !x || !x.castId || str(x.castId) === c.id), c2)
-    : [];
+  const conversations = chapterConversations(c2.conversations, { castId: c.id, unread: c2.unread });
+  const clues = clueView(c, c2.reached);
+  const unlocked = clues.open.filter(t => !bioClues.includes(t)).map(text => ({
+    text, fresh: !!c2.seen && !c2.seen.has(c.id + ':' + text),
+  }));
   return {
     show: true, id: c.id, met: true, blurred: false,
     name: c.name, identity: c.identity,
@@ -192,7 +194,7 @@ function cardView(cfg, castId, ctx) {
     face: face(c),
     voice: !!c2.voiceKey, voiceKey: c2.voiceKey || '',
     trustLabel: c.name + '对你', ticks: trustTicks((c2.trust || {})[c.id]), color: c.color,
-    clues: clueView(c, c2.reached),
+    clues, unlocked,
     conversations,
   };
 }
@@ -203,7 +205,7 @@ function rosterCards(cfg, metIds, opts) {
   if (!cfg || o.isCarol || o.carol) return [];
   const metSet = metIds instanceof Set ? metIds : new Set((Array.isArray(metIds) ? metIds : []).map(str));
   const unreadSet = o.unreadIds instanceof Set ? o.unreadIds : new Set((Array.isArray(o.unreadIds) ? o.unreadIds : []).map(str));
-  return (cfg.cast || []).map((c) => {
+  return (cfg.cast || []).slice(0, 6).map((c) => {
     const met = metSet.has(c.id);
     if (!met) {
       return {
@@ -216,7 +218,7 @@ function rosterCards(cfg, metIds, opts) {
     return {
       id: c.id, met: true, blurred: false,
       displayName: c.name, displayIdentity: c.identity, displayInitial: c.glyph || f.initial,
-      face: f, color: c.color, unread: unreadSet.has(c.id),
+      face: f, color: c.color, unread: unreadSet.has(c.id), unreadCount: o.counts && o.counts.get(c.id) || 0,
     };
   });
 }
@@ -227,8 +229,9 @@ function chapterConversations(entries, opts) {
   if (o.isCarol || o.carol) return [];
   const groups = [];
   const byChapter = new Map();
+  let fresh = 0;
   (Array.isArray(entries) ? entries : []).forEach((e, idx) => {
-    if (!isObj(e)) return;
+    if (!isObj(e) || (o.castId && (str(e.castId) !== o.castId || e.read !== true))) return;
     const chId = str(e.chapterId || '_');
     let group = byChapter.get(chId);
     if (!group) {
@@ -236,10 +239,12 @@ function chapterConversations(entries, opts) {
       byChapter.set(chId, group);
       groups.push(group);
     }
-    const precedingLine = e.read !== false ? str(e.storyLine).trim() : '';
+    const precedingLine = e.read !== false ? str(e.storyLine || e.precedingLine).trim() : '';
     const playerReply = str(e.playerReply).trim();
     group.items.push({
-      id: str(e.id || chId + ':' + idx),
+      id: str(e.id || chId + ':' + idx), anchor: 'cast-line-' + idx,
+      fresh: o.unread && o.unread.includes(str(e.id)) ? ++fresh : 0,
+      replies: o.castId && !playerReply && Array.isArray(e.replies) ? e.replies : [],
       castId: str(e.castId),
       speakerName: str(e.speakerName).trim(),
       text: str(e.text).trim(),
@@ -248,6 +253,14 @@ function chapterConversations(entries, opts) {
     });
   });
   return groups;
+}
+
+function nextReply(groups) {
+  for (const ch of groups) {
+    const line = ch.items.find(x => x.replies.length);
+    if (line) return { id: line.id, anchor: line.anchor, replies: line.replies };
+  }
+  return null;
 }
 
 /** 记录玩家回复:按业主决定 #3,只保存玩家的一句,不生成/追加任何角色回复 */
@@ -260,7 +273,8 @@ function recordPlayerReply(entries, entryId, replyText, opts) {
   if (!text || !targetId) return list;
   let changed = false;
   const next = list.map((e) => {
-    if (!isObj(e) || str(e.id) !== targetId) return e;
+    if (!isObj(e) || changed || str(e.id) !== targetId || e.read === false || e.playerReply) return e;
+    if (Array.isArray(e.replies) && !e.replies.includes(text)) return e;
     changed = true;
     const updated = Object.assign({}, e, { playerReply: text });
     if (o.at !== undefined) updated.repliedAt = o.at;
@@ -498,6 +512,7 @@ function methods(req) {
         if (key) { try { saved = wx.getStorageSync(key); } catch (e) { saved = null; } }
         const s = isObj(saved) ? saved : {};
         this._castDlgKey = key;
+        this._castSeen = new Set();
         this._castDialogueLog = Array.isArray(s.conversations) ? s.conversations.slice() : [];
         this._castMetIds = uniqueStrs(s.metIds);
         this._castUnreadEntryIds = uniqueStrs(s.unreadEntryIds);
@@ -529,8 +544,12 @@ function methods(req) {
     },
     _castSyncDialogue() {
       const p = this._castPersistDialogue();
+      const counts = new Map();
+      p.conversations.forEach(e => {
+        if (e && e.read && p.unreadEntryIds.includes(e.id)) counts.set(e.castId, (counts.get(e.castId) || 0) + 1);
+      });
       const cards = (this._cast && !(this.data && this.data.carol))
-        ? rosterCards(this._cast, p.metIds, { unreadIds: p.unreadIds })
+        ? rosterCards(this._cast, p.metIds, { unreadIds: p.unreadIds, counts })
         : [];
       this.setData({ 'cast.cards': cards, castUnread: p.castUnread });
     },
@@ -566,19 +585,29 @@ function methods(req) {
         const chapterId = str(chapter.id || '_');
         const chapterName = str(chapter.name).trim() || '本段故事';
         const castId = str(item.whoId);
+        if (ctx.readOnly) return '';
+        let story;
         let precedingLine = '';
         for (let k = items.length - 1; k >= 0; k -= 1) {
           const prev = items[k];
-          if (prev && prev.kind === 'text' && str(prev.text).trim()) {
-            precedingLine = str(prev.text).trim();
+          if (prev && prev.kind === 'text' && !prev.say && prev.whoId == null && str(prev.text).trim()) {
+            story = prev;
+            precedingLine = castVars(prev.text, this._castProfile).trim();
             break;
           }
         }
-        const entryId = str(b.key || (chapterId + ':line:' + (castId || 'p') + ':' + item.text.slice(0, 16)));
+        let entryId = str(b.key || (chapterId + ':line:' + (castId || 'p') + ':' + item.text.slice(0, 16)));
         this._castInit();
-        const exists = this._castDialogueLog.some((e) => e && str(e.id) === entryId);
-        if (!exists) {
+        if (this._castDialogueLog.some(e => e && str(e.id) === entryId && str(e.chapterId) !== chapterId)) entryId = chapterId + ':' + entryId;
+        const existing = this._castDialogueLog.find(e => e && str(e.id) === entryId && str(e.chapterId) === chapterId);
+        const replies = (Array.isArray(b.replies) ? b.replies : []).slice(0, 3)
+          .filter(t => typeof t === 'string').map(t => castVars(applyVars(t, ctx.vars), this._castProfile).trim()).filter(Boolean);
+        if (existing && (existing.replies || !replies.length || existing.text !== item.text || existing.castId !== castId)) return '';
+        const hear = () => {
+          if (existing) { existing.replies = replies; this._castPersistDialogue(); return; }
+          if (this._castDialogueLog.some(e => e && str(e.id) === entryId && str(e.chapterId) === chapterId)) return;
           this._castDialogueLog.push({
+            ...(replies.length ? { replies } : {}),
             id: entryId,
             chapterId,
             chapterName,
@@ -591,16 +620,21 @@ function methods(req) {
             read: true,
           });
           if (castId && this._castMetIds.indexOf(castId) < 0) this._castMetIds.push(castId);
-          if (!ctx.readOnly && this._castUnreadEntryIds.indexOf(entryId) < 0) {
+          if (castId && this._castUnreadEntryIds.indexOf(entryId) < 0) {
             this._castUnreadEntryIds.push(entryId);
           }
           this._castUnreadIds = unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
           this._castUnreadCount = this._castUnreadEntryIds.length;
           this._castSyncDialogue();
-          if (!ctx.readOnly && typeof this.enqueueDialogueToast === 'function') {
+          if (typeof this.enqueueDialogueToast === 'function') {
             this.enqueueDialogueToast({ id: entryId, castId, speaker: str(item.who).trim(), text: item.text });
           }
-        }
+        };
+        // 章节一次铺完，台词等前一句入屏才落袋。封面插入后再定位段落。
+        if (this.createIntersectionObserver) {
+          if (!this._castPending) this._castPending = [];
+          this._castPending.push({ story: story || items[items.length - 1], hear });
+        } else if (!this.data.chapterFull) hear();
         return '';
       }
       if (!this._cast || ctx.readOnly) return '';   // 没开角色:分支块照旧不出(行为不变)
@@ -614,6 +648,26 @@ function methods(req) {
     },
     /** chapterParas 定稿前:{玩家}/{身份}、首字下沉、页脚 */
     _castParas(items) {
+      if (this._castEye) { this._castEye.disconnect(); this._castEye = null; }
+      if (this._castPending) {
+        const pending = this._castPending;
+        this._castPending = null;
+        const key = this._castDlgKey;
+        const eye = this._castEye = this.createIntersectionObserver({ observeAll: true });
+        pending.forEach(p => {
+          const row = p.story || items[0];
+          p.id = row && row.nodeId ? 'chapter-game-' + row.nodeId : 'chapter-block-' + items.indexOf(row);
+        });
+        wx.nextTick(() => {
+          if (this._playDisposed || eye !== this._castEye) return;
+          eye.relativeTo('.cast-window').observe(items.length ? '.chfull__para' : '.chfull__scroll', r => {
+            if (this._playDisposed || eye !== this._castEye || key !== dialogueStoreKey(this)
+                || this.data.carol || !this._cast || !this.data.chapterFull || this._chapterReadCursor || !r.intersectionRatio) return;
+            pending.forEach(p => { if ((!items.length || p.id === r.id) && p.hear) { p.hear(); p.hear = null; } });
+            if (pending.every(p => !p.hear)) { eye.disconnect(); this._castEye = null; }
+          });
+        });
+      }
       if (!this._cast) { if (this.data.cast && this.data.cast.footer) this.setData({ 'cast.footer': '' }); return items; }
       const chapter = this.data.chapter || {};
       const own = (this.data.nodes || []).filter((n) => String(n.chapterId) === String(chapter.id));
@@ -706,12 +760,24 @@ function methods(req) {
       const i = Number(e && e.currentTarget && e.currentTarget.dataset.i);
       const item = (this.data.chapterParas || [])[i];
       if (!item || !item.whoId || !this._cast) { if (typeof this.onStoryTap === 'function') this.onStoryTap(); return; }   // 不是角色名:当正文点一下(往下走)
-      const cards = this.data.chapterCards || [];
-      const at = cards.findIndex((c) => String(c.id) === String((this.data.chapter || {}).id));
-      const reached = (at >= 0 ? cards.slice(0, at + 1) : cards.filter((c) => String(c.id) === String((this.data.chapter || {}).id))).map((c) => c.id);
       const voiceKey = item.voice && !this._castVoiceOff ? item.lineKey : '';
-      const card = cardView(this._cast, item.whoId, { trust: this._castMine().trust, reached, voiceKey });
+      this._castDetail(item.whoId, voiceKey, this.data.carol ? [] : this._castInit().conversations);
+    },
+    _castDetail(id, voiceKey, conversations) {
+      const current = str((this.data.chapter || {}).id);
+      const cards = this.data.chapterCards || [];
+      const reached = this.data.carol ? cards.slice(0, cards.findIndex(c => str(c.id) === current) + 1).map(c => c.id)
+        : [current].concat(cards.filter(c => c.complete && !c.locked && !c.chapterLocked).map(c => c.id),
+          (this.data.nodes || []).filter(n => n.done).map(n => n.chapterId), conversations.filter(x => x && x.read === true).map(x => x.chapterId));
+      const scope = dialogueStoreKey(this);
+      const card = cardView(this._cast, id, { trust: this._castMine().trust, reached, voiceKey,
+        conversations, unread: this._castUnreadEntryIds, seen: this._castSeen });
       if (!card) return;
+      card.unlocked.forEach(x => { if (x.fresh) this._castSeen.add(id + ':' + x.text); });
+      card.unread = card.total = card.conversations.reduce((n, ch) => n + ch.items.filter(x => x.fresh).length, 0);
+      card.ask = this._chapterReadCursor ? null : nextReply(card.conversations);
+      this._castCardScope = scope;
+      clearTimeout(this._castLogT);
       clearTimeout(this._castCardT);
       this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion, out: false }) },
         () => { if (!this.data.reducedMotion) setTimeout(() => { if (!this._playDisposed) this.setData({ 'cast.card.in': true }); }, 20); });
@@ -722,15 +788,18 @@ function methods(req) {
       this._castCluesAt = chapterKey;
       this._castFetch(topicId, true).then(() => {
         const shown = this.data.cast.card;
-        if (!shown || !shown.show || shown.id !== card.id) return;
-        const fresh = cardView(this._cast, card.id, { trust: this._castMine().trust, reached, voiceKey });
-        if (fresh) this.setData({ 'cast.card.clues': fresh.clues });
+        if (this._playDisposed || scope !== dialogueStoreKey(this) || !shown || !shown.show || shown.id !== card.id) return;
+        const fresh = cardView(this._cast, card.id, { reached, seen: this._castSeen });
+        if (!fresh) return;
+        fresh.unlocked.forEach(x => { if (x.fresh) this._castSeen.add(id + ':' + x.text); });
+        this.setData({ 'cast.card.clues': fresh.clues, 'cast.card.unlocked': fresh.unlocked, 'cast.card.bioClues': fresh.bioClues });
       });
     },
     /** 关:先收回到起点(原型 sheet close:sheetUnmorph + 380ms 后移除),再卸载;减少动态直接卸 */
     closeCastCard() {
       const c = this.data.cast && this.data.cast.card;
       if (!c || !c.show || c.out) return;
+      if (c.log) return this.closeCastLog();
       if (this.data.reducedMotion) { this.setData({ 'cast.card.show': false }); return; }
       const id = c.id;
       this.setData({ 'cast.card.out': true });
@@ -850,6 +919,10 @@ function methods(req) {
       const id = str((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (active && active.castId));
       if (!id) return;
       this.openCastCardById({ currentTarget: { dataset: { id } } });
+      if (active && active.castId === id) {
+        this._castReadLog(id);
+        if (typeof this.advanceDialogueToast === 'function') this.advanceDialogueToast();
+      }
     },
     /** 点击拾取惊喜「放进背包」→ 飞入(620ms) → 背包弹跳(320ms) → 红点校验(750ms) */
     onPickupSurpriseConfirm() {
@@ -881,24 +954,37 @@ function methods(req) {
       const mine = this._castMine();
       const dlg = this._castInit();
       const metIds = uniqueStrs([].concat(dlg.metIds || [], Array.isArray(mine.metIds) ? mine.metIds : []));
-      const met = metIds.indexOf(id) >= 0;
+      if (!metIds.includes(id)) return;
       const conversations = dlg.conversations.length ? dlg.conversations : (Array.isArray(mine.conversations) ? mine.conversations : []);
-      if (met && this._castUnreadEntryIds.length) {
-        const readForId = new Set(conversations.filter((x) => x && str(x.castId) === id).map((x) => str(x.id)));
-        const nextUnread = this._castUnreadEntryIds.filter((eid) => !readForId.has(eid));
-        if (nextUnread.length !== this._castUnreadEntryIds.length) {
-          this._castUnreadEntryIds = nextUnread;
-          this._castUnreadIds = unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
-          this._castUnreadCount = this._castUnreadEntryIds.length;
-          this._castSyncDialogue();
-        }
-      }
-      const cards = this.data.chapterCards || [];
-      const at = cards.findIndex((c) => String(c.id) === String((this.data.chapter || {}).id));
-      const reached = (at >= 0 ? cards.slice(0, at + 1) : cards.filter((c) => String(c.id) === String((this.data.chapter || {}).id))).map((c) => c.id);
-      const card = cardView(this._cast, id, { met, trust: mine.trust, reached, conversations });
-      if (!card) return;
-      this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion, out: false }) });
+      this._castDetail(id, '', conversations);
+    },
+    _castReadLog(id) {
+      const ids = new Set(this._castDialogueLog.filter(x => x && x.read === true && str(x.castId) === id).map(x => str(x.id)));
+      const next = this._castUnreadEntryIds.filter(eid => !ids.has(eid));
+      if (next.length === this._castUnreadEntryIds.length) return;
+      this._castUnreadEntryIds = next;
+      this._castUnreadIds = unreadIdsFrom(this._castDialogueLog, next);
+      this._castUnreadCount = next.length;
+      this._castSyncDialogue();
+    },
+    openCastLog() {
+      const c = this.data.cast.card;
+      if (this.data.carol || !c || !c.show || !c.met || c.out || c.log || this._castCardScope !== dialogueStoreKey(this)) return;
+      this._castReadLog(c.id);
+      let shown = this.data.reducedMotion ? c.total : (c.shown || 0);
+      const anchor = () => shown >= c.total && c.ask ? c.ask.anchor : 'cast-bottom-' + shown;
+      this.setData({ 'cast.card.log': true, 'cast.card.unread': 0, 'cast.card.shown': shown, 'cast.card.anchor': anchor() });
+      const say = () => {
+        if (this._playDisposed || !this.data.cast.card.log || this._castCardScope !== dialogueStoreKey(this)) return;
+        shown += 1;
+        this.setData({ 'cast.card.shown': shown, 'cast.card.anchor': anchor() });
+        if (shown < c.total) this._castLogT = setTimeout(say, 1120);
+      };
+      if (shown < c.total) this._castLogT = setTimeout(say, 700);
+    },
+    closeCastLog() {
+      clearTimeout(this._castLogT);
+      this.setData({ 'cast.card.log': false, 'cast.card.review': true, 'cast.card.sent': '', 'cast.card.shown': this.data.cast.card.total });
     },
     /** 业主决定 #3:只记录玩家回复,不产生角色回复 */
     saveCastPlayerReply(e) {
@@ -906,7 +992,10 @@ function methods(req) {
       const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
       const entryId = str(ds.id || (e && e.id));
       const text = str((e && e.detail && e.detail.value) || ds.text || (e && e.text)).trim();
-      if (!entryId || !text) return false;
+      const shown = this.data.cast && this.data.cast.card;
+      if (!entryId || !text || !shown || !shown.log || !shown.ask || shown.shown < shown.total
+          || this._chapterReadCursor || this._castCardScope !== dialogueStoreKey(this)
+          || shown.ask.id !== entryId || !shown.ask.replies.includes(text)) return false;
       const mine = this._castMine();
       const dlg = this._castInit();
       const base = dlg.conversations.length ? dlg.conversations : (Array.isArray(mine.conversations) ? mine.conversations : []);
@@ -915,10 +1004,10 @@ function methods(req) {
       this._castDialogueLog = next;
       this._castPersistDialogue();
       this._castWrite({ conversations: next });
-      const shown = this.data.cast && this.data.cast.card;
-      if (shown && shown.show) {
-        this.setData({ 'cast.card.conversations': chapterConversations(next.filter((x) => !x || !x.castId || str(x.castId) === shown.id)) });
-      }
+      const groups = chapterConversations(next, { castId: shown.id });
+      const ask = nextReply(groups);
+      this.setData({ 'cast.card.conversations': groups, 'cast.card.ask': ask,
+        'cast.card.sent': entryId, 'cast.card.anchor': ask ? ask.anchor : 'cast-bottom-' + shown.total });
       return true;
     },
     /** 结局读口回包(/api/play/journey/ending):服务端信任 → 完成页「他们怎么看你」 */

@@ -47,16 +47,15 @@
 
 </view>
 <view slot="cast" wx:if="{{!carol && cast.on && cast.cards && cast.cards[0]}}" class="{{themeBackpackTab === 'cast' ? 'tb-pane-on' : ''}}">
-  <view class="pb-cl-empty" wx:if="{{!cast.on || !cast.cards || !cast.cards[0]}}"><text class="pb-cl-empty__b">还没有遇见的人</text><text class="pb-cl-empty__s">继续往前走，这条线上的人会记在这里。</text></view>
-  <view class="pb-cast" wx:else>
-    <view class="pb-cast__card {{item.met ? 'is-met' : 'is-unmet'}}" wx:for="{{cast.cards}}" wx:key="id" data-id="{{item.id}}" bindtap="openCastCardById" aria-role="button" aria-label="{{item.displayName}}" hover-class="cy-pressed" hover-stay-time="80">
-      <image wx:if="{{item.met && item.face.url}}" class="pb-cast__av" src="{{item.face.url}}" mode="aspectFill" aria-hidden="true" />
-      <view wx:else class="pb-cast__av pb-cast__av--i" style="{{item.met ? 'background:' + item.face.color : ''}}" aria-hidden="true">{{item.displayInitial}}</view>
-      <view class="pb-cast__copy">
+  <view class="pb-cast">
+    <view class="pb-cast__card {{item.met ? 'is-met' : 'is-unmet'}}" wx:for="{{cast.cards}}" wx:key="id" data-id="{{item.met ? item.id : ''}}" bindtap="openCastCardById" aria-role="button" aria-disabled="{{!item.met}}" aria-label="{{item.met ? item.displayName + (item.unread ? '，有未读对话' : '') : '尚未遇见'}}" hover-class="{{item.met ? 'cy-pressed' : 'none'}}" hover-start-time="0" hover-stay-time="80">
+      <image wx:if="{{item.met && item.face.url}}" class="pb-cast__av" src="{{img.first(item.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <view wx:else class="pb-cast__av pb-cast__av--i" style="{{item.met ? 'background:' + item.face.color : ''}}" aria-hidden="true">{{item.met ? item.displayInitial : ''}}</view>
+      <view wx:if="{{item.met}}" class="pb-cast__copy">
         <text class="pb-cast__name">{{item.displayName}}</text>
         <text class="pb-cast__id">{{item.displayIdentity}}</text>
       </view>
-      <view wx:if="{{item.unread}}" class="pb-cast__dot" aria-label="有未读对话"></view>
+      <view wx:if="{{item.unread}}" class="pb-cast__dot" aria-label="有未读对话">{{item.unreadCount}}</view>
     </view>
   </view>
 </view>

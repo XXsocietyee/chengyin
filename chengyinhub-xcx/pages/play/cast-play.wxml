@@ -22,6 +22,9 @@
 </view>
 <!-- E1 人物表:原型 stop.js cast() = 底部卡(眉标 人物表 · 这条线上的人 · 首字头像行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
 <list-sheet wx:if="{{cast.bill.show}}" look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />
+<!-- 只在正文可读时计算前一句与视口的交集 -->
+<view wx:if="{{!carol && cast.on && chapterFull}}" class="cast-window" aria-hidden="true" style="height:{{chapterGate.show || (order && order !== 'read') || chEnter || themeBackpackOpen || cast.card.show || storyMap ? '0' : '100%'}}"></view>
+<block wx:if="{{carol}}">
 <!-- E4 角色卡:点页边名字打开;12-10 壳换成标准 proto-sheet(材质 / 圆角 / 关闭钮随外观) -->
 <proto-sheet wx:if="{{cast.card.show}}" show out="{{cast.card.out}}" look="{{lookClass}}" kicker="人物" mask-id="ccMask" reduced-motion="{{reducedMotion}}" bind:close="closeCastCard">
     <view class="ccard__head {{cast.card.blurred ? 'is-blurred' : ''}}">
@@ -57,3 +60,48 @@
       </view>
     </block>
 </proto-sheet>
+</block>
+<block wx:elif="{{cast.on && cast.card.show && cast.card.met}}">
+  <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log}}" catchtouchmove="noop">
+    <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}">
+      <image wx:if="{{cast.card.face.url}}" class="cast-portrait" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <view wx:else class="cast-portrait" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>
+      <view class="cast-profile">
+        <view class="cast-name">{{cast.card.name}}
+          <view wx:if="{{cast.card.voice}}" class="ccard__play" bindtap="playCastCardVoice" aria-role="button" aria-label="听{{cast.card.name}}说这一句"><cy-icon name="play" size="28" /></view>
+        </view>
+        <view class="cast-id" wx:if="{{cast.card.gender || cast.card.occupationLabel}}"><text wx:if="{{cast.card.gender}}">{{cast.card.gender}}</text>{{cast.card.gender && cast.card.occupationLabel ? ' · ' : ''}}{{cast.card.occupationLabel}}</view>
+        <view class="cast-bio" wx:for="{{cast.card.bioClues}}" wx:key="*this">{{item}}</view>
+        <view class="cast-bio {{item.fresh ? 'is-fresh' : ''}}" wx:for="{{cast.card.unlocked}}" wx:key="text">{{item.text}}</view>
+      </view>
+    </scroll-view>
+    <view wx:if="{{cast.card.conversations.length}}" class="cast-action" bindtap="openCastLog" aria-role="button" aria-label="{{cast.card.unread ? '看对话，未读' + cast.card.unread + '条' : '看对话'}}" hover-class="cy-pressed" hover-start-time="0">看对话<text wx:if="{{cast.card.unread}}" class="pb-cast__dot">{{cast.card.unread}}</text></view>
+  </view>
+  <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
+    <block wx:if="{{cast.card.log}}">
+      <image wx:if="{{cast.card.face.url}}" class="cast-blur" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <view class="cast-title" style="margin-top:{{chrome.actionTop}}px" bindtap="closeCastLog" aria-role="button" aria-label="{{'查看' + cast.card.name + '的资料'}}">
+        <image wx:if="{{cast.card.face.url}}" class="ccard__face" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+        <view wx:else class="ccard__face ccard__face--i" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>{{cast.card.name}}
+      </view>
+      <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}" scroll-into-view="{{cast.card.anchor}}" scroll-with-animation="{{!reducedMotion}}">
+        <view class="ccard__ch" wx:for="{{cast.card.conversations}}" wx:key="chapterId" wx:for-item="ch" wx:if="{{!ch.items[0].fresh || ch.items[0].fresh <= cast.card.shown + 1}}">
+          <text class="ccard__ch-t">{{ch.chapterName}}</text>
+          <block wx:for="{{ch.items}}" wx:key="id" wx:for-item="line">
+            <view class="ccard__msg" id="{{line.anchor}}" wx:if="{{!line.fresh || line.fresh <= cast.card.shown + 1}}">
+              <text class="ccard__prev" wx:if="{{line.precedingLine}}">{{line.precedingLine}}</text>
+              <view wx:if="{{line.fresh > cast.card.shown}}" class="ccard__line cast-typing" aria-hidden="true"><view class="lg-wait__d"></view><view class="lg-wait__d"></view><view class="lg-wait__d"></view></view>
+              <text wx:else class="ccard__line {{line.fresh && !cast.card.review ? 'cast-new' : ''}}" aria-live="polite">{{line.text}}</text>
+              <text wx:if="{{line.playerReply}}" class="ccard__reply {{line.id === cast.card.sent ? 'cast-new' : ''}}" aria-label="{{'你：' + line.playerReply}}">{{line.playerReply}}</text>
+            </view>
+          </block>
+        </view>
+        <view class="cast-bottom" id="cast-bottom-{{cast.card.shown}}"></view>
+      </scroll-view>
+      <scroll-view class="cast-options" scroll-y show-scrollbar="{{false}}" wx:if="{{cast.card.ask && cast.card.shown >= cast.card.total}}">
+        <view class="cast-action" wx:for="{{cast.card.ask.replies}}" wx:key="index" data-id="{{cast.card.ask.id}}" data-text="{{item}}" bindtap="saveCastPlayerReply" aria-role="button" aria-label="{{item}}" hover-class="cy-pressed" hover-start-time="0">{{item}}</view>
+      </scroll-view>
+    </block>
+  </view>
+  <view class="cast-back {{cast.card.log ? 'is-log' : ''}}" style="top:{{chrome.actionTop}}px" bindtap="closeCastCard" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-start-time="0"><cy-icon name="back" size="44" /></view>
+</block>
