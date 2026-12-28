@@ -175,8 +175,13 @@ Component(require('../q-kit/frame.js')({
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },
     onDown(e) { const t = e.changedTouches[0]; this.held = !!this.r; this.want = false; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
-    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); this.free(); },
+    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier, false, this.data.data.modern ? this.at(t) : null)); this.free(); },
     onCancel() { if (this.r) this.r.m.cancel(); this.free(); },
-    onKey(e) { const { left, i } = e.currentTarget.dataset; if (this.r) this.r.m[left ? 'tapLeft' : 'tap'](Number(i)); },
+    onKey(e) {
+      // 普通触摸已在 onUp 处理，拖完补发的 tap 不能再次改变连线。
+      if (!this.r || (this.data.data.modern && !this.data.reader)) return;
+      const { left, i } = e.currentTarget.dataset;
+      this.r.m[left ? 'tapLeft' : 'tap'](Number(i));
+    },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 }));

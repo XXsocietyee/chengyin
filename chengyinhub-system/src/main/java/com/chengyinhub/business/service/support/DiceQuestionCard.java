@@ -366,7 +366,7 @@ public final class DiceQuestionCard {
                 }
             }
             case "order" -> {
-                ArrayNode items = rows(AdvancedGamePublicProjection.displayOrder(cfg.path("items")), false);
+                ArrayNode items = rows(AdvancedGamePublicProjection.sortForPlay(cfg, AdvancedGamePublicProjection.openingSeed(play)), false);
                 q.set("items", items);
                 ArrayNode order = selection.putArray("order");
                 if (!said.path("order").isArray() || said.path("order").size() != items.size()) return null;
@@ -377,7 +377,7 @@ public final class DiceQuestionCard {
                 }
             }
             case "match" -> {
-                ArrayNode left = rows(cfg.path("left"), false), right = rows(AdvancedGamePublicProjection.matchRightOrder(cfg), false);
+                ArrayNode left = rows(cfg.path("left"), false), right = rows(AdvancedGamePublicProjection.matchForPlay(cfg, AdvancedGamePublicProjection.openingSeed(play)), false);
                 q.set("left", left);
                 Map<String, String> rightIds = distinct(left, right);
                 q.set("right", right);

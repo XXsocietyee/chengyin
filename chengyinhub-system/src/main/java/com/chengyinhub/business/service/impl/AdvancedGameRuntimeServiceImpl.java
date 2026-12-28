@@ -41,6 +41,7 @@ import com.chengyinhub.business.service.support.CloseHintSupport;
 import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunView;
 import com.chengyinhub.business.service.support.DiceQuestionCard;
+import com.chengyinhub.business.service.support.SecondRouteOffer;
 import com.chengyinhub.business.service.support.HangmanGameplay;
 import com.chengyinhub.business.service.support.LetterPoolSupport;
 import com.chengyinhub.business.service.support.PlayHelpUsagePolicy;
@@ -361,6 +362,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         requireWithinTimeWindow(config.get("timeWindow"));
         Date now = clock.now();
         ObjectNode state = initialState(config, team, teamMembers);
+        if (!SecondRouteOffer.isCarol(topicId) && (enabled(config.path("sort")) || enabled(config.path("match")))) {
+            AdvancedGamePublicProjection.startOpening(state, retrySource == null ? null : objectState(retrySource.getStateJson()));
+        }
         if (retrySource != null) AdvancedActionJudgement.carryAccusationHint(config, state);
         adoptExistingNote(config, state, nodeId, memberId);
         // Server-created state only: author config cannot supply an original content identity.
@@ -438,6 +442,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             else if(topicRouteRuntimeService.genericPlayer(memberId,session.getTopicId(),session.getActivityId()) || TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))topicRouteRuntimeService.assertGameplayOutcomeStart(memberId,session.getTopicId(),session.getActivityId(),session.getNodeId(),session.getPlayInstanceId());
         }
         ObjectNode restarted = initialState(config, team, teamMembers);
+        AdvancedGamePublicProjection.startOpening(restarted, objectState(session.getStateJson()));
         AdvancedActionJudgement.carryAccusationHint(config, restarted);
         adoptExistingNote(config, restarted, session.getNodeId(), memberId);
         if (config.has("outcomeRules")) restarted.put("attemptOrdinal", readJson(session.getStateJson(), "Invalid attempt state").path("attemptOrdinal").asLong(1) + 1);
@@ -3736,7 +3741,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             putText(value, "prompt", cfg);
             value.put("maxAttempts", cfg.path("maxAttempts").asInt(0));
             List<Map<String, Object>> items = new ArrayList<>();
-            for (JsonNode item : AdvancedGamePublicProjection.displayOrder(cfg.path("items"))) {
+            for (JsonNode item : AdvancedGamePublicProjection.sortForPlay(cfg, AdvancedGamePublicProjection.openingSeed(state))) {
                 Map<String, Object> one = new LinkedHashMap<>();
                 one.put("id", item.path("id").asText(""));
                 one.put("label", item.path("label").asText(""));
@@ -3774,7 +3779,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             }
             value.put("left", left);
             List<Map<String, Object>> right = new ArrayList<>();
-            for (JsonNode item : AdvancedGamePublicProjection.matchRightOrder(cfg)) {
+            for (JsonNode item : AdvancedGamePublicProjection.matchForPlay(cfg, AdvancedGamePublicProjection.openingSeed(state))) {
                 Map<String, Object> one = new LinkedHashMap<>();
                 one.put("id", item.path("id").asText(""));
                 one.put("label", item.path("label").asText(""));

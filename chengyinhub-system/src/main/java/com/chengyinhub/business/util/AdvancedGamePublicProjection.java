@@ -14,7 +14,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 /** 玩家列表页只读玩法能力摘要；绝不下发物品权重、分支跳转/得分或运行期角色分配。 */
 public final class AdvancedGamePublicProjection {
@@ -44,11 +49,11 @@ public final class AdvancedGamePublicProjection {
             ((ObjectNode) safe.path("qa")).retain("mode", "multi", "title", "options");
         }
         if (config.path("sort").path("enabled").asBoolean()) {
-            copySort(safe, config.path("sort"));
+            copySort(safe, config.path("sort"), null);
             ((ObjectNode) safe.path("sort")).retain("prompt", "items");
         }
         if (config.path("match").path("enabled").asBoolean()) {
-            copyMatch(safe, config.path("match"));
+            copyMatch(safe, config.path("match"), null);
             ((ObjectNode) safe.path("match")).retain("prompt", "left", "right");
         }
         if (config.path("classify").path("enabled").asBoolean()) {
@@ -70,6 +75,10 @@ public final class AdvancedGamePublicProjection {
      *                       false 时即使节点配了 check.bargain 也不下发报价 —— 点了只会被服务端拒绝。
      */
     public static String safeConfigJson(String source, boolean bargainEnabled) {
+        return safeConfigJson(source, bargainEnabled, null);
+    }
+
+    public static String safeConfigJson(String source, boolean bargainEnabled, Long openingSeed) {
         if (StringUtils.isBlank(source)) return null;
         try {
             JsonNode config = MAPPER.readTree(source);
@@ -113,8 +122,8 @@ public final class AdvancedGamePublicProjection {
                     com.chengyinhub.business.service.support.AccusationTemplateSupport.allowedTries(config, config.path("qa")));
             copyScan(safe, config.path("scan"));
             // R3 三个新玩法:题面下发,答案(排序顺序 / 连线对 / 分类映射)全留在服务端。
-            copySort(safe, config.path("sort"));
-            copyMatch(safe, config.path("match"));
+            copySort(safe, config.path("sort"), openingSeed);
+            copyMatch(safe, config.path("match"), openingSeed);
             copyClassify(safe, config.path("classify"));
             // R16 时间轴对照:两版题面原样下发(时间轴顺序就是题面),answer(标出哪几条)留在服务端。
             copyCompare(safe, config.path("compare"));
@@ -390,7 +399,7 @@ public final class AdvancedGamePublicProjection {
      *
      * <p>★ {@code answerOrder} 一个字都不下发 —— 下发就等于把排好的答案交给客户端。
      */
-    private static void copySort(ObjectNode target, JsonNode source) {
+    private static void copySort(ObjectNode target, JsonNode source, Long openingSeed) {
         ObjectNode value = target.putObject("sort");
         boolean on = source.path("enabled").asBoolean(false);
         value.put("enabled", on);
@@ -398,7 +407,7 @@ public final class AdvancedGamePublicProjection {
         putIfText(value, "prompt", source);
         value.put("maxAttempts", source.path("maxAttempts").asInt(0));
         ArrayNode items = value.putArray("items");
-        for (JsonNode item : displayOrder(source.path("items"))) {
+        for (JsonNode item : sortForPlay(source, openingSeed)) {
             ObjectNode safeItem = items.addObject();
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
@@ -412,7 +421,7 @@ public final class AdvancedGamePublicProjection {
      *
      * <p>★ {@code pairs} 一个字都不下发 —— 哪条连哪条正是这一屏要连的东西。
      */
-    private static void copyMatch(ObjectNode target, JsonNode source) {
+    private static void copyMatch(ObjectNode target, JsonNode source, Long openingSeed) {
         ObjectNode value = target.putObject("match");
         boolean on = source.path("enabled").asBoolean(false);
         value.put("enabled", on);
@@ -425,12 +434,75 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("label", item.path("label").asText(""));
         }
         ArrayNode right = value.putArray("right");
-        for (JsonNode item : matchRightOrder(source)) {
+        for (JsonNode item : matchForPlay(source, openingSeed)) {
             ObjectNode safeItem = right.addObject();
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
         copyExperienceMetadata(value, source, false);
+    }
+
+    // 只有新开的局才在服务端状态中冻结种子。模板、导览和已存旧局保持原展示顺序。
+    private static final String OPENING = "questionOpeningSeed";
+
+    public static void startOpening(ObjectNode state, JsonNode previous) {
+        if (previous == null) state.put(OPENING, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+        else if (previous.has(OPENING)) state.set(OPENING, previous.get(OPENING));
+    }
+
+    public static Long openingSeed(JsonNode state) {
+        JsonNode seed = state.path(OPENING);
+        return seed.isIntegralNumber() ? seed.longValue() : null;
+    }
+
+    /** 只在服务端看配对。每个右项只配一个左项，撞行时和任一别行交换，两行都不会再撞。 */
+    public static List<JsonNode> matchForPlay(JsonNode match, Long seed) {
+        if (seed == null) return matchRightOrder(match);
+        List<JsonNode> right = new ArrayList<>();
+        matchRight(match).forEach(right::add);
+        if (right.size() < 2) return right;
+        Map<String, String> byLeft = new HashMap<>();
+        for (JsonNode pair : match.path("pairs")) byLeft.put(pair.path(0).asText(), pair.path(1).asText());
+        Random random = new Random(seed);
+        Collections.shuffle(right, random);
+        int row = 0;
+        for (JsonNode left : match.path("left")) {
+            if (row >= right.size()) break;
+            if (right.get(row).path("id").asText().equals(byLeft.get(left.path("id").asText()))) {
+                int other = random.nextInt(right.size() - 1);
+                Collections.swap(right, row, other < row ? other : other + 1);
+            }
+            row++;
+        }
+        return right;
+    }
+
+    /** 一次拖动只能抽出再插入一条。两半互换使总位移达到 floor(n²/2)，各半内再随机。
+     *  三条只有倒序需要两次拖动；两条只能交换。原配置和判题顺序都不动。 */
+    public static List<JsonNode> sortForPlay(JsonNode sort, Long seed) {
+        JsonNode items = sort.path("items");
+        if (seed == null) return displayOrder(items);
+        Map<String, JsonNode> byId = new HashMap<>();
+        for (JsonNode item : items) byId.put(item.path("id").asText(), item);
+        List<JsonNode> ordered = new ArrayList<>();
+        for (JsonNode id : sort.path("answerOrder")) {
+            JsonNode item = byId.remove(id.asText());
+            if (item == null) return displayOrder(items);
+            ordered.add(item);
+        }
+        int n = ordered.size();
+        if (n != items.size()) return displayOrder(items);
+        Collections.reverse(ordered);
+        if (n >= 4) {
+            Random random = new Random(seed);
+            int mid = n / 2;
+            Collections.shuffle(ordered.subList(0, mid), random);
+            Collections.shuffle(ordered.subList(mid, n), random);
+            if (n % 2 != 0 && ordered.get(mid).path("id").asText().equals(sort.path("answerOrder").path(mid).asText())) {
+                Collections.swap(ordered, mid, mid + 1 + random.nextInt(mid));
+            }
+        }
+        return ordered;
     }
 
     /** 连线右边要摆出来的全部:right 加上多出来的 extra。没填 extra 就是 right 本身,顺序和以前一样。 */
