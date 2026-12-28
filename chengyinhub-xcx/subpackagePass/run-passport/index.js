@@ -1,7 +1,7 @@
 'use strict';
 /* run-passport · 护照。总控在结局讲完、路线图收掉以后挂它（run-stage 的 passport 那一场，先后在 pages/play/utils/play-order.js）。
    属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket, wait, seen, actions }。
-   seen 真：看过了，再进来的。不重演，直接是翻开、盖好章的那一页，手能翻；底下是 actions [{type, text}] 那几个入口，左上角能返回。还没备好、trips 还空着，先出翻开的空页。
+   seen 真：看过了，再进来的。不重演，直接是翻开、盖好章的那一页，手能翻；底下是 actions [{type, text}] 那几个入口，左上角能返回。星尘等第一帧再露面，备书时保留底下的星空。
    wait 真：先在底下备好，不露面；放开就演。结局最后一屏的字停住了 run-stage 就给 wait，点了收下再放开。
    hush 真：路线图正走着，手上的先停；还没开始备的先不备。hit 外面最后一次按下是什么时候：连着点过来的不算在护照上（_streak）。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
@@ -60,7 +60,7 @@ const FADE = 160;
 const EXTRA = 1500, GRACE = 500; // 各站和背包的图最多等多久：人还在看结局、已经在等了
 const CARD_SIDE = 1280; // 路线卡的图最长边多少
 const STREAK = 700;      // 两下离得比这近，算同一阵连点
-const FIRST = 5000;     // 重开盖章页：给图片原有的四秒，画布不回帧也能换平页
+const FIRST = 5000;     // 给图片原有的四秒，画布不回帧也能换平页
 const LEAVE = 1000;      // 演完了换页：动画里最后一格还看得见，走完了再放画布
 
 // 页宽占屏宽 92%，矮屏按高度收
@@ -148,9 +148,14 @@ Component({
       const books = trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
       const job = { open, all, books, trips, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
       job.sound = createSound(wx, audible());
-      job.from = flatPen(1, 1);   // 图都由它建：手机上 WebGL 画布建的图，二维画布画出来是空的
+      if (flat !== 'plain' && !none) {
+        // 手机上 WebGL 画布建的图，二维画布画出来是空的
+        try { job.from = flatPen(1, 1); } catch (e) { flat = 'plain'; }
+        if (!job.from) flat = 'plain';
+      }
       job.still = !!this.data.reduced;
       job.was = was;
+      job.simple = flat;
       job.replay = seen && !open && !none && !at;
       job.walked = this._walk();
       job.gone = wait ? 0 : Date.now();
@@ -158,17 +163,22 @@ Component({
       if (this.data.away) this._rest();
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !flat && !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none || this._job !== job) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
+      const plain = flat === 'plain' && !none ? [trips[0].route, trips[0].date, trips[0].serial].filter(Boolean).join('\n') || this._say(job, job.book.view()) : '';
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !flat && !none && !!BOOKS[this.data.look] && !at, ready: !!plain, plain, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: plain && !wait && !seen ? BACK : '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none || this._job !== job) return; if (plain) { job.set = true; this._shown(job); return; } if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job).catch(() => this._fallback(job)); });
       this._watch(job);
     },
     // 显卡不再回帧时，画布自己的时钟也停了。只等本次可见的第一帧。
     _watch(job) {
-      if (!job.replay || job.rest || !job.gone || !this.data.scene || this.data.ready) return;
+      if (this._job !== job || job.rest || !job.gone || !job.all.length || this.data.ready) return;
       clearTimeout(job.first);
-      job.first = setTimeout(() => this._flat(job), FIRST);
+      job.first = setTimeout(() => this._fallback(job), FIRST);
     },
-    _flat(job) {
-      if (this._job === job && !job.rest && this.data.scene && !this.data.ready) this._open(false, true);
+    _fallback(job) {
+      if (this._job !== job || this.data.ready) return;
+      if (job.rest) { job.failed = true; return; }
+      if (this.data.scene) { this._open(false, true); return; }
+      // 连两面二维纸都不可用：只读本趟已有内容，沿用原来的返回动作。
+      this._open(false, 'plain');
     },
     // 节点查询可能晚于拆卸或换书，旧回调不能把旧画布写回组件。
     _canvas(job, id) {
@@ -183,7 +193,7 @@ Component({
       if (this._job !== job) return;
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        if (job.replay) { this._flat(job); return; }
+        if (job.replay) { this._fallback(job); return; }
         // 场景初始化失败，平页会申请另一块画布，先还掉这块。
         if (job.hold) job.hold.off();
         if (job.sceneBook) job.sceneBook.off();
@@ -193,18 +203,18 @@ Component({
           releaseScreen([job.glCanvas], job.gl);
           job.hold = job.sceneBook = job.gl = job.glCanvas = this._canvasNode = null;
         }
-        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
+        this.setData({ scene: false }, () => { if (this._job === job) this._mount(job).catch(() => this._fallback(job)); }); // 画不出来就用翻页那一套
         return;
       }
       // 失败的显卡可能连翻页画布也不回帧。用平页本身的时钟画章、翻页。
-      const ids = job.replay ? ['#up', '#down'] : ['#up', '#down', '#turn'];
+      const ids = job.replay || job.simple ? ['#up', '#down'] : ['#up', '#down', '#turn'];
       const [up, down, gl] = await Promise.all(ids.map((id) => this._canvas(job, id)));
       if (job.rest) await job.rest;
       if (this._job !== job) return;
-      if (job.replay && (!up || !down)) {
+      if (!up || !down) {
         // 场景刚卸下时新节点可能还没挂好。不把没画的页报成已显示。
         if (retry && await wait(job, 16) && this._job === job) return this._mount(job, false);
-        return;
+        return this._fallback(job);
       }
       const { pw, ph, w, h } = job.box;
       job.flat = [up, down].map((q) => q && q.canvas);
@@ -214,8 +224,8 @@ Component({
         const list = job.all[1].trip.photos.slice(0, 2), t0 = job.clock.now();
         this._pics(job, list);
         job.photos = [];
-        if (job.replay) {
-          if (list.length) this._photos(job, list);
+        if (job.replay || job.simple) {
+          if (list.length) this._photos(job, list).catch(() => {});
         } else {
           await this._photos(job, list);
           if (this._job === job) await this._extra(job, t0);
@@ -223,19 +233,35 @@ Component({
       }
       if (this._job === job) await this._ink(job);
       if (this._job !== job) return;
+      if (job.rest) await job.rest;
+      if (this._job !== job) return;
       this._lay(job);
-      this.setData({ ready: true }, () => { if (this._job === job) { job.set = true; this._shown(job); } });
+      clearTimeout(job.first);
+      this.setData({ ready: true, btn: job.gone && !job.seen ? BACK : '' }, () => { if (this._job === job) { job.set = true; this._shown(job); } });
     },
     // 平页先按原路线和印章画。照片晚到只补当前这本，不让首屏再等一次下载。
     async _photos(job, list) {
       const assets = images(job, 2);
-      const got = await Promise.all(list.map(p => assets.image(p.url)));
-      if (job.rest) await job.rest;
-      if (this._job !== job) return;
-      const photos = real(got);
-      photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
-      job.photos = photos.filter(Boolean);
-      if (job.replay && job.photos.length) this._fill(job);
+      let keep = false;
+      try {
+        const got = await Promise.all(list.map(p => assets.image(p.url)));
+        if (job.rest) await job.rest;
+        if (this._job !== job) return;
+        const photos = real(got), { pw, ph } = job.box;
+        // page.shot 居中裁满，按单张占的最大宽高留足两边像素。小图不重复重采样。
+        job.photos = photos.map((im, i) => {
+          if (!im) return null;
+          const url = list[i].url, scale = job.k * Math.max(.71 * pw / im.width, .7 * ph / im.height);
+          job.pics.put(url, im, Math.max(640, Math.ceil(Math.max(im.width, im.height) * scale)));
+          const copy = job.pics.get(url);
+          return copy && copy.width >= .71 * pw * job.k && copy.height >= .7 * ph * job.k ? copy : im;
+        }).filter(Boolean);
+        photos.forEach((im, i) => {
+          if (im && job.photos.includes(im)) keep = true;
+          else assets.drop(list[i].url);
+        });
+        if ((job.replay || job.simple) && job.photos.length) this._fill(job);
+      } finally { if (!keep) drop(job, assets); }
     },
     /* 各站、背包、那条线的图。放大过的不再取一遍，读好一张就补进这本书的数据里；画好的那几页停着的时候重画 */
     _pics(job, taken) {
@@ -320,6 +346,7 @@ Component({
       if (!q || this._job !== job) return false;
       const alive = () => this._job === job;
       let assets = null;
+      const prints = [];
       try {
         const { canvas } = q, { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), dpr = Math.min(job.dpr, SHARP);
         job.glCanvas = canvas;
@@ -336,8 +363,26 @@ Component({
         if (job.rest) await job.rest;
         if (!alive()) return false;
         const [image, near, ...photos] = real(got);
-        photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
+        // 印刷按书页原有双倍采样。只缩大于整张相纸的原图；放大与保存仍另取原图。
+        const Z = measure(sw, sh), density = dpr * 2;
+        const paper = photos.map((im, i) => {
+          if (!im) return null;
+          const url = list[i].url;
+          job.pics.put(url, im);
+          const scale = density * Math.max(.71 * Z.W / im.width, Z.H / im.height);
+          if (scale >= 1 || url === cover || url === side) return im;
+          const w = Math.ceil(im.width * scale), h = Math.ceil(im.height * scale), copy = job.pics.get(url);
+          if (copy && copy.width >= w && copy.height >= h) return copy;
+          const c = flatPen(w, h);
+          prints.push(c);
+          const x = c.getContext('2d');
+          x.imageSmoothingQuality = 'high';
+          x.drawImage(im, 0, 0, w, h);
+          return shows(c, flatPen) ? c : im;
+        });
+        photos.forEach((im, i) => { if (im && !paper.includes(im)) assets.drop(list[i].url); });
         await this._extra(job, t0);
+        if (!alive()) return false;
         await Promise.race([pet, wait(job, Math.max(0, t0 + this._most(job) - job.clock.now()))]); job.packed = true;
         if (job.rest) await job.rest;
         if (!alive()) return false;
@@ -345,7 +390,7 @@ Component({
         const kept = job.kept = list.filter((_, i) => photos[i]), ticket = job.open ? null : this._ticket();
         job.preparing = true;
         const book = await BOOKS[look]().open({
-          gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
+          gl, trip: { ...trip, photos: kept }, photos: paper.filter(Boolean), sw, sh, dpr, still: job.still, alive,
           ...job.books[0],
           ticket: ticket && { ...ticket, image, near }, sticker: job.sticker,
           lamps: lamps(s),
@@ -353,6 +398,7 @@ Component({
           rest: async () => { joined += 1; if (job.rest || joined > (this._haste() ? HASTE : JOIN) || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
+        prints.splice(0).forEach(freeCanvas);
         if (job.rest) await job.rest;
         if (alive() && this._hushed()) await this._calm(job);
         if (!alive()) { book.off(); return false; }
@@ -368,12 +414,12 @@ Component({
           job.hold = null;
         } // 备不好就只是拿不起来
         let n = 0; const go = () => alive() && !job.gone && !job.rest;
-        if (!job.gone) job.hot = await warm(book, () => { n += 1; return this._haste() && n % WARM && go() ? Promise.resolve(true) : this._calm(job).then(go); }, job.seen) && !job.seen;
+        if (!job.gone) await warm(book, () => { n += 1; return this._haste() && n % WARM && go() ? Promise.resolve(true) : this._calm(job).then(go); }, job.seen);
         if (job.rest) await job.rest;
         if (!alive()) return false;
         if (job.gone) { if (!job.film) this._late(job, trip); } else { job.set = true; this._shown(job); }   // 备好了：盖在上面的路线图可以收了
         return true;
-      } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { drop(job, assets); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
+      } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { prints.forEach(freeCanvas); drop(job, assets); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
     // 从票夹进来的：那时候左右两张票露出来的那一截（subpackagePass/enter/sides.js）。不是同一张票的不用
     _near() { const e = ((typeof getApp === 'function' && getApp() || {}).globalData || {}).enterTicket, t = this._ticket(); return e && e.near && t && ((e.row || {}).cmsTopic || {}).name === t.title ? e.near : null; },
@@ -407,10 +453,10 @@ Component({
       if (wait) { if (job.set) this._shown(job); return; }   // 早就备好了，刚轮到它
       if (job.gone) return;
       job.gone = Date.now();
-      this.setData({ wait: false, ready: !!job.hot });   // 第一格早就在屏上了，露出来就是
+      this.setData({ wait: false, ready: !this.data.scene && !!job.set });   // 预热帧不算首帧
       this._watch(job);
       if (job.sceneBook) { this._film(job, job.all[1].trip); return; }
-      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK }, () => this._shown());
+      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && job.set && !(this.data.data || {}).at) this.setData({ btn: BACK }, () => { if (this._job === job) this._shown(); });
     },
     // 路线图还盖在上面：告诉总控备好了、第一格画出来了
     _shown(job) { const { cover, wait } = this.data.data || {}; if (!cover || (wait && job && job.told)) return; if (wait && job) job.told = true; this.fireAct('shown'); },
@@ -420,6 +466,7 @@ Component({
     async _come(job) {
       if (job.rest) await job.rest;
       if (this._job !== job || job.film) return;
+      if (this.data.look === 'stardust') { job.arriving = true; return; }
       if (job.coming) job.coming.free();
       const clock = job.coming = canvasClock(null), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), on = () => this._job === job && !job.film && this.data.scene;
       this.setData({ shut: closed(this.data.look, sw, sh), near: job.still ? 'is-in' : '' });
@@ -434,7 +481,7 @@ Component({
     },
     // 点了以后才备好：等得不久，从那本落在桌上接着演；久了走短版，直接从摊开等盖章接
     _late(job, trip) {
-      if (!job.seen && !job.was) { const t = job.gone + LATE < Date.now() ? job.sceneBook.ms.pass : this.data.shut ? T.pass.land : 0; if (t) job.was = { t, clock: t }; }
+      if (!job.seen && !job.was) { const t = job.gone + LATE < Date.now() ? job.sceneBook.ms.pass : (this.data.shut || job.arriving) ? T.pass.land : 0; if (t) job.was = { t, clock: t }; }
       this._film(job, trip);
     },
     // 等着去票夹：停在封面上时按钮是一根来回走的条；几次都不行写「再试一次」
@@ -460,23 +507,22 @@ Component({
       if (job.coming) job.coming.free();
       // 首帧在 _scene 返回以后才画，异步抛错不能留在空页上。后续帧仍走原时钟。
       const clock = job.clock;
-      const first = job.replay ? { ...clock, raf: fn => clock.raf(t => {
+      const first = { ...clock, raf: fn => clock.raf(t => {
+        if (!live() || job.rest) return;
         try { fn(t); } catch (e) {
           if (this.data.ready) throw e;
-          this._flat(job);
+          this._fallback(job);
         }
-      }) } : clock;
+      }) };
       job.film = createFilm({
         tail: () => tail.length, book: job.sceneBook, clock: first, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, open: job.open, park: () => job.still || this._road().again, gate: job.open ? undefined : () => this._road().ok,
         on: {
           frame: () => {
             if (!live()) return;
-            if (job.replay) {
-              const gl = job.gl, error = gl.getError && gl.getError();
-              if ((gl.isContextLost && gl.isContextLost()) || (typeof error === 'number' && error !== 0)) throw new Error('护照首帧不可用');
-              first.raf = clock.raf;
-              clearTimeout(job.first);
-            }
+            const gl = job.gl, error = gl.getError && gl.getError();
+            if ((gl.isContextLost && gl.isContextLost()) || (typeof error === 'number' && error !== 0)) throw new Error('护照首帧不可用');
+            first.raf = clock.raf;
+            clearTimeout(job.first);
             this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }, () => { if (live()) this._shown(); });
           },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
@@ -593,12 +639,14 @@ Component({
       if (!job.sheets.has(i)) {
         const t = Date.now();
         const c = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 });
-        const { pw, ph } = job.box;
-        const k = sizeCanvas(c, pw, ph, job.dpr);
-        const ctx = c.getContext('2d');
-        ctx.scale(k, k);
-        paint(ctx, { w: pw, h: ph }, face, job.seal, job.photos, share.stuff(skin(this.data.look, this.data.pal)));
-        job.sheets.set(i, c);
+        try {
+          const { pw, ph } = job.box;
+          const k = sizeCanvas(c, pw, ph, job.dpr);
+          const ctx = c.getContext('2d');
+          ctx.scale(k, k);
+          paint(ctx, { w: pw, h: ph }, face, job.seal, job.photos, share.stuff(skin(this.data.look, this.data.pal)));
+          job.sheets.set(i, c);
+        } catch (e) { freeCanvas(c); throw e; }
         this._time('paint', t, face.kind);
       }
       return job.sheets.get(i);
@@ -640,26 +688,38 @@ Component({
       });
     },
     _load(job, i) {
-      if (!job.all[i] || job.turn.has(i)) return;
+      if (!job.turn || !job.all[i] || job.turn.has(i)) return;
       const sheet = this._sheet(job, i);
       const t = Date.now();
-      job.turn.load(i, sheet);
+      try { job.turn.load(i, sheet); } catch (e) {
+        // 贴图传不上去时保留已画好的两面，不重开整本书。
+        job.turn.free();
+        job.turn = job.touch = null;
+        job.clock.free();
+        job.clock = canvasClock(null);
+        job.raf = 0;
+        freeCanvas(job.glCanvas);
+        job.book = createBook(job.all.length, job.book.at);
+        this._lay(job);
+        return;
+      }
       this._time('load', t, job.all[i].kind);
     },
 
     // ---- 翻 ----
     _run(job) {
-      if (job.raf || job.rest || job.closed) return;
+      if (job.raf || job.rest || job.closed || this._job !== job) return;
       job.last = job.clock.now();
       const frame = () => {
         job.raf = 0;
-        if (this._job !== job) return;
+        if (this._job !== job || job.rest) return;
         const now = job.clock.now();
         const ms = now - job.last;
         job.last = now;
         job.slow = Math.max(job.slow || 0, ms);
         const landed = job.book.step(ms);
         this._show(job);
+        if (!job.turn) return;
         if (landed) {
           this._took('frame', job.slow, '最慢');
           job.slow = 0;
@@ -674,6 +734,7 @@ Component({
     _show(job) {
       const v = job.book.view();
       [v.up, v.down].concat(v.leaf ? [v.leaf.front, v.leaf.back] : []).forEach((i) => this._load(job, i));
+      if (!job.turn) return;
       job.turn.draw(v);
       if (!this.data.turning && v.leaf) this.setData({ turning: true, pair: false });
     },
@@ -688,7 +749,7 @@ Component({
         if (!ok || this._job !== job) return;
         job.fading = false;
         job.book.jump(d);
-        this._lay(job, () => this.setData({ faded: false }));
+        this._lay(job, () => { if (this._job === job) this.setData({ faded: false }); });
         this.fireFeel('snap');
       });
     },
@@ -743,8 +804,12 @@ Component({
       const here = () => this._job === job && !job.rest && film.idle && !film.hand.held && film.hand.at === at; job.picking = true; this.fireFeel('press');
       pick.made(q, o).then((m) => {
         job.picking = false; if (!m) return; if (!here()) { m.free(); return; }
+        try {
+          film.hold((book) => createHold(job.hold, { sw, sh, thing: m.thing, from: m.from, book, print: m.print, gloss: m.gloss, still: job.still }), q.hide);
+        } catch (e) { job.hold.back(); throw e; }
         const say = this.data.say; job.down = () => { this.fireFeel('tick'); this.setData({ say, lifted: false }); }; this.setData({ lifted: true, say: q.facts.filter(Boolean).join('，') });
-        film.hold((book) => createHold(job.hold, { sw, sh, thing: m.thing, from: m.from, book, print: m.print, gloss: m.gloss, still: job.still }), q.hide); m.free(); if (q.kind === 'photo') this._fine(job, q.url, film.holding);
+        m.free();
+        if (q.kind === 'photo') this._fine(job, q.url, film.holding).catch(() => {}); // 上传失败仍用原来的小图
       }).catch(() => {
         job.picking = false;
         pens.forEach(freeCanvas);
@@ -784,6 +849,7 @@ Component({
       const gl = job.gl || job.turnGl;
       if (gl && gl.isContextLost && gl.isContextLost()) { this._open(true); return; }
       resume(job);
+      if (job.failed) { this._fallback(job); return; }
       this._watch(job);
       if (job.film && !job.sharing) job.film.run();
       if (job.turn && job.book.moving) this._run(job);
@@ -810,7 +876,8 @@ Component({
       releaseScreen((job.flat || []).concat(job.glCanvas), again ? null : job.gl || job.turnGl, later, job.sceneBook);
       job.sceneBook = job.hold = job.turn = job.film = job.pics = job.flat = job.glCanvas = job.gl = job.turnGl = null;
       job.photos = job.from = job.seal = job.sticker = job.down = null;
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, lifted: false, wallet: false, acts: [], busy: false, asked: '', blank: null, hold: false, again: false, pair: false, leaving: false });
+      job.clock = job.coming = job.books = job.all = job.trips = job.kept = job.book = job.poster = job.was = null;
+      if (this._ready) this.setData({ on: false, plain: '', shut: null, near: '', turning: false, btn: '', headOn: false, lifted: false, wallet: false, acts: [], busy: false, asked: '', blank: null, hold: false, again: false, pair: false, leaving: false });
     },
   },
 });

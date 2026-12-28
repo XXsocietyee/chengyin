@@ -83,7 +83,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
     lastHeld = held ? now : null;
     if (turning()) look(ms);
     const go = turning() ? hand.frame(ms) || falling() : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
-    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } book.calm(draw, s.clock); idle = true; } else if (go) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
+    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } book.calm(draw, s.clock); idle = true; } else if (go || !shown) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
     keep(); note(now, gap);
     const p = ['tally', 'home'].includes(name()) ? hand.at : STAMPED, set = turning() && !hand.busy && !hand.held; if (`${p}${set}` !== page) { page = `${p}${set}`; if (on.page) on.page(p, set); }

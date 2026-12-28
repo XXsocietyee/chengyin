@@ -45,7 +45,7 @@ Component({
     detached() { this._live = false; this._drop(); },
   },
   pageLifetimes: {
-    resize() { if (this._live && this._m) { this._lay(); this._paintAll(); } },
+    resize() { if (this._live && this._m) { this._lay(); if (this._flow) this._paintAll(); } },
     hide() { this._slept = Date.now(); clearTimeout(this._timer); this._releaseCanvases(); },
     show() { const at = this._slept; this._slept = 0; if (this._live && this._flow) { if (at) this._flow.nap(Date.now() - at); this._run([]); if (at && this._flow) this._paintAll(); else this._startInk(); } },
   },
@@ -214,7 +214,7 @@ Component({
       try { this.createSelectorQuery().select(id).fields({ node: true }).exec(finish); } catch (e) { finish(); }
     },
     _paintAll() {
-      if (this._slept || this._gone()) return;
+      if (!this._live || !this._flow || this._slept || this._gone()) return;
       const b = this._ink, size = this._die;
       this._stopInk(); this._cv = null;
       if (b) this._canvas('#se-ink', b.w, b.h, (cv, ctx, scale) => { if (!ctx) { this.setData({ plain: true }); return; } this._cv = { cv, ctx, scale }; this._startInk(); });
