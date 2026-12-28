@@ -140,7 +140,9 @@ function methods(req) {
       return marker || !!line;
     },
     _readStoryMoments(box, rows) {
-      if (!this.data.carol) chapterSwitch.watch(this, box.height);
+      if (this.data.carol) return;
+      chapterSwitch.watch(this, box.height);
+      if (!this.data.dice || !this.data.dice.on) return;
       const q = this._moments;
       if (!q || !live(this, q) || (!q.marks.length && !q.gains.length)) return;
       const y = this._storyTop || 0, n = this.data.chapterParas.length;
@@ -180,7 +182,12 @@ function methods(req) {
     onStoryCue(e) {
       const m = this.data.storyCue;
       if (!m || m.go || m.id !== e.detail.id || !live(this, this._moments)) return;
-      if (m.kind === 'find') return land(this, m.id);
+      if (m.kind === 'find') {
+        // 弹窗期间库存可能已更新。只对仍在包里的物品播放收下动效，不补发。
+        if (pickup.confirmed(this, m.item.id)) return land(this, m.id);
+        this.setData({ storyCue: null });
+        return drain(this, this._moments);
+      }
       clearTimeout(this._cueTimer);
       this.setData({ storyCue: null });
       this.onCastToastTap({ currentTarget: { dataset: { id: m.castId } } });
