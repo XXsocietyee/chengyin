@@ -3,6 +3,7 @@
 // 写一句留给后来的人。审核本轮只做长度 + 预设短句两道(机审不接),
 // 组件这边只保证:不超过 maxLength、空句不发、留过之后不再发第二遍。
 // ★ 存哪儿是服务端的事(优先复用 dailySign 那套跨玩家存储),客户端不挑存储。
+const keyboard = require('../playkit-typein/keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
@@ -36,11 +37,16 @@ Component({
     gkFlash: false,
   },
   observers: {
+    'text': function () {
+      const ready = !!String(this.data.text || '').trim();
+      this.setData({ ready, chars: String(this.data.text || '').length });
+    },
     previous(v) { this.setData({ prevList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
     presets(v) { this.setData({ presetList: Array.from(new Set(toList(v).filter(Boolean))) }); },   // 真机 Q107c:短语本身作 wx:key(*this),去空去重   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
     failureSeq(value) { if (value && !this.data.done) { this._dupMaybe = true; releaseSubmit(this); } },
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
+      if (this.data.fullPlay && (!show || done)) keyboard.clear(this);
       if (!show) {
         releaseSubmit(this);
         if (done) kitDraft.drop(this);
@@ -67,9 +73,21 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); } },
-  pageLifetimes: { hide() { kitDraft.flush(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && !host.inline && !host.carol) {
+        this._window = keyboard.windowHeight();
+        this.setData({ fullPlay: true });
+      }
+    },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
+    detached() { this._detached = true; clearTimeout(this._blurTimer); kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
+  },
+  pageLifetimes: { resize: keyboard.resize, hide() { if (this.data.fullPlay) keyboard.clear(this); kitDraft.flush(this); } },
   methods: {
+    ...keyboard.methods,
     onInput(e) {
       if (this.data.done) return;
       const text = e.detail.value == null ? '' : String(e.detail.value);
@@ -84,7 +102,17 @@ Component({
       this.setData({
         text,
       });
+      kitDraft.drop(this);
       kitDraft.write(this.data.draftKey, { text });
+    },
+    onConfirm(e) {
+      if (this.data.fullPlay) return this.onEditDone(e);
+      if (this.data.ready) this.onSubmit();
+    },
+    onEditDone(e) {
+      if (this._detached || !this.data.fullPlay || !this.data.show || this.data.done || this._sending) return;
+      if (typeof e.detail.value === 'string') this.onInput(e);
+      if (String(this.data.text || '').trim()) this.onSubmit();
     },
     onSubmit() {
       if (this.data.done) return;
@@ -96,6 +124,7 @@ Component({
       }   // 原型 api.bad('写一句再留下')
       // 连点两下只交一次:回执到之前(或 8 秒没回)不再交
       if (!holdSubmit(this)) return;
+      if (this.data.fullPlay) keyboard.dismiss(this);
       // 留言提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()
@@ -105,6 +134,7 @@ Component({
       if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
     },
     onClose() {
+      if (this.data.fullPlay) keyboard.dismiss(this);
       this._setVerdict('');
       if (this.data.done) kitDraft.drop(this);
       else kitDraft.flush(this);
