@@ -84,6 +84,7 @@
 .crafted .est__v,.crafted .est__u {color:var(--ink8)}
 .wave {position:relative;height:250rpx;overflow:hidden;background:#02060e;border-radius:var(--edge)}
 .trace {position:absolute;top:0;bottom:0;left:0;right:0;animation:tune 2.4s ease-in-out infinite}
+.is-rest .trace {animation-play-state:paused}
 .amplitude {position:absolute;height:3rpx;margin-top:-1.5rpx;border-radius:2rpx;transform-origin:0 50%;background:var(--ink8)}
 .tuning .trace {animation-duration:.38s}
 .noise .amplitude,.tick .miss {color:var(--cy-color-status-danger)}

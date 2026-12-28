@@ -86,6 +86,7 @@ Component({
     picked: -1,         // 扇面上点中的那一张(deck 下标);-1 = 还没点
     more: false,        // 还有盖着的、还能再翻
     gres: null,
+    idleRest: false,
   },
   observers: {
     'show, cards, drawn, drawCount': function (show) {
@@ -149,9 +150,19 @@ Component({
       this._mounting = false;
       if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
       else if (this.data.more) this._settle(true);
+      this.onIdleWake();
     },
-    detached() { this._clear(); gkResult.clearTimers(this); } },
+    detached() { clearTimeout(this._idleT); this._idleT = null; this._clear(); gkResult.clearTimers(this); } },
+  pageLifetimes: {
+    hide() { clearTimeout(this._idleT); this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); },
+    show() { this.onIdleWake(); },
+  },
   methods: {
+    onIdleWake() {
+      clearTimeout(this._idleT);
+      if (this.data.idleRest) this.setData({ idleRest: false });
+      this._idleT = setTimeout(() => { this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); }, 12000);
+    },
 
     _clear() {
       clearTimeout(this._foldTimer);

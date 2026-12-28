@@ -64,6 +64,7 @@ Component({
     gres: null,
     gkWon: '',
     gkFlash: false,
+    idleRest: false,
   },
   observers: {
     failureSeq: function (value) {
@@ -119,12 +120,19 @@ Component({
     },
   },
   lifetimes: {
-    detached() { clearCooldown(this); gkResult.clearTimers(this); this._destroyAudio(); },
+    attached() { this.onIdleWake(); },
+    detached() { clearTimeout(this._idleT); this._idleT = null; clearCooldown(this); gkResult.clearTimers(this); this._destroyAudio(); },
   },
   pageLifetimes: {
-    hide() { this._stopAudio(); },
+    hide() { clearTimeout(this._idleT); this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); this._stopAudio(); },
+    show() { this.onIdleWake(); },
   },
   methods: {
+    onIdleWake() {
+      clearTimeout(this._idleT);
+      if (this.data.idleRest) this.setData({ idleRest: false });
+      this._idleT = setTimeout(() => { this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); }, 12000);
+    },
 
     /* 原型:点哪一轨就是说「被静音的是它」—— 一下就交。交的形状仍是服务端要的 trackId + 亲手打开的轨
        (指认它 = 把它打开),判定在服务端。 */

@@ -74,5 +74,6 @@
 .fade { opacity: 0; transform: translateY(27rpx); transition: opacity var(--cy-motion-read-fade, 160ms), transform var(--cy-motion-read-rise, 180ms) cubic-bezier(.2,.82,.2,1); }
 .md.on .fade { opacity: 1; transform: none; }
 .md--reduced .hex { transition: none; }
+.md--rest .md__rays, .md--rest .spark, .md--rest .hex__shine { animation-play-state: paused; }
 .md--reduced .md__rays, .md--reduced .spark, .md--reduced .hex__shine { animation: none; }
 

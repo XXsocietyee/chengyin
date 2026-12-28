@@ -37,7 +37,7 @@ Component({
     backTop: { type: Number, value: 48 },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { on: false, dropped: false, order: [], poses: [], shown: [], sparks: [] },
+  data: { on: false, dropped: false, idleRest: false, order: [], poses: [], shown: [], sparks: [] },
   observers: {
     'items, stats'(i, s) { Array.isArray(i) && Array.isArray(s) || this.setData({ items: Object.values(i || {}), stats: Object.values(s || {}) }); },
     'show, items'(show, list) {
@@ -52,7 +52,7 @@ Component({
       this._dropTimer = setTimeout(() => { if (!this._gone && this.data.show) this.setData({ dropped: true }); }, 40);
       // 2026-11-21 阅读面提速:原 500 + 每枚 300ms(3 枚 = 1.4s 才出字和按钮),现 180 + 每枚 40ms、封顶 600;点一下立即落定(onTap)
       const wait = this.data.reducedMotion ? 0 : Math.min(600, 180 + (list || []).length * 40);
-      this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); }, wait);
+      this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); this.onIdleWake(); }, wait);
     },
   },
   lifetimes: {
@@ -60,10 +60,19 @@ Component({
     detached() { this._gone = true; this._clearMotion(); },
   },
   // r17-L07(c5 P1-5):落勋章 / 读数滚动途中切后台 = 直接落定终态,不在后台继续跑计时。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
-  pageLifetimes: { hide() { if (!this._gone && this.data.show && (this._onTimer || this._dropTimer || this._countTimer)) this._settle(); } },
+  pageLifetimes: {
+    hide() { clearTimeout(this._idleT); this._idleT = null; if (!this.data.idleRest) this.setData({ idleRest: true }); if (!this._gone && this.data.show && (this._onTimer || this._dropTimer || this._countTimer)) this._settle(); },
+    show() { if (!this._gone && this.data.show) this.onIdleWake(); },
+  },
   methods: {
     noop() {},
+    onIdleWake() {
+      clearTimeout(this._idleT);
+      if (this.data.idleRest) this.setData({ idleRest: false });
+      this._idleT = setTimeout(() => { this._idleT = null; if (!this._gone && !this.data.idleRest) this.setData({ idleRest: true }); }, 12000);
+    },
     _clearMotion() {
+      clearTimeout(this._idleT); this._idleT = null;
       clearTimeout(this._onTimer); this._onTimer = 0;
       clearTimeout(this._dropTimer); this._dropTimer = 0;
       clearInterval(this._countTimer); this._countTimer = 0;

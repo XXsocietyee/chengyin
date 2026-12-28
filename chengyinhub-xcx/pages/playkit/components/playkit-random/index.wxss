@@ -157,4 +157,5 @@
 .deck__arrow--2 { animation-delay: .32s; }
 @keyframes drawArrow { 0%, 70%, 100% { opacity: .3; } 35% { opacity: 1; } }
 .deck--still .deck__arrow { animation: none; }
+.deck--rest .deck__arrow { animation: none; opacity: 1; }
 .deck--still .deck__waiting { transform: rotate(-2.2deg); }
