@@ -131,46 +131,63 @@ async function openBall(w) {
   await p.onThemeBagAction({ detail: { operation: 'HEAL' } })
   await w.until(() => !d.themeBackpackOpen && w.scene === 'ball', '收起背包进入恢复球')
 }
+/** 章首领路卡被到站卡接管后，按 nextSeat 的可见条件检查实际显示的那一张。 */
+function chapterReady(d, next) {
+  const { dice, chapter, advancedPlay } = d
+  if (require('./order.js').layerOf(d) !== 'story' || d.order !== 'read' || d.chRide || d.chEnter || dice.fly || !d.modern) return false
+  if (dice.lock || dice.rise || dice.shade || /^down/.test(dice.fall) || d.storyMap || d.quiz.show || d.playKit.show || d.diceReview) return false
+  if (dice.ready && dice.scene !== 'story') return false
+  const title = dice.on && dice.storyTitle != null ? dice.storyTitle : chapter.name
+  const node = d.nodes.find(n => n.nodeId === d.nextNode?.nodeId)
+  if (chapter.id !== next.id || chapter.ending || !title || title !== next.name || node?.chapterId !== next.id) return false
+  const visible = m => m?.card && !m.covered && !m.done && m.ch === next.id && m.id === node.nodeId && m.name === node.name && !!m.name
+  if (visible(dice.leads?.[next.id])) return true
+  const seat = dice.seat
+  return seat?.see && seat.id === node.nodeId && d.chapterParas.length <= d.paraLimit &&
+    (!advancedPlay.show || dice.inn && !dice.inn.off || !advancedPlay.err) && visible(dice.cards?.[seat.id])
+}
+
+async function crossChapter(w, stand) {
+  const p = w.page, d = p.data, next = p._chapterTrailNext
+  const first = d.chapterCards.find(c => !c.opening && !c.ending)
+  const expectGate = d.carol || next.id === first?.id
+  const set = p.setData
+  // 记录两次采样之间闪过的开场门，章末完成页仍须正常出现。
+  let opened = false
+  if (!expectGate) p.setData = function (patch, cb) {
+    if (patch.chapterGate?.show && !patch.chapterGate.endOnly) opened = true
+    return set.call(this, patch, cb)
+  }
+  try {
+    p.onStoryDone()
+    await w.until(() => d.chapterGate.show && d.chapterGate.endOnly, '章末')
+    if (stand) await stand(w, 'over')
+    // 从章末离开再进已换页，不能点旧页的门。
+    if (w.page === p) {
+      assert.ok(d.chapterGate.show && d.chapterGate.endOnly, '章末未点就消失')
+      p.continueChapterGate()
+    }
+    if (expectGate) {
+      await w.until(() => d.chapterGate.show && !d.chapterGate.endOnly, '下一章开场')
+      p.continueChapterGate()
+      return
+    }
+    // 每次取当前页，返回重进后也核对同一章的标题和站卡。
+    const landed = () => w.until(() => {
+      const page = w.page, now = page.data
+      assert.ok(!opened && !(now.chapterGate.show && !now.chapterGate.endOnly), '续章不应出现整屏开场')
+      if (now.routeFly.show && now.routeFly.card?.leg) { page.onRouteFlyGo(); return false }
+      return chapterReady(now, next)
+    }, '新章标题和去处卡落定')
+    await landed()
+    if (stand) { await stand(w, 'chapter2'); await landed() }
+    assert.equal(w.page.data.chapterGate.show, false, '续章正文不能被章门盖住')
+  } finally { p.setData = set }
+}
+
 async function walkStep(w, stand) {
   const p = w.page, d = p.data
-  if (p._chapterTrailNext) {
-    const next = p._chapterTrailNext
-    const first = d.chapterCards.find(c => !c.opening && !c.ending)
-    const expectGate = d.carol || next.id === first?.id
-    const set = p.setData, { layerOf } = require('./order.js')
-    // 记录两次采样之间闪过的开场门，章末完成页仍须正常出现。
-    let opened = false
-    if (!expectGate) p.setData = function (patch, cb) {
-      if (patch.chapterGate?.show && !patch.chapterGate.endOnly) opened = true
-      return set.call(this, patch, cb)
-    }
-    try {
-      p.onStoryDone()
-      await w.until(() => d.chapterGate.show && d.chapterGate.endOnly, '章末')
-      p.continueChapterGate()
-      if (expectGate) {
-        await w.until(() => d.chapterGate.show && !d.chapterGate.endOnly, '下一章开场')
-        p.continueChapterGate()
-      } else {
-        await w.until(() => {
-          assert.ok(!opened && !(d.chapterGate.show && !d.chapterGate.endOnly), '续章不应出现整屏开场')
-          if (d.routeFly.show && d.routeFly.card?.leg) { p.onRouteFlyGo(); return false }
-          const { dice, chapter, advancedPlay } = d
-          if (layerOf(d) !== 'story' || d.order !== 'read' || d.chRide || d.chEnter || dice.fly || dice.lock || !d.modern) return false
-          // storyNav 和正文章名共用标题。去处由章首卡或接管它的到站卡显示。
-          const title = dice.on && dice.storyTitle != null ? dice.storyTitle : chapter.name
-          const node = d.nodes.find(n => n.nodeId === d.nextNode?.nodeId)
-          if (chapter.id !== next.id || chapter.ending || !title || title !== next.name || node?.chapterId !== next.id) return false
-          const visible = m => m?.card && !m.covered && !m.done && m.ch === next.id && m.id === node.nodeId && m.name === node.name && !!m.name
-          if (visible(dice.leads?.[next.id])) return true
-          const seat = dice.seat
-          return seat?.see && seat.id === node.nodeId && d.chapterParas.length <= d.paraLimit &&
-            (!advancedPlay.show || dice.inn && !dice.inn.off || !advancedPlay.err) && visible(dice.cards?.[seat.id])
-        }, '新章标题和去处卡落定')
-        assert.equal(d.chapterGate.show, false, '续章正文不能被章门盖住')
-      }
-    } finally { p.setData = set }
-  }
+  if (p._chapterTrailNext) await crossChapter(w)
   await w.until(() => d.order === 'read' && !d.chapterGate.show && !d.routeFly.show, '进入正文')
   if (!w.run.zero.includes('sta')) return w.stop()
   const posts = () => w.log.filter(l => l.endsWith('/run/heal')).length
@@ -189,4 +206,4 @@ async function walkStep(w, stand) {
   assert.equal(posts() - before, 1, '恢复只交一次')
 }
 fast()
-module.exports = { walkStep, open, fetched, sleep, mock, H, X }
+module.exports = { crossChapter, walkStep, open, fetched, sleep, mock, H, X }

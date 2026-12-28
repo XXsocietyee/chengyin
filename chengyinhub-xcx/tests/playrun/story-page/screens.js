@@ -1,6 +1,6 @@
 'use strict'
 // 整趟每一屏的先后：从点「开始」到最后一屏，按顺序记下屏上最上面的是哪一屏。骰子那层再分到开局、分点、掷、题、结局。
-const assert = require('node:assert/strict'), { walkStep, open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
+const assert = require('node:assert/strict'), { crossChapter, walkStep, open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
 const ms = (n) => new Promise((r) => setTimeout(r, n))   // 页面里的毫秒
 
 /** 屏名。空底（下一屏还没画出来）记成 wait，不算一屏 */
@@ -16,7 +16,8 @@ function record(page, rows) {
   page.setData = function (p, cb) { raw.call(page, p, () => { look(); if (cb) cb() }) }
   return look
 }
-const LINE = { path: [[0, 0], [1, 1]], stopPts: [[0, 0], [1, 1]] }
+// 与 layoutFromOrder 一致：开场示意线没有经纬度原点，章间骑行用站点坐标。
+const LINE = { x0: null, path: [[0, 0], [1, 1]], stopPts: [[0, 0], [1, 1]] }
 const END = { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] }
 
 async function visit(o, rows) {
@@ -68,14 +69,10 @@ const LEGS = {
   async map(w) { await w.until(() => w.page.data.routeFly.show, '路线地图'); await stand(w, 'fly'); await ms(2000); await press(w, () => w.page.onRouteFlyGo()) },
   async gate(w) { const up = () => w.until(() => w.page.data.chapterGate.show, '第一章的开场'); await up(); await stand(w, 'gate'); if (w.page.data.routeFly.show && !w.page.data.chapterGate.show) { await ms(2000); w.page.onRouteFlyGo(); await up() } await ms(1500); if (w.page.data.chapterGate.show) await press(w, () => w.page.continueChapterGate()); await w.until(() => w.page.data.order === 'read', '正文') },
   async read(w) { await w.until(() => w.scene === 'story', '故事'); await ms(1500); await stand(w, 'story') },
-  /** 读完第一章去第二章：「第一章完成」那一屏，再是第二章的门 */
+  /** 读完第一章，停在章末和第二章正文。 */
   async next(w) {
     while (!w.page._chapterTrailNext) await w.stop()
-    const was = String(w.page.data.chapter.id); w.page.onStoryDone(); const g = () => w.page.data.chapterGate
-    await w.until(() => g().show && g().endOnly, '第一章完成'); await stand(w, 'over')
-    if (g().endOnly) { await ms(1500); w.page.continueChapterGate() }
-    if (!g().show && String(w.page.data.chapter.id) !== was) return clear(w)   // 完成屏上退出再进：直接在第二章正文里，不再放一遍门
-    await w.until(() => g().show && !g().endOnly, '第二章的门'); await stand(w, 'gate2'); await clear(w)
+    await crossChapter(w, stand)
   },
   async mid(w) {
     await walk(w, 'mid'); const go = async () => { await act(w, 'mid'); await w.until(() => w.scene === 'duel', '路上那颗') }
@@ -96,9 +93,9 @@ const LEGS = {
 }
 /** 按钮版上的按钮 */
 async function plain(w, t) { const b = () => (w.page.data.dice.plain || [])[0]; await w.until(() => b() && !w.page.data.dice.wait && b().btns[0] && b().btns[0].t === t, '按钮「' + t + '」', 20000); await press(w, () => w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } })) }
-/** 后面几章的开场、章间的骑行盖着：先过了它，底下的点不到 */
+/** 章间可以骑行，不应再有开场门 */
 async function clear(w) {
-  if (w.page.data.chapterGate.show) { await ms(1500); w.page.continueChapterGate(); await ms(400) }
+  assert.ok(!w.page.data.chapterGate.show, '正文不应多出章门')
   if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(400) }
 }
 async function walk(w, kind) {
