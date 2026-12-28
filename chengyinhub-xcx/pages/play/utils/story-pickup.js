@@ -1,113 +1,97 @@
 'use strict';
 const resume = require('./story-resume.js');
-const { pickupSurprise, countsOf } = require('./theme-backpack.js');
+const { isCarol } = require('../../../utils/xmas-gate.js');
 
-const idOf = x => String(x && x.id != null ? x.id : '').trim();
+function idOf(x) {
+  const id = x && x.id;
+  return typeof id === 'string' ? id.trim() : Number.isSafeInteger(id) ? String(id) : '';
+}
 function scope(p) {
-  if (p._playDisposed || p.data.carol || p.data.isPreview || p.data.isMock || p._chapterReadCursor) return null;
+  const d = p.data;
+  if (p._playDisposed || !d.dice || !d.dice.on || d.carol || isCarol(d.topicId) || d.isPreview || d.isMock ||
+      d.diceReview || p._chapterReadCursor || !p._runSessionScope || (p._isPlayAccountCurrent && !p._isPlayAccountCurrent())) return null;
   const s = p._runSessionScope();
   if (!s.memberId || !s.topicId || !s.routeSessionId) return null;
   return { key: JSON.stringify([s.memberId, s.topicId, s.activityId, s.routeSessionId]), s };
 }
 
-// 只存展示字段。服务端背包和待领取始终优先，故事小物没有使用、交易或丢弃权限。
-function display(x) {
-  const id = idOf(x);
-  if (!id || typeof x.name !== 'string' || !x.name.trim() || (x.kind && x.kind !== 'ITEM')) return null;
-  return { id, kind: 'ITEM', name: x.name, initial: String(x.name).slice(0, 1), quantity: 1,
-    image: x.image || '', art: x.art || '', effectText: x.content || x.effectText || '', storyLocal: true };
+const marked = b => b && (b.type === 'storyPickup' || b.storyPickup || b.pickupSurprise || b.source === 'story_pickup');
+function inChapter(p, id) {
+  return !!id && ((p.data.chapter || {}).blocks || []).some(b => marked(b) && idOf(b.item || b) === id);
 }
+
+// 面板的操作编号仍是 run:站号来源。另用原始编号把故事提示和服务端物品对齐。
+const rowId = x => 'run:' + x.stop + (x.from || '');
 function project(p, bag) {
-  const run = scope(p);
-  if (!bag || !Array.isArray(bag.items) || p.data.carol) return bag;
-  const own = run && p._findKey === run.key;
-  const items = bag.items.filter(x => !x.storyLocal);
-  const ids = new Set(items.concat(bag.pendingRows || []).map(idOf));
-  const reserved = midId(p, run);
-  for (const x of own ? p._storyFinds : []) {
-    if (x.id === reserved) continue;
-    if (!ids.has(x.id)) { items.push(x); ids.add(x.id); }
-  }
-  const out = { ...bag, items };
-  return { ...out, counts: countsOf(out) };
+  const run = p._bagRun.run;
+  const rows = new Map((run.items || []).map(x => [rowId(x), x]));
+  const items = (bag.items || []).map(row => {
+    const raw = rows.get(row.id) || row;
+    if (raw.from === 'mid') return { ...row, lostGift: true };
+    const id = idOf(raw);
+    return marked(raw) || inChapter(p, id) ? { ...row, storyPickup: true, storyItemId: id } : row;
+  });
+  return { ...bag, items };
 }
 function restore(p, run) {
   if (p._findKey === run.key) return;
   const saved = resume.read(run.s)['finds:' + run.s.topicId];
-  const f = saved && saved.key === run.key ? saved : {};
-  p._storyFinds = Array.isArray(f.items) ? f.items.map(display).filter(Boolean) : [];
-  const ids = Array.isArray(f.ids) ? f.ids.map(String) : [];
-  if (p._findKey) p._roadPickupState = null;
-  else ids.push(...(p._storyPickedIds || []));
-  const road = p._roadPickupState || {};
-  p._storyPickedIds = Array.from(new Set(ids.concat(road.storyPickedIds || []).map(String)));
-  p._roadPickupState = { ...road, storyPickedIds: p._storyPickedIds };
+  // 旧版缓存里的名称和图片不能重建库存，只恢复这一局已经提示过的编号。
+  const ids = saved && saved.key === run.key && Array.isArray(saved.ids) ? saved.ids.map(String) : [];
+  p._storyPickedIds = ids;
+  p._roadPickupState = { storyPickedIds: ids };
   p._findKey = run.key;
 }
-function save(p, run) {
-  if ((scope(p) || {}).key !== run.key || p._findKey !== run.key) return;
-  const ids = p._roadPickupState.storyPickedIds;
-  resume.patch(run.s, { ['finds:' + run.s.topicId]: { key: run.key, ids, items: p._storyFinds } });
-}
-function find(p, run, item, local) {
-  if ((scope(p) || {}).key !== run.key || p._findKey !== run.key) return;
-  const x = display(item);
-  if (!x || item.from === 'mid' || x.id === midId(p, run)) return;
-  const road = p._roadPickupState, bag = p.data.themeBag;
-  const ids = new Set((road.storyPickedIds || []).map(String).concat((road.bag || []).map(idOf), idOf(road.carrying)));
-  if ((bag.pendingRows || []).some(y => idOf(y) === x.id)) return;
-  if (local && (bag.items || []).some(y => idOf(y) === x.id)) return;
-  const hit = pickupSurprise(x, { pickedIds: ids, apengName: '阿蓬' });
-  if (!hit) return;
-  p._storyPickedIds = (road.storyPickedIds || []).concat(x.id);
-  p._roadPickupState = { ...road, storyPickedIds: p._storyPickedIds };
-  if (local) { p._storyFinds.push(x); p.setData({ themeBag: project(p, bag) }); }
-  save(p, run);
-  const app = typeof getApp === 'function' && getApp();
-  const face = app && app.globalData && app.globalData.userInfo && app.globalData.userInfo.avatar;
-  return { kind: 'find', item: x, name: hit.foundByName, pet: hit.foundBy === 'apeng',
-    face: hit.foundBy === 'player' && face && app.getImgUrl ? app.getImgUrl(face) : '' };
-}
-// 失手物品以本局原始 id 去重。背包显示用的 run:站号mid 不能当作物品 id。
-function midId(p, bound) {
-  const run = p._bagRun && p._bagRun.run;
-  if (!bound || !run || !run.enabled || String(run.sessionId) !== String(bound.s.routeSessionId)) return '';
-  const gift = run.lostItem || (run.items || []).find(x => x.from === 'mid');
-  return gift && gift.from === 'mid' ? idOf(gift) : '';
+function save(p, run, ids) {
+  p._storyPickedIds = ids;
+  p._roadPickupState.storyPickedIds = ids;
+  resume.patch(run.s, { ['finds:' + run.s.topicId]: { key: run.key, ids } });
 }
 
-// 只从已读到失手故事末尾的回调进入。沿用原有命令、回读和重试，不在本地入包。
-function takeLost(p, run) {
-  const bound = scope(p), id = midId(p, bound);
-  if (!id || p._bagRun.run !== run || !p._isPlayAccountCurrent() || (p._inventory && !p._inventory.current()) ||
-      p._bagRun.owner !== JSON.stringify([p._playOwner, (p._playLoginContext || {}).generation,
-        String(bound.s.topicId), String(bound.s.activityId || 0), String(run.sessionId)]) ||
-      !p.data.chapterFull || p._themeHidden || !run.mid || !run.mid.final || run.mid.ok !== false ||
-      run.lostSceneSeen !== false || !Array.isArray(run.lostLines) || !run.lostLines.length) return false;
-  const gift = run.lostItem;
-  if (!gift || gift.in === 'bag' || !Number.isSafeInteger(gift.stop) || gift.stop < 0 ||
-      (run.items || []).some(x => x.from === 'mid' && x.stop === gift.stop)) return false;
-  if (p._dice ? !p._diceStage : !p._plain || p._plain.run !== run || p._plain.busy || p._plain.missing) return false;
-  const claim = JSON.stringify([bound.key, gift.stop, id]);
-  if (p._midClaim === claim) return false;
-  p._midClaim = claim;
-  p.onDiceAct({ detail: { type: 'item', payload: { do: 'take', from: 'mid', stop: gift.stop } } });
-  return true;
+function reserved(p, id) {
+  const run = p._bagRun && p._bagRun.run;
+  return run && (idOf(run.lostItem) === id || (run.items || []).some(x => x.from === 'mid' && idOf(x) === id));
+}
+
+// 标记只指定编号。物品必须已由本局回包确认入包，不能用正文、缓存或待领取行补发。
+function confirmed(p, id) {
+  if (!id || reserved(p, id) || !p._storyItem) return null;
+  return p._storyItem(id);
+}
+function find(p, run, id) {
+  const road = p._roadPickupState;
+  if (p._findKey !== run.key || (scope(p) || {}).key !== run.key || road.storyPickedIds.includes(id)) return;
+  const x = confirmed(p, id);
+  if (!x || typeof x.name !== 'string' || !x.name.trim()) return;
+  save(p, run, road.storyPickedIds.concat(id));
+  const app = typeof getApp === 'function' && getApp();
+  const face = app && app.globalData && app.globalData.userInfo && app.globalData.userInfo.avatar;
+  const pet = Math.random() >= 0.5;
+  const item = { id, name: x.name, initial: x.name[0], image: x.img || x.image || '', art: x.art || '',
+    effectText: x.content || x.effectText || '' };
+  return { kind: 'find', item, name: pet ? '阿蓬' : '你', pet,
+    face: !pet && face && app.getImgUrl ? app.getImgUrl(face) : '' };
 }
 
 function road(p, event, advance) {
   const bound = scope(p);
-  if (!bound) return null;
+  if (!bound) return advance({}, null);
   restore(p, bound);
-  const state = p._roadPickupState;
-  const arriving = event.type === 'arrive';
-  const id = idOf(arriving ? state.carrying : event.item);
-  if (id && id === midId(p, bound)) {
-    if (arriving) p._roadPickupState = { ...state, carrying: null };
-    return null;
+  const state = p._roadPickupState, bag = p.data.themeBag || {};
+  const dig = event.type === 'dig', item = dig ? event.item : state.carrying;
+  const id = idOf(item);
+  const node = (p.data.nodes || []).find(n => id && idOf(n.roadPickup || n.pickupItem) === id);
+  const source = node && (node.roadPickup || node.pickupItem);
+  const rows = (bag.items || []).concat(bag.pendingRows || []);
+  const run = p._bagRun && p._bagRun.run;
+  if (!source || (dig && source !== item) || source.name !== item.name || item.from === 'mid' || reserved(p, id) ||
+      rows.some(x => idOf(x) === id) || (run && (run.items || []).some(x => idOf(x) === id))) {
+    return p._roadPickupState = advance({ ...state, carrying: null }, null);
   }
-  const next = p._roadPickupState = advance(state, event);
-  if (arriving && next.badgeDelta) save(p, bound);
+  const next = p._roadPickupState = advance(state, dig ? { type: 'dig', item: {
+    id, name: source.name, img: source.img || source.image || '',
+  } } : event);
+  if (next.badgeDelta) save(p, bound, next.storyPickedIds);
   return next;
 }
-module.exports = { scope, restore, project, find, save, takeLost, road };
+module.exports = { scope, restore, project, find, road, marked, inChapter, idOf, rowId, confirmed };

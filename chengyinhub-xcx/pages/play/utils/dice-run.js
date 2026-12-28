@@ -16,6 +16,7 @@ const finishResult = require('./finish-result.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyPrint = require('./story-print.js')
+const pickup = require('./story-pickup.js')
 const storyResume = require('./story-resume.js')
 const book = require('./dice-book.js'), storyTail = require('./story-tail.js')
 const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟得到自己起头的 const
@@ -208,6 +209,15 @@ function methods(req, tools) {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this); kit.voice.into(this, storyResume); kit.quizSound.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
+      // 底图在 laid 内同步取外观和缓存键。只让这次取图看到章节色，地图和题目仍用主题色。
+      const background = this._diceLook
+      this._diceLook = { ...background, laid: () => {
+        const base = this._look, key = this._lookKey
+        if (!this.data.chapterFull || this.data.carol || !this._storyLook || this._storyBase !== base) return background.laid()
+        this._look = this._storyLook
+        this._lookKey = JSON.stringify(this._look)
+        try { return background.laid() } finally { this._look = base; this._lookKey = key }
+      } }
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
@@ -857,6 +867,7 @@ function methods(req, tools) {
   },
   _diceLastRollLine(run, authorLines) { return diceUpgrades.lastRollLine(run, authorLines) },
   _diceRoadPickup(event) {
+    if (this.data.dice.on && !this.data.carol && this._runSessionScope) return pickup.road(this, event, diceUpgrades.roadPickupState)
     const old = this._roadPickupState || {}
     const picked = new Set([...(old.storyPickedIds || []), ...(this._storyPickedIds || [])])
     for (const row of Object.values((this.data.themeBag || {}).items || {})) picked.add(row.id)

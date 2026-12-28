@@ -59,7 +59,10 @@ function drain(p, q) {
   const d = p.data;
   if (!d.chapterFull || d.storyMap || d.themeBackpackOpen || d.sessionToolsOpen || d.chEnter ||
       [d.album, d.chapterGate, d.playKit, d.advancedPlay, d.castMoment, d.cast && d.cast.card].some(x => x && x.show)) return;
-  while (q.gains.length || (q.marks.length && q.marks[0].ready)) {
+  // 先读到标记时等背包回包，不能挡住后面的对白。
+  while (true) {
+    const at = q.marks.findIndex(x => x.ready && (x.line || pickup.confirmed(p, x.id)));
+    if (!q.gains.length && at < 0) return;
     const m = d.storyCue;
     if (m) {
       if (m.kind === 'notice' && !m.go) {
@@ -68,18 +71,22 @@ function drain(p, q) {
       }
       return;
     }
-    const mark = q.gains.shift() || q.marks.shift();
+    const mark = q.gains.shift() || q.marks.splice(at, 1)[0];
     if (mark.line) {
       p._castBlock(mark.line, mark.prev, { vars: p._storyVars, readOnly: false });
     } else {
-      const cue = pickup.find(p, q, mark.item, mark.local);
+      const cue = pickup.find(p, q, mark.id);
       if (cue) show(p, cue);
     }
   }
 }
 function methods(req) {
   const api = {
-    _resumeStoryMoments() { if (this._moments) drain(this, this._moments); },
+    _resumeStoryMoments() {
+      if (!this._moments) return;
+      if (!live(this, this._moments)) return this._clearStoryMoments();
+      drain(this, this._moments);
+    },
     _endStoryMoments() {
       this._clearStoryMoments();
       chapterSwitch.clear(this);
@@ -93,38 +100,33 @@ function methods(req) {
     _beginStoryMoments(readOnly) {
       const run = !readOnly && pickup.scope(this);
       if (!run || !live(this, this._moments)) this._clearStoryMoments();
-      if (!run) {
-        if (this.data.carol) return;
-        const bag = this.data.themeBag;
-        if (bag && (bag.items || []).some(x => x.storyLocal)) this.setData({ themeBag: pickup.project(this, bag) });
-        return;
-      }
+      if (!run) return;
       if (!this._moments) {
         pickup.restore(this, run);
         this._moments = { ...run, chapter: str(this.data.chapter.id), gains: [] };
-        const bag = this.data.themeBag;
-        if (bag && (this._storyFinds.length || (bag.items || []).some(x => x.storyLocal))) this.setData({ themeBag: pickup.project(this, bag) });
       }
       this._moments.marks = [];
     },
     // 标记跟着上一段走，不造空段。封面插入、语音排版完成后再按实际行号取位置。
     _markStoryMoment(b, items) {
       const q = this._moments;
-      if (!q) return false;
+      const marker = b.type === 'storyPickup';
+      if (!pickup.marked(b) && b.type !== 'line') return false;
+      if (!live(this, q)) return marker;
       const line = b.type === 'line' && this._cast && this._cast.cast.some(x => x.id === str(b.speaker));
-      const item = (b.storyPickup || b.pickupSurprise || b.source === 'story_pickup') && (b.item || b);
-      if (!line && !item) return false;
+      const id = pickup.marked(b) && pickup.idOf(b.item || b);
+      if (!line && !id) return marker;
       const anchor = items[items.length - 1];
       if (line) {
         let i = items.length;
         while (i && items[i - 1].kind !== 'text') i--;
         q.marks.push({ line: b, anchor, items, prev: i ? [items[i - 1]] : [] });
       }
-      if (item) q.marks.push({ item, anchor, items, local: true });
-      return !!line;
+      if (id && anchor && !q.marks.some(x => x.id === id)) q.marks.push({ id, anchor, items });
+      return marker || !!line;
     },
     _readStoryMoments(box, rows) {
-      chapterSwitch.watch(this, box.height);
+      if (this.data.dice && this.data.dice.on && !this.data.carol) chapterSwitch.watch(this, box.height);
       const q = this._moments;
       if (!q || !live(this, q) || (!q.marks.length && !q.gains.length)) return;
       const y = this._storyTop || 0, n = this.data.chapterParas.length;
@@ -151,8 +153,11 @@ function methods(req) {
     },
     _storyGain(item) {
       const q = this._moments;
-      if (!live(this, q)) return false;
-      q.gains.push({ item });
+      const id = pickup.idOf(item && { id: item.storyItemId || item.id });
+      if (!live(this, q) || !id || item.from === 'mid' || !pickup.confirmed(this, id)) return false;
+      if (!pickup.inChapter(this, id) && !q.marks.some(x => x.id === id) && !q.gains.some(x => x.id === id)) {
+        q.gains.push({ id });
+      }
       drain(this, q);
       return true;
     },
