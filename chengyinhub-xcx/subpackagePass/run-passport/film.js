@@ -9,7 +9,7 @@ const STAMP = '盖章', BACK = '回到票夹';
 const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', ''], ['home', '']]; // 减弱动态：直接是盖好的；看过的：停在那儿，手能翻，也能合上
 const FRAME = 50;    // 卡了一下也最多往前走这么多毫秒
 const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连点把页翻走
-const REST = 48, AWAY = 6000;   // 停着没人碰过了这么久，桌面隔这么久才画一格：一直满速，手机放着也发烫
+const REST = 48, AWAY = 6000, DOZE = 30000;   // 停着没人碰过了这么久，桌面隔这么久才画一格：一直满速，手机放着也发烫；半分钟没人碰就停住，手一碰接着动
 const NUDGE = 600, AGAIN = 4000; // 停在盖章那一页：过这么久纸角掀一下，再隔这么久掀一次；手一碰就不再掀
 const DROP = T.tally.items; // 清点那一页的东西从第几毫秒落到第几毫秒，头一回翻到才落
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
@@ -72,6 +72,9 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
   const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && (hand.busy || falling()));
   // 合好后等分包时，桌面低频更新。每帧仍可立即放行，减弱动态只画停住的那一格。
   let lastHeld = null, lastRest = 0, calmed = 0;
+  // 没人看着的时候用定时器歇，不能每格都向画布要：光是要，整页就跟着每格重铺一遍（12-28 真机，放着占近三个核）
+  let nap = 0; const later = clock.later || setTimeout, unlater = clock.unlater || clearTimeout;
+  const wake = () => { const was = nap; if (nap) unlater(nap); nap = 0; if (was || calmed >= DOZE) { calmed = 0; if (!raf && !off) { last = clock.now(); raf = clock.raf(frame); } } };
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
@@ -92,34 +95,37 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
     if (!open && name() === 'home' && s.t >= (still ? long() / 2 : T.home.side[0])) on.wallet();
     if (over) { off = true; on.done(); return; }
     // 减弱动态或等待手动重试时由 road 更新唤醒，不在静止的封面上空转。
-    if (!held || !park || !park()) raf = clock.raf(frame);
+    if (!held || !park || !park()) {
+      if (!idle || calmed < AWAY) raf = clock.raf(frame);
+      else if (calmed < DOZE) nap = later(() => { nap = 0; if (!raf && !off) raf = clock.raf(frame); }, REST - 16);
+    }
   }
-  const run = () => { if (raf || off) return; last = clock.now(); raf = clock.raf(frame); };
+  const run = () => { if (raf || nap || off) return; last = clock.now(); raf = clock.raf(frame); };
   const next = () => { s.hold = false; s.i += 1; s.t = 0; say(''); if (name() === 'home' && on.shut) on.shut(); };
   // 按钮，或者停在最后一页还往上划。连点只算一下。看过的那本由外面的返回来叫
-  function press() { if (!s.hold || off) return; if (up) { up.then = press; up.h.close(); return; } if (name() !== 'tally') { next(); return; } touched = true; hand.leave(() => { if (s.hold) next(); }); }
+  function press() { if (!s.hold || off) return; wake(); if (up) { up.then = press; up.h.close(); return; } if (name() !== 'tally') { next(); return; } touched = true; hand.leave(() => { if (s.hold) next(); }); }
 
   return {
     run,
     // 切后台：停在这一刻，手里的放下
     // 拿起一样来看：h 是 hold.js 的。停稳了才行。book() 把那一样揭走以后的书画一格
     get idle() { return !off && !up && turning() && hand.still && !falling(); },
-    hold(make, id) { if (book.calm) book.calm(null); up = { h: make(() => book.shot({ ...hand.pose(), clock: s.clock, items: fall, hide: id })), then: null }; }, get holding() { return up && up.h; },
-    pause() { hand.up(0, 0, true); if (raf) clock.caf(raf); raf = 0; },
+    hold(make, id) { wake(); if (book.calm) book.calm(null); up = { h: make(() => book.shot({ ...hand.pose(), clock: s.clock, items: fall, hide: id })), then: null }; }, get holding() { return up && up.h; },
+    pause() { hand.up(0, 0, true); if (nap) unlater(nap); nap = 0; if (raf) clock.caf(raf); raf = 0; },
     press,
     // 路线卡到了还能不能插进书里：盖章那一页还没翻过去、手里没拿着纸
     get open() { return !off && name() !== 'home' && hand.at <= STAMPED && !hand.busy && !hand.held && !past; },
-    grow() { hand.grow(); fresh = true; },
+    grow() { hand.grow(); fresh = true; wake(); },
     // 点画面：还在演就跳到下一个要按的地方，等着按的时候点别处不算
     tap() { if (s.hold || held || off || !shown) return false; const to = steps.findIndex((q, i) => i >= s.i && (q[1] || i === steps.length - 1)); s.i = to; s.t = 0; s.t = shut() ? stop() : Math.max(0, long() - .4); quiet = clock.now() + QUIET; return true; },
-    down(x, y, t) { if (!up && turning() && clock.now() > quiet) { touched = true; hand.down(x, y, t); } },
+    down(x, y, t) { wake(); if (!up && turning() && clock.now() > quiet) { touched = true; hand.down(x, y, t); } },
     move(x, y, t) { hand.move(x, y, t); },
     up(y, t, cut) { hand.up(y, t, cut); },
     // 现在走到哪了，显卡丢了重备一本从这里接
     get place() { return { ...s }; },
     hand, stock,
     get calm() { return calm(); },
-    off() { off = true; if (up) up.h.end(); up = null; stock.off(); if (raf) clock.caf(raf); raf = 0; },
+    off() { off = true; if (nap) unlater(nap); nap = 0; if (up) up.h.end(); up = null; stock.off(); if (raf) clock.caf(raf); raf = 0; },
   };
 }
 
