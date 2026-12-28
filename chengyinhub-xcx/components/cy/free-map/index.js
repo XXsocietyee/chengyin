@@ -12,6 +12,7 @@ function nearM(lat1, lng1, lat2, lng2) {
 }
 // 保留 marker id(非真实 nodeId),onMarkerTap 需一并过滤,避免撞上真实 nodeId 误触发 pintap
 const PLAYER_MARKER_ID = 99999;
+const PET_MARKER_ID = 900003;
 const ARROW_MARKER_ID = 99998;
 
 // S2 前往中陪伴态:玩家→目标方位角(0~360,正北=0,顺时针),与微信 marker.rotate 语义一致,可裸跑单测
@@ -41,12 +42,28 @@ function _batchByDistance(markers, refLat, refLng, size) {
 }
 
 // L10-139:进程内共用的地图图标临时文件(基础 8 张 + 按需生成的序号图标)。
-const SHARED_ICONS = { base: null, num: {}, stops: {} };
+const SHARED_ICONS = { base: null, num: {}, stops: {}, pets: {} };
 // 故事站卡的目的地和当前位置。其余地图继续用站点状态图标。
 const STOP_COLORS = {
   stardust: ['#ffc46b', '#241400'], paper: ['#9e2c1e', '#fff6e4'],
   survival: ['#ff8a3c', '#241000'], cyber: ['#f4e800', '#0a0a0a']
 };
+// 站卡上带路的宠物：从动作图里取一格，叼着东西时旁边加一枚圆底。脚踩在 (60,144)，整张 120×150。
+const PET = { w: 120, h: 150, x: 60, y: 144, px: 3 };
+const picture = (cv, src) => new Promise((ok, no) => { const im = cv.createImage(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+async function petIcon(p, look) {
+  const cv = wx.createOffscreenCanvas({ type: '2d', width: PET.w * PET.px, height: PET.h * PET.px }), g = cv.getContext('2d');
+  const [sheet, item] = await Promise.all([picture(cv, p.url), p.item ? picture(cv, p.item).catch(() => null) : null]);
+  const wide = p.w / p.h > .97, k = 78 / 480, dw = (wide ? 560 : 480) * k, dh = (wide ? 560 : 508) * k, foot = (wide ? 496 : 470) * k;
+  g.scale(PET.px, PET.px);
+  g.drawImage(sheet, p.x, p.y, p.w, p.h, PET.x - dw / 2, PET.y - foot, dw, dh);
+  if (item) {
+    const x = p.top ? PET.x : PET.x + 26, y = p.top ? 33 : PET.y - 62, s = 46 / Math.max(item.width, item.height), w = item.width * s, h = item.height * s;
+    g.beginPath(); g.arc(x, y, 31, 0, 7); g.fillStyle = (STOP_COLORS[look] || STOP_COLORS.stardust)[0]; g.fill();
+    g.drawImage(item, x - w / 2, y - h / 2, w, h);
+  }
+  return new Promise((ok, no) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: r => ok(r.tempFilePath), fail: no }));
+}
 async function stopIcons(g, save, look) {
   const [pin, ink] = STOP_COLORS[look];
   g.save();
@@ -72,6 +89,7 @@ Component({
     scene:  { type: String, value: 'route' },
     nodes:  { type: Array,  value: [] },
     player: { type: Object, value: null },
+    pet: { type: Object, value: null },
     // S2:{lat,lng,nodeId}|null。非空时目标 marker 放大+光晕,并在玩家位置画方向箭头(rotate=bearing)。
     // target=null(默认)时 _rebuild 里所有相关分支都不触发,行为与改动前完全一致(回归安全)。
     target: { type: Object, value: null },
@@ -154,7 +172,7 @@ Component({
     'stopCard, stopLook, target': function () {
       if (this.data.stopCard || this.data.stopShade) this._mergeLines();
     },
-    'nodes, player, target, compact': function () { this._rebuild(); },
+    'nodes, player, target, compact, pet': function () { this._rebuild(); },
     // L10-141:center / scale 是调用方的属性;组件自己的移动 / 缩放只写内部 _center / _scale,调用方再设一次即同步回来。
     center(v) { if (v) this.setData({ _center: v }); },
     scale(v) { if (v) this.setData({ _scale: v }); },
@@ -399,6 +417,21 @@ Component({
         const psz = this.data.compact ? 20 : this.data.stopLook ? 26 : 30;
         mk.push({ id: PLAYER_MARKER_ID, latitude: p.lat, longitude: p.lng, width: psz, height: psz,
           anchor: { x: .5, y: .5 }, iconPath: this._icons.player, zIndex: 10 });
+      }
+      const pet = this.data.pet;
+      if (pet && this.data.stopLook) {
+        const key = [this.data.stopLook, pet.url, pet.x, pet.y, pet.item, pet.top].join('|');
+        const icon = SHARED_ICONS.pets[key] || this._petShown;
+        if (icon) mk.push({ id: PET_MARKER_ID, latitude: pet.lat, longitude: pet.lng, width: PET.w, height: PET.h,
+          anchor: { x: .5, y: PET.y / PET.h }, iconPath: icon, zIndex: 13 });
+        if (SHARED_ICONS.pets[key]) this._petShown = icon;
+        else if (this._petJob !== key) {
+          this._petJob = key;
+          petIcon(pet, this.data.stopLook).then((path) => {
+            SHARED_ICONS.pets[key] = path;
+            if (!this._mapGone && this._petJob === key) this._rebuild();
+          }, () => { if (this._petJob === key) this._petJob = ''; });
+        }
       }
       // S2 方向箭头:target 非空且玩家位置有效时,在玩家位置放一个 rotate=bearing(玩家→目标) 的箭头 marker
       if (t && t.lat && t.lng && p && p.lat && p.lng && this._icons.arrow) {

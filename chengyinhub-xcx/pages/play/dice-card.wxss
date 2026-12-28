@@ -147,3 +147,5 @@
 /* 背包占着前景时，白色动作钮不从格子里透出；保留卡片尺寸与地图实例。 */
 .play .chfull.dc-bag-open .dc-go,
 .play .chfull.dc-bag-open .nxd { visibility:hidden; pointer-events:none; }
+.play.look-dice .dc-petap { position:absolute; left:0; right:0; top:210rpx; height:400rpx; }
+.play.look-dice .dc-lead .dc-petap { top:90rpx; }

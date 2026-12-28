@@ -1,7 +1,7 @@
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <template name="stopMap">
   <free-map wx:if="{{m.pin && mapOn}}" bind:stopguard="onStopGuard" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
-    stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead ? 'lead' : 'arrival'}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{[80,48,44,48]}}"
+    stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead || m.player ? 'lead' : 'arrival'}}" pet="{{small ? null : m.petLook}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{m.petLook ? [150,64,40,64] : [80,48,44,48]}}"
     nodes="{{[m.pin]}}" center="{{m.pin}}" target="{{m.pin}}" scale="{{small ? 15 : 16}}" compact="{{small}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
     subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" reduced-motion="{{reducedMotion}}" accessibility-label="{{small ? m.name : m.mapTitle || m.name}}" />
 </template>
@@ -18,7 +18,7 @@
         </view>
         <template is="stopMap" data="{{m,look,mapOn,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
         <!-- 到站卡固定以目的地为中心，地图挂载前后共用一枚针。 -->
-        <cover-view wx:if="{{m.place && !m.done && !past}}" class="dc-pin"><cover-view class="dc-eye"></cover-view></cover-view>
+        <cover-view wx:if="{{m.place && !m.player && !m.done && !past}}" class="dc-pin"><cover-view class="dc-eye"></cover-view></cover-view>
       </view>
       <view wx:if="{{subject && subject.id == m.id && !m.lead && !past && !m.place}}" class="dc-art" aria-hidden="true" style="{{subject.style ? 'opacity:0' : ''}}">
         <image wx:if="{{subject.photo}}" class="dc-subject dc-photo" style="transform:none;left:23%" src="{{img.one(subject.photo)}}" mode="aspectFit" />
@@ -44,6 +44,8 @@
       </view>
       <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view wx:if="{{!m.pin || m.done || past}}" class="dc-fade"></view>
       <image wx:if="{{m.done && m.img}}" class="dc-done-img" src="{{img.one(m.img)}}" mode="widthFix" aria-label="{{m.result || '已完成'}}" />
+      <view wx:if="{{m.petLook && !m.done && !past}}" class="dc-petap" data-do="open" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" data-pickup="{{m.carrying && m.arrived ? m.carrying.id : null}}" catchtap="{{m.carrying && m.arrived ? 'onDiceLead' : 'onDicePet'}}"
+        aria-role="button" aria-label="{{m.carrying && m.arrived ? '收下' + m.carrying.name : '和宠物说话'}}" hover-class="none"></view>
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <view class="dc-copy">
           <text class="dc-title" max-lines="{{m.done ? 1 : 2}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>

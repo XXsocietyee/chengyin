@@ -55,6 +55,8 @@ function clearLeadTimers(page) {
   }
   clearTimeout(page._leadPoseT)
   page._leadState = null
+  if (page._petEye) page._petEye.disconnect()
+  page._petEye = null; page._petEyeId = ''
   if (page._roadPickupFlyT) { clearTimeout(page._roadPickupFlyT); page._roadPickupFlyT = null }
   if (page._roadPickupBannerT) { clearTimeout(page._roadPickupBannerT); page._roadPickupBannerT = null }
 }
@@ -302,6 +304,19 @@ function revoke(page) {
   if (!page._playDisposed && d.dice.cards) paint(page, { cards: cards(page) })
 }
 
+const HERE = 20   // 定位有误差，量不到 0 米。离站这么近就算走到
+const POSE = { idle: 12, walk: 4, walkr: 4, sniff: 12, cheer: 5 }   // 地图上只画一格，各取最像的那一格
+/** 地图上那只宠物画哪一格、叼着什么 */
+function petLook(page, m) {
+  const kit = (page._diceKit || {}).petKit
+  if (!kit || !kit.art || !kit.art.petArt || !m.pet) return null
+  const act = m.sniff ? 'sniff' : m.leadJump || m.arrived && m.carrying ? 'cheer' : m.arrived || !(m.u > 0) ? 'idle' : m.pet.lng > m.player.lng ? 'walkr' : 'walk'
+  const { url, cols, w, h } = kit.art.petArt(kit.pets.idOf(page.data.dice.who || page.data.dice.pet), act, 'small'), f = POSE[act]
+  return { lat: m.pet.lat, lng: m.pet.lng, url, x: f % cols * w, y: Math.floor(f / cols) * h, w, h, item: m.carrying && m.carrying.img || '', top: !!m.arrived }
+}
+// 到站卡接管地图时，把走到哪、宠物和叼着的东西一起交给它
+const WALK = ['player', 'path', 'pet', 'petLook', 'leadText', 'arrived', 'leadJump', 'sniff', 'carrying', 'u']
+
 // 轨迹只来自本段有效定位，不把目的地方向画成路线。
 function walk(page, m, n, dist) {
   const d = page.data, run = d.dice.on && (page._runPanels || {}).run
@@ -311,7 +326,7 @@ function walk(page, m, n, dist) {
     st = page._leadState = { key, totalM: Math.max(Math.round(dist), 1), points: [] }
     if (page._roadPickupState) page._roadPickupState.carrying = null
   }
-  const prog = page._diceLeadProgress({ totalM: st.totalM, remainM: Math.round(dist), prevM: st.prevM, hasLocation: true })
+  const prog = page._diceLeadProgress({ totalM: st.totalM, remainM: dist <= HERE ? 0 : Math.round(dist), prevM: st.prevM, hasLocation: true })
   if (!prog || prog.mode !== 'live') return
   const { remainM, arrived, progress: u } = prog
   Object.assign(m, { remainM, arrived, u, leadText: arrived ? '到了' : '还有 ' + remainM + ' 米' })
@@ -372,6 +387,7 @@ function walk(page, m, n, dist) {
     }
   }
   if (st.badge) m.badgeDelta = 1
+  m.petLook = petLook(page, m)
 }
 
 function fly(page, st, item) {
@@ -424,6 +440,7 @@ const methods = {
       const past = cards(this)
       if (d.dice.leads || d.dice.cards || d.dice.seat || d.dice.mini || Object.keys(past).length) {
         paint(this, { leads: null, cards: past, mini: null, seat: null })
+        watchPet(this, null)
       }
       return
     }
@@ -470,12 +487,17 @@ const methods = {
     const patch = { leads, cards: cards(this, seat) }
     const lead = leads[ch], current = lead && patch.cards[lead.id]
     if (current?.goMap) {
-      // 到站卡接管这一站的地图，步行时间保留在标题下。定位和步行线不传给完成卡。
+      // 到站卡接管这一站的地图，步行时间保留在标题下。完成卡没有 goMap，拿不到定位和步行线。
       lead.covered = true
+      if (lead.player) {
+        WALK.forEach(k => { if (lead[k] !== undefined) current[k] = lead[k] })
+        if (lead.u > 0 || lead.arrived) current.result = lead.leadText
+      }
     }
     // 还在读上一站的回复：下一站的卡先不出，位置照占着，不然正文没接长页面会跳
     if (seat !== undefined) patch.seat = hold ? Object.assign({}, hold, { see: false }) : seat
     paint(this, patch)
+    watchPet(this, current?.goMap ? current : lead)
     if (this._dicePet?.avoid) this._dicePet.avoid()
     if (this._next && this._next.track) this._next.track()
   },
@@ -500,6 +522,19 @@ const methods = {
     if (m && m.review) this._openDiceReview(m.id)
     else paint(this, { cards: next })
   },
+}
+
+// 同屏只有一只宠物：地图上那只露出来时，角落里的先让开
+function watchPet(page, m) {
+  const id = m && m.petLook && !m.done && page.createIntersectionObserver ? (m.lead ? 'diceLead' : 'dc-' + m.id) : ''
+  if ((page._petEyeId || '') === id) return
+  if (page._petEye) page._petEye.disconnect()
+  page._petEye = null; page._petEyeId = id
+  if (!id) { paint(page, { petAway: false }); return }
+  const eye = page._petEye = page.createIntersectionObserver({ thresholds: [0, .35] })
+  eye.relativeToViewport().observe('#' + id, r => {
+    if (page._petEye === eye && !page._playDisposed) paint(page, { petAway: r.intersectionRatio >= .35 })
+  })
 }
 
 // 观察章首本身，换章后旧回调失效。只有向上滚出才把图交给顶栏。
