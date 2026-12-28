@@ -4545,7 +4545,7 @@ Page({
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     }, () => {
-      if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
+      if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && !legHold && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
       if (!readOnly) this._enterThemeChapter();
       if (legHold) return;
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
@@ -4825,6 +4825,7 @@ Page({
     const opening = this._routeState && this._routeState.opening;
     // P-29:本章收尾读完了,这才换到下一章(章节卡随 openChapterFull 出现)
     if (this._chapterTrailNext && !this.data.isPreview) {
+      if (this._chapterBlocked()) return Promise.resolve();
       chapterDissolve.run(this, () => {   // 章末溶解后再换章;溶解中再点一下仍落在这里,run 挡掉
         const next = this._chapterTrailNext;
         if (!next) return;
@@ -5037,8 +5038,16 @@ Page({
   },
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
+    if (this._chapterReadCursor || this._chapterBlocked()) return;
     const chapter = this.data.chapter || {};
-    if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
+    if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return;
+    if (this._chapterEndFirst(() => {
+      this.showChapterGate();
+      if (!this.data.chapterGate.show && !this.data.carol && this._chEnterPending) {
+        this._chEnterPending = false;
+        this._runChapterEntrance();
+      }
+    })) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
     const gateScope = JSON.stringify(this._runSessionScope());
     if (this._chapterGateScope !== gateScope) {
       this._chapterGateScope = gateScope; this._seenChapterGates = new Set(); this._booted = false;
@@ -5835,15 +5844,25 @@ Page({
       this._trailCardsRef = trailCards;
       this._trailDoneAtLoad = nodes.filter((n) => n && n.done).map((n) => String(n.nodeId));
     }
+    // 先留住本章，再算收尾。进度照常更新，不提前消费收尾、章门或溶解。
+    const from = this.data.chapter?.id;
+    const crossing = mode === 1 && this.data.chapterFull && !this._chapterReadCursor && String(activeChapter.id) !== String(from);
+    const laid = crossing && !this.data.carol && !this.data.isPreview && !this.data.isMock && this._quizLaid;
+    const answered = laid && laid.ch === String(from) && nodes.find(n => String(n.nodeId) === laid.id && String(n.chapterId) === laid.ch);
+    // 只有末站答题的「继续」抵掉无正文时的滑动；前面站点留下的答题记录不算。
+    const lastQuiz = answered && !nodes.slice(nodes.indexOf(answered) + 1).some(n => String(n.chapterId) === laid.ch);
+    const waiting = crossing && (this._chapterBlocked() || (answered && !answered.done));
+    this._chapterWait = waiting ? this._chapterKey() : null;
+    if (waiting) activeChapter = this.data.chapter;
     let trailHold = 'none';
     const trailPrevId = this._lastActiveChapterId;
-    if (mode === 1 && !this._afterEndingChapter && !this.data.isPreview && trailPrevId != null && String(trailPrevId) !== String(activeChapter.id)) {
+    if (!waiting && mode === 1 && !this._afterEndingChapter && !this.data.isPreview && trailPrevId != null && String(trailPrevId) !== String(activeChapter.id)) {
       const prevCard = trailCards.find((c) => c && c.id != null && String(c.id) === String(trailPrevId));
       const trailRead = Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead);
       trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad);
-      if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); } else if (this._dice && this._wayHold(prevCard)) { trailHold = 'hold'; this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
+      if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); } else if (this._dice && !lastQuiz && this._wayHold(prevCard)) { trailHold = 'hold'; this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
-    const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
+    const gap = !waiting && trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
       && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), nodes);
     if (gap) { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(gap); } else if (trailHold === 'none') this._chapterTrailNext = null;   // 业主 12-14:无站章先读
     this._lastActiveChapterId = activeChapter.id;
@@ -5866,6 +5885,7 @@ Page({
     }
     // 真的换到下一章(走完本章最后一站):先放章末溶解,data.chapter 留在本章直到溶解放完,再换章、起骑行 / 章节门
     const dissolveTo = chapterChanged && !this._chapterReadCursor && String(activeChapter.id) !== String(this.data.chapter.id) ? activeChapter : null;
+    const source = dissolveTo && !this.data.carol && this._chapterKey();
     const merchantCount = new Set(visibleNodes.filter((node) => Number(node.merchantId) > 0)
       .map((node) => String(node.merchantId))).size; const perkOnlyTopic = perkOnlyOf(mode, visibleNodes, this._serverPerkOnly); const merchantDoneCount = new Set(visibleNodes.filter((node) => Number(node.merchantId) > 0 && node.done).map((node) => String(node.merchantId))).size; // x-fix2 P-3:「我的权益」按商家数,与卡包头同口径
     // 卡包只拆一次:本局拆过的,重进直接落定发好的牌,不再每次重放撕包(实走 B11)
@@ -5880,7 +5900,9 @@ Page({
       remainingGameCount: nodes.filter((node) => node.hasTemplate && (mode === 2 && Number(node.merchantId) > 0
         ? node.hasGame && !node.gameDone : !node.done)).length, canContinueGames,
       total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { if (this._bagAgain) this._bagAgain(); this._nextGo(this.data.nextNode, this._quizNodes(this.data.nodes || [])); wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
-      if (dissolveTo) chapterDissolve.run(this, () => this._withLookTransition(() => this.setData({ chapter: dissolveTo }, () => this.openChapterFull()))); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
+      if (source && (this._playDisposed || this._chapterReadCursor || !this.data.chapterFull || source !== this._chapterKey() || String(this._lastActiveChapterId) !== String(dissolveTo.id))) return;
+      if (source && this._chapterBlocked()) { this._lastActiveChapterId = from; this._chapterWait = source; }
+      else if (dissolveTo) chapterDissolve.run(this, () => this._withLookTransition(() => this.setData({ chapter: dissolveTo }, () => this.openChapterFull()))); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
@@ -7212,7 +7234,7 @@ Page({
         if (!isCurrent() || committed || !notSent) return;
         that.recordArrivalNetworkFailure('打卡请求没有送达', { type: 'arrive', nodeId, via });
       }).finally(() => {
-        that._finishRouteWriteContext(context); that._quizLand(nodeId); that._cardBack(nodeId);
+        that._finishRouteWriteContext(context); that._quizLand(nodeId); that._cardBack(nodeId); that._resumeChapter();
       });
   },
   checkin(nodeId, code, source) {
@@ -7550,6 +7572,8 @@ Page({
     this.setData({ advancedPlay: closed, playKit: { show: false, kit: null }, 'sheet.node': node }, () => {
       if (!scopeCurrent() || this.data.advancedPlay !== closed) return;
       this._advancedReadyIntent = null;
+      const q = this._quizNow;
+      if (!this.data.carol && q && q.done && !q.more && q.nodeId === String(node.nodeId)) this._quizDrop();
       if (this._hasGenericProofFlow()) {
         this.setData({ themeBackpackOpen: true, themeBackpackTab: 'game' });
         this.refreshThemeBackpack();
@@ -8299,6 +8323,7 @@ Page({
       return data.sharedRuntime ? Promise.resolve(this._loadPlayerGameModule()).then(() => this._readGenericProof(nodeId)) : this._readGenericProof(nodeId);
     }
     const effectContext = this._captureCompletionEffects();
+    effectContext.awarding = !!(data && (data.medalRank > 0 || data.newBadges?.length));
     const effectsCurrent = () => this._isCompletionEffectCurrent(effectContext);
     const storyOpen = this.data.chapterFull && this._isStoryGame(
       (this.data.nodes || []).find((node) => String(node.nodeId) === String(nodeId)));
@@ -8430,6 +8455,8 @@ Page({
         if (completedNow) setTimeout(() => { if (effectsCurrent()) this.openFinish(); }, 600);  // 末站即便配券也要弹通关卡(原 else-if 漏掉)
       }
       if (!completedNow && (newBadges.length || (hasMedalArt && (medalRank || previewMedal)))) this._triggerCelebration('medal-earned');
+      effectContext.awarding = false;
+      this._resumeChapter();
       if (storyOpen && this.data.isMock) this.openChapterFull();
       // 城市定向逐站解锁:下一站的 locked 与本站剧情段都在 /nodes 里,完成后同页重读,不等玩家退出重进(实走 A10)。
       if ((this._routeState.routeMode === 'BRANCH_GRAPH' || storyOpen || this.data.mode === 1 || shopGameReceipt) && !this.data.isMock) {
@@ -8442,7 +8469,7 @@ Page({
   closeMedal() {
     const context = this._medalCompletionContext;
     this._medalCompletionContext = null;
-    this.setData({ 'medal.show': false });
+    this.setData({ 'medal.show': false }, () => this._resumeChapter());
     if (this.data.allDone && this._isCompletionEffectCurrent(context)) {
       setTimeout(() => { if (this._isCompletionEffectCurrent(context)) this.openFinish(); }, 300);
     }
@@ -8462,7 +8489,7 @@ Page({
   },
   // 去优惠券列表:券 toast / 勋章弹层券行 共用(2026-07-31:票夹已删优惠券 tab，改跳独立优惠券页)
   goCouponWallet() {
-    this.setData({ couponToast: false, 'medal.show': false });
+    this.setData({ couponToast: false, 'medal.show': false }, () => this._resumeChapter());
     this.openScene('game-coupon-wallet');
   },
   continueNext() {
@@ -8544,14 +8571,14 @@ Page({
   /** 「查看收藏」:带着 badgeCode 跳徽章墙——奖励必须能在它自己的详情位被回读到。 */
   openRewardCollection() {
     const first = (this.data.rewardDrop.badges || [])[0] || {};
-    this.setData({ 'rewardDrop.show': false });
+    this.setData({ 'rewardDrop.show': false }, () => this._resumeChapter());
     wx.navigateTo({
       url: '/subpackageP3/pages/badge-wall/index/index'
         + (first.code ? '?badgeCode=' + encodeURIComponent(first.code) : ''),
       fail: () => this.diegetic('徽章墙无法打开，可以从成长中心进入'),
     });
   },
-  closeRewardDrop() { this.setData({ 'rewardDrop.show': false }); },
+  closeRewardDrop() { this.setData({ 'rewardDrop.show': false }, () => this._resumeChapter()); },
   /** c1-P2-13:收尾页成就区「去徽章墙 ›」 */
   openBadgeWall() {
     wx.navigateTo({ url: '/subpackageP3/pages/badge-wall/index/index?from=finish', fail: () => this.diegetic('徽章墙无法打开，可以从成长中心进入') });

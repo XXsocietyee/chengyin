@@ -269,6 +269,22 @@ function methods() {
       if (coords.length < 2) return null;
       return RF.layoutFromCoords(coords);
     },
+    // 只挂起换章。到站回执和徽章可能分两次 setData，不能拿答题时的下一章快照直接放。
+    _chapterBlocked() {
+      const d = this.data;
+      return !d.carol && !d.isMock && !d.isPreview &&
+        !!(this._quizNow || this._landWait || this._quizSent || (this._quizCame && this._arrivalWriteInFlight) ||
+          (this._completionEffects?.awarding && this._isCompletionEffectCurrent(this._completionEffects)) || d.badgeNextHeld || d.medal?.show ||
+          (d.rewardDrop?.show && !(d.dice?.on && d.kitReady)));
+    },
+    _resumeChapter() {
+      const wait = this._chapterWait;
+      if (!wait || this._playDisposed || this._chapterBlocked()) return;
+      this._chapterWait = null;
+      if (this.data.chapterFull && !this._chapterReadCursor && this._isPlayAccountCurrent() &&
+          wait === this._chapterKey()) this.rebuild();
+    },
+    _chapterKey() { return JSON.stringify([this._runSessionScope(), this.data.chapter?.id]); },
     /** 正文已经铺开的章不再补播。章间骑行只在 openChapterFull 露正文之前由 _beginChapterLeg 起。 */
     _maybeLeg() {
       flowWalk.attachRide(this);
@@ -279,6 +295,7 @@ function methods() {
     },
     /** 第二章起、序数正好 +1 时,先播章间骑行。没有路线、减弱动态、或这一段还接不上,返回 false,调用方照常铺正文。 */
     _beginChapterLeg() {
+      if (this._chapterReadCursor || this._chapterBlocked()) return false;
       if (this._legHold) return true;
       if (this.data.reducedMotion || this._flyDone || this.data.carol) return false;
       if (this.data.storyIntro && this.data.storyIntro.show) return false;
@@ -310,17 +327,30 @@ function methods() {
     /** 进页时已走完的站(Q91c:原来第一次换章才取,那时上一章刚走完也算进去 → 本局第一张「第 N 章完成」被当成老存档跳过);路线首次下发即记 */
     _bootDone(nodes) { return this._doneAtOpen || (this._doneAtOpen = (nodes || []).filter((n) => n && n.done).map((n) => String(n.nodeId))); },
     _chapterEndFirst(then) {
+      if (this._chapterReadCursor || this._chapterBlocked()) return false;
       const ch = this.data.chapter || {}, key = String(ch.id), scope = this._runSessionScope(), ends = storyResume.read(scope).ends || [], seen = this._endsShown = this._endsShown || {};
       // z27 西安:进页那一刻就已走完的章(换机 / 清缓存 / z27 前的存档没有 ends)不补放完成屏,只放这次来走完的
       const boot = this._bootDone(this.data.nodes);
       if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
       const cards = storyPrint.cards(this.data).filter((c) => c && !c.opening), at = cards.findIndex((c) => String(c.id) === key);
       const prev = at > 0 ? (this.data.nodes || []).filter((n) => n && String(n.chapterId) === String(cards[at - 1].id)) : [];
-      const flip = !(prev.length && prev.every((n) => boot.indexOf(String(n.nodeId)) >= 0)) && !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards, chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
+      if (!prev.length || prev.every(n => boot.includes(String(n.nodeId))) ||
+          this.data.nodes.some(n => n.done && String(n.chapterId) === key)) return false;
+      const flip = chapterFlip.buildGateFlip({
+        cards, chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover,
+        topicName: this.data.topicName, elapsed: this._gateElapsed(), carol: this.data.carol,
+        chapterImgs: this._stationImageCtx?.chapters, scenes: this._chapterScenes, look: this._look,
+      });
       if (!flip || !flip.endInfo) return false;
       seen[key] = 1;   // z27:真放了才记「放过」—— 以前先记再判,没放成的那一次也把这一章的完成屏记掉了
       storyResume.patch(scope, { ends: ends.concat(key) });
-      this._chapterEndThen = then;
+      const current = this._chapterKey();
+      const after = () => {
+        if (this._chapterEndThen !== after || this._playDisposed || this._chapterReadCursor || current !== this._chapterKey()) return;
+        this._chapterEndThen = null;
+        then();
+      };
+      this._chapterEndThen = this.data.carol ? then : after;
       this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
       if (this._chapterShown) this._chapterShown(true, false);   // r17-L04 「第 N 章完成」真放出来
       return true;
@@ -352,6 +382,8 @@ function methods() {
       if (typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (typeof this.showChapterGate === 'function') this.showChapterGate();
       const unveil = () => {
+        if (wasOpen && !this.data.carol && this.data.chapterPrior?.length) this._landCurrent();
+        if (!this.data.carol) this._returnQuizPet?.();
         if (!wasOpen && typeof this._resumeStory === 'function') this._resumeStory();
         if (typeof this.measureChapter === 'function') this.measureChapter();
         if (typeof this._scheduleChapterEntrance === 'function' && !this._scheduleChapterEntrance(false, false)) this._orderDone('gate');
@@ -364,13 +396,21 @@ function methods() {
     _noteChapterShown() {
       const ch = this.data.chapter || {};
       if (ch.id == null || ch.ending) return;
-      const entering = this._shownChapterId == null;
+      const entering = this._shownChapterId == null || (this._shownChapterId !== String(ch.id) &&
+        (this.data.modern || String(this._lastActiveChapterId) === String(ch.id)));
       this._shownChapterId = String(ch.id);
       this._legOrd = this._chapterOrd();
       this._legPrev = String(ch.id);
-      // 真机 8：从列表落在续章时只略过本页的开场，不写存档，不代替队长放行或章间交接。
+      // 续章直进和章间交接都在正文里出章名；不写存档，不代替队长放行。
       const d = this.data;
-      if (!entering || this._legOrd < 1 || ch.opening || d.carol || d.isPreview || d.isMock || this._leadHolds(ch.id)) return;
+      if (!entering || ch.opening || d.carol || d.isPreview || d.isMock) return;
+      // 读本章时只取已有的场景索引。章末按本章配色取图，不改阅读底图。
+      if (d.lookOn && !this._look?.legacy && !this._chapterScenes && typeof require.async === 'function') {
+        require.async('../../playrun/components/scene-pic/scene.js').then(m => {
+          if (!this._playDisposed) this._chapterScenes = m;
+        }, () => {});
+      }
+      if (this._legOrd < 1 || this._leadHolds(ch.id)) return;
       const scope = JSON.stringify(this._runSessionScope());
       if (this._chapterGateScope !== scope) {
         this._chapterGateScope = scope;

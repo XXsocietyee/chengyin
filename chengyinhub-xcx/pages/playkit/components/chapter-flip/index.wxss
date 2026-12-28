@@ -57,6 +57,7 @@
 .cf__fade { top: 0; height: 680rpx; background: linear-gradient(180deg, rgba(var(--lk-bg-rgb, 31,31,33), .3), var(--lk-bg, #1F1F21)); } /* ds-ok 回落原型底色 */
 .cf__body, .cf__st, .cf__book, .cfs__st, .cfs__chs { flex-direction: column; }
 .cf__body { left: 56rpx; right: 56rpx; top: 760rpx; transition: opacity var(--cy-motion-read-transition, 320ms) ease, filter var(--cy-motion-read-transition, 320ms) ease, transform var(--cy-motion-read-transition, 320ms) ease; }
+.cf__body--plain { top: 0; bottom: 0; justify-content: center; }
 .cf__end.is-out .cf__body { opacity: 0; filter: blur(16rpx); transform: translate(80rpx, -60rpx); }
 .cf__ok { position: relative; height: 240rpx; margin: -80rpx auto 20rpx; }
 .cf__spk--a { right: calc(50% - 220rpx); top: -16rpx; }

@@ -1,6 +1,8 @@
 // 章节翻转过场的数据(纯函数,已单测)。只写拿得到的真读数:没有的格子整格不出,不拿 0 凑。
 const { summarizePuzzleScores } = require('./play-puzzle-summary.js');
 
+const { firstImage, firstBlockImage } = require('./station-image.js');
+
 const STYLES = ['riso', 'engrave'];
 
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -26,7 +28,7 @@ function goldFace(cover, topicName) { return { cover: firstImg(cover), style: 'g
  * 章节开场:cards 是不含序章的章节卡,chapterId 是正要打开的那章。
  * 上一章在本局里玩过(至少一个节点完成)才先出「上一章完成」那一屏。
  */
-function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, elapsed }) {
+function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, elapsed, chapterImgs, scenes, look, carol }) {
   const list = (cards || []).filter((c) => c && !c.opening);
   const idx = list.findIndex((c) => String(c.id) === String(chapterId));
   const cur = idx >= 0 ? list[idx] : null;
@@ -41,11 +43,15 @@ function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, e
     // 用时是本局到此刻的跑表(读不到就整行不出),本章得分只在本章有计分题时出;下一站 = 这一章第一个没完成的节点。
     const curNodes = cur ? chapterNodes(nodes, cur.id) : [];
     const nextNode = curNodes.find((n) => !n.done) || null;
+    const style = String(look?.style || '').toLowerCase();
+    const pal = String(prev.storyPalette || prev.atmospherePreset || look?.palette || 'default').toLowerCase();
+    const scene = !carol && scenes && scenes.SETS[style] && scenes.hasStory(style, pal) ? scenes.url(style, pal, 'story') : '';
     endInfo = {
       number: pad2(idx),
       kicker: '第 ' + idx + ' 章完成',
       title: prev.title || '',
-      cover: firstImg(prev.cover),   // l-play:完成整屏顶部的本章照片(没有就只留底色)
+      cover: carol ? firstImg(prev.cover) : firstImage(prev.cover) || firstImage(chapterImgs?.[prev.id])
+        || firstBlockImage(prev.blocks) || scene,
       desc: '',
       stats: [{ v: prevDone + '/' + prevNodes.length, k: '站' }].concat(puzzle.count ? [{ v: String(puzzle.score), k: '解谜分' }] : []),
       rows: [
@@ -71,6 +77,7 @@ function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, e
     ].filter(Boolean),
   };
   const faces = [prev ? face(prev, idx - 1, nodes) : Object.assign({}, curFace, { style: STYLES[(Math.max(idx, 0) + 1) % 2] }), curFace, goldFace(topicCover, topicName)];
+  if (endInfo && !carol) faces[0].cover = endInfo.cover;
   return { faces, endInfo, info };
 }
 
