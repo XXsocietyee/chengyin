@@ -17,7 +17,8 @@ const SPOTS = {
 const mount = (p, spot, look, w, h, big, pet) => p.evaluate(async ([dir, props, w, h, big]) => { window.BIG = 16 * big; PET.mount(dir, props, { w, h, bg: PET.bg(props.look, props.pal) }); await PET.go(400); const got = PET.req('pages/playrun/core/measure.js').big(); if (Math.abs(got - big) > 0.001) throw new Error('字体大小没跟上 ' + got); }, [C + SPOTS[spot].c + '/index', { show: true, pet: pet || 'peng', look, pal: 'default', reduced: false, ...SPOTS[spot].p }, w, h, big]);
 /* 说一句，量每一屏；回 [{毛病, 字}] */
 const say = async (p, spot, texts, w) => { const S = SPOTS[spot]; return p.evaluate(async ([list, go, w]) => {
-  const out = [], P = document.getElementById('phone').getBoundingClientRect(), S = s => s.replace(/\s/g, '');
+  const out = [], P = document.getElementById('phone').getBoundingClientRect(), S = s => s.replace(/\s/g, '').replace(/。+$/, '');   // 句末的句号按业主规定不印
+ 
   for (const [t, m, a] of list) { PET.call(m, ...a); await PET.go(go); let all = '';
     for (let n = 0; n < 9; n++) {
       const e = document.querySelector('#phone .bub:not(.bub--knob)'); if (!e) { out.push([t, '没有气泡']); break; } const b = e.getBoundingClientRect(), g = document.createRange(), z = parseFloat(getComputedStyle(e).fontSize), why = [], tops = new Set(); let l = 1e4, r = 0, u = 1e4, d = 0;

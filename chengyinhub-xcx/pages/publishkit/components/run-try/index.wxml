@@ -64,7 +64,7 @@
 
 <!-- 挂到页面根:外层半屏会退到下面、不接点击 -->
 <root-portal enable="{{true}}">
-<view class="theme-topic-editor">
+<view class="cy-portal theme-topic-editor">
 <cy-sheet fixed="full" show="{{open}}" bind:close="onClose" class="rt-host">
   <view class="rt-play" wx:if="{{open}}">
     <cy-sheet-nav back="掷骰设定" title="试玩" bind:back="onClose" />

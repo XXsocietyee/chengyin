@@ -12,7 +12,7 @@ const { createFx, fog } = require('../../pages/playrun/components/run-ground/fx.
 const { LAND } = require('../../pages/playrun/components/run-ground/themes.js');
 const { view } = require('../../pages/playrun/components/run-pet/space.js');
 
-test('L5-007/015/018 缺图时只等待机，切动作最多留两套，减弱动态用第五帧', () => {
+test('L5-007/015/018 缺图时只等待机，切动作最多留两套，减弱动态停在一张（待机用包里站着的那一帧）', () => {
   const ready = new Set();
   const sheets = { ready: key => ready.has(key), failed: () => false,
     keep(names) { assert.ok(names.length <= 2); }, still() { assert.fail(); } };
@@ -27,7 +27,7 @@ test('L5-007/015/018 缺图时只等待机，切动作最多留两套，减弱�
   assert.equal(a.step(220).name, 'idle');
   assert.equal(frameAt('talk', 1599), 23);
   assert.equal(frameAt('talk', 1600), 0);
-  for (const name of Object.keys(CLIP)) assert.equal(frameAt(name, 3000, true), 4);
+  for (const name of Object.keys(CLIP)) assert.equal(frameAt(name, 3000, true), name === 'idle' ? 12 : 4);
 });
 
 test('L5-016 先取角宠待机与走路，满 1200 毫秒后排齐全部动作', async () => {

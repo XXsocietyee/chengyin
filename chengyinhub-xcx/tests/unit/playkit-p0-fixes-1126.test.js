@@ -432,13 +432,13 @@ test('(f) hangman / sort / match / estimate / pricePair / predict / hidden / mix
     show: true, items: [{ id: 'p1', name: '一' }, { id: 'p2', name: '二' }],
   });
   try {
-    // 2026-12-07 kitsB:原型 KIT.pricePair 点一张就交、没有确认钮(业主「与 HTML 完全一致」)
-    pp.onPick({ currentTarget: { dataset: { i: 0 } } }); pp.onPick({ currentTarget: { dataset: { i: 0 } } });
+    // 业主 2026-12-27:先选、按「确认」才交
+    pp.onPick({ currentTarget: { dataset: { i: 0 } } }); pp.onConfirm(); pp.onConfirm();
     assert.equal(pp.events.length, 1);
     assert.equal(pp.data.submitting, true);
     pp.setProps({ failureSeq: 1 });
     assert.equal(pp.data.submitting, false);
-    pp.onPick({ currentTarget: { dataset: { i: 0 } } });
+    pp.onPick({ currentTarget: { dataset: { i: 0 } } }); pp.onConfirm();
     assert.equal(pp.events.length, 2);
   } finally { pp.restore(); }
 

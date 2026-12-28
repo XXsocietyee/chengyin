@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * 「同意的变化」清单 agreed.json:合同写明要变的那几处,比以前先从现在这份里扣掉,别的地方照旧一个字节都不许动。
- * added = 多出来的字段(原来有的不算);order = 只是顺序不同;cleared = 原来有值,现在是 null(字段还在)。
+ * added = 多出来的字段(原来有的不算);shuffled = 数组里还是那几行、只换了先后;order = 只是顺序不同;cleared = 原来有值,现在是 null(字段还在)。
  */
 final class Agreed {
 
@@ -99,6 +99,11 @@ final class Agreed {
         } else if (was.isArray() && is.isArray()) {
             ArrayNode old = (ArrayNode) was;
             ArrayNode now = (ArrayNode) is;
+            if (!old.equals(now) && sameRows(old, now) && rules.stream().anyMatch(r -> fits(r, "shuffled", at))) {
+                now.removeAll();
+                now.addAll(old);
+                return true;
+            }
             List<Long> droppedIds = new ArrayList<>();
             for (int i = now.size() - 1; i >= 0; i--) {
                 JsonNode row = now.get(i);
@@ -137,6 +142,15 @@ final class Agreed {
             }
         }
         return changed;
+    }
+
+    /** 一行不多、一行不少、每行一个字不差,只是先后不同。 */
+    private static boolean sameRows(ArrayNode was, ArrayNode is) {
+        if (was.size() != is.size()) return false;
+        List<JsonNode> left = new ArrayList<>();
+        is.forEach(left::add);
+        for (JsonNode row : was) if (!left.remove(row)) return false;
+        return true;
     }
 
     private static boolean fits(JsonNode rule, String kind, String path) {

@@ -42,20 +42,21 @@ test('branch:多个选项时点选项不提交、可以换,确认后报最后选
   assert.match(wxml, /aria-selected="\{\{chosen === index\}\}"/)
 })
 
-// 2026-12-07 kitsB:原型 KIT.pricePair 点一张就交、没有「确认选择」(业主「与 HTML 完全一致」);判定回来前不收第二下
-test('pricePair:点一张就交;答错后那张变淡,另点一张再交', () => {
+// 业主 2026-12-27:先选、按「确认」才判;判定回来前不收第二下
+test('pricePair:点了只是选上,按「确认」才交;答错后那张变淡,另选一张再交', () => {
   const def = load('pricepair')
   const { inst, events } = mount(def, { show: true, posters: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], revealed: false })
-  tap(inst, 0); tap(inst, 2)
+  tap(inst, 0); assert.equal(events.length, 0, '只选不交')
+  def.methods.onConfirm.call(inst); tap(inst, 2); def.methods.onConfirm.call(inst)
   assert.deepEqual(events, [{ name: 'submit', detail: { index: 0, pickId: 'a' } }])
   // L02-041:服务端判错是通过回执属性(attempts / lastPickId)回到组件的
   inst.data.items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]; inst.data.attempts = 1; inst.data.lastPickId = 'a'
   def.observers['show, items, attempts, finished, passed, lastPickId, answerId'].call(inst, true, inst.data.items)
   assert.equal(inst.data.submitting, false); assert.equal(inst.data.chosen, -1)
   assert.equal(inst.data.posters[0].state, 'no')
-  tap(inst, 0)
+  tap(inst, 0); def.methods.onConfirm.call(inst)
   assert.equal(events.length, 1, '点错过的那张不再交')
-  tap(inst, 1)
+  tap(inst, 1); def.methods.onConfirm.call(inst)
   assert.deepEqual(events.map(e => e.detail.pickId), ['a', 'b'])
   require('../../pages/playkit/utils/gk-result.js').clearTimers(inst)
 })

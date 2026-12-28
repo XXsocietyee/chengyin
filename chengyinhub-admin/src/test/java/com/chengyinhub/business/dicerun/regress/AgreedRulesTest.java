@@ -46,4 +46,14 @@ class AgreedRulesTest {
         String[] badStep = agreed.withoutPair("028 主题详情", golden, withV1);
         assertNotEquals(badStep[0], badStep[1]);
     }
+
+    @Test
+    void shuffledRowsAllowOnlyADifferentOrder() throws Exception {
+        Agreed agreed = agreed("plain");
+        String golden = "{\"data\":{\"playKit\":{\"sort\":{\"items\":[{\"id\":\"a\"},{\"id\":\"b\"}]}}}}";
+        String[] pair = agreed.withoutPair("042 sort 打开", golden, "{\"data\":{\"playKit\":{\"sort\":{\"items\":[{\"id\":\"b\"},{\"id\":\"a\"}]}}}}");
+        assertEquals(pair[0], pair[1]);
+        String[] bad = agreed.withoutPair("042 sort 打开", golden, "{\"data\":{\"playKit\":{\"sort\":{\"items\":[{\"id\":\"b\"},{\"id\":\"b\"}]}}}}");
+        assertNotEquals(bad[0], bad[1]);
+    }
 }

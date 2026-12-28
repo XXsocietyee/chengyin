@@ -7,7 +7,7 @@
 </view>
 <!-- root-portal 把弹层挂到页面根:编辑器底栏 z-index 在页面根层,组件内的 fixed 弹层会被它压住 -->
 <root-portal enable="{{true}}" wx:if="{{view}}">
-<cy-sheet show="{{open}}" title="地点待办" fixed="full" handle bind:close="closeSheet" bind:requestclose="closeSheet">
+<cy-sheet class="cy-portal theme-topic-editor" show="{{open}}" title="地点待办" fixed="full" handle bind:close="closeSheet" bind:requestclose="closeSheet">
   <!-- r2-create(b4-u02-03 业主「有点乱 替换地点…不是整个节点需要替换」):每个地点一行 = 名称 + 当前地址 + 状态,
        行内「替换地点」只换这一处的地址(编辑器选点器),不再整节点换绑;同城沿用后未绑定的地点按同名节点认领,
        「确认地点」把这一处绑到它;认领不到的才「选择节点」。
@@ -32,5 +32,5 @@
     </view>
   </view>
 </cy-sheet>
-<cy-option-sheet show="{{pickShow}}" title="选择节点" items="{{pickItems}}" immediate bind:select="onPicked" bind:cancel="closePick" />
+<cy-option-sheet class="cy-portal theme-topic-editor" show="{{pickShow}}" title="选择节点" items="{{pickItems}}" immediate bind:select="onPicked" bind:cancel="closePick" />
 </root-portal>

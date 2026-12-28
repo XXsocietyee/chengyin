@@ -169,5 +169,23 @@
   "step": "\\d+ (站点列表|回来看站点|走完以后的站点)",
   "contract": "",
   "why": "并入主版本(da162c5e / 76cc2f225) AdvancedGameRuntimeServiceImpl.java:2134 readGameState 与 advancedGameState 一并下发"
+ },
+ {
+  "kind": "shuffled",
+  "path": ".playKit.sort.items",
+  "contract": "",
+  "why": "连线、排序每开一局打乱一次先后（业主 12-28 第 14 项）；圣诞颂歌不动，存着的旧局照旧"
+ },
+ {
+  "kind": "shuffled",
+  "path": ".playKit.match.right",
+  "contract": "",
+  "why": "连线、排序每开一局打乱一次先后（业主 12-28 第 14 项）；圣诞颂歌不动，存着的旧局照旧"
+ },
+ {
+  "kind": "added",
+  "path": ".questionOpeningSeed",
+  "contract": "",
+  "why": "打乱用的种子，只存在服务端这一局的状态里，不下发"
  }
 ]
