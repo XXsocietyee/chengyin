@@ -18,7 +18,7 @@
   <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
-    <view class="dz__why {{whyOn ? '' : 'off'}}" style="{{whySize}};{{whyStyle}}">
+    <view wx:if="{{!packed}}" class="dz__why {{whyOn ? '' : 'off'}}" style="{{whySize}};{{whyStyle}}">
       <view wx:for="{{why}}" wx:key="id" class="dz__wy" style="{{whyAt[index]}}"><image wx:if="{{item.src}}" class="dz__wi" style="width:{{icon}}px;height:{{icon}}px" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" aria-hidden="{{true}}" /><text class="dz__wt">{{item.t}}</text><text class="dz__wn {{item.up ? 'up' : ''}}">{{item.n}}</text></view>
     </view>
     <view class="dz__act">
@@ -38,6 +38,12 @@
       </block>
     </view>
   </view>
+  <block wx:if="{{packed && !ask && (whyOn || dimmed || returning)}}">
+    <block wx:for="{{tiles}}" wx:key="id">
+    <view wx:if="{{wake[index]}}" class="dz__tile" style="left:{{item.x}}px;top:{{item.y}}px;{{wake[index]}}" aria-hidden="true"><image class="dz__token" src="{{item.src}}" /></view>
+    <view wx:if="{{!used[item.group]}}" class="dz__tile {{returning ? 'dz__return' : ''}} {{dimmed ? 'dz__dim' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;animation-delay:{{item.delay}}ms;animation-duration:{{item.ms}}ms;{{drift[index]}}" aria-role="text" aria-label="{{why[item.group].t}} {{item.text || '+1'}}"><image class="dz__token" src="{{item.src}}" data-i="{{item.group}}" binderror="onLostPic" aria-hidden="true" /><text wx:if="{{item.text}}" class="dz__plus">{{item.text}}</text></view>
+    </block>
+  </block>
   <view wx:for="{{bits}}" wx:key="id" class="dz__bit {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}"><image class="dz__ic" src="{{item.src}}" mode="aspectFit" /></view>
   <view wx:for="{{stars}}" wx:key="id" class="dz__fly {{item.dot ? 'dz__light' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px;{{starFly[item.id]}}">
     <image wx:if="{{!item.dot}}" class="dz__flyic" src="{{spark ? art.luck2 : many ? art.sta : art.star}}" />

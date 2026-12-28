@@ -96,8 +96,11 @@ Component({
         return;
       }
       v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
-      const stamps = kind === 'recap' && page && page._runPanels ? stampModel(src.nodes, this.data.look, src.city) : null;
-      if (stamps) this.setData({ stamps, counts: { stamps: stamps.rows.length } });
+      if (kind === 'recap' && page && !page.data.carol && (page._runPanels || page.data.allDone)) {
+        const stamps = stampModel(src.nodes, this.data.look, src.city);
+        v.stamps = v.stamps.replace(/\d+ \/ \d+$/, stamps.rows.length + ' / ' + stamps.total);
+        this.setData({ stamps, counts: { stamps: stamps.rows.length } });
+      }
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
       if (kind === 'share') {
         this._qr(page, seq);

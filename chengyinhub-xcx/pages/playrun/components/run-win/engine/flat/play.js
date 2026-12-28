@@ -25,7 +25,7 @@ function playWin(o) {
   const { scene, die, rival, pet } = o, clock = o.clock || scene.clock, quiet = o.reduced != null ? !!o.reduced : !!scene.reduced; { const was = LIVE.get(scene); if (was) was.free(); }
   const { s, who, kit } = take(o), L = layout(o, s, quiet), { A, B, P, plan, way } = L, k = s.k, gnd = groundOf(o.look, o.pal), org = o.org || [0, 0], pc = of255(MASK.TINT[who] || MASK.TINT.peng);
   const map = field({ k, low: of255(gnd.low), sky: s.sky, lamp: of255(gnd.lit), pool: gnd.pool, flr: s.flr, gain: L.gain, org }), pen = { n: 0 }, t0 = o.at == null ? clock.now() : Math.min(o.at, clock.now()); let dead = false, bye = null, odd = false, lines = plan.lucky || k === 3 ? cracks(k, A, org, scene.view) : null;   // 光图平常隔一帧算一次，铺开那一段每帧都算
-  const twenty = plan.tier === 'crit', pale = L.pale > .6, beam = beamOf(way, plan.need, { tone: [s.a, s.f], gold: s.gold, miss: s.miss, line: one(s.raw.empty[pale ? 1 : 0]), pale });   // 掷出 20：那条光也是金的
+  const twenty = plan.tier === 'crit', pale = L.pale > .6, beam = beamOf(way, plan.need, { marksOn: plan.kind !== 'end', tone: [s.a, s.f], gold: s.gold, miss: s.miss, line: one(s.raw.empty[pale ? 1 : 0]), pale });   // 掷出 20：那条光也是金的
   /* 宠物和它那颗被叫去做什么，在路上记一份：轮廓要跟着换 */
   const shape = { n: 'idle', f: 0, flip: 1, lit: 1, t: t0 }; let sq = 0, sqv = 0, ln = 0, lnv = 0, lt = t0;
   const spy = (who, more) => (who ? Object.assign(Object.create(who), more) : who), pass = (who, m, a) => (typeof who[m] === 'function' ? who[m](...a) : undefined), see = (n, f, q) => { Object.assign(shape, { n, f, flip: q && q.flip ? -1 : 1, lit: q && q.lit ? -1 : 1, t: clock.now() }); };

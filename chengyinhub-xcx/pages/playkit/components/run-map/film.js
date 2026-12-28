@@ -19,8 +19,8 @@ const LANDS = { stardust: () => require('./land-stardust.js'), paper: () => requ
 /* 四套是四种材料：line 0 车灯光带 1 细银线 2 铅笔 3 雪地脚印；air 0 没有 1 雨 2 雪；dim 顶上压暗多少；ink 路和站的颜色。tint 只给代码画的底用，颜色照真底图那几张来 */
 const CONF = {
   cyber: { mark: [.96, 1, .54], line: 0, air: 1, cars: 1, dim: 1, wet: 1, pet: [1, 1, 1], road: [.96, 1, .54], tint: { bg: [16, 20, 44], ink: [214, 224, 255], acc: [255, 190, 96], acc2: [70, 110, 190] } },
-  stardust: { mark: [1, .86, .60], line: 1, air: 0, dim: .8, wet: .45, pet: [.92, .98, 1.12], road: [1, .84, .58], tint: { bg: [13, 22, 54], ink: [214, 226, 255], acc: [196, 186, 172], acc2: [98, 128, 206] } },
-  paper: { mark: [.122, .176, .667], line: 2, air: 0, dim: 0, wet: 0, pet: [1.55, 1.5, 1.3], road: [.122, .176, .667], tint: { bg: [230, 217, 186], ink: [52, 34, 24], acc: [196, 110, 58], acc2: [70, 130, 126], lt: true } },
+  stardust: { mark: [1, .86, .60], line: 1, air: 0, dim: .8, wet: .45, pet: [.92, .98, 1.12], road: [.82, .87, .94], tint: { bg: [13, 22, 54], ink: [214, 226, 255], acc: [196, 186, 172], acc2: [98, 128, 206] } },
+  paper: { mark: [.122, .176, .667], line: 2, air: 0, dim: 0, wet: 0, pet: [1.55, 1.5, 1.3], road: [.75, .17, .13], tint: { bg: [230, 217, 186], ink: [52, 34, 24], acc: [196, 110, 58], acc2: [70, 130, 126], lt: true } },
   survival: { mark: [1, .66, .32], line: 3, air: 2, dim: .7, wet: 0, pet: [1.05, 1.08, 1.12], road: [.13, .17, .25], sky: 'snow', tint: { bg: [198, 209, 222], ink: [226, 234, 246], acc: [255, 168, 82], acc2: [120, 140, 170] } },
 };
 const CLIP = { idle: [32, 12, 1], cheer: [14, 15], walkf: [16, 20], walkr: [16, 20], walkb: [16, 20] };
@@ -129,11 +129,11 @@ async function open(o) {
     try { const b = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving, later, ate, changed: () => later(reboard) }); sure(); bv = b.v; await paste('board', b.c); B = b; drawn(); if (g.getError()) B = null; } catch (e) { sure(); B = null; }
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
     K = mk(W, H, F.z, clamp(md * W * .92, 34, 62)); FP = seats(P, cam, W, H, n, K); await o.rest(); sure();
-    if (real && m.roads.length) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
+    if (real && ((m.roads || []).length || (m.water || []).length)) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
     up('pet', new Uint8Array(4), 1, 1); step('pet'); await pets(); step('land');
     const put = (k, d) => { buf[k] = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf[k]); if (d) g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW); };
     put('q', [0, 0, 1, 0, 0, 1, 1, 1]); const r = []; for (let i = 0; i < P.N; i++) { const a = P.p[Math.max(0, i - 2)], b = P.p[Math.min(P.N - 1, i + 2)], l = Math.hypot(b[0] - a[0], (b[1] - a[1]) * P.a) || 1; for (const e of [-1, 1]) r.push(P.p[i][0], P.p[i][1], e, i / (P.N - 1), (b[0] - a[0]) / l, (b[1] - a[1]) / l); } put('r', r); put('s');
-    const R = rng(seed || 7), rs = Q.cars ? m.roads.filter((q) => q[0] < 3 && q[2].length > 10) : [], tot = rs.reduce((a, q) => a + q[2].length, 0); for (const q of rs) { const k = Math.max(1, Math.round(q[2].length / tot * 210 * (q[0] < 2 ? 1.3 : .8))); for (let i = 0; i < k; i++) cars.push({ q: q[2], n: q[2].length / 2, a: R(), v: (.7 + R() * .6) * (q[0] < 2 ? 1 : .6), d: R() < .5 ? 1 : -1, l: (1.6 + (R() * 2 | 0) * 2.8) * (q[0] < 2 ? 1 : .7), b: .6 + R() * .5 }); }
+    const R = rng(seed || 7), rs = Q.cars ? (m.roads || []).filter((q) => q[0] < 3 && q[2].length > 10) : [], tot = rs.reduce((a, q) => a + q[2].length, 0); for (const q of rs) { const k = Math.max(1, Math.round(q[2].length / tot * 210 * (q[0] < 2 ? 1.3 : .8))); for (let i = 0; i < k; i++) cars.push({ q: q[2], n: q[2].length / 2, a: R(), v: (.7 + R() * .6) * (q[0] < 2 ? 1 : .6), d: R() < .5 ? 1 : -1, l: (1.6 + (R() * 2 | 0) * 2.8) * (q[0] < 2 ? 1 : .7), b: .6 + R() * .5 }); }
     const e = g.getError(); if (e) throw Object.assign(new Error('run-map: 显卡报错 ' + e), { tex: true });
   } catch (e) { off(); throw e; }
 

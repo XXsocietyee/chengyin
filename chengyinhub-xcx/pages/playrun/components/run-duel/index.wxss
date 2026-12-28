@@ -6,14 +6,14 @@
 /* 收场：别的都淡掉，飞回正文的那颗一直是实的 */
 .dz.out { pointer-events: none; }
 .dz--park { opacity: 0; pointer-events: none; animation: none; }
-.out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
+.out .dz__lens, .out .dz__tile, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
 /* 结局还没备好：不先黑着，慢慢暗到四成 */
 .out.slow .dz__lens { opacity: .4; transition: opacity 6s linear; }
 .out.slow.dz--reduced .dz__lens { opacity: 1; transition: none; }
 /* 结局马上要写字：骰子跟那两个大字一起走，宠物后走 */
 .out.swift .dz__cv, .out.swift .dz__lens .dz__dot { opacity: 0; transition: opacity .2s linear; }
 /* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
-.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly, .back .dz__bit { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly, .back .dz__tile, .back .dz__bit { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
 /* 不知道缩到哪儿：两颗都不缩，整层一起淡掉，和收场一样 */
 .back .dz__lens { transition: opacity .12s linear; }
@@ -65,6 +65,12 @@
 /* 飞进骰子的那一份：平时看不见，飞的时候才出来 */
 .dz__bit { position: absolute; z-index: 6; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0; pointer-events: none; }
 .dz__bit.on { opacity: 1; }
+.dz__tile { position: absolute; z-index: 6; margin: -12px; pointer-events: none; color: var(--how); }
+.dz__token { display: block; width: 24px; height: 24px; }
+.dz__plus { position: absolute; left: 16px; top: 14px; font-size: 13px; font-weight: 800; }
+.dz__dim { opacity: .32; }
+.dz__return { animation-name: dz-return; animation-fill-mode: backwards; }
+@keyframes dz-return { 0% { transform: translateY(-38px) scale(.35); opacity: 0; } 74% { transform: translateY(3px) scale(1.08); opacity: 1; } 100% { transform: translateY(0) scale(1); } }
 .dz__ic { width: 30px; height: 30px; }
 /* 它那颗旁边挂的「+4」：骰子上最多 20，门槛更高就挂在外面 */
 .dz__more { position: absolute; left: 0; top: 0; z-index: 2; color: var(--how); font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px var(--low); pointer-events: none; } /* ds-ok */

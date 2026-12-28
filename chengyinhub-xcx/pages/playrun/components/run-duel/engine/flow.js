@@ -4,7 +4,7 @@
    输出：emit(谁, 做什么, ...)，谁 = die rival pet ui win cam nudge feel act done。示范什么时候开始、收掉只发 nudge，几秒一次由 core/nudge.js 数。
    时间全部走 now()，自己不起定时器，由外面每帧调 tick()。 */
 'use strict';
-const { BEAT, BIG, NET, IDLE, HINT, SAY } = require('./beat.js'), { words } = require('../../../core/pet-words.js');
+const { BEAT, BIG, NET, IDLE, HINT, SAY } = require('./beat.js'), { words, WHY } = require('../../../core/pet-words.js');
 const EDGE = '别停那儿！', F = require('./fields.js'), { pullBack } = require('../../run-die/engine/roll.js');
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -60,17 +60,20 @@ function createFlow(o) {
   const pet = (a, ...r) => emit('pet', a, ...r), foe = v => emit('rival', 'heat', v), heat = v => emit('die', 'heat', v);
   const act = a => emit('act', a.type, a.payload);
   const mine = s => (s.die && !s.die.final ? s.die.bonus.filter(b => b.k !== 'luck') : s.hand);   // 掷之前摆出来的那几条
-  let rowKey;
+  let rowKey, deeds;
+  const packed = (list, q) => kind === 'mid' && !(q && q.mode) && list.length && list.every(b =>
+    Number.isInteger(b.n) && b.n > 0 && b.n <= ({ hp: 5, deed: 3, clue: 2, side: 2 })[b.k] && b.label === WHY[b.k]);
   const setRow = (list, q) => {
     const why = F.tell(q), key = JSON.stringify([why, list]);
     if (key === rowKey) return;
-    row = list; rowKey = key; emit('ui', 'row', list, why);
+    row = list; rowKey = key; emit('ui', 'row', list, why, packed(list, q) ? deeds : null);
   };
 
   /* ---------- 进场 ---------- */
   function open(run) {
     const s = F.read(run, kind);
     if (!s || s.off || s.error) { st = 'done'; result = { kind, off: true }; emit('done', result); return; }
+    deeds = run.deeds || [];
     S = s; ver = s.ver; sid = s.sid; luck = s.luck; sta = s.sta; if ((s.die || s.ahead || {}).mode) emit('die', 'pair'); setRow(mine(s), s.die || s.ahead);   // 先有第二颗，才知道右边空多宽
     const d = s.die;
     if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'gone'); return finish(true); }   // 掷过了，回来接着分点：两颗早就收走了，不再摆出来
@@ -247,6 +250,7 @@ function createFlow(o) {
     feel(d.crit ? 'crit' : 'slam'); say(''); pet('ln', 0); heat(1);
     if (!sure && plus) { pet('sq', -0.05); pet('act', 'sniff'); } else pet('watch');
     if (d.lucky) {      // 落在幸运面上：小得可怜，看着就是输。它先得意，停一口气，剩下的归输赢组
+      if (kind === 'mid') emit('ui', 'dim');
       heat(0); foe(1); pet('sq', 0); pet('home', 7); say(SAY.fool(n), BEAT.fool[0] + 120);
       later(130, () => { pet('act', 'talk', BEAT.fool[0]); pet('squash', 3); emit('rival', 'hop', 8); });
       later(BEAT.fool[0] + 130, () => { pet('pose', 'idle', 8); later(BEAT.fool[1], verdict); });
@@ -264,6 +268,13 @@ function createFlow(o) {
     let sum = n, li = -1, lv = 0, red = false; if (d.ok && !sure) list.forEach((b, i) => { sum += b.n; if (li < 0 && b.n > 0 && sum >= d.need) li = i; });
     const tail = !d.ok && near ? B.near : B.tail, room = B.all - B.hold - B.wing - tail - (li < 0 ? 0 : B.breath);
     const gap1 = Math.min(B.gap, room / Math.max(1, left - 1)), at = i => B.hold + (list[i].n < 0 ? 0 : B.wing) + i * gap1 + (li >= 0 && i >= li ? B.breath : 0);
+    // 路上的常规加成按回执逐条入账。有扣分、双骰时保留原来的原因和顺序。
+    const A = BEAT.trail, compact = packed(list, d);
+    const count = li < 0 ? left : li, span = Math.min(A.span, 150 + Math.max(0, count - 2) * 100);
+    const launch = i => {
+      const u = count > 1 ? i / (count - 1) : 0;
+      return B.hold + span * u * (1.15 - .15 * u);
+    };
     const show = (leap, step) => {
       emit('die', 'face', String(tot), { ms: 90 }); emit('die', 'kick', leap ? 1.3 : 1.1); emit('feel', leap ? 'leap' : 'tick', step);
       if (leap) { emit('die', 'glow', true); heat(1); pet('puffAt', 5); emit('rival', 'hop', 9); foe(0.3); pet('step', 3, -0.8, 9); pet('squash', -7); emit('cam', 'to', 0, 0); pet('pose', 'idle', 10); }
@@ -271,13 +282,18 @@ function createFlow(o) {
     };
     rush = false; emit('ui', 'sum');
     list.forEach((b, i) => {
-      const down = b.n < 0, t = at(i), fly = () => emit('ui', 'fly', i, reduced ? 0 : B.wing);
-      if (i === li) later(t - B.wing - B.breath, () => { heat(0.4); foe(1); say(SAY.wait, 620); pet('pose', 'walkb', 1); pet('sq', -0.12); later(B.breath * 0.6, () => { pet('pose', 'walkq', 1); pet('sq', 0); }, true); }, true);
-      if (!down) later(t - B.wing, fly, true);
+      if (compact && li >= 0 && i > li) return;
+      const wing = compact ? (i === li ? A.leap : A.wing) : B.wing, breath = compact ? A.pause : B.breath;
+      const start = i === li ? (i ? launch(i - 1) + A.wing : B.hold) + breath : launch(i);
+      const spread = compact && i !== li && b.n > 1 && (b.k === 'hp' || b.k === 'deed') ? A.spread : 0;
+      const down = b.n < 0, t = compact ? start + wing : at(i), fly = () => emit('ui', 'fly', i, reduced ? 0 : wing + spread);
+      if (i === li) later(t - wing - breath, () => { heat(0.4); foe(1); say(SAY.wait, 620); pet('pose', 'walkb', 1); pet('sq', -0.12); later(breath * 0.6, () => { pet('pose', 'walkq', 1); pet('sq', 0); }, true); }, true);
+      if (!down) later(t - wing - spread, fly, true);
       later(t, () => {
         left--; tot += b.n; if (!left) tot = d.total;            // 合计对不上，以服务器为准
         lv += down ? -1 : 1; if (down) fly(); emit('ui', 'hit', i);
         if (down !== red && i !== li) { red = down; emit('die', 'glow', down ? false : null); }      // 扣的那条往红走，加回来就褪掉
+        if (compact && i === li && left) { left = 0; tot = d.total; emit('ui', 'all'); }
         show(i === li, lv); if (!left) end(tail);
       }, true);
     });
