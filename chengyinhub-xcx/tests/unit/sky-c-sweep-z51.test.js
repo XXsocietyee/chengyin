@@ -60,6 +60,7 @@ const KIT_BACKS = [
   ['pages/playkit/components/play-stage', /st--sky/, /\.st--sky \.st__back::after \{([^}]*)\}/],
   ['pages/playkit/components/medal-screen', /is-sky/, /\.md__back\.is-sky::after \{([^}]*)\}/],
   ['pages/playkit/components/playkit-dailysign', /is-sky/, /\.ds__back\.is-sky::after \{([^}]*)\}/],
+  ['pages/playkit/components/playkit-qa', /is-sky/, /\.cyb--at\.is-sky::after \{([^}]*)\}/],
 ];
 
 test('类5 · 玩法组件(样式隔离,故事页那条够不到)里每一枚 .cyb 都有 Skyline 门控的居中 92% 填色', () => {

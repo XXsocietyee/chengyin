@@ -373,6 +373,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      if (this.renderer === 'skyline') this.setData({ _sky: true });
       const f = this.data.still;
       if (!f) return;
       const { gkLookClass, lookClassOfHost } = require('../../utils/gk-look-host.js');

@@ -14,6 +14,7 @@
 /* 底色由 stage 的皮肤类给(skin-qa / skin-qadark),这里只继承墨色 —— 
    壳自己再写一份 background 的话,改皮肤要改两处,迟早对不上 */
 .qa { color: var(--gk-ink, var(--ink)); }
+.cyb--at.is-sky::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
 
 /* 题干在顶上(原型 .hdr 落在 84px),答题区在题干和按钮中间那块空里居中 */
 /* 故事流内嵌题干是 .nx__play .gk__t:22px / 700 / 1.5,下距 18px。字号走稿值 22px 的 sheet-title(新代不许裸 rpx)。 */

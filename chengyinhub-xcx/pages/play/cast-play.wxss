@@ -86,7 +86,7 @@
 .casttoast__tx{ font-size:var(--cy-type-card-title); opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* 拾取惊喜弹窗与飞入背包(620ms cubic-bezier(.5,0,.6,1) · 弹跳 320ms · 红点 750ms) */
-.castpick{ position:fixed; z-index:150; inset:0; display:flex; align-items:center; justify-content:center; padding:48rpx; background:rgba(0,0,0,.45); }
+.castpick{ position:fixed; z-index:150; top:0; right:0; bottom:0; left:0; display:flex; align-items:center; justify-content:center; padding:48rpx; background:rgba(0,0,0,.45); }
 .castpick__card{ position:relative; width:100%; max-width:560rpx; padding:48rpx 40rpx; border-radius:var(--cy-radius-xl); background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); text-align:center; box-shadow:0 24rpx 64rpx rgba(0,0,0,.4); }
 .castpick__line{ display:block; font-size:30rpx; opacity:.8; }
 .castpick__name{ display:block; margin-top:16rpx; font-size:40rpx; font-weight:600; }
@@ -101,14 +101,14 @@
 .pb-cast{ display:grid; grid-template-columns:1fr 1fr; gap:24rpx; }
 .pb-cast__card{ position:relative; height:412rpx; border-radius:var(--cy-radius-2xl); overflow:hidden; background:rgba(127,127,127,.16); color:var(--cy-color-play-story-cta-fg); transition:transform .16s; }
 .pb-cast__card:active{ transform:scale(.96); }
-.pb-cast__av{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.pb-cast__av{ position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%; object-fit:cover; }
 .pb-cast__av--i{ display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:600; color:var(--cy-color-play-story-cta-fg); }
-.pb-cast__card::after{ content:""; position:absolute; inset:0; background:linear-gradient(transparent 48%, rgba(0,0,0,.82)); pointer-events:none; }
+.pb-cast__card::after{ content:""; position:absolute; top:0; right:0; bottom:0; left:0; background:linear-gradient(transparent 48%, rgba(0,0,0,.82)); pointer-events:none; }
 .pb-cast__copy{ position:absolute; z-index:2; left:28rpx; right:24rpx; bottom:24rpx; display:flex; flex-direction:column; gap:4rpx; }
 .pb-cast__name{ font-size:40rpx; font-weight:600; line-height:1.25; color:var(--cy-color-play-story-cta-fg); }
 .pb-cast__id{ font-size:26rpx; color:rgba(255,255,255,.82); }
 .pb-cast__card.is-unmet .pb-cast__av{ filter:blur(16px) brightness(.4) saturate(.5); transform:scale(1.25); }
-.pb-cast__card.is-unmet::before{ content:"?"; position:absolute; z-index:3; inset:0; display:flex; align-items:center; justify-content:center; font-size:92rpx; font-weight:600; color:rgba(255,255,255,.55); }
+.pb-cast__card.is-unmet::before{ content:"?"; position:absolute; z-index:3; top:0; right:0; bottom:0; left:0; display:flex; align-items:center; justify-content:center; font-size:92rpx; font-weight:600; color:rgba(255,255,255,.55); }
 .pb-cast__card.is-unmet::after{ background:none; }
 .pb-cast__dot{ position:absolute; z-index:3; right:20rpx; top:20rpx; min-width:24rpx; height:24rpx; border-radius:12rpx; background:#f0392b; }
 
