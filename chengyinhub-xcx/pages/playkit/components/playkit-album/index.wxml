@@ -7,15 +7,15 @@
       bindtouchstart="{{gs.edgeStart}}" bindtouchmove="{{gs.edgeMove}}" bindtouchend="{{gs.edgeEnd}}" bindtouchcancel="{{gs.edgeEnd}}"
       bindtransitionend="{{gs.edgeSettle}}" data-glayer="1" data-close="close" data-rm="{{reducedMotion}}">
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="close">
-  <view class="gk {{gkInl ? 'gk--inl' : ''}} al-k {{reducedMotion ? 'gk--reduced al-k--reduced' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
+  <view class="gk {{gkInl ? 'gk--inl' : ''}} al-k {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced al-k--reduced' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">相册</view>
+    <view class="gk__k" wx:if="{{!fullPlay}}">相册</view>
     <view class="gk__t">{{title || '相册'}}</view>
 
     <view class="al" aria-role="img" aria-label="第 {{cur + 1}} 张{{images[cur].line ? '：' + images[cur].line : ''}}">
       <image class="al__img {{imgIn && imgOn['p' + cur] ? 'al__img--in' : ''}}" wx:if="{{images[cur].url}}" src="{{images[cur].url}}" mode="aspectFill" data-fade-key="p{{cur}}" bindload="onImgFadeLoad" />
     </view>
-    <view class="sub c" wx:if="{{count}}">{{cur + 1}} / {{count}}</view>
+    <view class="sub c" wx:if="{{count && !fullPlay}}">{{cur + 1}} / {{count}}</view>
     <view class="sub c album__line" wx:if="{{images[cur].line}}">{{images[cur].line}}</view>
 
     <!-- 完成相册(线上规则,原型没有):交照片的状态一行 + 主动作一颗;已交过只读一句 -->
@@ -28,21 +28,21 @@
         <text wx:elif="{{uploadFailure === 'reselect'}}" aria-live="polite">这张照片没能上传，请重新选择照片</text>
       </view>
       <view class="acts album__acts">
-        <view wx:if="{{uploaded || uploadFailure === 'retry'}}" class="sbtn2" bindtap="choosePhoto" aria-role="button" aria-label="重新选择照片" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">重新选择照片</view>
-        <view bindtap="onCta" class="sbtn2 pri album__cta" aria-role="button" aria-label="{{uploadFailure === 'review_pending' ? '查看/重试审核，批准后提交相册' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'rejected' || uploadFailure === 'reselect' ? '重新选择照片' : '拍照或选择照片'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">{{uploadFailure === 'review_pending' ? '查看/重试审核' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'reselect' || uploadFailure === 'rejected' ? '重新选择照片' : '拍照或选择照片完成相册'}}</view>
+        <view wx:if="{{uploaded || uploadFailure === 'retry'}}" class="sbtn2" bindtap="choosePhoto" aria-role="button" aria-label="重新选择照片" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">重新选择照片</view>
+        <view bindtap="onCta" class="sbtn2 pri album__cta" aria-role="button" aria-label="{{uploadFailure === 'review_pending' ? '查看/重试审核，批准后提交相册' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'rejected' || uploadFailure === 'reselect' ? '重新选择照片' : '拍照或选择照片'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">{{uploadFailure === 'review_pending' ? '查看/重试审核' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'reselect' || uploadFailure === 'rejected' ? '重新选择照片' : '拍照或选择照片完成相册'}}</view>
       </view>
     </view>
 
     <!-- 原型:「看完了」出来后两颗翻页钮还在(结果块接在它们下面),可以接着翻 -->
-    <view class="acts" wx:if="{{count}}">
-      <view class="sbtn2" bindtap="onPrev" aria-role="button" aria-label="上一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">上一张</view>
-      <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
+    <view class="acts" wx:if="{{count && (!fullPlay || (!done && !gres.ok && (count > 1 || !completionEnabled)))}}">
+      <view class="sbtn2" wx:if="{{!fullPlay || count > 1}}" bindtap="onPrev" aria-role="button" aria-label="上一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">上一张</view>
+      <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="{{fullPlay && count === 1 ? '看完了' : '下一张'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">{{fullPlay && count === 1 ? '看完了' : '下一张'}}</view>
     </view>
 
-    <view class="gres pk-in gres--ok" wx:if="{{(gres && gres.ok) || (completionEnabled && done)}}" aria-role="status">
+    <view class="gres pk-in gres--ok" wx:if="{{!fullPlay && ((gres && gres.ok) || (completionEnabled && done))}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-start-time="0" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

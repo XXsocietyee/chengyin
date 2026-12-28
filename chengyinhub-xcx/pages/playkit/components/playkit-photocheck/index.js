@@ -130,10 +130,19 @@ Component({
   },
   lifetimes: {
     attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && host.kit.type === 'photocheck' && !host.carol && !host.inline && !this.data.inline && !this.data.uploadDirect) {
+        this.setData({ fullPlay: true });
+      }
       const top = capsuleSafeTop();
       if (top !== this.data.viewfinderTop) this.setData({ viewfinderTop: top });
       this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
+    },
+    ready() {
+      const d = this.data;
+      if (d.show && d.fullPlay && d.verdictKind) this._setVerdict(d.verdictKind === 'ok' ? 'win' : 'fail');
     },
     detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); clearTimeout(this._resT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
@@ -391,9 +400,15 @@ Component({
     },
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
+      if (this.data.fullPlay && this.data.sending) return;
       if (!(this.data.allowSkip || this.data.recordOnly || this.data.skipOffer) || this.data.busy || this.data.judging || this.data.passed) return;
       // 1219 R6 BUG-16:以前先弹「不拍照，继续？」确认框 —— 框画在页面上、压着原生相机,安卓上点哪都被相机吃掉,玩家卡死只能返回。
       // 照识物卡:链接字本身就说清了,点了就走
+      if (this.data.fullPlay) {
+        const now = Date.now();
+        if (now < this._skipUntil) return;
+        this._skipUntil = now + 600;
+      }
       this.triggerEvent('textconfirm');
     },
 

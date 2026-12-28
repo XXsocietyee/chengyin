@@ -121,6 +121,11 @@ Component({
   },
   lifetimes: {
     attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && host.kit.type === 'photocheck' && !host.carol && !host.inline) {
+        this.setData({ fullPlay: true });
+      }
       // 面板顶边避开微信胶囊:与 cy-proto-cam 同一条算式
       let topSafe = 96;
       try {
@@ -208,7 +213,7 @@ Component({
       this._before = null;
       this._pending = null;
       this.setData({
-        phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
+        phase: 'cam', camOn: !this._camErr && !liveCam.isDevtools(), busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
         head: String(this.data.title || '').trim() || '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
       });
     },
@@ -247,6 +252,11 @@ Component({
       if (this.data.busy || this.data.passed || !(this.data.allowSkip || this.data.skipOffer)) return;
       if (this.data.phase !== 'cam' && this.data.phase !== 'taken' && this.data.phase !== 'retry') return;
       this._pending = null;
+      if (this.data.fullPlay) {
+        const now = Date.now();
+        if (now < this._skipUntil) return;
+        this._skipUntil = now + 600;
+      }
       this.triggerEvent('skip');
     },
     onMoreSelect(e) {

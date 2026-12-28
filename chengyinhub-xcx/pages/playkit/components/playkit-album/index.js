@@ -32,7 +32,7 @@ Component({
     done: { type: Boolean, value: false, observer(value, old) {
       if (value && this.data.show) this._setVerdict('win');
       // 凭证相册由玩家点「继续」，不在结果卡刚升起时自动关闭。
-      if (this.data.completionEnabled) return;
+      if (this.data.completionEnabled || this.data.fullPlay) return;
       if (value && old === false && this.data.show && this._shownAt && Date.now() - this._shownAt > 500) {
         clearTimeout(this._doneTimer);
         this._doneTimer = setTimeout(() => { if (this.data.show && this.data.done) this.close(); }, 1200);
@@ -47,7 +47,9 @@ Component({
     attached() {
       const owner = this.selectOwnerComponent && this.selectOwnerComponent();
       this._carol = !!(owner && owner.data && owner.data.carol);
+      if (owner && owner.data && owner.data.kit && !owner.data.inline && !this._carol) this.setData({ fullPlay: true });
     },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
     detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); },
   },
   methods: {
@@ -65,12 +67,14 @@ Component({
       this._inTimer = setTimeout(() => { this._inTimer = null; this.setData({ imgIn: true }); }, 30);
     },
     onPrev() {
+      if (this.data.fullPlay && (this.data.done || this.data.gres?.ok)) return;
       if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
       if (n < 2) return;
       this._paint((this.data.cur + n - 1) % n);
     },
     onNext() {
+      if (this.data.fullPlay && (this._seenTimer || this.data.done || this.data.gres?.ok)) return;
       if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
       if (!n) return;
@@ -84,11 +88,20 @@ Component({
     },
     close() { this._clearSeen(); this._setVerdict(''); this.triggerEvent('close'); },
     onCta() {
+      if (this.data.shotOpen || this._confirming) return;
+      if (this.data.fullPlay) {
+        const now = Date.now();
+        if (!this.data.show || this.data.done || now < this._ctaUntil) return;
+        this._ctaUntil = now + 600;
+      }
       if (!this.data.completionEnabled || this.data.done) { this.close(); return; }
       if (this.data.uploadFailure === 'review_pending') {
+        this._confirming = true;
         modal.show({ title: '查看/重试审核', content: '照片尚未提交相册。将查看原照片的审核结果；若已被拒绝或暂不可用，可能重新提交审核。审核批准后才会提交相册。', confirmText: '查看重试',
+          complete: () => { this._confirming = false; },
           success: res => {
-            if (res.confirm && this.data.completionEnabled && !this.data.done
+            this._confirming = false;
+            if (res.confirm && (!this.data.fullPlay || this.data.show) && this.data.completionEnabled && !this.data.done
                 && this.data.uploadFailure === 'review_pending') this.triggerEvent('submit');
           } });
         return;
@@ -103,6 +116,7 @@ Component({
       this.setData({ shotOpen: true });
     },
     onShotPicked(e) {
+      if (this.data.fullPlay && (!this.data.shotOpen || !this.data.show || this.data.done)) return;
       this.setData({ shotOpen: false });
       const d = (e && e.detail) || {};
       if (d.tempFilePath) this.triggerEvent('shoot', { tempFilePath: d.tempFilePath, size: d.size });

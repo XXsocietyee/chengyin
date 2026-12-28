@@ -43,6 +43,12 @@ Component({
     draftKey: { type: String, value: '' },
   },
   lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const host = owner && owner.data;
+      if (host && host.kit && !host.inline && !host.carol) this.setData({ fullPlay: true });
+    },
+    ready() { if (this.data.fullPlay && this.data.show && this.data.done) this._setVerdict('win'); },
     detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
   },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
@@ -146,8 +152,10 @@ Component({
 
     /** 头像只是**选一张**:上传是两步走,页面传完把地址写回 avatarUrl 属性 */
     onAvatar() {
-      if (this.data.done) return;
+      if (this.data.done || this._choosing) return;
+      this._choosing = true;
       wx.chooseMedia({
+        complete: () => { this._choosing = false; },
         count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};

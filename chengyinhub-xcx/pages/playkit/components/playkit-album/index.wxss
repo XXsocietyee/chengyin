@@ -28,3 +28,10 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
+
+/* 整屏把题目和操作区分开，内嵌仍随内容排。 */
+.kit-full .gk__t { margin-bottom: auto; padding: 0 0 18px; }
+.kit-full .acts { margin-top: 18px; }
+.kit-full .sbtn2 { min-height: 44px; }
+.kit-full .al { max-height: 54vh; align-self: center; max-width: 40.5vh; }
+.kit-full .acts .sbtn2 { padding: 0 12px; }

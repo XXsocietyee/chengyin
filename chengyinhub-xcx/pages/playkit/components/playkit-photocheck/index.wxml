@@ -12,8 +12,8 @@
      「跳过拍照」原型恒在;正式只有只记录站相机被拒后才有(服务端合同:审核站不能跳过),其余状态右边留空。 -->
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <wxs module="pop" src="./pop.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose" style="{{veiled || moreShow ? 'display:none;' : ''}}{{inline ? '' : '--pk-back-display:none;--pk-stage-bg:transparent;--pk-world-display:none;--pk-fullin-o:1;--pk-fullin-t:none'}}">
-  <view class="pc{{_sky ? ' k--sky' : ''}} {{inline ? 'pc--inline' : 'pc--full'}} {{passed && card ? 'pc--card' : ''}} {{passed ? 'pc--passed' : 'pc--np'}} {{leaving ? 'pc--leaving' : ''}} {{washed ? 'pc--washed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose" style="{{veiled || moreShow ? 'display:none;' : ''}}{{fullPlay ? '--pk-stage-bg:#06050c;--pk-world-display:none;--pk-fullin-o:1;--pk-fullin-t:none' : inline ? '' : '--pk-back-display:none;--pk-stage-bg:transparent;--pk-world-display:none;--pk-fullin-o:1;--pk-fullin-t:none'}}">
+  <view class="pc {{fullPlay ? 'pc--world' : ''}}{{_sky ? ' k--sky' : ''}} {{inline ? 'pc--inline' : 'pc--full'}} {{passed && card ? 'pc--card' : ''}} {{passed ? 'pc--passed' : 'pc--np'}} {{leaving ? 'pc--leaving' : ''}} {{washed ? 'pc--washed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
     <view class="pc__dim" aria-hidden="true"></view>
     <view class="pc__pop" change:go="{{pop.drop}}" go="{{!show || inline ? 0 : (leaving ? 2 : 1)}}" data-rm="{{reducedMotion || _sky ? 1 : 0}}" aria-role="dialog" aria-label="拍照">
       <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || (aim ? '' : lastUrl) ? 'is-taken' : ''}}">
@@ -32,19 +32,26 @@
         <image wx:if="{{frameUrl && !outlineFailed && liveCam && !passed && !pendingPath && !sentPath && (aim || !lastUrl)}}" class="pc__outline" src="{{frameUrl}}" mode="aspectFit"
                style="opacity:{{frameOpacity / 100}}" binderror="onOutlineError" aria-role="img" aria-label="要套进去的轮廓" />
       </view>
-      <view class="pc__ttl" wx:if="{{inline}}">{{title || '拍一张'}}</view>
+      <block wx:if="{{fullPlay}}">
+        <view class="finder {{pendingPath || sentPath || (aim ? '' : lastUrl) ? 'finder--taken' : ''}}" aria-hidden="true">
+          <view class="finder__tl"></view><view class="finder__tr"></view>
+          <view class="finder__bl"></view><view class="finder__br"></view>
+        </view>
+        <view class="finder__tag" aria-role="status">{{pendingPath || sentPath || (aim ? '' : lastUrl) ? '已拍下' : '取景中'}}</view>
+      </block>
+      <view class="pc__ttl" wx:if="{{inline || fullPlay}}">{{title || '拍一张'}}</view>
     </view>
 
     <view class="pc__box pe">
       <view class="pc__sub" wx:if="{{inline && shotNote && !verdict && !uploadFail}}">{{shotNote}}</view>
       <view class="pc__verdict pk-in pc__verdict--{{verdictKind}}{{verdictKind === 'no' ? '' : ' pc__verdict--w'}}" wx:if="{{verdict}}">{{verdict}}</view>
-      <cy-gk-mark class="pc__mark pk-in" wx:if="{{passed && verdictKind === 'ok'}}" ok="{{true}}" size="big" />
+      <cy-gk-mark class="pc__mark pk-in" wx:if="{{!fullPlay && passed && verdictKind === 'ok'}}" ok="{{true}}" size="big" />
       <view class="pc__verdict pk-in pc__verdict--no" wx:if="{{uploadFail && !verdict && !passed}}" aria-role="status">{{uploadFail}}</view>
       <view class="pc__reason pk-in pk-in--2" wx:if="{{reason}}">{{reason}}</view>
       <view class="pc__reason pk-in" wx:if="{{verifiedNote}}">{{verifiedNote}}</view>
       <view class="pc__tries" wx:if="{{rewardNote}}">{{rewardNote}}</view>
       <!-- AI 参考分:只在服务端回执真带了分(aiScore.score > 0)时出现;客户端不造分。最终以作者审核为准(原型 .aicard) -->
-      <view class="pc__ai pk-in" wx:if="{{aiScore && aiScore.score > 0}}" aria-role="text" aria-label="AI 参考分 {{aiScore.score}}，{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}">
+      <view class="pc__ai pk-in" wx:if="{{!fullPlay && aiScore && aiScore.score > 0}}" aria-role="text" aria-label="AI 参考分 {{aiScore.score}}，{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}">
         <text class="pc__ai-n">AI 参考分 {{aiScore.score}}</text><text class="pc__ai-s">{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}</text>
       </view>
       <view class="pc__tries" wx:if="{{triesLabel && !verdict && !reason && !uploadFail}}">{{triesLabel}}</view>
@@ -61,48 +68,48 @@
       </view>
 
       <!-- 底栏(原型 .pv__bar):1fr | 快门 / 提交 | 1fr。左:从相册选(拍下后换成 重拍,交出去等判时两颗都在、都压暗);右:跳过拍照(只记录站相机被拒后才有) -->
-      <view class="pc__bar" wx:if="{{inline && !passed}}">
+      <view class="pc__bar" wx:if="{{(inline || fullPlay) && !passed}}">
         <view class="pc__side">
         <view class="pc__again {{judging || sending ? 'g-btn--disabled' : ''}}" wx:if="{{pendingPath || sending || (judging && sentPath)}}" bindtap="onRetake"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{judging || sending ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="重拍" hover-class="pc--press" hover-stay-time="80">重拍</view>
+              aria-role="button" aria-label="重拍" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">重拍</view>
         <view class="pc__lnk" wx:elif="{{!cameraOnly && !judging && !busy && !resubmit}}" bindtap="onPickAlbum"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="从相册选一张" hover-class="pc--press" hover-stay-time="80">从相册选</view>
+              aria-role="button" aria-label="从相册选一张" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">从相册选</view>
         </view>
         <view class="{{!pendingPath && !resubmit && !judging && !sending ? 'pc__shutter' : 'pc__go'}} {{busy || judging || passed ? 'g-btn--disabled' : ''}} {{sending ? 'g-btn--disabled' : ''}}" bindtap="onShoot"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{busy || judging || sending || passed ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy || sending ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-stay-time="80">
+              aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy || sending ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">
           <view wx:if="{{!pendingPath && !resubmit && !judging && !sending}}" class="pc__shutter-i"></view>
           <text wx:elif="{{inline}}">{{judging ? (recordOnly ? '保存中…' : '审核中…') : (pendingPath || sending ? '提交' : '重新提交')}}</text>
           <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
         </view>
-        <view class="pc__side pc__side--r"><view class="pc__lnk pc__lnk--r" wx:if="{{(allowSkip || skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
+        <view class="pc__side pc__side--r"><view class="pc__lnk pc__lnk--r" wx:if="{{(allowSkip || skipOffer) && !passed && !judging && (!fullPlay || !sending)}}" bindtap="onTextConfirm"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view></view>
+              aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">{{fullPlay ? '跳过拍照' : '不拍照，继续'}}</view></view>
       </view>
-      <view class="pc__cont pk-in" wx:if="{{passed && !inline}}" bindtap="onClose"
+      <view class="pc__cont pk-in" wx:if="{{passed && !inline && (!fullPlay || degraded)}}" bindtap="onClose"
             bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}"
-            aria-role="button" aria-label="继续" hover-class="pc--press" hover-stay-time="80">继续</view>
+            aria-role="button" aria-label="继续" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">继续</view>
     </view>
 
     <!-- 1219 R6 BUG-15:照识物卡,「不拍照，继续」在快门栏上方常驻一条链接(以前藏在 ⋯ 里);太暗那一句再往上一行 -->
-    <view class="pc__skip" wx:if="{{!inline && (allowSkip || skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
-          aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view>
+    <view class="pc__skip" wx:if="{{!inline && !fullPlay && (allowSkip || skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
+          aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">不拍照，继续</view>
     <view class="pc__dark {{!inline && (allowSkip || skipOffer) ? 'pc__dark--up' : ''}} {{inline ? 'pc__dark--in' : ''}}" wx:if="{{darkNote && !pendingPath && !passed && !judging}}" aria-role="status">太暗了，再拍一张</view>
     <!-- 业主 12-11(参考 IMG_1907):整屏取景 = 下方一张大圆角实景卡,三颗钮压在卡底:左 ‹ 返回(拍下后换 重拍)· 中快门(拍下后换 提交)· 右 ⋯(从相册选 / 跳过拍照) -->
-    <view class="pc__fbar" wx:if="{{!inline && !passed}}">
+    <view class="pc__fbar" wx:if="{{!inline && !fullPlay && !passed}}">
       <view class="pc__round {{judging || sending ? 'g-btn--disabled' : ''}}" wx:if="{{pendingPath || sending || (judging && sentPath)}}" bindtap="onRetake"
-            data-off="{{judging || sending ? 1 : 0}}" aria-role="button" aria-label="重拍" hover-class="pc--press" hover-stay-time="80"><text class="pc__round-t">重拍</text></view>
-      <view class="pc__round" wx:else bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事" hover-class="pc--press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
+            data-off="{{judging || sending ? 1 : 0}}" aria-role="button" aria-label="重拍" hover-class="pc--press" hover-start-time="0" hover-stay-time="80"><text class="pc__round-t">重拍</text></view>
+      <view class="pc__round" wx:else bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事" hover-class="pc--press" hover-start-time="0" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
       <view class="{{!pendingPath && !resubmit && !judging && !sending ? 'pc__shutter' : 'pc__go'}} {{busy || judging || sending ? 'g-btn--disabled' : ''}}" bindtap="onShoot"
             bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{busy || judging || sending ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
-            aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy || sending ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-stay-time="80">
+            aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy || sending ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-start-time="0" hover-stay-time="80">
         <view wx:if="{{!pendingPath && !resubmit && !judging && !sending}}" class="pc__shutter-i"></view>
         <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
       </view>
       <view class="pc__round" wx:if="{{(!cameraOnly && !judging && !busy && !resubmit && !pendingPath) || ((allowSkip || skipOffer) && !judging)}}" bindtap="onMore"
-            aria-role="button" aria-label="更多：从相册选{{(allowSkip || skipOffer) ? '、不拍照继续' : ''}}" hover-class="pc--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
+            aria-role="button" aria-label="更多：从相册选{{(allowSkip || skipOffer) ? '、不拍照继续' : ''}}" hover-class="pc--press" hover-start-time="0" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
       <view class="pc__round pc__round--ghost" wx:else aria-hidden="true"></view>
     </view>
   </view>

@@ -172,6 +172,10 @@ Component({
     },
   },
   lifetimes: {
+    ready() {
+      const d = this.data;
+      if (d.show && !d.inline && !d.carol && (d.scanned || d.overlayUrl || (normalizeKind(d.kind) !== '显形' && (d.reply || d.imageUrl || d.audioUrl)))) this._setVerdict('win');
+    },
     detached() {
       this._scanEpoch = (this._scanEpoch || 0) + 1;
       clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
@@ -209,7 +213,7 @@ Component({
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         this._scannedEpoch = epoch;
         this.triggerEvent('scanned', { code });
-        if (current()) this._sweep(epoch);
+        if (current() && !this.data.scanMatched) this._sweep(epoch);
       };
       this._read = read;
       this._currentScan = current;
@@ -375,7 +379,7 @@ Component({
         clearTimeout(this._sheetTimer);
         this.setData({ scanMatched: true, sheetIn: true });
         if (this.data.reducedMotion) this.closeSheet();
-        else this._sheetTimer = setTimeout(() => this.closeSheet(), 350);
+        else this._sheetTimer = setTimeout(() => this.closeSheet(), 600);
         return;
       }
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
