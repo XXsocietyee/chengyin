@@ -59,6 +59,7 @@ function normalizeMember(raw, index) {
     id: str(m.id),
     name: str(m.name),
     identity: str(m.identity),
+    gender: str(m.gender),
     avatarUrl: str(m.avatarUrl).trim(),
     color: COLORS.indexOf(m.color) >= 0 ? m.color : COLORS[(Number(index) || 0) % COLORS.length],
     voice: voice,
@@ -143,7 +144,7 @@ function memberIssues(member, others, chapterIds) {
   else if ((others || []).some(function (o) { return o && o.id !== m.id && str(o.name).trim() === name; })) {
     out.push({ field: 'name', message: '已经有叫「' + name + '」的角色' });
   }
-  if (len(str(m.identity).trim()) > IDENTITY_MAX) out.push({ field: 'identity', message: '一句话身份最多 ' + IDENTITY_MAX + ' 字' });
+  if (len(str(m.identity).trim()) > IDENTITY_MAX) out.push({ field: 'identity', message: '职业最多 ' + IDENTITY_MAX + ' 字' });
   var avatar = str(m.avatarUrl).trim();
   if (avatar && !MEDIA_URL.test(avatar)) out.push({ field: 'avatar', message: '头像没有上传成功，请重新选一张' });
   if (COLORS.indexOf(m.color) < 0) out.push({ field: 'color', message: '选一个颜色' });
@@ -152,7 +153,7 @@ function memberIssues(member, others, chapterIds) {
   else if (voice.mode === 'preset' && !presetLabel(voice.preset)) out.push({ field: 'voice', message: '选一种声音' });
   else if (voice.mode === 'record' && !MEDIA_URL.test(str(voice.url).trim())) out.push({ field: 'voice', message: '录音还没有上传，请重录' });
   var clues = Array.isArray(m.clues) ? m.clues : [];
-  if (clues.length > MAX_CLUES) out.push({ field: 'clues', message: '「你知道的」最多 ' + MAX_CLUES + ' 条' });
+  if (clues.length > MAX_CLUES) out.push({ field: 'clues', message: '介绍最多 ' + MAX_CLUES + ' 条' });
   clues.forEach(function (c, i) {
     var text = str(c && c.text).trim();
     if (!text) out.push({ field: 'clue' + i, message: '第 ' + (i + 1) + ' 条还没写' });
@@ -242,6 +243,7 @@ function serializeCastConfig(cfgArg, chapterIds, options) {
       if (voice.mode === 'preset') voice.preset = m.voice.preset;
       if (voice.mode === 'record') voice.url = str(m.voice.url).trim();
       var row = { id: m.id, name: str(m.name).trim(), identity: str(m.identity).trim(), avatarUrl: str(m.avatarUrl).trim(), color: m.color, voice: voice };
+      if (str(m.gender).trim()) row.gender = str(m.gender).trim();
       var clues = (m.clues || []).map(function (c) { return { text: str(c.text).trim(), chapterId: c.chapterId == null ? null : c.chapterId }; });
       if (clues.length) row.clues = clues;
       var lines = {};
@@ -276,12 +278,13 @@ function cardView(cfg) {
 }
 
 /** 角色列表行 */
-function listView(cfg) {
+function listView(cfg, previews) {
   return ((cfg && cfg.cast) || []).map(function (m) {
     var voice = m.voice || {};
     return {
       id: m.id, name: str(m.name).trim() || '未命名角色', identity: str(m.identity).trim(),
-      initial: initialOf(m.name), color: m.color, img: shownAvatar(m.avatarUrl),
+      gender: str(m.gender).trim(), initial: initialOf(m.name), color: m.color,
+      img: (previews && previews[m.avatarUrl]) || shownAvatar(m.avatarUrl),
       voiceLabel: voice.mode === 'preset' ? presetLabel(voice.preset) : voice.mode === 'record' ? '自己录的' : '',
     };
   });
@@ -442,7 +445,7 @@ function clueChapterOptions(chapters) {
   (chapters || []).forEach(function (c) {
     if (!c || c.opening || c.ending) return;
     n += 1;
-    if (c.id == null || c.id === '') return;
+    if (!/^[1-9][0-9]{0,18}$/.test(str(c.id)) || (typeof c.id === 'number' && !Number.isSafeInteger(c.id))) return;
     out.push({ value: c.id, label: '第 ' + n + ' 章' + (str(c.name).trim() ? ' · ' + str(c.name).trim() : '') });
   });
   return out;
