@@ -6,6 +6,7 @@
    城市的灯管要取字的中线，得有 off；没有就画成实心的亮字。
    scale：画布被放大了几倍（像素比 × 自己的缩放）。阴影不跟着画布缩放，不传就向画布要，要不到按 1。 */
 const { skin, contrast } = require('../../skins/index.js');
+const pen = require('../q-kit/pen.js');   // 真机的画布认不到网络字体，字体到了就照轮廓描
 
 const PAD = 18;
 const LH = 1.42;
@@ -174,6 +175,9 @@ function scaleOf(ctx, o) {
 }
 const fontOf = (o) => (o.font ? '"' + String(o.font).replace(/["\\]/g, '') + '",' : '') + FALLBACK;
 
+/* 写一个字。手写体的轮廓读到了就描，没有就用系统字 */
+const say = (ctx, X, ch, size) => { if (X.pen) pen.fill(ctx, ch, 0, 0, size + 'px ' + X.face); else ctx.fillText(ch, 0, 0); };
+const rim = (ctx, X, ch, size) => { if (X.pen) pen.stroke(ctx, ch, 0, 0, size + 'px ' + X.face); else ctx.strokeText(ch, 0, 0); };
 function glyphs(ctx, X, fn) {
   X.on.forEach((c) => {
     ctx.save();
@@ -197,7 +201,7 @@ function glow(ctx, X, color, blur) {
     ctx.translate(c.x + c.w / 2 - far, c.y + X.l.lh / 2 + c.dy * X.fs + X.fs * 0.03);
     ctx.rotate(c.r);
     ctx.font = (X.fs * c.k).toFixed(2) + 'px ' + X.face;
-    ctx.fillText(c.c, 0, 0);
+    say(ctx, X, c.c, (X.fs * c.k).toFixed(2));
     ctx.restore();
   });
   ctx.restore();
@@ -269,7 +273,7 @@ function tubeOf(X, ch) {
   const w = TUBE, g = X.pad, b = new Uint8Array(w * w), at = new Map(), seg = [];
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = EM + 'px ' + X.face; /* ds-ok 取字形用 */
-  g.fillText(ch, w / 2, w / 2);
+  if (X.pen) pen.fill(g, ch, w / 2, w / 2, EM + 'px ' + X.face); else g.fillText(ch, w / 2, w / 2);
   const d = g.getImageData(0, 0, w, w).data;
   for (let y = 2; y < w - 2; y++) for (let x = 2; x < w - 2; x++) b[y * w + x] = d[(y * w + x) * 4 + 3] > 127 ? 1 : 0;
   thin(b, w);
@@ -295,7 +299,7 @@ function warm(l, o, face) {
   try {
     const cv = o.off(TUBE, TUBE), pad = cv.getContext('2d', { willReadFrequently: true });
     if (tubes.size && tubes.size + need.length > 240) { tubes.clear(); cv.width = cv.height = 1; return warm(l, o, face); }
-    need.forEach((ch) => tubeOf({ face, pad }, ch));
+    need.forEach((ch) => tubeOf({ face, pad, pen: !!o.font && pen.has(String(o.font)) }, ch));
     cv.width = cv.height = 1;
     return true;
   } catch (_) { return false; }
@@ -373,7 +377,7 @@ const MAT = {
     const C = X.C, a = C.lt ? 0.5 : 1, wet = X.on.some((c) => c.f > 0.02);
     if (wet && !X.own) fog(ctx, X);
     ctx.fillStyle = streak(ctx, X, C.k, 0.82);
-    glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
+    glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
     if (X.own) {
       ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.34)';
       specks(ctx, X, X.fs * 9, 0.62, 1);
@@ -389,7 +393,7 @@ const MAT = {
   paper(ctx, X) {
     const C = X.C;
     ctx.fillStyle = streak(ctx, X, C.k, 0.72);
-    glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
+    glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
     if (X.own) ctx.globalCompositeOperation = 'destination-over';
     glow(ctx, X, rgba(C.k, 0.42), 1.6);
     dwell(ctx, X, C.k, 0.22);
@@ -402,7 +406,7 @@ const MAT = {
     if (X.own) ctx.globalCompositeOperation = 'destination-out';
     if (X.own) { ctx.fillStyle = rgba(C.bg, 0.6); specks(ctx, X, X.fs * 6, 0.62, 2); stain(ctx, X); }
     ctx.fillStyle = C.bg; ctx.strokeStyle = C.bg; ctx.lineWidth = X.fs * 0.012;
-    glyphs(ctx, X, (c) => { ctx.fillText(c.c, 0, 0); ctx.strokeText(c.c, 0, 0); });
+    glyphs(ctx, X, (c) => { say(ctx, X, c.c, (X.fs * c.k).toFixed(2)); rim(ctx, X, c.c, (X.fs * c.k).toFixed(2)); });
     const l = X.l.lines[X.l.lines.length - 1], x0 = l.w * 0.52, x1 = Math.min(l.w, X.at - l.a) + 6;
     if (X.own && x1 > x0 + X.fs) {
       ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(C.bg, 0.7); ctx.beginPath();
@@ -426,16 +430,16 @@ const MAT = {
     }
     ctx.lineJoin = 'round';
     if (X.own) {
-      ctx.fillStyle = core; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
+      ctx.fillStyle = core; glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
       ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.075; /* ds-ok 擦除用 */
-      glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = C.neon; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
+      glyphs(ctx, X, (c) => rim(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
+      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = C.neon; glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
       ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.044; ctx.strokeStyle = '#000'; /* ds-ok 擦除用 */
-      glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = rgba(C.neon, 0.5); glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
+      glyphs(ctx, X, (c) => rim(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
+      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = rgba(C.neon, 0.5); glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
     } else {
-      ctx.fillStyle = core; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
-      ctx.strokeStyle = C.neon; ctx.lineWidth = fs * 0.036; glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
+      ctx.fillStyle = core; glyphs(ctx, X, (c) => say(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
+      ctx.strokeStyle = C.neon; ctx.lineWidth = fs * 0.036; glyphs(ctx, X, (c) => rim(ctx, X, c.c, (X.fs * c.k).toFixed(2)));
     }
     glow(ctx, X, rgba(C.neon, 0.5), 4);
     glow(ctx, X, rgba(C.neon, 0.42), 13);
@@ -444,14 +448,14 @@ const MAT = {
 };
 
 function draw(ctx, l, o, look) {
-  const C = tone(look, o.pal, o.colors), at = reach(l, o.p, o.cut), on = [], off = [], p = o.p == null ? 1 : clamp(+o.p || 0, 0, 1), mist = look === 'stardust' && p < 1;
+  const C = tone(look, o.pal, o.colors), at = reach(l, o.p, o.cut), on = [], off = [], p = o.p == null ? 1 : clamp(+o.p || 0, 0, 1), mist = look === 'stardust' && p < 1 && Array.from(l.text).length > 4;   // 就几个字：雾比字还大，看着像一块牌子，直接写
   let part = null;
   l.lines.forEach((q) => q.cells.forEach((c) => {
     const d = { c: c.c, x: c.x, w: c.w, y: q.y, k: c.k, dy: c.dy, r: c.r, d: c.d, a: c.a, f: 0, v: 1 };
     if (mist) { d.f = damp(l, p, c, at); d.v = ease(0.06, 0.62, 1 - d.f); }
     if (c.a < at - 0.01) { on.push(d); if (c.a + c.w > at + 0.01) part = { l: q, x: at - q.a }; } else off.push(d);
   }));
-  const X = { l, o, C, fs: l.fs, at, on, s: scaleOf(ctx, o), own: !!o.own, seed: seedOf(l.text), face: fontOf(o), piped: !!o.piped };
+  const X = { l, o, C, fs: l.fs, at, on, s: scaleOf(ctx, o), own: !!o.own, seed: seedOf(l.text), face: fontOf(o), pen: !!o.font && pen.has(String(o.font)), piped: !!o.piped };
   if (on.length) {
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
