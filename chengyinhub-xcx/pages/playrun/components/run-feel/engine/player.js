@@ -7,7 +7,7 @@ const PATIENCE = 400;   // 画布这么久还没好就不等了
 
 function makePlayer({ clock, out, view, skin, reduced }) {
   const o = { view, skin, reduced: !!reduced, show: false, over: false, duel: false }, seen = {}; let wait = [], cur = null, raf = 0, timer = 0, gap = 0, dead = false, open = false, row = null;
-  /* 过 ms 毫秒做一件事，回一个取消；时钟有 later 就用单个 setTimeout，假时钟退回 raf */
+  /* 过 ms 毫秒做一件事，回一个取消；时钟有 later 就用单个定时器，假时钟退回 raf */
   const after = (fn, ms) => {
     if (typeof clock.later === 'function') return clock.later(ms, fn);
     const due = clock.now() + ms; let id = 0; const loop = () => { if (clock.now() >= due) fn(); else id = clock.raf(loop); }; id = clock.raf(loop); return () => clock.caf(id);

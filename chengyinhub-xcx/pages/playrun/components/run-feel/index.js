@@ -54,7 +54,7 @@ Component({
       const both = {
         now: slow.now, caf: drop, free: () => { [...live.keys()].forEach(drop); slow.free(); },
         raf: fn => {
-          const id = ++n, r = { fast: this._fast || null, s: 0, f: 0, off: null }, go = () => { if (live.has(id)) { drop(id); fn(); } }, wait = r.fast ? 100 : 0;
+          const id = ++n, r = { fast: this._fast || null, s: 0, f: 0, off: null }, go = () => { if (live.has(id)) { drop(id); fn(); } }, wait = r.fast ? 100 : 16;
           live.set(id, r);
           if (typeof slow.later === 'function') r.off = slow.later(wait, go);
           else { const due = slow.now() + wait, watch = () => { if (slow.now() >= due) go(); else r.s = slow.raf(watch); }; r.s = slow.raf(watch); }

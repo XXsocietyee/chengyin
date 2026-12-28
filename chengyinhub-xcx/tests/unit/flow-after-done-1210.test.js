@@ -80,11 +80,11 @@ test('继续之前记下内嵌玩法块的高度再往下走;不是内嵌 / 正�
 
 test('挂钩:继续时撑住、重铺时归零并看要不要下滚;滚动动画跟减弱动效;不给布局属性加过渡', () => {
   const js = read('pages/play/index.js');
-  assert.match(js, /if \(game && this\.data\.playKit\.readyForBase\) this\._flowHoldKit\(\(\) => game\.continueBase\(\)\);/);
+  assert.match(js, /if \(game && \(force \|\| this\.data\.playKit\.readyForBase\)\) this\._flowHoldKit\(\(\) => game\.continueBase\(\)\);/);
   assert.match(js, /storyChat: false, flowHold: 0,/);
   assert.match(js, /this\.measureChapter\(\); this\._flowAfterDone\(freshOpen \|\| readOnly\);/);
   const wxml = read('pages/play/index.wxml');
-  const anim = /scroll-into-view="\{\{chapterGameAnchor\}\}" scroll-with-animation="\{\{([^"]*)\}\}">/.exec(wxml)[1], on = (d) => new Function('d', 'with(d){return (' + anim + ')}')(Object.assign({ reducedMotion: false, dice: { on: false }, chapterGate: { show: true }, chEnter: 'hold', order: 'gate' }, d));   // eslint-disable-line no-new-func
+  const anim = /scroll-into-view="\{\{chapterGameAnchor\}\}"(?: scroll-into-view-offset="[^"]*")? scroll-with-animation="\{\{([^"]*)\}\}">/.exec(wxml)[1], on = (d) => new Function('d', 'with(d){return (' + anim + ')}')(Object.assign({ reducedMotion: false, dice: { on: false }, chapterGate: { show: true }, chEnter: 'hold', order: 'gate' }, d));   // eslint-disable-line no-new-func
   assert.equal(on({}), true); assert.equal(on({ reducedMotion: true }), false); assert.equal(on({ dice: { on: true } }), false, '开了掷骰:封面盖着、章名入场时一步到位'); assert.equal(on({ dice: { on: true }, chapterGate: { show: false }, chEnter: '', order: 'read' }), true);
   assert.match(wxml, /class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" style="min-height:\{\{flowHold\}\}px">/);
   assert.ok(!/transition:[^;}]*min-height/.test(read('pages/play/index.wxss') + read('pages/play/flow.wxss')));
