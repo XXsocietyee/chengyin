@@ -10,15 +10,13 @@ const said = id => W.answer(id, {}).lines, only = id => said(id)[0], bare = t =>
 const MISS = {
   topic: () => [said('answer')],                                         // 问剧情、答案、走法：不告诉
   unsafe: () => [[only('story')], [W.SAY.chat[0]]],
-  again: () => [[only('cute')], [W.SAY.chat[2]], [W.SAY.chat[0]]],       // 慢、断网、出错：再说一遍也许就成了
-  rest: () => [[W.SAY.chat[2]], [W.SAY.chat[0]], [W.SAY.chat[1]]]        // 没开、次数用完：不招呼他再说
+  unheard: () => W.SAY.unheard.map(line => [line])
 };
-const GROUP = { topic: 'topic', unsafe: 'unsafe', off: 'rest', limit: 'rest' };
 const HURT = /难受|难过|想哭|不想活|想死|自杀|自残|活不下去|活着没意思|撑不住/;
 function miss(why, text, c, next) {
   if (HURT.test(text)) return W.answer('sad', c);                        // 心里难受的，不拿玩笑话接
   const same = why !== 'unsafe' && W.asks(c).find(q => bare(q.q) === bare(text)); if (same) return W.answer(same.id, c);
-  const k = GROUP[why] || 'again', a = MISS[k](); return { lines: a[next(k) % a.length], do: {} };
+  const k = why === 'topic' || why === 'unsafe' ? why : 'unheard', a = MISS[k](); return { lines: a[next(k) % a.length], do: {} };
 }
 
 /* 气泡放不下的，一句一句说。wide 是一个气泡放得下几个字；怎么拆在 core/lines.js，各场面同一处 */
@@ -51,7 +49,7 @@ function createChat(o) {
 /* 键盘上面还剩一截：它往后退几步，脚站在输入框上面，头上留一个气泡。退到 near=.35 还不够（小屏），整块地往上挪一点。
    top 是顶上那排的底，bar 是输入框的上沿 → {near, sink} */
 function stand(v, top, bar) {
-  const feet = bar - 10, high = v.tall * 1.3, k = (feet - v.hor) / (v.foot - v.hor), room = (feet - top - 64) / high, near = Math.round(Math.max(.35, Math.min(.99, k, room)) * 1000) / 1000;
+  const feet = bar - 10, high = v.tall * 1.3, k = (feet - v.hor) / (v.foot - v.hor), room = (feet - top - 64) / high, near = Math.round(Math.max(.35, Math.min(.99, 150 / v.tall, k, room)) * 1000) / 1000;
   return { near, sink: Math.max(0, Math.ceil(v.hor + (v.foot - v.hor) * near - feet)) };
 }
 module.exports = { MAX, SLOW, LEAST, TAG, createChat, stand, miss, cut, clean, fits };

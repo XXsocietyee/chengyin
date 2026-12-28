@@ -81,7 +81,7 @@ function createScene(o) {
   const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up, size); };
 
   /* 头上顶着的那张：竖的高 .34 个身高，横的高 .26；正中对着头顶，下半截插在头后面。跟着跳、跟着歪。照原型 props.js 的 paper() */
-  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + size.top) * r.tall }; }
+  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + (size.paper || size.top)) * r.tall }; }
 
   /* ---- 气泡 ---- */
   let leap = { up: 0, end: 0 }, roof = o.roof || 0, wall = 0;   // wall：气泡右边只到这里（到站时的摆件左沿）   // 这一跳有多高、什么时候落地；气泡最高到哪
