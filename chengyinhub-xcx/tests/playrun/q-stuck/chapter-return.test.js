@@ -98,7 +98,7 @@ test('章名已开始飞，玩家又滑动抬手，立即露出原位章名，�
 })
 
 test('跳过路上骰，做完第 5 站自动进第三章，收恢复球后直去末站，补掷后能开最后一掷', async (t) => {
-  const { open, X } = require('../story-page/kit.js'), { component } = require('../story-page/mount.js')
+  const { open, X, sleep } = require('../m7-bag/kit.js'), { component } = require('../story-page/mount.js')
   const w = await open({ rolls: [15, 19, 18], body(d) {
     const second = d.chapters[1]
     second.blocks.push(...d.chapters[2].blocks.splice(1, 2))
@@ -130,10 +130,32 @@ test('跳过路上骰，做完第 5 站自动进第三章，收恢复球后直�
   await w.stop()
   p.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: null } } })
   await w.until(() => d.chapter.id === 704 && !p._wayT, '点进第四章')
+  const beforeZero = w.log.length
   await w.stop()
-  await w.until(() => w.scene === 'ball', '恢复球')
+  await w.until(() => w.run.zero.includes('sta') && d.chapterFull && !d.chapterGate.show, '体力归零留在第四章')
+  // 驱动没有视口，给正文实测入口提供可见行，由页面决定是否显形。
+  const queryRows = wx.createSelectorQuery
+  wx.createSelectorQuery = () => {
+    const q = { in: () => q, select: () => q, selectAll: () => q, boundingClientRect: () => q,
+      exec: cb => cb([{ top: 0, bottom: 800, height: 800 }, d.chapterParas.map((_, i) => ({ top: 100 + 90 * i, bottom: 180 + 90 * i, height: 80 }))]) }
+    return q
+  }
+  try { p._settleStory() } finally { wx.createSelectorQuery = queryRows }
+  const text = d.chapterParas.filter(row => row.kind === 'text')
+  assert.ok(text.length && text.every(row => row.in), '先读完正文')
+  await sleep(400) // 快钟走过 4 秒，超过原先的自动弹球时间
+  assert.equal(w.scene, 'story')
+  assert.equal(w.stage.c.kids['run-ball'], undefined)
+  assert.ok(!w.log.slice(beforeZero).includes('view ball'), '读正文途中不能弹球')
+  assert.equal(w.op('heal'), 0)
+  p.openThemeBackpack()
+  assert.equal(d.themeBackpackOpen, true)
+  assert.equal(w.press('HEAL'), true)
+  await w.until(() => w.scene === 'ball' && w.stage.c.kids['run-ball']?.data.canTap, '玩家主动恢复后出现弹球按钮')
   await w.tap('run-ball')
   await w.until(() => w.scene === 'story', '收球')
+  assert.equal(w.op('heal'), 1)
+  assert.ok(w.run.stat.sta > 0)
   await w.stop()
   assert.equal(d.chapter.id, 704)
   assert.equal(d.allDone, true)

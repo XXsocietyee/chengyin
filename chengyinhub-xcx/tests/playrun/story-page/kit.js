@@ -13,7 +13,7 @@ const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
   // 背包、提示面板里点了才跑的动作在 playkit（不是掷骰的包，不记进 fetched）
-  if (/pages\/play\/utils\/(theme-backpack|play-help-panel)\.js$/.test(file)) return compile.call(this, 'require.async = (id) => Promise.resolve().then(() => require(id));' + src, file)
+  if (/pages\/play\/utils\/(theme-backpack|play-help-panel|play-hud-overlays|play-stage-pops|xmas-play|play-fly)\.js$/.test(file)) return compile.call(this, 'require.async = (id) => Promise.resolve().then(() => require(id));' + src, file)
   if (!/(pages\/play(kit)?\/utils|run-passport\/lib)\/(dice-run|play-quiz|play-order|dice-map|any-pass|any-page)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (dir, id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(dir, id))) }
   return compile.call(this, 'require.async = (id) => global.__fetch(' + JSON.stringify(path.dirname(file)) + ', id);' + src, file)
@@ -24,8 +24,11 @@ const HAND = {
   'run-duel': (c, i) => () => (c.data.ask ? (i ? c.onAccept() : c.onAgain()) : c.onCast()),   // 每按一次都看一眼在不在问：慢的时候那两个按钮晚一点才出来
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
-  // 恢复球：这里没有画布，它自己补满，手指不用动
-  'run-ball': () => () => {},
+  // 无画布时只按组件实际露出的弹球按钮，计数、节流和恢复回执走原流程。
+  'run-ball': (c) => () => {
+    const d = c.data
+    if (d.on && d.vis && !d.away && !d.back && d.retry && d.canTap) c.onBounce()
+  },
   // 题：外壳收题组件的作答；这里直接交第 i 个，剩下的（发、等、演、回复、继续）都是真的
   'q-shell': (c, i) => () => { const p = c._m.view().ph; if (p === 'read') c.onNext(); else if (p === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
   'run-pet': (c) => () => c.onTap(),
