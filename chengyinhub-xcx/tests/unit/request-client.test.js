@@ -828,3 +828,14 @@ test('写/读判定:GET 恒读，PUT/PATCH/DELETE 恒写，POST 按路径动词�
   }
   assert.equal(isWriteRequest({ url: '/api/club/detail', write: true }, 'POST'), true);
 });
+
+test('没填的字段不发出去，原对象和填齐的对象都不动', () => {
+  const { client, calls } = makeClient();
+  const data = { topicId: '1', activityId: undefined, seq: 0, note: null };
+  client.send({ url: '/a', method: 'POST', data });
+  assert.deepEqual(Object.keys(calls[0].data), ['topicId', 'seq', 'note']);
+  assert.ok('activityId' in data);
+  const full = { a: 1 };
+  client.send({ url: '/b', method: 'POST', data: full });
+  assert.equal(calls[1].data, full);
+});

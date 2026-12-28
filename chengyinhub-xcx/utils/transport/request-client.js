@@ -104,6 +104,13 @@ function clientBuildType(value) {
   return value === 'release' || value === 'trial' || value === 'develop' ? value : '';
 }
 
+// 表单请求会把没填的字段发成「undefined」这几个字，后端认不出编号。没填的一律不发，原对象不动。
+function withoutUndefined(data) {
+  if (Object.prototype.toString.call(data) !== '[object Object]') return data;
+  var keys = Object.keys(data), kept = keys.filter(function (k) { return data[k] !== undefined; });
+  return kept.length === keys.length ? data : kept.reduce(function (o, k) { o[k] = data[k]; return o; }, {});
+}
+
 function createRequestClient(deps) {
   deps = deps || {};
   var wxRequest = deps.wxRequest;
@@ -231,7 +238,7 @@ function createRequestClient(deps) {
 
     var requestOptions = {
       url: requestUrl,
-      data: param.data || {},
+      data: withoutUndefined(param.data || {}),
       method: method,
       header: header,
       success: function (res) {

@@ -51,6 +51,11 @@ function send(page, req, s, e) {
       const now = scope(page)
       if (!now || key(now, e) !== token) return
       const n = Number(r && r.data && r.data.diceAttempts)
+      // 服务端明确不认的旧编号不再重送，否则每次进来都把整队再发一遍。眼前这道题的留着，交卷时要用。
+      if (r && ['DR_BAD_REQUEST', 'DR_NOT_YOURS'].includes(r.errorCode) && ![page._quizNow, page._entryPanel].some(q => q && q.entryId === e.entryId)) {
+        resume.patch(s, { questionEntries: pending(s).filter(row => key(s, row) !== token) })
+        return
+      }
       if (Number(r && r.code) !== 200 || !Number.isSafeInteger(n) || n < 1) return
       resume.patch(s, { questionEntries: pending(s).filter(row => key(s, row) !== token) })
       const i = find(page, e.nodeId)

@@ -836,3 +836,19 @@ test('开题编号：普通逐项重连后沿用确认时的编号，不把重�
   assert.deepEqual(posts.map(p => p.openId), [original, original])
   assert.equal(sent.length, 2)
 })
+
+test('服务端不认的旧编号只送一次，眼前这道题的编号留到交卷', async t => {
+  const a = setup(t)
+  a.reply = () => Promise.resolve({ code: 400, errorCode: 'DR_BAD_REQUEST' })
+  const first = a.open()
+  await tick()
+  a.flush()
+  await tick()
+  assert.deepEqual(a.sent.map(x => x.data.entryId), [first.entryId, first.entryId])
+  a.page._quizNow = null
+  a.flush()
+  await tick()
+  a.flush()
+  await tick()
+  assert.equal(a.sent.length, 3)
+})
