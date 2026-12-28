@@ -425,6 +425,13 @@ function readbackIssue(sent, detail, expectDraft) {
     attributeBinding.frozenReadback(detail.journeyRules || detail.topic.journeyRulesJson,
       detail.topic.configVersion, detail.topic.id);
   } catch (invalid) { return invalid.message; }
+  try {
+    const story = raw => typeof raw === 'string' ? JSON.parse(raw.trim() || '{}') : raw || {};
+    const before = story(sent && sent.journeyStory), after = story(detail.journeyStory || detail.topic.journeyStoryJson);
+    for (const field of ['storyPickups', 'albumFeedback']) {
+      if (stable(before[field] || []) !== stable(after[field] || [])) return '云端保存的拾取物品或相册反馈与本机不一致';
+    }
+  } catch (_) { return '云端保存的故事配置无法确认'; }
   if (initialOf(sent && sent.journeyRules) !== initialOf(detail.journeyRules || detail.topic.journeyRulesJson)) return '云端保存的初始状态与本机不一致';
   if (!authoredRulesMatch(sent && sent.journeyRules, detail.journeyRules || detail.topic.journeyRulesJson)) return '云端保存的旅程规则与本机不一致';
   if (sent && sent.look != null) { if (themeLook.serializeLook(sent.look) !== themeLook.serializeLook(detail.look)) return '云端保存的画面风格与本机不一致'; }

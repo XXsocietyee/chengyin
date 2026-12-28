@@ -724,6 +724,16 @@
             <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除氛围块" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" wx:if="{{storyCarol}}" size="28" /><cy-icon wx:else name="trash-2" size="28" /></view></view>
           </view>
 
+          <view class="story-mood-block" wx:elif="{{!storyCarol && block.type === 'storyPickup'}}" data-blockkey="{{block.key}}">
+            <cy-dropdown topic-editor="{{true}}" range="{{storyPickupItems}}" range-key="name" value="{{-1}}" data-blockkey="{{block.key}}" bind:change="onStoryPickupChange" disabled="{{editScope !== 'FULL'}}">
+              <view class="story-mood-block__body" aria-role="button" aria-label="更换捡到的物品" hover-class="cy-pressed" hover-stay-time="80">
+                <text class="story-mood-block__tag">捡到东西</text>
+                <text class="story-mood-block__name">{{storyPickupNames[block.itemId] || '重新选择物品'}}</text>
+                <cy-icon name="arrow-right" size="24" />
+              </view>
+            </cy-dropdown>
+            <view class="story-block-x" wx:if="{{editScope === 'FULL' && storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="onStoryPickupDelete" aria-role="button" aria-label="删除拾取标记" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="trash-2" size="28" /></view></view>
+          </view>
           <view class="story-divider-block" wx:elif="{{block.type === 'divider'}}" data-blockkey="{{block.key}}">
             <view class="story-divider-block__rule"></view>
             <view class="story-block-x" wx:if="{{storyEditor.selectedBlockKey === block.key}}" data-blockkey="{{block.key}}" catchtap="removeStoryMedia" aria-role="button" aria-label="删除分割线" hover-class="cy-pressed" hover-stay-time="80"><view class="story-block-x__glyph"><cy-icon name="close" wx:if="{{storyCarol}}" size="28" /><cy-icon wx:else name="trash-2" size="28" /></view></view>
@@ -796,6 +806,17 @@
           <view class="sx-il__pic sx-il__pic--{{item.kind}}"><view class="sx-il__c" wx:for="{{item.kind === 'grid9' ? 9 : item.kind === 'album' ? 3 : 1}}" wx:key="*this" wx:for-item="c"></view></view>
           <text class="sx-il__t">{{item.label}}</text>
         </view>
+      </view>
+      <view wx:if="{{!storyCarol && editScope === 'FULL'}}" class="ch-pill-row">
+        <cy-dropdown topic-editor="{{true}}" range="{{pickupParagraphs}}" range-key="label" value="{{-1}}" bind:change="onPickupParagraph">
+          <view class="ch-pill-row__value" aria-role="button" aria-label="选择拾取位置">
+            <text class="ep1">{{pickupParagraph ? '第 ' + (pickupParagraph.number) + ' 段后' : '先写正文'}}</text><cy-icon name="chevron-right" size="24" />
+          </view>
+        </cy-dropdown>
+        <cy-dropdown wx:if="{{storyPickupItems[0] && pickupParagraph}}" topic-editor="{{true}}" range="{{storyPickupItems}}" range-key="name" value="{{-1}}" bind:change="onStoryPickupChange">
+          <view class="ch-pill-row__value" aria-role="button" aria-label="选择捡到的物品"><text>捡到东西</text><cy-icon name="chevron-right" size="24" /></view>
+        </cy-dropdown>
+        <text wx:else>{{storyPickupItems[0] ? '捡到东西' : '暂无物品'}}</text>
       </view>
     </view>
     <!-- 图片组版式(编辑器原型 v2 · 4c):单图 / 双图 / 三图 / 四图,选完落一组空格再逐格选图 -->
@@ -1203,6 +1224,10 @@
                  value="{{chapterForm.rewardText}}" bindinput="onChapterRewardInput" aria-label="章节奖励" />
         </view>
 
+        <view class="chapter-story-field" wx:if="{{!storyCarol && diceOn && editScope === 'FULL' && popChapterAction == 1}}">
+          <view class="chapter-story-field__label">路上掷输后续</view>
+          <textarea class="chapter-story-field__input" value="{{chapterLostLines}}" bindinput="onChapterLostInput" placeholder="最多 5 行" maxlength="600" auto-height fixed="{{true}}" aria-label="路上掷输后续，最多五行" />
+        </view>
         <!-- 自由探索不进入 V1 块化路径，保留原章节概述；城市定向正文只在全屏故事流编辑器写。 -->
         <view class="chapter-story-field" wx:if="{{formData.productType === 2}}">
           <view class="chapter-story-field__label">
