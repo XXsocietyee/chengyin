@@ -152,7 +152,7 @@ const methods = {
     ask(null)
   },
   /** 封面没有等到章名的位置，只能淡出：底下的章名这时就露，两层字接着，中间不空 */
-  onGateBare() { if (this.data.chapterGate.show) this.setData({ 'chapterGate.bare': true }) },
+  onGateBare() { if (this.data.chapterGate.show) this.setData(this.data.chapterGate.endOnly ? { 'chapterGate.bare': true, 'chapterGate.under': true } : { 'chapterGate.bare': true }) },
   /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
   _orderLand() {
     if (!this._orderLeads() || !this.data.chapterGate.show) return false
