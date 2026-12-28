@@ -49,6 +49,7 @@ function free(s, which) {
 
 function go(s, scene, more) {
   s.visit += 1;
+  s.kitTurn = null;
   Object.assign(s, { scene, step: '', kind: '', what: '', from: null, away: false, parked: null, back: false }, more);
   Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null, landed: false, tale: '', bare: false, sung: false });
   if (DICE.includes(scene)) s.cast = true;
@@ -59,7 +60,9 @@ function go(s, scene, more) {
 }
 
 // 作者写了「去这几站的路上不弹」，就等下一站再弹；玩家自己要掷的时候照样先恢复
-const ballDue = (s) => s.run.zero.length > 0 && (!!s.want || s.run.road.over || !((s.run.place || {}).noBall || []).includes(s.run.road.now));
+// 故事里的体力恢复只从背包或玩家主动掷骰进入，不抢徽章和正文。
+const manual = (s) => s.manualSta && s.run.zero.includes('sta') && !s.run.zero.includes('hp');
+const ballDue = (s) => s.run.zero.length > 0 && (s.want || (!manual(s) && !s.kitTurn)) && (!!s.want || s.run.road.over || !((s.run.place || {}).noBall || []).includes(s.run.road.now));
 
 // 照服务器的状态决定该在哪。杀掉重进、另一台手机改过、每一段演完，都从这里走
 function home(s, first) {
@@ -124,6 +127,15 @@ function letGo(s) {
 }
 
 // 掉心、得幸运：只比较两份服务器给的数，不自己加减。掷骰、恢复球、宠物模式里各自会演，不重复
+// 玩法判错、掷骰状态可先后到。两份都到了才演一次，不在客户端扣血。
+function kitLoss(s) {
+  const t = s.kitTurn, r = s.run;
+  if (!t || t.phase !== 'wrong' || s.broken['run-feel'] || r.road.now !== t.stop ||
+      !(r.stateVersion > t.version) || !(r.stat.hp < t.hp)) return;
+  s.kitTurn = { ...t, phase: 'shown' };
+  s.feels = s.feels.concat({ id: r.sessionId + '-' + r.stateVersion + '-hp', k: 'hp', type: 'lose',
+    from: t.hp, to: r.stat.hp, on: true, kit: true });
+}
 function noteFeels(s, was, run) {
   if (!was || !was.stat || !run.stat || s.broken['run-feel'] || !SHOWS_STAT.includes(s.scene) || s.step === 'ball') return;
   const quiz = s.scene === 'quiz' && s.step !== 'leave';
@@ -131,7 +143,8 @@ function noteFeels(s, was, run) {
   const on = (type, k) => !quiz || (type === 'lose' ? !!s.hurt : k !== 'luck' || s.read === 'open');
   const add = (type, k) => s.feels.push({ id: `${run.sessionId}-${run.stateVersion}-${k}`, type, k, from: was.stat[k], to: run.stat[k], on: on(type, k) });
   s.feels = s.feels.slice();
-  if (run.stat.hp !== was.stat.hp) add(run.stat.hp < was.stat.hp ? 'lose' : 'gain', 'hp');
+  if (s.kitTurn && s.scene === 'story' && run.stat.hp < was.stat.hp) kitLoss(s);
+  else if (run.stat.hp !== was.stat.hp) add(run.stat.hp < was.stat.hp ? 'lose' : 'gain', 'hp');
   const shown = given(s, run) ? 1 : 0;
   if (run.stat.luck > was.stat.luck + shown) add('gain', 'luck');
 }
@@ -142,6 +155,7 @@ function noteZero(s, was, run) {
   if (s.due && !run.zero.includes(s.due.k)) s.due = null;
   if (!SHOWS_STAT.includes(s.scene) || s.step === 'ball') return;
   const due = (k, ms, on) => { s.due = { id: `${run.stateVersion}-${k}`, k, ms, on }; };
+  if (manual(s) || s.kitTurn) return;
   const quiz = s.scene === 'quiz';
   if (now('hp')) due('hp', WAIT_BALL.zero, !s.feels.some((f) => !f.on && f.type === 'lose'));
   else if (now('sta') && !quiz && !s.due && !s.rest && !s.rested) due('sta', WAIT_BALL.sta, true); // 从题里出来的，钟在点「继续」时已经走了
@@ -179,6 +193,10 @@ function take(s, run) {
   const owed = s.notice && s.notice.owed;
   if (owed && mark(run, owed) !== owed.mark) s.notice = null; // 以为没成，其实成了
   noteFeels(s, was, run);
+  if (s.kitTurn && s.kitTurn.stop !== run.road.now) {
+    s.kitTurn = null;
+    s.feels = s.feels.filter(f => !f.kit);
+  }
   noteZero(s, was, run);
   if (s.scene === 'boot' || s.scene === 'off') home(s, true);
   if (s.pendingTake === s.visit) ACT.memento(s);
@@ -290,7 +308,7 @@ const DONE = {
     if (s.scene !== 'quiz' || s.step) return;
     s.tell.push({ type: 'question-done', payload: { stop: s.quiz.stop, ...d } });
     s.dirty = true;
-    s.rest = String(s.visit);
+    if (!s.manualSta) s.rest = String(s.visit);
     s.step = 'leave'; // 成品图飞回故事里，飞完再拆
   },
   'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
@@ -344,6 +362,22 @@ const ACT = {
 };
 
 const PAGE = {
+  'kit-submit'(s) {
+    if (s.scene !== 'story' || !s.run.stat) return;
+    s.feels = s.feels.filter(f => !f.kit);
+    s.kitTurn = { phase: 'sent', stop: s.run.road.now, version: s.run.stateVersion, hp: s.run.stat.hp };
+  },
+  'kit-wrong'(s) {
+    if (!s.kitTurn || s.kitTurn.phase !== 'sent') return;
+    s.kitTurn = { ...s.kitTurn, phase: 'wrong' };
+    kitLoss(s);
+    if (s.kitTurn.phase === 'wrong') s.dirty = true;
+  },
+  'kit-end'(s) {
+    if (!s.kitTurn) return;
+    s.kitTurn = { ...s.kitTurn, phase: 'closed' };
+    s.feels = s.feels.filter(f => !f.kit);
+  },
   // 正文里的小骰子点了
   'open-roll'(s, { kind, from }) {
     if (s.scene !== 'story' || !SLOT[kind]) { s.tell.push({ type: 'die-idle', payload: { kind } }); return; }
@@ -400,7 +434,7 @@ const PAGE = {
     if (!s.run.zero.length || s.back) return;
     if (s.scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
     else if (s.scene !== 'story') return;
-    go(s, 'ball');
+    go(s, 'ball', { feels: [] });
   },
 };
 

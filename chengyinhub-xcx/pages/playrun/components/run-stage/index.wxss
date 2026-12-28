@@ -16,6 +16,7 @@
 .rs__q { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 28; }
 .rs__q.is-under { opacity: 0; pointer-events: none; transition: opacity .35s; }
 .rs__q--reduced.is-under { transition: none; }
+.rs__shade { position:absolute; top:0; right:0; bottom:0; left:0; z-index:43; background:#080e18; pointer-events:auto; }
 /* 球盖在题上时宠物也在题前面，跟着球一起淡进淡出（run.css:60 .bb） */
 .rs__pet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .rs__pet--on { z-index: 44; opacity: 1; transition: opacity .4s; }

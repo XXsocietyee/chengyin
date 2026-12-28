@@ -120,6 +120,35 @@ function stuckClear(p) {
   if (p._stuckTimer) { clearTimeout(p._stuckTimer); p._stuckTimer = null }
   p._stuckState = null
 }
+// 普通逐字猜词的回包由 onAdvancedSession 验过。只跟踪本次确认，不保存输入。
+function endKit(p) {
+  const t = p._kitTurn
+  p._kitTurn = null
+  if (t && t.stage === p._diceStage) t.stage.tell('kit-end')
+}
+function kitTurn(p, action) {
+  const d = p.data, panel = d.playKit || {}, k = panel.kit || {}, active = d.advancedPlay
+  const t = p._kitTurn, stage = p._diceStage
+  if (!d.dice?.on || !stage || d.carol || p._playDisposed || p._themeHidden || p._quizNow || panel.quiz ||
+      !active?.show || !active.node || (!panel.show && k.present !== 'inline') || k.type !== 'hangman' ||
+      !k.sessionId || k.version == null || d.diceReview || p._chapterReadCursor || p._isPlayAccountCurrent && !p._isPlayAccountCurrent()) {
+    if (t) endKit(p)
+    return
+  }
+  if (action === 'submit' && !k.solved && !panel.readyForBase) {
+    p._kitTurn = { stage, active, epoch: p._playLoadEpoch, session: k.sessionId, version: k.version }
+    stage.tell('kit-submit')
+    return
+  }
+  if (!t) return
+  if (stage !== t.stage || active !== t.active || t.epoch !== p._playLoadEpoch || k.sessionId !== t.session ||
+      k.solved || panel.readyForBase || k.failureSeq || k.terminal || action === 'continue') return endKit(p)
+  if (action !== 'shown' || t.reported || !(k.version > t.version)) return
+  // 与 playKit 的 keyboardMiss 用同一份判错事实，不能把提示或普通版本变化当成错答。
+  if (!k.wrongFeedback && !(k.inputMode === 'keyboard' && Object.values(k.slots || {}).some(s => s?.kind === 'FILLED'))) return
+  t.reported = true
+  stage.tell('kit-wrong')
+}
 function methods(req, tools) {
   const m = {
   ...lead.methods,   // 章首那张去哪的卡
@@ -271,7 +300,7 @@ function methods(req, tools) {
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) this._diceStartT = setTimeout(() => { this._diceStartT = null; this._diceStart(tries + 1) }, 100); else this._diceFail(true); return }
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
-    try { s.start({ send: (url, method, data, step) => this._diceSend(url, method, data, step),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
+    try { s.start({ manualSta: !this.data.carol, send: (url, method, data, step) => this._diceSend(url, method, data, step),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), home: !!this._diceRecord, map: (this.data.nodes || []).some((n) => Number(n.lat) && Number(n.lng)), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
@@ -283,7 +312,10 @@ function methods(req, tools) {
     }
     const run = this._diceSoon
     if (run && url === plain.STATE) { this._diceSoon = null; if (run.key === sameAsk(data)) return run.job.then(r => forStage(this, r)) }
-    return this._diceRead(url, method, data).then(r => forStage(this, r))
+    return this._diceRead(url, method, data).then(r => {
+      if (url === plain.STATE && this._kitTurn) kitTurn(this, 'check')
+      return forStage(this, r)
+    })
   },
   _diceRead(url, method, data) {
     const at = url === plain.STATE ? diceAt(this._routeState) : ''
@@ -788,7 +820,11 @@ function methods(req, tools) {
   _flowScroll: after('_flowScroll', 'scroll'), _onFlowLocation: after('_onFlowLocation', 'locate'), onWalkVoice: after('onWalkVoice', 'pill'),
   /** 返回：背包、线索开着只收它；宠物模式开着就先回故事，再按一次才问要不要离开 */
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
-  onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
+  onDiceAct(e) {
+    const { type, payload } = e.detail, d = this.data
+    if (type === 'heal-open' && (d.badgeNextHeld || d.medal?.show || d.rewardDrop?.show || d.playKit?.show || d.advancedPlay?.show)) return
+    if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload)
+  },
   onDiceMapPin(e) { this._mapPin(e) }, onDiceMapBlank() { this._mapBlank() },
   onSeatGo(e) { frame.remember(this, e); this._seatGo(e) }, onSeatNav() { this._seatNav() }, onNextTap(e) { this._seatTap(e) }, onNextDown(e) { this._seatTap(e, 'down') },
   onDiceLead(e) { this._leadAct(e) },
@@ -806,6 +842,7 @@ function methods(req, tools) {
     return this.onQuizDone(e)
   },
   _clearCardMotion() {
+    endKit(this)
     this._heroShown = ''; this._fromCard = null
     frame.clear(this); hero.clear(this)
   },
@@ -915,8 +952,8 @@ function methods(req, tools) {
       this._diceSet({ page: { ...d.page, ending: { ...d.page.ending, lostScene: d.lostScene } } })
     })
   },
-  _cardKitShown() { hero.move(this, false, false) },
-  _cardKitLeaving() { hero.move(this, true, !!(this.data.playKit || {}).readyForBase) },
+  _cardKitShown() { if (this._kitTurn) kitTurn(this, 'shown'); hero.move(this, false, false) },
+  _cardKitLeaving() { endKit(this); hero.move(this, true, !!(this.data.playKit || {}).readyForBase) },
   onCardBack(e) { this._cardKitLeaving(); return this.closePlayKit(e) },
   onCardSystemBack(e) {
     if (!this.data.journeyCheck.show && this.data.playKit.show) {
@@ -931,6 +968,7 @@ function methods(req, tools) {
   },
   onCardKitAction(e) {
     const action = (e.detail || {}).action
+    if (e.detail?.type === 'hangman') kitTurn(this, action)
     if (action === 'close' || action === 'requestclose') this._cardKitLeaving()
     return this.onPlayKitAction(e)
   },

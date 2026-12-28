@@ -169,7 +169,7 @@ function parts(s) {
   else if (s.book && run.phase === 'DONE' && (scene === 'ending' || (scene === 'read' && step === 'text') || lastDie(s))) put('run-passport', { wait: true, seen: false, hush: true }, { idle: true });   // 分包先下着，还不动手
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
-  if (scene === 'quiz' || f) put('run-feel', { event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });
+  if (scene === 'quiz' || f) put('run-feel', { ...(f && f.kit ? { kit: true } : null), event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });
   if (s.cast) list.forEach((p) => { if (p.name === 'run-map' || p.name === 'run-passport') p.data.hush = true; });   // 大骰子的画布还了，它们才动手：两块不叠着
   return list;
 }
