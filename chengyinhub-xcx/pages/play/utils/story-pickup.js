@@ -8,7 +8,7 @@ function idOf(x) {
 }
 function scope(p) {
   const d = p.data;
-  if (p._playDisposed || !d.dice || !d.dice.on || d.carol || isCarol(d.topicId) || d.isPreview || d.isMock ||
+  if (p._playDisposed || d.carol || isCarol(d.topicId) || d.isPreview || d.isMock ||
       d.diceReview || p._chapterReadCursor || !p._runSessionScope || (p._isPlayAccountCurrent && !p._isPlayAccountCurrent())) return null;
   const s = p._runSessionScope();
   if (!s.memberId || !s.topicId || !s.routeSessionId) return null;
@@ -74,7 +74,7 @@ function find(p, run, id) {
 }
 
 function road(p, event, advance) {
-  const bound = scope(p);
+  const bound = p.data.dice && p.data.dice.on && scope(p);
   if (!bound) return advance({}, null);
   restore(p, bound);
   const state = p._roadPickupState, bag = p.data.themeBag || {};
@@ -85,7 +85,7 @@ function road(p, event, advance) {
   const rows = (bag.items || []).concat(bag.pendingRows || []);
   const run = p._bagRun && p._bagRun.run;
   if (!source || (dig && source !== item) || source.name !== item.name || item.from === 'mid' || reserved(p, id) ||
-      rows.some(x => idOf(x) === id) || (run && (run.items || []).some(x => idOf(x) === id))) {
+      rows.some(x => idOf(x) === id || x.storyItemId === id) || (run && (run.items || []).some(x => idOf(x) === id))) {
     return p._roadPickupState = advance({ ...state, carrying: null }, null);
   }
   const next = p._roadPickupState = advance(state, dig ? { type: 'dig', item: {

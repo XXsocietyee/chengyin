@@ -15,7 +15,7 @@ const str = (v) => (v == null ? '' : String(v));
 const pickup = require('./story-pickup.js');
 const chapterSwitch = require('./chapter-switch.js');
 const { colorsFor } = require('./look-colors.js');
-const { DIALOGUE_TOAST_MS, pickupTimings } = require('./cast-play.js');
+const { DIALOGUE_TOAST_MS, pickupTimings, badgePatch } = require('./cast-play.js');
 
 function live(p, q) {
   if (!q || p._moments !== q || q.chapter !== str((p.data.chapter || {}).id)) return false;
@@ -48,11 +48,12 @@ function land(p, id) {
     if (!live(p, q)) return;
     clearTimeout(p._bounceTimer);
     p.setData({ storyCue: null, storyBounce: true });
+    if (!find) p.setData(badgePatch(p.data, p._castBadge()));
     p._bounceTimer = setTimeout(() => {
       if (live(p, q)) p.setData({ storyBounce: false });
     }, t.bounceMs);
     p._cueTimer = setTimeout(() => drain(p, q), m.reduced ? 1 : find ? t.badgeMs - t.flyMs : 220);
-  }, find ? t.flyMs : m.reduced ? 1 : 480);
+  }, find ? t.flyMs : m.reduced ? 1 : 500);
 }
 function drain(p, q) {
   if (!live(p, q) || p._themeHidden) return;
@@ -72,7 +73,9 @@ function drain(p, q) {
       return;
     }
     const mark = q.gains.shift() || q.marks.splice(at, 1)[0];
-    if (mark.line) {
+    if (mark.notice) {
+      if (p._castUnreadEntryIds.includes(mark.notice.entryId)) show(p, mark.notice);
+    } else if (mark.line) {
       p._castBlock(mark.line, mark.prev, { vars: p._storyVars, readOnly: false });
     } else {
       const cue = pickup.find(p, q, mark.id);
@@ -89,13 +92,24 @@ function methods(req) {
     },
     _endStoryMoments() {
       this._clearStoryMoments();
+      if (this._castEye) { this._castEye.disconnect(); this._castEye = null; }
+      this._castPending = null;
       chapterSwitch.clear(this);
     },
     _clearStoryMoments() {
       clearTimeout(this._cueTimer);
       clearTimeout(this._bounceTimer);
+      const q = this._moments;
       this._moments = null;
-      if (!this._playDisposed && (this.data.storyCue || this.data.storyBounce)) this.setData({ storyCue: null, storyBounce: false });
+      if (this._playDisposed) return;
+      const patch = {};
+      if (this.data.storyCue || this.data.storyBounce) Object.assign(patch, { storyCue: null, storyBounce: false });
+      // 中途换章也要归还未读数，但不能带到另一局。
+      if (q && q.key === (pickup.scope(this) || {}).key && this._castBadge) {
+        const count = this._castBadge();
+        if (count !== this.data.castUnread) Object.assign(patch, badgePatch(this.data, count));
+      }
+      if (Object.keys(patch).length) this.setData(patch);
     },
     _beginStoryMoments(readOnly) {
       const run = !readOnly && pickup.scope(this);
@@ -126,7 +140,7 @@ function methods(req) {
       return marker || !!line;
     },
     _readStoryMoments(box, rows) {
-      if (this.data.dice && this.data.dice.on && !this.data.carol) chapterSwitch.watch(this, box.height);
+      if (!this.data.carol) chapterSwitch.watch(this, box.height);
       const q = this._moments;
       if (!q || !live(this, q) || (!q.marks.length && !q.gains.length)) return;
       const y = this._storyTop || 0, n = this.data.chapterParas.length;
@@ -148,7 +162,9 @@ function methods(req) {
       if (!item || !live(this, this._moments) || !item.castId) return false;
       const c = this._cast.cast.find(x => x.id === item.castId);
       if (!c) return false;
-      show(this, { kind: 'notice', castId: c.id, name: c.name, face: c.avatarUrl || '', color: c.color, text: item.text });
+      this._moments.gains.push({ notice: { kind: 'notice', entryId: item.id, castId: c.id,
+        name: c.name, face: c.avatarUrl || '', color: c.color, text: item.text } });
+      drain(this, this._moments);
       return true;
     },
     _storyGain(item) {

@@ -1,5 +1,5 @@
 'use strict'
-// 只处理掷骰故事页的显示副本。西文句点要看整段，不能只看拆出来的单个字格。
+// 只处理故事页的显示副本。西文句点要看整段，不能只看拆出来的单个字格。
 const enabled = d => !!(d.dice && d.dice.on && !d.carol)
 const abbr = /\b(?:[a-z]|(?:[a-z]\.)+[a-z]|mr|mrs|ms|dr|prof|sr|jr|st|no|vs|etc|fig|inc|ltd|dept|approx)$/i
 
@@ -23,14 +23,14 @@ function cards(d) {
 }
 
 // 只在故事流已放行的当前节点自动开局。选项必须等会话返回。
-function row(p, data) {
+function row(p, data, body = false) {
   if (p.kind === 'game' && data.modern && !data.carol && !p.sheet && String(p.nodeId) === String(data.nextNode?.nodeId)) {
     const n = data.nodes.find(x => String(x.nodeId) === String(p.nodeId)), c = n?.advancedConfig
     if (n && !n.done && !n.locked && !n.ahead && !n.paused && !n.skipped && !n.readOnly && !n.history &&
         n.hasAdvanced && c?.branch?.enabled && !c.qa?.enabled && !data.storyExpired && !data.storyOffline)
       return { ...p, auto: true, told: true }
   }
-  if (!enabled(data)) return p
+  if (data.carol || (!body && !enabled(data))) return p
   if (p.kind === 'optional') return { ...p, lines: p.lines.map(text), peek: text(p.peek) }
   if (p.kind === 'reveal') return { ...p, lines: p.lines.map(text) }
   if (p.kind !== 'text') return p

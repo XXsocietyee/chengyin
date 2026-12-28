@@ -110,7 +110,8 @@
 .pb-cast__card.is-unmet .pb-cast__av{ background:radial-gradient(ellipse 23% 27% at 50% 36%,#aaa 65%,transparent),radial-gradient(ellipse 48% 48% at 50% 100%,#999 70%,#444); filter:blur(16px) brightness(.4) saturate(.5); transform:scale(1.25); }
 .pb-cast__card.is-unmet::before{ content:"?"; position:absolute; z-index:3; top:0; right:0; bottom:0; left:0; display:flex; align-items:center; justify-content:center; font-size:92rpx; font-weight:600; color:rgba(255,255,255,.55); }
 .pb-cast__card.is-unmet::after{ background:none; }
-.pb-cast__dot{ position:absolute; z-index:3; right:20rpx; top:20rpx; min-width:48rpx; box-sizing:border-box; padding:0 14rpx; border-radius:24rpx; background:#f0392b; color:#fff; text-align:center; font:700 28rpx/48rpx sans-serif; }
+.has-cast-unread .fx-story__act .pbag-n, .pb-cast__dot{ background:#f0392b; color:#fff; }
+.pb-cast__dot{ position:absolute; z-index:3; right:20rpx; top:20rpx; min-width:48rpx; box-sizing:border-box; padding:0 14rpx; border-radius:24rpx; text-align:center; font:700 28rpx/48rpx sans-serif; }
 
 /* 新线索过渡(player.html:40 1s .45s both,遵循 cast-play 约定只用过渡不用 @keyframes) */
 .ccard__bio{ font-size:36rpx; line-height:1.8; color:var(--cy-color-text-primary); }

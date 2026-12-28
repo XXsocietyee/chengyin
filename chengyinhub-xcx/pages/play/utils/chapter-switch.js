@@ -1,6 +1,6 @@
 'use strict';
 const { colorsFor } = require('./look-colors.js');
-const { PALETTES } = require('./theme-look.js');
+const { PALETTES, isXmas } = require('./theme-look.js');
 
 // 只换阅读面的配色，不改正在玩的章节、地图或题目。上一层等新底铺上再退。
 function paint(p, id) {
@@ -21,7 +21,7 @@ function paint(p, id) {
   const current = () => !p._playDisposed && !p.data.carol && p._storyLook === look;
   p.setData({ storyTone: cls, storyFade: layer }, () => {
     if (!current()) return;
-    if (p._diceLook) p._diceLook.laid();
+    if (d.dice && d.dice.on && p._diceLook) p._diceLook.laid();
     if (!fade) return;
     p._fadeT = setTimeout(() => {
       if (!current()) return;
@@ -38,7 +38,7 @@ function clear(p) {
 }
 function watch(p, height) {
   const d = p.data;
-  if (!p._look || p._look.legacy || d.carol || !d.chapterFull || p._playDisposed) return;
+  if (!p._look || p._look.legacy || d.carol || !d.chapterFull || p._playDisposed || isXmas(p._look)) return;
   const prior = d.chapterPrior || [], id = d.chapter.id;
   const key = JSON.stringify([d.topicId, id, height, prior.map(c => c.id)]);
   if (p._toneKey === key && p._storyBase === p._look) return;
@@ -51,7 +51,8 @@ function watch(p, height) {
   const y = Math.round(height * 240 / 844);
   let at = '';
   io.relativeTo('.chfull__scroll', { top: -y, bottom: y + 1 - height }).observe('.chprior', r => {
-    if (io !== p._toneIO || p._playDisposed || p.data.carol || p.data.topicId !== p._toneTopic || !r || !r.id) return;
+    if (io !== p._toneIO || p._playDisposed || p.data.carol || !p.data.chapterFull ||
+        p.data.topicId !== p._toneTopic || (p.data.chapter || {}).id !== id || !r || !r.id) return;
     if (r.intersectionRatio > 0) at = r.id;
     else if (at === r.id) at = '';
     else return;
