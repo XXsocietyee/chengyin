@@ -122,9 +122,24 @@ async function film(look, way) {
     await w.until(() => two() && !p.data.chapterGate.show, '第二章', 15000)
     if (p.data.chapterGate.show) throw new Error('第二章又盖了全屏开场')
   }
-  await w.until(() => p.data.order === 'read' && !p.data.chapterGate.show, '正文', 15000); const land = Date.now(); await sleep(4600)
+  await w.until(() => p.data.order === 'read' && !p.data.chapterGate.show, '正文', 15000); const land = Date.now(); await sleep(2000)
+  // 真实看像素：落地 2 秒后截章名框，确认字和底之间有明显明暗差（防遮罩切掉 / 同色隐形）
+  let titleDiff = null
+  const tBox = await pg.evaluate(() => { const el = document.querySelector('.chh .chh__t'); if (!el) return null; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null; return { x: Math.max(0, Math.floor(r.left)), y: Math.max(0, Math.floor(r.top)), width: Math.min(Math.ceil(r.width), innerWidth - Math.max(0, Math.floor(r.left))), height: Math.min(Math.ceil(r.height), innerHeight - Math.max(0, Math.floor(r.top))) } })
+  if (tBox && tBox.width >= 2 && tBox.height >= 2) {
+    const buf = await pg.screenshot({ clip: tBox, type: 'png' })
+    titleDiff = await pg.evaluate(async (b64) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b64; await new Promise((ok, bad) => { im.onload = ok; im.onerror = bad })
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height
+      const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0)
+      const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let mn = 255, mx = 0
+      for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; if (l < mn) mn = l; if (l > mx) mx = l }
+      return Math.round(mx - mn)
+    }, buf.toString('base64'))
+  }
+  await sleep(2600)
   await cdp.send('Page.stopScreencast'); const log = await pg.evaluate(() => window.EYES); await br.close(); w.close()
-  const rows = log.filter((r) => r.t >= from), r = judge(rows, land); Object.assign(r, { look, way, err: [...new Set(err)].slice(0, 5) })
+  const rows = log.filter((r) => r.t >= from), r = judge(rows, land); Object.assign(r, { look, way, titleDiff, err: [...new Set(err)].slice(0, 5) })
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, look + '-' + way + '.json'), JSON.stringify({ ...r, rows: rows.map((q) => ({ ...q, t: q.t - land })) }))
   const tap = way === '重进' ? land : r.at + land, at = (ms) => (shots.filter((s) => s[0] <= ms).pop() || shots[0])[1], cells = Array.from({ length: 41 }, (_, i) => at(tap - (way === '重进' ? 1000 : 500) + i * 100))
   spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=' + (process.env.OPEN_W || 180) + ':-2,tile=14x3:padding=3:color=gray', '-frames:v', '1', '-q:v', '6', path.join(OUT, look + '-' + way + '.jpg')], { input: Buffer.concat(cells) })
