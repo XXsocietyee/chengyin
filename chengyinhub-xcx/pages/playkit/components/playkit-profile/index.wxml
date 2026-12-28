@@ -15,7 +15,7 @@
              disabled="{{done}}" placeholder="{{item.placeholder}}" placeholder-class="gin__ph"
              id="pf-{{index}}" adjust-position="{{!fullPlay}}" hold-keyboard="{{fullPlay}}"
              bindfocus="onEditFocus" bindblur="onEditBlur" bindkeyboardheightchange="onKeys"
-             confirm-type="done" bindconfirm="{{fullPlay ? 'onEditDone' : ''}}"
+             confirm-type="done" bindconfirm="onEditDone"
              data-key="{{item.key}}" bindinput="onInput" aria-label="{{item.label}}" />
       <view class="phrases pf__opts" wx:else>
         <view class="phrase {{form[item.key] === opt.key ? 'pf__opt--on' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="key"

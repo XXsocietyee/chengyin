@@ -105,6 +105,10 @@ Component({
       kitDraft.drop(this);
       kitDraft.write(this.data.draftKey, { text });
     },
+    onConfirm(e) {
+      if (this.data.fullPlay) return this.onEditDone(e);
+      if (this.data.ready) this.onSubmit();
+    },
     onEditDone(e) {
       if (this._detached || !this.data.fullPlay || !this.data.show || this.data.done || this._sending) return;
       if (typeof e.detail.value === 'string') this.onInput(e);
