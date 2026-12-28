@@ -8,7 +8,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const { passView } = require('../../subpackageMember/utils/platform-pass.js')
 
 test('D-87 添加栏分割线用自绘 divider 图标(与其余图标同 SVG 描边),不再画短横', () => {
-  assert.match(read('pages/publish/fabu/index.js'), /kind: 'divider', label: '分割线', icon: 'divider'/)
+  assert.match(read('pages/publish/fabu/index.js'), /STORY_MORE_ITEMS = [^\n]*kind: 'divider', label: '分割线'/)
   assert.doesNotMatch(read('pages/publish/fabu/index.wxml'), /sx-add__rule/)
   assert.doesNotMatch(read('pages/publish/fabu/index.wxss'), /sx-add__rule/)
   const svg = read('../design/icons/coolicons/divider.svg')

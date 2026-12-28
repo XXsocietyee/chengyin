@@ -230,7 +230,7 @@ test('岔路:分支剧情在流里是入口卡(钥匙插图),点开是居中弹�
   assert.equal(kitCard.playKitState({}, { type: 'branch' }, false, false).pop, false, '整屏来的分支不走弹窗')
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /\(playKit\.show && !playKit\.pop\)/, '故事流只在非弹窗整屏时隐去')
-  assert.match(wxml, /<cy-playkit id="playKit" class="pk-lookhost \{\{lookClass\}\}" kit="\{\{playKit\.kit\}\}" show="\{\{playKit\.show && !playKit\.pop\}\}"/)
+  assert.match(wxml, /<cy-playkit id="playKit" style="\{\{!heroFlight\.inline \? heroFlight\.opacity : ''\}\}" modern="\{\{modern\}\}" dice="\{\{dice\.on && !carol && !isPreview && !isMock\}\}" reduced="\{\{reducedMotion\}\}" class="pk-lookhost \{\{lookClass\}\}" kit="\{\{playKit\.kit\}\}" show="\{\{playKit\.show && !playKit\.pop\}\}"/)
   assert.match(wxml, /class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)
   assert.match(wxml, /<view class="chfull__kitcard-cover"><image wx:if="\{\{advancedPlay\.node\.gamePhoto\}\}"/, '入口卡封面走配图兜底链(2026-11-21)')
   const stage = read('pages/play/play-stage.wxml')

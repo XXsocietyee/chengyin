@@ -117,7 +117,7 @@ test('罗盘:手动转向只转盘面不交方位;方位只来自罗盘读数,�
 
 test('扫码:回执到了才是结果(原型 api.ok),只有这一局里刚扫的那次才震 / 亮判定圈;显形档不走这条', () => {
   const js = kit('scan', 'js'), wxml = kit('scan', 'wxml');
-  assert.match(js, /if \(!show \|\| normalizeKind\(kind\) === '显形' \|\| !\(reply \|\| imageUrl \|\| audioUrl\)\) \{ gkResult\.reset\(this\); return; \}/);
+  assert.match(js, /if \(!show \|\| normalizeKind\(kind\) === '显形' \|\| !\(reply \|\| imageUrl \|\| audioUrl\)\) \{\n\s+gkResult\.reset\(this\);\n\s+if \(!show\) this\._setVerdict\(''\);\n\s+return;\n\s+\}/);
   assert.match(js, /const fresh = this\._scannedEpoch === this\._scanEpoch;/);
   assert.match(wxml, /class="\{\{kindKey === '显形' \? 'g-col' : 'gk'\}\} sc /, '显形档的根不变');
   assert.match(wxml, /class="sbtn2 pri sc__cont" wx:if="\{\{kindKey !== '显形' && \(reply \|\| imageUrl \|\| audioUrl\)\}\}" catchtap="onClose"/, '内嵌也有「继续」');

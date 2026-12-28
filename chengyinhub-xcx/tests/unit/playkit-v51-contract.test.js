@@ -143,7 +143,8 @@ test('play 页接线:入口、分发器、氛围件都真挂在 wxml 上', () =>
 
   assert.ok(json.usingComponents['cy-playkit'], 'play 页必须注册 cy-playkit')
   assert.ok(wxml.includes('<cy-playkit '), '分发器必须真渲染在 play 页上，否则组件是死代码')
-  assert.ok(wxml.includes('bind:kitaction="onPlayKitAction"'), '玩法事件必须有页面接手')
+  assert.ok(wxml.includes('bind:kitaction="onCardKitAction"'), '玩法事件必须有页面接手')
+  assert.ok(/onCardKitAction\s*\(/.test(js + read('pages/play/utils/dice-run.js')), 'onCardKitAction 必须真存在')
   assert.ok(/onPlayKitAction\s*\(/.test(js), 'onPlayKitAction 必须在页面 js 里真存在')
 
   // 玩法整块由**服务端会话视图**驱动。第一版这里挂的是 node.playKit —— 那个字段是前端自己

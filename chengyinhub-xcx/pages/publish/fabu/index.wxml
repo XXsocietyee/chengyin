@@ -480,7 +480,7 @@
           <image wx:if="{{storyCover}}" class="ed-cap__img" src="{{img.fit(storyCover, imgCtx, 'card')}}" data-raw="{{storyCover}}" binderror="onImgRenditionError" mode="aspectFill" />
           <view wx:else class="cy-scene cy-scene--{{storySceneView.style}} cy-scene--{{storySceneView.pal}}" data-scene="{{storyScene}}">
             <canvas wx:if="{{storySceneView.useCanvas}}" type="2d" id="storySceneCv" class="cy-scene__cv"></canvas>
-            <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{storySceneView.img}}" mode="aspectFill" />
+            <image wx:if="{{storySceneView.img}}" class="cy-scene__img" src="{{img.fit(storySceneView.img, imgCtx, 'card')}}" data-raw="{{storySceneView.img}}" binderror="onImgRenditionError" mode="aspectFill" />
           </view>
           <text class="ed-cap__tag">章节开始</text>
           <view class="ed-cap__x" wx:if="{{storyCover}}" catchtap="removeStoryCover" aria-role="button" aria-label="换回主题画面" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
@@ -1136,7 +1136,7 @@
     <image wx:if="{{storyPreviewPop.cover}}" class="pvl__scene" src="{{img.fit(storyPreviewPop.cover, imgCtx, 'hero')}}" data-raw="{{storyPreviewPop.cover}}" binderror="onImgRenditionError" mode="aspectFill" aria-hidden="true" />
     <view wx:else class="cy-scene cy-scene--{{storyPreviewPop.sceneView.style}} cy-scene--{{storyPreviewPop.sceneView.pal}}" data-scene="{{storyPreviewPop.scene}}">
       <canvas wx:if="{{storyPreviewPop.sceneView.useCanvas}}" type="2d" id="storyScenePvCv" class="cy-scene__cv"></canvas>
-      <image wx:if="{{storyPreviewPop.sceneView.img}}" class="cy-scene__img" src="{{storyPreviewPop.sceneView.img}}" mode="aspectFill" />
+      <image wx:if="{{storyPreviewPop.sceneView.img}}" class="cy-scene__img" src="{{img.fit(storyPreviewPop.sceneView.img, imgCtx, 'card')}}" data-raw="{{storyPreviewPop.sceneView.img}}" binderror="onImgRenditionError" mode="aspectFill" />
     </view>
     <view class="pvl__dim"></view>
     <view class="pvl__top" style="padding-top: {{chrome.actionTop}}px">

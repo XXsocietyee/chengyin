@@ -34,7 +34,7 @@ test('onChange:切后台 / 关旁白 → 空;回前台续念 → 原段', () => 
 test('页面:正在念的段 is-reading;下划线按原型定值;开章 4.2 秒后才念;卸载清计时', () => {
   const js = read('pages/play/index.js'), wxml = read('pages/play/index.wxml'), css = read('pages/play/index.wxss')
   assert.match(js, /onChange: \(k\) => \{ if \(!this\._playDisposed && k !== this\.data\.narrKey\) this\.setData\(\{ narrKey: k \}\); \}/)
-  assert.match(wxml, /class="chfull__para st-line \{\{narrKey && item\.voiceKey === narrKey \? 'is-reading' : ''\}\}/)
+  assert.match(wxml, /class="chfull__para st-line \{\{modern && \(item\.kind === 'stopdone' \|\| item\.kind === 'game'\) \? 'dc-wide' : ''\}\} \{\{narrKey && item\.voiceKey === narrKey \? 'is-reading' : ''\}\}/)
   assert.match(css, /\.chfull__para\.is-reading \{ text-decoration: underline; text-decoration-color: rgba\(var\(--lk-a-rgb, 255, 255, 255\), \.55\); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; \}/)
   assert.match(js, /if \(freshOpen\) this\._narrAt = Date\.now\(\) \+ 4200;/)
   assert.match(js, /const narrWait = \(that\._narrAt \|\| 0\) - Date\.now\(\);[^\n]*\n\s+if \(narrWait > 0\) \{ if \(!that\._narrT\) that\._narrT = setTimeout\(\(\) => \{ that\._narrT = 0; that\.measureChapter\(\); \}, narrWait\); \}\n\s+else if \(!that\.data\.chapterGate\.show && !that\._chfullCovered\(\)\) \{\n\s+that\._narration\(\)\.reveal\(/)

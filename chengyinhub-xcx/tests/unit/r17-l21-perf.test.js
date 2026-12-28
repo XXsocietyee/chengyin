@@ -96,12 +96,12 @@ test('P1-6 接线:/nodes 断网先试自由探索缓存,再试城市定向副本
   assert.match(js, /const onNodes = \(res\) => \{/);
   assert.match(js, /if \(res\.netFail && that\._applyFeOfflineCache\(\)\) return;[^\n]*\n\s*if \(res\.netFail && that\._applyRouteOfflineCache\(onNodes\)\) return;/);
   assert.match(js, /else if \(!res\.offlineCopy && !that\.data\.isPreview && !that\.data\.isMock\) routeOfflineCache\.save\(that\._runSessionScope\(\), d\);/);
-  assert.match(js, /req\('\/api\/play\/nodes', 'GET', this\._sessionParams\(\)\)\.then\(onNodes\)\.catch\(/);
+  assert.match(js, /const params = this\._sessionParams\(\), url = '\/api\/play\/nodes';[\s\S]{0,300}return shared \|\| req\(url, 'GET', params\);\n\s*\};\n\s*const read = \(\) => requestNodes\(\)\.then\(onNodes\)\.catch\(/);
   assert.match(js, /if \(that\._applyFeOfflineCache\(\)\) return;\n\s*if \(that\._applyRouteOfflineCache\(onNodes\)\) return;/);
   // 自检 8:副本不再把 netOff 置真(netOff 只跟网络类型走)
   const apply = methodSrc(js, '_applyRouteOfflineCache(onNodes)');
   assert.doesNotMatch(apply, /netOff/);
-  assert.match(js, /subscribe\(\(off\) => \{ this\._netTypeOff = !!off;[^\n]*if \(!off\) this\._routeCopyBack\(true\);[^\n]*?\}\); this\._netOk = \(\) => this\._routeCopyBack\(\); playNetOk = this\._netOk;/);
+  assert.match(js, /subscribe\(\(off\) => \{ this\._netTypeOff = !!off;[\s\S]{0,400}?if \(!off\) \{ this\._routeCopyBack\(true\);[^\n]*?\}\); this\._netOk = \(\) => this\._routeCopyBack\(\); playNetOk = this\._netOk;/);
   assert.match(js, /if \(playNetOk && response && !response\.netFail && !response\.obsolete\) playNetOk\(\);[^\n]*\n\s*resolve\(response\);/, 'req 任一次服务端回话都通知本页');
   assert.match(js, /if \(playNetOk === this\._netOk\) playNetOk = null;/, '卸载时摘掉');
   assert.match(js, /if \(!res\.offlineCopy && !res\.netFail && that\._routeOfflineCopy\) \{ that\._routeOfflineCopy = false; if \(that\.data\.routeCopy\) that\.setData\(\{ routeCopy: false, routeCopyAt: '' \}\); \}/, '真回包落地撤副本条');

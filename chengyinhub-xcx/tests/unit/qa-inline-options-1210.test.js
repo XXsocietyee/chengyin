@@ -69,9 +69,9 @@ test('挂上后自检:打开着、属性里有 4 条、列表却是空的 → �
 
 test('绑定链:故事流内嵌那份 cy-playkit 带 kit + inline,分发器把 kit.options 交给选项题;属性不再按 Array 校验', () => {
   const page = read('pages/play/index.wxml');
-  assert.match(page, /<cy-playkit wx:else kit="\{\{playKit\.kit\}\}" show="\{\{!\(playKit\.show && !playKit\.pop\)\}\}" inline="\{\{true\}\}"/);
+  assert.match(page, /<cy-playkit wx:else id="inlineKit-\{\{item\.nodeId\}\}" modern="\{\{modern\}\}" dice="\{\{dice\.on && !carol && !isPreview && !isMock\}\}" reduced="\{\{reducedMotion\}\}" kit="\{\{playKit\.kit\}\}" show="\{\{!\(playKit\.show && !playKit\.pop\)\}\}" inline="\{\{true\}\}"/);
   const disp = read('pages/playkit/components/playkit/index.wxml');
-  assert.match(disp, /<cy-playkit-qa wx:elif="\{\{kit\.type === 'qa' && kit\.mode !== 'shot'\}\}"[\s\S]*?options="\{\{kit\.options\}\}"/);
+  assert.match(disp, /<cy-playkit-qa class="kit-piece" art="\{\{art\}\}" wx:elif="\{\{kit\.type === 'qa' && kit\.mode !== 'shot'\}\}"[\s\S]*?options="\{\{kit\.options\}\}"/);
   assert.match(read(QA), /options: \{ type: null, value: \[\] \},/);
   const wxml = read('pages/playkit/components/playkit-qa/index.wxml');
   assert.match(wxml, /<view class="qa__opt gk-opt [^"]*"\s+wx:for="\{\{optionList\}\}" wx:key="k"/);

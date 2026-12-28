@@ -27,7 +27,7 @@ test('人形剪影已退场:游玩页不再注册 cy-station-silhouette(2026-11-
 
 test('normNode:imgHidden 原样带上;有图时不当作隐藏', () => {
   const src = read('pages/play/index.js')
-  const start = src.indexOf('  normNode(n, i, mode) {')
+  const start = src.indexOf('  normNode(n, i, mode, trusted) {')
   const body = src.slice(start, src.indexOf('\n  },', start))
   const line = body.match(/imgHidden: ([^,]+),/)
   assert.ok(line, 'normNode 映射 imgHidden')

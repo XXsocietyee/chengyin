@@ -263,11 +263,11 @@ test('游玩页接线:onHide 不停旁白、停音乐;onShow 先对状态、只�
   const root = path.join(__dirname, '../../pages/play');
   const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
   const walk = fs.readFileSync(path.join(root, 'utils/flow-walk.js'), 'utf8');
-  assert.match(js, /onHide\(\) \{[\s\S]{0,700}this\._storyNarration\.hide\(\); audioSession\.pauseOne\(this\._themeBgm\); audioSession\.pauseOne\(this\._stationBgm\);/);
+  assert.match(js, /onHide\(\) \{(?:(?!\n  \},)[\s\S])*?this\._storyNarration\.hide\(\); audioSession\.pauseOne\(this\._themeBgm\); audioSession\.pauseOne\(this\._stationBgm\);/);
   assert.match(js, /onShow\(\) \{[\s\S]{0,1500}audioSession\.resumeAll\(\); if \(this\._storyNarration\) this\._storyNarration\.sync\(\);/);
   assert.match(js, /this\._storyNarration\.resumeHidden\(\);/);
   assert.doesNotMatch(js, /this\._storyNarration\.resume\(\);/);
-  assert.match(js, /onUnload\(\) \{[\s\S]{0,800}this\._storyNarration\.destroy\(\)/);
+  assert.match(js, /onUnload\(\) \{(?:(?!\n  \},)[\s\S])*?this\._storyNarration\.destroy\(\)/);
   assert.match(js, /meta: \(\) => storyNarration\.narrMeta\(this\.data\)/);
   // 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除;那一屏的旁白钮(walk.voice / walk.voiceOn)随之删除,胶囊的暂停 / 继续仍在下面钉住
   assert.match(js, /this\._voiceDucking = on;/);

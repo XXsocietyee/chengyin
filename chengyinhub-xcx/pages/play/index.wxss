@@ -1,6 +1,6 @@
-@import "./dice-card.wxss";
 @import "./look-tokens.wxss";
 @import "./play-stage.wxss";
+@import "./dice-card.wxss";
 @import "./cy-back.wxss";
 @import "./theme-backpack.wxss";
 @import "./theme-player-ops.wxss";

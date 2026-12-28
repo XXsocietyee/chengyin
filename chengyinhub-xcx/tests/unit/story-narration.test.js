@@ -156,8 +156,8 @@ test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离�
   assert.match(js, /that\._narration\(\)\.reveal\(/);
   // 2026-12-14 业主:「最好能后台播放」—— 旁白改走微信后台音频,onHide 不再「切后台就停」,改调 hide()(后台播放器照常念,
   // 退回 InnerAudioContext 时才停);同一行把音乐停一路(回前台 resumeAll 续上)。细节见 story-narration-bg-1214.test.js。
-  assert.match(js, /onHide\(\) \{[\s\S]{0,600}if \(this\._storyNarration\) this\._storyNarration\.hide\(\); audioSession\.pauseOne\(this\._themeBgm\); audioSession\.pauseOne\(this\._stationBgm\);/);
-  assert.doesNotMatch(js, /onHide\(\) \{[\s\S]{0,900}this\._storyNarration\.pause\(\)/, '切后台不再暂停旁白');
+  assert.match(js, /onHide\(\) \{(?:(?!\n  \},)[\s\S])*?if \(this\._storyNarration\) this\._storyNarration\.hide\(\); audioSession\.pauseOne\(this\._themeBgm\); audioSession\.pauseOne\(this\._stationBgm\);/);
+  assert.doesNotMatch(js, /onHide\(\) \{(?:(?!\n  \},)[\s\S])*?this\._storyNarration\.pause\(\)/, '切后台不再暂停旁白');
   assert.match(js, /this\._storyNarration\.destroy\(\)/);
   assert.match(js, /closeChapterFull\(\) \{[\s\S]{0,600}this\._storyNarration\.stop\(\)/);
   assert.match(js, /this\._duckBgm\('storyVoice', on\)/);

@@ -34,7 +34,7 @@
       </view>
       <view wx:if="{{cast.card.voice}}" class="ccard__play" bindtap="playCastCardVoice" aria-role="button" aria-label="听{{cast.card.name}}说这一句" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="play" size="28" /></view>
     </view>
-    <block wx:if="{{cast.card.met !== false && cast.card.bioClues && cast.card.bioClues.length}}">
+    <block wx:if="{{cast.card.met !== false && cast.card.bioClues && cast.card.bioClues[0]}}">
       <view class="ccard__k">简介</view>
       <view class="ccard__bio {{index > 0 ? 'is-fresh' : ''}} {{cast.card.in ? 'is-in' : ''}}" wx:for="{{cast.card.bioClues}}" wx:key="*this">{{item}}</view>
     </block>

@@ -12,7 +12,7 @@ const strip = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 test('分发器:拍照三种(拍照审核 / 拍物成卡 / 拍照打卡)不论内嵌都只走取景层,问答屏不再接拍照档', () => {
   const w = strip(read('pages/playkit/components/playkit/index.wxml'))
-  assert.match(w, /<cy-playkit-qa wx:elif="\{\{kit\.type === 'qa' && kit\.mode !== 'shot'\}\}"/)
+  assert.match(w, /<cy-playkit-qa class="kit-piece" art="\{\{art\}\}" wx:elif="\{\{kit\.type === 'qa' && kit\.mode !== 'shot'\}\}"/)
   assert.match(w, /<cy-playkit-objectcard wx:elif="\{\{kit\.type === 'photocheck' && kit\.mode === 'CARD'\}\}"/)
   const pcs = w.split('<cy-playkit-photocheck').slice(1).map((t) => t.slice(0, t.indexOf('/>')))
   assert.equal(pcs.length, 2)

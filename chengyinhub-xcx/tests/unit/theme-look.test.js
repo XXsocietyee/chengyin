@@ -122,7 +122,7 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   // theme-settings-1208:行名按外观(原型 .cp__palh:配色 / 纸 / 天气 / 时段),不再一律「主题配色」
   assert.match(sheet, /<text>\{\{lookView\.palHead\}\}<\/text>/)
   for (const gone of ['onLookTransition', 'lookPreview.show']) assert.ok(!sheet.includes(gone), '作者面板不再有 ' + gone)
-  assert.match(read('pages/publish/fabu/index.wxml'), /class="chapter-atmosphere" wx:if="\{\{formData\.productType === 1 && !lookView\.themed\}\}"/, '设了主题配色,章节里不再单设')
+  assert.match(read('pages/publish/fabu/index.wxml'), /class="chapter-atmosphere" wx:if="\{\{formData\.productType === 1 && lookView\.hasPalettes\}\}"/, '每章可以单设配色(业主 12-27 写故事定稿);没有配色可选的外观不出这一行')
 
   const page = { data: { formData: { look: '', chapters: [{ atmospherePreset: 'BLUE' }] } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)

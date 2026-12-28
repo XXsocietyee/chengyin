@@ -63,7 +63,8 @@ test('找不同:第三次没点中 → 红字「提示：<作者提示>」(原�
 });
 
 test('作品命名:宿主把服务端的 maxLength 传下去;留言缺省 60 字(原型 maxlength 60)', () => {
-  assert.match(read(KIT + 'playkit/index.wxml'), /cta-label="\{\{kit\.ctaLabel\}\}" max-length="\{\{kit\.maxLength\}\}"/);
+  // 作品命名(diyName)业主 12-27 同意删除;留言那一条照旧把服务端上限传下去
+  assert.match(read(KIT + 'playkit/index.wxml'), /<cy-playkit-note [^>]*max-length="\{\{kit\.maxLength\}\}"/);
   assert.equal(load('note').properties.maxLength.value, 60);
   assert.match(read('pages/play/utils/playkit-view.js'), /maxLength: Number\(seg\.maxLength\) \|\| 60/);
 });

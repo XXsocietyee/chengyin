@@ -48,7 +48,7 @@ test('其余问答不受影响:选项 / 文字问答仍是真内嵌', () => {
 test('分发器:盖在故事上的拍照打卡用拍照审核那一屏,shoot / close 走原来的出口', () => {
   const wxml = read('pages/playkit/components/playkit/index.wxml');
   // camera-r7b:拍照没有内嵌版式,问答屏把拍照档整个让出来(内嵌也走取景层)
-  assert.ok(wxml.includes("<cy-playkit-qa wx:elif=\"{{kit.type === 'qa' && kit.mode !== 'shot'}}\""), '问答屏把拍照档让出来');
+  assert.ok(wxml.includes("<cy-playkit-qa class=\"kit-piece\" art=\"{{art}}\" wx:elif=\"{{kit.type === 'qa' && kit.mode !== 'shot'}}\""), '问答屏把拍照档让出来');
   const i = wxml.indexOf("<cy-playkit-photocheck wx:elif=\"{{kit.type === 'qa'}}\"");
   assert.ok(i > wxml.indexOf("<cy-playkit-photocheck wx:elif=\"{{kit.type === 'photocheck'}}\""), '排在拍照审核自己那条后面(老契约按第一条取)');
   const tag = wxml.slice(i, wxml.indexOf('/>', i));

@@ -165,7 +165,7 @@ test('卡中段压矮的接线:量到中段 → 页面 kitFitId / kitFitPx → �
     assert.ok(sets[0].kitFitPx >= A.FIT_MIN_PX && sets[0].kitFitPx < 420);
   } finally { global.wx = realWx; }
   const wxml = read('pages/play/index.wxml');
-  assert.equal((wxml.match(/style="\{\{kitFitId == item\.nodeId \? '--kit-fit-max:' \+ kitFitPx \+ 'px;--kit-fit-ov:auto' : ''\}\}"/g) || []).length, 2, 'cy-playkit 与检定两处宿主');
+  assert.equal((wxml.match(/style="(?:\{\{heroFlight\.inline \? heroFlight\.opacity : ''\}\};)?\{\{kitFitId == item\.nodeId \? '--kit-fit-max:' \+ kitFitPx \+ 'px;--kit-fit-ov:auto' : ''\}\}"/g) || []).length, 2, 'cy-playkit 与检定两处宿主');
   assert.match(read('pages/play/index.js'), /kitFitId: '', kitFitPx: 0,/);
   assert.match(read('pages/playkit/components/playkit-journey-check/index.wxml'), /<view class="jc__fit kit-fit-body">\n    <block wx:if="\{\{!\(inline && won\)\}\}">/);
   assert.match(read('pages/playkit/components/playkit-journey-check/index.wxss'), /\.jc__fit\.kit-fit-body \{ max-height: var\(--kit-fit-max, none\); overflow-y: var\(--kit-fit-ov, visible\); \}/);

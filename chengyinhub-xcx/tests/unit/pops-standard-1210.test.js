@@ -44,6 +44,7 @@ test('弹层关闭钮:不用字符 ✕ / ×,不留空 view 靠 CSS 画叉', () =
       n++
       assert.doesNotMatch(m[2], /[✕×✖╳xX]\s*$|^\s*[✕×✖╳]/, `${f} .${m[1]}:关闭钮里是字符叉,改用 <cy-icon name="close">`)
       assert.ok(m[2].trim() !== '', `${f} .${m[1]}:空的关闭钮(CSS 画的叉),改用 <cy-icon name="close">`)
+      if (f === 'pages/play/index.wxml' && m[1] === 'album__close') { assert.equal(m[2].trim(), '合上'); continue }   // 业主 12-27:玻璃相册下方是「合上」两个字
       assert.match(m[2], /<cy-icon name="close(-sm)?"/, `${f} .${m[1]}:关闭钮必须是 cy-icon close`)
     }
   }
