@@ -168,7 +168,7 @@ test('三模式游玩主路径保持中性色，只放行已裁决的 Figma 路�
 // 画在上面的路线缩略图 / 保存卡逐字跟这组作用域色值,不再是浅底白卡。
 test('完赛路线缩略图与保存卡跟完成页 .finsheet 深色作用域同值，不回退浅底白卡', () => {
   const source = sourceWithoutComments('pages/play/index.js')
-  const finishCanvas = methodSource(source, 'paintRouteThumb()', 'saveFinishCard()') + '\n' + sourceWithoutComments('subpackagePass/play/utils/play-finish-acts.js')
+  const finishCanvas = methodSource(source, 'paintRouteThumb()', 'saveFinishCard()')
   const wxss = sourceWithoutComments('pages/play/index.wxss')
   const scope = wxss.slice(wxss.indexOf('.finsheet{ position:fixed;'))
   const token = (name) => {
@@ -203,7 +203,7 @@ test('负控：路线本体退回黑灰色时，紫色路线合同必须判红',
 
 test('完赛卡里程碑标题与品牌脚保留至少 40px 基线间距', () => {
   const source = sourceWithoutComments('pages/play/index.js')
-  const finishCard = methodSource(source, 'paintFinishCard(cb)', 'saveFinishCard()') + '\n' + sourceWithoutComments('subpackagePass/play/utils/play-finish-acts.js')
+  const finishCard = methodSource(source, 'paintFinishCard(cb)', 'saveFinishCard()')
   assert.match(finishCard, /const footerY\s*=\s*H\s*-\s*24/)
   assert.match(finishCard, /const milestoneTitleY\s*=\s*Math\.min\(my\s*\+\s*62,\s*footerY\s*-\s*40\)/)
   assert.match(finishCard, /fillText\(ms\.title,\s*W\s*\/\s*2,\s*milestoneTitleY\)/)
