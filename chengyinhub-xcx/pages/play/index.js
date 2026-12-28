@@ -2212,7 +2212,7 @@ Page({
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)
           || (!chapterFull && !that.data.chapStory.show)) return;
-        if (chapterFull && !that.data.carol && that.data.dice.on) that._readStoryMoments(box, list);
+        if (chapterFull && !that.data.carol) that._readStoryMoments(box, list);
         // 氛围跟着正文流走:取视口里最靠上那一行的基调。空值不切 —— 作者只在要换的地方
         // 插标记,没标记的段落沿用上一个基调(与原型 n.dataset.cos 的取法一致)。
         if (chapterFull) {
