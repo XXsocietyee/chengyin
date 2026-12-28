@@ -78,7 +78,7 @@
       <view class="oc__outcome" wx:if="{{passed && outcomeCard}}" aria-role="status">
         <view class="oc__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
         <view class="oc__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-          <image class="oc__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+          <image class="oc__outcome-img" wx:for="{{outcomeCard.imageRows}}" wx:key="i" src="{{item.src}}" mode="aspectFill" />
         </view>
       </view>
       <!-- 原型 api.ok + .aicard:绿勾、一句、AI 生成标识、继续 -->

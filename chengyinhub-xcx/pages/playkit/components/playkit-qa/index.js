@@ -378,7 +378,7 @@ Component({
       if (!f) return;
       const { gkLookClass, lookClassOfHost } = require('../../utils/gk-look-host.js');
       const skin = gkLookClass(lookClassOfHost(this)) || gkLookClass('look--' + f.look + ' look-palette--' + f.pal + (f.dice ? ' look-dice' : ''));
-      this.setData({ skin, letters: f.rows.map((row, i) => KEYS[i] || String(i + 1)) });
+      this.setData({ skin, letters: f.rows.map((row, i) => KEYS[i] || String(i + 1)), stillHead: (f.columns || []).map((t, k) => ({ k, t })), stillRows: f.rows.map((row) => Object.assign({}, row, { cellRows: (row.cells || []).map((t, c) => ({ c, t })) })) });
     },
     /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
     ready() {

@@ -92,7 +92,8 @@ Component({
       if (claimed && this._accepted) { this._accepted = false; this._won(); }
     },
     'claimed, outcomeRules': function (claimed, outcomeRules) {
-      const next = claimed ? buildOutcomeCard(outcomeRules) : null;
+      const raw = claimed ? buildOutcomeCard(outcomeRules) : null;
+      const next = raw ? Object.assign({}, raw, { imageRows: (raw.images || []).map((src, i) => ({ i, src })) }) : null;
       if (JSON.stringify(this.data.outcomeCard || null) !== JSON.stringify(next)) this.setData({ outcomeCard: next });
     },
     'printed, printing, torn': function (printed, printing, torn) {

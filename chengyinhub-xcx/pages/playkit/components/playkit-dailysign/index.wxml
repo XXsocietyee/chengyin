@@ -87,7 +87,7 @@
     <view class="ds__outcome" wx:if="{{claimed && outcomeCard}}" aria-role="status">
       <view class="ds__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
       <view class="ds__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-        <image class="ds__outcome-img" wx:for="{{outcomeCard.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+        <image class="ds__outcome-img" wx:for="{{outcomeCard.imageRows}}" wx:key="i" src="{{item.src}}" mode="aspectFill" />
       </view>
     </view>
 

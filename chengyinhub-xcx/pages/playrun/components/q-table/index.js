@@ -23,6 +23,13 @@ Component(require('../q-kit/frame.js')({
   data: { cv: '', rows: [], rules: [], all: '', ink: '', live: '' },
   observers: {
     'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
+    frame(f) {
+      if (!f) { this.setData({ frameHead: [], frameRows: [] }); return; }
+      this.setData({
+        frameHead: (f.columns || []).map((t, k) => ({ k, t })),
+        frameRows: (f.rows || []).map((r) => Object.assign({}, r, { cellRows: (r.cells || []).map((t, c) => ({ c, t })) })),
+      });
+    },
     receipt(r) { this.hear(r); },
   },
   lifetimes: {

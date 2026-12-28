@@ -10,9 +10,9 @@
 </view>
 <view wx:if="{{frame}}" style="padding-left:{{print.left}}px;font-size:{{print.z}}px">
   <view style="display:flex;font-size:{{print.hz}}px;font-weight:600">
-    <text wx:for="{{frame.columns}}" wx:key="*this" style="width:{{print.cw[index]}}px;margin-right:9px">{{item}}</text>
+    <text wx:for="{{frameHead}}" wx:key="k" style="width:{{print.cw[index]}}px;margin-right:9px">{{item.t}}</text>
   </view>
-  <view wx:for="{{frame.rows}}" wx:key="id" style="display:flex;align-items:center;min-height:{{print.heights[index]}}px;border-bottom:1px solid var(--pr-line);{{item.on ? 'color:var(--pr-acc);font-weight:700' : ''}}">
-    <text wx:for="{{item.cells}}" wx:key="*this" style="width:{{print.cw[index]}}px;margin-right:9px">{{item}}</text>
+  <view wx:for="{{frameRows}}" wx:key="id" style="display:flex;align-items:center;min-height:{{print.heights[index]}}px;border-bottom:1px solid var(--pr-line);{{item.on ? 'color:var(--pr-acc);font-weight:700' : ''}}">
+    <text wx:for="{{item.cellRows}}" wx:key="c" wx:for-item="cell" style="width:{{print.cw[index]}}px;margin-right:9px">{{cell.t}}</text>
   </view>
 </view>

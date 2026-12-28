@@ -235,9 +235,9 @@
         <view class="qa__media"><image class="qa__img" src="{{still.image}}" mode="widthFix" fade-in="{{false}}" binderror="closeFrame"/></view>
         <scroll-view wx:if="{{still.columns}}" class="qa__grid" scroll-x type="list">
           <view class="qa__grid-in" style="--qa-cols:{{still.columns.length}}">
-            <view class="qa__tr qa__tr--h"><view class="qa__td" wx:for="{{still.columns}}" wx:key="*this">{{item}}</view><view class="qa__pick-h"/></view>
-            <view wx:for="{{still.rows}}" wx:key="id" class="qa__tr {{item.on ? 'is-right' : ''}}">
-              <view class="qa__cells"><view class="qa__td" wx:for="{{item.cells}}" wx:key="*this">{{item}}</view></view>
+            <view class="qa__tr qa__tr--h"><view class="qa__td" wx:for="{{stillHead}}" wx:key="k">{{item.t}}</view><view class="qa__pick-h"/></view>
+            <view wx:for="{{stillRows}}" wx:key="id" class="qa__tr {{item.on ? 'is-right' : ''}}">
+              <view class="qa__cells"><view class="qa__td" wx:for="{{item.cellRows}}" wx:key="c" wx:for-item="cell">{{cell.t}}</view></view>
               <view class="qa__radio"><view class="qa__dot"/></view>
             </view>
           </view>

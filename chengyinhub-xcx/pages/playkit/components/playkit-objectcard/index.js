@@ -141,7 +141,8 @@ Component({
     show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data._sky) this.setData({ camGo: false }); else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     'passed, outcomeRules': function (passed, outcomeRules) {
-      const next = passed ? buildOutcomeCard(outcomeRules) : null;
+      const raw = passed ? buildOutcomeCard(outcomeRules) : null;
+      const next = raw ? Object.assign({}, raw, { imageRows: (raw.images || []).map((src, i) => ({ i, src })) }) : null;
       if (JSON.stringify(this.data.outcomeCard || null) !== JSON.stringify(next)) this.setData({ outcomeCard: next });
     },
     photoFailSeq(seq) {
