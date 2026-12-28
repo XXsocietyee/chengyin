@@ -1,0 +1,15 @@
+.nodes-failure {
+  position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  box-sizing: border-box; padding-bottom: calc(36rpx + env(safe-area-inset-bottom));
+  color: var(--lk-ink); background: var(--lk-bg); text-align: center;
+}
+.nodes-failure__read { flex: 1; height: 0; min-height: 0; text-align: left; }
+.nodes-failure__chapter { padding: 36rpx 48rpx; }
+.nodes-failure__name { font-size: 40rpx; font-weight: 700; line-height: 1.5; }
+.nodes-failure__line { margin-top: 28rpx; font-size: 34rpx; line-height: 1.9; word-break: break-all; white-space: pre-wrap; }
+.play--read-big .nodes-failure__line { font-size: 40rpx; }
+.nodes-failure__actions { flex: none; padding: 32rpx 72rpx 0; }
+.nodes-failure__retry, .nodes-failure__back { line-height: 96rpx; font-size: 32rpx; font-weight: 600; }
+.nodes-failure__retry { border-radius: var(--lk-r); background: var(--lk-ink); color: var(--lk-bg); }
+.nodes-failure__back { margin-top: 12rpx; }

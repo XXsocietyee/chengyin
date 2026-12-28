@@ -1,0 +1,14 @@
+<view class="nodes-failure" style="padding-top:{{chrome.contentTop + (netOff ? 64 : 12)}}px">
+  <scroll-view wx:if="{{nodeFailure.chapters.length}}" class="nodes-failure__read" scroll-y type="list" show-scrollbar="{{false}}">
+    <view class="nodes-failure__chapter" wx:for="{{nodeFailure.chapters}}" wx:key="id" list-item>
+      <view wx:if="{{item.name}}" class="nodes-failure__name">{{item.name}}</view>
+      <view class="nodes-failure__line">{{item.text}}</view>
+    </view>
+  </scroll-view>
+  <view wx:else class="nodes-failure__name" aria-live="polite">{{emptyTip}}</view>
+  <view class="nodes-failure__actions">
+    <view class="nodes-failure__retry" aria-role="button" bindtap="reloadPlay" hover-class="cy-pressed" hover-start-time="0">{{nodeFailure.chapters.length ? '重新连接' : '重新加载'}}</view>
+    <view wx:if="{{!nodeFailure.chapters.length}}" class="nodes-failure__back" aria-role="button" bindtap="goBackDetail" hover-class="cy-pressed" hover-start-time="0">返回</view>
+  </view>
+</view>
+<cy-back-guard show="{{!!nodeFailure}}" bind:back="goBackDetail" />
