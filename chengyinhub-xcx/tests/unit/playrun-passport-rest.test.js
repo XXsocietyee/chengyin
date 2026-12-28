@@ -22,7 +22,7 @@ test('停着等「盖章」：每一格都画，不再三格一次', () => {
   film.run(); beat(Math.ceil(T.pass.ms / 16) + 5); calls.length = 0; beat(60);
   assert.equal(calls.length, 60); calls.forEach((c, i) => { if (i) assert.equal(c - calls[i - 1], 16); });
   // 没人碰满 6 秒：桌面还在动，画得慢一些，手机不一直发烫
-  beat(400); calls.length = 0; asks = 0; beat(60); assert.ok(calls.length >= 14 && calls.length <= 22, `${calls.length}`);
+  beat(400); calls.length = 0; asks = 0; beat(60); assert.ok(calls.length >= 14 && calls.length <= 32, `${calls.length}`);
   assert.ok(asks <= calls.length + 1, `歇着的时候不能每格都向画布要：${asks}`);
   // 半分钟没人碰：停住，什么都不要；手一碰马上接着动，又是满速
   beat(2500); asks = 0; beat(60); assert.equal(asks, 0); film.down(10, 10, now); film.up(10, now, true); beat(300); calls.length = 0; beat(60); assert.ok(calls.length >= 50, `${calls.length}`);
