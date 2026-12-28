@@ -15,22 +15,17 @@
 .cyber .dice-hero {border-left:6rpx solid currentColor}
 .survival .dice-hero {background:linear-gradient(135deg,transparent 16rpx,var(--face) 16rpx) top left/100% 100%}
 .crafted .sbtn2:active,.crafted .g-btn:active,.crafted .pressed {opacity:.65;transform:scale(.97)}
-.crafted.dim .dice-hero {animation:dip .4s}
+.crafted.dim .dice-hero {transform:translateY(8px);opacity:.62;transition:transform .4s var(--cy-ease-out),opacity .4s var(--cy-ease-out)}
 .crafted.dim {box-shadow:inset 0 0 0 2px #d64a42}
-.crafted.lit .dice-hero {animation:lift .46s .5s both}
-.crafted.lit .dice-hero::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 31%,#fff9,transparent 69%);animation:sweep .62s both}
-.crafted.lit .dice-hero::before {content:"✦";position:absolute;top:4rpx;right:18rpx;z-index:2;color:var(--hi);text-shadow:-28rpx 12rpx currentColor,12rpx 36rpx currentColor;animation:scatter 1.1s both}
+.crafted.lit .dice-hero {transform:translateY(-14rpx);transition:transform .46s var(--cy-ease-out) .5s}
+.crafted.lit .dice-hero::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 31%,#fff9,transparent 69%);opacity:.65;transition:opacity .62s var(--cy-ease-out)}
+.crafted.lit .dice-hero::before {content:"✦";position:absolute;top:4rpx;right:18rpx;z-index:2;color:var(--hi);text-shadow:-28rpx 12rpx currentColor,12rpx 36rpx currentColor;opacity:1;transition:opacity .6s var(--cy-ease-out),transform .6s var(--cy-ease-out)}
 .paper.lit .dice-hero::before {content:"◆";color:var(--hi)}
 .survival.lit .dice-hero::before {content:"✧"}
 .cyber.lit .dice-hero::before {content:"▪"}
-@keyframes scatter {from{opacity:0;transform:translateY(-18rpx)}45%{opacity:1;transform:translateY(54rpx)}65%{opacity:0}to{opacity:1;transform:translateY(0)}}
-.crafted.lit .gres .pri,.crafted.lit .qa__fb {animation:bloom .25s 1.6s both}
-.crafted.still .dice-hero,.crafted.still .dice-hero::before,.crafted.still .gres .pri,.crafted.still .qa__fb {animation:none}
+.crafted.lit .gres .pri,.crafted.lit .qa__fb {opacity:1;transform:scale(1);transition:opacity .25s var(--cy-ease-out),transform .25s var(--cy-ease-out)}
+.crafted.still .dice-hero,.crafted.still .dice-hero::before,.crafted.still .gres .pri,.crafted.still .qa__fb {transition:none;transform:none}
 .crafted.still .dice-hero::after {display:none}
-@keyframes dip {50%{transform:translateY(8px);opacity:.62}}
-@keyframes lift {from{transform:translateY(0)}to{transform:translateY(-14rpx)}}
-@keyframes sweep {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@keyframes bloom {from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 .crafted .tag {
   margin:60rpx auto 24rpx;width:65%;min-height:42vh;padding:132rpx 40rpx 70rpx;
   font-size:40rpx;text-align:center;line-height:72rpx;word-break:break-all;
@@ -44,9 +39,8 @@
 .crafted .hm__board::before {content:"";position:absolute;top:6rpx;left:20%;right:20%;height:20rpx;border:solid #9194a0;border-width:0 4rpx}
 .crafted .hm__word-row {flex-wrap:wrap;justify-content:center}
 .crafted .hm__cell {background:linear-gradient(#444854 49%,#111 49% 52%,#323641 52%);color:#fff;border-radius:6rpx;box-shadow:inset 5rpx 0 #737880,inset -5rpx 0 #737880}
-.crafted .hm__cell.is-typed {animation:flip .2s;box-shadow:inset 0 -6rpx var(--hi)}
-.still .hm__cell.is-typed {animation:none}
-@keyframes flip {from{transform:scaleY(.1)}to{transform:scaleY(1)}}
+.crafted .hm__cell.is-typed {transform:scaleY(1);transition:transform .2s var(--cy-ease-out);box-shadow:inset 0 -6rpx var(--hi)}
+.still .hm__cell.is-typed {transition:none}
 .crafted .radio {margin:9vh 0 0;padding:100rpx 16rpx 20rpx;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .radio .signal {position:absolute;top:25rpx;left:8%;right:8%}
 .signal {height:50rpx;background:linear-gradient(65deg,transparent 42%,var(--hi) 43% 51%,transparent 52%) 0 50%/28rpx 90%,linear-gradient(-65deg,transparent 42%,var(--hi) 43% 51%,transparent 52%) 14rpx 50%/28rpx 90%;opacity:.7}
@@ -64,9 +58,8 @@
 .tape .signal {margin:24rpx 10% 0;height:40rpx}
 .wheels {display:flex;justify-content:space-evenly;margin:18rpx 0 38rpx}
 .wheel {width:60rpx;height:60rpx;background:var(--face);border-radius:50%;border:10rpx dashed currentColor;box-shadow:0 0 0 8rpx #0005}
-.rolling .wheel {animation:reel 2s linear infinite}
-.still .rolling .wheel {animation:none}
-@keyframes reel {to{transform:rotate(360deg)}}
+.rolling .wheel {transform:rotate(180deg);transition:transform .8s linear}
+.still .rolling .wheel {transition:none;transform:none}
 .crafted .scale {display:flex;justify-content:space-between;padding:186rpx 18rpx 42rpx;margin:24rpx 0}
 .arm {position:absolute;top:40rpx;left:24%;right:24%;height:8rpx;background:var(--hi);transition:transform .24s}
 .still .arm {transition:none}
@@ -83,5 +76,5 @@
 .step::before {content:"";position:absolute;bottom:10rpx;left:50%;width:16rpx;height:16rpx;border-radius:50%;border:4rpx solid;z-index:1;background:var(--face)}
 .step.walked {background:linear-gradient(currentColor,currentColor) left bottom 10rpx/100% 24rpx no-repeat;color:var(--hi)}
 .step.walked::after {content:"";position:absolute;left:0;right:0;bottom:20rpx;border-bottom:3rpx dashed var(--face)}
-.prints {position:absolute;left:16%;bottom:20rpx;border-radius:50%;width:8rpx;height:12rpx;background:var(--face);box-shadow:12rpx 10rpx var(--face);animation:bloom .2s both}
-.still .prints {animation:none}
+.prints {position:absolute;left:16%;bottom:20rpx;border-radius:50%;width:8rpx;height:12rpx;background:var(--face);box-shadow:12rpx 10rpx var(--face);transition:opacity .2s var(--cy-ease-out),transform .2s var(--cy-ease-out)}
+.still .prints {transition:none}
