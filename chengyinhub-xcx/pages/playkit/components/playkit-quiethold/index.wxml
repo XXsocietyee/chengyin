@@ -18,44 +18,47 @@ module.exports = {
 };
 </wxs>
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#0d1512' : ''}}" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
                calibrate-label="先听一下这儿有多吵" calibrate-ms="2000" self-result
                bind:back="onClose" bind:calibratetick="onSample" bind:calibrated="onCalibrated"
                bind:run="onRun" bind:verdict="onVerdict">
-  <view class="qt{{_sky ? ' k--sky' : ''}} qt--{{band}} {{calibration === 'calibrating' ? 'qt--listening' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-busy="{{calibration === 'calibrating'}}">
-    <view class="qt__k pe pe--blur">安静挑战</view>
+  <view class="qt {{full ? 'qt--full' : ''}} {{_sky ? ' k--sky' : ''}} qt--{{band}} {{running || res ? 'qt--live' : ''}} {{calibration === 'calibrating' ? 'qt--listening' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-busy="{{calibration === 'calibrating'}}">
+    <view wx:if="{{!full}}" class="qt__k pe pe--blur">安静挑战</view>
     <block>
-    <view class="qt__t pe pe--blur">{{kicker}}</view>
-    <view class="qt__ring pe pe--up" aria-role="text" aria-label="还剩 {{q.secs(left)}} 秒">
+    <view wx:if="{{!full || (kicker && kicker !== '安静挑战')}}" class="qt__t pe pe--blur">{{kicker}}</view>
+    <text wx:if="{{full}}" class="qt__n" aria-label="还剩 {{left}} 秒">{{left}}</text>
+    <view wx:else class="qt__ring pe pe--up" aria-role="text" aria-label="还剩 {{q.secs(left)}} 秒">
       <view class="qt__trk" aria-hidden="true"></view>
       <view class="qt__half qt__half--r" aria-hidden="true"><view class="qt__fill" style="transform:rotate({{q.r(q.p(left, seconds))}}deg)"></view></view>
       <view class="qt__half qt__half--l" aria-hidden="true"><view class="qt__fill" style="transform:rotate({{q.l(q.p(left, seconds))}}deg)"></view></view>
-      <text class="qt__n">{{q.secs(left)}}</text>
+      <text class="qt__n">{{left}}</text>
       <text class="qt__u">秒</text>
     </view>
-    <view class="qt__lvl" aria-hidden="true"><view class="qt__lvl-i" style="transform:scaleX({{level}})"></view></view>
+    <view wx:if="{{!full}}" class="qt__lvl" aria-hidden="true"><view class="qt__lvl-i" style="transform:scaleX({{level}})"></view></view>
 
     <!-- 原型 .acts:开跑后按钮撤掉,这一行的 18px 上距留着,下面那句不跟着跳 -->
+    <view wx:if="{{full && sub}}" class="qt__s">{{sub}}</view>
     <view wx:if="{{!skipped}}" class="qt__acts">
+      <view wx:if="{{full && (running || preparing)}}" class="g-btn" aria-disabled="true">{{running ? '安静中' : '准备中'}}</view>
       <view wx:if="{{!skipped && !running && !preparing && !(res && res.ok)}}" class="g-btn" bindtap="onStart"
-            aria-role="button" aria-label="开始安静挑战" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+            aria-role="button" aria-label="{{!full && band === 'hot' ? '再试一次' : '开始安静挑战'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-start-time="0" hover-class="g-btn--press" hover-stay-time="80">{{!full && band === 'hot' ? '再试一次' : '开始'}}</view>
     </view>
-    <view wx:if="{{!skipped}}" class="qt__s">需要麦克风</view>
-    <view class="qt__s" wx:if="{{sub}}">{{sub}}</view>
+    <view wx:if="{{!full && !skipped}}" class="qt__s">需要麦克风</view>
+    <view class="qt__s" wx:if="{{!full && sub}}">{{sub}}</view>
     <view class="qt__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
 
     <view wx:if="{{micDenied && !skipped && !running}}" class="qt__s" aria-live="polite">需要授权麦克风才能开始</view>
     <view wx:if="{{skipped}}" class="qt__s">这一站已跳过</view>
-    <view wx:elif="{{canSkip && !running && !preparing}}" class="qt__skip" bindtap="onSkip"
+    <view wx:elif="{{canSkip && !running && !preparing && !(res && res.ok)}}" class="qt__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="qt__skip--press" hover-stay-time="80">跳过这一站</view>
     </block>
 
     <!-- 外层只管淡出(入场的 pk-in 停在 opacity:1,淡出要落在另一层上) -->
     <view wx:if="{{res}}" class="qt__fade {{res.fade ? 'qt__fade--on' : ''}}">
       <view class="qt__res pk-in {{won ? 'qt__res--won' : ''}}" aria-live="polite">
-        <cy-gk-mark class="qt__res-m" ok="{{res.ok}}" size="big" />
+        <cy-gk-mark class="qt__res-m" wx:if="{{!full}}" ok="{{res.ok}}" size="big" />
         <view class="qt__res-t">{{res.t}}</view>
-        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        <view wx:if="{{!full && res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
       </view>
     </view>
   </view>

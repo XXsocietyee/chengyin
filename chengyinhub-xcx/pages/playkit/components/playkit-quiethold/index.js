@@ -24,7 +24,7 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  data: { left: '15.0', band: 'ok', running: false, preparing: false, stageKeys: [0],
+  data: { full: false, left: '15.0', band: 'ok', running: false, preparing: false, stageKeys: [0],
     level: 0,   // 电平条 0–1(相对红线,满格 = 过线);只用于显示,不参与判定
     // calibration: '' 未校准 / 'calibrating' 正在听环境音 / 'calibrated' 已校准(切走、重开即作废)
     calibration: '', rewardNote: '', micDenied: false,
@@ -41,7 +41,13 @@ Component({
       this._closed = false;
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abort(); } },
+  lifetimes: {
+    attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full });
+    },
+    detached() { this._detached = true; this._abort(); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abort(); },
     show() { this._hidden = false; },

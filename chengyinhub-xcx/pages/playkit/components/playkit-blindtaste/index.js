@@ -20,7 +20,7 @@ function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0;
 
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
-  data: { optionList: [],
+  data: { full: false, optionList: [],
     gres: null,   // 就地结果行(utils/gk-result.js):错「不是这一种」2.2s 淡;对 = 「继续」
     stepIcons: stepIcons('blindtaste'),
     stage: 0,           // 0 领小样 · 1 闭眼尝 · 2 作答
@@ -54,13 +54,20 @@ Component({
     options(v) { this.setData({ optionList: toList(v) }); },   /* 渲染用归一后的副本 optionList(不写回被监听的 options:那是自触发 observer) */
     'show, selectedKey, locked': function (show, selectedKey, locked) {
       // L02-003
-      if (!show) { this._stopTaste(); clearCooldown(this); this._setVerdict(''); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
+      if (!show) { if (this.data.full) this._shownOnce = false; this._stopTaste(); clearCooldown(this); this._setVerdict(''); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
       if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
       // 刚交完这一次、服务端认了:台面画一次彩色点阵波(原型 api.ok → ditherWave)
-      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); gkResult.ok(this, '', { quiet: true, silent: true }); }   // 原型 api.ok(…, true):就地一颗「继续」
-      if (selectedKey) this._setVerdict('win');
-      const stage = startStage(selectedKey, locked);
+      if (selectedKey) {
+        if (this.data.answering) gkResult.judge(this, false);
+        if (!this.data.gres || !this.data.gres.ok) gkResult.ok(this, '', { quiet: true, silent: true });
+        this._setVerdict('win');
+      } else if (this.data.gres && this.data.gres.ok) {
+        gkResult.reset(this);
+        this._setVerdict('');
+      }
+      const stage = this.data.full ? 2 : startStage(selectedKey, locked);
+      if (this.data.full && !selectedKey && !locked && this._shownOnce) return;
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
         this.setData({ stage, eyes: 'open', opened: stage === 2, chosenKey: '', answering: false });
@@ -71,7 +78,7 @@ Component({
       const now = Number(value) || 0;
       const seen = this._seenAttempts;
       this._seenAttempts = now;
-      if (seen == null || now <= seen || this.data.locked || this.data.selectedKey) return;
+      if (!this.data.show || seen == null || now <= seen || this.data.locked || this.data.selectedKey) return;
       if (this.data.answering) this.setData({ answering: false });
       // 判错:台面过一次红色点阵波(原型 api.bad)
       const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
@@ -80,7 +87,16 @@ Component({
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
+  lifetimes: {
+    attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      if (full) clearTimeout(this._liftT);
+      this.setData(full ? { full, stage: 2, opened: true } : { full });
+    },
+    ready() { if (this.data.show && this.data.selectedKey) this._setVerdict('win'); },
+    detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); },
+  },
   pageLifetimes: { hide() { if (this.data.eyes === 'closed') this.onEyesOpen(); } },
   methods: {
 
@@ -142,9 +158,17 @@ Component({
       const key = e.currentTarget.dataset.key;
       if (!key) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      if (this.data.gres && !this.data.gres.ok) this.onRetry();
       this.setData({ chosenKey: key });
     },
+    onRetry() {
+      if (this.data.locked || this.data.selectedKey || this.data.answering) return;
+      gkResult.reset(this);
+      this._setVerdict('');
+      this.setData({ chosenKey: '' });
+    },
     onConfirm() {
+      if (this.data.full && this.data.gres && !this.data.gres.ok) return;
       if (this.data.locked || this.data.selectedKey || this.data.stage !== 2 || this.data.answering || this.data.cooldownLeft > 0) return;
       const key = this.data.chosenKey;
       if (!key) return;

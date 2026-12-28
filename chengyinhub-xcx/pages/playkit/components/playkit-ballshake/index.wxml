@@ -4,38 +4,44 @@
      限时到点 / 本队挑战由服务端确认完成(原型没有这两态)仍走台面判定屏。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#0a0a0b' : ''}}" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
                limit-seconds="{{timed ? seconds : 0}}"
                calibrate-label="拿成你打算玩的姿势" calibrate-ms="1200" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
-  <view class="bl-sc">
+  <view class="bl-sc {{inline ? '' : 'bl-full'}} {{full ? 'bl--arena' : ''}}">
   <view class="bl {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bl--rm' : ''}}">
     <view class="bl__k">弹球</view>
-    <view class="bl__t">{{kicker || '倾斜手机，让球撞够边缘'}}</view>
+    <view class="bl__t" wx:if="{{!full}}">{{kicker || '倾斜手机，让球撞够边缘'}}</view>
 
     <view class="bl__field" aria-role="img" aria-label="弹球场地，已撞到边缘 {{hits}} 次">
+      <view wx:for="{{trail}}" wx:key="i" class="bl__ball" style="opacity:{{0.15 - index * 0.035}};transform:translate3d({{item.x}}px,{{item.y}}px,0)"></view>
+      <view wx:if="{{edge}}" class="bl__edge bl__edge--{{edge}}"></view>
       <view class="bl__ball" style="transform:translate3d({{ball.x}}px,{{ball.y}}px,0)"></view>
     </view>
 
+    <view wx:if="{{full}}" class="bl__score" aria-live="polite">{{hits}}<text class="bl__goal"> / {{goal}} 次</text></view>
+    <view class="bl__sub" wx:if="{{full && kicker}}">{{kicker}}</view>
     <view class="bl__sub" wx:if="{{sharedChallenge && challenge}}">本队 {{challenge.progress}} / {{challenge.goal}} · 本次撞击 {{hits}}</view>
-    <view class="bl__sub" wx:elif="{{hits > 0}}">撞到边缘 {{hits}} / {{goal}}</view>
-    <view class="bl__sub" wx:else>倾斜手机，或点下面的方向键 · 0 / {{goal}}</view>
+    <view class="bl__sub" wx:elif="{{!full && (hits > 0 || !inline)}}">撞到边缘 {{hits}} / {{goal}}</view>
+    <view class="bl__sub" wx:elif="{{!full}}">倾斜手机，或点下面的方向键 · 0 / {{goal}}</view>
     <view class="bl__sub" wx:if="{{challenge.disabledReason}}">{{challenge.disabledReason === 'CHALLENGE_LIMIT' ? '挑战次数已用完' : challenge.disabledReason}}</view>
-    <view class="bl__sub" wx:if="{{timed}}">{{seconds}} 秒内撞满</view>
+    <view class="bl__sub" wx:if="{{timed && (inline || !running && !gres)}}">{{seconds}} 秒内撞满</view>
+    <view class="bl__sub" wx:if="{{full && !timed && !challenge && !gres && !skipped}}">不限时，撞满为止</view>
     <view class="bl__sub bl__notice" wx:if="{{localNotice && !awaitingResult && !(challenge && (challenge.success || challenge.disabledReason))}}">{{localNotice}}</view>
     <view class="bl__sub" wx:if="{{skipped}}">这一站已跳过</view>
 
-    <view class="bl__btns {{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? '' : 'bl__btns--off'}}">
-      <view class="bl__btn" data-ax="-1" data-ay="0" bindtap="onNudge" aria-role="button" aria-label="向左推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--l"></view></view>
-      <view class="bl__btn" data-ax="0" data-ay="-1" bindtap="onNudge" aria-role="button" aria-label="向上推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--u"></view></view>
-      <view class="bl__btn" data-ax="0" data-ay="1" bindtap="onNudge" aria-role="button" aria-label="向下推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--d"></view></view>
-      <view class="bl__btn" data-ax="1" data-ay="0" bindtap="onNudge" aria-role="button" aria-label="向右推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--r"></view></view>
+    <view wx:if="{{!inline && !running && !challenge && !skipped && !awaitingResult && !gres}}" class="g-btn bl__go" bindtap="onStart" aria-role="button" hover-start-time="0" hover-class="g-btn--press">开始</view>
+    <view wx:if="{{inline || running}}" class="bl__btns {{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? '' : 'bl__btns--off'}}">
+      <view class="bl__btn" data-ax="-1" data-ay="0" bindtap="onNudge" aria-role="button" aria-label="向左推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-start-time="0" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--l"></view></view>
+      <view class="bl__btn" data-ax="0" data-ay="-1" bindtap="onNudge" aria-role="button" aria-label="向上推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-start-time="0" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--u"></view></view>
+      <view class="bl__btn" data-ax="0" data-ay="1" bindtap="onNudge" aria-role="button" aria-label="向下推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-start-time="0" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--d"></view></view>
+      <view class="bl__btn" data-ax="1" data-ay="0" bindtap="onNudge" aria-role="button" aria-label="向右推" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? 0 : 1}}" hover-start-time="0" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--r"></view></view>
     </view>
 
     <view wx:if="{{canSkip && !skipped && !running && !awaitingResult}}" class="bl__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="bl__skip--press" hover-stay-time="80">跳过这一站</view>
 
-    <!-- 原型没有「开始」(r7 评审):按方向键或摇一下就开局。只有挑战态(免费重试 / 正在确认 / 提交本次撞击)才出这颗 .g-btn -->
+    <!-- 团队挑战沿用原提交与重试入口。 -->
     <view wx:if="{{sharedChallenge && running}}" class="g-btn bl__go" bindtap="onSubmitHits"
           bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" aria-role="button" aria-label="提交本次撞击" hover-class="g-btn--press" hover-stay-time="80">提交本次撞击</view>
     <view wx:elif="{{!skipped && !(gres && gres.ok) && (challenge || awaitingResult)}}" class="g-btn bl__go {{running ? 'bl__go--run' : ''}} {{awaitingResult || challenge.disabledReason || challenge.success ? 'g-btn--disabled' : ''}}" bindtap="onStart"
@@ -44,10 +50,12 @@
     </view>
 
     <view class="bl__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">
-      <cy-gk-mark class="bl__res-m" ok="{{gres.ok}}" size="big" />
+      <cy-gk-mark class="bl__res-m" wx:if="{{!full}}" ok="{{gres.ok}}" size="big" />
       <view class="bl__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <block wx:if="{{!full}}">
       <view class="bl__cont" wx:if="{{gres.ok}}" catchtap="onContinue"
             aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bl__cont--press" hover-stay-time="80">继续</view>
+      </block>
     </view>
   </view>
   </view>

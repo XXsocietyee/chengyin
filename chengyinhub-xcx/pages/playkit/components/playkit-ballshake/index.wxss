@@ -158,3 +158,30 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .bl__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+
+.bl-sc.bl-full { min-height: 100vh; }
+.bl-full .bl__field { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: transparent; border-radius: 0; box-shadow: none; pointer-events: none; }
+.bl-full .bl__ball { width: 50rpx; height: 50rpx; margin: -25rpx 0 0 -25rpx; background: var(--gk-ink, var(--ink)); }
+.bl-full .bl__k { display: none; }
+.bl-full .bl__t, .bl-full .bl__sub { position: relative; padding: 0; text-align: center; }
+.bl__edge { position: absolute; width: 100%; height: 100%; color: var(--gk-ink, var(--ink)); opacity: .48; }
+.bl__edge--top { background: linear-gradient(to bottom, currentColor, transparent 185rpx); }
+.bl__edge--bottom { background: linear-gradient(to top, currentColor, transparent 185rpx); }
+.bl__edge--left { background: linear-gradient(to right, currentColor, transparent 185rpx); }
+.bl__edge--right { background: linear-gradient(to left, currentColor, transparent 185rpx); }
+
+/* 整屏由屏幕四边反弹，计数在上，操作在下。 */
+.bl--arena, .bl--arena .bl { background: #0a0a0b; color: #fff; }
+.bl--arena .bl { min-height: 100vh; padding-bottom: max(58rpx, env(safe-area-inset-bottom)); }
+.bl--arena .bl__ball { background: #fff; }
+.bl--arena .bl__edge { color: #fff; animation: bl-fade .42s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes bl-fade { from { opacity: .62; } to { opacity: 0; } }
+.bl__score { position: relative; font: 900 126rpx/1.05 var(--cy-font-numeric, sans-serif); letter-spacing: -5rpx; text-align: center; }
+.bl__goal { font-size: 26rpx; letter-spacing: 0; color: #aaa; }
+.bl--arena .bl__sub { color: #bdbdbf; margin: 4rpx 0; }
+.bl--arena .bl__btns, .bl--arena .bl .bl__go, .bl--arena .bl__res { margin-top: auto; position: relative; }
+.bl--arena .bl .bl__btns + .bl__go { margin-top: 18rpx; }
+.bl--arena .bl__btn { min-height: 44px; min-width: 44px; background: #303033; color: #fff; }
+.bl--arena .bl__skip { min-height: 44px; color: #ddd; }
+.bl--arena .bl .bl__go { height: 100rpx; min-height: 44px; background: #fff; color: #0a0a0b; border-radius: 50rpx; box-shadow: none; }
+.bl--arena .bl__res-t { color: #fff; }

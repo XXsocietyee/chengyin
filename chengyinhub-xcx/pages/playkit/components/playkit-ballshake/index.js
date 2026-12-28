@@ -68,7 +68,7 @@ function tiltAccel(acc, zero) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    inline: { type: Boolean, value: false }, // 故事流内嵌(分发器统一传);整屏与内嵌是同一块 320×400 场地
+    inline: { type: Boolean, value: false }, // 故事流内嵌(分发器统一传)
     show: { type: Boolean, value: false },
     kicker: { type: String, value: '撞够 30 次' },
     goal: { type: Number, value: 30 },
@@ -82,8 +82,9 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  data: {
+  data: { full: false,
     stageKeys: [0],
+    trail: [], edge: '',
     hits: 0,
     running: false,
     awaitingResult: false,
@@ -96,6 +97,8 @@ Component({
       if (!challenge) return;
       // 刚交上去、等着的这一局被判成 = 原型 api.ok(触感 + 彩波 + 圈);重进时早就成了的只安静摆着(FEEDBACK 1210-d)
       const fresh = !!this.data.awaitingResult;
+      const stage = this.selectComponent('#cy-play-stage');
+      if (!fresh && challenge.success === true && stage && stage.data && stage.data.verdict === 'win') return;
       this.setData({ awaitingResult: false });
       if (challenge.success === true || challenge.disabledReason) {
         this._interrupt(() => {
@@ -116,12 +119,16 @@ Component({
       this._opened = true;
       this._closed = false;
       this._measure();
-      this.setData({ hits: 0, running: false, ball: { x: Math.round(this._w / 2), y: Math.round(this._h / 2) } });
+      this.setData({ hits: 0, running: false, trail: [], edge: '',
+        ball: { x: Math.round(this._w / 2), y: Math.round(this._h * (this.data.inline ? .5 : .35)) } });
       this._armIdleShake();
     },
   },
   lifetimes: {
     attached() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
+      this.setData({ full });
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },
@@ -137,6 +144,7 @@ Component({
     /** 没开局时听摇一摇:只在整屏露着、没在跑、没在等结果、这一站还能玩时开传感器 */
     _armIdleShake() {
       const c = this.data.challenge;
+      if (this.data.gres && this.data.gres.ok) return;
       if (this._idleOn || this._hidden || this._detached || !this.data.show || this.data.running || this.data.awaitingResult
         || this.data.skipped || (c && (c.success || c.disabledReason)) || this._attempt && this._attempt.phase !== 'finished') return;
       // 四个传感器接口缺一个就不听(关不掉的监听不能留);中断后不自动再开,露出整屏(show / 页面回前台)时才开
@@ -212,7 +220,10 @@ Component({
       const key = this.data.stageKeys[0] + 1;
       this.setData({ running: false, stageKeys: [key],
         localNotice: notice !== undefined ? notice : (interrupted ? '本次已中断，重新开始会重新校准。' : this.data.localNotice) }, () => {
-        if (after && this.data.stageKeys[0] === key && !this._detached) after();
+        if (this.data.stageKeys[0] !== key || this._detached) return;
+        const host = this.selectOwnerComponent && this.selectOwnerComponent();
+        if (this.data.show && !this._closed && host && host._syncOutcome) host._syncOutcome(true, host.data.kit);
+        if (after) after();
       });
     },
     _current(attempt) {
@@ -255,13 +266,13 @@ Component({
       let info = null;
       try { info = wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : null); } catch (e) { info = null; }
       info = info || { windowWidth: 375, windowHeight: 700 };
-      // 墙 = 场地 .bl__field 的四条边(整屏与内嵌同一块 320×400 场地)
-      this._w = FIELD_W_RPX * (info.windowWidth / 750);
-      this._h = FIELD_H_RPX * (info.windowWidth / 750);
+      // 整屏用窗口四边，内嵌沿用 .bl__field 的尺寸
+      this._w = this.data.inline ? FIELD_W_RPX * info.windowWidth / 750 : info.windowWidth;
+      this._h = this.data.inline ? FIELD_H_RPX * info.windowWidth / 750 : info.windowHeight || 700;
       /* rpx → px:750rpx = 屏宽,所以 1rpx = windowWidth/750 px。
          写死 R/2 只在 375pt 的屏上对,窄屏球会偏大、宽屏偏小 —— 而这一屏
          的判定是「球撞到边几次」,球的大小直接改变难度。 */
-      this._r = R * (info.windowWidth / 750);
+      this._r = (this.data.inline ? R : 25) * (info.windowWidth / 750);
     },
 
     onStart() {
@@ -290,10 +301,10 @@ Component({
       attempt.phase = 'running';
       attempt.startedAt = Date.now();
       this._measure();
-      this._x = this._w / 2; this._y = this._h / 2;
+      this._x = this._w / 2; this._y = this._h * (this.data.inline ? .5 : .35);
       this._vx = 0; this._vy = 0; this._gx = 0; this._gy = 0; this._tx = 0; this._ty = 0; this._lastHit = 0;
       this._hits = 0; this._submitted = false;
-      this.setData({ hits: 0, running: true });
+      this.setData({ hits: 0, running: true, trail: [], edge: '', ball: { x: this._x, y: this._y } });
       if (typeof wx.startAccelerometer !== 'function' || typeof wx.onAccelerometerChange !== 'function'
         || typeof wx.offAccelerometerChange !== 'function' || typeof wx.stopAccelerometer !== 'function') {
         this._sensorFailed(attempt);
@@ -342,33 +353,40 @@ Component({
       this._gx += ((this._tx || 0) - (this._gx || 0)) * lerp;
       this._gy += ((this._ty || 0) - (this._gy || 0)) * lerp;
       this._vx += this._gx * TILT_ACCEL * s * f;
-      this._vy += (this._gy * TILT_ACCEL + GRAVITY) * s * f;
-      const fr = Math.pow(FRICTION, f);
+      const full = !this.data.inline;
+      // 团队按撞击数累计进度，沿用原重力、阻尼和反弹系数
+      const free = full && !(this.data.sharedChallenge && this.data.challenge);
+      this._vy += (this._gy * TILT_ACCEL + (free ? 0 : GRAVITY)) * s * f;
+      const fr = Math.pow(free ? .999 : FRICTION, f);
       this._vx *= fr; this._vy *= fr;
       this._x += this._vx * f; this._y += this._vy * f;
 
       const r = this._r;
+      const bounce = v => free ? -v * .98 + (Math.random() - .5) * .5 : -v * RESTITUTION;
       let wall = false;
-      if (this._x < r || this._x > this._w - r) { this._x = Math.max(r, Math.min(this._w - r, this._x)); this._vx *= -RESTITUTION; wall = true; }
-      if (this._y < r || this._y > this._h - r) { this._y = Math.max(r, Math.min(this._h - r, this._y)); this._vy *= -RESTITUTION; wall = true; }
+      if (this._x < r || this._x > this._w - r) { this._x = Math.max(r, Math.min(this._w - r, this._x)); this._vx = bounce(this._vx); wall = this._x === r ? 'left' : 'right'; }
+      if (this._y < r || this._y > this._h - r) { this._y = Math.max(r, Math.min(this._h - r, this._y)); this._vy = bounce(this._vy); wall = this._y === r ? 'top' : 'bottom'; }
       const now = Date.now();
       const hit = wall && now - (this._lastHit || 0) > HIT_GAP_MS * motionScale()
         && Math.hypot(this._vx, this._vy) > HIT_MIN_SPEED * s;
-      if (hit) this._lastHit = now;
+      if (hit) { this._lastHit = now; this._edge = wall; }
 
       const bx = Math.round(this._x), by = Math.round(this._y);
       const was = this.data.ball || {};
       // L02-030:球没挪动一个像素、也没撞边,这一跳什么都不发(原来每 16ms 必发一次)
-      if (!hit && was.x === bx && was.y === by) return;
+      if (!hit && was.x === bx && was.y === by && !this.data.edge) return;
+      const trail = full && !this.data.reducedMotion
+        ? [was].concat(this.data.trail).slice(0, 4).map((p, i) => ({ i, x: p.x, y: p.y })) : [];
+      const edge = trail.length && this._lastHit && now - this._lastHit < (this.data.full ? 420 : 130) ? this._edge : '';
 
       if (hit) {
         this._hits += 1;
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 vibrate(10)
         /* 字段写死成字面量,不拼 patch 对象:UI-GATE-0 认不出动态 setData 写了哪些顶层字段 */
-        this.setData({ ball: { x: bx, y: by }, hits: this._hits });
+        this.setData({ ball: { x: bx, y: by }, hits: this._hits, trail, edge });
       } else {
         // 没撞边:撞击数没变,不带
-        this.setData({ ball: { x: bx, y: by } });
+        this.setData({ ball: { x: bx, y: by }, trail, edge });
       }
 
       if (hit && this._hits >= this.data.goal) this._finish(true);
@@ -381,7 +399,7 @@ Component({
       this._submitted = true;
       attempt.phase = 'reporting';
       this._stop(); this._offTilt();
-      this.setData({ running: false, awaitingResult: !!this.data.challenge });
+      this.setData({ running: false, edge: '', awaitingResult: !!this.data.challenge });
       const stage = this.selectComponent('#cy-play-stage');
       if (this.data.challenge) { if (stage) stage._stopAll(); } // 本机目标和超时都不是团队成功事实。
       else if (won) {

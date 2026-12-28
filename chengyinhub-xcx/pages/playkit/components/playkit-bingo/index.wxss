@@ -12,7 +12,8 @@
   position: relative;
   box-sizing: border-box;
   aspect-ratio: 1;
-  padding: 12rpx;
+  padding: 40rpx 8rpx 12rpx;
+  flex-direction: column;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -39,7 +40,13 @@
   line-height: 1;
   color: var(--gk-mute);   /* 原型 ::before 没有过渡,点亮时编号直接换色 */
 }
+.bg__c--dark { background: var(--gk-ink); color: var(--gk-card); }
+.bg__c--dark .bg__n { color: inherit; }
 .bg__c.on .bg__n { color: var(--gk-on); }
+.bg__c.on.bg__c--line { box-shadow: inset 0 0 0 5rpx var(--gk-on); }
+.bg__check { position: absolute; right: 14rpx; top: 6rpx; }
+.bg__how { font-size: var(--cy-type-label); margin-top: 6rpx; }
+.bg__t, .bg__how { max-width: 100%; overflow-wrap: anywhere; }
 .bg__t { font-size: var(--cy-type-body); font-weight: 500; line-height: 1.3; }
 /* 按下挤扁、松手回弹(原型 spring.js);点亮格本身是 1.03 倍,按下一样收到 .93 / .9 */
 .bg__c.bg__press { transform: scale(.93, .9); transition: background .35s ease, color .35s ease, transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
@@ -48,3 +55,48 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
+
+.gk.bg--full {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: var(--pk-top, 160rpx) 42rpx calc(84rpx + env(safe-area-inset-bottom));
+  background: #cfe2f5;
+  color: #111114;
+}
+.bg--full .gk__t { text-align: left; padding: 0; color: #111114; margin: 24rpx 0 36rpx; }
+.bg--full .bg { gap: 17rpx; margin: 8rpx 0 27rpx; }
+.bg--full .bg__c {
+  width: calc(33.33% - 12rpx);
+  min-height: 208rpx;
+  gap: 6rpx;
+  padding: 12rpx 8rpx;
+  border: 4rpx solid #000;
+  border-radius: 6rpx;
+  background: #fff;
+  color: #111114;
+  box-shadow: 0 8rpx 0 #000, 0 14rpx 17rpx rgba(0,0,0,.28);
+  transition: transform .14s cubic-bezier(.2,.8,.2,1), box-shadow .14s, background .18s;
+}
+.bg--full .bg__c--dark { background: #111114; color: #fff; }
+.bg--full .bg__t { color: inherit; font-size: 21rpx; font-weight: 700; }
+.bg--full .bg__how { color: inherit; font-size: 18rpx; font-weight: 700; opacity: .8; margin: 0; letter-spacing: .05em; }
+.bg--full .bg__c.bg__press, .bg--full .bg__c.on {
+  transform: translateY(6rpx);
+  box-shadow: 0 2rpx 0 #000, 0 4rpx 8rpx rgba(0,0,0,.3);
+}
+.bg--full .bg__c.on { background: #3fd2d2; color: #00363a; }
+.bg--full .bg__c.on.bg__c--line { background: #fc7ebd; color: #5c0030; }
+.bg__icon { width: 28rpx; height: 28rpx; box-sizing: border-box; }
+.bg__diamond { border: 3rpx solid currentColor; transform: rotate(45deg) scale(.7); }
+.bg__scan { border: 8rpx double currentColor; }
+.bg__tick { width: 14rpx; border: solid currentColor; border-width: 0 4rpx 4rpx 0; transform: rotate(45deg); }
+.gk.bg--full .sub { color: #00363a; }
+.bg--full .gres__t { color: #111114; }
+.bg--full.bg--reduced .bg__c { transition: none; transform: none; }
+.bg--full .bg__c--just { animation: bg-pop .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes bg-pop {
+  0% { transform: scale(.94); }
+  55% { transform: scale(1.04); }
+  100% { transform: translateY(6rpx); }
+}
+.bg--reduced .bg__c--just { animation: none; }

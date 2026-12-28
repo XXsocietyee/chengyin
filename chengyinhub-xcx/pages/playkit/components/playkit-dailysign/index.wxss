@@ -26,6 +26,15 @@
 }
 
 /* ── 整屏顶栏:与别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):绝对定位在胶囊那一行,不占流(lead 12-11) ── */
+.ds__outcome {
+  flex: none;
+  max-height: 35vh;
+  overflow-y: auto;
+  --pk-stage-pos: relative;
+  --pk-stage-height: auto;
+  --pk-stage-bg: transparent;
+  --pk-back-display: none;
+}
 .ds__back, .ds__title { position: absolute; z-index: 2; }
 /* Skyline:.cyb::after 遮罩填色铺满整块,四边抗锯齿出一圈方框(同 z50 Q108b 整屏玩法返回钮)→ 同 cy-icon 居中 92% 纯色渐变,四边不着色;WebView 不挂 is-sky */
 .ds__back.is-sky::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
@@ -174,3 +183,23 @@
 
 /* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
 .ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
+
+.ds--full .ds__stage {
+  position: var(--pk-col-pos, absolute);
+  left: 0; right: 0; top: 0; bottom: 0;
+  overflow-y: var(--pk-col-overflow, auto);
+  min-height: 100vh;
+  padding-top: var(--pk-top, 160rpx);
+  padding-bottom: calc(70rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(#f6f7f9, #eef0f3, #e6e8ec);
+}
+.ds--full .ds__stage--done { padding-top: calc(var(--pk-top, 160rpx) + 48px); }
+.ds--full .ds__paperwrap { flex: none; }
+.ds--full .ds__hint { color: #535963; flex-wrap: wrap; }
+.ds--full .ds__alt { min-height: 44px; line-height: 44px; color: #30343a; }
+.ds__album {
+  position: absolute;
+  z-index: var(--cy-z-modal);
+  right: 42rpx;
+  min-height: 44px;
+}
