@@ -14,8 +14,15 @@ const ACTIONS = [{ type: 'share', text: '分享' }, { type: 'again', text: '再�
 
 // 宠物模式里的这一段路：立着什么、玩哪个由服务器给（run.leg），还有几米、到没到由故事页给（page.petMode.way：{m, m0, arrived, turn}）。
 // 没有米数就当到了：开局以后各站不再要定位，不然东西永远差一步。服务器叫 paper 的，组件叫 carry
-function road(run, { way, ...m } = {}) {
-  const l = m.leg || run.leg;
+function road(run, { way, defaultKind, ...m } = {}) {
+  let l = m.leg || run.leg;
+  // 合同第 2 节：整条线未配置才省略 leg。显式 null 是留空的站。
+  if (defaultKind && m.inStory && !m.over && run.enabled && !('leg' in run) &&
+      run.road && !run.road.over && l && l.stop === run.road.now) {
+    const { resolveStop } = require('../../run-pet-mode/route-parts.js');
+    const scene = resolveStop({ quietStops: run.place?.quiet }, l.stop, defaultKind);
+    if (scene) l = { ...l, ...scene, localPart: true };
+  }
   if (!l) return run.road && run.road.over ? { ...m, over: true } : m;
   const done = (run.deeds || []).includes(l.stop);
   const have = (run.items || []).some((i) => i.from === 'part' && i.stop === l.stop); // 挖到的已经在背包里：重进、换一台手机都不再挖一遍

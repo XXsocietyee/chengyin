@@ -148,10 +148,15 @@ Component({
     },
     _ask(ask) {
       const api = this._api;
+      const unlock = ask.op === 'ask' && this._call('run-pet-mode', 'watchUnlock', [ask.args]);
       const job = wire.run(api, ask, SLOW);
       // 样子归 act 管，发几次、认不认键归 run-api 管，这里不让它再发
       if (ask.op !== 'state') act.run(this, ask.op, { mute: true, hold: /^(start|roll|reroll|nudge|accept)$/.test(ask.op), send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
-      job.then((res) => { if (this._api === api) this._go({ type: 'answer', id: ask.id, res }); });
+      job.then((res) => {
+        if (this._api !== api) return;
+        this._go({ type: 'answer', id: ask.id, res });
+        if (unlock && res.ok && this._s?.run === res.run) unlock(res.run);
+      });
     },
     _paint() {
       const v = this._v;
