@@ -104,7 +104,8 @@ function diceCharView(dice, name, src, you) {
   const c = dice.mod.char(dice.run, src);
   const view = charView({ attributes: c.attributes }, name, c.prog, you), pop = view.pop;
   pop.bars.forEach((bar, i) => { bar.k = c.kinds[i]; });
-  pop.facts = c.facts;
+  // 行动次数和走过的站不是同一个数。没有回执时保留格子，不补零。
+  pop.facts = pop.facts.map(({ k }) => c.facts.find(f => f.k === k) || { k, v: '—' });
   if (c.log.length) Object.assign(pop, { log: c.log, note: false });
   else pop.log = [CHAR_NOTE.replace('生命值', ((n) => (/^\w/.test(n) ? ' ' + n : n))((src.names || {}).hp || 'HP'))];
   return view;
