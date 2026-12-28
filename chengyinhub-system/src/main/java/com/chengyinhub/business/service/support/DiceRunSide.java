@@ -60,7 +60,8 @@ public final class DiceRunSide {
         } else {
             ObjectNode config = config(question);
             if (HangmanGameplay.STATE_KEY.equals(kit)) safe = HangmanGameplay.publicProjection(config.get(kit), NODES.objectNode().put(HangmanGameplay.POOL_SEED, seed));
-            else safe = projected(config, kit);
+            // 进入支线时才有进度。没有进度的预览仍使用与答案无关的模板顺序。
+            else safe = projected(config, kit, side.has("tries") ? seed : null);
             if ("sort".equals(kit) && DiceRunRules.hasWord(config.get(kit))) safe.put("hasWord", true);
         }
         ObjectNode out = NODES.objectNode().put("kind", question.path("kind").asText()).put("kit", kit);
@@ -121,9 +122,9 @@ public final class DiceRunSide {
         return null;
     }
 
-    private static ObjectNode projected(ObjectNode config, String kit) {
+    private static ObjectNode projected(ObjectNode config, String kit, Long openingSeed) {
         try {
-            JsonNode safe = JSON.readTree(AdvancedGamePublicProjection.safeConfigJson(config.toString())).path(kit);
+            JsonNode safe = JSON.readTree(AdvancedGamePublicProjection.safeConfigJson(config.toString(), false, openingSeed)).path(kit);
             if (safe.isObject()) return (ObjectNode) safe;
         } catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException broken) {
             // 原因里可能带着题的内容,不往外说

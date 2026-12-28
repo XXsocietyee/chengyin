@@ -95,6 +95,7 @@ function createModel(o) {
     if (hand || checking() || R.some(r => !r.t || r.off || r.sent && !r.tv)) return;
     const todo = R.filter(r => !r.sent);
     if (!todo.length) return;
+    sel = null;
     shows.done();
     if (step) {
       const r = todo[0];
@@ -195,7 +196,9 @@ function createModel(o) {
     else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[s.slot])) {
       if (s.on) { hand.on = draft && s.on.off ? null : s.on; free(s.on); }
       if (want && want.s === s) { want = null; }
-      Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
+      // 换位后弹簧还在上一行时，连着拖也要从这次按到的格子算位移。
+      const py0 = draft && Math.abs(s.y - s.slot * H) > H / 2 ? s.slot * H : s.y;
+      Object.assign(hand, { s, px: s.x, py: py0, gx: s.x, gy: py0 });
       nud = null;
       drop(x, py, 0.45);
     }
@@ -224,14 +227,16 @@ function createModel(o) {
     }
     o.kick();
   }
-  function up(id, lost) {
+  function up(id, lost, end) {
     if (!hand || (id != null && hand.id !== id)) return;
+    // 部分设备只在抬手时带上最后一段位移，不能把拖动当作轻点。
+    if (draft && !lost && end && !hand.go) move(id, end);
     const q = hand;
     const { s } = q;
     hand = null;
     o.busy(false);
     if (q.left != null) { if (q.mv < 7 && !lost && !q.again) tapLeft(q.left); } else if (s && !lost) {
-      if (!q.go) tap(s.i);
+      if (!q.go) tap(s.i, true, !!q.on);
       else if (draft) {
         // 用松手的位置，不等弹簧追上手指。已摆的能换，判对的不能动。
         place(s, Math.round(q.gy / H));
@@ -243,8 +248,8 @@ function createModel(o) {
     }
     o.kick();
   }
-  // 不想拖：点右边一条，再点左边一行，它自己过去碰
-  function tap(i) {
+  // 确认制：轻点合上同排，再点拆开。读屏仍可接着指定左侧目标行。
+  function tap(i, direct, detached) {
     if (checking()) return;
     const s = S[i];
     if (!s || s.done || g.fin) return;
@@ -254,9 +259,15 @@ function createModel(o) {
     if (s.on && s.on.hold) { resend(); return; }
     if (fixed(R[s.slot])) return;
     g.rest = 0;
+    const unpin = s.on || detached;
     if (s.on) free(s.on);
+    if (draft && face(s) && !unpin) {
+      sel = direct ? null : s;
+      bite(R[s.slot], s);
+      return;
+    }
     if (want && want.s === s) want = null;
-    sel = sel === s ? null : s;
+    sel = draft ? s : sel === s ? null : s;
     o.feel('touch');
     o.moved();
     o.kick();
@@ -264,11 +275,17 @@ function createModel(o) {
   function place(s, k) {
     if (!R[k] || fixed(R[k])) { o.moved(); return; }
     sel = null;
+    if (s.on) free(s.on);
     if (at(k) !== s) put(s, k);
     bite(R[k], s);
   }
   function tapLeft(k) {
-    if (draft) { if (sel && !checking()) place(sel, k); return; }
+    if (draft) {
+      if (checking() || g.fin || !R[k] || fixed(R[k])) return;
+      if (sel) place(sel, k);
+      else tap(at(k).i, true);
+      return;
+    }
     if (R[k] && R[k].hold) { resend(); return; }
     const s = sel;
     if (!s || k < 0 || k >= N || g.fin || R[k].ok || (busyRow(R[k]) && !R[k].sent)) return;
