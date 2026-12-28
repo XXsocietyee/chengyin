@@ -4799,7 +4799,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         try {
             state = castReadState(session);
         } catch (ServiceException e) {
-            state = new TopicRouteEngine.State();
+            return out;
         }
         java.util.Set<Long> nodeIds = new LinkedHashSet<Long>();
         if (state.getVisitedNodeIds() != null) nodeIds.addAll(state.getVisitedNodeIds());

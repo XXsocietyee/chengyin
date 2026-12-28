@@ -93,6 +93,13 @@ public final class DiceRunExtras {
                 String from = args.path("from").asText("");
                 if (!from.isEmpty() && !ASK.equals(from) && !TOUCH.equals(from) && !PART.equals(from) && !LOST.contains(from)) throw DiceRunJudge.badRequest();
                 int at = held(run, stop, from);
+                if ("mid".equals(from) && "take".equals(args.path("do").asText()) && run.has("lostItem")) {
+                    JsonNode gift = run.get("lostItem");
+                    if (at >= 0 || !lost(run.path("mid")) || stop != gift.path("stop").asInt(-1)
+                            || !gift.hasNonNull("id") || !gift.get("id").equals(c.loseGive.path("mid").path("id"))) throw order();
+                    array(run, "items").add(((ObjectNode) run.remove("lostItem")).put("in", "bag"));
+                    return true;
+                }
                 if (at >= 0) about.setAll(called(run.get("items").get(at)));
                 changed = item(run, stop, from, at, args.path("do").asText());
                 break;
@@ -150,18 +157,23 @@ public final class DiceRunExtras {
         return true;
     }
 
-    /**
-     * 这一步里定了、又没掷过的那一颗,配了东西就给,直接进背包。和这一掷同一笔写回;手机没有能要东西的接口。
-     * before 是走这一步以前的 run。一颗只定一次,所以重发、换手机都不会再给;旧局冻住的配置里没有这一栏,什么都不给。
-     */
+    static boolean lost(JsonNode die) {
+        return die.path("final").asBoolean() && die.path("ok").isBoolean() && !die.get("ok").booleanValue();
+    }
+
+    /** 有路上掷输故事的局先留在场景里，看见后用原来的 item/take 收下。旧局和结尾仍直接进包。 */
     public static void lose(DiceRunRules c, ObjectNode run, JsonNode before) {
         for (String at : LOST) {
             JsonNode die = run.path(at), gift = c.loseGive.path(at);
-            if (!gift.isObject() || before.path(at).path("final").asBoolean() || !die.path("final").asBoolean() || die.path("ok").asBoolean()) continue;
+            if (!gift.isObject() || before.path(at).path("final").asBoolean() || !lost(die)) continue;
             JsonNode done = run.path("done");
-            ObjectNode one = array(run, "items").addObject().put("stop", done.path(done.size() - 1).asInt()).put("from", at);
+            int stop = done.path(done.size() - 1).asInt();
+            boolean pending = "mid".equals(at) && !c.lostLines.isEmpty();
+            ObjectNode one = pending ? run.putObject("lostItem") : array(run, "items").addObject();
+            one.put("stop", stop).put("from", at);
             one.setAll((ObjectNode) gift.deepCopy());
-            one.put("name", DiceRunRules.text(one.path("name").asText(), run.path("pet").asText())).putNull("stat").put("d", 0).put("in", "bag");
+            one.put("name", DiceRunRules.text(one.path("name").asText(), run.path("pet").asText())).putNull("stat").put("d", 0);
+            if (!pending) one.put("in", "bag");
         }
     }
 

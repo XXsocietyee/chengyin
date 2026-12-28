@@ -365,6 +365,7 @@ public class ApiTopicController extends BaseController {
         java.util.List<JourneyReviewTexts.Entry> entries=JourneyReviewTexts.collectJourneyStory(dto.getJourneyStory());entries.addAll(JourneyReviewTexts.collectThemeRuntime(dto.getThemeRuntimeConfig()));entries.addAll(JourneyReviewTexts.collectChapters(dto.getChapters()));
         // F-L5C-03:简易版免审直发时,完成勋章名、票种文案、念头规则、宾果格子同样直接给玩家看。
         entries.addAll(JourneyReviewTexts.collectJourneyRules(dto.getJourneyRules()));
+        entries.addAll(JourneyReviewTexts.collectCast(dto.getCastConfig()));
         entries.addAll(JourneyReviewTexts.collectCompletionRule(dto.getCompleteRuleJson()));
         if (StringUtils.isNotBlank(dto.getFinishMedalName())) entries.add(new JourneyReviewTexts.Entry("finishMedalName", dto.getFinishMedalName().trim()));
         if (dto.getTickets() != null) for (com.chengyinhub.business.domain.dto.ActivityTicketRequest ticket : dto.getTickets()) {

@@ -440,9 +440,10 @@ public final class DiceRunEngine {
         return road.over ? "end" : "";
     }
 
-    /** 路上那一掷有没有:骰子那一站走过,而且有支线,或者只有线索、开局又没赢到。那一站被分支绕过去就没有。 */
+    /** 到过指定站，有支线、掷输故事或开局没赢到的线索，才有路上那一掷。 */
     private static boolean hasMid(DiceRunRules c, ObjectNode run) {
-        return has(run.get("done"), c.afterStop) && (c.hasSide || c.hasClue && !run.path("start").path("ok").asBoolean());
+        return has(run.get("done"), c.afterStop) && (c.hasSide || !c.lostLines.isEmpty()
+                || c.hasClue && !run.path("start").path("ok").asBoolean());
     }
 
     private static ObjectNode throwDie(DiceRunRules c, String at, ArrayNode bonus, int luck, IntSupplier d20) {

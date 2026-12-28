@@ -94,6 +94,7 @@ public final class DiceRunRules {
     /** 路上那颗定了以后,结尾掷之前改说这一句:ok 掷过、no 没掷过;没写是空串。 */
     private final JsonNode sayEndIf;
     public final String miss;
+    final List<String> lostLines;
     /** 没写就是空串。 */
     public final String clue;
     public final boolean hasClue;
@@ -146,6 +147,7 @@ public final class DiceRunRules {
         sayEnd = c.path("sayEnd").asText("").trim();
         sayEndIf = c.path("sayEndIf");
         miss = said(c, "miss", "{pet}绕了一圈回来，什么也没找着。");
+        lostLines = texts(c.path("lostLines"));
         clue = c.path("clue").asText("").trim();
         hasClue = !clue.isEmpty();
         JsonNode side = c.path("side");
@@ -272,6 +274,7 @@ public final class DiceRunRules {
         sayEndIf(raw.get("sayEndIf"), out);
         text(raw, out, "clue", "线索", MAX_TEXT);
         text(raw, out, "miss", "路上没掷过接的那句", MAX_TEXT);
+        lines(raw, out, "lostLines", "路上掷输后的故事");
         side(raw.get("side"), out, todo);
         lines(raw, out, "win", "圆满的收尾");
         lines(raw, out, "lose", "遗憾的收尾");
@@ -654,6 +657,17 @@ public final class DiceRunRules {
         text(raw, clean, "ok", "路上掷过了，结尾掷之前说的话", MAX_TEXT);
         text(raw, clean, "no", "路上没掷过，结尾掷之前说的话", MAX_TEXT);
         if (!clean.isEmpty()) out.set("sayEndIf", clean);
+    }
+
+    /** 只检查规范化后的掉落图，保留媒体归属校验返回的引用。 */
+    public static String checkGiftMedia(String rules, java.util.function.UnaryOperator<String> check) {
+        JsonNode root;
+        try { root = JSON.readTree(rules); }
+        catch (JsonProcessingException e) { throw bad("掷输给的东西", "配置读不出来"); }
+        for (JsonNode gift : root.path(KEY).path("loseGive")) {
+            if (gift.hasNonNull("img")) ((ObjectNode) gift).put("img", check.apply(gift.get("img").asText()));
+        }
+        return root.toString();
     }
 
     /** 编号不许和别的东西撞:背包和战报按编号认东西。 */

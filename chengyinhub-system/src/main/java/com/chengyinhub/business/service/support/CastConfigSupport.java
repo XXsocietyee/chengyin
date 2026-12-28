@@ -25,8 +25,8 @@ import java.util.regex.Pattern;
  * <pre>
  * {enabled, playerName, playerIdentity,
  *  identities:[{key,title,sub}] ≤4,
- *  cast:[{id,name,identity,avatarUrl,color,voice:{mode,preset,url},
- *         clues:[{text,chapterId|null}] ≤6, endingLines:{low,mid,high}}] ≤12}
+ *  cast:[{id,name,gender,identity,avatarUrl,color,voice:{mode,preset,url},
+ *         clues:[{text,chapterId|null,intro?}] ≤6, endingLines:{low,mid,high}}] ≤12}
  * </pre>
  *
  * clues(E4「你知道的」)与 endingLines(E6 结局台词)是契约 E 段的字段;玩家侧下发前由 {@link #playerView}
@@ -150,6 +150,9 @@ public final class CastConfigSupport
                 String name = text(one, "name").trim();
                 if (len(name) < 1 || len(name) > 8) throw invalid("角色名要 1 至 8 字");
                 if (!names.add(name)) throw invalid("角色名重复：" + name);
+                String gender = text(one, "gender").trim();
+                if (!gender.isEmpty() && !Set.of("女", "男", "不公开").contains(gender))
+                    throw invalid("角色性别只能选女、男或不公开");
                 String identity = text(one, "identity").trim();
                 if (len(identity) > 30) throw invalid("角色身份最多 30 字");
                 String avatarUrl = text(one, "avatarUrl").trim();
@@ -186,12 +189,21 @@ public final class CastConfigSupport
                     {
                         if (clue == null || !clue.isObject()) throw invalid("角色线索格式不对");
                         String clueText = text(clue, "text").trim();
-                        if (len(clueText) < 1 || len(clueText) > MAX_CLUE_TEXT)
-                            throw invalid("每条线索要 1 至 " + MAX_CLUE_TEXT + " 字");
+                        boolean intro = bool(clue, "intro");
+                        int limit = intro ? 120 : MAX_CLUE_TEXT;
+                        if (len(clueText) < 1 || len(clueText) > limit)
+                            throw invalid((intro ? "每章介绍" : "每条线索") + "要 1 至 " + limit + " 字");
                         ObjectNode c = clues.addObject();
                         c.put("text", clueText);
                         Long chapterId = chapterRef(clue.get("chapterId"));
-                        if (chapterId == null) c.putNull("chapterId");
+                        if (intro) c.put("intro", true);
+                        if (clue.hasNonNull("chapterNo"))
+                        {
+                            Long no = chapterRef(clue.get("chapterNo"));
+                            if (chapterId != null || no == null) throw invalid("请只选一个解锁章节");
+                            c.put("chapterNo", no);
+                        }
+                        else if (chapterId == null) c.putNull("chapterId");
                         else c.put("chapterId", chapterId);
                     }
                 }
@@ -210,6 +222,7 @@ public final class CastConfigSupport
                 ObjectNode row = cast.addObject();
                 row.put("id", id);
                 row.put("name", name);
+                if (!gender.isEmpty()) row.put("gender", gender);
                 row.put("identity", identity);
                 row.put("avatarUrl", avatarUrl);
                 row.put("color", color);
@@ -347,10 +360,16 @@ public final class CastConfigSupport
             {
                 for (JsonNode clue : clues)
                 {
-                    JsonNode chapter = clue.get("chapterId");
-                    Long chapterId = chapter == null || chapter.isNull() ? null : chapter.asLong(0L);
-                    boolean unlocked = chapter == null || chapter.isNull()
-                            || (chapterId != null && chapterId > 0 && reachedChapterIds != null && reachedChapterIds.contains(chapterId));
+                    boolean unlocked = !clue.hasNonNull("chapterNo") && !clue.hasNonNull("chapterId");
+                    if (clue.hasNonNull("chapterId") && !clue.hasNonNull("chapterNo") && reachedChapterIds != null)
+                    {
+                        try {
+                            Long id = chapterRef(clue.get("chapterId"));
+                            unlocked = id != null && reachedChapterIds.contains(id);
+                        } catch (ServiceException ignored) {
+                            // 旧数据里的坏引用不能当作开局公开。
+                        }
+                    }
                     if (unlocked) open.add(clue.deepCopy());
                     else locked++;
                 }
@@ -360,6 +379,59 @@ public final class CastConfigSupport
             row.put("lockedCount", locked);
         }
         return out;
+    }
+
+    /** 旧 ID 必须属于正在编辑的主题，不能只信请求里一起送来的章节列表。 */
+    public static void checkClueChapters(JsonNode cfg, Set<Long> owned)
+    {
+        if (cfg == null) return;
+        for (JsonNode member : cfg.path("cast"))
+            for (JsonNode clue : member.path("clues"))
+                if (clue.hasNonNull("chapterId"))
+                {
+                    Long id = chapterRef(clue.get("chapterId"));
+                    if (id == null || !owned.contains(id)) throw invalid("角色解锁章节不属于本主题");
+                }
+    }
+
+    /** 新章还没有 ID，按正文章序号绑定一次。重存时跟随旧 ID，删章不能变成开局解锁。 */
+    public static String bindClueChapters(String stored, List<ChapterDTO> chapters, TopicAuthoredGraphIds ids)
+    {
+        JsonNode cfg = parse(stored);
+        if (cfg == null) return stored;
+        List<Long> story = new ArrayList<>();
+        if (chapters != null && chapters.size() == ids.savedChapterIds.size())
+        {
+            for (int i = 0; i < chapters.size(); i++)
+            {
+                ChapterDTO chapter = chapters.get(i);
+                if (chapter != null && !Boolean.TRUE.equals(chapter.getOpening())
+                        && (chapter.getEnding() == null || chapter.getEnding().isNull()))
+                    story.add(ids.savedChapterIds.get(i));
+            }
+        }
+        boolean changed = false;
+        for (JsonNode member : cfg.path("cast"))
+        {
+            for (JsonNode clue : member.path("clues"))
+            {
+                Long id;
+                if (clue.hasNonNull("chapterNo"))
+                {
+                    long no = clue.get("chapterNo").asLong();
+                    if (no < 1 || no > story.size()) throw invalid("角色解锁章节不存在");
+                    id = story.get((int) no - 1);
+                    ((ObjectNode) clue).remove("chapterNo");
+                }
+                else if (clue.hasNonNull("chapterId"))
+                    id = ids.chapterOldToNew.get(chapterRef(clue.get("chapterId")));
+                else continue;
+                if (id == null || id <= 0) throw invalid("角色解锁章节已删除，请重新选择");
+                ((ObjectNode) clue).put("chapterId", id);
+                changed = true;
+            }
+        }
+        return changed ? cfg.toString() : stored;
     }
 
     /**
@@ -467,8 +539,12 @@ public final class CastConfigSupport
         if (v == null || v.isNull()) return null;
         if (v.isTextual() && v.asText().trim().isEmpty()) return null;
         long id;
-        if (v.isIntegralNumber()) id = v.asLong();
-        else if (v.isTextual() && v.asText().trim().matches("[1-9][0-9]{0,18}")) id = Long.parseLong(v.asText().trim());
+        if (v.isIntegralNumber() && v.canConvertToLong()) id = v.longValue();
+        else if (v.isTextual() && v.asText().trim().matches("[1-9][0-9]{0,18}"))
+        {
+            try { id = Long.parseLong(v.asText().trim()); }
+            catch (NumberFormatException e) { throw invalid("线索的解锁章节无效"); }
+        }
         else throw invalid("线索的解锁章节无效");
         if (id <= 0) throw invalid("线索的解锁章节无效");
         return id;
