@@ -153,6 +153,37 @@ test('root-portal：切换位置保留节点、查询和冒泡，父级卸载无
   } finally { await close(); }
 });
 
+test('slider：步长、上下界、禁用、拖动和无障碍调整', async () => {
+  const dir = little({
+    wxml: '<slider id="range" min="{{lo}}" max="{{hi}}" step="2" value="{{v}}" disabled="{{lock}}" data-j="1" aria-label="分点" bindchanging="move" bindchange="end" />',
+    js: `Component({
+      data: { lo: 2, hi: 10, v: 4, lock: false },
+      methods: {
+        move(e) { this.moving = e.detail.value; },
+        end(e) { this.count = (this.count || 0) + 1; this.last = [e.currentTarget.dataset.j, e.detail.value]; },
+      }
+    })`,
+  });
+  const { ev, errors, close } = await stage(dir, 'a');
+  try {
+    const r = await ev(async ({ self, step, $ }) => {
+      const input = $('#range input'), box = input.getBoundingClientRect();
+      const start = [input.type, input.getAttribute('aria-label'), input.valueAsNumber];
+      await step({ drag: [box.left + box.width / 4, box.top + 8, box.right + 2, box.top + 8], ms: 100 });
+      const dragged = [self.moving, self.count, self.last];
+      self.setData({ lo: 12, hi: 20, v: 16, lock: true });
+      await step({ tap: '#range' });
+      const locked = [input.disabled, input.valueAsNumber, self.count];
+      self.setData({ lock: false });
+      input.stepDown();
+      input.dispatchEvent(new Event('change'));
+      return [start, dragged, locked, self.count, self.last];
+    });
+    assert.deepEqual(r, [['range', '分点', 4], [10, 1, ['1', 10]], [true, 16, 1], 2, ['1', 14]]);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('时间：定时器、CSS 动画、过渡结束、画布逐帧都跟着假时间走', async () => {
   const { ev, close } = await stage(CARD, 'idle');
   const r = await ev(async ({ self, step, $ }) => {

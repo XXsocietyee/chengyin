@@ -48,6 +48,8 @@ wx-canvas>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:b
 :where(wx-scroll-view){overflow:hidden}
 wx-scroll-view::-webkit-scrollbar{display:none}
 :where(wx-button){box-sizing:border-box;position:relative;margin:0 auto;padding:8px 24px;font-size:17px;font-weight:700;line-height:1.41176471;border-radius:4px;text-align:center;overflow:hidden;color:#06ae56;background-color:#f2f2f2}
+:where(wx-slider){display:block;margin:10px 18px;height:28px}
+wx-slider>input{display:block;width:100%;height:100%;margin:0;accent-color:#07c160}
 :where(wx-input){height:1.4rem;overflow:hidden}
 wx-input>input,wx-textarea>textarea{all:unset;display:block;width:100%;height:100%;font:inherit;color:inherit;text-align:inherit;caret-color:transparent}
 [hidden]{display:none!important}
@@ -347,6 +349,16 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       el.appendChild(im);
     },
     canvas(el) { el.canvas = R.canvas(el.at.type, el.owner.def); el.appendChild(el.canvas); },
+    slider(el) {
+      const f = el.range = document.createElement('input');
+      f.type = 'range';
+      for (const [event, name] of [['input', 'changing'], ['change', 'change']]) {
+        f.addEventListener(event, () => {
+          if (!f.disabled) fire(el, name, { value: f.valueAsNumber });
+        });
+      }
+      el.appendChild(f);
+    },
     input(el) { field(el, 'input'); },
     textarea(el) { field(el, 'textarea'); },
   };
@@ -411,6 +423,8 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (k === 'class') el.wxClass(x);
       else if (k === 'style') { const css = x === null || x === undefined ? '' : String(x); checkInline(css, v.owner.def.name); el.base = units(css); el.wear(); } else if (k === 'id') el.id = x === undefined ? '' : x;
       else if (!v.comp && v.t === 'root-portal' && k === 'enable') return; // patchKids 负责移位
+      else if (el.range && ['min', 'max', 'step', 'value', 'disabled'].includes(k)) return; // 界限先于值，避免被旧范围截断
+      else if (el.range && k.startsWith('aria-')) { if (x == null) el.range.removeAttribute(k); else el.range.setAttribute(k, x); }
       else if (k === 'hidden') el.toggleAttribute('hidden', !!x);
       else if (/^(aria-)?role$/.test(k)) el.setAttribute('role', x);
       else if (k.startsWith('aria-')) { if (x === undefined) el.removeAttribute(k); else el.setAttribute(k, x); } else if (def && camel({ [k]: 1 }) && Object.keys(camel({ [k]: 1 }))[0] in def.props) { /* 属性，另外传 */ } else if (def && def.classes.includes(k)) { el.ext = { ...el.ext, [k]: x }; } else if (/^(data-|mark:)/.test(k)) { /* 事件里取 */ } else if (v.t === 'image' && k === 'src') { el.img.src = x || ''; if (x) el.fitImage(); } else if (v.t === 'image' && k === 'mode') el.fitImage();
@@ -418,6 +432,16 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       else if (v.t === 'scroll-view' && k === 'scroll-into-view') settled.push(() => { const to = x && el.querySelector(`#${CSS.escape(x)}`); if (to) el.scrollTop += to.getBoundingClientRect().top - el.getBoundingClientRect().top; });
       else if (def) { if (k !== 'slot') warn(`${v.owner.def.name} 给 <${v.t}> 传了 ${k}，它没有这个属性`); } else if (!SILENT.test(k) && !v.ch.some(([c]) => c === k)) throw nope(`${v.owner.def.name}：截图工具没实现 <${v.t}> 的 ${k}`);
     });
+    if (el.range) {
+      const f = el.range;
+      f.disabled = !!a.disabled;
+      if (!f.min || ['min', 'max', 'step', 'value'].some(k => a[k] !== was[k])) {
+        f.min = a.min ?? 0;
+        f.max = a.max ?? 100;
+        f.step = a.step ?? 1;
+        f.value = a.value ?? 0;
+      }
+    }
     if (v.t === 'scroll-view') { el.style.overflowX = a['scroll-x'] ? 'auto' : 'hidden'; el.style.overflowY = a['scroll-y'] ? 'auto' : 'hidden'; if (!el.heard) { el.heard = true; el.addEventListener('scroll', () => fire(el, 'scroll', { scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, scrollHeight: el.scrollHeight, scrollWidth: el.scrollWidth })); } }
   }
   HTMLElement.prototype.wxClass = function wxClass(x) {
@@ -579,12 +603,24 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   const point = (x, y) => ({ identifier: 0, pageX: x, pageY: y, clientX: x, clientY: y });
   const at = (x, y) => { let e = document.elementFromPoint(x, y); while (e && !e.owner) e = e.parentElement; return e && box.contains(e) ? e : null; };
   const unhover = (h) => { h.extra = (h.extra || []).filter((c) => c !== h.at['hover-class']); h.wxClass(h.names); };
+  // 脚本的手指不产生浏览器默认动作。只在真正命中滑块时走原生范围与步长。
+  function slide(el, x) {
+    const f = el.range;
+    if (!f || f.disabled || !document.contains(el)) return;
+    const { left, width } = f.getBoundingClientRect();
+    if (!width) return;
+    const last = f.value;
+    f.value = Number(f.min) + (x - left) / width * (f.max - f.min);
+    if (last !== f.value) f.dispatchEvent(new Event('input'));
+  }
   const finger = {
     down(x, y) {
       const el = at(x, y);
       Object.assign(hand, { el, x, y, x0: x, y0: y, t: vt.now(), far: false, hot: null });
       if (!el) return;
       fire(el, 'touchstart', {}, { touch: true, touches: { touches: [point(x, y)], changedTouches: [point(x, y)] } });
+      hand.startValue = el.range && !el.range.disabled ? el.range.value : null;
+      if (hand.startValue !== null) slide(el, x);
       let h = el;
       while (h && !(h.at && h.at['hover-class'] && h.at['hover-class'] !== 'none')) h = parentOf(h) === box ? null : parentOf(h);
       if (h) { hand.hot = h; vt.clear(h.cool); unhover(h); const my = hand.press = {}; vt.setTimeout(() => { if (hand.press === my && hand.hot) { h.extra = [...(h.extra || []), h.at['hover-class']]; h.wxClass(h.names); } }, Number(h.at['hover-start-time'] ?? (h.tag === 'button' ? 20 : 50))); }
@@ -594,6 +630,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
     move(x, y) {
       if (!hand.el) return;
       Object.assign(hand, { x, y, far: hand.far || Math.hypot(x - hand.x0, y - hand.y0) > 10 });
+      if (hand.startValue !== null) slide(hand.el, x);
       fire(hand.el, 'touchmove', {}, { touch: true, touches: { touches: [point(x, y)], changedTouches: [point(x, y)] } });
     },
     up(cancel) {
@@ -605,7 +642,11 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (hot) hot.cool = vt.setTimeout(() => unhover(hot), Number(hot.at['hover-stay-time'] ?? (hot.tag === 'button' ? 70 : 400)));
       const p = { touches: [], changedTouches: [point(x, y)] };
       fire(el, cancel ? 'touchcancel' : 'touchend', {}, { touch: true, touches: p });
-      if (!cancel && !hand.far && !hand.lp && document.contains(el) && !(el.tag === 'button' && el.at.disabled)) { if (el.field && !el.field.disabled) el.field.focus(); fire(el, 'tap', { x, y }, { touch: true, touches: p }); }
+      if (hand.startValue !== null && document.contains(el)) {
+        if (cancel) el.range.value = hand.startValue;
+        else if (!el.range.disabled && el.range.value !== hand.startValue) el.range.dispatchEvent(new Event('change'));
+      }
+      if (!cancel && !hand.far && !hand.lp && document.contains(el) && !(el.tag === 'button' && el.at.disabled) && !el.range?.disabled) { if (el.field && !el.field.disabled) el.field.focus(); fire(el, 'tap', { x, y }, { touch: true, touches: p }); }
     },
   };
   const seek = (sel) => {

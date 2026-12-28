@@ -87,7 +87,7 @@ const decls = (body, line) => split(body, line).map((d) => {
   return { p: d.stmt.slice(0, k).trim(), v: d.stmt.slice(k + 1).trim(), line: d.line };
 });
 
-const TAGS = 'view|text|image|canvas|button|scroll-view|input|textarea|root-portal';
+const TAGS = 'view|text|image|canvas|button|scroll-view|input|textarea|root-portal|slider';
 const tagSel = (s) => s.replace(new RegExp(`(^|[\\s>+~,(])(${TAGS})(?![\\w-])`, 'g'), '$1wx-$2');
 // 每一节选择器都加上 [s-<id>]，:host 换成 [h-<id>]
 function scopeSelector(sel, id) {

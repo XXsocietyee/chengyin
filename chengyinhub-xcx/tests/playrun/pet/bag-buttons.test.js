@@ -45,7 +45,8 @@ function delay(p, req) {
   const local = require('node:module').createRequire(file), mod = {}
   let release
   const wait = new Promise(resolve => { release = resolve })
-  local.async = id => wait.then(() => local(id))
+  // 只让按钮动作晚到。库存读取和命令在独立分包，须先完成才能生成重试按钮。
+  local.async = id => (id.endsWith('/theme-backpack-acts.js') ? wait : Promise.resolve()).then(() => local(id))
   new Function('require', 'module', require('node:fs').readFileSync(file, 'utf8'))(local, mod)
   Object.assign(p, mod.exports.methods(req))
   return release
