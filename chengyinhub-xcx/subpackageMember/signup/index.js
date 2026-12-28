@@ -145,7 +145,10 @@ Page({
 
   onShow() {
     this._hidden = false;
-    if (this._glass) this._glass.resume();
+    if (this._glass) {
+      this._glass.resume();
+      if (!this.data.glassOn && this.data.glassWait) this._glassReveal();
+    } else if (this._glassDeferred) { this._glassDeferred = false; this._glassInit(); }
     if (!this._unloaded && !this._coverOff && app.networkStatus) {
       let offline = false; // 订阅时回放当前状态，只有离线转在线才补取
       this._coverOff = app.networkStatus.subscribe(next => {
@@ -314,6 +317,8 @@ Page({
 
   onHide() {
     if (this._glass) this._glass.interrupt();
+    if (this._glass && this._glass.pause) this._glass.pause();
+    this._glassRevealing = false;
     this._hidden = true; this._hand = null; this._fromBook = false;
     this._stopCover();
     if (!this._pin) this._won = null;
@@ -1089,9 +1094,11 @@ Page({
     wx.createSelectorQuery().in(this).select('#gdeck').fields({ node: true, size: true }).exec(res => {
       if (done) return;
       done = true; clearTimeout(this._glassNodeTimer);
+      if (this._unloaded) return;
+      if (this._hidden) { this._glassDeferred = true; return; }
       const box = res && res[0];
       const canvas = box && box.node;
-      if (this._unloaded || !canvas || !(box.width > 0)) { this._glassFail(); return; }
+      if (!canvas || !(box.width > 0)) { this._glassFail(); return; }
       const sc = this._glassScreen, W = box.width, H = box.height, dpr = sc.dpr, rpx = sc.rpx;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       let gl = null;
@@ -1128,10 +1135,10 @@ Page({
     if (d.gbgA !== a || d.gbgB !== b || d.gbgMix !== m) this.setData({ gbgA: a, gbgB: b, gbgMix: m });
   },
   _glassReveal() {
-    if (this._glassRevealing) return;
-    this._glassRevealing = true;
+    if (this._hidden || this._glassRevealing) return;
     const t0 = Date.now();
     const wait = () => {
+      if (this._glassRevealing !== wait) return;
       if (this._unloaded || !this._glass) { this._glassRevealing = false; return; }
       const cur = (this.data.ticketList || [])[this.data.currentSwiperTicket] || {}, ms = Date.now() - t0;
       // 2026-12-14 业主:进票夹不能空等,封面最多等 0.6 秒,没到的先用底色;摆着的那张已经有图了就多等一会,别换成没图的
@@ -1143,6 +1150,7 @@ Page({
         this._glassWaitTimer = setTimeout(() => { if (!this._unloaded && this.data.glassOn) this.setData({ glassWait: false }); }, 160);   // 画布盖上来那一下底下还垫着
       }
     };
+    this._glassRevealing = wait;
     wait();
   },
   /* 护照回来的:画布是在屏外画的那一格,挪上屏以后没人动就一直停在那儿(真机上要划一下才出来)。挪上来再画一格 */
@@ -1155,6 +1163,7 @@ Page({
     this._glassDown();
   },
   _glassDown() {
+    this._glassDeferred = this._glassRevealing = false;
     if (this._glassNodeTimer) clearTimeout(this._glassNodeTimer);
     if (this._glass) { this._glass.destroy(); this._glass = null; }
     if (this.data.glassWant || this.data.glassOn) this.setData({ glassWant: false, glassWait: false, glassOn: false, glassAway: true });

@@ -42,7 +42,9 @@ function create(page, { note, done, away }) {
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } }
     ground = null
     if (canvas) canvas.width = canvas.height = 1
-    half = canvas = game = null
+    half = canvas = game = rest = stopFade = null
+    note = done = away = null
+    if (page._enter && page._enter.off === off) page._enter = null
   }
   const over = () => { off(); if (!page._playDisposed) page.setData({ enterIn: { on: false } }) }
   /** 起名、人物表开着：先让玩家过这一屏 */
@@ -146,7 +148,7 @@ function create(page, { note, done, away }) {
     look()
   }
   const late = () => { if (!ready() && page.data.dice && page.data.dice.on) page._diceFail(true) }   // 等满 8 秒：换按钮版的骰子
-  function home() { off(); away(note) }
+  function home() { const back = away, ticket = note; off(); back(ticket) }
 
   async function start() {
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H))
@@ -160,15 +162,17 @@ function create(page, { note, done, away }) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !!kit.AA })
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
-    const base = { gl, w: W, h: H, dpr, make, touch: hand.touch, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
+    const base = { gl, w: W, h: H, dpr, make, touch: hand.touch, rest: rest.rest, at: note.at, keep: note.keep, W, H }
     ground = base.land = Land.create({ gl, W, H, unit: kit.LANDS || 6, look: note.look.toLowerCase(), pal: note.pal || 'default', image: () => cv.createImage(), pen: make, rest: rest.rest })
     note.keep = null   // 票夹算好的那几串数，用完就放掉
-    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
+    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, cache: note.cache, cancelled: () => dead, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
+    o.page = note.page
     o.buddy.live = o.buddy.now = live
-    half = await kit.back(o)
-    if (!half) throw new Error('enter 画不了')
-    if (dead) { half.off(); return }
+    const readyHalf = await kit.back(o)
+    if (!readyHalf) throw new Error('enter 画不了')
+    if (dead) { readyHalf.off(); return }
+    half = readyHalf
     half.draw(kit.HAND, now())
     raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
       if (dead) return
@@ -200,6 +204,7 @@ function create(page, { note, done, away }) {
     },
     /** 点屏幕：左上角返回那一块倒着放，别处快进 */
     tap(x, y) {
+      if (dead) return
       const b = note.go
       if (again && b && x > b.x && x < b.x + b.w && y > b.y - 8 && y < b.y + b.h + 8) { poke(); return }
       if (x < 60 && y < 110 && this.back()) return

@@ -68,9 +68,11 @@ const methods = {
       const note = g.take()
       if (this._playDisposed) return
       if (!note) { drop(); return }
-      this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: () => {
-        if (note.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放
-        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, tint: note.tint, since: Date.now() }
+      this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: (ticket) => {
+        if (ticket.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放
+        // 返场由票夹重画，口信里不再挂整屏画布和骰面。
+        g.give(Object.assign({}, ticket, { home: true, page: null, keep: null, cache: null }))
+        app.enter = { pic: ticket.pic, tint: ticket.tint, since: Date.now() }
         wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
       } })
     }, drop)

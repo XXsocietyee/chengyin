@@ -163,9 +163,10 @@ function create(page) {
     await let_()
     const items = await measure(W)
     if (gone()) return
-    const pic = await shot({ deck: page._glass, make, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
+    const pic = await shot({ deck: page._glass, make, cancelled: gone, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
     if (gone()) return
-    const more = await stuff({ style, kit, half: 'front', pal, who: pet, gl, canvas, W, H, make, rest: let_ })
+    const cache = {}
+    const more = await stuff({ style, kit, cache, cancelled: gone, half: 'front', pal, who: pet, gl, canvas, W, H, make, rest: let_ })
     if (gone()) return
     got = true
     soon()
@@ -182,7 +183,7 @@ function create(page) {
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
     ready.draw(home ? kit.HAND : 0, now())
-    shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, near, tint: tintOf(end), gl }
+    shown = { kit, cache, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, near, tint: tintOf(end), gl }
     sig = want
     doing = ''
     if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }, () => { page.setData({ enterDim: false }); stay() }) }
@@ -247,7 +248,7 @@ function create(page) {
         game = null
         hand.stop()
         if (how !== 'turn' || !valid(o.id)) { stay(); if (bad) page._enterDrop(true); return }
-        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
+        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, cache: shown.cache, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
         leave(o.url, note, stay, shown.near, o.id)
       },
     }, o))
@@ -339,12 +340,13 @@ function create(page) {
     pack('run').then(() => pack('play'))
   }
   /** 票夹此刻的样子，画成一张 */
-  async function still() {
+  async function still(cancelled) {
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR), o = { make, W, H, dpr, items: await measure(W), font: FONT }, g = page._glass
-    if (g && !g.dead && page.data.glassOn) return (await shot(Object.assign(o, { deck: g, rest: () => new Promise((f) => setTimeout(f, 0)) }))).canvas
+    if (cancelled()) throw new Error(R.OFF)
+    if (g && !g.dead && page.data.glassOn) return (await shot(Object.assign(o, { deck: g, cancelled: () => cancelled() || g !== page._glass, rest: () => new Promise((f) => setTimeout(f, 0)) }))).canvas
     const all = page.data.ticketList, n = all.length, i = page.data.currentSwiperTicket, at = (k) => (n > 1 ? all[(i + k + n) % n] : null)
     const load = (src) => new Promise((give) => { const im = make(1, 1).createImage(); im.onload = () => give(im); im.onerror = () => give(null); setTimeout(give, 1200, null); im.src = src })
-    return (await flat(Object.assign(o, { list: [all[i], n > 2 || i > 0 ? at(-1) : null, n > 2 || i < n - 1 ? at(1) : null], load }))).canvas
+    return (await flat(Object.assign(o, { cancelled, list: [all[i], n > 2 || i > 0 ? at(-1) : null, n > 2 || i < n - 1 ? at(1) : null], load }))).canvas
   }
   /** 短版：图淡进来盖住票夹（几乎一样），再换页；游戏页拿它盖着，底下那一屏站稳了淡掉。连图都画不出就叫 fall，照平常开页。
    *  故事页的分包还没到就先停在票夹上等它（到 by 为止），不然换过去是「加载中」和黑屏 */
@@ -368,8 +370,9 @@ function create(page) {
       try { return await Promise.race([job, limit]) } finally { clearTimeout(timer) }
     }
     try {
-      const [cv, go] = await bounded(Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
+      const [cv, go] = await bounded(Promise.all([still(() => left() || w !== wait || !valid(w.key)), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
       if (left() || w !== wait) return
+      if (!valid(w.key)) { quit(); return }
       const [pic, near] = await bounded(Promise.all([save(cv, 'jpg'), beside(cv)]))
       if (left() || w !== wait) return
       if (!valid(w.key)) { quit(); return }
