@@ -88,12 +88,20 @@ function gkLookClass(lookClass) {
   return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default') + (/\slook-dice\s/.test(s) ? ' gk-dice' : '');
 }
 /** 沿宿主往上:第一层是玩法组件(inline 属性),再往上找 cy-playkit 的 kit 与玩家页的 lookClass(最多五层) */
+const FULL_GAMES = [
+  'countdown', 'reaction', 'stopwatch', 'random', 'coinflip', 'diceroll', 'predict', 'ballshake',
+  'quiethold', 'bingo', 'dailysign', 'blindtaste', 'steps', 'walk', 'compass', 'shout',
+  'journeycheck', 'typein', 'scan', 'profile', 'note', 'photocheck', 'objectcard', 'album',
+];
+
 function cardOfHost(comp) {
-  let owner = comp, inline = null, kit = null, lookClass = '', world = '';
+  let owner = comp, inline = null, kit = null, lookClass = '', world = '', modern = false, carol = false;
   for (let i = 0; i < 5; i++) {
     owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
     if (!owner || !owner.data) break;
     if (inline === null && typeof owner.data.inline === 'boolean') inline = owner.data.inline;
+    modern = modern || owner.data.modern === true;
+    carol = carol || !!owner.data.carol;
     if (!kit && owner.data.kit && typeof owner.data.kit === 'object' && owner.data.kit.type) kit = owner.data.kit;
     if (typeof owner.data.lookClass === 'string') {
       lookClass = owner.data.lookClass;
@@ -104,7 +112,11 @@ function cardOfHost(comp) {
   }
   /* kitsB r4:拍照打卡(qa 拍照档)与拍照审核一样是原型的取景卡 .pvpop,不套 .gk--inline 卡框 */
   const card = !!(inline && kit && CARD_TYPES[kit.type]) && !(kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot');
-  return { card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
+  const screen = modern && !carol && !inline && !comp._pkHost?.data.inline && (!comp.data.cardInline || kit?.type === 'dailysign');
+  const type = kit?.mode === 'd20' ? 'journeycheck' :
+    kit?.type === 'photocheck' && kit.mode === 'CARD' ? 'objectcard' : kit?.type || comp.data.cardType;
+  const game = screen && FULL_GAMES.includes(type) ? type : '';
+  return { screen, game, card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
 /** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
@@ -185,7 +197,7 @@ function buildOutcomeCard(input) {
 
 // 故事流卡、分支结局和颂歌沿用原呈现。直挂的旅程检定没有分发器。
 function resultHost(stage) {
-  if (stage.data.cardInline || stage.data.verdictNeutral) return null;
+  if ((stage.data.cardInline && stage.data.game !== 'dailysign') || stage.data.verdictNeutral) return null;
   const journey = stage.data.cardType === 'journeycheck';
   let owner = stage, pet = 'peng', check = journey, receipt, rules, award;
   for (let i = 0; i < 5; i++) {
@@ -213,6 +225,43 @@ function resultHost(stage) {
     if (d.mode === 'd20' || (d.kit && (d.kit.type === 'journeycheck' || d.kit.mode === 'd20'))) check = true;
   }
   return { pet, check, rules, receipt, award };
+}
+
+// 插槽属于玩法组件，台面隔离的 WXSS 不能选中其中的旧控件。
+// 只收起原结果按钮，不移除成绩，也不改变子组件的判定和事件。
+const LOCAL_ACTION = {
+  countdown: '.oc__go', reaction: '.rk__go', stopwatch: '.sw__go', ballshake: '.bl__cont',
+  diceroll: '.g-btn', journeycheck: '.jc__go', scan: '.sc__cont', photocheck: '.pc__cont',
+  quiethold: '.qt__res .g-btn', typein: '.ti__res .g-btn', shout: '.sh__res .g-btn',
+  steps: '.sp__res .g-btn', walk: '.wk__cont', dailysign: '.ds__cta > cy-btn:first-child',
+};
+const EYEBROW = {
+  countdown: '.oc__k', reaction: '.rk__k', stopwatch: '.sw__k', ballshake: '.bl__k',
+  steps: '.sp__k', walk: '.wk__k', quiethold: '.qt__k', typein: '.ti__k',
+  bingo: '.gk__k', album: '.gk__k', dailysign: '.ds__title',
+};
+
+function conceal(child, selector) {
+  if (!child || !selector) return;
+  if (child.renderer === 'skyline' && child.applyAnimatedStyle) {
+    let id, removed = false;
+    const clear = () => {
+      removed = true;
+      if (id != null) child.clearAnimatedStyle(selector, [id], () => {});
+    };
+    child.applyAnimatedStyle(selector, () => {
+      'worklet';
+      return { opacity: 0, transform: 'scale(0)' };
+    }, { immediate: true }, res => {
+      id = res && res.styleId;
+      if (removed) clear();
+    });
+    return clear;
+  }
+  if (!child.animate || !child.clearAnimation) return;
+  const hidden = { opacity: 0, scale: [0, 0] };
+  child.animate(selector, [hidden, hidden], 1);
+  return () => child.clearAnimation(selector, { scale: true, opacity: true });
 }
 
 function journeyOutcome(host, input) {
@@ -263,6 +312,9 @@ Component({
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
     // 模拟器里那个 env 返回 0,退出按钮会压在状态栏时钟上(实测)。
     topPad: 44,
+    screen: false,
+    game: '',
+    insetBottom: 44,
     // proto/nav-r7:左上返回钮与玩法名以微信胶囊中线为准(cy-back.wxss .cyb--at);读不到胶囊按状态栏 + 半个 32px 胶囊 + 4px 估
     backMid: 64,
     /* 顶上两行各占多高(px)。原型里它们排在流里、天然把内容顶下去;我们为了让各屏
@@ -339,11 +391,28 @@ Component({
         if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null;
       }
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
-      const head = show ? shellHeadOf(this) : null;
+      const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
+      if (c.screen && !this.data.screen && this._safeTop) this.setData(this._safeTop);
+      if (!!c.screen !== this.data.screen || (c.game || '') !== this.data.game) {
+        this.setData({ screen: !!c.screen, game: c.game || '' });
+      }
+      if (this._game !== c.game) {
+        this._game = c.game;
+        this._restoreTitle?.();
+        this._restoreTitle = null;
+        if (EYEBROW[c.game] && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
+          if (this._game === c.game) this._restoreTitle = conceal(this.selectOwnerComponent(), EYEBROW[c.game]);
+        });
+      }
+      if (c.screen) {
+        c.full = '';
+        if (c.game) c.world = '';
+        c.fullKind = '';
+      }
+      const head = show && !c.screen ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
       if (show && !c.card && this.data.cardInline && CARD_TYPES[this.data.cardType]) { c.card = true; c.kind = kitKind.kindOf({ type: this.data.cardType }); }
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
@@ -356,7 +425,7 @@ Component({
       if (world !== this.data.worldBg) this.setData({ worldBg: world });
       // 整屏 + 认出外观:台面自己铺原型 .gfull 的底(gameskin.css:46 / :140 background-color:--gk-card);
       // 没有这一层时纸本整屏玩法落在皮肤缺省的近黑底上,纸本墨色字 / 纸色图框全看不见(FEEDBACK 1210,lead 纸本 找东西 全黑)
-      const fullLook = !!(show && c.look && !c.inline && !this.data.cardInline);
+      const fullLook = !!(show && !c.game && c.look && !c.inline && !this.data.cardInline);
       if (fullLook !== this.data.fullLook) this.setData({ fullLook });
       // Skyline 整屏版式(st--skyfull + scroll-view 体):开着就一直挂,只随 show 关掉;不跟入场标志 fullIn(2.8s 后就清)走(真机 z42 Q91b)
       const skyFull = !!(show && this.renderer === 'skyline' && !c.inline && !this.data.cardInline);
@@ -374,6 +443,11 @@ Component({
     },
     'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
       const full = show && (verdict === 'win' || verdict === 'fail') && resultHost(this);
+      // 签和拍物会随自身动画刷新台面属性；派发器上的本局回执仍是唯一来源。
+      if (full && !outcomeRules && this._pkHost &&
+          (this.data.game === 'dailysign' || this.data.game === 'objectcard')) {
+        outcomeRules = this._pkHost._resultRules;
+      }
       const input = { verdict, outcomeRules, couponIssued, medal };
       const next = show ? buildOutcomeCard(full && full.receipt ? journeyOutcome(full, input) : input) : null;
       if (full) return this._presentOutcome(verdict, next, full);
@@ -445,19 +519,22 @@ Component({
   lifetimes: {
     attached() {
       try {
-        const info = wx.getSystemInfoSync();
+        const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         if (info && info.statusBarHeight > 0) {
           /* topPad 是异步读回来的,读到之后那两行的位置和内容起点都要跟着重算 ——
              只 setData topPad 的话,--pk-top 还停在默认 44 那一版上。 */
           let backMid = info.statusBarHeight + 20;
           try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.height > 0) backMid = Math.round(m.top + m.height / 2); } catch (e) { /* 拿不到胶囊用估值 */ }
-          this.setData({ topPad: info.statusBarHeight, backMid: backMid });
+          const safe = info.safeArea && info.screenHeight ? info.screenHeight - info.safeArea.bottom : 0;
+          const topPad = Math.max(info.statusBarHeight, backMid - 22);
+          this._safeTop = { topPad, backMid: topPad + 22, insetBottom: Math.max(44, (safe || 0) + 10) };
+          this.setData(this.data.screen ? this._safeTop : { topPad: info.statusBarHeight, backMid });
           const top = this._layout(this.data.limitSeconds > 0 || this.data.deadlineAt > 0, this.data.triesTotal > 0);
           this.setData({ contentTop: top.contentTop, triesTop: top.triesTop });
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { this._game = ''; this._restoreTitle?.(); clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); this._clearOutcomeTimer(); this._clearPalTimer(); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -468,7 +545,19 @@ Component({
   methods: {
     _clearEnter() { clearTimeout(this._peT1); clearTimeout(this._peT2); },
     _clearOutcomeTimer() { if (this._outcomeT) { clearTimeout(this._outcomeT); this._outcomeT = null; } },
+    _hideAction(run) {
+      const child = this.selectOwnerComponent();
+      const game = this.data.game;
+      const selector = child?.data.mode === 'd20' ? '.g-btn' :
+        game === 'objectcard' && child.data.phase === 'note' ? '.oc__bar--one .sbtn2' :
+        LOCAL_ACTION[game] || '.gres .sbtn2';
+      if (!run.retry || game === 'predict' || (game === 'objectcard' && child.data.phase === 'note')) {
+        this._restoreAction = conceal(child, selector);
+      }
+    },
     _clearPalTimer() {
+      this._restoreAction?.();
+      this._restoreAction = null;
       clearTimeout(this._palT);
       clearTimeout(this._cheerT);
       clearTimeout(this._hopT);
@@ -492,6 +581,7 @@ Component({
       } else if (JSON.stringify(card) === JSON.stringify(this.data.outcomeCard)) return;
 
       // 迟到的奖励只更新卡片和让位距离，不重播、不延长等待。
+      const resizePet = !start && this.data.palShown && !!run.card !== !!card;
       run.card = card;
       const patch = { outcomeCard: card };
       if (start) {
@@ -513,6 +603,8 @@ Component({
       if (!card || start) patch.paperHeight = patch.resultLift = 0;
       this.setData(patch, () => {
         if (run !== this._result) return;
+        if (resizePet) this.selectComponent?.('#resultPet')?.put({ x: 0, near: card ? .83 : 1 });
+        if (start && this.data.game) this._hideAction(run);
         if (start && reduced && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
           if (run === this._result) this._placePet(run);
         });
@@ -520,7 +612,8 @@ Component({
         this.createSelectorQuery().select('.st').boundingClientRect()
           .select('.st__content').boundingClientRect().exec(([screen, box]) => {
             if (!screen || !box || run !== this._result || run.card !== card) return;
-            const height = Math.min(Math.ceil(box.height), Math.floor(screen.height * .48));
+            const room = screen.height - this.data.contentTop - this.data.insetBottom - 68 - 128;
+            const height = Math.min(Math.ceil(box.height), Math.floor(screen.height * .48), Math.max(72, room));
             this.setData({ paperHeight: height, resultLift: Math.max(0, height - 104) });
           });
       });
@@ -528,7 +621,7 @@ Component({
     _placePet(run) {
       const pet = this.selectComponent && this.selectComponent('#resultPet');
       if (!pet || !pet.put) return;
-      pet.put({ x: 0, near: 1 });
+      pet.put({ x: 0, near: run.card ? .83 : 1 });
       if (run.kind === 'fail') return pet.act('sad');
       if (run.reduced) return;
       pet.act('walk');
@@ -545,6 +638,16 @@ Component({
       run.used = true;
       const host = this._pkHost;
       if (host && (host._pkStage !== this || !host.data.show)) return;
+      if (this.data.game === 'ballshake' && !run.retry) return this.selectOwnerComponent().onContinue();
+      if (this.data.game === 'objectcard' && !host?.data.kit?.terminal) {
+        const child = this.selectOwnerComponent();
+        if (run.retry && child.data.phase === 'retry') {
+          this.setData({ verdict: '' });
+          return child.onShutter();
+        }
+        if (!child.data.pillReady) { run.used = false; return; }
+        return child.onPill();
+      }
       if (run.retry) {
         const kit = host && host.data.kit;
         if (kit && kit.terminal) {

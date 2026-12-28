@@ -44,16 +44,16 @@
   bind:accept="onAccept" bind:close="onClose" />
 
 <cy-playkit-coinflip wx:elif="{{kit.type === 'coinflip'}}"
-  show="{{show}}" kicker="{{kit.kicker}}" face="{{kit.face}}"
+  show="{{show}}" kicker="{{kit.kicker}}" face="{{!modern || inline || carol || throwOpen ? kit.face : ''}}"
   heads-label="{{kit.headsLabel}}" heads-action="{{kit.headsAction}}"
   tails-label="{{kit.tailsLabel}}" tails-action="{{kit.tailsAction}}"
   bind:flip="onFlip" bind:settled="onSettled" bind:close="onClose" />
 
 <cy-playkit-diceroll wx:elif="{{kit.type === 'diceroll'}}"
-  show="{{show}}" kicker="{{kit.kicker}}" faces="{{kit.faces}}" values="{{kit.values}}"
+  show="{{show}}" kicker="{{kit.kicker}}" faces="{{kit.faces}}" values="{{!modern || inline || carol || throwOpen ? kit.values : []}}"
   dice-count="{{kit.diceCount}}" inline="{{inline}}"
   mode="{{kit.mode}}" dc="{{kit.dc}}" modifier="{{kit.modifier}}" roll-mode="{{kit.rollMode}}"
-  result="{{kit.result}}" preview="{{kit.preview}}"
+  result="{{!modern || inline || carol || throwOpen ? kit.result : null}}" preview="{{kit.preview}}"
   bind:roll="onRoll" bind:settled="onSettled" bind:close="onClose" />
 
 <cy-playkit-reaction wx:elif="{{kit.type === 'reaction'}}"

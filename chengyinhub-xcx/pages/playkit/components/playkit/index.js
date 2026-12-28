@@ -103,16 +103,22 @@ Component({
        分发器自己不画,台面 cy-play-stage 沿宿主往上读它(不用 24 个 kit 各传一遍) */
     shellHead: { type: Object, value: null },
   },
+  data: { throwOpen: false },
   /* 浅底整屏玩法:状态栏字跟着换黑,收起换回白(2026-10-27 实测:猜数字 / 倒计时屏的时间电量白字压白底看不见)。
      页面自绘导航,这里只动前景色,和页面 _albumStatusBar 同一套写法。 */
   observers: {
     'modern, reduced, dice, carol'() { this._paintKit(this.data.show && this.data.kit); },
     'show, kit, inline'(show, kit, inline) {
+      this._syncThrow(show, kit);
       verdictReceipt.watch(this, show, kit);   // 回执刚判对 / 判错而玩法自己没画时,台面补一行(utils/verdict-receipt.js)
       this._syncOutcome(show, kit);            // 共享结果卡:outcomeRules(after.reply 优先)/ couponIssued / medal(前三) → cy-play-stage
-      const light = !!(show && !inline && kit && !kit.terminal && LIGHT_KITS.indexOf(kit.type) >= 0);
-      if (light === !!this._lightBar) return;
-      this._lightBar = light;
+      const modern = this.data.modern && !this.data.carol;
+      const light = !!(show && !inline && kit && !kit.terminal && (modern
+        ? ['stopwatch', 'bingo', 'dailysign'].includes(kit.type) || (kit.type === 'diceroll' && kit.mode !== 'd20')
+        : LIGHT_KITS.includes(kit.type)));
+      const previous = this._lightBar;
+      this._lightBar = show && !inline && kit ? light : null;
+      if (light === !!previous && !(modern && this._lightBar !== null && previous == null)) return;
       this._statusBar(light);
     },
   },
@@ -266,8 +272,35 @@ Component({
 
     /* 整屏那批的动作。同样收口成 kitaction —— 页面按 type + action 分派,
        不逐个往上抛同名事件(要挂十几组 bind 才接得全,漏一个就是静默失效)。 */
-    onFlip() { this._emit('flip'); },
-    onRoll() { this._emit('roll'); },
+    // 整屏首帧可能已经带有点数。先让玩家抛/掷，再交给原组件演落定。
+    // 已有回执只揭晓，不重发消耗动作。明确回看、内嵌和旧版仍直接读原值。
+    _syncThrow(show, kit) {
+      const d = this.data;
+      if (!show || !d.modern || d.inline || d.carol || !kit || !['coinflip', 'diceroll'].includes(kit.type)) {
+        this._throwKey = null;
+        if (d.throwOpen) this.setData({ throwOpen: false });
+        return;
+      }
+      const page = this.selectOwnerComponent?.()?.data;
+      const node = page?.advancedPlay?.node;
+      const key = JSON.stringify([kit.type, kit.sessionId, kit.nodeId, node?.nodeId, kit.mode]);
+      if (key === this._throwKey) return;
+      this._throwKey = key;
+      const throwOpen = node?.done === true;
+      if (throwOpen !== !!d.throwOpen) this.setData({ throwOpen });
+    },
+    _throw(action) {
+      const d = this.data, kit = d.kit || {};
+      if (this._throwKey) {
+        if (!d.show || kit.terminal) return;
+        const cached = kit.type === 'coinflip' ? !!kit.face : kit.mode === 'd20' ? !!kit.result : !!kit.values?.length;
+        if (!d.throwOpen) this.setData({ throwOpen: true });
+        if (cached) return;
+      }
+      this._emit(action);
+    },
+    onFlip() { this._throw('flip'); },
+    onRoll() { this._throw('roll'); },
     onGoalChange(e) { this._emit('goalchange', e.detail); },
     onSync(e) { this._emit('sync', e.detail); },
     onClaim(e) { this._emit('claim', e.detail); },
@@ -296,6 +329,7 @@ Component({
     _outcomePropsOf: outcomePropsOf,
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
+      this._resultRules = props.outcomeRules;
       const stage = this._pkStage || null;
       // 本局已经判负并显示成绩时留在原台面；重入、非队长等仍走既有终局入口。
       const run = stage && stage._result;
