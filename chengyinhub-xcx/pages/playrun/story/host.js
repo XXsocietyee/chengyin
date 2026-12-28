@@ -48,6 +48,7 @@ function createHost({ set, page }) {
   // 手写字体装好了才把名字给页面：回声、支线、进题的过场照这个名字画
   loadFonts(look).then((list) => { font = list.includes('CyMaShan') ? 'CyMaShan' : ''; kai = list.includes('CyWenKai') ? 'CyWenKai' : ''; if (kid() && run) set({ font, kai }); });
 
+  const canReview = () => scene === 'read' && step === 'over' && run && run.phase === 'DONE' && run.end && run.end.final;
   function paint() {
     if (dead) return;
     if (!run || !run.enabled) { set({ mid: null, side: null, past: null, end: null, echo: null, way: null, walked: '', sum: 0, near: null }); return; }
@@ -57,6 +58,7 @@ function createHost({ set, page }) {
     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
     const draw = (kind, text) => {
       const d = die.fromRun(run, { kind, text });
+      if (kind === 'end' && d && canReview()) return { ...d, review: true };
       if (d && d.state === 'opening' && opening !== kind) return { ...d, state: 'idle' };   // 还没答要不要重掷就回来了：那颗要在，点了接着问
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
@@ -94,6 +96,8 @@ function createHost({ set, page }) {
     const said = (at, now) => at === 'ending' && now === 'solo' && !!run && (run.echo || []).length > 0;   // 单写那句话的时候顶栏收着，写完淡回来
     if (scene !== 'quiz' && scene !== 'story' && (was !== scene || step !== v.step)) set({ fold: said(scene, v.step) ? 'in' : said(was, step) ? 'out' : '' });
     step = v.step;
+    // 合上护照回到正文时才还原返回钮。回票夹仍由原来的退场接手。
+    if (was === 'passport' && scene === 'read' && step === 'over') set({ gone: false });
     ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
     if (balled && !ball) set({ quiet: false });
     if (scene === 'boot') { if (v.notice && v.notice.do && !ready) page.stuck(v.notice.do); return; }
@@ -188,6 +192,7 @@ function createHost({ set, page }) {
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       if (dead) return;
+      if (type === 'book') { if (canReview()) page.tell('book'); return; }
       const p = payload || {};
       if (type === 'far') { set({ far: !!p.on }); return; }
       if (type === 'next') { page.next(p.from); return; }

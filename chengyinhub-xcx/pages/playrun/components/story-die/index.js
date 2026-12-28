@@ -40,6 +40,7 @@ Component({
         kind: d.kind, slot, lone: d.kind === 'mid' && (d.lone || !d.text), text: slot ? M.dropStop(text) : text, ...M.layout(text, !!slot),
         bg: face ? face.bg : '', ink: face ? face.num : '',
         num: slot === 'done' ? draw.value(d.die) : null,
+        review: d.kind === 'end' && slot === 'done' && !!this.data.data.review,
         say: slot === 'done' ? draw.label(d.die) : petLine(d.ask, pet) || (d.kind === 'end' ? '掷最后一次' : '掷骰子'),
         miss: out && out.miss ? petLine(out.miss, pet).split('\n').map((t, k) => ({ k, t })) : [],
         still: reduced,
@@ -125,7 +126,16 @@ Component({
     },
 
     /* ---------- 点 ---------- */
-    onOpen() { this._open(); },
+    onOpen() {
+      if (this.data.v && this.data.v.review) {
+        if (this._lock) return;
+        this._lock = true;
+        this.fireFeel('press');
+        this.fireAct('book');
+        return;
+      }
+      this._open();
+    },
     /* 滑到底停稳时由页面调，和点一下一样，只认一次 */
     arrive() { if (this.data.v && this.data.v.kind === 'end') this._open(); },
     _open() {

@@ -1,6 +1,7 @@
 // 没配外观的掷骰局也能进正文。只在阅读时借用原返回钮，叠层和退场仍由原按钮控制。
 function reading(order, chEnter, dice, playKit, advancedPlay, quiz) {
-  return order === 'read' && !chEnter && dice.ready && dice.scene === 'story' &&
+  return order === 'read' && !chEnter && dice.ready &&
+    (dice.scene === 'story' || (dice.scene === 'read' && dice.end && dice.end.review)) &&
     !dice.lock && !dice.veil && !dice.rise && !dice.ownBack && !dice.gone && dice.fold !== 'in' &&
     !playKit.show && !quiz.show && !(advancedPlay.show && !advancedPlay.inline)
 }
