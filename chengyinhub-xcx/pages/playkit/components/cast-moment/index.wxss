@@ -19,3 +19,37 @@
 .cm--survival .cm-name{ font-family:monospace; text-transform:uppercase; }
 .cm--cyber{ background:rgba(8,10,24,.9); border:2rpx solid #2EE6E6; box-shadow:0 0 24rpx rgba(46,230,230,.35); } /* ds-ok 角色时刻主题卡 */
 .cm--cyber .cm-name{ color:#F5E642; } /* ds-ok 角色时刻主题卡 */
+
+.cue { --r:50rpx; color:var(--ink); background:transparent; border:0; box-shadow:none; font-size:31rpx; }
+.cue.cm--survival { --r:30rpx; }
+.cue.cm--cyber { --r:0rpx; }
+.cue.cm--paper { --r:6rpx; font-family:"Kaiti SC","STKaiti",serif; }
+.notice,.card { background:var(--bg); border-radius:var(--r); box-shadow:0 30rpx 84rpx rgba(0,0,0,.44); opacity:0; transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .25s; }
+.cm--cyber .notice,.cm--cyber .card { box-shadow:inset 0 8rpx var(--a),0 30rpx 84rpx rgba(0,0,0,.44); }
+.notice { display:flex; align-items:center; height:146rpx; padding:0 28rpx; transform:translateY(-230rpx) scale(.92); }
+.cm--paper .notice { background:#fbf3df; color:#2a1f16; }
+.notice .cm-face,.notice .cm-img { width:96rpx; height:96rpx; border:0; }
+.who { font-weight:600; }
+.excerpt { opacity:.86; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.in .notice,.in .card,.in .hero { transform:none; opacity:1; }
+.go .notice { transform:translate(225rpx,-26rpx) scale(.08); opacity:0; transition:transform .5s cubic-bezier(.5,0,.7,.6),opacity .18s .34s; }
+.find { position:relative; width:638rpx; margin-top:32vh; text-align:center; }
+.card { padding:9vh 42rpx 38rpx; display:flex; flex-direction:column; transform:translateY(115rpx) scale(.84); }
+.hero,.got { position:absolute; left:50%; display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:700; }
+.hero { bottom:calc(100% - 7vh); width:31vh; height:31vh; margin-left:-15.5vh; transform:translateY(22vh) scale(.3); transition:transform .6s .12s cubic-bezier(.25,1.6,.45,1); }
+.portrait { width:24vh; height:24vh; border-radius:50%; box-shadow:0 0 0 10rpx var(--a),0 44rpx 92rpx rgba(0,0,0,.5); }
+.peng { width:100%; height:100%; overflow:hidden; }
+.space,.got { height:15vh; }
+.got { top:calc(9vh + 40rpx); width:15vh; margin-left:-7.5vh; transform:scale(0) rotate(-150deg); transition:transform .6s .34s cubic-bezier(.3,1.7,.5,1); }
+.art { width:100%; height:100%; }
+.in .got { transform:rotate(-8deg); }
+.find .who { font-size:40rpx; }
+.desc { max-height:12vh; margin-top:12rpx; line-height:1.45; }
+.take { margin-top:30rpx; padding:24rpx; border-radius:var(--r); color:var(--bg); background:var(--a); font-weight:600; }
+.bit { position:absolute; left:50%; top:0; width:19rpx; height:30rpx; pointer-events:none; transition:transform 1.5s .15s cubic-bezier(.15,.7,.4,1),opacity .45s 1.2s; }
+.cm--stardust .bit { width:17rpx; height:17rpx; border-radius:50%; }
+.cm--survival .bit { width:8rpx; height:46rpx; }
+.cm--cyber .bit { width:46rpx; height:10rpx; }
+.in .bit,.go .card { opacity:0; pointer-events:none; }
+.go .got { transform:translate(201rpx,calc(220rpx - 60vh)) scale(.22) rotate(24deg); transition:transform .62s cubic-bezier(.5,0,.6,1); }
+.rm .notice,.rm .card,.rm .hero,.rm .got { transition:none; }
