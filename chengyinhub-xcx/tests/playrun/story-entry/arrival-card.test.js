@@ -14,6 +14,11 @@ const state = new Function('dice', 'act', 'return ' + busy)
 const handler = read('pages/play/dice-card.wxml').match(/class="dc-go dc-action"[^>]*catchtap="(\w+)"/)[1]
 const all = rows => rows.flatMap(n => [n, ...all(n[3] || [])])
 
+function subtitles(m, busy, past = false) {
+  const rows = draw.tree(card, { m, busy, past }, () => null)
+  return all(rows).filter(n => n[2].class === 'dc-sub').map(n => n[3][0][2])
+}
+
 async function station(t, bare) {
   const w = await start(t, { bare, lookClass: 'look--stardust look-dice' })
   const p = w.page, d = p.data, id = d.dice.seat.id
@@ -61,10 +66,13 @@ test('到站断网后反复重试：立即等待，失败可再点，联网只�
 
 test('带玩法的到站卡：断网标记尚未更新时，重试等真实开题回包', async t => {
   const { w, d, label, tap, attempts } = await station(t, false)
+  const current = () => subtitles(d.dice.cards[d.dice.seat.id], state(d.dice, d.act))
+  const initial = current()
   w.off = true
   tap()
   await w.until(() => d.dice.going?.state === 'late', '断网')
   assert.equal(label(), '再试一次')
+  assert.deepEqual(current(), ['没确认到站'])
   w.off = false
   d.netOff = true
   const send = w.app.sendRequest
@@ -76,9 +84,11 @@ test('带玩法的到站卡：断网标记尚未更新时，重试等真实开�
   }
   tap()
   assert.equal(label(), '正在准备')
+  assert.deepEqual(current(), initial)
   await w.until(() => release, '已重发')
   await w.until(() => d.dice.going?.state !== 'sent', '仍在等待')
   assert.equal(d.dice.going.state, 'wait')
+  assert.deepEqual(current(), initial)
   tap()
   assert.equal(attempts(), 2)
   assert.equal(w.count(), 0)
@@ -121,4 +131,20 @@ test('断网标记先消失也不吞重试，立即报错仍留出等待反馈',
   assert.equal(p.data.dice.going.state, 'late')
   assert.equal(tries, 2)
   p._goEnd()
+})
+
+test('仅当前到站卡失败时替换地址，等待与成功后恢复原样', async t => {
+  const { d } = await station(t, true)
+  const m = d.dice.cards[d.dice.seat.id]
+  const withAddress = { ...m, mapTitle: '', addr: m.name }
+  for (const busy of ['', 'sent', 'wait', 'late', 'sent', '']) {
+    assert.deepEqual(subtitles(withAddress, busy), [busy === 'late' ? '没确认到站' : withAddress.addr])
+    assert.deepEqual(subtitles({ ...m, mapTitle: m.name }, busy), busy === 'late' ? ['没确认到站'] : [])
+  }
+  for (const change of [{ done: true }, { lead: true }, { place: false }]) {
+    assert.deepEqual(subtitles({ ...withAddress, ...change }, 'late'), [withAddress.addr])
+  }
+  assert.deepEqual(subtitles(withAddress, 'late', true), [withAddress.addr])
+  const { cards } = require('../../../pages/play/utils/dice-lead.js')
+  assert.deepEqual(cards({ data: { ...d, carol: true } }), {})
 })
