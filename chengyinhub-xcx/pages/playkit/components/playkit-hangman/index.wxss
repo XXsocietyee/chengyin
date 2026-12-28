@@ -154,3 +154,60 @@
 .hm__again { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); font-weight: 600; } /* ds-ok 外观变量 --gk-btn-r 的兜底,无 48rpx 圆角 token */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }
+
+.crafted .hm__cta--in {position:relative;left:auto;right:auto;bottom:auto}
+.crafted .hm__board {align-self:stretch;justify-content:center;border-radius:var(--edge);padding:48rpx 12rpx}
+.crafted .hm__word-row {max-width:100%;gap:12rpx}
+.crafted.hm .hm__cell {position:relative;width:90rpx;height:154rpx;line-height:154rpx;background:var(--ink8);color:var(--face);border-radius:var(--edge);font-family:serif}
+.crafted.hm .hm__cell::before {content:"";position:absolute;left:0;right:0;top:50%;height:4rpx;background:var(--face)}
+.crafted.hm .hm__cell::after {content:"";position:absolute;bottom:-22rpx;left:46%;width:10rpx;height:10rpx;border-radius:50%;background:var(--face);transition:background .18s;transition-delay:calc(var(--i) * 90ms)}
+.crafted.hm .hm__cell.is-ok::after {background:var(--hi);box-shadow:0 0 16rpx var(--hi)}
+.crafted.hm .hm__cell.is-active {box-shadow:inset 0 0 0 5rpx var(--hi)}
+.crafted.hm .hm__cell.is-typed {animation:flip .26s ease-out}
+.crafted.hm .is-no .hm__cell.is-typed {box-shadow:inset 0 -8rpx var(--cy-color-status-danger)}
+.crafted.hm.still .hm__cell.is-typed,.crafted.hm.still .hm__cell::after {animation:none;transition:none}
+
+/* C02 系统键盘。题干从上沿排起，窗口缩小时不随剩余高度重新居中。 */
+.hm__scroll { width: 100%; flex: none; margin: auto 0; }
+.hm--keys .hm__scroll, .hm--inline .hm__scroll { margin: 0; }
+.hm.hm--screen {
+  position: relative; height: 100vh; min-height: 0; gap: 0; overflow: hidden;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 36rpx);
+}
+.hm--screen.hm--editing { padding-bottom: 0; }
+.hm--screen .hm__scroll { flex: 1; height: 0; min-height: 0; }
+/* 同一列在流内占位。输入始终紧随题面，确认在预留的键盘空间上沿。 */
+.hm__dock { display: flex; flex-direction: column; width: 100%; flex: none; padding-top: 8px; }
+.hm__dock .hm__confirm { position: relative; width: 100%; }
+.hm--keys .hm__stage { justify-content: flex-start; flex: none; }
+.hm--keys .hm__q { margin-bottom: 0; }
+.hm--keys .hm__how { align-items: flex-start; gap: 0; text-align: left; }
+.hm--keys .hm__how-link { min-height: 44px; min-width: 44px; padding: 0; font-size: var(--cy-type-caption); color: var(--gk-mute); }
+.hm--keys .hm__how-body { padding: 0 0 var(--cy-space-2); border: 0; color: var(--gk-ink); }
+.hm--keys.hm .hm__board { margin: 16rpx 0 24rpx; transition: transform .25s ease-out; }
+.hm--keys.hm .hm__board.is-no { animation-fill-mode: backwards; }
+.hm--keys.hm .hm__cell { min-width: 44px; min-height: 44px; }
+.hm--keys.hm .is-no .hm__cell.is-typed { box-shadow: none; }
+.hm--keys.hm--miss { box-shadow: inset 0 0 28rpx rgba(223,65,52,.24); }
+.hm--keys.hm--miss .hm__board { transform: translateY(5rpx); transition-duration: 95ms; }
+.hm--keys .hm__entry { margin: 0; height: 48px; letter-spacing: normal; }
+.hm--keys .hm__entry-hint { letter-spacing: normal; color: var(--gk-mute); }
+.hm__reply, .hm__tools, .hm__tool, .hm__confirm { display: flex; align-items: center; justify-content: center; }
+.hm__reply { margin-top: var(--cy-space-2); gap: var(--cy-space-2); flex-shrink: 0; }
+.hm__line { min-width: 0; line-height: 1.5; font-size: var(--cy-type-body); overflow-wrap: anywhere; color: var(--gk-ink); }
+.hm__pet { position: relative; width: 70px; height: 74px; flex: none; overflow: hidden; pointer-events: none; }
+.hm__seat { position: absolute; top: 0; left: 0; width: 175px; height: 185px; transform-origin: top left; transform: scale(.4); }
+.hm__tools { flex-wrap: wrap; gap: 0 var(--cy-space-4); }
+.hm__tool { padding: 0 var(--cy-space-2); min-height: 44px; min-width: 44px; color: var(--gk-mute); font-size: var(--cy-type-body); }
+.hm__confirm {
+  flex: none; margin-top: var(--cy-space-3); height: 50px; font-size: var(--gk-fs-btn); font-weight: 700;
+  background: var(--gk-hi); color: var(--gk-on); border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none);
+}
+.hm__confirm--off { opacity: .55; }
+.hm--editing .hm__entry { background: var(--face); color: var(--ink8); }
+.hm--editing .hm__confirm--off { opacity: 1; background: var(--face); color: var(--gk-mute); }
+.hm--keys .hm__press, .hm__down { opacity: .68; }
+.hm--keys.still .pk-in { animation: none; }
+.hm--keys.hm--reduced .hm__board, .hm--keys.hm--reduced .hm__cell.is-typed, .hm--keys.still .hm__board,
+.hm--keys.hm--reduced .hm__cell::after, .hm--keys.still .hm__cell { transition: none; animation: none; }
+.hm--keys.still .hm__cell.hm__press, .hm--keys.still .hm__cell.is-pop, .hm--keys.hm--reduced .hm__board { transform: none; }
