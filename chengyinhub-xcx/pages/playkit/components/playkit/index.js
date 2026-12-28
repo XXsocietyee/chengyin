@@ -103,16 +103,22 @@ Component({
        分发器自己不画,台面 cy-play-stage 沿宿主往上读它(不用 24 个 kit 各传一遍) */
     shellHead: { type: Object, value: null },
   },
+  data: { throwOpen: false },
   /* 浅底整屏玩法:状态栏字跟着换黑,收起换回白(2026-10-27 实测:猜数字 / 倒计时屏的时间电量白字压白底看不见)。
      页面自绘导航,这里只动前景色,和页面 _albumStatusBar 同一套写法。 */
   observers: {
-    'modern, reduced, dice'() { this._paintKit(this.data.show && this.data.kit); },
+    'modern, reduced, dice, carol'() { this._paintKit(this.data.show && this.data.kit); },
     'show, kit, inline'(show, kit, inline) {
+      this._syncThrow(show, kit);
       verdictReceipt.watch(this, show, kit);   // 回执刚判对 / 判错而玩法自己没画时,台面补一行(utils/verdict-receipt.js)
       this._syncOutcome(show, kit);            // 共享结果卡:outcomeRules(after.reply 优先)/ couponIssued / medal(前三) → cy-play-stage
-      const light = !!(show && !inline && kit && !kit.terminal && LIGHT_KITS.indexOf(kit.type) >= 0);
-      if (light === !!this._lightBar) return;
-      this._lightBar = light;
+      const modern = this.data.modern && !this.data.carol;
+      const light = !!(show && !inline && kit && !kit.terminal && (modern
+        ? ['stopwatch', 'bingo', 'dailysign'].includes(kit.type) || (kit.type === 'diceroll' && kit.mode !== 'd20')
+        : LIGHT_KITS.includes(kit.type)));
+      const previous = this._lightBar;
+      this._lightBar = show && !inline && kit ? light : null;
+      if (light === !!previous && !(modern && this._lightBar !== null && previous == null)) return;
       this._statusBar(light);
     },
   },
@@ -129,6 +135,11 @@ Component({
       clearTimeout(this._cue); clearTimeout(this._turn); clearTimeout(this._rest);
       if (this._speaking) { this._speaking.hush(); this._speaking = null; }
     },
+    // 路线复核失败时只解开本题的继续键，不重播结果、不重交答案。
+    retryContinue() {
+      const run = this._pkStage?._result;
+      if (this.data.show && this.data.kit?.waitContinue && run?.kind === 'win') run.used = false;
+    },
     measureDiceHero(done) {
       const focus = this._focusKit;
       const child = focus && this.selectComponent('.kit-piece');
@@ -142,9 +153,14 @@ Component({
       if (this._away) return false;
       const d = this.data;
       if (!d.modern && !this._focusKit && !d.art) return false;
-      if (!d.modern || !k || !lines[k.type] || k.terminal ||
+      const focus = this._focusKit;
+      const key = k && JSON.stringify([k.type, k.sessionId, k.nodeId]);
+      // 只保留本局正在看的题面。重进、换局、无重试权限仍走原终局入口。
+      const keep = focus && k && k.sessionId != null && focus.key === key && this._pkStage && !d.inline && k.canRetry === true &&
+        (k.sessionStatus === 'FAILED' || k.sessionStatus === 'EXPIRED');
+      if (!d.modern || d.carol || !k || !lines[k.type] || (k.terminal && !keep) ||
           (k.type === 'qa' && (k.mode !== 'type' || k.letterPool)) ||
-          (k.type === 'hangman' && k.inputMode !== 'keyboard')) {
+          (k.type === 'hangman' && k.inputMode !== 'keyboard' && k.inputMode !== 'pool')) {
         this._leaveKit();
         if (d.art) this.setData({ art: '' });
         return false;
@@ -152,31 +168,54 @@ Component({
       const page = this.selectOwnerComponent && this.selectOwnerComponent();
       const host = page && page.data || {};
       const id = JSON.stringify([k.type, k.sessionId, k.nodeId, host.advancedPlay?.node?.nodeId, d.dice, d.reduced]);
-      const n = k.type === 'hidden' ? k.used : k.attempts;
+      const n = (k.type === 'hidden' ? k.used : k.attempts) || 0;
       const ok = k.type === 'estimate' ? k.submitted && k.tier === 'HIT' :
         k.type === 'hidden' ? k.total > 0 && Object.values(k.targets || {}).filter(t => t && t.found).length >= k.total : k.solved || k.passed;
       let f = this._focusKit;
       if (!f || f.id !== id || (f.ok && !ok) || n < f.n) {
         this._leaveKit();
-        f = this._focusKit = { id, n, ok };
+        f = this._focusKit = { id, key, n, ok };
       }
       const look = /look--(paper|survival|cyber)/.exec(host.lookClass);
       const base = 'crafted ' + (look ? look[1] : 'stardust') + (d.reduced ? ' still' : '');
       if (base !== f.base) { f.base = base; this.setData({ art: base }); }
-      if (ok && !f.ok) this._respond(true);
-      else if (!ok && n > f.n && !k.lastCorrect && k.type !== 'hangman') this._respond(false);
+      if (k.terminal) {
+        if (!f.terminal) this._respond(false);
+        f.terminal = true;
+      } else if (ok && !f.ok) {
+        f.won = true;
+        this._respond(true);
+      } else if (!ok && n > f.n && !k.lastCorrect && !k.keepGoing && k.type !== 'hangman') this._respond(false);
+      // 同一份字格判错时内容可能完全没变。仅在本次确认拿到新回执且子组件仍在等时，
+      // 键盘可无回复文字，此时还须有服务端回填的格子，不能把其它版本更新当成判错。
+      if (k.type === 'hangman' && f.sent != null && !k.solved && !k.terminal &&
+          k.version > f.sent && !k.failureSeq && (k.wrongFeedback ||
+            (k.inputMode === 'keyboard' && Object.values(k.slots || {}).some(s => s?.kind === 'FILLED')))) {
+        f.sent = null;
+        wx.nextTick(() => {
+          const current = this.data.kit;
+          if (this._focusKit !== f || f.sent != null || !current || current.version !== k.version ||
+              current.failureSeq || current.solved || current.terminal) return;
+          const child = this.selectComponent('.kit-piece');
+          if (!child || !child._pending || child.data.solved) return;
+          if (k.inputMode === 'keyboard') {
+            f.failed = true;
+            child.keyboardMiss();
+          } else child.setData({ slots: k.slots });
+        });
+      }
       f.ok = ok; f.n = n;
       return true;
     },
     _respond(ok) {
       const f = this._focusKit;
-      if (!f) return;
+      if (!f || f.terminal) return;
       const d = this.data, k = d.kit, retry = f.failed || f.n > 0;
       if (!ok) f.failed = true;
       clearTimeout(this._cue); clearTimeout(this._turn); clearTimeout(this._rest);
       this.setData({ art: f.base + (ok ? ' lit' : ' dim') });
       if (!ok) this._rest = setTimeout(() => this.setData({ art: f.base }), 410);
-      if (!d.dice || !this.selectOwnerComponent) return;
+      if (!d.dice || !this.selectOwnerComponent || (!d.inline && this._pkStage && (ok || k.terminal))) return;
       this._cue = setTimeout(() => {
         const page = this.selectOwnerComponent(), p = page && page.data;
         if (!p || p.dice?.on !== true || p.carol || p.isPreview || p.isMock || p.dice.scene !== 'story') return;
@@ -211,6 +250,7 @@ Component({
       }
       if (kit.terminal && action !== 'close' && action !== 'retry') return;
       if (action === 'retry' && !(kit.terminal && kit.canRetry === true)) return;
+      if (action === 'submit' && kit.type === 'hangman' && this._focusKit) this._focusKit.sent = kit.version;
       this.triggerEvent('kitaction', {
         type: kit.type || '',
         action,
@@ -237,8 +277,35 @@ Component({
 
     /* 整屏那批的动作。同样收口成 kitaction —— 页面按 type + action 分派,
        不逐个往上抛同名事件(要挂十几组 bind 才接得全,漏一个就是静默失效)。 */
-    onFlip() { this._emit('flip'); },
-    onRoll() { this._emit('roll'); },
+    // 整屏首帧可能已经带有点数。先让玩家抛/掷，再交给原组件演落定。
+    // 已有回执只揭晓，不重发消耗动作。明确回看、内嵌和旧版仍直接读原值。
+    _syncThrow(show, kit) {
+      const d = this.data;
+      if (!show || !d.modern || d.inline || d.carol || !kit || !['coinflip', 'diceroll'].includes(kit.type)) {
+        this._throwKey = null;
+        if (d.throwOpen) this.setData({ throwOpen: false });
+        return;
+      }
+      const page = this.selectOwnerComponent?.()?.data;
+      const node = page?.advancedPlay?.node;
+      const key = JSON.stringify([kit.type, kit.sessionId, kit.nodeId, node?.nodeId, kit.mode]);
+      if (key === this._throwKey) return;
+      this._throwKey = key;
+      const throwOpen = node?.done === true;
+      if (throwOpen !== !!d.throwOpen) this.setData({ throwOpen });
+    },
+    _throw(action) {
+      const d = this.data, kit = d.kit || {};
+      if (this._throwKey) {
+        if (!d.show || kit.terminal) return;
+        const cached = kit.type === 'coinflip' ? !!kit.face : kit.mode === 'd20' ? !!kit.result : !!kit.values?.length;
+        if (!d.throwOpen) this.setData({ throwOpen: true });
+        if (cached) return;
+      }
+      this._emit(action);
+    },
+    onFlip() { this._throw('flip'); },
+    onRoll() { this._throw('roll'); },
     onGoalChange(e) { this._emit('goalchange', e.detail); },
     onSync(e) { this._emit('sync', e.detail); },
     onClaim(e) { this._emit('claim', e.detail); },
@@ -267,7 +334,33 @@ Component({
     _outcomePropsOf: outcomePropsOf,
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
+      this._resultRules = props.outcomeRules;
       const stage = this._pkStage || null;
+      // 本局已经判负并显示成绩时留在原台面；重入、非队长等仍走既有终局入口。
+      const run = stage && stage._result;
+      const focus = this._focusKit;
+      const key = kit && JSON.stringify([kit.type, kit.sessionId, kit.nodeId]);
+      const live = show && stage && focus && focus.key === key && !this.data.inline && !this.data.carol;
+      const retryHere = !!(show && !this.data.inline && !this.data.carol && kit && kit.terminal &&
+        kit.canRetry === true && (kit.sessionStatus === 'FAILED' || kit.sessionStatus === 'EXPIRED') &&
+        ((live && focus.terminal) || (run && run.retry && run.key === key)));
+      if (retryHere) {
+        const rules = props.outcomeRules || {}, fail = rules.fail || {};
+        props.outcomeRules = Object.assign({}, rules, { fail: {
+          reply: kit.terminalFeedback || fail.reply || kit.feedback || '',
+          images: kit.terminalImages && kit.terminalImages.length ? kit.terminalImages : fail.images,
+        } });
+      }
+      if (retryHere !== !!this.data.retryHere) {
+        // 服务端已重开才重新挂载玩法，旧成绩和本局计时器随原实例卸载。
+        if (!retryHere && show && kit && !kit.terminal) {
+          this._leaveKit();
+          this._paintKit(kit);
+          this.setData({ retryHere: false, restartKit: true }, () => this.setData({ restartKit: false }));
+          return props;
+        }
+        this.setData({ retryHere });
+      }
       const apply = (target, next) => {
         if (!target || typeof target.setData !== 'function') return;
         const cur = target.data || {};
@@ -278,6 +371,9 @@ Component({
       };
       if (stage && typeof stage.setData === 'function') {
         apply(stage, props);
+        // 只补本次回执的展示，不调用 win/fail 二次抛判定，回看不重演。
+        const verdict = live && (retryHere ? 'fail' : focus.won || kit.waitContinue && kit.solved ? 'win' : '');
+        if (verdict && stage.data.verdict !== verdict) stage.setData({ verdict });
         return props;
       }
       if (show && kit && !this._pkDetached && typeof wx !== 'undefined' && typeof wx.nextTick === 'function' && !this._outcomeTick) {
@@ -285,7 +381,7 @@ Component({
         wx.nextTick(() => {
           this._outcomeTick = false;
           if (this._pkDetached) return;
-          apply(this._pkStage, outcomePropsOf(this.data.show ? this.data.kit : null));
+          if (this._pkStage) this._syncOutcome(this.data.show, this.data.kit);
         });
       }
       return props;
