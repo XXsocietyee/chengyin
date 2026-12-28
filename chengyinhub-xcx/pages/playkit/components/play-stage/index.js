@@ -162,7 +162,7 @@ function buildOutcomeCard(input) {
   const branch = kind && rules && rules[kind] && typeof rules[kind] === 'object' ? rules[kind] : null;
   const reply = branch && typeof branch.reply === 'string' ? branch.reply.trim() : '';
   const images = branch && Array.isArray(branch.images)
-    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3).map((url, k) => ({ k, url }))
+    ? branch.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 3).map((url, k) => ({ k, url: url.trim() }))
     : [];
   const hasCoupon = kind === 'pass' && src.couponIssued === true;
   const couponText = hasCoupon ? '已放进卡包' : '';
@@ -171,16 +171,31 @@ function buildOutcomeCard(input) {
     const rawList = Array.isArray(src.medal) ? src.medal : [src.medal];
     medals = rawList.filter((m) => {
       if (!m || typeof m !== 'object') return false;
-      const rank = Number(m.rank);
-      return Number.isInteger(rank) && rank >= 1 && rank <= 3 && !!(m.name || m.img);
+      return /^[123]$/.test(String(m.rank)) && (typeof m.rank === 'string' || typeof m.rank === 'number')
+        && [m.name, m.img].some((v) => typeof v === 'string' && v.trim());
     }).slice(0, 3).map((m) => ({
       rank: Number(m.rank),
-      name: String(m.name || '').trim(),
-      img: String(m.img || '').trim(),
+      name: typeof m.name === 'string' ? m.name.trim() : '',
+      img: typeof m.img === 'string' ? m.img.trim() : '',
     }));
   }
   if (!reply && !images.length && !hasCoupon && !medals.length) return null;
-  return { kind, reply, images, hasImages: images.length > 0, couponIssued: hasCoupon, couponText, medals, hasMedals: medals.length > 0 };
+  return { kind, reply, images, hasImages: images.length > 0, multi: images.length > 1, couponIssued: hasCoupon, couponText, medals, hasMedals: medals.length > 0 };
+}
+
+// 故事流卡、分支结局和颂歌沿用原呈现。直挂的旅程检定没有分发器。
+function resultHost(stage) {
+  if (stage.data.cardInline || stage.data.verdictNeutral) return null;
+  let owner = stage, pet = 'peng', check = stage.data.cardType === 'journeycheck';
+  for (let i = 0; i < 5; i++) {
+    owner = owner.selectOwnerComponent && owner.selectOwnerComponent();
+    if (!owner || !owner.data) break;
+    const d = owner.data;
+    if (d.carol || d.inline || d.gkInl) return null;
+    if (d.dice && d.dice.pet) pet = d.dice.pet;
+    if (d.mode === 'd20' || (d.kit && (d.kit.type === 'journeycheck' || d.kit.mode === 'd20'))) check = true;
+  }
+  return { pet, check };
 }
 
 Component({
@@ -275,11 +290,25 @@ Component({
     outcomeShown: false,
     palKind: '',
     palShown: false,
+    resultAction: '',
+    resultLift: 0,
+    paperHeight: 0,
+    resultPet: 'peng',
   },
   observers: {
     show: function (show) {
       /* 回执兜底:向分发器报到 */
-      if (show) { const host = dispatcherOf(this); if (host) { host._pkStage = this; this._pkHost = host; } } else this._clearReceipt();
+      if (show) {
+        const host = dispatcherOf(this);
+        if (host && host._pkStage !== this) {
+          host._pkStage = this;
+          this._pkHost = host;
+          if (host._syncOutcome && host.data && !host.data.carol && !host.data.inline) host._syncOutcome(show, host.data.kit);
+        }
+      } else {
+        this._clearReceipt();
+        if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null;
+      }
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const head = show ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
@@ -316,6 +345,13 @@ Component({
     },
     'show, verdict, outcomeRules, couponIssued, medal': function (show, verdict, outcomeRules, couponIssued, medal) {
       const next = show ? buildOutcomeCard({ verdict, outcomeRules, couponIssued, medal }) : null;
+      const full = show && (verdict === 'win' || verdict === 'fail') && resultHost(this);
+      if (full) return this._presentOutcome(verdict, next, full);
+      if (this.data.resultAction) {
+        this._clearOutcomeTimer();
+        this._clearPalTimer();
+        this.setData({ resultAction: '', resultLift: 0, outcomeCard: null, outcomeShown: false, palKind: '', palShown: false });
+      }
       let dirty = false;
       let nextOutcomeCard = this.data.outcomeCard;
       let nextOutcomeShown = this.data.outcomeShown;
@@ -402,7 +438,93 @@ Component({
   methods: {
     _clearEnter() { clearTimeout(this._peT1); clearTimeout(this._peT2); },
     _clearOutcomeTimer() { if (this._outcomeT) { clearTimeout(this._outcomeT); this._outcomeT = null; } },
-    _clearPalTimer() { if (this._palT) { clearTimeout(this._palT); this._palT = null; } },
+    _clearPalTimer() {
+      clearTimeout(this._palT);
+      clearTimeout(this._cheerT);
+      clearTimeout(this._hopT);
+      this._palT = this._cheerT = this._hopT = null;
+      this._result = null;
+    },
+    _presentOutcome(kind, card, host) {
+      const reduced = !!this.data.reducedMotion;
+      let run = this._result;
+      const kit = this._pkHost && this._pkHost.data.kit;
+      const key = kit && JSON.stringify([kit.type, kit.sessionId, kit.nodeId]);
+      const start = !run || run.key !== key || run.kind !== kind || run.reduced !== reduced;
+      if (start) {
+        this._clearOutcomeTimer();
+        this._clearPalTimer();
+        run = this._result = { key, kind, reduced, retry: kind === 'fail' && !host.check };
+      } else if (JSON.stringify(card) === JSON.stringify(this.data.outcomeCard)) return;
+
+      // 迟到的奖励只更新卡片和让位距离，不重播、不延长等待。
+      run.card = card;
+      const patch = { outcomeCard: card };
+      if (start) {
+        Object.assign(patch, { palKind: kind, palShown: reduced, outcomeShown: reduced,
+          resultPet: host.pet, resultLift: 0, resultAction: run.retry ? '再试一次' : '继续' });
+        if (!reduced) {
+          this._outcomeT = setTimeout(() => {
+            this._outcomeT = null;
+            if (run === this._result) this.setData({ outcomeShown: true });
+          }, OUTCOME_HOLD_MS);
+          this._palT = setTimeout(() => {
+            this._palT = null;
+            if (run !== this._result) return;
+            this._placePet(run);
+            this.setData({ palShown: true });
+          }, OUTCOME_HOLD_MS + (card ? 260 : 0));
+        }
+      }
+      if (!card || start) patch.paperHeight = patch.resultLift = 0;
+      this.setData(patch, () => {
+        if (run !== this._result) return;
+        if (start && reduced && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
+          if (run === this._result) this._placePet(run);
+        });
+        if (!card || !this.createSelectorQuery) return;
+        this.createSelectorQuery().select('.st').boundingClientRect()
+          .select('.st__content').boundingClientRect().exec(([screen, box]) => {
+            if (!screen || !box || run !== this._result || run.card !== card) return;
+            const height = Math.min(Math.ceil(box.height), Math.floor(screen.height * .48));
+            this.setData({ paperHeight: height, resultLift: Math.max(0, height - 104) });
+          });
+      });
+    },
+    _placePet(run) {
+      const pet = this.selectComponent && this.selectComponent('#resultPet');
+      if (!pet || !pet.put) return;
+      pet.put({ x: 0, near: 1 });
+      if (run.kind === 'fail') return pet.act('sad');
+      if (run.reduced) return;
+      pet.act('walk');
+      this._cheerT = setTimeout(() => {
+        if (run !== this._result) return;
+        pet.act('cheer', 2360);
+        pet.hop(3);
+        this._hopT = setTimeout(() => { if (run === this._result) pet.hop(1); }, 600);
+      }, this.data.outcomeCard ? 380 : 640);
+    },
+    onResultTap() {
+      const run = this._result;
+      if (!run || run.used || !this.data.palShown || !this.data.show) return;
+      run.used = true;
+      const host = this._pkHost;
+      if (host && (host._pkStage !== this || !host.data.show)) return;
+      if (run.retry) {
+        const kit = host && host.data.kit;
+        if (kit && kit.terminal) {
+          if (kit.canRetry === true && host.data.retryHere) host.onRetry();
+          return;
+        }
+        // 非终局只撤反馈；次数、冷却和再次提交仍由原玩法控制。
+        if (this.data.selfResult) return this.setData({ verdict: '' });
+      }
+      if (this.data.cardType === 'journeycheck' || (this.data.selfResult && (!this._done || run.kind === 'fail'))) {
+        return this.triggerEvent('back');
+      }
+      this.onStageTap();
+    },
     /* 顶上那两行谁在、谁不在,决定内容从哪儿开始。
        ⚠️ 不能写死:2026-09-16 之前限时条从来喂不到值、永远不显示,于是写死的
        `topPad + 62` 一直看着没问题;接通那天起它就正好压在题干上。 */
@@ -715,7 +837,8 @@ Component({
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */
-    onStageTap() {
+    onStageTap(e) {
+      if (e && this.data.resultAction) return;
       const verdict = this.data.verdict;
       if (verdict !== 'win' && (verdict !== 'fail' || this.data.selfResult) && !this.data.doneTap) return;
       this.triggerEvent('verdicttap', { kind: verdict || 'done', timedOut: !!this.data.timedOut }, { bubbles: true, composed: true });

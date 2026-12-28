@@ -268,6 +268,26 @@ Component({
     _syncOutcome(show, kit) {
       const props = show ? outcomePropsOf(kit) : { outcomeRules: null, couponIssued: false, medal: null };
       const stage = this._pkStage || null;
+      // 本局已经判负并显示成绩时留在原台面；重入、非队长等仍走既有终局入口。
+      const run = stage && stage._result;
+      const retryHere = !!(show && !this.data.inline && !this.data.carol && kit && kit.terminal &&
+        kit.canRetry === true && (kit.sessionStatus === 'FAILED' || kit.sessionStatus === 'EXPIRED') &&
+        run && run.retry && run.key === JSON.stringify([kit.type, kit.sessionId, kit.nodeId]));
+      if (retryHere) {
+        const rules = props.outcomeRules || {}, fail = rules.fail || {};
+        props.outcomeRules = Object.assign({}, rules, { fail: {
+          reply: kit.terminalFeedback || fail.reply || kit.feedback || '',
+          images: kit.terminalImages && kit.terminalImages.length ? kit.terminalImages : fail.images,
+        } });
+      }
+      if (retryHere !== !!this.data.retryHere) {
+        // 服务端已重开才重新挂载玩法，旧成绩和本局计时器随原实例卸载。
+        if (!retryHere && show && kit && !kit.terminal) {
+          this.setData({ retryHere: false, restartKit: true }, () => this.setData({ restartKit: false }));
+          return props;
+        }
+        this.setData({ retryHere });
+      }
       const apply = (target, next) => {
         if (!target || typeof target.setData !== 'function') return;
         const cur = target.data || {};
@@ -285,7 +305,7 @@ Component({
         wx.nextTick(() => {
           this._outcomeTick = false;
           if (this._pkDetached) return;
-          apply(this._pkStage, outcomePropsOf(this.data.show ? this.data.kit : null));
+          if (this._pkStage) this._syncOutcome(this.data.show, this.data.kit);
         });
       }
       return props;
