@@ -10,7 +10,7 @@
     <scroll-view class="hm__scroll" type="list" scroll-y="{{art && inputMode === 'keyboard' && !inline && !solved}}"
                  scroll-into-view="{{art && inputMode === 'keyboard' && !inline && errOn ? 'hm-retry' : ''}}">
     <view class="hm__stage">
-      <view class="hm__q pk-in" wx:if="{{modernFallback ? fallbackTitle : title}}">{{modernFallback ? fallbackTitle : title}}</view>
+      <view class="hm__q pk-in" wx:if="{{question == null ? title : question}}">{{question == null ? title : question}}</view>
       <!-- CG-01-P2-5:键盘模式常驻「怎么填」入口;字母池对齐原型 r7(只有格子和候选字),不出「怎么填」,作者给了资料图才留那一行 -->
       <view class="hm__how pk-in" wx:if="{{!solved && (!poolOn || referenceUrl)}}">
         <view class="hm__how-link" wx:if="{{!poolOn}}" bindtap="onToggleHowto" aria-role="button" aria-expanded="{{howtoOpen}}" aria-label="怎么填" hover-class="hm__press" hover-start-time="{{art && !poolOn ? 0 : 50}}" hover-stay-time="80">怎么填</view>
@@ -71,7 +71,7 @@
       <block wx:if="{{art && inputMode === 'keyboard' && !solved}}">
         <view class="hm__reply" wx:if="{{errOn}}" aria-live="polite">
           <view class="hm__pet" wx:if="{{sadPet}}" aria-hidden="true">
-            <view class="hm__seat"><run-pet id="missPet" show="{{true}}" mode="quiz" plain="{{true}}" pet="{{sadPet}}" reduced="{{reducedMotion || stillKeys}}" /></view>
+            <run-pet id="missPet" style="display:block;position:relative;width:100%;height:100%" show="{{true}}" mode="quiz" plain="{{true}}" pet="{{sadPet}}" reduced="{{reducedMotion || stillKeys}}" />
           </view>
           <view class="hm__line">{{wrongShown || '还不对，再试一次'}}</view>
         </view>

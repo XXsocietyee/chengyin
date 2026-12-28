@@ -193,10 +193,10 @@
 .hm--keys .hm__entry { margin: 0; height: 48px; letter-spacing: normal; }
 .hm--keys .hm__entry-hint { letter-spacing: normal; color: var(--gk-mute); }
 .hm__reply, .hm__tools, .hm__tool, .hm__confirm { display: flex; align-items: center; justify-content: center; }
-.hm__reply { margin-top: var(--cy-space-2); gap: var(--cy-space-2); flex-shrink: 0; }
-.hm__line { min-width: 0; line-height: 1.5; font-size: var(--cy-type-body); overflow-wrap: anywhere; color: var(--gk-ink); }
-.hm__pet { position: relative; width: 70px; height: 74px; flex: none; overflow: hidden; pointer-events: none; }
-.hm__seat { position: absolute; top: 0; left: 0; width: 175px; height: 185px; transform-origin: top left; transform: scale(.4); }
+.hm__reply { flex-direction: column; margin-top: var(--cy-space-2); gap: var(--cy-space-2); flex-shrink: 0; }
+.hm__line { width: 100%; min-width: 0; line-height: 1.5; font-size: var(--cy-type-body); overflow-wrap: anywhere; color: var(--gk-ink); }
+/* run-pet 原画布 198 × 205，脚底在 (99,191)。原生画布独占一行，不缩放父层。 */
+.hm__pet { position: relative; width: 198px; max-width: 100%; height: 212px; flex: none; pointer-events: none; }
 .hm__tools { flex-wrap: wrap; gap: 0 var(--cy-space-4); }
 .hm__tool { padding: 0 var(--cy-space-2); min-height: 44px; min-width: 44px; color: var(--gk-mute); font-size: var(--cy-type-body); }
 .hm__confirm {

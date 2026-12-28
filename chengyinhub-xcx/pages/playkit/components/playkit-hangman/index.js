@@ -101,7 +101,7 @@ Component({
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: { stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
-    modernFallback: false, fallbackTitle: '',
+    modernFallback: false, question: null,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
@@ -116,7 +116,7 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
-    'show, art, inline, title, inputMode'() {
+    'show, art, inline, title, inputMode, slots'() {
       if (this._mounted) this._syncQuestion();
     },
     'show, art, inputMode, solved'(show, art, mode, solved) {
@@ -277,15 +277,16 @@ Component({
     _syncQuestion() {
       const d = this.data;
       const host = this.selectOwnerComponent?.()?.data;
-      const modernFallback = d.show && !d.art && host?.modern === true && !host.carol;
+      const modern = d.show && host?.modern === true && !host.carol;
+      const modernFallback = modern && !d.art;
       const stage = modernFallback && d.inline && this.selectComponent?.('#cy-play-stage')?.data;
-      // 整屏仍用完整题干。内嵌卡名相同时只去掉副本，保留作者单独填写的题干。
       const heading = stage?.card ? stage.cardLabel : '';
-      const prompt = modernFallback && typeof host.kit?.prompt === 'string' ? host.kit.prompt : '';
-      const title = d.title?.trim() && d.title !== heading ? d.title : prompt;
-      const fallbackTitle = modernFallback && title !== heading ? title : '';
-      if (modernFallback !== d.modernFallback || fallbackTitle !== d.fallbackTitle) {
-        this.setData({ modernFallback, fallbackTitle });
+      // 与编辑页一致，优先展示作者原句。怎么填只在帮助展开时显示。
+      const prompt = host?.kit?.prompt;
+      const title = typeof prompt === 'string' && prompt.trim() && prompt !== heading ? prompt : d.title;
+      const question = modern ? (title === heading ? '' : title) : null;
+      if (modernFallback !== d.modernFallback || question !== d.question) {
+        this.setData({ modernFallback, question });
       }
     },
     _keyboard() { return !!this.data.art && this.data.inputMode === 'keyboard'; },
@@ -343,12 +344,24 @@ Component({
         sadPet: tucked || useCorner ? '' : (page?.data?.dice?.pet || 'peng'),
       }, () => {
         if (this._closed || !this.data.errOn || !this.data.show || this.data.solved) return;
-        const pet = useCorner || (this.data.sadPet && this.selectComponent('#missPet'));
-        if (!pet || !pet.act) return;
-        if (!useCorner) pet.put({ x: 0, near: 1 });
-        if (still) {
-          if (!useCorner) pet.pose('sad', 0);
-        } else pet.act('sad', 1800);
+        if (useCorner) {
+          if (!still) useCorner.act?.('sad', 1800);
+          return;
+        }
+        if (!this.data.sadPet) return;
+        // quiz 首次按容器尺寸重排会把宠物停回场外，等该次测量完成后再以脚底为锚点居中。
+        const seq = this.data.errSeq;
+        wx.nextTick(() => {
+          if (this._closed || !this.data.sadPet || seq !== this.data.errSeq) return;
+          this.createSelectorQuery().select('.hm__pet').boundingClientRect().exec(([box]) => {
+            if (!box || this._closed || !this.data.sadPet || seq !== this.data.errSeq) return;
+            const pet = this.selectComponent('#missPet');
+            if (!pet?.put) return;
+            pet.put({ x: 0, near: 1 });
+            if (still) pet.pose('sad', 0);
+            else pet.act('sad', 1800);
+          });
+        });
       });
       if (!still) {
         gkResult.hapticBad(this);
