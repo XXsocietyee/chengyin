@@ -28,6 +28,7 @@ const diceUpgrades = require('./dice-upgrades.js')
 const { normalizeRunStartMode, skippedOnly } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const withCover = require('./row-cover.js')
+const { FADE_RPX } = require('./kit-aim.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, lead = require('./dice-lead.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
@@ -745,6 +746,9 @@ function methods(req, tools) {
     this._lastLostKey = null
     this._memorySession = null
     this._lostClaim = null
+    if (this._midRevealT) { clearTimeout(this._midRevealT); this._midRevealT = null }
+    this._midRevealPending = false
+    this._midRevealKey = null
     if (this._diceStartT) { clearTimeout(this._diceStartT); this._diceStartT = null }
     if (this._clearCardMotion) this._clearCardMotion()
     if (this._diceEnding) { clearTimeout(this._diceEnding.timer); this._diceEnding = null }
@@ -820,6 +824,14 @@ function methods(req, tools) {
       }
     }
     if (this._dice) { this._dice.run(run); this._quizAgain() } if (this._dicePet) this._dicePet.run(run); this._dicePanels(run); this._taleRun(run)
+    if (run && run.enabled !== false && !this.data.carol && this.data.dice.on && this.data.chapterFull && run.mid && run.mid.final === true) {
+      const midKey = JSON.stringify([run.sessionId || '', run.mid.rollCount || '', run.mid.ok, run.mid.die, run.mid.dice || []])
+      if (midKey !== this._midRevealKey) {
+        this._midRevealKey = midKey
+        this._midRevealPending = true
+        if (this.data.dice.scene === 'story') this._diceMidReveal()
+      }
+    }
     if (this.data.chapterFull && lead.active(this.data)) this._leadLay()
     if (this._diceWallet && (run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   /** 翻开的护照自己有返回：故事页那颗让开，屏上只有一个 */
@@ -835,7 +847,52 @@ function methods(req, tools) {
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
+    if (!this.data.carol && e.detail.scene === 'duel' && e.detail.kind === 'mid' && e.detail.step === 'leave') this._midRevealPending = true
+    if (!this.data.carol && e.detail.scene === 'story' && this._midRevealPending) this._diceMidReveal()
     if (!fly) this._taleLet() },
+  /** 侧掷结果落定回到故事：没露全就平滑滚到结果行/支线链接露全且不被底栏与宠物遮住；已露全或手指正按着就不抢。 */
+  _diceMidReveal() {
+    clearTimeout(this._midRevealT)
+    this._midRevealT = null
+    if (this._playDisposed || this.data.carol || !this.data.chapterFull || !this.data.dice || !this.data.dice.on || this.data.dice.scene !== 'story') return
+    if (typeof this.createSelectorQuery !== 'function') return
+    const t0 = Date.now(), wait = this.data.reducedMotion ? 0 : 80
+    this._midRevealT = setTimeout(() => {
+      this._midRevealT = null
+      if (this._playDisposed || this.data.carol || !this.data.chapterFull || !this.data.dice || !this.data.dice.on || this.data.dice.scene !== 'story') return
+      if (this._storyTouching || (this._storyTouchAt || 0) > t0) return
+      let rpx = 0.5
+      try { const w = (typeof wx !== 'undefined' && wx && (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync())).windowWidth; if (w > 0) rpx = w / 750 } catch (_) { /* 按 375 宽 */ }
+      this.createSelectorQuery()
+        .select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true })
+        .selectAll('#diceMid >>> .sd__miss').boundingClientRect()
+        .select('#diceSide >>> .sd__go').boundingClientRect()
+        .select('#diceMid').boundingClientRect()
+        .exec((res) => {
+          if (this._playDisposed || this.data.carol || this._storyTouching || (this._storyTouchAt || 0) > t0) return
+          const box = res && res[0], miss = res && res[1], sideGo = res && res[2], mid = res && res[3]
+          if (!box || !box.node || typeof box.node.scrollTo !== 'function' || !(box.height > 0)) return
+          let target = null
+          if (Array.isArray(miss) && miss.length) {
+            target = miss.reduce((acc, r) => (r ? { top: Math.min(acc.top, r.top), bottom: Math.max(acc.bottom, r.bottom) } : acc), { top: Infinity, bottom: -Infinity })
+            if (!Number.isFinite(target.top)) target = null
+          }
+          if (!target) target = sideGo && sideGo.bottom > sideGo.top ? sideGo : mid && mid.bottom > mid.top ? mid : null
+          if (!target) return
+          this._midRevealPending = false
+          const top0 = box.top || 0, top = target.top - top0, bottom = target.bottom - top0
+          const edgeBottom = Number(((this.data.dice || {}).edge || {}).bottom) || 0
+          const clear = Math.max(edgeBottom + 44, FADE_RPX * rpx) + 8
+          const viewBottom = box.height - clear
+          let delta = 0
+          if (bottom > viewBottom) delta = Math.min(Math.ceil(bottom - viewBottom), Math.max(0, top))
+          else if (top < 0) delta = Math.floor(top)
+          if (!delta) return
+          const opt = { top: Math.max(0, Math.round((box.scrollTop || 0) + delta)), animated: !this.data.reducedMotion }
+          if (this._storyTo) this._storyTo(box.node, opt); else box.node.scrollTo(opt)
+        })
+    }, wait)
+  },
   /** 总控的提示条在顶栏下面：页面自己的路线提示和它同一个位置，让它。玩家点了总控那颗「再试一次」，路线也跟着重读，读回来再放开 */
   _diceNote(on) {
     this._diceNoted = on
@@ -849,6 +906,8 @@ function methods(req, tools) {
     if (e.detail.type === 'wallet-again') { this._diceHomeAgain(); return } if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {
+    if (e.type === 'touchstart') { this._storyTouching = true; this._storyTouchAt = Date.now() }
+    else if (e.type === 'touchend' || e.type === 'touchcancel') this._storyTouching = false
     if (e.type && e.type.startsWith('touch') && frame.playing(this)) { if (this._stuckState) this._diceStuckTouch(); return }
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
     if (what === 'hint' && this._stuckState && this._stuckState.hasHint) { this._diceOpenStuckHint(); return }

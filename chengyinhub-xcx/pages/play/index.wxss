@@ -1715,7 +1715,7 @@ page { background: var(--cy-color-bg-page); }
    根节点挂 look--<风格> look-<参数>--<值> story-font--<字体>;没配置 = 星尘 + 手写,与原来一致。
    --look-a / --look-b / --look-bg 给转场层(components/look-transition)取色。 */
 .play { --look-a: var(--cy-color-play-accent, #E9E2D0); --look-b: var(--cy-color-play-ink-muted, #9AA0AA); --look-bg: #0A0A0A; } /* ds-ok 转场兜底色 = 章节默认黑 */
-.look-tex { z-index:1; }
+.look-tex { z-index:0; }
 /* 故事流字体:手写走 story-font.js 在线加载的 CyStoryHand,其余三种用系统自带字体,不额外下载 */
 .story-font--song .cy-story-hand { font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok 系统宋体 */
 .story-font--kai .cy-story-hand { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; } /* ds-ok 系统楷体 */
@@ -1809,7 +1809,7 @@ page { background: var(--cy-color-bg-page); }
 /* ===== 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道放开到所有风格)—— 叠在背景上的一层天光,只染色,不画任何景物。
    阅读面(.chfull)的背景是原型 World 烘的图(行内 background),所以天光画在单独的 .look-tint 层上(背景之上、正文之下);fx-story 仍染自身。
    选择器按四种风格逐一写:天光只给配了风格的主题(老主题不出 look-time 类),也让单色门禁按 .look--<风格> 规则豁免。 ===== */
-.look-tint{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; }
+.look-tint{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:0; }
 /* 章节背景切换:只做 opacity 交叉淡入淡出(减弱动态关掉过渡) */
 .look-tint, .look-city, .pw-bg { transition: opacity var(--cy-motion-slow) ease; }
 .play--reduced-motion .look-tint, .play--reduced-motion .look-city, .play--reduced-motion .pw-bg { transition: none; }
@@ -2218,10 +2218,10 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .hero.hero--fit { transform-style: flat; }
 .play.look--paper .chfull.is-proto .hero__img { filter: sepia(.25) contrast(1.05); }
 .play--reduced-motion .chfull.is-proto .hero__img { transform: none; }
-/* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */
+/* parity-20261207 字后漂浮物层(原型 fx.js):与 .dice-air / .look-tex / .look-tint 同在背景层(z0),严格在 .chfull__stage(z1)之下,不挡字 */
 .pv-ending__ring, .play-topstack, .flyscore, .fx-bloom, .fx-ray, .fx-shard, .fx-npc__ring, .drow__hold, .wfx, .dice-shade, .pw-sheet, .pw-glass, .pw-bg, .dice-obj { position: absolute; pointer-events: none; }
-.wfx, .dice-shade { left: 0; top: 0; z-index: 1; }
-.wfx { right: 0; bottom: 0; }
+.wfx { left: 0; top: 0; right: 0; bottom: 0; z-index: 0; }
+.dice-shade { left: 0; top: 0; z-index: 1; }
 .wfx__p, .pw-move, .look-tex.pw-tilt, .pw-bg { will-change: transform; }
 .wfx__p { background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%); } /* ds-ok 原型雪片 */
 .wfx--star .wfx__p { background: rgb(255,248,232); } /* ds-ok 原型 fx.js 星尘小点 */
