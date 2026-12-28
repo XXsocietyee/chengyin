@@ -21,7 +21,7 @@ const chapterDissolve = require('./utils/chapter-dissolve.js');   // 章末溶�
 const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
-const app = getApp();
+const nodesFailure = require('./utils/nodes-failure.js'); const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
@@ -372,10 +372,10 @@ function secureOwnMedia(url) {
       // 否则首屏加载与节点提交的恢复逻辑会永久等待。
       // HTTP 已返回并不等于请求没送达；尤其 POST 可能已经执行，不能开放盲重试。
       // 强制覆盖 body.code，避免网关错误体里的 200/402 被误当成业务成功/购票态。
-      successStatusAbnormal: (res) => settle(fromHttpStatusAbnormal(res)),
+      successStatusAbnormal: (res, status) => settle(nodesFailure.failed(url, fromHttpStatusAbnormal(res), res, status)),
       // netFail 让调用方能区分「请求没送到」与「服务端说不行」—— 二者都走 code!=200,
       // 光看 code 分不出来(submitGame 曾因此把断网当成答错)。
-      fail: (failData, status) => { playFeedback.netFail(url); settle(connectionFailure(failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
+      fail: (failData, status) => { playFeedback.netFail(url); settle(nodesFailure.failed(url, connectionFailure(failData, status), failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
     }); job.send();
   }));
 }
@@ -5166,7 +5166,7 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
-    if (this._enterAway()) return;
+    if (!this.data.nodeFailure && this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
       if (getCurrentPages().length > 1) wx.navigateBack();
@@ -5201,7 +5201,7 @@ Page({
     const onNodes = (res) => {
       settled();
       if (!isCurrent()) return;
-      if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
+      if (nodesFailure.receive(that, res)) return; if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
       if (res.code == 402 || res.code == '402') {
         diceEntry.source(that, null, false);
         // C-26:未购/过期自玩通行证 → needPass 空态 + 「获取通行证」按钮(goGetPass 跳主题详情)。
@@ -5381,7 +5381,7 @@ Page({
       generation = shared || !online() ? null : requestGeneration;
       return shared || req(url, 'GET', params);
     };
-    const read = () => requestNodes().then(onNodes).catch(() => {
+    const read = () => requestNodes().then(onNodes).catch((err) => { const received = that._playLoadSettled === loadEpoch;
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。
@@ -5391,7 +5391,7 @@ Page({
         console.error('[play] 首屏数据已落地，后处理异常');
         return;
       }
-      if (that._applyFeOfflineCache()) return;
+      if (nodesFailure.rejected(that, err, received)) return; if (that._applyFeOfflineCache()) return;
       if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });
     });

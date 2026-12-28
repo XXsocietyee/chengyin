@@ -1,3 +1,4 @@
+@import "./nodes-failure.wxss";
 @import "./look-tokens.wxss";
 @import "./play-stage.wxss";
 @import "./dice-card.wxss";

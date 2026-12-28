@@ -6,39 +6,13 @@ const path = require('node:path')
 const H = require('../helpers/route-playthrough-page.js')
 const read = file => fs.readFileSync(path.join(__dirname, '../../pages/play', file), 'utf8')
 
-// 主文件由总控接线。未合入时在内存里合成，合入后直接执行页面源码。
-function wire(js) {
-  if (js.includes('nodesFailure.receive(')) return js
-  return js.replace("const app = getApp();", "const nodesFailure = require('./utils/nodes-failure.js'); const app = getApp();")
-    .replace('successStatusAbnormal: (res) => settle(fromHttpStatusAbnormal(res))',
-      'successStatusAbnormal: (res, status) => settle(nodesFailure.failed(url, fromHttpStatusAbnormal(res), res, status))')
-    .replace('settle(connectionFailure(failData, status))',
-      'settle(nodesFailure.failed(url, connectionFailure(failData, status), failData, status))')
-    .replace('if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy)',
-      'if (nodesFailure.receive(that, res)) return; if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy)')
-    .replace('requestNodes().then(onNodes).catch(() => {',
-      'requestNodes().then(onNodes).catch((err) => { const received = that._playLoadSettled === loadEpoch;')
-    .replace('if (that._applyFeOfflineCache()) return;',
-      'if (nodesFailure.rejected(that, err, received)) return; if (that._applyFeOfflineCache()) return;')
-    .replace('if (this._enterAway()) return;', 'if (!this.data.nodeFailure && this._enterAway()) return;')
-}
-
-function markup(xml) {
-  if (xml.includes('nodes-failure.wxml')) return xml
-  return xml
-    .replace(/<view class="play-empty"[^>]*><view [^>]+>/, tag => tag.replace('--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255', "{{nodeFailure ? 'position:absolute;--cyb-ink:var(--lk-ink);--cyb-bg:var(--lk-pop);background:var(--lk-pop);border-radius:var(--lk-r);' : '--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255'}}"))
-    .replace('<view class="play-empty-card">', '<block wx:if="{{nodeFailure}}"><include src="nodes-failure.wxml" /></block><view wx:else class="play-empty-card">')
-    .replace('!xmasFinale.show}}" bind:back="openLeaveConfirm"', '!xmasFinale.show && !nodeFailure}}" bind:back="openLeaveConfirm"')
-    .replace('wx:if="{{enterIn.on}}"', 'wx:if="{{enterIn.on && !nodeFailure && !storyOffline}}"')
-}
-
 function start() {
   H.installGlobals()
   const requests = []
   const app = getApp()
   app.sendRequest = req => requests.push(req)
   global.getApp = () => app
-  const config = H.loadPageConfig(wire(read('index.js')))
+  const config = H.loadPageConfig(read('index.js'))
   const p = { ...config, data: structuredClone(config.data), setData(patch, cb) {
     for (const [key, value] of Object.entries(patch)) {
       const keys = key.split('.')
@@ -128,7 +102,7 @@ test('没有副本时，按钮与系统返回都回上一页，重试只重读�
   await load(r => r.fail({ errMsg: 'offline' }))
   assert.deepEqual(p.data.nodeFailure.chapters, [])
   await load(r => r.successStatusAbnormal({}, 503), true)
-  const xml = markup(read('index.wxml'))
+  const xml = read('index.wxml')
   assert.match(xml, /!xmasFinale.show && !nodeFailure}}" bind:back="openLeaveConfirm"/)
   assert.match(xml, /enterIn.on && !nodeFailure/)
   assert.doesNotMatch(xml.match(/<view class="play-back [^>]*pv-ending__back[^>]*>/)[0], /nodeFailure/)
