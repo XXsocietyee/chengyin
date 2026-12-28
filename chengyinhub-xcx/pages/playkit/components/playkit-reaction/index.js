@@ -64,6 +64,7 @@ Component({
     attemptId: { type: Number, value: 0 },
   },
   data: {
+    full: false,
     phase: 'idle',        // idle | wait | go | done
     big: '—',
     unit: '',
@@ -91,7 +92,12 @@ Component({
       if (!this._manual && this.data.autoArm && !this._hidden && !this._detached) this._arm();
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
+    },
+    detached() { this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abortRound(); },
     show() { this._hidden = false; },

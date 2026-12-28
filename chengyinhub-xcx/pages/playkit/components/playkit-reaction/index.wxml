@@ -3,15 +3,20 @@
      2026-12-08 kitsB:抢跑不再写在色块上 —— 原型 api.bad('太早了') 是色块下面一行红叉 + 一句(2.2s 淡出),色块立刻回到「等它变色…」;
      全部轮次完成是 api.ok 的绿勾 +「最快 N 毫秒」+「继续」,不再弹整屏判定(台面 self-result:判定照记、角标照填、点阵波照扫,只是不盖判定屏)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" self-result="{{gres.ok === true}}" bind:back="onClose" bind:verdict="onVerdict">
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:' + (phase === 'go' ? '#22c55e' : phase === 'early' ? '#1b1b22' : unit ? '#0f172a' : '#c5372f') : ''}}" show="{{show}}" back-label="退出" self-result="{{gres.ok === true}}" bind:back="onClose" bind:verdict="onVerdict">
   <view class="rk-sc {{gkInl ? '' : 'rk-full'}}">
   <view class="rk{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'rk--rm' : ''}}">
     <view class="rk__k">变色就点</view>
-    <view class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
-    <view wx:if="{{!gkInl}}" class="rk__screen rk__screen--{{phase}}" bindtap="onTap" aria-role="button"
-          aria-disabled="{{phase === 'done'}}" aria-label="{{(big === '—' ? '点一下开始' : big + unit) + ' ' + roundText}}">
-      <text class="rk__score">{{big === '—' ? '点一下开始' : big + unit}}</text>
-      <text wx:if="{{roundText}}">{{roundText}}</text>
+    <view wx:if="{{!full}}" class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
+    <view wx:if="{{!gkInl}}" class="rk__screen rk__screen--{{full && unit ? 'done' : phase}} {{full ? 'rk__field' : ''}}" hover-class="rk__touch" hover-start-time="0" hover-stay-time="60" bindtap="onTap" aria-role="button"
+          aria-disabled="{{phase === 'done'}}" aria-label="{{(phase === 'done' ? '最快 ' : '') + (big === '—' ? '点一下开始' : big + unit) + ' ' + roundText}}">
+      <block wx:if="{{full}}">
+        <text wx:if="{{phase !== 'go'}}" class="rk__prompt">{{phase === 'done' ? '最快' : phase === 'early' || phase === 'wait' ? big : kicker}}</text>
+        <text class="rk__number {{unit && big * 1 >= 10000 ? 'rk__number--long' : ''}}">{{phase === 'wait' ? '···' : phase === 'early' ? '×' : big}}</text>
+        <text wx:if="{{phase !== 'go'}}">{{phase === 'wait' ? '现在点就是抢跑' : big === '—' ? '点一下开始' : unit + (unit ? ' · ' : '') + roundText}}</text>
+      </block>
+      <text wx:else class="rk__score">{{big === '—' ? '点一下开始' : big + unit}}</text>
+      <text wx:if="{{!full && roundText}}">{{roundText}}</text>
     </view>
     <view wx:else class="rx {{phase === 'go' ? 'rx--go' : ''}}" bindtap="onTap"
           bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-tr="background .05s" hover-class="rx--press" hover-stay-time="60"
@@ -19,12 +24,14 @@
       <text class="rx__big">{{big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big}}</text>
       <text wx:if="{{unit}}" class="rx__u">{{unit}}</text>
     </view>
+    <block wx:if="{{!full}}">
     <block wx:for="{{gres ? [badN] : []}}" wx:for-item="rowKey" wx:key="*this"><view class="rk__res pk-in {{gres.fade ? 'rk__res--fade' : ''}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="rk__res-m" ok="{{gres.ok}}" size="big" seq="{{badN}}" />
       <view class="rx__s" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="rk__go" wx:if="{{gres.ok}}" catchtap="onClose"
             aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="rk__go--press" hover-stay-time="80">继续</view>
     </view></block>
+    </block>
   </view>
   </view>
 </cy-play-stage>

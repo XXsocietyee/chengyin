@@ -54,6 +54,8 @@ Component({
     rewardCeiling: { type: String, value: '' },
   },
   data: {
+    full: false,
+    goal: '', marginText: '', tone: '', deviation: '',
     phase: 'intro',                          // intro | run | over
     big: '0.00',
     hidden: false,
@@ -75,14 +77,23 @@ Component({
       if (signature === this._configSignature) return;
       this._configSignature = signature;
       this._stop();
+      this._settled = false;
       gkResult.reset(this);
       this.setData({
         phase: 'intro', big: '0.00', hidden: false, blur: '',
+        goal: Number(target || 0).toFixed(3).replace(/(\.\d\d)0$/, '$1'),
+        marginText: (Number(tol || 0) / 1000).toFixed(3).replace(/(\.\d\d)0$/, '$1'),
+        tone: '', deviation: '',
         targetText: Number(target || 0).toFixed(3),
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
+    },
+    detached() { this._stop(); gkResult.clearTimers(this); } },
   // 切后台这一轮作废:回来时表还在走,那个成绩不是估出来的
   pageLifetimes: { hide() { this._abort(); } },
   methods: {
@@ -92,11 +103,16 @@ Component({
       // 已经落定的一局(停准了的结果行 / 次数用完的失败屏)没有可作废的东西:切后台回来结果还在
       if (this.data.phase === 'intro' || this._settled) return;
       this._stop();
-      this.setData({ phase: 'intro', big: '0.00', hidden: false, blur: '' });
+      this.setData({ phase: 'intro', big: '0.00', hidden: false, blur: '', tone: '', deviation: '' });
     },
 
     /** 圆钮一颗管三件事(原型 .sw__b):开始 → 停 → 没停准时「再来一次」 */
+    onSurface() {
+      if (this.data.phase === 'run' && Date.now() - this._t0 >= 100) this.onBtn();
+    },
     onBtn() {
+      if (this.data.full && (!this.data.show || this._settled || Date.now() - this._lastTap < 100)) return;
+      this._lastTap = Date.now();
       if (this.data.phase === 'intro') this.onStart(); else this.onStop();
     },
 
@@ -112,7 +128,7 @@ Component({
       // 开局那一刻手里的号是上一局的;只有这一局开表后服务端新发的号才随成绩交
       this._attemptAtRun = this.data.attemptId;
       if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
-      this.setData({ phase: 'run', big: '0.00', hidden: false, blur: '' });
+      this.setData({ tone: '', deviation: '', phase: 'run', big: '0.00', hidden: false, blur: '' });
       this._stop();
       this._timer = setInterval(() => this._tick(), TICK_MS);
       // 开表要报给服务端，用于检查本机上报用时的合理性上界；
@@ -124,7 +140,7 @@ Component({
       const ms = Date.now() - this._t0;
       // 忘了停也不能永远走下去:超目标 30 秒当这局没发生
       if (ms > (this.data.targetSeconds + 30) * 1000) { this._abort(); return; }
-      if (ms >= HIDE_AFTER_MS) {
+      if (ms >= (this.data.full ? 1000 : HIDE_AFTER_MS)) {
         // 藏起来之后每拍再 setData 一次是白刷:屏上那两处已经不动了
         if (!this.data.hidden) this.setData({ hidden: true, big: MASK, blur: MASK });
         return;
@@ -153,6 +169,7 @@ Component({
 
       this._settled = !!(hit || exhausted);
       this.setData({
+        tone: hit ? 'win' : 'lose', deviation: detail,
         phase: hit || exhausted ? 'run' : 'over',
         big: secs(elapsed), hidden: false, blur: secs(elapsed),
       });

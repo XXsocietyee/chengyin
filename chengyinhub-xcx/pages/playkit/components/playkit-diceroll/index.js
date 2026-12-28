@@ -120,6 +120,7 @@ Component({
     inline: { type: Boolean, value: false },
   },
   data: {
+    full: false,
     d20Rolling: false,
     d20Error: false,
     // 2026-12-07 六面骰画在画布上(createD6Renderer);画布起不来才回落到静态点位骰子
@@ -162,6 +163,10 @@ Component({
         if (this.data.mode !== 'd20') {
           this._stop(); this._stopResult(); clearTimeout(this._rollGuard);
           this._rollPending = false; this._d6Settled = null; this._pips = '';
+          if (this.data.full) {
+            this.setData({ sum: 0, done: '' });
+            setStageVerdict(this, '');
+          }
           this.setData({ rolling: false, throwing: false });
         }
         return;
@@ -175,12 +180,42 @@ Component({
       if (this.data.sum && this.data.done) setStageVerdict(this, 'win');
       if (!this.data.sum && !this.data.rolling) this._place(diceCount, []);   // 属性 → 内部 count,单向
     },
-    values: function (values) { values = toList(values);
+    values: function (values) { this._receiveDice(values); },
+  },
+  lifetimes: {
+    created() { this._mounting = true; },
+    /* 摇一摇就扔。与抛硬币共用同一个识别器 —— 各写一份的话阈值迟早不一样,
+       而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
+    attached() {
+      this._mounting = false;
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (this.data.mode !== 'd20' && !this.data.inline && owner && owner.data.kit && !owner.data.carol) {
+        this.setData({ full: true, sum: 0, done: '' });
+        this._pips = '';
+        this._place(this.data.diceCount, []);
+        setStageVerdict(this, '');
+      } else if (this.data.mode !== 'd20' && toList(this.data.values).length) {
+        this._receiveDice(this.data.values);
+      }
+      this._shake = createShakeDetector(() => this.onRoll());
+    },
+    ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
+    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._d20Timeout); clearTimeout(this._d20DoneT); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
+  },
+  pageLifetimes: {
+    hide() { this._hidden = true; this._offShake(); this._stopHold(); this._destroyD20(); this._destroyD6(); },
+    show() { this._hidden = false; this._onShake(); this._mountD20(); this._mountD6(); },
+  },
+  methods: {
+    _receiveDice(values, replay) {
+      if (this._mounting) return;
+      values = toList(values);
       if (this.data.mode !== 'd20' && this._rollPending && !values.length) return;
       const requested = this._rollPending;
       this._rollPending = false; clearTimeout(this._rollGuard);  // L02-142
       if (this.data.mode === 'd20') return;
       const list = (values || []).filter((n) => n >= 1 && n <= 6);
+      if (this.data.full && list.length && !requested && !replay) return;
       if (list.length && this._pips === list.join(',')) return;
       this._pips = list.join(',');
       this._stop();
@@ -229,19 +264,6 @@ Component({
       this._stop();
       this._timer = setTimeout(() => this._settle(settled), slow(ROLL_MS));
     },
-  },
-  lifetimes: {
-    /* 摇一摇就扔。与抛硬币共用同一个识别器 —— 各写一份的话阈值迟早不一样,
-       而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
-    attached() { this._shake = createShakeDetector(() => this.onRoll()); },
-    ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
-    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._d20Timeout); clearTimeout(this._d20DoneT); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
-  },
-  pageLifetimes: {
-    hide() { this._hidden = true; this._offShake(); this._stopHold(); this._destroyD20(); this._destroyD6(); },
-    show() { this._hidden = false; this._onShake(); this._mountD20(); this._mountD6(); },
-  },
-  methods: {
     _destroyD20() {
       this._d20Key = null;
       this._d20Version = (this._d20Version || 0) + 1;
@@ -310,9 +332,10 @@ Component({
               this._d6Settled = null;
               if (settled) this._settle(settled);
             }, () => this.onD6CanvasError());
-            if (this._d6.setPalette) this._d6.setPalette(ink || item);
+            if (this._d6.setPalette) this._d6.setPalette(this.data.full
+              ? { color: '#ffffff', borderTopColor: '#2a2540' } : ink || item);
             const list = toList(this.data.values).filter((n) => n >= 1 && n <= 6);
-            if (list.length) this._d6.settle(list, true);
+            if (list.length && (!this.data.full || this.data.sum)) this._d6.settle(list, true);
           } catch (error) { this.onD6CanvasError(); }
         });
       });
@@ -441,6 +464,11 @@ Component({
     onRoll() {
       // L02-142
       if (this.data.rolling || this._rollPending || this._hidden || (this.data.mode !== 'd20' && this.data.sum)) return;
+      if (this.data.full && this.data.mode !== 'd20') {
+        if (!this.data.show) return;
+        // 已有点数只能回看，不能再次请求或上报。
+        if (toList(this.data.values).some(n => n >= 1 && n <= 6)) return this._receiveDice(this.data.values, true);
+      }
       this._rollPending = true;
       clearTimeout(this._rollGuard);
       this._rollGuard = setTimeout(() => { this._rollPending = false; if (!this.data.sum) this.setData({ throwing: false }); }, 8000);

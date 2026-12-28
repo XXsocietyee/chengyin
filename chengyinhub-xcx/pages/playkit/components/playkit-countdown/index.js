@@ -54,6 +54,7 @@ Component({
     doneText: { type: String, value: '' },
   },
   data: {
+    full: false,
     clock: '00:00',
     left: 0,         // 灯上那个数:剩余整秒(原型 .cd b),读屏同读它
     oilK: 1,         // 剩油比例 1→0,灯身用 scaleY 从底缩(不另加数字关键帧)
@@ -80,7 +81,12 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
+    },
+    detached() { this._stop(); gkResult.clearTimers(this); } },
   // r17-L07(c5 P1-5):后台不跑每秒一拍;时间按墙钟算(_t0),回前台先对一次时(到点了就在这一拍收尾)再接着走。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
   pageLifetimes: {
     hide() { if (this._timer) { this._stop(); this._hidRunning = true; } },

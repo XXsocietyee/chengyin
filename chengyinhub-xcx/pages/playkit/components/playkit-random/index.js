@@ -77,9 +77,11 @@ Component({
     } },
   },
   data: {
+    full: false,
     /* ⚠️ 渲染用的列表必须换个键名。observer 监听 cards 又在里面写 cards
        会自己触发自己,死循环把运行时打挂。 */
     deck: [],
+    fold: null,
     front: null, canCycle: false, paper: 0,
     picked: -1,         // 扇面上点中的那一张(deck 下标);-1 = 还没点
     more: false,        // 还有盖着的、还能再翻
@@ -140,10 +142,20 @@ Component({
       else done();
     },
   },
-  lifetimes: { detached() { this._clear(); gkResult.clearTimers(this); } },
+  lifetimes: {
+    created() { this._mounting = true; },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      this._mounting = false;
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) this.setData({ full: true });
+      else if (this.data.more) this._settle(true);
+    },
+    detached() { this._clear(); gkResult.clearTimers(this); } },
   methods: {
 
     _clear() {
+      clearTimeout(this._foldTimer);
+      if (this.data.fold) this.setData({ fold: null });
       if (this._flipTimer) { clearTimeout(this._flipTimer); this._flipTimer = null; }
     },
 
@@ -151,6 +163,7 @@ Component({
     _settle(silent) {
       const more = !this._preview && (this._deck || []).some((c) => c.opened === false);
       this.setData({ more });
+      if (more && (this.data.full || this._mounting)) return;
       gkResult.ok(this, OK_TEXT, { silent });
       setStageVerdict(this, 'win');
       if (!silent) stageWave(this, false);
@@ -179,18 +192,24 @@ Component({
         front: list.find(c => c.di === picked) || choices.find(c => c.di === this._active) || choices[0] || null });
     },
     onCycle() {
-      if (!this.data.canCycle || this.data.picked >= 0) return;
+      if ((!this.data.canCycle && !this.data.full) || this.data.picked >= 0 || !this.data.show) return;
       const choices = this._choices;
       const next = (choices.findIndex(c => c.di === this.data.front.di) + 1) % choices.length;
-      this.setData({ front: choices[next], paper: (this.data.paper + 1) % 3 });
+      const fold = this.data.full && !this.data.reducedMotion
+        ? { paper: this.data.paper, front: this.data.front } : null;
+      clearTimeout(this._foldTimer);
+      this.setData({ front: choices[next], paper: (this.data.paper + 1) % 3, fold });
+      if (fold) this._foldTimer = setTimeout(() => this.setData({ fold: null }), ms(920));
     },
     onTouch(e) { this._start = e.touches[0]; },
+    _width() { return (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth * 214 / 390; },
+    onCancel() { this._start = null; },
     onSwipe(e) {
       const a = this._start, b = e.changedTouches[0];
-      this._start = null;
+      this.onCancel();
       if (!a || !b) return;
       const dx = Math.abs(b.clientX - a.clientX);
-      if (dx > Math.abs(b.clientY - a.clientY) && dx > (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth * .12) this.onCycle();
+      if (dx > Math.abs(b.clientY - a.clientY) && dx > this._width() * .22) this.onCycle();
     },
 
     /* ---- 点一张:翻它 ---- */
@@ -199,6 +218,7 @@ Component({
       const card = this._deck && this._deck[di];
       if (!card) return;
       if (this.data.picked >= 0) return;   // 一次只翻一张;翻着 / 翻开着的时候别的不接(再翻一张走按钮)
+      if (this.data.full && (!this.data.show || !this.data.front || this.data.front.di !== di)) return;
       this._active = di;
       /* 还盖着的牌:翻开这一下只是**请求**,抽到什么由服务端按权重定。
          客户端挑的是位置不是内容。回执到了 observer 会按 drawn 重摆、翻面、给结果。 */

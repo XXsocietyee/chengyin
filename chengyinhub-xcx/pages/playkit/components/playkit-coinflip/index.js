@@ -61,7 +61,7 @@ Component({
     face: { type: String, value: '' },
   },
   data: {
-    gkInl: false,
+    gkInl: false, full: false, guess: '',
     coinError: false,   // 画布起不来 → 静态银币兜底
     shown: '',          // 落定的那一面('HEADS' / 'TAILS'),静态兜底币面读它
     big: '正面还是反面？',
@@ -76,6 +76,7 @@ Component({
   observers: {
     'show, headsLabel, headsAction, tailsLabel, tailsAction': function (show) {
       if (!show) {
+        if (this.data.full) this.setData({ guess: '' });
         this._offShake();
         this._stop();
         this._stopFlipGuard();
@@ -84,7 +85,7 @@ Component({
         gkResult.reset(this);
         setStageVerdict(this, '');
         // L02-034: 请求没落地就收起，不能把这次抛留在锁上或画面上
-        if (!normalizeFace(this.data.face)) this._dropFailedFlip();
+        if (this.data.full || !normalizeFace(this.data.face)) this._dropFailedFlip();
         else this.setData({ flipping: false });
         return;
       }
@@ -92,15 +93,17 @@ Component({
       if (this._flipping || this.data.flipping || this._resT) return;
       const d = this.data;
       const lab = d.headsLabel + ' · ' + d.headsAction + '\n' + d.tailsLabel + ' · ' + d.tailsAction;
-      if (lab !== d.lab) this.setData({ lab });
+      if (!d.full && lab !== d.lab) this.setData({ lab });
       // L02-034
       const f = normalizeFace(d.face);
+      if (this._mounting) return;
+      if (d.full && !this._result) { this._mountCoin(); return; }
       if (f) { this.setData({ shown: f }); this._settle(f, true); }
       else this._dropFailedFlip();
       this._mountCoin();
     },
     face: function (face) {
-      if (!this.data.show) return;
+      if (this._mounting || !this.data.show) return;
       if (this._flipping && !face) return;
       const requested = this._flipping;
       this._flipping = false;  // L02-034
@@ -108,6 +111,7 @@ Component({
       const f = normalizeFace(face);
       if (!f) { this._result = ''; this._dropFailedFlip(); return; }
       if (this._result === f || this.data.flipping && !requested) return;
+      if (!requested && this.data.full) return;
       if (!requested) {
         if (this._coin) this._coin.rest(f);
         this._settle(f, true);
@@ -127,11 +131,19 @@ Component({
     },
   },
   lifetimes: {
+    created() { this._mounting = true; },
     /* 摇一摇就抛:这一屏在原型里**一个按钮都没有**。
        ⚠️ 传感器要跟着显隐开关:一直开着的话玩家退出这一关之后走两步还在抛。 */
     attached() {
+      this._mounting = false;
       const owner = this.selectOwnerComponent && this.selectOwnerComponent();
       if (owner && owner.data.inline) this.setData({ gkInl: true });
+      if (owner && owner.data.kit && !owner.data.inline && !owner.data.carol) {
+        this.setData({ full: true });
+        this._dropFailedFlip();
+      } else if (this.data.show && normalizeFace(this.data.face)) {
+        this._settle(normalizeFace(this.data.face), true);
+      }
       this._shake = createShakeDetector(() => this.onFlip());
     },
     ready() { this._coinMounted = true; this._mountCoin(); },
@@ -169,8 +181,8 @@ Component({
               this._coinPending = '';
               if (f) this._settle(f);
             }, () => this.onCoinCanvasError());
-            this._coin.setPalette(ink || item);
-            const f = normalizeFace(this.data.face);
+            this._coin.setPalette(this.data.full ? { color: '#e7eaee', borderTopColor: '#20242a' } : ink || item);
+            const f = this.data.full ? this.data.shown : normalizeFace(this.data.face);
             if (f) this._coin.rest(f);
             else this._coin.idle();
           } catch (error) { this.onCoinCanvasError(); }
@@ -219,8 +231,21 @@ Component({
       if (release) release();
     },
     /** 抛。按钮、点硬币、摇一摇都走这里;原型一点下去就是「翻着…」 */
+    onGuess(e) {
+      const guess = normalizeFace(e.currentTarget.dataset.side);
+      if (!guess || !this.data.show || this._hidden || this.data.flipping || this._result) return;
+      this.setData({ guess });
+    },
     onFlip() {
+      if (this.data.full && !this.data.guess) return;
       if (this._result || this._flipping || this.data.flipping || !this.data.show || this._hidden) return;
+      // 重入已有回执：玩家动手后才展示，不重发请求和落定事件。
+      const prior = this.data.full && normalizeFace(this.data.face);
+      if (prior) {
+        if (this._coin) this._coin.rest(prior);
+        this._settle(prior, true);
+        return;
+      }
       this._flipping = true;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 flip():vibrate(20) —— 点下去就震,落地不震
       this.setData({ big: '翻着…', lab: '', flipping: true });
@@ -240,7 +265,7 @@ Component({
       const line = action ? label + '：' + action : label;   // 原型 api.ok('正面：' + d.heads, '正面')
       this._result = f;
       // 原型落定:大字换成「正面 / 反面」,那两行说明在抛出去时已收起,按钮行撤掉;做什么写在随后的结果行里
-      this.setData({ shown: f, big: label, lab: '', flipping: false });
+      this.setData({ shown: f, big: label, lab: d.full ? action : '', flipping: false });
       this._stopResult();
       // 重开时已有结果 / 画布中途没了:不演,直接摆结果行
       if (quiet) { gkResult.ok(this, line, { silent: true, won: label }); setStageVerdict(this, 'win'); return; }

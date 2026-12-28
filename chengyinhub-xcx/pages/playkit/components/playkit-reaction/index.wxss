@@ -108,3 +108,14 @@
 .rk__screen--go { background: #22c55e; color: #0b0b0c; }
 .rk__screen--early { background: #e0464c; }
 .rk__score { font-size: var(--cy-type-display); font-weight: 900; margin-bottom: 24rpx; }
+
+.rk__field { background: #c5372f; text-align: center; gap: 27rpx; padding: var(--pk-top, 108rpx) 50rpx 66rpx; transition: background-color .08s linear; }
+.rk__field.rk__screen--go { background: #22c55e; color: #fff; }
+.rk__field.rk__screen--early { background: #1b1b22; }
+.rk__field.rk__screen--done { background: #0f172a; }
+.rk__prompt { font-weight: 800; letter-spacing: .12em; }
+.rk__number { font-size: 162rpx; line-height: 1; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.rk__touch .rk__number { opacity: .75; }
+.rk--rm .rk__field { transition: none; }
+
+.rk__number--long { font-size: 98rpx; }

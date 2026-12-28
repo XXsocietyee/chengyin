@@ -4,17 +4,26 @@
      所以主按钮仍是「开始」→ 计时中 → 到点亮出商家那句话;原型里「找到了 / 油烧完判负」那条合同服务端没有。
      2026-12-08 kitsB:到点那一下照原型 api.ok 的结果行 —— 主按钮下面绿勾 + 商家那句话 +「继续」(收起)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#0b0b0c' : ''}}" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
   <view class="oc-sc {{gkInl ? '' : 'oc-full'}}">
   <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
     <view class="oc__k pe pe--blur">倒计时</view>
-    <view class="oc__t pe pe--blur">{{kicker}}</view>
+    <view wx:if="{{!full || !finished}}" class="oc__t pe pe--blur {{full && left < seconds * 0.8 ? 'oc__t--dark' : ''}}">{{kicker}}</view>
 
     <view wx:if="{{!gkInl}}" class="oc__tank" aria-role="timer" aria-label="还剩 {{left}} 秒">
+      <text wx:if="{{full && !finished}}" class="oc__clock oc__clock--large oc__clock--dark" aria-hidden="true">{{clock}}</text>
       <view class="oc__water" style="transform:translateY({{reducedMotion ? (1 - oilK) * 100 : (running ? 100 : 0)}}%);transition-duration:{{running && !reducedMotion ? seconds : 0}}s" wx:if="{{!finished}}">
         <view class="oc__wave"></view><view class="oc__wave oc__wave--back"></view>
+        <view wx:if="{{full}}" class="oc__mask" aria-hidden="true">
+          <view class="oc__counter" style="transform:translateY({{reducedMotion ? (oilK - 1) * 100 : (running ? -100 : 0)}}%);transition-duration:{{running && !reducedMotion ? seconds : 0}}s">
+            <text class="oc__clock oc__clock--large">{{clock}}</text>
+          </view>
+        </view>
       </view>
-      <text class="oc__clock">{{clock}}</text>
+      <text wx:if="{{!full}}" class="oc__clock">{{clock}}</text>
+      <view wx:if="{{full && finished}}" class="oc__flood" aria-role="status" aria-live="polite">
+        <view class="oc__wave"></view>{{doneText || '时间到'}}
+      </view>
     </view>
     <view wx:else class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{left}} 秒">
       <view class="oc__oil {{running ? '' : 'oc__oil--snap'}}" style="transform:scaleY({{oilK}})"></view>
@@ -22,13 +31,13 @@
       <text class="oc__n">{{left}}</text>
     </view>
 
-    <view wx:if="{{!finished}}" class="g-btn {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
+    <view wx:if="{{!finished}}" class="g-btn {{full ? 'oc__start' : ''}} {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '倒计时进行中' : '开始倒计时'}}" aria-disabled="{{running}}"
           bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{running ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{running ? '计时中' : '开始'}}
     </view>
 
-    <view class="oc__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+    <view class="oc__res pk-in" wx:if="{{!full && gres}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="oc__res-m" ok="{{gres.ok}}" size="big" />
       <view class="oc__done" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="oc__go" wx:if="{{gres.ok}}" catchtap="onClose"

@@ -2,8 +2,39 @@
      眉题 + 题目 + 三张盖着的牌摊成扇子(背面「城印」),点哪张翻哪张;其余退下,点中的居中放大翻到正面「任务」;
      0.9s 后「完成卡上的任务后继续」+ 继续)。抽到什么由服务端定:盖着的牌点一下只是请求(draw)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
+<template name="drawPaper">
+          <view class="deck__name">{{front.opened ? front.title : deckName || '翻卡'}}</view>
+          <view class="art art--{{paper}}" aria-hidden="true">
+            <view class="art__half"></view><view class="art__tip"></view><view class="art__disc"></view><view class="art__tile"></view>
+            <view class="art__window">
+              <view class="art__bar"><view></view><view></view><view></view></view>
+              <view class="art__sun"></view><view class="art__line"></view>
+            </view>
+          </view>
+</template>
+<cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:' + (paper === 1 ? '#f7b326' : paper === 2 ? '#dd363c' : '#0b6adc') : ''}}" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="onClose">
+  <view wx:if="{{full && front}}" class="deck deck--{{fold ? fold.paper : paper}} {{reducedMotion ? 'deck--still' : ''}}">
+    <view wx:for="{{[paper]}}" wx:key="*this" class="deck__wash deck--{{item}}" aria-hidden="true"></view>
+    <block wx:if="{{picked < 0 || !front.opened}}">
+      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" bindtap="onCycle" hover-class="deck__touch" hover-start-time="0"><view class="deck__arrows deck__arrows--left" aria-hidden="true"><view></view><view></view><view></view></view>换一张</view>
+      <view class="deck__stack" bindtouchstart="onTouch" bindtouchend="onSwipe" bindtouchcancel="onCancel">
+        <view class="deck__paper deck__last"></view><view class="deck__paper deck__next"></view>
+        <view class="deck__paper deck__front {{picked >= 0 ? 'deck__waiting' : ''}}">
+          <template is="drawPaper" data="{{front: front, deckName: deckName, paper: paper}}" />
+        </view>
+        <view wx:for="{{fold ? [paper] : []}}" wx:key="*this" class="deck__paper deck__fold" aria-hidden="true">
+          <template is="drawPaper" data="{{front: fold.front, deckName: deckName, paper: fold.paper}}" />
+        </view>
+      </view>
+      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" data-di="{{front.di}}" bindtap="onPick" hover-class="deck__touch" hover-start-time="0">就这张<view class="deck__arrows" aria-hidden="true"><view></view><view></view><view></view></view></view>
+    </block>
+    <scroll-view wx:else scroll-y class="deck__detail" aria-live="polite">
+      <view class="deck__title">{{front.title}}</view>{{front.body}}
+      <view class="deck__rule deck--{{paper}}"></view>
+      <view wx:if="{{more}}" class="deck__action" bindtap="onCloseDetail" hover-class="deck__touch" hover-start-time="0" aria-role="button">再翻一张</view>
+    </scroll-view>
+  </view>
+  <view wx:else class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view wx:if="{{gkInl}}" class="gk__k">翻卡</view>
     <view wx:if="{{gkInl}}" class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>
