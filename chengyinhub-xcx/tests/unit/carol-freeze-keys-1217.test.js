@@ -143,5 +143,5 @@ test('1.06 iPhone 走查:圣诞颂歌拍照站只许现场拍(与寻树同口径
 })
 
 test('1.06 iPhone 走查:结局码线上是小写 xmas_past,结局片 / 开门镜头按大写比对前先转大写', () => {
-  assert.match(read('pages/play/utils/xmas-play.js'), /code = String\(\(this\._lifeEndingMeta \|\| \{\}\)\.code \|\| ''\)\.toUpperCase\(\);/)
+  assert.match(read('pages/playkit/utils/xmas-play-acts.js'), /code = String\(\(this\._lifeEndingMeta \|\| \{\}\)\.code \|\| ''\)\.toUpperCase\(\);/)
 })

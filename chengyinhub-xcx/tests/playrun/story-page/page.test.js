@@ -37,7 +37,7 @@ test('真页面从开局走到结局、护照，先后不乱', async (t) => {
   await w.until(() => d().chapter.ending && d().chapterParas.some((p) => p.text === '故事讲完了。'), '原来的结局照讲'); assert.equal(d().dice.veil, false)
   w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); w.stage.c._go({ type: 'broken', part: 'run-passport' }); await w.until(() => w.stage.c.data.still, '护照画不起来，给能继续的静态画面'); assert.equal(w.scene, 'passport')
   const s = w.stage.c.data.still; assert.deepEqual([s.num, s.btn, s.btn2], [w.run.card.serial, '回到票夹', '这一趟的记录'])
-  w.stage.c.onPress({ currentTarget: { dataset: { on: 'still', do: s.do2 } } }); await sleep(20); assert.ok(d().showFinish || w.log.includes('GET /api/play/ending') || w.page.finishes, '记录打不开')
+  w.stage.c.onPress({ currentTarget: { dataset: { on: 'still', do: s.do2 } } }); await sleep(20); assert.equal(d().pSheet, 'recap', '记录打不开')
 })
 
 test('结局讲完接着演护照：站名、票上的字都给到，按返回回到结局，演完回票夹；看过一次的再进来直接是盖好章的那一页', async (t) => {
@@ -57,7 +57,7 @@ test('结局讲完接着演护照：站名、票上的字都给到，按返回�
   await b.until(() => b.stage.c.data.d['run-passport'].trips[0].stops.length === 8, '站名补上'); const p = b.stage.c.data.d['run-passport']; await b.until(() => JSON.stringify(all(b.stage.c.data.d['run-passport'])) === JSON.stringify(first), '票夹重开').catch(() => {}); assert.deepEqual(JSON.parse(JSON.stringify(all(b.stage.c.data.d['run-passport']))), first, '走完当场打开和从票夹打开，每一面的字和图不一样'); assert.deepEqual([p.seen, p.wait, p.trips[0].serial], [true, false, b.run.card.serial]); assert.deepEqual(p.actions.map((a) => a.text), ['分享', '再走一条线', '这一趟的记录'])
   // 「这一趟的记录」：完成面板盖在书上，关掉还是这本书，不出故事、不离开；还能再开
   let left = 0; b.page.goBackDetail = () => { left += 1 }
-  for (let i = 0; i < 2; i += 1) { b.stage.c.onAct({ detail: { type: 'record' } }); await b.until(() => b.page.data.showFinish, '完成面板'); assert.equal(b.scene, 'passport', '书撤了'); b.page.closeFinish(); await b.until(() => !b.page.data.showFinish, '关掉'); await sleep(20); assert.deepEqual([b.scene, b.page.data.chapterFull && !b.page.data.dice.veil, left, b.page._diceEnded], ['passport', false, 0, false], '没回到护照') }
+  for (let i = 0; i < 2; i += 1) { b.stage.c.onAct({ detail: { type: 'record' } }); await b.until(() => b.page.data.pSheet === 'recap', '这一趟的记录'); assert.equal(b.scene, 'passport', '书撤了'); b.page.closePSheet(); await b.until(() => !b.page.data.pSheet, '关掉'); await sleep(20); assert.deepEqual([b.scene, b.page.data.chapterFull && !b.page.data.dice.veil, left, !!b.page._diceEnded], ['passport', false, 0, false], '没回到护照') }
   b.stage.c.onAct({ detail: { type: 'back' } }); await b.until(() => b.scene === 'read' && !b.page.data.dice.veil, '返回，故事在'); b.page._diceTail(); await b.until(() => b.scene === 'passport', '再点还是那一页'); assert.equal(b.stage.c.data.d['run-passport'].seen, true); assert.ok(!b.log.includes('page tale-done'), '又走了一遍先后表')
 })
 
@@ -108,7 +108,7 @@ test('节日的通关那句：结尾还没掷不说，掷完、讲完、收好�
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); w.page.openFinish(); assert.deepEqual(said, [], '结局还没讲就说了通关'); if (w.scene === 'ending') await w.tap('story-ending')
   await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); w.stage.c._go({ type: 'broken', part: 'run-passport' }); await w.until(() => w.stage.c.data.still, '护照画不起来，给能继续的静态画面'); assert.equal(w.scene, 'passport')
-  w.stage.c.onPress({ currentTarget: { dataset: { on: 'still', do: 'record' } } }); await sleep(30); assert.deepEqual(said, ['finish'])
+  assert.deepEqual(said, ['finish']); w.stage.c.onPress({ currentTarget: { dataset: { on: 'still', do: 'record' } } }); await sleep(30); assert.deepEqual(said, ['finish'])
 })
 
 test('站后面没有正文：骰子和支线跟在这一站的记号后面', async (t) => {

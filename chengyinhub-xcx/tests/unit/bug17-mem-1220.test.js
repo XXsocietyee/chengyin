@@ -56,7 +56,7 @@ test('proto-world.free:星尘 / 纸本 / 末世的离屏层缩到 0 并摘掉引
 });
 
 test('出发页背景(_briefBg):烘完那一帧就把整屏离屏画布与原型 World 的层放掉', () => {
-  const src = read('pages/play/utils/play-fly.js');
+  const src = read('subpackagePass/play/utils/play-fly-acts.js');
   // r17-L07:导出改成临时文件(异步),画布与 World 的层在导出回调里放掉;没烘出来 / 退回 dataURL 时同样放掉
   assert.match(src, /const finish = \(\) => \{ cv\.width = cv\.height = 0; protoWorld\.free\(pw\); \};/);
   assert.match(src, /if \(!bake\(\)\) \{ finish\(\); return; \}/);

@@ -96,7 +96,7 @@ test('以物换物:次钮「重来」清空整份预演;「就这样换」只在
   assert.deepEqual(inst._order, [], '原型 bag = d.start.slice()')
   const wxml = kit('barter', 'index.wxml')
   // 2026-12-09 AUDIT-GAMES:WXML 不读 .length(本项目视图层的坑),目标数在预演视图里算好成 v.goalCount
-  assert.match(wxml, /wx:if="\{\{!passed && \(v\.allMet \|\| \(!v\.goalCount && v\.canSubmit\)\)\}\}" class="g-btn gk-btn/)
+  assert.match(wxml, /wx:if="\{\{!passed && \(art \? !finished : \(v\.allMet \|\| \(!v\.goalCount && v\.canSubmit\)\)\)\}\}" class="g-btn gk-btn/)
   assert.ok(wxml.includes('<text class="bt__goal-k">目标：</text>'))
   assert.doesNotMatch(wxml, /bt-ic--glyph/, '没配图标不再画首字圈(原型是纯字胶囊)')
 })

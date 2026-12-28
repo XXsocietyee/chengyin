@@ -618,7 +618,7 @@ function methods(req) {
         this._castInit();
         if (this._castDialogueLog.some(e => e && str(e.id) === entryId && str(e.chapterId) !== chapterId)) entryId = chapterId + ':' + entryId;
         const existing = this._castDialogueLog.find(e => e && str(e.id) === entryId && str(e.chapterId) === chapterId);
-        const replies = (Array.isArray(b.replies) ? b.replies : []).slice(0, 3)
+        const replies = Array.from(new Set(Array.isArray(b.replies) ? b.replies : [])).slice(0, 3)
           .filter(t => typeof t === 'string').map(t => castVars(applyVars(t, ctx.vars), this._castProfile).trim()).filter(Boolean);
         if (existing && (existing.replies || !replies.length || existing.text !== item.text || existing.castId !== castId)) return '';
         const hear = () => {

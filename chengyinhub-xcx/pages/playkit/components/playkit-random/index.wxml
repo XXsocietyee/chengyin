@@ -7,7 +7,7 @@
           <view class="art art--{{paper}}" aria-hidden="true">
             <view class="art__half"></view><view class="art__tip"></view><view class="art__disc"></view><view class="art__tile"></view>
             <view class="art__window">
-              <view class="art__bar"><view></view><view></view><view></view></view>
+              <view class="art__bar"><view class="art__dot"></view><view class="art__dot art__dot--1"></view><view class="art__dot art__dot--2"></view></view>
               <view class="art__sun"></view><view class="art__line"></view>
             </view>
           </view>
@@ -16,7 +16,7 @@
   <view wx:if="{{full && front}}" class="deck deck--{{fold ? fold.paper : paper}} {{reducedMotion ? 'deck--still' : ''}}">
     <view wx:for="{{[paper]}}" wx:key="*this" class="deck__wash deck--{{item}}" aria-hidden="true"></view>
     <block wx:if="{{picked < 0 || !front.opened}}">
-      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" bindtap="onCycle" hover-class="deck__touch" hover-start-time="0"><view class="deck__arrows deck__arrows--left" aria-hidden="true"><view></view><view></view><view></view></view>换一张</view>
+      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" bindtap="onCycle" hover-class="deck__touch" hover-start-time="0"><view class="deck__arrows deck__arrows--left" aria-hidden="true"><view class="deck__arrow"></view><view class="deck__arrow deck__arrow--1"></view><view class="deck__arrow deck__arrow--2"></view></view>换一张</view>
       <view class="deck__stack" bindtouchstart="onTouch" bindtouchend="onSwipe" bindtouchcancel="onCancel">
         <view class="deck__paper deck__last"></view><view class="deck__paper deck__next"></view>
         <view class="deck__paper deck__front {{picked >= 0 ? 'deck__waiting' : ''}}">
@@ -26,7 +26,7 @@
           <template is="drawPaper" data="{{front: fold.front, deckName: deckName, paper: fold.paper}}" />
         </view>
       </view>
-      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" data-di="{{front.di}}" bindtap="onPick" hover-class="deck__touch" hover-start-time="0">就这张<view class="deck__arrows" aria-hidden="true"><view></view><view></view><view></view></view></view>
+      <view class="deck__action" aria-role="button" aria-disabled="{{picked >= 0}}" data-di="{{front.di}}" bindtap="onPick" hover-class="deck__touch" hover-start-time="0">就这张<view class="deck__arrows" aria-hidden="true"><view class="deck__arrow"></view><view class="deck__arrow deck__arrow--1"></view><view class="deck__arrow deck__arrow--2"></view></view></view>
     </block>
     <scroll-view wx:else scroll-y class="deck__detail" aria-live="polite">
       <view class="deck__title">{{front.title}}</view>{{front.body}}

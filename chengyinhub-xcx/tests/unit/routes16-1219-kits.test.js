@@ -101,7 +101,7 @@ test('K1 / N8:拍照站作者开了 allowSkip → 「不拍照，继续」;拍�
   d.data.kit = { type: 'compass' }; d.onSkip();
   assert.equal(events[1].action, 'skip', '其余 kit 的 skip 照旧');
   const oc = read(KIT + 'playkit-objectcard/index.wxml');
-  assert.match(oc, /class="oc__skip" wx:if="\{\{\(allowSkip \|\| skipOffer\) && !passed/);
+  assert.match(oc, /class="oc__skip" wx:if="\{\{!fullPlay && \(allowSkip \|\| skipOffer\) && !passed/);
   assert.match(oc, /<cy-option-sheet style="position:relative;z-index:var\(--cy-z-modal\)"/, '「⋯」菜单不再压在取景层底下');
 });
 
@@ -548,7 +548,7 @@ test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机�
   assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
   assert.match(js, /if \(dark && !this\._darkSeen\) \{ this\._darkSeen = true; this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
   const wxml = read(KIT + 'playkit-photocheck/index.wxml');
-  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
+  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && !fullPlay && \(allowSkip \|\| skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
   assert.match(wxml, />太暗了，再拍一张</);
   // 识物卡与拍照审核同一道快检
   assert.match(read(KIT + 'playkit-objectcard/index.js'), /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);

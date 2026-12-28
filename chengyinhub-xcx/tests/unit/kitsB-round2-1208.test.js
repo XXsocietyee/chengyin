@@ -71,7 +71,7 @@ test('骰子 / 硬币:点下去就震(原型 vibrate(20)),落地不震;检定只
   assert.doesNotMatch(land, /haptic/);
   assert.match(dice, /type: 'medium' \}\);\s+\/\/ 原型 roll\(\):vibrate\(20\)/);
   const coin = read('pages/playkit/components/playkit-coinflip/index.js');
-  assert.match(coin, /onFlip\(\) \{[\s\S]{0,200}type: 'medium'/);
+  assert.match(coin, /onFlip\(\) \{[\s\S]{0,600}?this\._flipping = true;\n\s+motion\.haptic\(\{[^}]*type: 'medium'/);
   const check = read('pages/playkit/components/playkit-journey-check/index.js');
   assert.match(check, /fresh && !r\.success && canReroll\(r\)\) motion\.haptic\([^)]*'heavy'/);
 });

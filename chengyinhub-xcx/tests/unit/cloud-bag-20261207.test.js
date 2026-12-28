@@ -15,7 +15,7 @@ test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药�
   assert.equal((wxml.match(/bindtap="openThemeBackpack"/g) || []).length, 1)
   assert.doesNotMatch(wxml, /theme-bag-entry|theme-bag-icon/)
   const acts = wxml.slice(wxml.indexOf('<view class="fx-story__acts">'))
-  assert.match(acts, /^<view class="fx-story__acts">\s*<!--[^>]*-->\s*<view class="fx-story__act" wx:if="[^"]*" bindtap="openThemeBackpack"/)
+  assert.match(acts, /^<view class="fx-story__acts">\s*(?:<!--[^>]*-->\s*)*<view id="storyBag" class="fx-story__act"[^>]*? wx:if="[^"]*" bindtap="openThemeBackpack"/)
   assert.ok(wxml.indexOf('theme-gpill') < wxml.indexOf('bindtap="openThemeBackpack"'), '进度药丸在背包之前')
   assert.match(acts, /<text class="pbag-n" wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues \+ \(carolBag\.used \|\| 0\)\}\}"/)   // 12-14:圣诞颂歌的六件也算
   assert.match(read('pages/play/index.json'), /"proto-bag": "\/pages\/playkit\/components\/proto-bag\/index"/)

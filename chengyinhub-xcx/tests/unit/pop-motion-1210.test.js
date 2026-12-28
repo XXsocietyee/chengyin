@@ -227,7 +227,7 @@ test('C lk-popwrap 接线:两张弹窗挂 lkmo.popCmd,开走 lkPopIn、关走 lk
     assert.match(block, /class="lk-popwrap lk-popwrap--mo \{\{lkMo\.on \? 'is-on' : ''\}\} \{\{lkMo\.out \? 'is-out' : ''\}\} \{\{reducedMotion \? 'is-rm' : ''\}\}"/, f)
     assert.match(block, /<view class="lk-pop ks" change:cmd="\{\{lkmo\.popCmd\}\}" cmd="\{\{lkMo\.cmd\}\}" data-ms="\{\{lkMo\.ms \|\| 1\}\}" data-rm="\{\{reducedMotion\}\}">/, f)
   }
-  const pops = read('pages/play/utils/play-stage-pops.js')
+  const pops = read('pages/play/utils/play-stage-pops.js') + read('subpackagePass/play/utils/play-stage-pops-acts.js')
   assert.match(pops, /closeKitStart\(\) \{ lkPopOut\(this, \(\) => this\.setData\(\{ 'kitStart\.show': false \}\)\); \}/)
   assert.match(pops, /\} \}, \(\) => lkPopIn\(this\)\);/)
   const kc = read('pages/play/utils/story-kit-card.js')

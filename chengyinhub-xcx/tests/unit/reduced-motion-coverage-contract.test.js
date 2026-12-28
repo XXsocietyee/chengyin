@@ -38,6 +38,12 @@ const WXML_GUARDED = {
   },
 }
 
+/** 减弱动态时这个类根本不挂:逐条登记,并反查源码里真的有那个条件 */
+const CLASS_GUARDED = {
+  'pages/playkit/components/playkit-dailysign/index.wxss#.ds__box--in@ds-post': ['pages/playkit/components/playkit-dailysign/index.wxml', /sinking && !reducedMotion \? 'ds__box--in'/],
+  'pages/publish/fabu/index.wxss#.pop-chapter-settings.chapter-slide.show@chapter-in': ['pages/publish/fabu/index.js', /chapterSlide: !this\.data\.storyCarol && !readReducedMotion\(\)/],
+}
+
 /** 兜底类与被动画类**同挂一个元素**(如 `class="sf-stars sf-dim"`,兜底写在 .sf-stars)。
  *  静态读 CSS 看不出两个类共存,只能登记 —— 但下面会反查 WXML 里它们确实同时出现。 */
 const COOCCURRING_GUARDED = {
@@ -102,7 +108,10 @@ function survey(overrides = {}) {
     const relative = path.relative(ROOT, file)
     if (relative in WXML_GUARDED || relative in COOCCURRING_GUARDED) continue
     const source = overrides[relative] !== undefined ? overrides[relative] : fs.readFileSync(file, 'utf8')
-    for (const hit of movingUnguarded(source)) gaps.push(`${relative}#${hit.selector}@${hit.name}`)
+    for (const hit of movingUnguarded(source)) {
+      const at = `${relative}#${hit.selector}@${hit.name}`
+      if (!(at in CLASS_GUARDED && CLASS_GUARDED[at][1].test(read(CLASS_GUARDED[at][0])))) gaps.push(at)
+    }
   }
   return { gaps, fileCount: files.length }
 }

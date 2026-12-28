@@ -415,6 +415,7 @@ function methods(req, tools) {
       finish: () => this._bookPanel(),
       after: (step) => {
         if (step) return this._afterDone(step)
+        if (this._festLine) this._festLine('finish')   // 开了掷骰的不经过 openFinish：结局收好就是通关，节日那句在这里说
         // 快速收下时，站点进度可能晚于最后一掷的预取快照。
         const { play } = (this.data.dice.page || {}).passport || {}
         if ((this.data.nodes || []).some((n, i) => {

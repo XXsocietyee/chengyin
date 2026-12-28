@@ -28,7 +28,7 @@ test('城市静帧按章轮换:第 i 章取第 i % 3 帧;不是城市不动;外�
   assert.equal(page.data.lookCity, 'x', '纸本不碰街景')
   page._look = { style: 'CYBER', palette: 'RED', legacy: true }; page._syncCityFrame()
   assert.equal(page.data.lookCity, 'x', '老主题不碰')
-  assert.match(read('pages/play/utils/theme-backpack.js'), /_enterThemeChapter\(\) \{\n\s+if \(typeof this\._syncCityFrame === 'function'\) this\._syncCityFrame\(\);/)
+  assert.match(read('subpackagePass/play/utils/theme-backpack-ops.js'), /_enterThemeChapter\(\) \{\n\s+if \(typeof this\._syncCityFrame === 'function'\) this\._syncCityFrame\(\);/)
   assert.match(read('pages/play/utils/play-look.js'), /this\._applyMapLook\(look\);\n\s+this\._syncCityFrame\(\);/)
 })
 

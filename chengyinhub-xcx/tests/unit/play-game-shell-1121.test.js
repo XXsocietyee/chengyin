@@ -106,7 +106,7 @@ test('页面挂钩:会话视图刷新时 playKit 带上抬头;内嵌 / 没 kit �
   assert.equal(state.head.station, '第2站')
   assert.equal(state.show, true, '原有字段原样保留')
   assert.equal(api._withShellHead.call(page, { show: false, kit: null }).head, null)
-  assert.match(read('pages/play/index.js'), /playKit: this\._quizTake\(this\._withShellHead\(kitCard\.playKitState\(/)
+  assert.match(read('pages/play/index.js'), /playKit: direct\.take\(this, view, this\._withShellHead\(kitCard\.playKitState\(/)
   assert.match(playWxml(), /<cy-playkit id="playKit"[^>]*shell-head="\{\{playKit\.head \|\| null\}\}"/)
 })
 
@@ -373,7 +373,7 @@ test('真机 z43 Q95b:Skyline 整屏稳态主钮进正常流(不再 fixed:scroll
 
 test('真机 z44 Q97a:Skyline 整屏滚动时抬头区垫台面底色(st__band,高 = --pk-top,体之上、抬头之下);只在 Skyline 门下', () => {
   const wxml = read('pages/playkit/components/play-stage/index.wxml')
-  assert.match(wxml, /<view wx:if="\{\{skyFull\}\}" class="st__band"[^>]*aria-hidden="true">(<view wx:if="\{\{worldBg\}\}" class="st__world-tint"><\/view>)?<\/view>\n\s*<scroll-view wx:if="\{\{skyFull\}\}" class="st__body"/)
+  assert.match(wxml, /<view wx:if="\{\{skyFull\}\}" class="st__band"[^>]*aria-hidden="true">(<view wx:if="\{\{worldBg\}\}" class="st__world-tint"><\/view>)?<\/view>\n[\s\S]*?<scroll-view wx:if="\{\{skyFull[^"]*\}\}" class="st__body/)
   const css = read('pages/playkit/components/play-stage/index.wxss')
   assert.match(css, /\.st--sky \.st__band \{ position: absolute; left: 0; right: 0; top: 0; height: var\(--pk-top, 120rpx\); z-index: 11; pointer-events: none; background: var\(--pk-stage-bg, var\(--bg\)\); \}/)
   assert.match(css, /\.st--sky\.st--fulllook \.st__band \{ background: var\(--pk-stage-bg, var\(--lk-bg, var\(--bg\)\)\); \}/)

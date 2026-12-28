@@ -15,7 +15,7 @@
             aria-role="button" aria-disabled="{{item.filled}}" aria-label="{{item.t}}，{{item.how}}{{item.filled ? '，已点亮' : ''}}"
             hover-start-time="0" hover-class="bg__press" hover-stay-time="80">
         <view wx:if="{{full}}" class="bg__icon {{item.filled ? 'bg__tick' : item.kind === 'scan' ? 'bg__scan' : 'bg__diamond'}}" aria-hidden="true"></view>
-        <text wx:elif="{{item.filled}}" class="bg__check" aria-hidden="true">✓</text>
+        <view wx:elif="{{item.filled}}" class="bg__check" aria-hidden="true"><cy-icon name="check" size="28" /></view>
         <text wx:if="{{!full}}" class="bg__n" aria-hidden="true">{{item.n}}</text>
         <text class="bg__t">{{item.t}}</text>
         <text class="bg__how">{{item.filled ? '已完成' : item.how}}</text>

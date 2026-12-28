@@ -153,7 +153,7 @@ test('开局弹窗「已看过」与 xmas-play 读的是同一个键(topicId),�
   const c = make(TREES, { routeSessionId: '88', topicId: '9920001' })
   c._dismiss()
   assert.ok(storage.cy_carol_trees_seen_v1['9920001'])
-  assert.match(read('pages/play/utils/xmas-play.js'), /seen\[String\(d\.topicId \|\| 'sh'\)\]/)
+  assert.match(read('pages/playkit/utils/xmas-play-acts.js'), /seen\[String\(d\.topicId \|\| 'sh'\)\]/)
 })
 
 test('通关后背包丢弃被拒:说出服务端原话;网络失败不重复弹', async () => {

@@ -55,9 +55,9 @@ function localLoopVars(body) {
   const locals = new Set()
   for (const m of body.matchAll(/wx:for-item\s*=\s*"([^"]+)"/g)) locals.add(m[1].trim())
   for (const m of body.matchAll(/wx:for-index\s*=\s*"([^"]+)"/g)) locals.add(m[1].trim())
-  if (/wx:for\s*=/.test(body)) {
-    if (!/wx:for-item\s*=/.test(body)) locals.add('item')
-    if (!/wx:for-index\s*=/.test(body)) locals.add('index')
+  for (const [tag] of body.matchAll(/<[\w-]+(?:"[^"]*"|[^>"])*\bwx:for\s*=(?:"[^"]*"|[^>"])*>/g)) {
+    if (!/wx:for-item\s*=/.test(tag)) locals.add('item')
+    if (!/wx:for-index\s*=/.test(tag)) locals.add('index')
   }
   return locals
 }
@@ -90,6 +90,8 @@ function collect() {
       if (body === undefined) continue // 跨文件 import 的模板不在本条契约范围
       const needed = referencedRoots(body)
       for (const local of localLoopVars(body)) needed.delete(local)
+      // 同一个文件里的 <wxs module> 在模板里直接能用,不走 data
+      for (const w of src.matchAll(/<wxs[^>]*\bmodule="([^"]+)"/g)) needed.delete(w[1])
       const dataMatch = attrs.match(/data\s*=\s*"([^"]*)"/)
       const provided = dataMatch ? providedKeys(dataMatch[1]) : new Set()
       if (provided === null) continue

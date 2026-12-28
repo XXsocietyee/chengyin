@@ -149,3 +149,4 @@
 .play .chfull.dc-bag-open .nxd { visibility:hidden; pointer-events:none; }
 .play.look-dice .dc-petap { position:absolute; left:0; right:0; top:210rpx; height:400rpx; }
 .play.look-dice .dc-lead .dc-petap { top:90rpx; }
+.dc-petap--on { background: rgba(255, 255, 255, .28); border-radius: 50%; }

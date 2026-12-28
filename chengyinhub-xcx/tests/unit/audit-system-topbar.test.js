@@ -15,7 +15,7 @@ test('顶栏右侧只有背包 / 角色 / 更多', () => {
   const wxml = require('../lib/play-wxml').playWxml()
   const acts = wxml.slice(wxml.indexOf('<view class="fx-story__acts">'))
   const block = acts.slice(0, acts.indexOf('\n    </view>'))
-  const taps = block.split('\n').filter((l) => /^<view class="fx-story__act[ "]/.test(l.trim())).map((l) => l.match(/bindtap="(\w+)"/)[1])
+  const taps = block.split('\n').filter((l) => /^<view (?:id="storyBag" )?class="fx-story__act[ "]/.test(l.trim())).map((l) => l.match(/bindtap="(\w+)"/)[1])
   assert.deepEqual(taps, ['openThemeBackpack', 'openCompanion', 'toggleSessionTools'])
 })
 

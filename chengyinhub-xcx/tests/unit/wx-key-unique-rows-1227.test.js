@@ -54,7 +54,7 @@ test('q-table frameHead/frameRows: 同行两格都是「无」、两列同名也
 test('playkit-qa stillHead/stillRows: 同行两格都是「无」、两列同名也有唯一 key', () => {
   const def = loadComp('pages/playkit/components/playkit-qa/index.js')
   const state = { still: { look: 'stardust', pal: 'default', columns: ['备注', '备注'], rows: [{ id: 'r1', cells: ['无', '无'] }] } }
-  const ctx = { data: state, setData(p) { Object.assign(state, p) } }
+  const ctx = { data: state, setData(p) { Object.assign(state, p) }, _syncDock() {} }
   def.lifetimes.attached.call(ctx)
   assert.deepEqual(state.stillHead.map((x) => x.k), [0, 1])
   assert.deepEqual(state.stillRows[0].cellRows.map((x) => x.c), [0, 1])

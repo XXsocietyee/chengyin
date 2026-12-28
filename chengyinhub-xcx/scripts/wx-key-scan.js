@@ -24,6 +24,9 @@ const KNOWN = {
   'components/cy/result-sheet/index.wxml|{{sparks}}|*this': 'sparks 恒为 [0..7]',
   'components/cy/sheet/index.wxml|{{stepList}}|*this': 'stepList = Array.from({length}, (_, i) => i)',
   'components/cy/skeleton/index.wxml|{{items}}|*this': 'items = seq(n):0..n-1',
+  'pages/play/cast-play.wxml|{{cast.card.bioClues}}|*this': 'cast-play.js:Array.from(new Set(...)) 只收非空',
+  'pages/play/cast-play.wxml|{{cast.card.ask.replies}}|*this': 'cast-play.js:存进去之前 Set 去重,服务端只给非空',
+  'pages/playrun/components/run-ball/index.wxml|{{item.cells}}|*this': 'layout.js:Array.from({ length }, (_, i) => i)',
   'pages/play/cast-play.wxml|{{cast.card.clues.open}}|*this': 'clueView:只收非空 k.text,出口 Array.from(new Set(open))',
   'pages/playkit/components/scene-roam-discover/index.wxml|{{hotTags}}|*this': 'HOT_TAGS 常量,六个不同标签',
   'pages/play/index.wxml|{{item.stars}}|index': 'user-character.js 星级每项 { index, filled }',
@@ -106,6 +109,7 @@ function forTags(src) {
 
 function isLiteral(expr) {
   const e = expr.replace(/^\{\{\s*|\s*\}\}$/g, '').trim();
+  if (/^\d+$/.test(e)) return true;   // wx:for="{{3}}":0..2,各不相同
   if (/^\[[^\]]*\]$/.test(e)) { const parts = e.slice(1, -1).split(',').map((x) => x.trim()).filter(Boolean); return parts.length <= 1 || parts.every((x) => /^(-?\d+(\.\d+)?|'[^']+'|"[^"]+")$/.test(x)) && new Set(parts).size === parts.length; }
   if (/\?\s*\[[^\]]*\]\s*:\s*\[\s*\]$/.test(e)) return true;   // cond ? [x] : []
   return false;

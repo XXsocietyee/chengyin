@@ -82,7 +82,7 @@ test('分发器:kit 一变就交给台面;没报到的台面 / 没有信号都�
   assert.deepEqual(calls, [[true, '够安静']]);
   assert.equal(R.watch(host, true, Object.assign({}, kit, { passed: true })), null);
   assert.equal(R.watch({}, true, kit), null);
-  assert.match(read(KIT + 'playkit/index.js'), /'show, kit, inline'\(show, kit, inline\) \{\n\s+verdictReceipt\.watch\(this, show, kit\);/);
+  assert.match(read(KIT + 'playkit/index.js'), /'show, kit, inline'\(show, kit, inline\) \{\n(?:\s+this\._syncThrow\(show, kit\);\n)?\s+verdictReceipt\.watch\(this, show, kit\);/);
 });
 
 test('台面:玩法没画才补一行;判错 2.2s 淡、2.7s 收,判对留着;卡不盖判定屏', () => {

@@ -20,7 +20,7 @@ test('本章要走 N 站 · 约 M 分钟:第一站从上一章末站走过来的
 
 test('顶栏:有外观就一直有背包(原型 storyHud 恒有 bag),进度药丸贴右边圆钮,头像裁到脸', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__act" wx:if="\{\{lookOn \|\| \(themeBag\.inventoryEnabled/)
+  assert.match(wxml, /class="fx-story__act"[^>]*? wx:if="\{\{lookOn \|\| \(themeBag\.inventoryEnabled/)
   assert.match(wxml, /fx-story__chr \{\{companionInfo\.idle \? 'is-av' : ''\}\}/)
   const css = read('pages/play/index.wxss')
   assert.match(css, /\.chfull\.is-proto \.hud2 \.theme-story-hud \{[^}]*align-self: flex-end;/)

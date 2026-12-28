@@ -37,7 +37,7 @@ test('竞猜:押完那句照原型 due「明天 15:00 公布」', () => {
 test('混音台:「播放这一段」再点是从头再放,不变成「停止」(原型 play())', () => {
   const wxml = read(KIT + 'playkit-mixer/index.wxml');
   assert.ok(!/停止/.test(wxml));
-  assert.match(read(KIT + 'playkit-mixer/index.js'), /onPlay\(\) \{\n\s+const src/);
+  assert.match(read(KIT + 'playkit-mixer/index.js'), /onPlay\(\) \{\n(?:\s+if \(this\.data\.art[^\n]*\n)?\s+const src/);
 });
 
 test('找不同:第三次没点中 → 红字「提示：<作者提示>」(原型 tries === 3);没写提示只出 ✗', () => {

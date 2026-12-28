@@ -29,7 +29,7 @@ test('纸本整屏:台面认出外观且不是内嵌 → 挂 st--fulllook,底 = 
   assert.match(css, /\.st--fulllook \{ background: var\(--pk-stage-bg, var\(--lk-bg, var\(--bg\)\)\); \}/);
   const def = load(STAGE + 'index.js');
   const src = read(STAGE + 'index.js');
-  assert.match(src, /const fullLook = !!\(show && c\.look && !c\.inline && !this\.data\.cardInline\);/);
+  assert.match(src, /const fullLook = !!\(show && !c\.game && c\.look && !c\.inline && !this\.data\.cardInline\);/);
   assert.equal(def.data.fullLook, false);
   // 规则在 .st 基础规则(background: var(--pk-stage-bg, var(--bg)))之后,同权重后写者胜
   assert.ok(css.indexOf('.gk-look--paper.st--fulllook') > css.indexOf('background: var(--pk-stage-bg, var(--bg));'));

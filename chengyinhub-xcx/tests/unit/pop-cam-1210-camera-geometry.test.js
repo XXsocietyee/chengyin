@@ -50,7 +50,7 @@ test('pop-cam-1210:取景卡 —— 左右 14px、高 min(56%, 470px)、四角 3
 test('pop-cam-1210:两个组件的取景卡顶边一样高(胶囊底 + 8px 之后再 4rpx)', () => {
   assert.strictEqual(decl(rule(KITS[0].css, '.pc__pop {'), 'top'), 'calc(var(--pc-top, 96px) + 4rpx)');
   assert.strictEqual(decl(rule(KITS[1].css, '.oc__vf {'), 'top'), '4rpx', '.oc__sheet 的 top 已是胶囊底 + 8px');
-  assert.match(read(OC + '.wxml'), /class="oc__sheet" style="top:\{\{topSafe\}\}px"/);
+  assert.match(read(OC + '.wxml'), /class="oc__sheet" style="top:\{\{topSafe\}\}px[;"]/);
   // 两边顶边的算式同源:胶囊底 + 8,次选状态栏 + 52,兜底 96
   [PC, OC].forEach((f) => { const js = read(f + '.js'); assert.match(js, /menu\.bottom \+ 8\)/); assert.match(js, /statusBarHeight \+ 52\)/); });
 });

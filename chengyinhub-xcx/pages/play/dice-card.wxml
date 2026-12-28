@@ -44,7 +44,7 @@
       </view>
       <view wx:if="{{m.place}}" class="dc-fade dc-top"></view><view wx:if="{{!m.pin || m.done || past}}" class="dc-fade"></view>
       <image wx:if="{{m.done && m.img}}" class="dc-done-img" src="{{img.one(m.img)}}" mode="widthFix" aria-label="{{m.result || '已完成'}}" />
-      <view wx:if="{{m.petLook && !m.done && !past}}" class="dc-petap" data-do="open" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" data-pickup="{{m.carrying && m.arrived ? m.carrying.id : null}}" catchtap="{{m.carrying && m.arrived ? 'onDiceLead' : 'onDicePet'}}"
+      <view wx:if="{{m.petLook && !m.done && !past}}" class="dc-petap" hover-class="dc-petap--on" hover-start-time="0" hover-stay-time="80" data-do="open" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" data-pickup="{{m.carrying && m.arrived ? m.carrying.id : null}}" catchtap="{{m.carrying && m.arrived ? 'onDiceLead' : 'onDicePet'}}"
         aria-role="button" aria-label="{{m.carrying && m.arrived ? '收下' + m.carrying.name : '和宠物说话'}}" hover-class="none"></view>
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <view class="dc-copy">

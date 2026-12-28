@@ -263,7 +263,7 @@ test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以�
 })
 
 test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算变化;B15 看不见的东西不换端点', () => {
-  const xp = read('pages/play/utils/xmas-play.js')
+  const xp = read('pages/play/utils/xmas-play.js') + read('pages/playkit/utils/xmas-play-acts.js')
   assert.match(xp, /this\._runElapsedSeconds \? this\._runElapsedSeconds\(\) : 0/)   // 1.06:与通关页同一个用时
   assert.match(xp, /\(o\.door \|\| ''\) !== \(b\.door \|\| ''\)/)
   const item = read('pages/playkit/components/carol-item/index.js')

@@ -118,7 +118,7 @@
 .cf__sides { display: flex; gap: 20rpx; margin: 44rpx 0; }
 .cf__choice, .cf__toss { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 20rpx; border-radius: 52rpx; font-size: 32rpx; font-weight: 700; }
 .cf__choice { flex: 1; flex-direction: column; border: 2rpx solid #92969c; word-break: break-all; }
-.cf__choice text { font-size: 28rpx; font-weight: 400; }
+.cf__act { font-size: 28rpx; font-weight: 400; }
 .cf__choice--on, .cf__toss { background: #f2f3f5; color: #0b0b0c; }
 .cf__toss { margin-bottom: 18rpx; }
 .cf--full .cf--press { opacity: .72; }

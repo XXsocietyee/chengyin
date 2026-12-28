@@ -24,8 +24,14 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     },
     /* 只盖最下面 h 高的一段：镜头还照整屏算，画布外面的那截不画，所以位置不变，倍数能更高 */
     crop(h, d) {
+      if (dead) return;
       tall = h; S.dpr = fitScale(view.W, h, d || dpr);
-      if (canvas) { canvas.width = Math.floor(view.W * S.dpr); canvas.height = Math.floor(h * S.dpr); }
+      if (!canvas || napping) return;
+      // 两个维度分开赋值都会重建缓冲区。先缩短，避免短画布的高倍宽度配上整屏高度。
+      const w = Math.floor(view.W * S.dpr), height = Math.floor(h * S.dpr);
+      if (canvas.height > height) canvas.height = height;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== height) canvas.height = height;
     },
     add(l) { if (!layers.includes(l)) { layers.push(l); layers.sort((a, b) => (a.z || 0) - (b.z || 0)); } return l; },
     remove(l) { const i = layers.indexOf(l); if (i >= 0) layers.splice(i, 1); },
@@ -99,9 +105,9 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     get pen() { return S.share('pen', () => { try { const q = pad = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
 
     /* 一屏在画布上占多少点 */
-    get port() { return [canvas.width, Math.round(canvas.height * view.H / tall)]; },
+    get port() { return !canvas ? [1, 1] : [canvas.width, Math.round(canvas.height * view.H / tall)]; },
     draw() {
-      if (!gl || dead) return;
+      if (!gl || dead || napping) return;
       if (gl.isContextLost()) { if (!lost) { lost = true; onLost && onLost(); } return; }
       if (hid && inked >= 2) return; inked++;
       gl.viewport(0, 0, ...S.port); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -132,6 +138,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;
       [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(pad); pad = null; if (!keep) loseContext(gl); freeCanvas(canvas);
+      S.gl = gl = canvas = onLost = null;
     }
   };
   /* 贴图还没好时先垫一张 1×1 的黑 */

@@ -41,7 +41,7 @@ test('整屏 fixed 的玩法内嵌时收成一块;扫码内嵌不接真 AR;弹�
   const w = Number(js.match(/const FIELD_W_RPX = (\d+);/)[1])
   const h = Number(js.match(/const FIELD_H_RPX = (\d+);/)[1])
   assert.match(read('pages/playkit/components/playkit-ballshake/index.wxss'), new RegExp('\\.bl__field \\{[^}]*width: ' + w + 'rpx;[^}]*height: ' + h + 'rpx;'))
-  assert.match(js, /this\._w = FIELD_W_RPX \* \(info\.windowWidth \/ 750\);/)
+  assert.match(js, /this\._w = this\.data\.inline \? FIELD_W_RPX \* info\.windowWidth \/ 750 : info\.windowWidth;/)
   assert.match(js, /this\._h = FIELD_H_RPX \* \(info\.windowWidth \/ 750\);/)
 })
 

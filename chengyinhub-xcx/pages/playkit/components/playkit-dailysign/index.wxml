@@ -92,7 +92,7 @@
                   catchtouchstart="onMailStart" catchtouchmove="onMailMove"
                   catchtouchend="onMailEnd" catchtouchcancel="onMailCancel">
               <view class="ds__copy" aria-hidden="true">
-                <template is="ticket" data="{{torn, printed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed: !noLine, noLine, lineList, bars}}" />
+                <template is="ticket" data="{{torn, printed, printing: false, dragging: false, paperStyle: '', pullArmed: false, hint: '', dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed: !noLine, noLine, lineList, bars}}" />
               </view>
             </view>
           </view>

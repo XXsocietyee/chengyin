@@ -68,7 +68,7 @@
       <view wx:else class="cast-portrait" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>
       <view class="cast-profile">
         <view class="cast-name">{{cast.card.name}}
-          <view wx:if="{{cast.card.voice}}" class="ccard__play" bindtap="playCastCardVoice" aria-role="button" aria-label="听{{cast.card.name}}说这一句"><cy-icon name="play" size="28" /></view>
+          <view wx:if="{{cast.card.voice}}" class="ccard__play" bindtap="playCastCardVoice" hover-class="cy-pressed" hover-start-time="0" aria-role="button" aria-label="听{{cast.card.name}}说这一句"><cy-icon name="play" size="28" /></view>
         </view>
         <view class="cast-id" wx:if="{{cast.card.gender || cast.card.occupationLabel}}"><text wx:if="{{cast.card.gender}}">{{cast.card.gender}}</text>{{cast.card.gender && cast.card.occupationLabel ? ' · ' : ''}}{{cast.card.occupationLabel}}</view>
         <view class="cast-bio" wx:for="{{cast.card.bioClues}}" wx:key="*this">{{item}}</view>
@@ -80,7 +80,7 @@
   <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
     <block wx:if="{{cast.card.log}}">
       <image wx:if="{{cast.card.face.url}}" class="cast-blur" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
-      <view class="cast-title" style="margin-top:{{chrome.actionTop}}px" bindtap="closeCastLog" aria-role="button" aria-label="{{'查看' + cast.card.name + '的资料'}}">
+      <view class="cast-title" style="margin-top:{{chrome.actionTop}}px" bindtap="closeCastLog" hover-class="cy-pressed" hover-start-time="0" aria-role="button" aria-label="{{'查看' + cast.card.name + '的资料'}}">
         <image wx:if="{{cast.card.face.url}}" class="ccard__face" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
         <view wx:else class="ccard__face ccard__face--i" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>{{cast.card.name}}
       </view>
@@ -99,7 +99,7 @@
         <view class="cast-bottom" id="cast-bottom-{{cast.card.shown}}"></view>
       </scroll-view>
       <scroll-view class="cast-options" scroll-y show-scrollbar="{{false}}" wx:if="{{cast.card.ask && cast.card.shown >= cast.card.total}}">
-        <view class="cast-action" wx:for="{{cast.card.ask.replies}}" wx:key="index" data-id="{{cast.card.ask.id}}" data-text="{{item}}" bindtap="saveCastPlayerReply" aria-role="button" aria-label="{{item}}" hover-class="cy-pressed" hover-start-time="0">{{item}}</view>
+        <view class="cast-action" wx:for="{{cast.card.ask.replies}}" wx:key="*this" data-id="{{cast.card.ask.id}}" data-text="{{item}}" bindtap="saveCastPlayerReply" aria-role="button" aria-label="{{item}}" hover-class="cy-pressed" hover-start-time="0">{{item}}</view>
       </scroll-view>
     </block>
   </view>

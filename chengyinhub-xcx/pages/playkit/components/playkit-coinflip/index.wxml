@@ -25,8 +25,8 @@
       <!-- 原型 btnRow(sbtn('抛硬币', …, 'pri w')):顺排在内容后面;点下去读「翻着…」并压暗,落定后整行撤掉 -->
       <block wx:if="{{full && !shown && !flipping}}">
         <view class="cf__sides">
-          <view data-side="HEADS" class="cf__choice {{guess === 'HEADS' ? 'cf__choice--on' : ''}}" catchtap="onGuess" aria-role="button" aria-pressed="{{guess === 'HEADS'}}" hover-class="cf--press" hover-start-time="0">{{headsLabel || '正面'}}<text wx:if="{{headsAction}}">{{headsAction}}</text></view>
-          <view data-side="TAILS" class="cf__choice {{guess === 'TAILS' ? 'cf__choice--on' : ''}}" catchtap="onGuess" aria-role="button" aria-pressed="{{guess === 'TAILS'}}" hover-class="cf--press" hover-start-time="0">{{tailsLabel || '反面'}}<text wx:if="{{tailsAction}}">{{tailsAction}}</text></view>
+          <view data-side="HEADS" class="cf__choice {{guess === 'HEADS' ? 'cf__choice--on' : ''}}" catchtap="onGuess" aria-role="button" aria-pressed="{{guess === 'HEADS'}}" hover-class="cf--press" hover-start-time="0">{{headsLabel || '正面'}}<text wx:if="{{headsAction}}" class="cf__act">{{headsAction}}</text></view>
+          <view data-side="TAILS" class="cf__choice {{guess === 'TAILS' ? 'cf__choice--on' : ''}}" catchtap="onGuess" aria-role="button" aria-pressed="{{guess === 'TAILS'}}" hover-class="cf--press" hover-start-time="0">{{tailsLabel || '反面'}}<text wx:if="{{tailsAction}}" class="cf__act">{{tailsAction}}</text></view>
         </view>
         <view wx:if="{{guess}}" class="cf__toss" aria-role="button" catchtap="onFlip" hover-class="cf--press" hover-start-time="0">抛硬币</view>
       </block>

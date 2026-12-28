@@ -28,7 +28,7 @@ const WHOLE = [
   'pages/play/components/play-verdict/index.wxml onTap', 'pages/play/index.wxml onStoryTap', 'pages/play/index.wxml onKitAreaTap', 'pages/play/index.wxml closeRoleCard', 'pages/play/index.wxml closeHeroPic',
   'pages/play/play-stage.wxml closeKitStart', 'pages/play/play-stage.wxml closePlayKit', 'pages/play/play-stage.wxml onKitAreaTap', 'pages/play/play-topbar.wxml closeStoryTasks', 'pages/play/theme-backpack.wxml closeCoopHelp',
   'pages/playkit/components/carol-arrive/index.wxml close', 'pages/playkit/components/chapter-flip/index.wxml onRecapClose', 'pages/playkit/components/play-stage/index.wxml onStageTap',
-  'pages/playkit/components/playkit-accusation/index.wxml onConfirmCancel', 'pages/playkit/components/playkit-accusation/index.wxml onCloseClue', 'pages/playkit/components/team-social/index.wxml onToggle',
+  'pages/playkit/components/playkit-accusation/index.wxml onConfirmCancel', 'pages/playkit/components/playkit-accusation/index.wxml onCloseClue', 'pages/playkit/components/team-social/index.wxml onToggle', 'pages/playkit/components/playkit-stopwatch/index.wxml onSurface',
   'pages/playkit/components/run-map/index.wxml onTap',
   'pages/play/index.wxml onNextTap', 'pages/play/index.wxml onNextTap',   // 下一站那张卡（顶栏一张、正文里一张）：手指落下由 bindtouchstart 交给卡，按下的样子卡自己画
     'pages/playkit/components/xmas-finale/index.wxml skip', 'pages/playkit/components/xmas-finale/index.wxml backToDone',
@@ -43,7 +43,7 @@ const CANVAS = {
 test('能点的都有 hover-class；挡板、自己带样子的组件、画布上的透明块除外', () => {
   const bare = [], whole = [], canvas = {}
   FILES.forEach((f) => taps(read(f)).forEach((x) => {
-    if (x.to === 'noop' || pressed(x)) return
+    if (x.to === 'noop' || pressed(x) || x.tag === 'input') return   // 输入框点了就起键盘,微信也不给它 hover-class
     if (x.tag === 'cy-btn' || x.tag === 'cy-merchant-card') return   // 下一条核对它们自己有
     if (x.hover === 'none' && /(rolemask|-mask|-scrim|-tapsurface)(\s|$)/.test(x.cls.replace(/\{\{[^}]*\}\}/g, ' '))) { whole.push(f + ' ' + x.to); return }
     if (x.hover === null && (CANVAS[f] || []).includes(x.to)) { (canvas[f] = canvas[f] || new Set()).add(x.to); return }

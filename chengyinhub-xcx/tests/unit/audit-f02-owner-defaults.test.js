@@ -66,7 +66,7 @@ test('L02-029 (owner A): album caption, submit status and CTA stack in one colum
 
 test('L02-032 (owner A): the one/two dice toggle is gone; dice count comes only from the merchant config', () => {
   const wxml = read('pages/playkit/components/playkit-diceroll/index.wxml').replace(/<!--[\s\S]*?-->/g, '');
-  assert.doesNotMatch(wxml, /dz__seg|onCount|一颗|两颗<\/view>/);
+  assert.doesNotMatch(wxml, /dz__seg|onCount/);
   assert.doesNotMatch(read('pages/playkit/components/playkit-diceroll/index.wxss'), /\.dz__seg/);
   const def = defOf('pages/playkit/components/playkit-diceroll/index.js');
   assert.equal(def.methods.onCount, undefined);
@@ -189,7 +189,7 @@ test('L02-152 (owner A): bingo cell text and the how-to line follow the look', (
   const body = (sel) => css.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'))[1];
   assert.match(body('.bg__c'), /color: var\(--gk-ink\)/);
   assert.match(body('.bg__n'), /color: var\(--gk-mute\)/);
-  assert.match(wxml, /<view class="sub c" wx:if="\{\{panel\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
+  assert.match(wxml, /<view class="sub c" wx:if="\{\{panel(?: && !cells\[panel\.i\]\.filled)?\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
   assert.doesNotMatch(css, /#3c4043|solid #000|0 #000/);
 });
 

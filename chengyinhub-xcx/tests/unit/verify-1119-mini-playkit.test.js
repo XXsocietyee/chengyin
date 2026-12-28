@@ -53,7 +53,7 @@ test('CG-01-P2-5 逐字猜词题面下常驻「怎么填」入口(含 V＝ü),�
   def.methods.onToggleHowto.call(vm)
   assert.equal(vm.data.howtoOpen, false, '可反复开合')
   const wxml = read('pages/playkit/components/playkit-hangman/index.wxml')
-  assert.match(wxml, /<view class="hm__how pk-in" wx:if="\{\{!solved && \(!poolOn \|\| referenceUrl\)\}\}">/ /* r7:字母池对齐原型只留格子与候选字,「怎么填」只在键盘模式 */)
+  assert.match(wxml, /<view class="hm__how pk-in" wx:if="\{\{!solved && \(\(!art && !poolOn\) \|\| referenceUrl \|\| \(howto && howtoOpen\)\)\}\}">/ /* r7:字母池对齐原型只留格子与候选字,「怎么填」只在键盘模式 */)
   assert.match(wxml, /bindtap="onToggleHowto"[^>]*>怎么填</)
   assert.match(wxml, /\{\{howto \|\| DEFAULT_HOWTO\}\}/)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /howto="\{\{kit\.howto\}\}"/)
@@ -186,7 +186,7 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
   assert.deepEqual(inst.events, [['shoot', { tempFilePath: 'wxfile://a.jpg', size: undefined }]])
   // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 底栏右格单独一条「跳过拍照」(.pv__bar .lnk2),不再跟在重拍后面当 elif;亮出条件不变
   // 真机 1219(K1 / N8):作者开了 allowSkip 的审核站同样亮出(不只只记录站被拒相机)
-  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:if="\{\{\(allowSkip \|\| skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/)
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:if="\{\{\(allowSkip \|\| skipOffer\) && !passed && !judging(?: && \(!fullPlay \|\| !sending\))?\}\}" bindtap="onTextConfirm"/)
   if (saved) require.cache[modalPath] = saved; else delete require.cache[modalPath]
 })
 

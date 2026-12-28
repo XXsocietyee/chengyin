@@ -11,7 +11,7 @@
       <view class="bt__lead">闭上眼<view>先尝再猜</view></view>
       <view class="bt__note" wx:if="{{title && title !== '闭上眼先尝再猜'}}">{{title}}</view>
       <view class="bt__rules" aria-label="{{steps}}">
-        <text wx:for="{{stepIcons}}" wx:key="index" aria-hidden="true">{{index ? ' → ' : ''}}{{item.label}}</text>
+        <view wx:for="{{stepIcons}}" wx:key="index" class="bt__step" aria-hidden="true"><cy-icon wx:if="{{index}}" name="arrow-right" size="22" /><text>{{item.label}}</text></view>
       </view>
     </block>
     <view wx:else class="bt__title pe pe--blur">{{title || '闭上眼，尝一口，猜猜是哪一种'}}</view>

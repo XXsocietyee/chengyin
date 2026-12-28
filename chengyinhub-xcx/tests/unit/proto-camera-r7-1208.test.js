@@ -57,7 +57,7 @@ test('★取景卡里挂原生相机(后置、关闪光),整屏取景照业主 1
   assert.match(pv, /<camera wx:if="\{\{liveCam && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
   for (const k of ['pc__ttl', 'pc__ph']) assert.ok(pv.includes(k), '取景卡里少了 ' + k)
   for (const k of ['pc__c"', 'pc__tag', 'pc__x']) assert.ok(!wxml.includes(k), '业主 12-11 去掉了 ' + k)
-  assert.match(wxml, /class="pc__fbar" wx:if="\{\{!inline && !passed\}\}"/)
+  assert.match(wxml, /class="pc__fbar" wx:if="\{\{!inline && !fullPlay && !passed\}\}"/)
   assert.match(wxml, /bindtap="onMore"/)
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__cam \{ position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; \}/)   // pop-cam-1210:加 display:block(直接父层 .pc__pv 裁圆角,见 pop-cam-1210-camera-geometry)
   const oc = read('pages/playkit/components/playkit-objectcard/index.wxml')

@@ -108,7 +108,7 @@ test('拍照审核弹出取景:底栏 从相册选 / 快门 / 重拍,提交后 W
   assert.match(wxml, /<wxs module="wash" src="\.\.\/\.\.\/utils\/wxs\/wash\.wxs" \/>/)
   assert.match(wxml, /class="pcw" change:on="\{\{wash\.run\}\}" on="\{\{judging \? 1 : 0\}\}"/)
   assert.match(wxml, /bindtap="onPickAlbum"[\s\S]*?>从相册选</)
-  assert.match(wxml, /wx:if="\{\{aiScore && aiScore\.score > 0\}\}"/)
+  assert.match(wxml, /wx:if="\{\{!fullPlay && aiScore && aiScore\.score > 0\}\}"/)
   const wxs = read('pages/playkit/utils/wxs/wash.wxs')
   assert.match(wxs, /var K = 210;/)
   assert.doesNotMatch(wxs, /\bconst\b|\blet\b|=>/, 'WXS 只认 ES5')

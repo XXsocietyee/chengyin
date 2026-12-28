@@ -129,7 +129,7 @@
 .watch__goal, .watch__margin, .watch__digits { line-height: 1; font-weight: 900; letter-spacing: -.03em; }
 .watch__goal { font-size: 128rpx; color: #111; margin-bottom: 44rpx; }
 .watch__margin { font-size: 68rpx; color: #111; }
-.watch__goal text, .watch__margin text { margin-left: 10rpx; font-size: 36rpx; }
+.watch__unit { margin-left: 10rpx; font-size: 36rpx; }
 .watch__clock { align-items: center; gap: 36rpx; }
 .watch__digits { font-size: 202rpx; letter-spacing: -.055em; }
 .watch__rule { color: #111; border-radius: 44rpx; padding: 18rpx 30rpx; background: rgba(255,255,255,.78); backdrop-filter: blur(44rpx) saturate(180%); }

@@ -26,7 +26,7 @@ const SKIP_DIR = new Set(['node_modules', 'miniprogram_npm', 'tests', 'docs', 'i
 /** 这些标签自己就渲染按压态,宿主不必再挂 hover-class */
 // 2026-09-25 #1172 cy-club-card 与 cy-merchant-card 同构:根节点自带 hover-class=cc--press(components/cy/club-card/index.wxml:1),
 //   宿主挂 bind:tap 不缺按压反馈;此前没登记只是因为还没有页面在宿主上绑 tap。
-const SELF_PRESSED = new Set(['cy-btn', 'cy-cell', 'cy-merchant-card', 'cy-club-card', 'button'])
+const SELF_PRESSED = new Set(['input', 'cy-btn', 'cy-cell', 'cy-merchant-card', 'cy-club-card', 'button'])
 const TAG = /<([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)\/?>/g
 
 function read(relativePath) {
@@ -223,7 +223,7 @@ const CANVAS_HIT_CEILING = {
   [`${PLAYRUN}q-choice/index.wxml`]: { n: 1, hits: [['qc__key', 'engine/model.js', 'function choose(i) {', 'g.a.t = i']] },
   [`${PLAYRUN}q-dot/index.wxml`]: { n: 1, hits: [['qd__key', 'engine/model.js', 'function tap(i) {', 'g.moving = true']] },
   [`${PLAYRUN}q-image/index.wxml`]: { n: 1, hits: [['qi__pick', 'engine/model.js', 'function choose(i) {', 'close(S.ring(']] },
-  [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i) {', 'sel = sel === s ? null : s']] },
+  [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i, direct) {', 'sel = draft ? s : sel === s ? null : s']] },
   [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
   [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
   [`${PLAYRUN}q-table/index.wxml`]: { n: 3, hits: [['qt__key', 'engine/model.js', 'function pick(i, x) {', 'g.sel = i'], ['qt__key', 'engine/model.js', 'function toggle(i) {', 'g.open = '], ['qt__cut', 'engine/model.js', 'function strike(i, on, dir) {', 'r.struck = on']] },

@@ -59,11 +59,12 @@ Component({
       this._reachedGoal = percent >= 100;
       const reached = percent >= 100;
       if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
+      const lcd = { goal: groupThousands(goal), left: groupThousands(goal - steps), steps: groupThousands(steps), percent,
+        meters: groupThousands(Math.round(Math.max(0, steps) * .7)) };
       this.setData({
         percent: percent,
         stepsLabel: rawCount(steps),
-        lcd: { goal: groupThousands(goal), left: groupThousands(goal - steps), steps: groupThousands(steps), percent,
-          meters: groupThousands(Math.round(Math.max(0, steps) * .7)) },
+        lcd,
         goalLabel: rawCount(goal),
         reached: reached,
         won: '',   // VERDICT 1210-6(lead b12):走够后卡不收

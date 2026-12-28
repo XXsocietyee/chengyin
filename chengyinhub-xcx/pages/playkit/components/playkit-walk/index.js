@@ -30,6 +30,12 @@ function percent(steps, goal) {
   return steps >= g ? 100 : Math.min(99, Math.round((Number(steps) || 0) / g * 100));
 }
 
+/** 液晶屏那几格 */
+function lcdOf(goal, left, steps) {
+  return { goal: group(goal), left: group(left), steps: group(steps), percent: percent(steps, goal),
+    meters: group(Math.round(Math.max(0, steps) * .7)) };
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -89,8 +95,7 @@ Component({
         mode: (this.data.goalLocked || steps > 0 || (this.data.full && this._ctaAt)) ? 'run' : 'goal',
         goalText: group(this._goal),
         stepsText: group(steps),
-        lcd: { goal: group(this._goal), left: group(left), steps: group(steps), percent: percent(steps, this._goal),
-          meters: group(Math.round(Math.max(0, steps) * .7)) },
+        lcd: lcdOf(this._goal, left, steps),
         scale: Number((percent(steps, this._goal) / 100).toFixed(3)),
         done, claimed: done && !!this.data.claimed,
         ctaLabel: done ? '落章' : (this.data.syncing ? '同步中…' : '同步微信运动'),

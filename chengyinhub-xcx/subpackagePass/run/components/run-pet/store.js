@@ -7,8 +7,8 @@ const { petArt, petStill } = require('../../skins/assets-manifest.js');
 const { idOf } = require('./pets.js');
 const DIR = 'dice-pet', QUIET = 4000, TRIES = 3, PAUSE = 500, LANES = 2;
 const LIST = {   // 先后就是先用到的先下。开局那几张是掷骰一趟真用到的，和掷骰组对过
-  open: ['idle', 'talk', 'poke', 'sniff', 'walk', 'walkr', 'walkf', 'cheer', 'sad'].map(a => [a, 'stage']).concat([['idle', 'small']]),
-  story: [['talk', 'small'], ['walk', 'small'], ['walkb', 'stage'], ['walks', 'stage'], ['walkq', 'stage'], ['sleep', 'stage']]
+  open: ['idle', 'walk', 'talk', 'poke', 'sniff', 'walkr', 'walkf', 'cheer', 'sad'].map(a => [a, 'stage']).concat([['idle', 'small']]),
+  story: [['idle', 'small'], ['walk', 'small'], ['talk', 'small']].concat(Object.keys(require('./clips.js').CLIP).map(a => [a, 'stage']))
 };
 
 function createStore(api, clock) {
@@ -46,7 +46,17 @@ function createStore(api, clock) {
   function next() { while (busy < LANES && queue.length) { busy++; get(queue.shift()).then(() => { busy--; next(); }); } }
   return {
     get, path: url => kept.get(url) || '', forget(url) { const p = kept.get(url), fs = disk(); kept.delete(url); if (p && fs) on(fs, 'unlink', { filePath: p }); },
-    warm(pet, when) { const k = idOf(pet) + when; if (told.has(k) || !disk()) return; told.add(k); (idOf(pet) === 'peng' ? [] : [petStill(idOf(pet))]).concat(LIST[when].map(([a, tier]) => petArt(idOf(pet), a, tier).url)).forEach(u => { if (!kept.has(u) && !going.has(u) && !queue.includes(u)) queue.push(u); }); next(); },
+    warm(pet, when) {
+      const id = idOf(pet), k = id + when; if (told.has(k) || !disk()) return; told.add(k);
+      const urls = LIST[when].map(([a, tier]) => petArt(id, a, tier).url);
+      if (id !== 'peng') urls.splice(2, 0, petStill(id));
+      const add = list => {
+        for (const u of list) if (!kept.has(u) && !going.has(u) && !queue.includes(u)) queue.push(u);
+        next();
+      };
+      add(urls.slice(0, 2));
+      later(() => add(urls.slice(2)), 1200);
+    },
     get size() { return kept.size; }
   };
 }

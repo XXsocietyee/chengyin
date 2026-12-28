@@ -147,6 +147,7 @@
 }
 .bt__lead { margin-top: 35rpx; font-size: 77rpx; line-height: 1.16; font-weight: 900; letter-spacing: -.02em; }
 .bt__note { margin-top: 27rpx; font-size: 25rpx; line-height: 1.8; max-width: 481rpx; color: #999; }
+.bt__step { display: flex; align-items: center; gap: 16rpx; }
 .bt__rules { display: flex; flex-wrap: wrap; margin-top: 42rpx; gap: 16rpx; font-size: 23rpx; color: #999; }
 .bt--full .bt__opts { margin: 50rpx 0; }
 .bt--full .bt__opt {

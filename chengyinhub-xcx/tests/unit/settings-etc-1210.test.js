@@ -138,7 +138,7 @@ test('B-B18/B19: 丢弃 → 「丢掉了 X」;使用 → 轻震(不加声音)', 
     assert.equal(bagFeedback('USE', { items: [] }, 5, false), 'use')
     assert.equal(bagFeedback('RECEIVE', { items: [] }, 5, false), '')
   } finally { global.wx = saved }
-  assert.match(read('pages/play/utils/theme-backpack.js'), /bagFeedback\(operation, view, contentId, this\.data\.reducedMotion\);/)
+  assert.match(read('subpackagePass/play/utils/theme-backpack-ops.js'), /bagFeedback\(operation, view, contentId, this\.data\.reducedMotion\);/)
 })
 
 test('B-E5: 通关纪念卡没有里程写「—」,不是假 0 公里', () => {

@@ -30,7 +30,7 @@ test('游玩页 onLoad 首帧带上 readingBig;开关走同一个写入', () => 
   const js = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
   assert.match(js, /require\('\.\/utils\/reading-big\.js'\)/)
   assert.match(js, /reducedMotion: readReducedMotion\(\),\s*\n\s*readingBig: readReadingBig\(\),/)
-  const bp = fs.readFileSync(path.join(ROOT, 'pages/play/utils/theme-backpack.js'), 'utf8')
+  const bp = fs.readFileSync(path.join(ROOT, 'subpackagePass/play/utils/theme-backpack-ops.js'), 'utf8')
   assert.match(bp, /toggleReadingBig\(\) \{[\s\S]{0,120}writeReadingBig\(on\)/)
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8').split('\n')[0]
   assert.match(wxml, /readingBig \? 'play--read-big' : ''/)

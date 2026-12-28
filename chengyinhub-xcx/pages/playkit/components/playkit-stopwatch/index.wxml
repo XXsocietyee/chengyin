@@ -5,10 +5,10 @@
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" style="{{full ? '--pk-stage-bg:#f2f4f6' : ''}}" show="{{show}}" back-label="退出" tries="{{tries}}" used="{{used}}" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
-  <view wx:if="{{full}}" class="watch watch--{{tone}} {{reducedMotion ? 'watch--still' : ''}}" bindtap="onSurface">
+  <view wx:if="{{full}}" class="watch watch--{{tone}} {{reducedMotion ? 'watch--still' : ''}} watch-tapsurface" bindtap="onSurface" hover-class="none">
     <view wx:if="{{phase === 'intro'}}" class="watch__intro">
-      <text>目标</text><view class="watch__goal">{{goal}}<text>秒</text></view>
-      <text>误差</text><view class="watch__margin">±{{marginText}}<text>秒</text></view>
+      <text>目标</text><view class="watch__goal">{{goal}}<text class="watch__unit">秒</text></view>
+      <text>误差</text><view class="watch__margin">±{{marginText}}<text class="watch__unit">秒</text></view>
     </view>
     <view wx:else class="watch__clock" aria-live="polite">
       <view class="watch__digits" aria-role="timer" aria-label="{{hidden ? '数字已隐藏' : big + ' 秒'}}">{{hidden ? '— · —' : big}}</view>
