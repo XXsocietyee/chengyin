@@ -58,7 +58,7 @@ test('摸着的时候喂饼干、扔球、问话、开小游戏、到了下一�
   const z = await open(); z.tap(); z.i.props({ run: hit(null, { road: { now: 4, over: false }, canTouch: true }), data: Object.assign({}, z.data, { leg: Object.assign({}, LEG, { stop: 4 }) }) }); await z.wait(6000); A.deepEqual(z.s.data.star, { n: 1, out: false }); z.tap(); A.deepEqual(z.sent()[1].d.payload, { stop: 4 }); z.ok();
 });
 test('320 宽、四样都在：放得下，可点的地方不小于 44；东西落在屏幕里、不压到托盘', async () => {
-  const css = fs.readFileSync(path.join(__dirname, '../index.wxss'), 'utf8'), slot = /\.rm__slot\{width:(\d+)px;height:(\d+)px;margin-right:(\d+)px/.exec(css).slice(1).map(Number), hand = +/\.rm__part\{width:(\d+)px/.exec(css)[1]; A.ok(slot[0] >= 44 && slot[1] >= 44); A.ok((slot[0] + slot[2]) * 3 + hand <= 320 - 32);
+  const css = fs.readFileSync(path.join(__dirname, '../index.wxss'), 'utf8'), slot = /\.rm__slot\{[^}]*?width:(\d+)px;height:(\d+)px;margin-right:(\d+)px/.exec(css).slice(1).map(Number), hand = +/\.rm__part\{width:(\d+)px/.exec(css)[1]; A.ok(slot[0] >= 44 && slot[1] >= 44); A.ok((slot[0] + slot[2]) * 3 + hand <= 320 - 32);
   for (const [w, h] of [[320, 568], [390, 844]]) for (const at of [0, 1]) { const x = await open(null, { size: { w, h }, leg: { got: true, m: at ? 0 : 300, arrived: !!at } }); A.ok(x.node('rm__part')); x.tap(); x.i.props({ run: hit() }); await x.wait(2500); const m = /3d\((-?\d+)px,(-?\d+)px,0\)/.exec(x.s.data.got).slice(1).map(Number).concat(66); A.ok(m[2] >= 44 && m[0] >= 0 && m[0] + m[2] <= w, w + ' 出屏 ' + m); A.ok(m[1] + m[2] <= h - (h >= 700 ? 34 : 0) - 172 - (at ? 44 : 0) + 24, h + ' 压到底下 ' + m); x.ok(); }
 });
 test('demo：能摸、四种结果、没成、摸过了、没有幸运都有', () => { for (const k of ['能摸', '体力', '生命', '下一掷', '小东西', '没成', '摸过了', '没有幸运']) A.ok(demo.states['摸_' + k], k); });

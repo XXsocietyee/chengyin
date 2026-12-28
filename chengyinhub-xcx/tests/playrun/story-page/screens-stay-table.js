@@ -6,7 +6,7 @@ const NAMES = ['open', 'points', 'map', 'gate', 'read', 'next', 'mid', 'side', '
 const HERE = { solo: 'ending', last: 'ending', over: 'gate', gate2: 'gate' }   // 停的地方 → 屏名，没写的同名
 // 掷骰、球、题先回故事，宠物模式直接问是否离开；重进不主动弹球。
 const BACK = {
-  open: [[], 'open'], points: [[], 'points'], fly: [[], 'fly'], gate: [[], 'fly'], story: [[], 'story'], over: [[], 'gate'], gate2: [[], 'gate'],
+  open: [[], 'open'], points: [[], 'points'], fly: [[], 'fly'], gate: [[], 'fly'], story: [[], 'story'], over: [[], 'story'], gate2: [[], 'gate'],
   duel: [['story'], 'story'], ball: [['story'], 'story'], quiz: [['story'], 'story'], pet: [[], 'story'],
   solo: [['tale'], 'tale'], tale: [[], 'tale'], last: [['tale'], 'ending'], passport: [['tale'], 'ending'],
 }
@@ -39,7 +39,7 @@ module.exports = (style) => {
       await ms(1000); got[name] = [path, [...rows]]
     })
     const w = await visit({ style, at }, []); t.after(() => w.close()); try { await legs(w, NAMES) } finally { t.diagnostic(JSON.stringify(got)) }
-    assert.deepEqual(got, Object.fromEntries(did.map((k) => [k, [BACK[k][0], [BACK[k][1]]]]))); assert.deepEqual(did.slice().sort(), Object.keys(BACK).sort())
+    assert.deepEqual(got, Object.fromEntries(did.map((k) => [k, [BACK[k][0], [BACK[k][1]]]]))); assert.deepEqual(did.slice().sort(), Object.keys(BACK).filter((k) => k !== 'gate2').sort())   // 从完成屏回来就在第二章里了，没有第二道门
     // 走完了再进来的：从最后一屏退回结局正文，点「完成」还到得了护照；没写结局、没有可讲的，也不是空的一页
     const d = () => w.page.data; w.page.openLeaveConfirm(); await w.until(() => screenOf(d()) === 'tale', '退回结局正文'); w.page.onStoryDone(); await w.until(() => w.scene === 'passport', '又到护照')
     w.o.ending = null; await again(w); await w.until(() => w.scene === 'ending', '最后一屏'); w.page.openLeaveConfirm(); await w.until(() => w.scene === 'read', '退回正文'); await ms(1500)

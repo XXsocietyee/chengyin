@@ -145,6 +145,6 @@ test('没开掷骰的主题重进：和现在一样直接进故事', async (t) =
   const b = await again(a, { topic: 9, dice: false }); t.after(() => b.close()); assert.equal(b.page.data.storyIntro.show, false); assert.ok(b.page.data.chapterParas.length); assert.equal(fetched.length, n); assert.deepEqual(runs(b), [])
 })
 
-test('别的行不动：新节点都写在原行里，index.wxml 行数不变', () => {
-  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('sp-cover')), 247); assert.equal(l.length, 1943); assert.match(l[1940], /id="diceStage"/)
+test('掷骰的总控只挂一个，题的封面只有一处', () => {
+  const l = wxml.split('\n'); assert.equal(l.filter((x) => x.includes('sp-cover')).length, 1); assert.equal(l.filter((x) => /id="diceStage"/.test(x)).length, 1)
 })

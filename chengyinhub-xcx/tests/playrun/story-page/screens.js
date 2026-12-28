@@ -71,9 +71,10 @@ const LEGS = {
   /** 读完第一章去第二章：「第一章完成」那一屏，再是第二章的门 */
   async next(w) {
     while (!w.page._chapterTrailNext) await w.stop()
-    w.page.onStoryDone(); const g = () => w.page.data.chapterGate
+    const was = String(w.page.data.chapter.id); w.page.onStoryDone(); const g = () => w.page.data.chapterGate
     await w.until(() => g().show && g().endOnly, '第一章完成'); await stand(w, 'over')
     if (g().endOnly) { await ms(1500); w.page.continueChapterGate() }
+    if (!g().show && String(w.page.data.chapter.id) !== was) return clear(w)   // 完成屏上退出再进：直接在第二章正文里，不再放一遍门
     await w.until(() => g().show && !g().endOnly, '第二章的门'); await stand(w, 'gate2'); await clear(w)
   },
   async mid(w) {

@@ -67,8 +67,8 @@ test('结尾展示副本保留数字、引号和省略号，四套外观仍按�
 
 test('圣诞、未开掷骰、未定与异常回执不改写', async () => {
   const data = { dice: { on: true } }
-  assert.equal(await read({ ...data, carol: true }), res)
-  assert.equal(await read({ dice: { on: false }, carol: false, topicId: 1 }), res)
+  assert.deepEqual(await read({ ...data, carol: true }), { obsolete: true })
+  assert.deepEqual(await read({ dice: { on: false }, carol: false, topicId: 1 }), { obsolete: true })   // 没开掷骰不发请求
   for (const reply of [{ ...res, code: 500 }, { ...res, data: { ...res.data, end: { final: false } } }]) {
     assert.equal(await read(data, reply), reply)
   }

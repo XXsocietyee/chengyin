@@ -61,7 +61,8 @@ function go(s, scene, more) {
 
 // 作者写了「去这几站的路上不弹」，就等下一站再弹；玩家自己要掷的时候照样先恢复
 // 故事里的体力恢复只从背包或玩家主动掷骰进入，不抢徽章和正文。
-const manual = (s) => s.manualSta && s.run.zero.includes('sta') && !s.run.zero.includes('hp');
+// 路上体力空了由玩家自己去背包补；站都走完了还空着，结尾那颗掷不了，就得把球带出来，不然人停在「本章走完」不知道该做什么
+const manual = (s) => s.manualSta && !s.run.road.over && s.run.zero.includes('sta') && !s.run.zero.includes('hp');
 const ballDue = (s) => s.run.zero.length > 0 && (s.want || (!manual(s) && !s.kitTurn)) && (!!s.want || s.run.road.over || !((s.run.place || {}).noBall || []).includes(s.run.road.now));
 
 // 照服务器的状态决定该在哪。杀掉重进、另一台手机改过、每一段演完，都从这里走

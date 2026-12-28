@@ -16,7 +16,7 @@
     <pan-gesture-handler worklet:ongesture="onPan">
     <view class="rp__bar {{sway ? 'is-sway' : ''}} {{gone ? 'is-gone' : ''}}" style="width:{{w || 342}}px" grip="{{grip}}" change:grip="{{drag.grip}}" catchtouchstart="{{drag.down}}" catchtouchmove="{{drag.move}}" catchtouchend="{{drag.up}}" catchtouchcancel="{{drag.up}}">
       <view class="rp__h rp__h{{index}} {{knobOn || gone ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{item.x || 0}}px)">
-        <slider wx:if="{{knobOn && !gone && item.max !== item.min}}" class="rp__range" data-j="{{item.j}}" min="{{item.min}}" max="{{item.max}}" value="{{item.value}}" step="1" disabled="{{sent}}" bindchange="onAdjust" aria-label="{{index ? '体力和幸运之间' : '生命和体力之间'}}" />
+        <slider wx:if="{{knobOn && !gone && item.max !== item.min}}" class="rp__range" data-j="{{item.j}}" min="{{item.min}}" max="{{item.max}}" value="{{item.value}}" step="1" disabled="{{sent}}" bindchange="onAdjust" aria-label="{{index ? '体力和幸运之间' : '心和体力之间'}}" />
         <view aria-hidden="true" class="rp__hk" style="{{hand}}">
           <view class="rp__ar rp__ar--l rp__ar{{index * 2}} {{item.l ? '' : 'is-dim'}}" style="{{arrows[0]}}"></view>
           <view class="rp__ar rp__ar--r rp__ar{{index * 2 + 1}} {{item.r ? '' : 'is-dim'}}" style="{{arrows[1]}}"></view>

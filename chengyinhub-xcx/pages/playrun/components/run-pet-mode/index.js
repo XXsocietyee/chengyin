@@ -68,7 +68,6 @@ Component({
     /* 到站那颗圆钮：没碰过就 1.5 秒跳一下 */
     knock() {
       const d = this.data; if (d.face !== 'arrive' || d.reduced || d.typing) return;
-      if (this.pr) this.tell('halo', { ...this.land(this.pr.d, this.pr.x), big: 4 });
       if (d.part && !d.rest) this.setData({ beat: d.beat === 1 ? 2 : 1 });
     },
     shut() {

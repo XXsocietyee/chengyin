@@ -20,7 +20,9 @@ test('最后一站做完：正文往下带的目标是结尾那颗骰子；滚�
   }
   await sleep(200)
   await w.until(() => w.scene === 'duel' || w.scene === 'story', '故事'); if (p._chapterTrailNext) { p.onStoryDone(); await w.until(() => !p._chapterTrailNext, '最后一章'); await w.door() }
-  await w.go(); await w.give('choice', true); await w.read(); w.shell.onNext(); await w.until(() => w.done.has(8) && p.data.dice.end, '结尾那颗', 9000); await w.until(() => p._quizLed, '落稳', 3000)
+  await w.go(); await w.give('choice', true); await w.read(); w.shell.onNext(); await w.until(() => w.done.has(8), '走完', 9000)
+  if (w.run.zero.includes('sta')) { await w.until(() => w.scene === 'ball', '体力空着，恢复球自己出来', 6000); await w.tap('run-ball'); await w.until(() => !w.run.zero.length && w.scene === 'story', '恢复好') }
+  await w.until(() => p.data.dice.end, '结尾那颗', 9000); await w.until(() => p._quizLed, '落稳', 3000)
   assert.deepEqual(p._quizAhead(), { in: ['#diceEnd'], sel: '.sd-end__at' }); assert.equal(p.data.sheet.show, false)
   assert.equal(require('node:child_process').spawnSync('grep', ['-rl', '_quizNext', X + '/pages'], { encoding: 'utf8' }).stdout, '')
 })

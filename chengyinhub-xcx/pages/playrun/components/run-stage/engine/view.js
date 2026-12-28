@@ -85,7 +85,7 @@ function still(s) {
     if (!d) return { text: run.say[s.kind] || (s.kind === 'end' ? SAY.end : ''), btn: '掷', do: 'roll' };   // 作者没写结尾那句，就没有 say.end
     return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { ...(d.canReroll ? { btn: '再掷', do: 'reroll' } : { btn: '恢复', do: 'heal' }), btn2: '认了', do2: 'accept' }) };
   }
-  if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '再试一次', do: 'heal' };
+  if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
   if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下纪念', do: 'memento' };
   if (scene === 'passport' && b['run-passport']) return { num: run.card ? run.card.serial : '', ...(s.book && !s.shown ? { btn: '回到票夹', do: 'wallet' } : { btn: '再走一条线', do: 'again' }), btn2: '这一趟的记录', do2: 'record' };
   return null;

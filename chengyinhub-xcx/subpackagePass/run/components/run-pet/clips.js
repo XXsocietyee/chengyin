@@ -12,7 +12,7 @@ const COLS = 8, STILL = 4, FADE = 140;
 /* 过了 ms 毫秒该放第几帧。reduced：停在一张不动的 */
 function frameAt(name, ms, reduced) {
   const c = CLIP[name] || CLIP.idle;
-  if (reduced) return Math.min(STILL, c.n - 1);
+  if (reduced) return c.still != null ? c.still : Math.min(STILL, c.n - 1);   // 待机停在包里那张站着的同一帧，真图到了不跳
   let f = Math.floor(Math.max(0, ms) / 1000 * c.fps);
   if (!c.pp) return f % c.n;
   const L = 2 * c.n - 2; f %= L;

@@ -15,7 +15,7 @@ global.Behavior = global.Behavior || ((b) => b);
 const modal = require(at('utils/modal.js'));
 modal.show = (o) => { modals.push({ title: o.title, content: o.content, confirmText: o.confirmText }); o.success({ confirm: true }); };
 const help = require(at('tests/helpers/play-acts.js')).ready('play-help-panel');
-const overlays = require(at('pages/play/utils/play-hud-overlays.js'));
+const overlays = require(at('tests/helpers/play-acts.js')).ready('play-hud-overlays');
 
 function put(data, patch) {
   Object.entries(patch).forEach(([k, v]) => {

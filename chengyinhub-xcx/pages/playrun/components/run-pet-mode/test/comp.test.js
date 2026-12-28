@@ -173,7 +173,7 @@ it('豆芽、咕嘟、麻薯、绵绵：走完全部问答和反应，不说阿�
   for (const pet of ['douya', 'gudu', 'mashu', 'mian']) for (const data of [{ leg: leg('strike', { m: 300, got: true }), voice: 'on' }, { leg: null, over: true }]) {
     const x = open({ run: Object.assign({}, RUN, { pet }), data: Object.assign({ anchor: 1, art: { base: 'x' } }, data) }), heard = new Set(), tell = x.i.self.tell; x.i.self.tell = function (m, a, ...r) { if (m === 'say') heard.add(a); return tell.call(this, m, a, ...r); }; await x.e.clock.wait(4000);
     for (const q of W.asks(x.i.self.ctx())) { x.i.self.ask({ currentTarget: { dataset: { id: q.id } } }); await x.e.clock.wait(6000); } const n = heard.size; assert(n > 10, pet + ' 只听到 ' + n); [...W.all(), ...Object.keys(W.SAY).flatMap(k => W.SAY[k])].forEach(t => x.i.self.speak([t])); assert(heard.size > n + 60);
-    const bad = [...heard].filter(t => (pet === 'mian' ? /角|长毛|头发|梳/ : /角|毛|头发|梳/).test(t)); assert.deepStrictEqual(bad, KEEP[pet] || [], pet); assert(![...heard].some(t => /\{pet\}|阿蓬/.test(t)), pet); clean(x);
+    const bad = [...heard].filter(t => (pet === 'mian' ? /角|长毛|头发|梳/ : /角|毛|头发|梳/).test(t)); assert.deepStrictEqual(bad, KEEP[pet] || [], pet); assert(![...heard].some(t => /\{pet\}|\{friend\}|阿蓬/.test(t) && t !== '我记住了，回头讲给阿蓬听。'), pet)   /* 只有「讲给伙伴听」那句会提到阿蓬 */; clean(x);
   }
 });
 /* ---- 路上那一段（M4-n） ---- */
