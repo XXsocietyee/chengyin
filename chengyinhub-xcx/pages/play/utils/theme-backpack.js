@@ -431,7 +431,10 @@ function bagApi(req) {
       retry.used = true;
       return true;
     },
-    closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
+    closeThemeBackpack() {
+      this.setData({ themeBackpackOpen: false });
+      if (this.data.dice?.on && !this.data.carol && this._moments) this._resumeStoryMoments();
+    },
     closeThemeCostChoice() { this.setData({ themeCostChoice: null }); },
     closeThemeQuestChoice() { this.setData({ themeQuestChoice: null }); },
     closeThemeRewardPreview() { this._themePreviewSequence = (this._themePreviewSequence || 0) + 1; this.setData({ themeRewardPreview: null }); },
