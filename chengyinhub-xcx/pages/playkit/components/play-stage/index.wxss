@@ -339,6 +339,8 @@
   margin: 0; padding: 0; border: 0; border-radius: 24px; box-shadow: 0 18px 50px rgba(0,0,0,.3);
   background: #fff; color: #0b0b0c; font-weight: 600; text-align: left;
 }
+.st--stopwatch .st__stack .st__outcome { box-shadow: 0 5px 16px rgba(0,0,0,.12); }
+.st--modern .st__body::-webkit-scrollbar, .st__paper::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .st__paper { pointer-events: auto; height: 48vh; border-radius: 24px; overflow: hidden; }
 .st__content .st__outcome-imgs { gap: 2px; margin: 0; }
 .st__content .st__outcome-img { display: block; flex: 1; min-width: 0; width: 0; height: 196px; border-radius: 0; }
@@ -373,7 +375,11 @@
 /* 整屏题目只由玩法排一次。保留外观的字体与形状，底色和前景读玩法自己的色组。 */
 .st.st--modern .st__back.cyb--at {
   left: 14px; width: 44px; height: 44px; margin-top: -22px;
-  --cyb-d: 44px; --cyb-bg: rgba(0,0,0,.4); --cyb-ink: #fff;
+  --cyb-d: 44px; --cyb-bg: var(--back-fill, rgba(0,0,0,.4)); --cyb-ink: var(--back-ink, #fff);
+}
+.st--coinflip { --back-fill: #1f1f1f; }
+.st--bingo, .st--diceroll {
+  --back-fill: #fff; --back-ink: #111114;
 }
 .st.st--game {
   --bg: var(--screen-bg, #020204); --ink: var(--screen-ink, #f4f4f6);
@@ -403,6 +409,9 @@
 .st--steps, .st--walk { --screen-ink: #ffbd55; --screen-hi: #ffbd55; }
 .st--blindtaste { --screen-bg: #050505; }
 .st--typein { --screen-bg: #050407; }
+.st.st--typein .st__body, .st.st--shout .st__body { --gk-sel-sh: none; }
+/* 喊完后圆钮外圈不再透过结果层发白，进行中的音量与进度仍用原高亮。 */
+.st--shout.st--lift .st__body { --gk-hi: var(--gk-card); }
 .st--photocheck { --screen-bg: #06050c; }
 .st--stopwatch, .st--diceroll, .st--bingo, .st--dailysign {
   --screen-ink: #111114; --screen-sub: #4d5560; --screen-tile: #fff;
@@ -411,6 +420,10 @@
 .st--stopwatch { --screen-bg: #f1f3f4; }
 .st--diceroll { --screen-bg: #f3f1ef; --pk-embed-bg: initial; }
 .st--bingo { --screen-bg: #c8d3e4; --screen-card: #fff; --screen-sub: #4d6076; }
+.st--bingo.st--lift { background: var(--pk-stage-bg, var(--bg)); }
+.st--bingo .st__board { --gkb-pos: relative; --gkb-ov: visible; overflow-wrap: anywhere; }
+.st--bingo.st--result .st__board { pointer-events: none; }
+.st--bingo.st--lift .st__body { transform: none; pointer-events: auto; }
 .st--dailysign { --screen-bg: #eaebef; }
 .st.st--dailysign, .st.st--objectcard {
   position: fixed; height: auto; background: transparent; pointer-events: none;

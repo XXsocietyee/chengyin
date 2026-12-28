@@ -31,8 +31,14 @@ function shellHeadOf(comp) {
   for (let i = 0; i < 3; i++) {
     owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
     if (!owner || !owner.data) return null;
-    const head = owner.data.shellHead;
-    if (head && typeof head === 'object' && (head.station || head.chapter || head.lead)) return head;
+    const { shellHead: head, kit, inline, carol } = owner.data;
+    if (!head || typeof head !== 'object' || !(head.station || head.chapter || head.lead)) continue;
+    // 即便先挂载题面、后收到新版标记，也不让站名或引子把同一题再写一遍。
+    if (!inline && !carol && kit?.title && ['hangman', 'estimate', 'hidden', 'mixer'].includes(kit.type)) {
+      const text = value => String(value || '').replace(/\s+/g, '');
+      if ([head.station, head.chapter, head.lead].some(line => text(line) === text(kit.title))) return null;
+    }
+    return head;
   }
   return null;
 }
@@ -396,12 +402,26 @@ Component({
       if (!!c.screen !== this.data.screen || (c.game || '') !== this.data.game) {
         this.setData({ screen: !!c.screen, game: c.game || '' });
       }
-      if (this._game !== c.game) {
-        this._game = c.game;
+      // 猜数字还会在故事顶栏写题目，整屏展示期间仅保留调频盘的题目。
+      const titleOwner = c.screen && this._pkHost?.data.kit?.type === 'estimate' ? 'estimate' : c.game;
+      if (this._game !== titleOwner) {
+        this._game = titleOwner;
         this._restoreTitle?.();
         this._restoreTitle = null;
-        if (EYEBROW[c.game] && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
-          if (this._game === c.game) this._restoreTitle = conceal(this.selectOwnerComponent(), EYEBROW[c.game]);
+        const estimate = titleOwner === 'estimate';
+        const selector = estimate ? '.fx-story__kitq' : EYEBROW[titleOwner];
+        if (selector && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
+          if (this._game !== titleOwner) return;
+          let owner = this.selectOwnerComponent();
+          if (estimate) {
+            const host = this._pkHost;
+            owner = host?.selectOwnerComponent?.();
+            if (!owner && typeof getCurrentPages === 'function') {
+              const page = getCurrentPages().slice(-1)[0];
+              if (host && page?.selectComponent?.('#playKit') === host) owner = page;
+            }
+          }
+          this._restoreTitle = conceal(owner, selector);
         });
       }
       if (c.screen) {
@@ -608,14 +628,25 @@ Component({
         if (start && reduced && typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(() => {
           if (run === this._result) this._placePet(run);
         });
-        if (!card || !this.createSelectorQuery) return;
-        this.createSelectorQuery().select('.st').boundingClientRect()
-          .select('.st__content').boundingClientRect().exec(([screen, box]) => {
-            if (!screen || !box || run !== this._result || run.card !== card) return;
-            const room = screen.height - this.data.contentTop - this.data.insetBottom - 68 - 128;
-            const height = Math.min(Math.ceil(box.height), Math.floor(screen.height * .48), Math.max(72, room));
-            this.setData({ paperHeight: height, resultLift: Math.max(0, height - 104) });
-          });
+        const bingo = this.data.game === 'bingo';
+        if ((!card && !bingo) || !this.createSelectorQuery) return;
+        const query = this.createSelectorQuery().select('.st').boundingClientRect();
+        if (card) query.select('.st__content').boundingClientRect();
+        query.exec(([screen, box]) => {
+          if (!screen || (card && !box) || run !== this._result || run.card !== card) return;
+          const edge = screen.height - this.data.insetBottom - 68 - 128;
+          const room = edge - this.data.contentTop;
+          const height = card ? Math.min(Math.ceil(box.height), Math.floor(screen.height * .48), Math.max(72, room)) : 0;
+          const child = bingo && this.selectOwnerComponent();
+          if (!child?.createSelectorQuery) return this.setData({ paperHeight: height, resultLift: Math.max(0, height - 104) });
+          // 九宫格的连线奖励在插槽内。按实际换行后的末行让位，不挪宠物和白卡。
+          child.createSelectorQuery().select('.gk').boundingClientRect()
+            .select('.gres__t').boundingClientRect().exec(([grid, label]) => {
+              if (run !== this._result || run.card !== card) return;
+              const bottom = grid && label ? label.bottom - grid.top : 0;
+              this.setData({ paperHeight: height, resultLift: Math.max(0, Math.ceil(bottom - (edge - height))) });
+            });
+        });
       });
     },
     _placePet(run) {

@@ -48,7 +48,15 @@
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <!-- 有世界底图时顶条画同一张图的最上一截 + 同一层压色(sky-b 复审 P2-2),不再是一条纯色 -->
   <view wx:if="{{skyFull}}" class="st__band" style="{{worldBg ? 'background-image:url(' + worldBg + ')' : ''}}" aria-hidden="true"><view wx:if="{{worldBg}}" class="st__world-tint"></view></view>
-  <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
+  <scroll-view wx:if="{{game === 'bingo'}}" class="st__body" scroll-y enhanced show-scrollbar="{{false}}" type="list"
+               scroll-top="{{outcomeShown ? resultLift : 0}}" scroll-with-animation="{{!reducedMotion}}"
+               style="{{outcomeShown ? 'bottom:' + (insetBottom + 68 + paperHeight + 128) + 'px' : ''}}">
+    <view class="st__board"><slot></slot></view>
+  </scroll-view>
+  <scroll-view wx:elif="{{screen && skyFull}}" class="st__body" scroll-y enhanced show-scrollbar="{{false}}" type="list"><slot></slot></scroll-view>
+  <block wx:else>
+    <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
+  </block>
   <block wx:if="{{!resultAction || !outcomeShown}}">
     <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
   </block>
@@ -75,7 +83,7 @@
         </view>
       </view>
       <view wx:if="{{outcomeCard}}" class="st__outcome st__outcome--{{outcomeCard.kind}} {{outcomeShown ? 'st__outcome--shown' : ''}} {{reducedMotion ? 'st__outcome--reduced' : ''}}" aria-role="region" aria-label="{{outcomeCard.kind === 'pass' ? '成功反馈' : '失败反馈'}}" aria-hidden="{{!outcomeShown}}" aria-live="polite">
-        <scroll-view class="st__paper" scroll-y type="list" show-scrollbar="{{false}}" style="{{paperHeight ? 'height:' + paperHeight + 'px' : ''}}">
+        <scroll-view class="st__paper" scroll-y enhanced type="list" show-scrollbar="{{false}}" style="{{paperHeight ? 'height:' + paperHeight + 'px' : ''}}">
           <view class="st__content">
             <template is="outcomeRows" data="{{outcomeCard: outcomeCard, full: true}}" />
           </view>
