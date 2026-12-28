@@ -4,13 +4,13 @@
 const { createFlow } = require('./flow.js'), { createUi } = require('./ui.js'), { petPort } = require('./pet-port.js'), { puffs, thuds } = require('./puff.js'), thud = require('./thud.js'), { flatDie, flatRest } = require('./flat.js'), { BEAT, IDLE } = require('./beat.js'), { createLamp } = require('./lamp.js'), { createNudge } = require('../../../core/nudge.js'), { createShaker } = require('./shake.js'), { createGuide, G } = require('./guide.js'), touched = require('../../run-open/engine/touched.js'), { BACK, FLY, OUT, keep, BRING, arrow } = require('./ease.js'), { rivalOf } = require('./fields.js'), { mine: layersOf, shrink, fade } = require('./home.js');
 const { qm, qn, qa, capPose } = require('../../run-die/engine/geom.js'), { rgb } = require('../../../skins/index.js'), { sizeOf } = require('../../run-pet/pets.js');
 const { createFlat } = require('../../run-die-film/engine/flat.js'), { makeFilm, restFilm } = require('../../run-die-film/engine/film.js');
-const { fitScale } = require('../../../core/canvas.js');
+const { fitScale, freeCanvas } = require('../../../core/canvas.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
 
 /* 只有内存小、画布一边不能太长的老手机用：骰子在手里、飞、停下都在屏幕下面这一段里（九成多的掷法，test/crop.test.js 量着），只盖这一段能画得更清楚 */
 const LOW = 0.698, EDGE = 20;   // EDGE：框换好要等一拍，骰子离边还有这么远就先换
 
-function createStage(o) {
+function createStage({ canvas: initial, ...o }) {
   const { parts, kind, clock, run, W, H } = o, still = !!o.reduced; let { look, pal, from } = o;
   let hear = null, mate = null, lamp = null, scene, die, rival, dust, grit, view, win = null, past = null, off = false, warming = false, raf = null, last = 0, un = null, out = null, warm = null, frames = 0, spare = null, shared = false, seenDie = o.park ? kind === 'first' : !from, face1 = null, flow = null, nudge = null, wantHold = !!o.hold;
   let seen0 = !from, wiped = false, gone = null, parts3 = [[], []], lensAt = { x: 0, y: 0, z: 1, up: 0 };   // gone：按了返回，正在缩回去
@@ -34,7 +34,7 @@ function createStage(o) {
   };
   /* 画不了、或者数字写不出来（纸本的字自带，不怕）：换成平面的两颗，数字由普通文字写 */
   const plain = () => !scene.film && (!scene.gl || (!scene.pen && scene.skin.kind !== 1));
-  let board = o.canvas; open(board);   // 手上这块画布
+  let board = initial; open(board);   // 手上这块画布
   const need = run && run.need ? run.need[{ first: 'start', mid: 'mid', end: 'end' }[kind]] : 0, theirs0 = rivalOf(need), luck0 = kind === 'first' ? 0 : run && run.stat && run.stat.luck || 0;
   const F = view.dist(view.Y(0.4)), Rd = F - 5, rx = W * Rd / view.f * 0.25;
   const dice = luck => {
@@ -198,14 +198,14 @@ function createStage(o) {
     const b = k && k.body; if (!b || !b.visible || !b.mid || !b.U || !b.screen) return null; const p = b.mid, U = b.U, s = view.proj(p[0], 0, p[2]), c = b.screen();
     return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), brk: k === die ? air.brk : 0, lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face, ink: U.ink.map(n => Math.round(n * 255)), main: k === rival };
   };
-  let bared = false, ebb = null;   // ebb：收场时大骰子多久淡完，地上的影、光、倒影跟着它淡
+  let leaving = false, ebb = null;   // ebb：收场时大骰子多久淡完，地上的影、光、倒影跟着它淡
   const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, theirs0.n), seat(mate), !broke && seat(die, face1)].filter(Boolean).map(q => (ebb ? Object.assign(q, { k: clamp(1 - (clock.now() - ebb.t) / ebb.ms, 0, 1) }) : q))); };
 
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
     if (off) return; if (gone) { press(); goHome(ms); return; } if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return; if (guide.step(ms, flow.st === 'wait', flow.held) && nudge) DO.nudge.start('die');
-    if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
-    else if (warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
+    if (!leaving && ++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
+    else if (!leaving && warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
     if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
     view.dz += (cz - away() - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); if (bring) { bring.t += ms / BRING; const u = Math.min(1, bring.t); view.dx = bring.a + (cx - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet && o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });   // 纸本的地和远处的城跟着镜头动
@@ -299,6 +299,19 @@ function createStage(o) {
     spot = scene.film ? null : spot; if ((scene.film || scene.gl) && !plain() && o.solid) o.solid();
   }
 
+  // 最后一掷可能先交还画布，地面还要淡出。先封住落地、裁切和预热回调，再拆模型。
+  function retire() {
+    if (off) return;
+    off = true;
+    if (raf !== null) clock.caf(raf);
+    raf = null;
+    guide.deaf(); flow.free(); if (nudge) nudge.free();
+    if (spare && spare !== board) freeCanvas(spare);
+    drop3d(); ui.free();
+    parts3.length = 0;
+    board = spare = un = die = rival = dust = grit = null;
+  }
+
   return {
     flow, ui, pet, hand, shake, guide, frame, get scene() { return scene; }, get die() { return die; }, get rival() { return rival; }, get grit() { return grit; },
     /* 挂好停着：程序编好、数字画好、先画两帧，然后一帧都不走。每帧只做一样，玩家在读故事 */
@@ -316,11 +329,11 @@ function createStage(o) {
     dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && (scene.gl || scene.film)) swap(canvas); },
     /* 整屏被进场盖着：步子照走，不画。骰子亮暗趁盖着量完，掀开就是调好的 */
     veil(on) { if (scene.veil) scene.veil(on); },
-    hold(on) { flow.hold(on); }, revive(canvas) { if (!off) spare = canvas; }, get flat() { return !!die.flat; }, get busy() { return raf !== null; }, get gone() { return gone; }, lamp: () => { const w = win || past; return w && w.state; },
-    geo() { const b = pet.box(); return { cam: { dz: view.dz, dx: view.dx }, die: here(), rival: rival.at(), pet: { x: b.x, t: b.top, b: b.bottom, w: b.w, h: b.h } }; },
+    hold(on) { flow.hold(on); }, revive(canvas) { if (!off) spare = canvas; }, get flat() { return !!(die && die.flat); }, get busy() { return raf !== null; }, get gone() { return gone; }, lamp: () => { const w = win || past; return w && w.state; },
+    geo() { if (off) return null; const b = pet.box(); return { cam: { dz: view.dz, dx: view.dx }, die: here(), rival: rival.at(), pet: { x: b.x, t: b.top, b: b.bottom, w: b.w, h: b.h } }; },
     /* 盖在上面的组件要谁做什么：只认真有的方法 */
     cue(who, what, args) {
-      if (gone) return undefined; if (who === 'guide') { guide.open(); return undefined; }
+      if (off || gone) return undefined; if (who === 'guide') { guide.open(); return undefined; }
       if (who === 'cam' && !off) { taken = true; const q = args && args[0] || {}; if (what === 'to') cam(q.dz || 0, q.dx || 0); if (what === 'by') cam(cz + (q.dz || 0), cx + (q.dx || 0)); return undefined; }
       const own = !off && ACTS[who] && ACTS[who][what]; if (own) return own(...(args || []));
       const t = { die, rival, pet }[who]; if (off || !t || typeof t[what] !== 'function' || /^(free|on|land|throw|abort)$/.test(what)) return undefined; if (who === 'pet') theirs = true; return t[what](...(args || []));
@@ -341,11 +354,15 @@ function createStage(o) {
     /* 收到一半才量到正文里那颗在哪（开局时正文刚铺出来）：从现在这儿接着往那边缩，只认第一次 */
     aim(q) { if (off || !gone || gone.to || !gone.seen || gone.t >= BACK || !(q && q.w > 0)) return false; gone.to = { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w }; lift(); return true; },
     /* 交还给故事：路上那颗飞回它原来那个字后面 */
-    leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); eyes(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
+    leave(done) {
+      leaving = true;
+      // 只交还预热持有的那份，仍在呈现的输赢效果自行收灯。
+      if (warm) { warm.free(); warm = null; }
+      if (from && out && out.n && !still && kind === 'mid') { const q = here(); eyes(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
     ebb(ms) { if (!off) ebb = { t: clock.now(), ms }; },
     /* 收场收到一半，画布要让出来：3D 收干净，宠物停在最后那一格接着淡 */
-    bare() { if (off) return; if (raf !== null) clock.caf(raf); raf = null; if (o.pet && o.pet.dice) o.pet.dice([]); drop3d(); bared = true; },
-    free() { if (off) return; off = true; guide.deaf(); flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; pet.lead(false); if (!bared) drop3d(); ui.free(); }
+    bare() { if (off) return; if (o.pet && o.pet.dice) o.pet.dice([]); retire(); },
+    free() { pet.lead(false); retire(); }
   };
 }
 module.exports = { createStage, BEAT };
