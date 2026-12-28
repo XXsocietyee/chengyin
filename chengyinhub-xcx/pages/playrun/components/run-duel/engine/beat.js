@@ -19,5 +19,5 @@ module.exports = {
   NET: { wait: 35000, poke: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
   IDLE: { calm: 3000, first: 3400, gap: [3100, 900], lost: 9000 },   // 等服务器：滚了多久以后碰地都放轻；多久做第一个小动作，之后隔多久换一样
   HINT: { first: 600, taunt: [2000, 2300, 1300, 2200] },
-  SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', wait: '等等……', lost: '没连上，还在试', ask: '认输？', re: '还来？' }
+  SAY: { fool: n => '才 ' + n + '？', end: '最后一次，我陪你掷。', wait: '等等……', lost: '没连上，还在试', ask: '认输？', re: '还来？' }
 };

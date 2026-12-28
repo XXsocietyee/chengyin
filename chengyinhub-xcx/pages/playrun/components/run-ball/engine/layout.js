@@ -2,7 +2,6 @@
 /* 场地：按原型 390×844 的样子铺到任意屏幕。世界单位是「设计像素」，k 是一个单位等于多少 css 像素。
    画布只盖住会动的那一块（最上面的返回键和标题不盖）。 */
 const { fitScale } = require('../../../core/canvas.js'), { fill, big } = require('../../../core/lines.js')
-const { BOX: HP, width } = require('../../run-hp/size.js')
 const TOP = 108, R = 15, GAP = 18   // GAP：两样一起时，中间空几个 css 像素
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 /** 宠物站哪、多大。box 是 run-pet 的 box()（{x 中线, top, bottom, w, h}），也认 run-duel 的 {x, t, b, w, h}；没有就按原型的位置。
@@ -23,15 +22,25 @@ function talkAt(lay, text) {
 function layout(W, H, dpr, job, opt) {
   const { pet: petBox, from, names = {} } = opt || {}
   const k = Math.min(W / 390, H / 720), w = W / k, h = H / k, Y0 = 172, Y1 = h - 28, X0 = 16, X1 = w - 16
-  const row = job.parts.map((p) => { const name = names[p.k] || (p.k === 'hp' ? 'HP' : '体力'); return { k: p.k, name, max: p.cap, n: p.have, left: 0, top: Math.round(140 * k - HP / 2), w: width(name, p.cap) } })
-  row.reduce((x, r) => { r.left = Math.round(x); return x + r.w + GAP }, (W - row.reduce((a, r) => a + r.w + GAP, -GAP)) / 2)
+  // 最多五格用大图形。两种一起恢复时按总宽压缩，飞行和空格共用圆心。
+  const cells = job.parts.reduce((n, p) => n + p.cap, 0)
+  const gap = GAP * (job.parts.length - 1)
+  const size = Math.min(cells > 5 ? 32 : 52, Math.floor((W - 32 - gap) / cells))
+  let x = (W - cells * size - gap) / 2
+  const row = job.parts.map(p => {
+    const name = names[p.k] || (p.k === 'hp' ? 'HP' : '体力')
+    const r = { k: p.k, name, max: p.cap, n: p.have, left: x, top: 140 * k - size / 2,
+      size, w: p.cap * size, cells: Array.from({ length: p.cap }, (_, i) => i) }
+    x += r.w + GAP
+    return r
+  })
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }
   const num = { x: w / 2, y: Math.round(Y0 + (Y1 - Y0) * (h < 780 ? 0.26 : 0.4)) }, ch = H - TOP * k, scale = fitScale(W, ch, dpr)
   const how = num.y + (h < 780 ? 106 : 112)
   return {
     W, H, k, w, h, R, pet: petAt(petBox, k, w, h), start, X0, X1, Y0, Y1, rows: row, num, how,
     keep: [{ x: num.x, y: num.y, w: 196, h: 128 }, { x: num.x, y: how, w: 210 / k, h: 48 / k }],
-    slots: row.map((r) => ({ k: r.k, x: (r.left + HP / 2 - 6) / k, y: 140, cell: HP / 23 / k })),   // 飞到那一颗心上：run-hp 的心往左让了 6
+    slots: row.map(r => ({ k: r.k, x: (r.left + size * (Math.min(r.n, r.max - 1) + .5)) / k, y: 140, cell: size / 23 / k })),
     canvas: { top: TOP * k, width: W, height: ch, pw: Math.floor(W * scale), ph: Math.floor(ch * scale), y: TOP },
   }
 }

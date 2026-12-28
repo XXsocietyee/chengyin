@@ -199,7 +199,7 @@ Component({
         set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
         act: (type, payload) => this.fireAct(type, payload), feel: (name, step) => { this.fireFeel(name, step); if (SOUND[name] && (name !== 'tick' || step !== undefined) /* 赢了推光也发 tick，那些不响 */) sound.play(SOUND[name], { step }); },
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
-        prize: d.prize === true,
+        prize: d.prize === true, intro: d.kind === 'first' && d.prize == null,
         home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });

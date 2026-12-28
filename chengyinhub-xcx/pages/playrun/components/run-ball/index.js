@@ -9,6 +9,7 @@ const { createGame } = require('./engine/game.js')
 const { createPainter } = require('./engine/draw.js')
 const { createShake } = require('./engine/sense.js')
 const { tone } = require('./engine/tone.js')
+const { css } = require('../run-points/engine/solid.js')
 const { canvasClock } = require('../../core/clock.js')
 const { pickCanvas, fitScale, pace, freeCanvas } = require('../../core/canvas.js')
 const { hpName, hpLine, statName } = require('../../core/hp.js')
@@ -79,10 +80,10 @@ Component({
       const my = (this._job = { job, resume }), sk = this._skin()
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: sk.high, ink: sk.ink, paper: sk.paper, how1: sk.how1, arcs: sk.arcs, aria: '', how: false, wag: false, retry: false, canTap: false }, () => { if (this._job === my) this._mount(my, 0) })
+      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: sk.high, slotPics: sk.slotPics, ink: sk.ink, paper: sk.paper, how1: sk.how1, arcs: sk.arcs, aria: '', how: false, wag: false, retry: false, canTap: false }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
-    _skin() { const t = tone(this.data.look, this.data.pal); return { high: t.high, ink: t.ink, paper: t.bg, how1: how(t.look, t.ink, t.light), arcs: art(t.look, { ink: t.ink }, t.light).arcs } },
+    _skin() { const t = tone(this.data.look, this.data.pal); return { high: t.high, slotPics: { hp: css('hp', t.look, t.light), sta: css('sta', t.look, t.light) }, ink: t.ink, paper: t.bg, how1: how(t.look, t.ink, t.light), arcs: art(t.look, { ink: t.ink }, t.light).arcs } },
     _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },
     /** 先量场地，定好画布多高，再拿画布 */
     _mount(my, n) {

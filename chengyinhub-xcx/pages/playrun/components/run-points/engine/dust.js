@@ -1,16 +1,17 @@
-// 骰子碎成的光，飞进心、闪电、星三颗图形；下面一根分三段的实心条，一点一格。光飞到就没了，落定以后画布上只有图形和条。
+// 骰子里的光逐格落进横杠；上面的心、闪电、星和数字随之亮起。光飞到就没了，落定以后画布上只有图形和条。
 // 只有数和一块二维画布，不碰 wx。位置都是屏幕坐标，时间都是秒。落定一次到位：不来回摆，停了一个像素都不动，只有三颗图形自己轻轻地动。
-const { KS, TINT, BOX, LONG, stamp, css, stack, block, print, svg } = require('./solid.js');
+const { KS, TINT, BOX, LONG, stamp, css, layers, block, print, svg } = require('./solid.js');
 const { home: ease } = require('../../run-duel/engine/ease.js');      // 和样式里 .rp__col 那条是同一条，图形和它旁边的数字才走在一起
-const BAR = 76, TOP = 94, TALL = 30, G = 1.9, SEAM = 2, HAND = [13.6, 29, 5];      // 把手那一条多高；数字那一排在它上面多少；条多粗；条和把手的一格材质几像素；两格中间的细缝；把手几格宽、几格高、圆角
-/* 节奏都在这儿：碎开以后 first 秒第一颗蹦出来，隔 next 秒下一颗，pop 弹多久，它的点数 tally 秒里数完；bar 秒条开始长，grow 秒长完，每格 cell 秒；fly 光飞多久 */
-const T = { first: 0.27, next: 0.12, pop: 0.2, tally: 0.12, bar: 0.54, grow: 0.22, cell: 0.12, fly: 0.24, slide: 0.16, beat: 0.22, away: 0.26 }, EACH = 48;
+const BAR = 76, TOP = 49, TALL = 30, G = 1.9, SEAM = 2, HAND = [13.6, 29, 5];      // 把手那一条多高；图标和名字那一排的上沿；条多粗；条和把手的一格材质几像素；两格中间的细缝；把手几格宽、几格高、圆角
+/* 节奏都在这儿：first、next、pop 控制三颗图标；bar 到 bar + grow 逐格出发，飞 fly 秒落地，cell 秒展开 */
+const T = { first: 0.24, next: 0.06, pop: 0.2, bar: 0.06, grow: 0.56, cell: 0.06, fly: 0.33, slide: 0.16, beat: 0.22, away: 0.26 }, EACH = 144;
 /* 三颗自己怎么动：心跳一下（原地变大），闪电亮一下，星转一点再回来。every 隔多久，last 动多久，much 多少 */
 const LIVE = { hp: { every: 1.1, last: 0.34, much: 0.07 }, sta: { every: 2.7, last: 0.3, much: 0.5 }, luck: { every: 3.4, last: 2.2, much: 0.24 } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3), hump = u => (u <= 0 || u >= 1 ? 0 : Math.pow(Math.sin(Math.PI * u), 2)), n2 = z => Math.round(z * 100) / 100;
 
 /* 条里的一格：只要填的那几层，外面的光和影子不要，不然细缝会糊上；星尘、城市里面的亮压淡，不然看着像镶了边 */
-const cell = (k, w, look, light) => [block(w / G, TALL / G, Math.min(1.8, w / G * 0.3)), stack(k, look, light).filter(l => !l.w && l.d !== 'dot').map(l => (/cyber|stardust/.test(look) && l.z && l.a ? { ...l, a: l.a * 0.22 } : l))];
+const BAR_INK = { hp: '#ff453a', sta: '#f0b414', luck: '#34c759' };
+const cell = (k, w, look, light) => [block(w / G, TALL / G, Math.min(1.8, w / G * 0.3)), layers(BAR_INK[k], TINT.dark[k][1], look, light, k).filter(l => !l.w && l.d !== 'dot').map(l => (/cyber|stardust/.test(look) && l.z && l.a ? { ...l, a: l.a * 0.22 } : l))];
 /** 普通视图用的六张：三颗图形，三种格 */
 const pics = (look, light) => KS.reduce((a, k) => { a[k] = css(k, look, light); const [F, q] = cell(k, 24, look, light); a['b-' + k] = svg(F, q, 24 / G, TALL / G); return a; }, {});
 
@@ -22,32 +23,35 @@ function createDust(o) {
   /* 图形：x 从 a 走到 b，s 什么时候开始走；at 什么时候蹦；n 数到几；beat 胀（1）还是缩（-1），从 b0 开始 */
   const heads = KS.map((k, j) => ({ k, a: spot(j), b: spot(j), s: -9, at: T.first + T.next * j, n: 0, beat: 0, b0: -9 })), at = q => q.a + (q.b - q.a) * ease((age - q.s) / T.slide), place = at;
   /* 格：s 什么时候开始挪。过线当场换色，不调中间色 */
-  const bars = Array.from({ length: N }, (_, i) => ({ k: kind(i), a: lay.mid(i, v), b: lay.mid(i, v), s: -9, at: T.bar + T.grow * i / N })), nudge = { k: '', s: -9 };
+  const bars = Array.from({ length: N }, (_, i) => ({ k: kind(i), a: lay.mid(i, v), b: lay.mid(i, v), s: -9, at: T.bar + T.grow * i / Math.max(1, N - 1) + T.fly })), nudge = { k: '', s: -9 };
   let dots = true, was = [], ck = 0;
   const grown = (at, long) => (o.still || o.ready ? 1 : out((t - at) / long));
   function smash() {
     t = 0; grains = [];
-    heads.forEach((q, j) => {
-      if (!v[q.k]) return;      // 一点都没有的那颗没有光飞过去
-      for (let n = 0; n < EACH; n++) {
-        const a = rand() * 6.283, r = Math.sqrt(rand()) * die.r * 0.9, sp = 90 + 330 * rand();
-        grains.push({ j, k: q.k, x: die.x + Math.cos(a) * r, y: die.y + Math.sin(a) * r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 130, s: 1 + rand() * 1.6, end: q.at + (rand() - 0.6) * 0.1, g: null });
-      }
-    });
+    // 光束跟着每一格走。总粒子数固定，二十点也不增加绘制量。
+    for (let n = 0; n < EACH; n++) {
+      const j = n % N, q = bars[j], a = rand() * 2 * Math.PI, r = Math.sqrt(rand()) * die.r * .75;
+      grains.push({ j, k: q.k, x: die.x + Math.cos(a) * r, y: die.y + Math.sin(a) * r,
+        s: 1 + rand() * 1.6, end: q.at });
+    }
   }
   function step(dt) {
     age += dt; if (t >= 0) t += dt;
     grains = grains.filter(g => {
       if (t >= g.end) return false; const u = (t - g.end + T.fly) / T.fly;
-      if (u < 0) { const k = Math.exp(-dt * 4.4); g.vx *= k; g.vy = g.vy * k + 60 * dt; g.x += g.vx * dt; g.y += g.vy * dt; return true; }
-      if (!g.g) g.g = [g.x, g.y]; g.x = g.g[0] + (bx + at(heads[g.j]) - g.g[0]) * (u * (2 - u) * 0.55 + u * u * 0.45); g.y = g.g[1] + (iy - g.g[1]) * u * u; return true;
+      if (u < 0) return true;
+      if (!g.g) g.g = [g.x, g.y];
+      g.x = g.g[0] + (bx + at(bars[g.j]) - g.g[0]) * u * (2 - u);
+      g.y = g.g[1] + (mid - g.g[1]) * u * u;
+      return true;
     });
     if (!over && t >= 0) {
-      heads.forEach(q => {
-        if (t >= q.at && !q.on) { q.on = true; o.pop(q.k); }
-        while (q.on && q.n < v[q.k] && t >= q.at + T.tally * (q.n + 1) / v[q.k]) { q.n++; o.count(q.k); }
+      heads.forEach(q => { if (t >= q.at && !q.on) { q.on = true; o.pop(q.k); } });
+      bars.forEach(q => {
+        if (q.on || t < q.at) return;
+        q.on = true; heads[KS.indexOf(q.k)].n++; o.count(q.k);
       });
-      if (t >= T.bar + T.grow + T.cell && !grains.length && heads.every(q => t >= q.at + T.pop && q.n >= v[q.k])) { over = true; age = 0; heads.concat(bars).forEach(q => { q.s = -9; }); o.all(); }
+      if (t >= T.bar + T.grow + T.fly + T.cell && !grains.length) { over = true; age = 0; heads.concat(bars).forEach(q => { q.s = -9; }); o.all(); }
     }
     if (up) gone = Math.min(1, gone + dt / T.away);
     moving = !over || up || age < 0.25 || heads.some(q => age - q.s < T.slide || age - q.b0 < T.beat) || bars.some(q => age - q.s < T.slide) || age - nudge.s < T.beat;
@@ -100,7 +104,7 @@ function createDust(o) {
       }
       was = all; const put = (im, q, a) => { if (a > 0.01) { c.globalAlpha = Math.min(1, a); c.drawImage(im, -q[3] / 2, -q[4] / 2, q[3], q[4]); } };
       todo.forEach(q => { if (!q[5]) return; c.translate(q[1], q[2]); if (q[6]) c.rotate(q[6]); put(q[0], q, q[5]); if (q[7]) put(q[8], q, q[7]); c.setTransform(k, 0, 0, k, 0, 0); c.translate(0, -top); });
-      c.globalAlpha = 1; grains.forEach(g => c.drawImage(spr.dot[g.k], g.x - g.s * 2, g.y - g.s * 2, g.s * 4, g.s * 4));
+      c.globalAlpha = 1; grains.forEach(g => g.g && c.drawImage(spr.dot[g.k], g.x - g.s * 2, g.y - g.s * 2, g.s * 4, g.s * 4));
     },
     /** 画布收掉时叫：小图还掉，再画会重做 */
     free() { ck = 0; if (!spr) return; [].concat(...KS.map(n => [spr[n], spr.lit[n], spr.bar[n], spr.dot[n]])).forEach(q => { q.width = q.height = 1; }); if (o.art) o.art.id = o.art.spr = null; spr = null; },

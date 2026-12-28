@@ -10,7 +10,7 @@ const { BACK, FADE } = require('../../run-duel/engine/ease.js');
 
 const n2 = v => Math.round(v * 100) / 100;
 const WAIT = 8000, UNDER = 34 + 64 + 22 + BAR, BOX = 192;    // UNDER：把手那一条的上沿离屏幕底多高；BOX：数字和这一条多高
-const CRACK = 130, SOON = 320, SWAY = 560, IDLE = 4000, SHOWS = 2;      // 骰子亮一下就碎；能拖以后再等这么久按钮才出来；两根把手一起晃多久、隔多久没人碰再晃、最多晃几次
+const SOON = 320, SWAY = 560, IDLE = 4000, SHOWS = 2;      // 能拖以后再等这么久按钮才出来；两根把手一起晃多久、隔多久没人碰再晃、最多晃几次
 const CLAP = 930, CHAT = 1300, SAID = 2800;      // 宠物张手拍一下（cheer 正好一遍）、接着看着你说话（talk）、那句话留多久
 
 /** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail), paint(dust) 光点变了，画一遍} */
@@ -33,7 +33,11 @@ function createPoints(o) {
   /* 第 j 个把手往 d 那边还动不动得了 */
   const free = (j, d) => !D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + d, caps));
   /* 把手：x 是它的位置，l r 左右还动不动得了。手里拿着的那一根由渲染层挪 */
-  const knobs = () => lay.knobs(v).map((x, j) => ({ x: n2(x), l: free(j, -1), r: free(j, 1) }));
+  const knobs = () => lay.knobs(v).map((x, j) => {
+    const at = q => j ? q.hp + q.sta : q.hp;
+    return { x: n2(x), l: free(j, -1), r: free(j, 1), value: at(v),
+      min: at(D.move(v, j, 0, caps)), max: at(D.move(v, j, N, caps)) };
+  });
   /* 画布只要下面 580：骰子炸开、落下来、散掉都在里面，最高的还差 48（test/points.test.js 量着） */
   const room = () => ({ top: Math.max(0, view.H - 580), tall: Math.min(580, view.H) });
   const can = k => !D.same(v, D.add(v, k, caps));
@@ -56,21 +60,22 @@ function createPoints(o) {
     cue('cam', 'to', { ...CAM }); cue('pet', 'act', 'cheer', p.reduced ? CLAP + CHAT : CLAP); const say = () => { if (st === 'pour' || st === 'free') cue('pet', 'say', (p.data && p.data.deal) || petSay('deal', p.pet), { ms: SAID }); };
     L.later(CLAP, () => { if (!p.reduced) cue('pet', 'act', 'talk', CHAT); say(); }, true);      // 手放下来、站定了才开口，气泡不盖脸
     set({ on: true, gone: false, w: lay.w, size: lay.size, icon: lay.icon, digs: Array.from({ length: Math.max(caps.hp, caps.sta, caps.luck) + 1 }, (_, i) => ({ i })), ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false, sway: false });
-    /* 台上只剩它和这一条：你的碎掉，它那颗收走。退出再进来（骰子那边还没有位置）不再碎第二次，直接摆好；网页也是 */
+    /* 光落完后骰子变暗。重进时若没有骰子的位置，直接摆好。 */
     if (p.reduced || !(slip || stood || (p.geo && p.geo.die))) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !!p.reduced && !loose().length }); if (!p.reduced) { cue('pet', 'hop', 1); live0 = clock.now() + SOON; run(); } return; }
     st = 'pour'; count = { hp: 0, sta: 0, luck: 0 }; walk = { from, mid, t: 0, k: 0 };
     shape(false); draw();
     cue('die', 'heat', 1); cue('rival', 'vanish', 300);
-    L.later(CRACK, () => { dust.smash(); cue('die', 'smash'); cue('pet', 'hop', 1); io.feel('slam'); });
+    dust.smash(); cue('pet', 'hop', 1); io.feel('slam');
     run();
   }
   const run = () => { last = clock.now(); if (!raf) raf = clock.raf(loop); };
   /* 一颗图形蹦出来；它的数字跟着一下一下数上去 */
   function pop() { io.feel('tick'); set({ cols: cols(count) }); }
-  function add1(k) { count[k]++; set({ cols: cols(count) }); }
+  function add1(k) { count[k]++; io.feel('drag'); set({ cols: cols(count) }); }
   /* 全停稳了：能拨，把手晃一下；再过一会儿按钮才浮上来 */
   function open() {
     if (st !== 'pour') return;
+    cue('die', 'smash', { dim: true });
     st = 'free'; count = null; rush = 1; L.calm(); live0 = clock.now(); draw(); set({ knobOn: true });
     L.later(SOON, () => { if (st === 'free') set({ ready: true }); });
   }
@@ -175,6 +180,12 @@ function createPoints(o) {
     },
     move(x) { if (hold && st === 'free') { pull(x); flush(); } },
     up() { if (!hold) return; const was = hold.v; hold = null; set({ grab: -1, knobs: knobs(), cols: cols(v) }); if (st === 'free' && v !== was) keep(); flush(); },
+    adjust(j, position) {
+      if (st !== 'free' || hold || (j !== 0 && j !== 1) || !Number.isInteger(position)) return;
+      touch();
+      if (change(D.move(v, j, position, caps))) { keep(); draw(); }
+      flush();
+    },
     add(k) { if (st === 'pour') return hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touch(); if (change(D.add(v, k, caps))) keep(); draw(); flush(); },
     go() { if (st === 'pour') return hurry(); if (st === 'sent') return io.feel('drag');      // 等的时候再点：不重发，轻轻应一下
       if (st !== 'free' || !ui.ready) return; send(); flush(); },

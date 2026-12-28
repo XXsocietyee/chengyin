@@ -92,8 +92,16 @@ function createFlow(o) {
       later(BEAT.fly, () => { emit('ui', 'arrived'); emit('die', 'show'); feel(kind === 'end' ? 'slam' : 'bounce'); pet('flinch', kind === 'end' ? 1 : 0.6); later(BEAT.ready[kind], ready); });
     }); else later(BEAT.ready[kind], ready);
   }
-  /* 开口那句。作者写过的照旧；赢了真会拿到东西（o.prize）才许诺，不知道就只说门槛，路上照服务器那句 */
-  const opening = () => S.say || (kind === 'end' ? SAY.end : kind === 'first' ? words(o.prize ? 'startPrize' : 'startPlain', o.who, { n: S.need }) : o.prize ? words(S.won ? 'midAgain' : 'midFirst', o.who) : S.stock);
+  // 故事页开局沿用服务器门槛和原话。单独指定奖励的较量仍用各自的台词。
+  function opening() {
+    if (S.say) return S.say;
+    if (kind === 'end') return SAY.end;
+    if (kind === 'first') {
+      if (o.intro && S.stock) return S.stock;
+      return words(o.prize ? 'startPrize' : 'startPlain', o.who, { n: S.need });
+    }
+    return o.prize ? words(S.won ? 'midAgain' : 'midFirst', o.who) : S.stock;
+  }
   function ready() {
     if (st !== 'in') return; if (shut) { due = true; return; } due = false;
     say(opening(), 0); pet('act', 'talk', 1300);
@@ -294,7 +302,11 @@ function createFlow(o) {
     const left = end - t, still = late && left < 440 + BIG.fast + BIG.out;
     if (late) base = t;
     big = { at: base === null ? t : base, off: 0, end: late ? end : Infinity }; emit('ui', 'big', still ? { ...d, still } : d);
-    if (!d.ok && kind !== 'end' && !asks(d)) later(BIG.talk, () => say(words(kind === 'first' ? 'startLost' : 'midLost', o.who), 0), true);      // 输了马上接一句；还能再掷就先不说「归我了」，等它问完
+    if (!d.ok && kind !== 'end' && !asks(d)) {
+      const tuck = kind === 'first' && o.intro && S.stock && !S.say;
+      const line = tuck ? '先不给，路上再问我。' : words(kind === 'first' ? 'startLost' : 'midLost', o.who);
+      later(BIG.talk, () => say(line, 0), true);
+    }
     const hold = BIG.in + BIG.rest;
     later(late ? Math.min(hold, left - (still || reduced ? 0 : BIG.out)) : hold, hide, true);
     if (kind === 'end' && !asks(d)) later(BIG.in + BIG.rest + BIG.out + BEAT.bow, won, true);      // 后面接结局：不等输赢那段演到底，大字没了就收

@@ -62,7 +62,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       if (e > 0) one(c, k, q.x, q.y + (V.still ? 0 : Math.sin(V.now / 420 + q.x) * 2), S0 * (0.5 + 0.5 * e), e)
       if (u < 1) one(c, k, q.px, q.py, S0 * (1 + 0.7 * ez(u)) * 0.82, 1 - u)
     })
-    if (V.fly >= 0) { const u = V.fly * V.fly * (3 - 2 * V.fly); lay.slots.forEach((o, i) => { const x0 = lay.num.x + (lay.slots.length > 1 ? (i ? 80 : -80) : 0); one(c, o.k, x0 + (o.x - x0) * u, lay.num.y + (o.y - lay.num.y) * u, S1 + (o.cell - S1) * u, Math.min(1, V.fly * 6)) }) }
+    if (V.fly >= 0 && !V.still) { const u = V.fly * V.fly * (3 - 2 * V.fly); lay.slots.forEach((o, i) => { const x0 = lay.num.x + (lay.slots.length > 1 ? (i ? 80 : -80) : 0); one(c, o.k, x0 + (o.x - x0) * u, lay.num.y + (o.y - lay.num.y) * u, S1 + (o.cell - S1) * u, Math.min(1, V.fly * 6)) }) }
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
     const b = V.b, v = Math.hypot(b.vx, b.vy), st = Math.min(0.22, v / 6500)

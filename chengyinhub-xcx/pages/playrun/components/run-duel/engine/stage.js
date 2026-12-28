@@ -52,7 +52,7 @@ function createStage({ canvas: initial, ...o }) {
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons, edge: () => Math.max(...[die].concat(mate || []).map(k => { const c = k.at(); return c.x + c.r; })) });
   const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => { const b = view.bob; view.bob = 0; const s = view.proj(...a); view.bob = b; return s; }, Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall, o.who, () => lensAt, still), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
-  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
+  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, intro: o.intro, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
   const HOME = [F, -W * F / view.f * 0.1], pose = { d: HOME[0], x: HOME[1], sq: 0, ln: 0, v: 5, eye: false }, at = pet.here; at.d = HOME[0]; at.x = HOME[1];
@@ -227,12 +227,17 @@ function createStage({ canvas: initial, ...o }) {
     if (age > BEAT.door || still || !seen0) { if (scene.hid && flow.st === 'wait' && !flow.held && !lamp.read) scene.ink(); scene.tick(ms); } if (off) return; if (wiped) { wiped = false; scene.draw(); } fit(); press(); pet.fit(ms); pet.sync(); pet.next(); lamp.step(dt, die.pos, at); 
     if (!still) pet.step(dt); ui.step(ms, crown(), rise(), beside()); extra(); if (die.flat) ui.flats(trio().map(face)); ui.flush();
   }
-  /* 分点那一屏：你那颗当场碎掉（光点由 run-points 画），影子、脚边的光一起没，扬一点尘；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
+  /* 分点那一屏：光点由 run-points 画，落定后收起灯光；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
   let peek = null, broke = false, melt = null, slept = 0; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
     die: {
-      smash() { if (broke) return; broke = true; show(die, false); lamp.off(); if (past) past.leave(120, true); if (!still) dust.add(die.pos.x, die.pos.z, 4); },
+      smash(options) {
+        if (broke) return;
+        broke = true; lamp.off(); if (past) past.leave(120, true);
+        if (options && options.dim) die.heat(0);
+        else show(die, false);
+      },
       face(t, q) { ui.take(); face1 = t; return die.face(t, q); },
-      /* 碎掉的那颗缩到幸运上方。只换一次投影，连续拨动接着上一次转。 */
+      /* 台上的那颗缩到幸运上方。只换一次投影，连续拨动接着上一次转。 */
       preview(n) {
         if (!broke) return;
         if (!peek) { if (!die.flat) die.reset(); peek = shrink(scene, parts3[0], here(), true); }

@@ -60,7 +60,7 @@ Component({
       /* 手里拿着的时候把手、数字归渲染层：拿起、放下各送一次，中间一次都不送 */
       if (g && g[0] >= 0) { if (q.cols || q.knobs) { this._owe = true; delete q.cols; delete q.knobs; } } else if (this._owe) { this._owe = false; q.cols = last.cols; q.knobs = last.knobs; }
       const k = Object.keys(q); if (!k.length) return; const only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
-      if (q.knobs) v.knobs = q.knobs.map((x, j) => ({ j, x: x.x, l: x.l, r: x.r }));   // 要有自己的 key：Skyline 不认 index，会不重画
+      if (q.knobs) v.knobs = q.knobs.map((x, j) => ({ j, ...x }));   // 要有自己的 key：Skyline 不认 index，会不重画
       if (q.cols || q.knobs || q.grab !== undefined || !g) v.grip = this._sky || !g ? '' : this._grip().join();
       if (only('sway')) this.setData({ sway: v.sway });
       else if (only('cols')) this.setData({ cols: v.cols, grip: v.grip }, sent);
@@ -108,6 +108,7 @@ Component({
     },
     onMove(e) { if (!this._flow) return; if (this._sky) this._solo = e.touches.length < 2; this._slide(this._x(e)); },
     onUp(e) { if (!this._flow) return; if (this._sky && e && e.type === 'touchcancel') { this._skyCut(); return; } this._cut = false; clearTimeout(this._cutAt); this._flow.up(); },
+    onAdjust(e) { if (this._flow) this._flow.adjust(Number(e.currentTarget.dataset.j), e.detail.value); },
     onAdd(e) { if (this._flow) this._flow.add(e.currentTarget.dataset.k); },
     onGo() { if (this._flow) this._flow.go(); },
     onHurry() { if (this._flow) this._flow.hurry(); },

@@ -53,7 +53,7 @@ function createOpen(o) {
     const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - (p.safe || 0) - (view.H < 620 ? 26 : 44) - 42 - lines.length * size * 0.62);
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', low: view.H < 620, bye: false, leadText: lines.join('，'), leadSize: size,
-      lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
+      lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map(t => ({ id: i, t, ms: 450 + 42 * i++ })) })) });
     const full = p.reduced ? 900 : Math.max(0, ...ui.lead.map(l => l.chars.length ? l.chars[l.chars.length - 1].ms + 960 : 0));
     L.later(full + READ, () => bye(() => cue('guide', 'open')), true);
   }

@@ -10,7 +10,7 @@ const rng = require('../../../core/rng.js')
 const { home, BACK } = require('../../run-duel/engine/ease.js')
 const { hpLine } = require('../../../core/hp.js')
 const WAIT = 8000, AGAIN = [2000, 4000, 8000], TRY = 30000   // 多久算没回；隔多久自己再交；半分钟以内不让人动手
-const NUMB = 4500, ASKED = 30000, FLY = 600
+const NUMB = 4500, ASKED = 30000, FLY = 460
 const SAY = {
   hp: ['没{hp}了。让球碰边，数到 0！', '活过来了！'], sta: ['走不动了。让球碰边，数到 0！', '有劲了，走！'], all: ['都没了。让球碰边，数到 0！', '活过来了，走！'],
   none: '感觉不到摇，可以点按弹球', denied: '未获授权，可以点按弹球', retry: '没连上，再试一次！',
@@ -33,11 +33,14 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
 
   function on(kind, d) {
     if (kind === 'wall') { if (d.v > 420) feel('wall') }
-    else if (kind === 'bit') feel('hit')
+    else if (kind === 'bit' && sim.left > 2) feel('hit')
     else if (kind === 'count') { pop = 1; emit('count', d.left) }
-    else if (kind === 'ten') { if (d.left) { big = 1; feel('heal'); pet('act', 'cheer', 700) } }
-    else if (kind === 'pet') { pet('act', 'poke', 600); pet('hop', 1) }
-    else if (kind === 'over') full()
+    else if (kind === 'ten') { if (d.left) { big = 1; if (now !== buzz) feel('hit'); pet('act', 'cheer', 700) } }
+    else if (kind === 'pet') {
+      // 踢球只应答已经在动的球。不中断连续摇动，也不让落场的碰撞自行起球。
+      if (sim.live) emit('feel', 'kick')
+      pet('act', 'poke', 600); pet('hop', 1)
+    } else if (kind === 'over') full()
   }
   /** 数到 0：心当场飞上去，同时就交。交得太快服务器不收，等够了再交 */
   function full() { go('fly'); if (tapping) emit('retry', false); hush(); tell(false); feel('heal'); const left = job.wait - now; if (left > 0) at(left, ask); else ask() }

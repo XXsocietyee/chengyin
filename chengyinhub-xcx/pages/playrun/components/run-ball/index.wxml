@@ -6,7 +6,9 @@
   <text class="rb__sr" aria-role="status" aria-live="polite">{{aria || labels[run.zero[1] ? 'all' : run.zero[0]] || ''}}</text>
   <view wx:if="{{high}}" class="rb__high" style="opacity:{{high}}" aria-hidden="true"></view>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
-  <view wx:for="{{rows}}" wx:key="k" class="rb__stat" style="left:{{item.left}}px;top:{{item.top}}px"><run-hp k="{{item.k}}" n="{{item.n}}" max="{{item.max}}" name="{{item.name}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" calm dim /></view>
+  <view wx:for="{{rows}}" wx:key="k" class="rb__stat" style="left:{{item.left}}px;top:{{item.top}}px" aria-role="text" aria-label="{{item.name}} {{item.n}} / {{item.max}}">
+    <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="*this" class="rb__slot {{cell < item.n ? 'is-full' : ''}}" style="width:{{item.size}}px;height:{{item.size}}px;{{slotPics[item.k]}}" aria-hidden="true"></view>
+  </view>
   <view class="rb__how rb--{{look}} {{how ? '' : 'is-off'}}" style="top:{{howTop}}px;color:{{how1}};--ink:{{how1}};--paper:{{paper}};transform:scale({{k}})" aria-role="status" aria-label="{{how ? '摇一摇手机' : ''}}">
     <view class="rb__phb"><image class="rb__arcs {{wag ? 'is-go' : ''}}" src="{{arcs}}" /><view class="rb__ph {{wag ? 'is-go' : ''}}"><view class="rb__ph1"></view><view class="rb__ph2"></view></view></view>
     <text class="rb__shake">摇一摇手机</text>
