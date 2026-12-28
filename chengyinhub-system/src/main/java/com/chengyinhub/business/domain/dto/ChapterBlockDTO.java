@@ -1,5 +1,6 @@
 package com.chengyinhub.business.domain.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -20,8 +21,19 @@ public class ChapterBlockDTO implements Serializable
 {
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "块类型：text / node / image / audio / dream / mood / thought / voice / odd / reveal / divider / gallery / branch / cap / line", example = "text")
+    @Schema(description = "块类型：text / node / image / audio / dream / mood / thought / voice / odd / reveal / divider / gallery / branch / cap / line / storyPickup", example = "text")
     private String type;
+
+    /** 正文后的展示标记，不是物品发放指令。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private JsonNode storyPickup;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private JsonNode item;
+
+    public JsonNode getStoryPickup() { return storyPickup; }
+    public void setStoryPickup(JsonNode storyPickup) { this.storyPickup = storyPickup; }
+    public JsonNode getItem() { return item; }
+    public void setItem(JsonNode item) { this.item = item; }
 
     @Schema(description = "文本块正文；仅 type=text 时有效")
     private String content;

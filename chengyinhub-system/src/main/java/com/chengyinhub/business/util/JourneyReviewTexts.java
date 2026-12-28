@@ -74,6 +74,17 @@ public final class JourneyReviewTexts {
         }
     }
 
+    public static List<Entry> collectCast(JsonNode raw) {
+        List<Entry> entries = new ArrayList<>();
+        JsonNode cfg = raw != null && raw.isTextual() ? parse(raw.asText()) : raw;
+        if (cfg == null) return entries;
+        for (JsonNode member : cfg.path("cast")) {
+            add(entries, "角色职业", member.get("identity"));
+            for (JsonNode clue : member.path("clues")) add(entries, "角色介绍", clue.get("text"));
+        }
+        return entries;
+    }
+
     public static List<Entry> collectChapters(List<ChapterDTO> chapters) {
         List<Entry> entries = new ArrayList<>();
         if (chapters == null) return entries;
@@ -379,6 +390,7 @@ public final class JourneyReviewTexts {
             case "sayEnd": return "掷骰「结尾掷之前说的话」";
             case "clue": return "掷骰「线索」";
             case "miss": return "掷骰「路上没掷过接的那句」";
+            case "lostLines": return "掷骰「路上掷输后的故事」";
             case "side": return "掷骰「支线」";
             case "win": return "掷骰「圆满的收尾」";
             case "lose": return "掷骰「遗憾的收尾」";
@@ -520,6 +532,8 @@ public final class JourneyReviewTexts {
                     continue;
                 }
                 String prefix = plainBlockPrefix(index + 1, block.getType());
+                if ("storyPickup".equals(block.getType()) && block.getItem() != null)
+                    add(entries, prefix + ".item.name", block.getItem().get("name"));
                 add(entries, prefix + ".content", block.getContent());
                 add(entries, prefix + ".who", block.getWho());
                 add(entries, prefix + ".title", block.getTitle());
@@ -563,6 +577,8 @@ public final class JourneyReviewTexts {
                 continue;
             }
             String prefix = plainBlockPrefix(chapterNumber, block.path("type").asText(""));
+            if ("storyPickup".equals(block.path("type").asText()))
+                add(entries, prefix + ".item.name", block.path("item").get("name"));
             add(entries, prefix + ".content", block.get("content"));
             add(entries, prefix + ".who", block.get("who"));
             add(entries, prefix + ".title", block.get("title"));

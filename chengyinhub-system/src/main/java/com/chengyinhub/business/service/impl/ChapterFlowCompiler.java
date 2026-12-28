@@ -5,8 +5,10 @@ import com.chengyinhub.business.domain.dto.ChapterDTO;
 import com.chengyinhub.business.domain.dto.NodeDTO;
 import com.chengyinhub.business.exception.ChapterFlowValidationException;
 import com.chengyinhub.business.service.support.ChapterNarrativeBlocks;
+import com.chengyinhub.business.service.support.QaOptionMediaSupport;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -40,6 +42,7 @@ final class ChapterFlowCompiler
     private static final String TYPE_IMAGE = "image";
     private static final String TYPE_AUDIO = "audio";
     private static final String TYPE_DIVIDER = "divider";
+    private static final String TYPE_PICKUP = "storyPickup";
     /** 正文段样式 / 段内格式(2026-11-10 r2-create,X Articles 式编辑器):与小程序 story-inline.js 同一份名单与上限。 */
     private static final Set<String> TEXT_STYLES = new HashSet<>(Arrays.asList("h1", "h2", "quote", "ul", "ol"));
     private static final Set<String> MARK_TYPES = new HashSet<>(Arrays.asList("bold", "italic", "strike"));
@@ -141,6 +144,7 @@ final class ChapterFlowCompiler
 
         List<CompiledChapter> compiled = new ArrayList<>(chapters.size());
         long nextNodeSortId = 1L;
+        Set<String> pickupIds = new HashSet<>();
         int endingChapters = 0;
         int endingFallbacks = 0;
         for (int chapterIndex = 0; chapterIndex < chapters.size(); chapterIndex++)
@@ -236,6 +240,9 @@ final class ChapterFlowCompiler
                 if (!block.getKey().matches("[A-Za-z0-9_-]{1,64}") || !blockKeys.add(block.getKey())) {
                     throw invalid(chapterNumber, "内容块标识无效或重复");
                 }
+                if (!TYPE_PICKUP.equals(block.getType()) && (block.getStoryPickup() != null && !block.getStoryPickup().isNull()
+                        || block.getItem() != null && !block.getItem().isNull()))
+                    throw invalid(chapterNumber, "捡到物品要单独放在正文段后");
                 String place = block.getAt();
                 if (place != null && (!TYPE_VOICE.equals(block.getType()) || !VOICE_AT.matcher(place).matches()))
                 {
@@ -411,7 +418,7 @@ final class ChapterFlowCompiler
                     }
                     else throw invalid(chapterNumber, "章节卡位只能是 open / end:" + block.getCap());
                 }
-                else if (TYPE_DIVIDER.equals(block.getType()))
+                else if (TYPE_DIVIDER.equals(block.getType()) || TYPE_PICKUP.equals(block.getType()))
                 {
                     if (block.getContent() != null || block.getNodeIndex() != null || block.getUrl() != null
                             || block.getAltText() != null || block.getImages() != null || block.getTitle() != null
@@ -419,7 +426,16 @@ final class ChapterFlowCompiler
                             || block.getNpcId() != null || block.getWhen() != null || block.getClaimLater() != null
                             || block.getMood() != null || block.getThoughtKey() != null || block.getWho() != null
                             || block.getLevel() != null || block.getLayout() != null || block.getOptions() != null || block.getCap() != null)
-                        throw invalid(chapterNumber, "分割线块只能携带类型与内容块标识");
+                        throw invalid(chapterNumber, TYPE_PICKUP.equals(block.getType())
+                                ? "捡到物品只能携带展示信息" : "分割线块只能携带类型与内容块标识");
+                    if (TYPE_PICKUP.equals(block.getType()))
+                    {
+                        ChapterBlockDTO previous = blockIndex == 0 ? null : chapter.getBlocks().get(blockIndex - 1);
+                        if (previous == null || !TYPE_TEXT.equals(previous.getType()) || ChapterNarrativeBlocks.isNarrativeBlock(previous)
+                                || Boolean.TRUE.equals(previous.getOptional()) || previous.getContent() == null || previous.getContent().isBlank())
+                            throw invalid(chapterNumber, "捡到物品要紧跟正文段");
+                        validatePickup(block, chapterNumber, pickupIds);
+                    }
                 }
                 else if (TYPE_NODE.equals(block.getType()))
                 {
@@ -632,7 +648,7 @@ final class ChapterFlowCompiler
                 }
                 else
                 {
-                    throw invalid(chapterNumber, "块类型只允许 text / node / image / audio / dream / mood / thought / voice / odd / reveal / divider / gallery / branch / cap / line");
+                    throw invalid(chapterNumber, "块类型只允许 text / node / image / audio / dream / mood / thought / voice / odd / reveal / divider / gallery / branch / cap / line / storyPickup");
                 }
             }
 
@@ -787,6 +803,59 @@ final class ChapterFlowCompiler
         if (hasBlockPayload(chapters))
         {
             throw new ChapterFlowValidationException(message);
+        }
+    }
+
+    private static void validatePickup(ChapterBlockDTO block, int chapter, Set<String> ids)
+    {
+        JsonNode flag = block.getStoryPickup(), item = block.getItem();
+        if (flag == null || !flag.isBoolean() || !flag.booleanValue() || item == null || !item.isObject()
+                || !item.path("id").isTextual() || !item.path("name").isTextual()
+                || item.size() != (item.has("img") ? 3 : 2))
+            throw invalid(chapter, "捡到物品只填写编号、名称和图片");
+        String id = item.get("id").textValue(), name = item.get("name").textValue();
+        if (!id.matches("[A-Za-z0-9_-]{1,64}") || id.startsWith("legacy_") || !ids.add(id))
+            throw invalid(chapter, "捡到物品的编号无效或重复");
+        if (name.isBlank() || name.codePointCount(0, name.length()) > 40 || name.codePoints().anyMatch(Character::isISOControl))
+            throw invalid(chapter, "捡到物品的名称要 1 至 40 字");
+        if (item.has("img"))
+        {
+            String img = item.get("img").textValue();
+            if (img == null || img.length() > MAX_URL_LENGTH || (!img.isEmpty()
+                    && (!QaOptionMediaSupport.isAllowedReference(img) || img.contains("..")
+                    || img.codePoints().anyMatch(Character::isWhitespace) || img.codePoints().anyMatch(Character::isISOControl))))
+                throw invalid(chapter, "捡到物品的图片无效");
+        }
+    }
+
+    /** 展示标记不能冒用目录物品或重复展示掷输专属物品。 */
+    static void checkPickupRefs(List<ChapterDTO> chapters, JsonNode theme, JsonNode dice)
+    {
+        if (chapters == null) return;
+        for (int i = 0; i < chapters.size(); i++)
+        {
+            ChapterDTO chapter = chapters.get(i);
+            if (chapter == null || chapter.getBlocks() == null) continue;
+            for (ChapterBlockDTO block : chapter.getBlocks())
+            {
+                if (block == null || !TYPE_PICKUP.equals(block.getType())) continue;
+                JsonNode item = block.getItem();
+                if (item == null) throw invalid(i + 1, "捡到物品缺少展示信息");
+                String id = item.path("id").asText();
+                if (dice != null)
+                {
+                    for (JsonNode gift : dice.path("loseGive"))
+                        if (id.equals(gift.path("id").asText())) throw invalid(i + 1, "掷输物品不能再放进正文");
+                }
+                if (theme == null) continue;
+                for (JsonNode entry : theme.path("items"))
+                {
+                    if (!id.equals(entry.path("id").asText())) continue;
+                    if (!"ITEM".equals(entry.path("kind").asText()) || !item.path("name").equals(entry.path("name"))
+                            || !item.path("img").asText("").equals(entry.path("image").asText("")))
+                        throw invalid(i + 1, "捡到物品与主题物品不一致");
+                }
+            }
         }
     }
 
@@ -1015,6 +1084,11 @@ final class ChapterFlowCompiler
                     row.put("cap", block.getCap().trim());
                     row.put("content", block.getContent().trim());
                     putVoice(block, row);
+                }
+                else if (TYPE_PICKUP.equals(block.getType()))
+                {
+                    row.put("storyPickup", true);
+                    row.put("item", block.getItem());
                 }
                 else if (TYPE_DIVIDER.equals(block.getType()))
                 {

@@ -39,6 +39,7 @@ import com.chengyinhub.business.service.support.ChapterNarrativeBlocks;
 import com.chengyinhub.business.service.support.CoopOrderLineupSource;
 import com.chengyinhub.business.service.support.PendingRecruitWorkflowTerminator;
 import com.chengyinhub.business.service.support.TopicCompletionRulePolicy;
+import com.chengyinhub.business.service.support.CastConfigSupport;
 import com.chengyinhub.business.service.support.TopicRouteConfigValidator;
 import com.chengyinhub.business.service.support.TopicRoutePublishGate;
 import com.chengyinhub.business.service.support.TopicStateKeyRefService;
@@ -2327,12 +2328,22 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Autowired
     private com.chengyinhub.business.service.support.AppMediaPublicationGuard mediaPublicationGuard;
 
+    private void checkChapterReferences(List<ChapterDTO> chapters, String runtimeRaw, String rulesJson) {
+        var theme = com.chengyinhub.business.service.support.ThemeRuntimeConfig.parseForNodeSave(runtimeRaw);
+        var rules = com.chengyinhub.business.domain.JourneyRules.parse(rulesJson);
+        com.chengyinhub.business.service.support.ThemeRuntimeConfig.assertJourneyReferences(theme, rules);
+        ChapterFlowCompiler.checkPickupRefs(chapters, theme, rules.getDiceRun());
+    }
+
     private void requireChapterDraftMedia(java.util.List<com.chengyinhub.business.domain.dto.ChapterDTO> chapterRows,
                                            Long owner, boolean publish) {
         if (chapterRows == null) return;
         for (com.chengyinhub.business.domain.dto.ChapterDTO chapter : chapterRows) {
             mediaPublicationGuard.requireChapter(owner, chapter, publish);
             if (chapter.getBlocks() != null) for (com.chengyinhub.business.domain.dto.ChapterBlockDTO block : chapter.getBlocks()) {
+                if ("storyPickup".equals(block.getType()) && block.getItem() instanceof com.fasterxml.jackson.databind.node.ObjectNode item
+                        && item.hasNonNull("img") && !item.path("img").asText().isEmpty())
+                    item.put("img", mediaPublicationGuard.requireMedia(owner, item.get("img").asText(), publish));
                 if ("image".equals(block.getType()) || "audio".equals(block.getType()))
                     block.setUrl(mediaPublicationGuard.requireMedia(owner, block.getUrl(), publish));
                 // 角色 Cast v1:台词自带配音与音频块同一道归属 / 发布闸;空串 = 没配音,不过闸。
@@ -2362,6 +2373,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 id, expectedOwnerId, publishRequestId, null);
         if (replayed != null) return replayed;
         if (topic != null) {
+            checkGiftMedia(topic.getJourneyRulesJson(), topic.getMemberId(), true);
             long version = topic.getConfigVersion() == null ? 1L : topic.getConfigVersion();
             if (com.chengyinhub.business.service.support.AuthorAttributeBinding.hasBinding(topic.getJourneyRulesJson())) {
                 com.chengyinhub.business.domain.JourneyRules rules = com.chengyinhub.business.domain.JourneyRules.parse(topic.getJourneyRulesJson());
@@ -2428,6 +2440,12 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         topic.setJourneyRulesJson(resolved);
     }
 
+    private String checkGiftMedia(String rules, Long memberId, boolean publish) {
+        if (rules == null || !rules.contains("\"loseGive\"")) return rules;
+        return com.chengyinhub.business.service.support.DiceRunRules.checkGiftMedia(rules,
+                img -> mediaPublicationGuard.requireMedia(memberId, img, publish));
+    }
+
     /** 章节每次保存都换新 id,骰子放的那一章跟着换;没有掷骰、没写章的不多写一次库。 */
     private void remapDiceRunChapter(Long topicId, String rules, Map<Long, Long> chapterIds) {
         String remapped = com.chengyinhub.business.service.support.DiceRunRules.remapChapters(rules, chapterIds);
@@ -2441,8 +2459,8 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     private void persistChapterCastAfterChapterRebuild(Long topicId, String castConfig,
             List<ChapterDTO> chapters, com.chengyinhub.business.service.support.TopicAuthoredGraphIds ids) {
         if (ids == null) return;
-        String updated = com.chengyinhub.business.service.support.CastConfigSupport.withChapterCastByOrder(
-                castConfig, chapters, ids.savedChapterIds);
+        String updated = CastConfigSupport.withChapterCastByOrder(
+                CastConfigSupport.bindClueChapters(castConfig, chapters, ids), chapters, ids.savedChapterIds);
         if (java.util.Objects.equals(updated, castConfig)) return;
         CmsTopic patch = new CmsTopic();
         patch.setId(topicId);
@@ -2467,14 +2485,14 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
      * (这是既有的节点 NPC 归属口径,不是本任务引入的),保存期强校验会让作者连改文案都存不下。
      * NPC 引用留给发布期 {@link #assertJourneyStoryReferences} 兜底。
      */
-    private com.chengyinhub.business.service.support.JourneyStoryValidator.Context journeyStorySaveContext(Long topicId) {
+    private Set<Long> ownedChapterIds(Long topicId) {
         CmsTopicChapter probe = new CmsTopicChapter();
         probe.setTopicId(topicId);
         Set<Long> chapterIds = new LinkedHashSet<Long>();
         for (CmsTopicChapter chapter : nullToEmpty(cmsTopicChapterMapper.selectCmsTopicChapterList(probe))) {
             if (chapter.getId() != null) chapterIds.add(chapter.getId());
         }
-        return com.chengyinhub.business.service.support.JourneyStoryValidator.Context.of(chapterIds, null);
+        return chapterIds;
     }
 
 
@@ -2861,7 +2879,8 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 dto.getCompleteRuleJson(), allNodes.size(), productType));
         // R2-B10 主题数值规则:带才校验落库,不带保持 NULL(= 未启用)。非法配置在这里就抛,
         // 不静默落一份运行期读不懂的 JSON。
-        topic.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !saveDraft));
+        topic.setJourneyRulesJson(checkGiftMedia(
+                journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !saveDraft), memberId, !saveDraft));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig(), !saveDraft);
         topic.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(runtimeRaw));
         topic.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), null));   // 圣诞只属于官方圣诞寻树(SQL 写入),作者新建不能选
@@ -2869,11 +2888,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         String castConfig = com.chengyinhub.business.service.support.CastConfigSupport.normalize(dto.getCastConfig());
         if (castConfig != null) castConfig = mediaPublicationGuard.requireJson(memberId, castConfig, !saveDraft);
         topic.setCastConfigJson(castConfig);
-        com.chengyinhub.business.service.support.CastConfigSupport.checkStoryRefs(dto.getChapters(),
-                com.chengyinhub.business.service.support.CastConfigSupport.parse(castConfig));
-        com.chengyinhub.business.service.support.ThemeRuntimeConfig.assertJourneyReferences(
-                com.chengyinhub.business.service.support.ThemeRuntimeConfig.parseForNodeSave(runtimeRaw),
-                com.chengyinhub.business.domain.JourneyRules.parse(topic.getJourneyRulesJson()));
+        JsonNode cast = CastConfigSupport.parse(castConfig);
+        CastConfigSupport.checkClueChapters(cast, Collections.emptySet());
+        CastConfigSupport.checkStoryRefs(dto.getChapters(), cast);
+        checkChapterReferences(dto.getChapters(), runtimeRaw, topic.getJourneyRulesJson());
         // R8-STORY 主题剧情:建题时章节/NPC 尚无 id,这里只校验形状与自身自洽,
         // 章节/NPC 引用由发布期带上下文重验(assertJourneyStoryReferences)。
         topic.setJourneyStoryJson(journeyStoryValidator.validate(dto.getJourneyStory(),
@@ -3389,7 +3407,9 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 dto.getCompleteRuleJson(), allNodes.size(), productType));
         // R2-B10 与 createTopicInternal 同形(上面的"已知重复"同样适用):空白/未传 → null,
         // 动态 update 的 <if> 会跳过这一列 ⇒ 老编辑端整包上送不会抹掉已配的规则。
-        patch.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !draft));
+        String rules = journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !draft);
+        if (rules == null && !draft) checkGiftMedia(exist.getJourneyRulesJson(), memberId, true);
+        patch.setJourneyRulesJson(checkGiftMedia(rules, memberId, !draft));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig() == null ? exist.getThemeRuntimeConfigJson() : dto.getThemeRuntimeConfig(), !draft);
         patch.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(dto.getThemeRuntimeConfig()));
         patch.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), exist.getLookJson()));   // 已是圣诞的官方主题可原样保存
@@ -3398,16 +3418,19 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (castConfig != null) castConfig = mediaPublicationGuard.requireJson(memberId, castConfig, !draft);
         patch.setCastConfigJson(castConfig);
         String effectiveCastConfig = castConfig != null ? castConfig : cmsTopicMapper.selectCastConfigById(topicId);
-        com.chengyinhub.business.service.support.CastConfigSupport.checkStoryRefs(dto.getChapters(),
-                com.chengyinhub.business.service.support.CastConfigSupport.parse(effectiveCastConfig));
-        com.chengyinhub.business.service.support.ThemeRuntimeConfig.assertJourneyReferences(
-                com.chengyinhub.business.service.support.ThemeRuntimeConfig.parseForNodeSave(runtimeRaw),
-                com.chengyinhub.business.domain.JourneyRules.parse(patch.getJourneyRulesJson() == null ? exist.getJourneyRulesJson() : patch.getJourneyRulesJson()));
+        JsonNode cast = CastConfigSupport.parse(effectiveCastConfig);
+        Set<Long> ownedChapters = cast == null && StringUtils.isBlank(dto.getJourneyStory())
+                ? Collections.emptySet() : ownedChapterIds(topicId);
+        CastConfigSupport.checkClueChapters(cast, ownedChapters);
+        CastConfigSupport.checkStoryRefs(dto.getChapters(), cast);
+        checkChapterReferences(dto.getChapters(), runtimeRaw,
+                patch.getJourneyRulesJson() == null ? exist.getJourneyRulesJson() : patch.getJourneyRulesJson());
         // R8-STORY 主题剧情:空白/未传 → null(同 journeyRules 的「不改原值」语义)。校验用
         // 本次提交前的章节/NPC 引用;章节重建后 chapterId 全部换新,patch 落库后再按
         // old→new 重映射回填(见 persistJourneyStoryAfterChapterRebuild)。
         patch.setJourneyStoryJson(StringUtils.isBlank(dto.getJourneyStory()) ? null
-                : journeyStoryValidator.validate(dto.getJourneyStory(), journeyStorySaveContext(topicId)));
+                : journeyStoryValidator.validate(dto.getJourneyStory(),
+                        com.chengyinhub.business.service.support.JourneyStoryValidator.Context.of(ownedChapters, null)));
         boolean isCityOrienteering = productType == ProductType.ORIENTEERING;
 
         // 归属俱乐部:与 createTopic 同口径(显式传则校验归属本人;经典定向未传兜底取本人俱乐部)
