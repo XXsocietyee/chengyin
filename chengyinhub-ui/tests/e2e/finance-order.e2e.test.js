@@ -12,7 +12,7 @@
  */
 
 const { test, expect } = require('@playwright/test')
-const { createRoleContext } = require('./fixtures/browser-context')
+const { fixtureForRole } = require('./fixtures/roles')
 
 const MOCK_ORDER_LIST = {
   code: 200,
@@ -80,6 +80,7 @@ const MOCK_ORDER_DETAIL = {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.context().addCookies([fixtureForRole('admin').cookieAuth])   // 没登录会被送去登录页
   await page.route('**/getInfo', async route => {
     await route.fulfill({
       status: 200,

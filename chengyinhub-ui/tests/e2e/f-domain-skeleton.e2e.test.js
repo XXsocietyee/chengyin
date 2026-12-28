@@ -266,7 +266,7 @@ test.describe('F域骨架: 路由访问控制', () => {
 
     const titleElement = await page.textContent('.topic-workspace__decision-title strong').catch(() => null)
     if (titleElement) {
-      expect(titleElement).toContain('可开跑')
+      await expect(page.locator('.topic-workspace__decision-title strong')).toContainText('可开跑', { timeout: 8000 })   // 数据回来以前写的是「待判断」
       await page.screenshot({
         path: evidencePath('screenshot', 'admin', 'topic-workspace', 'loaded'),
         fullPage: false,

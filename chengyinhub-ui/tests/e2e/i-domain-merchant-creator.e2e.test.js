@@ -81,11 +81,11 @@ test.describe('I域 — 创作者准入页 (admin)', () => {
     await expect(pageHeader).toBeVisible({ timeout: 10000 })
 
     // 验证 CyPageHeader 区域
-    const headerEyebrow = page.locator('text=审核与风控')
+    const headerEyebrow = page.locator('.cy-domain-page').locator('text=审核与风控').first()
     await expect(headerEyebrow).toBeVisible({ timeout: 5000 })
 
     // 验证表格渲染
-    const table = page.locator('table')
+    const table = page.locator('.el-table__body').first()
     await expect(table).toBeVisible({ timeout: 10000 })
 
     // 截图证据
@@ -135,10 +135,10 @@ test.describe('I域 — 创作者准入页 (admin)', () => {
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded' })
 
     // 验证操作按钮
-    const approveButton = page.locator('button:has-text("通过")')
+    const approveButton = page.locator('.el-table__body button:has-text("通过")').first()
     await expect(approveButton).toBeVisible({ timeout: 5000 })
 
-    const rejectButton = page.locator('button:has-text("驳回")')
+    const rejectButton = page.locator('.el-table__body button:has-text("驳回")').first()
     await expect(rejectButton).toBeVisible({ timeout: 5000 })
   })
 
@@ -228,7 +228,7 @@ test.describe('I域 — 商家准入页 (merchant)', () => {
     await page.goto('/merchant/profile', { waitUntil: 'domcontentloaded' })
 
     // 验证 CyPageHeader 存在
-    const pageHeader = page.locator('text=商家准入')
+    const pageHeader = page.getByRole('heading', { name: '商家准入' })
     await expect(pageHeader).toBeVisible({ timeout: 10000 })
 
     // 截图证据
