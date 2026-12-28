@@ -1,0 +1,19 @@
+<view class="meter__title pe pe--blur">{{title || (mode === 'goal' ? '今天想走多少' : (done || reached ? '走到了' : '还差多少'))}}</view>
+<view class="meter__lcd pe pe--up">
+  <view class="meter__label">{{mode === 'goal' ? '今日目标' : '还差'}}</view>
+  <view class="meter__row">
+    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="-1" catchtap="onStep" aria-role="button" aria-label="减少 500 步" hover-class="meter__down" hover-start-time="0">−</view>
+    <text class="meter__digits {{(mode === 'goal' ? lcd.goal.length > 5 : lcd.left.length > 8) ? 'meter__digits--long' : ''}}" aria-live="polite">{{mode === 'goal' ? lcd.goal : lcd.left}}</text>
+    <view wx:if="{{mode === 'goal' && !skipped}}" class="meter__pm" data-d="1" catchtap="onStep" aria-role="button" aria-label="增加 500 步" hover-class="meter__down" hover-start-time="0">+</view>
+  </view>
+  <view class="meter__unit">{{mode === 'goal' ? '每格 500 步' : '步'}}</view>
+  <block wx:if="{{mode !== 'goal'}}">
+    <view class="meter__track" aria-hidden="true"><view class="meter__fill" style="transform:scaleX({{lcd.percent / 100}})"></view></view>
+    <view class="meter__unit">{{lcd.steps}} / {{lcd.goal}} · {{lcd.percent}}%</view>
+  </block>
+</view>
+<view class="meter__stats">
+  <view class="meter__stat">目标<text>{{lcd.goal}}</text></view>
+  <view class="meter__stat">还差<text>{{lcd.left}}</text></view>
+  <view class="meter__stat">距离<text aria-label="约 {{lcd.meters}} 米">≈{{lcd.meters}}米</text></view>
+</view>

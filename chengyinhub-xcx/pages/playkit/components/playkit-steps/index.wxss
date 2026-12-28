@@ -1,9 +1,10 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../playkit-walk/meter.wxss";
 @import "../../style/same-diyname.wxss";
 
 /* cy-playkit-steps · 计步挑战。2026-12-08 kitsB:逐值照 HTML 原型 KIT.steps(games.css .ring / .sub.c / .gres,390 宽稿 ×1.923rpx)。
- * 颜色只读台面的 --gk-*(gameskin.wxss),内嵌 / 整屏同一套。
+ * 计步整屏另用 meter，内嵌与颂歌沿用这里的环形卡。
  * 内嵌:故事流 .chfull__kit 下发 --pk-col-pos:relative / --pk-col-pad:0,整块跟着内容走,卡框由台面画(play-stage CARD_TYPES)。 */
 .sp {
   position: var(--pk-col-pos, absolute);

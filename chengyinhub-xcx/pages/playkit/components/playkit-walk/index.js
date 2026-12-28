@@ -58,7 +58,7 @@ Component({
   },
   observers: {
     'show, goal, steps, goalLocked': function (show, goal, steps) {
-      if (!show) { if (this.data.claimed) this.setData({ claimed: false }); return; }
+      if (!show) { this._ctaAt = 0; if (this.data.claimed) this.setData({ claimed: false }); return; }
       // 锁死时永远用外面给的目标;没锁才认玩家自己 ± 出来的那个
       this._paint((this.data.goalLocked || this._goal == null) ? goal : this._goal, steps);
     },
@@ -67,6 +67,11 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      this.setData({ full: !this.data.inline && !d.inline && !d.carol });
+    },
     detached() { if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; } },
   },
   methods: {
@@ -80,9 +85,11 @@ Component({
       if (!done && this.data.claimed) this._setVerdict('');
       this.setData({
         // 目标锁死时不给「设目标」那一档 —— 没得设,直接进倒数
-        mode: (this.data.goalLocked || steps > 0) ? 'run' : 'goal',
+        mode: (this.data.goalLocked || steps > 0 || (this.data.full && this._ctaAt)) ? 'run' : 'goal',
         goalText: group(this._goal),
         stepsText: group(steps),
+        lcd: { goal: group(this._goal), left: group(left), steps: group(steps), percent: percent(steps, this._goal),
+          meters: group(Math.round(Math.max(0, steps) * .7)) },
         scale: Number((percent(steps, this._goal) / 100).toFixed(3)),
         done, claimed: done && !!this.data.claimed,
         ctaLabel: done ? '落章' : (this.data.syncing ? '同步中…' : '同步微信运动'),
@@ -91,7 +98,7 @@ Component({
 
     /** 每格 500 步。下限一格,不给 0 —— 目标 0 步不是一个目标。 */
     onStep(e) {
-      if (this.data.mode !== 'goal') return;
+      if (this.data.mode !== 'goal' || this.data.goalLocked || this.data.syncing || this.data.skipped) return;
       const d = Number(e.currentTarget.dataset.d) > 0 ? 1 : -1;
       const next = Math.max(STEP_UNIT, this._goal + d * STEP_UNIT);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
@@ -101,7 +108,7 @@ Component({
 
     onCta() {
       if (this.data.skipped) return;   // 第十一轮 i1:跳过的站不再开局(服务端也拒)
-      if (this.data.syncing) return;
+      if (this.data.syncing || this._skipping || (this.data.full && !this.data.show)) return;
       if (this.data.done) {
         if (this.data.claimed) return;
         this.setData({ claimed: true });
@@ -117,6 +124,9 @@ Component({
         return;
       }
       // 只发「去同步」这个意图,拿数据和解密都在外面 —— 客户端读不到明文
+      if (this.data.full && this._ctaAt && Date.now() - this._ctaAt < 500) return;
+      this._ctaAt = Date.now();
+      if (this.data.full && this.data.mode === 'goal') this.setData({ mode: 'run' });
       this.triggerEvent('sync', { goal: this._goal });
     },
 

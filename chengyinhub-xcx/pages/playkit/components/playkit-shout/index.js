@@ -39,11 +39,25 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm || this.renderer === 'skyline') this.setData({ reducedMotion: this._rm, _sky: this.renderer === 'skyline' }); },
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      const page = owner && owner.selectOwnerComponent && owner.selectOwnerComponent();
+      const host = d.lookClass != null ? d : page && page.data || {};
+      const full = !this.data.inline && !d.inline && !d.carol && !host.carol;
+      const look = host.lookClass || '';
+      const baseLook = !look || (/\blook--stardust\b/.test(look) && !/\blook-palette--(?!default\b)/.test(look));
+      this.setData({ full, baseLook });
+      this._rm = readReducedMotion();
+      if (this._rm || this.renderer === 'skyline') this.setData({ reducedMotion: this._rm, _sky: this.renderer === 'skyline' });
+    },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {
-    hide() { this._hidden = true; this._abort(); },
+    hide() {
+      this._hidden = true;
+      if (!this.data.full || !this._attempt || this._attempt.phase !== 'finished') this._abort();
+    },
     show() { this._hidden = false; },
   },
   methods: {
@@ -216,6 +230,7 @@ Component({
     /** 原型 .hold:按下开局 / 接着喊,松手只停攒秒(不断这一局) */
     onHoldDown() {
       if (this.data.skipped) return;
+      if (this.data.full && this.data.res) return;
       if (this._attempt && this._attempt.phase !== 'finished') {
         this._pressing = true;
         if (!this.data.pressing) this.setData({ pressing: true });
@@ -264,7 +279,8 @@ Component({
       a.phase = 'reporting';
       const heldMs = Math.round(this._held * 1000);
       this._stop(); this._stopMic(a);
-      this.setData({ running: false, preparing: false });
+      this._pressing = false;
+      this.setData({ running: false, preparing: false, pressing: false, loud: false });
       judgeHaptic.ok(!!this._rm);   // 原型 api.ok [15,40,25] 一次(台面 win 那一下并进同一次)
       if (a.stage && typeof a.stage.win === 'function') a.stage.win('喊满 ' + this._total() + ' 秒');
       this._setVerdict('win', a.stage);

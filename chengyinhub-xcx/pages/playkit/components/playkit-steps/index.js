@@ -62,6 +62,8 @@ Component({
       this.setData({
         percent: percent,
         stepsLabel: rawCount(steps),
+        lcd: { goal: groupThousands(goal), left: groupThousands(goal - steps), steps: groupThousands(steps), percent,
+          meters: groupThousands(Math.round(Math.max(0, steps) * .7)) },
         goalLabel: rawCount(goal),
         reached: reached,
         won: '',   // VERDICT 1210-6(lead b12):走够后卡不收
@@ -72,6 +74,11 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
+      const d = owner && owner.data || {};
+      this.setData({ full: !this.data.inline && !d.inline && !d.carol });
+    },
     ready() { this._syncVerdict(this.data.show && this.data.reached); },
     detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
   },
@@ -86,7 +93,9 @@ Component({
       if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
     },
     onRefresh() {
-      if (this.data.refreshing) return;
+      if (this.data.refreshing || this.data.reached) return;
+      if (this.data.full && this._refreshAt && Date.now() - this._refreshAt < 500) return;
+      this._refreshAt = Date.now();
       this.triggerEvent('refresh');
     },
     onClose() { this._syncVerdict(false); this.triggerEvent('close'); },
