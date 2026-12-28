@@ -459,18 +459,26 @@ test('A3 stopCard: 保留玩家写过的那句话、已完成兜底和成品图(
       nodes: [
         { nodeId: 1, chapterId: 10, name: '老邮局', done: true, status: 'COMPLETED' },
         { nodeId: 2, chapterId: 10, name: '钟楼', done: true, status: 'COMPLETED' },
+        { nodeId: 3, chapterId: 10, name: '临时站', done: false, status: 'IN_PROGRESS' },
       ],
       chapterParas: [
         { kind: 'stopdone', nodeId: 1, mine: '寄给明年的信', mineImg: 'https://x.test/done1.png', echo: { answer: '等她来' } },
         { kind: 'stopdone', nodeId: 2 },
+        { kind: 'stopdone', nodeId: 3 },
       ],
       chapterPrior: [],
       dice: { on: true, echo: {} },
     },
+    _quizLaid: { id: 3 },
   }
   const built = diceLead.cards(page)
   assert.equal(built[1].result, '等她来')
   assert.equal(built[1].img, 'https://x.test/done1.png')
-  assert.equal(built[2].result, '已完成')
+  assert.equal(built[2].result, '')
+  assert.equal(built[2].doneLabel, '已完成')
+  assert.equal(built[2].review, false)
   assert.equal(built[2].img, undefined)
+  assert.equal(built[3].result, '')
+  assert.equal(built[3].doneLabel, undefined)
+  assert.equal(built[3].review, false)
 })

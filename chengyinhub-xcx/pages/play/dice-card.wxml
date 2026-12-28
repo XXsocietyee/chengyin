@@ -8,7 +8,7 @@
 <template name="stopCard">
   <story-stop wx:if="{{m}}" class="{{plain ? 'play look-dice' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? 454 : m.lead ? 831 : m.place ? 808 : 715) + 'rpx;margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
     <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : ''}}"
-      aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.name}} {{m.addr || ''}} {{m.result}} {{m.review ? '回看' : ''}}"
+      aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.name}} {{m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
       data-nodeid="{{m.review ? m.id : null}}" catchtap="{{m.review ? 'onDoneStopTap' : 'noop'}}" hover-class="{{m.review && !reducedMotion ? 'dc-touch' : 'none'}}" hover-start-time="0" hover-stay-time="80">
       <view wx:if="{{m.pin}}" class="dc-field" aria-hidden="true">
         <template is="stopMap" data="{{m,mapOn,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
@@ -46,6 +46,7 @@
             <text class="dc-count">{{m.line.suffix}}</text>
           </view>
           <text wx:elif="{{m.result}}" class="{{m.lead ? 'dc-sub' : 'dc-result'}}" max-lines="2" overflow="ellipsis">{{m.result}}</text>
+          <text wx:elif="{{m.doneLabel}}" class="dc-result" max-lines="1" overflow="ellipsis">{{m.doneLabel}}</text>
         </view>
         <view wx:if="{{m.lead && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
         <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onSeatGo" aria-role="button"

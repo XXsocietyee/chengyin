@@ -230,11 +230,13 @@ function card(page, n, done, frozen, para) {
   const echoText = text(echo && echo.answer) ? echo.answer.trim() : text(para && para.mine) ? para.mine.trim() : ''
   const doneImg = (para && text(para.mineImg) && para.mineImg.trim()) || (echo && text(echo.img) && echo.img.trim()) || ''
   const result = review ? review.resultText : echoText
+  const confirmed = done && n.done === true && !n.locked && !d.netOff
+  const doneLabel = confirmed && !review && !result ? '已完成' : ''
   return Object.assign({ card: true, id: n.nodeId, ch: n.chapterId, name: art.title || n.name, type: art.type || '', bits: art.bits || [], holes: art.holes || [],
     addr: !remote && !placed(n) && visible(n) || '',
     place: !remote, pin: !remote && !skipped ? point(n) : null, done, review: !!review,
     fold: !!(done && same((page._quizLaid || {}).id, n.nodeId)), result: [result, count].filter(Boolean).join(' · '),
-    line: result && count ? { text: result, suffix: ' · ' + count } : null }, done && doneImg ? { img: doneImg } : {})
+    line: result && count ? { text: result, suffix: ' · ' + count } : null }, done && doneImg ? { img: doneImg } : {}, doneLabel ? { doneLabel } : {})
 }
 
 function cards(page, seat = page.data.dice && page.data.dice.seat) {
