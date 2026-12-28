@@ -3125,3 +3125,23 @@ page { background: var(--cy-btn-solid-bg); }
 .sx-il__pic--divider { align-content: center; }
 .sx-il__pic--divider .sx-il__c { height: 6rpx; }
 .story-gallery__grid--9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.sx-top__center { text-align: center; }
+.ed-cap__edit { display: flex; align-items: center; min-height: var(--cy-btn-h); box-sizing: border-box; font-size: var(--cy-font-label); }
+.pop-chapter-settings .chapter-title { flex: 1; text-align: center; padding-right: 88rpx; }
+.pop-chapter-settings.chapter-slide {
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition: transform .28s cubic-bezier(.4,0,.6,1), visibility 0s .28s;
+}
+.pop-chapter-settings.chapter-slide.show {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+  transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  animation: chapter-in .32s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes chapter-in { from { transform: translateX(100%); } }
