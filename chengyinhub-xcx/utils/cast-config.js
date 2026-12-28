@@ -16,7 +16,7 @@ function normalizeCast(raw) {
     const voice = isObj(c.voice) ? c.voice : {};
     const lines = isObj(c.endingLines) ? c.endingLines : {};
     return {
-      id: str(c.id), name: str(c.name).trim(), identity: str(c.identity).trim(),
+      id: str(c.id), name: str(c.name).trim(), gender: str(c.gender).trim(), identity: str(c.identity).trim(),
       // 人物表头像字(原型 char.av,如「邮」);没给就用名字首字
       glyph: Array.from(str(c.glyph).trim())[0] || '',
       avatarUrl: str(c.avatarUrl), color: CAST_COLORS.indexOf(c.color) >= 0 ? c.color : CAST_COLORS[5],
