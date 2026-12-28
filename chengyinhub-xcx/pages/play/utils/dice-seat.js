@@ -37,7 +37,7 @@ const methods = {
     clearTimeout(this._badgeNextTimer)
     this.setData({ badgeNextHeld: true })
     this._badgeNextTimer = setTimeout(() => {
-      if (!this._playDisposed) this.setData({ badgeNextHeld: false }, () => this._resumeChapter())
+      if (!this._playDisposed) this.setData({ badgeNextHeld: false }, () => { this._resumeChapter(); if (this._resumeStoryMoments) this._resumeStoryMoments() })
     }, 2200)
   },
   /* ---------- 空位 ---------- */

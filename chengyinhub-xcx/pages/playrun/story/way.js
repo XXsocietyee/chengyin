@@ -32,7 +32,7 @@ function chapterNo(s) {
   return n ? '第' + (t > 1 ? CN[t] : '') + (t ? '十' : '') + (n % 10 ? CN[n % 10] : '') + '章' : s || '';
 }
 /** 下一章那两行字 */
-const lines = (to, topic) => ({ kind: 'next', k: [chapterNo(to.idxLabel), topic].filter(Boolean).join(' · '), title: String(to.name || '') });
+const lines = (to) => ({ kind: 'next', k: chapterNo(to.idxLabel), title: String(to.name || '') });
 
 function methods({ trail, resume, toast, land }) {
   return {
@@ -53,7 +53,7 @@ function methods({ trail, resume, toast, land }) {
       const d = this.data, next = this._chapterTrailNext, ch = d.chapter || {};
       if (!next || d.isPreview || ch.ending || this._chapterReadCursor) return null;
       const read = Object.assign(this._wayRead(), { [String(ch.id)]: true }), gap = trail.gapBefore(d.chapterCards, next.id, read, d.nodes);
-      const way = lines(gap ? { idxLabel: gap.meta, name: gap.title } : next, d.topicName);
+      const way = lines(gap ? { idxLabel: gap.meta, name: gap.title } : next);
       if (!way.title) return null;
       const card = (d.chapterCards || []).find((c) => c && same(c.id, ch.id));
       if (wait) way.slow = true;

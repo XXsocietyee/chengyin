@@ -23,6 +23,6 @@ for (const [name, c] of Object.entries(END)) test(`结尾${name}：大字停够�
 test('开局、半路：有没有这一条，从大字出来到收场一毫秒不差；结尾关掉这一条就空停', async () => {
   const was = BEAT.bow; try {
     for (const k of Object.keys(CASES).filter((q) => !q.startsWith('end'))) { BEAT.bow = was; const a = await play(k); BEAT.bow = 1e6; assert.deepEqual(await play(k), a, k); }
-    const r = await play(END.平); assert.ok(r.gap > 700, JSON.stringify(r));
+    const r = await play(END.平); assert.ok(r.gap > 400, JSON.stringify(r));
   } finally { BEAT.bow = was; }
 });

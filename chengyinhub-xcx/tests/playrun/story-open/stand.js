@@ -109,7 +109,10 @@ async function film(look, way) {
   if (way === '第一章' || way === '减弱动态' || way === '封面时退出再进') { const go = await toGate(w); await sleep(300); go(); from = Date.now(); await cover() } else if (way === '第二章') {
     await w.until(() => p.data.order === 'read' && !p.data.chEnter && p.data.chapterParas.length, '第一章', 15000); await sleep(900); await w.stop(); await sleep(900); from = Date.now()
     if (!p.data.chapterGate.show) { p.onStoryDone(); await sleep(600) }
-    await w.until(() => p.data.chapterGate.show, '第二章的封面', 15000); if (p.data.chapterGate.endOnly) { await sleep(1500); w.on[HOSTS[0]].onTap() } await cover()
+    // 第二章起没有全屏开场：第一章的收尾屏还在就点过去，直接到第二章的章名
+    const two = () => String(p.data.chapter.id) === String(p.data.chapterCards[1].id)
+    if (p.data.chapterGate.show && p.data.chapterGate.endOnly) { await sleep(1500); w.on[HOSTS[0]].onTap() }
+    await w.until(two, '第二章', 15000); if (p.data.chapterGate.show) throw new Error('第二章又盖了全屏开场')
   }
   await w.until(() => p.data.order === 'read' && !p.data.chapterGate.show, '正文', 15000); const land = Date.now(); await sleep(4600)
   await cdp.send('Page.stopScreencast'); const log = await pg.evaluate(() => window.EYES); await br.close(); w.close()

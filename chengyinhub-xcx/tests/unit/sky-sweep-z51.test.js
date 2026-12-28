@@ -20,7 +20,7 @@ test('类 1:Skyline 下确认框宿主与轻提示挂在页面根最末(整屏�
   for (const later of ['<cy-playkit id="playKit"', 'play-help.wxml', '<cy-playkit-photocheck', '<cy-playkit-album', '<cy-play-verdict', '<cy-story-sheet']) {
     const i = wxml.indexOf(later); assert.ok(i > 0 && i < at, later + ' 在它之前')
   }
-  assert.equal(wxml.slice(at + skyHost.length).match(/<(view|cy-[\w-]+|proto-pop)[\s>]/), null, '之后没有别的根节点')
+  assert.equal(wxml.slice(at + skyHost.length).replace(/<template name=[\s\S]*?<\/template>/g, '').match(/<(view|cy-[\w-]+|proto-pop)[\s>]/), null, '之后没有别的根节点')
   // WebView:原位(.play 第一层)不变,只多 wx:if="{{!sky}}"
   const head = wxml.slice(0, wxml.indexOf('<include src="theme-backpack.wxml" />'))
   assert.match(head, /<cy-toast wx:if="\{\{!sky\}\}" id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/>/)

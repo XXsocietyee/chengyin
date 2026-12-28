@@ -61,12 +61,12 @@ test('playkit-qa stillHead/stillRows: 同行两格都是「无」、两列同名
   assert.deepEqual(state.stillRows[0].cellRows.map((x) => x.t), ['无', '无'])
 })
 
-test('routeBefore: 普通主题没有章首卡时仍保留路线块，只有章首卡真的在才隐藏', () => {
+test('routeBefore: 新版故事页不再列本章站点清单，老样式照旧保留', () => {
   const wxml = read('pages/play/index.wxml')
   const m = wxml.match(/class="ch-route ch-route--flow"[^>]*wx:if="\{\{([^}]+)\}\}"/)
   assert.ok(m, 'ch-route wx:if must exist')
   const evalCond = (d) => new Function('d', 'with(d){return (' + m[1] + ')}')(d)
-  assert.equal(evalCond({ item: { routeBefore: true }, modern: true, chapter: { id: 10 }, dice: { leads: {} } }), true)
+  assert.equal(evalCond({ item: { routeBefore: true }, modern: true, chapter: { id: 10 }, dice: { leads: {} } }), false)
   assert.equal(evalCond({ item: { routeBefore: true }, modern: true, chapter: { id: 10 }, dice: { leads: { 10: { id: 10 } } } }), false)
   assert.equal(evalCond({ item: { routeBefore: true }, modern: false, chapter: { id: 10 }, dice: { leads: {} } }), true)
 })

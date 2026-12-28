@@ -24,9 +24,9 @@ const chapter = (w) => String(w.page.data.chapter.id)
 /** 走完第一章，停在章底 */
 async function end1(t, o = {}) { const w = await open(Object.assign({ rolls: [15, 19, 18] }, o)); t.after(() => w.close()); await opening(w); w.page.setData({ reducedMotion: !!o.still }); title(w); await w.stop(); await w.stop(); clear(w); return w }
 
-test('章底给的是「第二章 · 路线名」和下一章的名字，「轻点 · 下一章」那一行不出', async (t) => {
+test('章底给的是「第二章」和下一章的名字，和故事页的章名一样，「轻点 · 下一章」那一行不出', async (t) => {
   const w = await end1(t), way = w.page.data.dice.way.way
-  assert.equal(chapter(w), '701'); assert.equal(way.title, '第2章'); assert.equal(way.k, '第二章 · 最后一件失物'); assert.equal(way.hold, false)
+  assert.equal(chapter(w), '701'); assert.equal(way.title, '第2章'); assert.equal(way.k, '第二章'); assert.equal(way.hold, false)
   const row = src.find((l) => l.includes('轻点 · ')); assert.match(src[src.indexOf(row) - 1], /<block wx:if="\{\{!dice\.way\}\}">$/); assert.match(row, /<story-side show="\{\{true\}\}"[^>]*data="\{\{dice\.way\}\}"/)
 })
 

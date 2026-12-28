@@ -20,7 +20,7 @@ Component({
     data: { type: null, value: null },
     foot: { type: Number, value: 0 },   // 下一站那张卡下面留多少
   },
-  data: { m: null, lk: 'stardust', echo: null, on: true, cut: false, flow: false, tap: false, p: 0, acc: '', take: null },
+  data: { m: null, lk: 'stardust', echo: null, on: true, cut: false, flow: false, tap: false, p: 0, take: null },
   observers: {
     'show, look, pal, data, reduced, run.sessionId'() { this._sync(); },
   },
@@ -65,7 +65,6 @@ Component({
       const echo = done && (said.length || answer) ? { station: m.title, kind: said.length ? 'said' : 'text', said, answer, misses, clean } : null;
       this.setData({
         m,lk,echo,cut:d.cut||m.out,ps:(p.data||{})._print||m.lines.map((t,k)=>({k,t})),
-        acc: w || m.fly ? model.eyebrow(lk, p.pal) : '',
         take: w && w.kind === 'fin' ? this._takeAt(w.title) : null,
         on: still || (d.m ? d.on : !m.fresh),
         p: still ? 1 : d.p,

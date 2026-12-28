@@ -39,7 +39,7 @@ function layout(W, H, dpr, job, opt) {
   const how = num.y + (h < 780 ? 106 : 112)
   return {
     W, H, k, w, h, R, pet: petAt(petBox, k, w, h), start, X0, X1, Y0, Y1, rows: row, num, how,
-    keep: [{ x: num.x, y: num.y, w: 196, h: 128 }, { x: num.x, y: how, w: 210 / k, h: 48 / k }],
+    keep: [{ x: num.x, y: num.y, w: 196, h: 128 }, { x: num.x, y: how, w: 210 / k, h: 48 / k }, { x: 104 / k, y: h - 84 / k, w: 184 / k, h: 128 / k }],
     slots: row.map(r => ({ k: r.k, x: (r.left + size * (Math.min(r.n, r.max - 1) + .5)) / k, y: 140, cell: size / 23 / k })),
     canvas: { top: TOP * k, width: W, height: ch, pw: Math.floor(W * scale), ph: Math.floor(ch * scale), y: TOP },
   }

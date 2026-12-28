@@ -26,7 +26,7 @@ const b36 = (v) => Number(v).toString(36);   // 实时日志会把 7 位以上�
 // openChapterFull 收尾调用(从 pages/play/index.js 挪出,守 pages/play 体积):cut = 截断的未完成站 { nodeId, n }(只读传 false),entry(n) = 该站站卡。
 // 死胡同 ⇒ 记一条实时日志 client_error / flow_dead_end(按局 + 章去重,字段不含玩家信息;不走埋点队列:新事件名在旧服务端会整批被拒,c6-P0-1)并补这一站的站卡(点它走到站流程)。
 function guardFlowDeadEnd(page, items, cut, chap, entry) {
-  if (!cut || items.some((it) => it && it.kind === 'gostart') || !flowDeadEnd(items, cut.nodeId, page.data)) return false;   // integ/r17:r17-L06「去起点」卡本身就是这一站的出口
+  if (!cut || page.data.carol || items.some((it) => it && it.kind === 'gostart') || !flowDeadEnd(items, cut.nodeId, page.data)) return false;   // integ/r17:r17-L06「去起点」卡本身就是这一站的出口；圣诞颂歌章末一直有「去下一站」那一行，不补卡
   const k = String((page._routeState || {}).sessionId || '') + '|' + chap.id, seen = (page._deadEndSeen = page._deadEndSeen || {});
   if (!seen[k]) { seen[k] = 1; require('../../../utils/client-error.js').reportClientError('flow_dead_end', [b36(page.data.topicId), b36(chap.id), b36(cut.nodeId), (items[items.length - 1] || {}).kind].join(' ')); }
   if (cut.n) items.push(Object.assign(entry(cut.n), { sheet: 1 }));

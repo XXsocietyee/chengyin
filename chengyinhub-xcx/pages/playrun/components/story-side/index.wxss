@@ -34,13 +34,15 @@
 /* 一章的尽头：一屏空白，名字从底下升上来 */
 .sd__way { position: relative; height: 85vh; }
 .sd__next { position: absolute; left: 58rpx; right: 58rpx; bottom: 46vh; min-height: 124rpx; transition: opacity 120ms linear, transform 120ms linear; }
-.sd__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .24em; } /* ds-ok 同 .chh__k；颜色由 model.js eyebrow 给 */
+.sd__k { display: block; font-size: 26.92rpx; line-height: 1.4; font-weight: 400; color: var(--lk-ink, #F2F2F0); opacity: .76; } /* ds-ok 同故事页 .has-cards .chh__k */
 .sd__title { display: block; margin-top: 19rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 同 .chh__t */
 .sd--paper .sd__way--next .sd__title, .sd--paper .sd__k { font-weight: 400; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 同故事页纸本 */
+/* 和新版故事页的章名同一个字号，飞到位再换成真的那行时不跳 */
+.sd__way--next .sd__title { margin-top: 7.69rpx; font-size: 57.69rpx; line-height: 1.2; } /* ds-ok 同 .has-cards .chh__t */
 /* 换章时走到下一页标题位置的那两行：以章名左上角定位 */
 .sd__fly { position: absolute; z-index: 4; pointer-events: none; }
-.sd__k--fly { position: absolute; left: 0; bottom: 100%; margin-bottom: 19rpx; white-space: nowrap; }
-.sd__title--fly { margin-top: 0; }
+.sd__k--fly { position: absolute; left: 0; bottom: 100%; margin-bottom: 7.69rpx; white-space: nowrap; }
+.sd__way--next .sd__title--fly { margin-top: 0; }
 /* 收下护照：和结局最后几行在同一屏，再往下滑才走。位置和字号由 model.js takeAt 给 */
 .sd__way--fin .sd__next { display: flex; align-items: center; justify-content: center; }
 .sd__way--fin .sd__title { margin-top: 0; text-align: center; white-space: pre-wrap; }

@@ -41,6 +41,8 @@ const WXML_GUARDED = {
 /** 减弱动态时这个类根本不挂:逐条登记,并反查源码里真的有那个条件 */
 const CLASS_GUARDED = {
   'pages/playkit/components/playkit-dailysign/index.wxss#.ds__box--in@ds-post': ['pages/playkit/components/playkit-dailysign/index.wxml', /sinking && !reducedMotion \? 'ds__box--in'/],
+  'pages/playrun/components/q-shell/index.wxss#.is-sink .qs__kid@qs-sink': ['pages/playrun/components/q-shell/index.wxml', /!reduced \? \(shine \? 'is-rise' : phase === 'wrong' \? 'is-sink' : ''\) : ''/],
+  'pages/playrun/components/q-shell/index.wxss#.is-rise .qs__kid@qs-lift': ['pages/playrun/components/q-shell/index.wxml', /!reduced \? \(shine \? 'is-rise' : phase === 'wrong' \? 'is-sink' : ''\) : ''/],
   'pages/publish/fabu/index.wxss#.pop-chapter-settings.chapter-slide.show@chapter-in': ['pages/publish/fabu/index.js', /chapterSlide: !this\.data\.storyCarol && !readReducedMotion\(\)/],
 }
 
