@@ -177,7 +177,7 @@
 .bl--arena .bl__edge { color: #fff; animation: bl-fade .42s cubic-bezier(.2,.7,.3,1) forwards; }
 @keyframes bl-fade { from { opacity: .62; } to { opacity: 0; } }
 .bl__score { position: relative; font: 900 126rpx/1.05 var(--cy-font-numeric, sans-serif); letter-spacing: -5rpx; text-align: center; }
-.bl__goal { font-size: 26rpx; letter-spacing: 0; color: #aaa; }
+.bl__goal { font-size: var(--cy-type-home-feed-eyebrow); letter-spacing: 0; color: #aaa; }
 .bl--arena .bl__sub { color: #bdbdbf; margin: 4rpx 0; }
 .bl--arena .bl__btns, .bl--arena .bl .bl__go, .bl--arena .bl__res { margin-top: auto; position: relative; }
 .bl--arena .bl .bl__btns + .bl__go { margin-top: 18rpx; }
