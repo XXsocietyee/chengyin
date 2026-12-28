@@ -13,6 +13,10 @@
   <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}} {{_sky?'k--sky':''}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
     <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
+    <block wx:if="{{!inline && !unknown && (!receipt || rerolling || !landed)}}">
+      <view wx:if="{{title}}" class="jc__t">{{title}}</view>
+      <slot />
+    </block>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
     <view class="jc__fit kit-fit-body">
     <block wx:if="{{!(inline && won)}}">
@@ -64,8 +68,8 @@
       <!-- 重掷请求在路上:旧结果先收起 -->
       <view class="jc__hint jc__hint--mid" wx:elif="{{rerolling}}">花掉 1 点幸运值，再掷一次…</view>
       <!-- 结果屏:骰子停稳才读数。文案还没给,这里只报事实 -->
-      <block wx:elif="{{!receipt.settled}}">
-        <block wx:if="{{landed}}">
+      <block wx:else>
+        <block wx:if="{{landed && (!receipt.settled || (!inline && receipt.total != null && receipt.dc != null))}}">
           <text class="jc__die jc__total-n">{{receipt.total}}</text>
           <text class="jc__nat {{receipt.nat === 'CRIT' ? 'is-gold' : ''}}" wx:if="{{natTag}}">{{natTag}}</text>
           <!-- 文档二 L5 p-check:检定明细就是这一行(骰子 / 属性 / 条件修正 / 交易 / 动量),只画一次 -->
@@ -85,7 +89,7 @@
 
       <!-- 结算屏(原型 api.ok):成功 = 点阵绿勾 + 一句;失败 = 只一句(原型 inPlace,不画叉 —— 失败也推进)。
            下面才是服务端给的文案 + 失败代价 + 生命/幸运读数 -->
-      <block wx:else>
+      <block wx:if="{{receipt && receipt.settled && !receipt.detailsHidden}}">
         <view class="gk-res jc__res {{receipt.success ? '' : 'gk-res--quiet'}} pk-in" aria-role="status" aria-label="{{receipt.success ? '过线了' : '没过线'}}，{{doneLine}}">
           <cy-gk-mark wx:if="{{receipt.success}}" class="gk-res__m" ok="{{true}}" size="big" />
           <view class="gk-res__t">{{doneLine}}</view>

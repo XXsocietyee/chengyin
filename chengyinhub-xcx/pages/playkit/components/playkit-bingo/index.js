@@ -60,11 +60,20 @@ Component({
     limitSeconds: { type: Number, value: 0 },
   },
   data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: {
+    ready() { if (this.data.show && this.data.gres) setStageVerdict(this, 'win'); },
+    detached() { gkResult.clearTimers(this); },
+  },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) { labels = toList(labels);
       const filledPositions = toList(this.data.filledPositions);
-      if (!show) return;
+      if (!show) {
+        this._lastLines = this._lastFull = undefined;
+        this.setData({ panel: null });
+        gkResult.reset(this);
+        setStageVerdict(this, '');
+        return;
+      }
       const filled = Array.from({ length: 9 }, (_, i) => toList(filledPositions).indexOf(i) >= 0);
       const lines = lineCount(filled);
       // 连成线的那三格换成粉色:线是这个玩法的兑现点,得看得出是哪三格连上的
@@ -72,6 +81,7 @@ Component({
       LINES.forEach((l) => { if (l.every((i) => filled[i])) l.forEach((i) => { inLine[i] = true; }); });
       const full = filled.every(Boolean);
       this.setData({
+        count: filled.filter(Boolean).length,
         cells: Array.from({ length: 9 }, (_, i) => {
           const spec = toList(this.data.cellSpecs)[i] || {};
           const how = spec.how || '走到即亮';
@@ -93,7 +103,7 @@ Component({
       /* 原型 api.ok:连成一线 → 绿勾 + 一句 + 继续。首屏就已连成的照样摆出来(静默),只有刚连上那一下才震 */
       if (lines > 0 || full) {
         const reward = full ? this.data.fullReward : this.data.lineReward;
-        const text = (full ? '九格全亮！' : '连成一线！') + (reward ? reward + ' 已放进背包' : '奖励已放进背包');
+        const text = (full ? '九格全亮！' : '连成一线！') + (reward || '');
         if (!this.data.gres || this.data.gres.t !== text) gkResult.ok(this, text, { silent: !(crossed || justFull), won: '九宫格连线' });
         setStageVerdict(this, 'win');
       } else if (this.data.gres) {
@@ -112,7 +122,7 @@ Component({
       if (!c || c.filled) return;
       this.setData({
         panel: {
-          t: c.t,
+          i, t: c.t,
           body: c.kind === 'scan'
             ? '到店扫一下店里的码，这一格就亮了。'
             : '这一格装的是「' + c.how + '」。玩完它才会亮。',

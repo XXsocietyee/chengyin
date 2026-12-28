@@ -84,11 +84,9 @@
             aria-role="button" aria-label="直接撕下小票" hover-class="cy-pressed" hover-stay-time="80">撕不下来？点这里</view>
     </view>
 
-    <view class="ds__outcome" wx:if="{{claimed && outcomeCard}}" aria-role="status">
-      <view class="ds__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
-      <view class="ds__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-        <image class="ds__outcome-img" wx:for="{{outcomeCard.imageRows}}" wx:key="i" src="{{item.src}}" mode="aspectFill" />
-      </view>
+    <view class="ds__outcome">
+      <cy-play-stage id="cy-play-stage" show="{{show}}" card-inline self-result
+        outcome-rules="{{outcomeCard ? outcomeRules : null}}" bind:back="onClose" />
     </view>
 
     <view class="ds__cta" wx:if="{{torn && (writing || claimed)}}">

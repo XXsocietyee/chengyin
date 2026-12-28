@@ -36,7 +36,7 @@ module.exports = {
     <cy-inline-error class="wk__err" wx:if="{{readError && !skipped}}" kind="field" title="{{readError}}" />
     <view wx:if="{{skipped}}" class="wk__foot">这一站已跳过</view>
 
-    <view wx:if="{{!skipped}}" class="g-btn {{syncing ? 'g-btn--disabled' : ''}}" bindtap="onCta"
+    <view wx:if="{{!skipped && !claimed}}" class="g-btn {{syncing ? 'g-btn--disabled' : ''}}" bindtap="onCta"
           aria-role="button" aria-label="{{ctaLabel}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(syncing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{ctaLabel}}
     </view>
@@ -44,7 +44,7 @@ module.exports = {
           aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">
       继续
     </view>
-    <view wx:if="{{!skipped && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
+    <view wx:if="{{!skipped && !claimed && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="wk__skip--press" hover-stay-time="80">跳过这一站</view>
   </view>
 </cy-play-stage>

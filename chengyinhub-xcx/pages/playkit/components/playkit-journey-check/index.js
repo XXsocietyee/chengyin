@@ -176,7 +176,7 @@ Component({
       this._seenReceipt = r;
       if (r !== prev) { this._clearSettleBeat(); }
       this.setData({
-        rerollVisible: canReroll(r),
+        rerollVisible: !!r && !r.success && !r.detailsHidden && canReroll(r),
         natTag: natTag(r),
         verdictLine: verdictLine(r),
         lineRows: lineRows(r),
@@ -196,7 +196,7 @@ Component({
     },
   },
   lifetimes: {
-    ready() { this._dieMounted = true; this._mountDie(); },
+    ready() { this._syncOutcome(this.data.show, this.data.receipt); this._dieMounted = true; this._mountDie(); },
     detached() {
       this._dieMounted = false;
       clearTimeout(this._rollReset); this._rollReset = null;
@@ -224,7 +224,7 @@ Component({
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (!stage || typeof stage.setData !== 'function') return;
       const r = receipt || null;
-      const verdict = show && r && r.settled ? (r.success ? 'win' : 'fail') : '';
+      const verdict = show && r && r.settled && !r.pending && typeof r.success === 'boolean' ? (r.success ? 'win' : 'fail') : '';
       if ((stage.data || {}).verdict !== verdict) stage.setData({ verdict });
     },
     /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
@@ -306,10 +306,10 @@ Component({
         || !this.data.settleVisible || this.data.unknown || this.data.rerolling) return;
       if (!this.data.settling) this.setData({ settling: true });
       this._settleTimer = setTimeout(() => {
-        this._settleTimer = null;
         const before = this.data.receipt;
         this._settleSent = false;
         this.onSettle();
+        this._settleTimer = null;
         // 没发出去(加载中 / 权限变了):把「接受结果」还给玩家
         if (!this.data.loading && this.data.receipt === before && !this._settleSent) this.setData({ settling: false });
         this._settleSent = false;
@@ -356,7 +356,7 @@ Component({
       this.triggerEvent('action', { action: 'roll' });
     },
     onReroll() {
-      if (this.data.unknown || this.data.loading || !this.data.rerollVisible) return;
+      if (this.data.unknown || this.data.loading || this.data.rerolling || this.data.settling || !this.data.rerollVisible) return;
       this._rolling = true;
       this.setData({ rerolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
@@ -364,8 +364,10 @@ Component({
       this.triggerEvent('action', { action: 'reroll' });
     },
     onSettle() {
+      if (this.data.rerolling || (this.data.settling && !this._settleTimer)) return;
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
       if (this.data.r5 && !toList(this.data.allowedActions).includes('SUBMIT_CHECK')) return;
+      this._clearSettleBeat();
       this._settleSent = true;   // 接受结果这一下不震:触感在结算回执落下时(原型 finish → api.ok)
       this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });

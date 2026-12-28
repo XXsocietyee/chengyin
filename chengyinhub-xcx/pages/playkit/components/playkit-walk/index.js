@@ -27,7 +27,7 @@ function remain(steps, goal) {
 function percent(steps, goal) {
   const g = Number(goal) || 0;
   if (g <= 0) return 0;
-  return Math.min(100, Math.round((Number(steps) || 0) / g * 100));
+  return steps >= g ? 100 : Math.min(99, Math.round((Number(steps) || 0) / g * 100));
 }
 
 Component({
@@ -58,7 +58,7 @@ Component({
   },
   observers: {
     'show, goal, steps, goalLocked': function (show, goal, steps) {
-      if (!show) return;
+      if (!show) { if (this.data.claimed) this.setData({ claimed: false }); return; }
       // 锁死时永远用外面给的目标;没锁才认玩家自己 ± 出来的那个
       this._paint((this.data.goalLocked || this._goal == null) ? goal : this._goal, steps);
     },
@@ -76,14 +76,15 @@ Component({
     _paint(goal, steps) {
       this._goal = this.data.goalLocked ? goal : Math.max(STEP_UNIT, Math.round(goal / STEP_UNIT) * STEP_UNIT);
       const left = remain(steps, this._goal);
-      const done = steps > 0 && left === 0;
+      const done = this._goal > 0 && steps > 0 && left === 0;
+      if (!done && this.data.claimed) this._setVerdict('');
       this.setData({
         // 目标锁死时不给「设目标」那一档 —— 没得设,直接进倒数
         mode: (this.data.goalLocked || steps > 0) ? 'run' : 'goal',
         goalText: group(this._goal),
         stepsText: group(steps),
         scale: Number((percent(steps, this._goal) / 100).toFixed(3)),
-        done,
+        done, claimed: done && !!this.data.claimed,
         ctaLabel: done ? '落章' : (this.data.syncing ? '同步中…' : '同步微信运动'),
       });
     },
@@ -102,6 +103,8 @@ Component({
       if (this.data.skipped) return;   // 第十一轮 i1:跳过的站不再开局(服务端也拒)
       if (this.data.syncing) return;
       if (this.data.done) {
+        if (this.data.claimed) return;
+        this.setData({ claimed: true });
         // 「做成了」= 归零落章那一刻,不是同步按钮按下去那一下
         judgeHaptic.ok(this);   // 与台面 win 那一下是同一次
         const stage = this.selectComponent('#cy-play-stage');
