@@ -408,6 +408,7 @@ function methods() {
       if (!leg && this._diceBack && this._diceBack()) return;   // 掷骰那几屏开着:先回故事
       // 真机 z53 Q110b:走完了、收尾层盖着整页 —— 不再问离开(确认框在它底下,颂歌局 _queueCarol 直接吞掉),返回就回票夹
       if (this.data.showFinish && (this.data.carol || (this.data.xmasFinale || {}).show)) { this.goBackDetail(); return; }
+      if (!leg && !this.data.carol && (this.data.dice || {}).on && ((this._runPanels || {}).run || {}).phase === 'DONE') { this.goBackDetail(); return; }   // 这一局走完了：没有「接着走」可说，直接回
       if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
       // 真机 Q108f(z50 安卓 Skyline):确认框开了却压在路线飞越底下(看着「没反应」,返回只记一次)。
       // Skyline 下先把路线卡收起(状态留着),确认框必在最上;取消 / 返回关确认框时原样放回,路线卡的返回守卫随之重挂

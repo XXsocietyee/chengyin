@@ -36,7 +36,7 @@ test('1. dice-run.js: _diceEndAsk 请求失败不锁死缓存、可重试，提�
     _quizAgain() {},
     _quizFold() {},
     _diceStage: { data: { run: {}, notice: '' } },
-    _dice: { view() {} },
+    _dice: { view() {} }, setData() {},
   }, m);
 
   // 包一层观察是否触发结局兜底流程

@@ -849,7 +849,7 @@ function methods(req, tools) {
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
-    if (e.detail.scene === 'story') this._airWake(); else if (e.detail.scene === 'passport') { clearTimeout(this._airT); this._airRest(true) }
+    if (e.detail.scene === 'story') this._airWake(true); else { clearTimeout(this._airT); this._airRest(true) }   // 题、骰子、护照盖着故事：背后不用动
     if (!this.data.carol && e.detail.scene === 'duel' && e.detail.kind === 'mid' && e.detail.step === 'leave') this._midRevealPending = true
     if (!this.data.carol && e.detail.scene === 'story' && this._midRevealPending) this._diceMidReveal()
     if (!fly) this._taleLet() },
@@ -908,7 +908,8 @@ function methods(req, tools) {
     if (e.detail.type === 'pet.take' && (e.detail.payload || {}).lead) return
     if (e.detail.type === 'wallet-again') { this._diceHomeAgain(); return } if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 背后的星星、云：十几秒没人碰就停在那一帧，手一碰接着走。它一直走，整页就每一帧重铺，手机放着发烫（12-28 真机：光停在故事页就占近三个核） */
-  _airWake() {
+  _airWake(home) {
+    if (!home && this.data.dice && this.data.dice.scene && this.data.dice.scene !== 'story') return
     clearTimeout(this._airT)
     this._airT = this._playDisposed ? null : setTimeout(() => this._airRest(true), AIR_REST)
     this._airRest(false)

@@ -144,7 +144,7 @@ Component({
       };
       next();
     },
-    _idle() { const a = this._core && this._core.actor; return !!a && a.want === 'idle'; },
+    _idle() { const a = this._core && this._core.actor; return !!a && (a.want === 'idle' || a.want === 'sleep'); },
     /* 跟不上：画布小一档 */
     _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizePet(this._cv, this.data); this._last = ''; } })); },
     _halt() { this._pace().rest(); this._turn = null; clearTimeout(this._nap); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },

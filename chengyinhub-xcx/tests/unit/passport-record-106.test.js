@@ -141,8 +141,10 @@ test('第10项 重新进入后合上已盖章护照，原位重看，再关仍�
   assert.deepEqual(requests(), before)
   assert.equal(finish.mock.callCount(), 0)
   assert.equal(ending.mock.callCount(), 0)
+  // 走完了：没有「接着走」可问，左上返回直接走
+  let left = 0; page.goBackDetail = () => { left += 1 }
   page.openLeaveConfirm()
-  assert.equal(page.data.leavePop.show, true)
+  assert.equal(left, 1); assert.ok(!page.data.leavePop.show)
 })
 
 test('第10项 未完成的末掷仍按原动作去掷，连点只触发一次', t => {
