@@ -89,8 +89,8 @@ test('E3: prefers author lines matching the real road roll result', () => {
   const author = { roadWin: '作者：你赢了我', roadLose: '作者：我赢了你' }
   assert.equal(lastRollLine({ roadRoll: 'player_win' }, author), '作者：你赢了我')
   assert.equal(lastRollLine({ roadRoll: 'pet_win' }, author), '作者：我赢了你')
-  // Unmatched roadRoll does not leak author roadWin/roadLose
-  assert.equal(lastRollLine({ firstTry: { title: '钟楼' } }, author), '『钟楼』你一次就对了，我看见的')
+  // 12-27 业主 E05，网页定稿 run-play 的 memo()：没掷过不套用输赢台词，题名用「」。
+  assert.equal(lastRollLine({ firstTry: { title: 'A' } }, author), '「A」你一次就对了，我看见的')
 })
 
 test('E3: falls back to real run events in priority order and empty string if none', () => {
@@ -100,23 +100,26 @@ test('E3: falls back to real run events in priority order and empty string if no
   )
   assert.equal(
     lastRollLine({ roadRoll: 'player_win', mostRetried: { title: 'A', attempts: 3 }, firstTry: { title: 'B' } }),
-    '路上那回，是你赢了我'
+    '「A」卡了你好久，我一直陪着'
   )
+  // 12-27 业主 E05，网页定稿 run-play 的 memo()：未写赢局台词时，重试、一次答对优先于赢局兜底。
+  assert.equal(lastRollLine({ roadRoll: 'player_win' }), '路上那回，是你赢了我')
+  assert.equal(lastRollLine({ roadRoll: 'player_win', firstTry: { title: 'B' } }), '「B」你一次就对了，我看见的')
   assert.equal(
-    lastRollLine({ mostRetried: { title: '石桥', attempts: 4 }, firstTry: { title: 'B' } }),
-    '『石桥』卡了你好久，我一直陪着'
+    lastRollLine({ mostRetried: { title: 'A', attempts: 4 }, firstTry: { title: 'B' } }),
+    '「A」卡了你好久，我一直陪着'
   )
   // attempts <= 1 does not qualify as mostRetried
   assert.equal(
-    lastRollLine({ mostRetried: { title: '石桥', attempts: 1 }, firstTry: { title: '钟楼' } }),
-    '『钟楼』你一次就对了，我看见的'
+    lastRollLine({ mostRetried: { title: 'A', attempts: 1 }, firstTry: { title: 'B' } }),
+    '「B」你一次就对了，我看见的'
   )
   assert.equal(lastRollLine({}), '')
   assert.equal(lastRollLine(null), '')
 })
 
 // --- E4: on-the-way pickup ---
-test('E4: digs mid-walk with no popup/toast and deposits on station arrival', () => {
+test('E03: digs silently and collects only on the matching tap', () => {
   const item = { id: 'p1', name: '旧车票' }
   const mid = roadPickupState({ bag: [], storyPickedIds: [] }, { type: 'dig', item })
   assert.deepEqual(mid.carrying, item)
@@ -125,13 +128,20 @@ test('E4: digs mid-walk with no popup/toast and deposits on station arrival', ()
   assert.equal(mid.popup, false)
   assert.equal(mid.badgeDelta, 0)
 
-  const arrived = roadPickupState(mid, { type: 'arrive' })
+  // 12-27 业主 E03，网页定稿 stops 的宠物拾取交互：走到终点仍叼着，点中才收。
+  const waiting = roadPickupState(mid, { type: 'arrive' })
+  assert.deepEqual(waiting, mid)
+  assert.deepEqual(roadPickupState(waiting, { type: 'tap', id: '2' }), waiting)
+  const arrived = roadPickupState(waiting, { type: 'tap', id: item.id })
   assert.equal(arrived.carrying, null)
   assert.deepEqual(arrived.bag, [item])
   assert.deepEqual(arrived.storyPickedIds, ['p1'])
   assert.equal(arrived.toast, '获得 旧车票')
   assert.equal(arrived.popup, false)
   assert.equal(arrived.badgeDelta, 1)
+  const twice = roadPickupState(arrived, { type: 'tap', id: item.id })
+  assert.deepEqual(twice.bag, [item])
+  assert.equal(twice.badgeDelta, 0)
 })
 
 test('E4: deduplicates against storyPickedIds across E4 and G', () => {
@@ -242,22 +252,36 @@ test('Wiring E1 + E4: dice-lead calls _diceLeadProgress and _diceRoadPickup on G
     assert.equal(pickupCalls[0].type, 'dig')
     assert.equal(toasts.length, 0)
 
-    // Arrival fix (0m): triggers vibrate burst matching [90,70,90,70,160], jump, toast 2200ms, badgeDelta
+    // 12-27 业主 E02、E03，网页定稿 stops：半程闻，到站跳和震，点宠物后才飞包。
+    assert.equal(p.data.dice.leads[1].sniff, true)
+    assert.equal(timers[0].ms, 1500)
+    timers[0].fn()
+    assert.equal(p.data.dice.leads[1].sniff, false)
     p._loc = { latitude: 31.23, longitude: 121.47, accuracy: 10, capturedAt: Date.now() }
     p._leadLay()
     assert.equal(p.data.dice.leads[1].arrived, true)
     assert.equal(p.data.dice.leads[1].leadText, '到了')
     assert.equal(p.data.dice.leads[1].leadJump, true)
     assert.equal(vibrates.length, 1)
-    assert.deepEqual(timers.map(t => t.ms), [160, 320, 900, 2200])
-    timers.slice(0, 2).forEach(t => t.fn())
+    assert.deepEqual(timers.map(t => t.ms), [1500, 900, 160, 320])
+    timers.slice(2).forEach(t => t.fn())
     assert.equal(vibrates.length, 3)
+    assert.equal(pickupCalls.length, 1)
+    assert.equal(pickupState.bag.length, 0)
+    assert.equal(p.data.roadPickupBanner, undefined)
+    const carrying = p.data.dice.leads[1].carrying
+    assert.deepEqual(carrying, node.roadPickup)
+    p.data.chapterFull = true
+    const tap = { currentTarget: { dataset: { nodeid: node.nodeId, ch: node.chapterId, pickup: carrying.id } } }
+    p._leadAct(tap)
+    p._leadAct(tap)
     assert.equal(pickupCalls.length, 2)
-    assert.equal(pickupCalls[1].type, 'arrive')
-    // 2026-12-27 第五批 #5: 改用页面内飞包提示 roadPickupBanner 替代系统 wx.showToast
+    assert.deepEqual(pickupCalls[1], { type: 'tap', id: carrying.id })
+    assert.deepEqual(pickupState.bag, [node.roadPickup])
+    assert.deepEqual(timers.slice(4).map(t => t.ms), [900, 2200])
     assert.equal(toasts.length, 0)
-    assert.deepEqual(p.data.roadPickupBanner, { text: '获得 旧邮票', flying: true })
-    assert.equal(p.data.dice.leads[1].pickupToast, '获得 旧邮票')
+    assert.deepEqual(p.data.roadPickupBanner, { text: '获得 ' + carrying.name, image: '', flying: true, badgeDelta: 1 })
+    assert.equal(p.data.dice.leads[1].carrying, null)
     assert.equal(p.data.dice.leads[1].badgeDelta, 1)
 
     // Re-render at arrival does not re-trigger vibrate or toast

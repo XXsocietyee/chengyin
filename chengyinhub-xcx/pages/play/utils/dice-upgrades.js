@@ -56,35 +56,41 @@ function stuckHintState({ idleMs, askedCount, hasHint } = {}) {
   }
 }
 
-/**
- * E3: Last-roll callback line (reused verbatim in passport).
- * Prefers author-written lines matching the actual road roll result,
- * otherwise falls back to real run events in strict priority order.
- */
-function lastRollLine(run, authorLines) {
+// 还可以再掷或补点时，没有定下路上的输赢。
+function roadResult(run) {
+  const mid = run.mid
+  if (!mid) return run.roadRoll
+  if (!mid.final || typeof mid.ok !== 'boolean') return ''
+  return mid.ok ? 'player_win' : 'pet_win'
+}
+
+function lastRollLine(run, authorLines, nodes = []) {
   if (!run || typeof run !== 'object') return ''
-  const author = authorLines && typeof authorLines === 'object' ? authorLines : {}
-  if (run.roadRoll === 'pet_win') {
-    return trim(author.roadLose) || '路上那回是我赢的，你记得吧'
+  const result = roadResult(run), lines = authorLines || {}, memo = run.memo || {}
+  const written = trim((run.say || {}).end)
+  if (written && written !== '最后一次，我陪你掷。') return written
+  if (result === 'pet_win') return trim(lines.roadLose) || trim(memo.lost) || '路上那回是我赢的，你记得吧'
+  const won = result === 'player_win'
+  if (won && (trim(lines.roadWin) || trim(memo.won))) return trim(lines.roadWin) || trim(memo.won)
+
+  // 只认走完的题。没有错题表和次数时，不能把缺记录当一次答对。
+  let hard = run.mostRetried, ace = run.firstTry
+  for (const a of Array.isArray(run.answers) ? run.answers : []) {
+    if (!a || !a.stop || a.kind === 'story' || a.payload == null) continue
+    const n = nodes.find(x => x && sameId(x.nodeId, a.nodeId))
+    if (!n || !n.done || n.skipped || n.completionMode === 'SKIPPED' || n.revealed || n.visitedByTeam) continue
+    const cfg = n.advancedConfig || {}
+    const q = cfg[({ order: 'sort', sorting: 'classify', spell: 'hangman' })[a.kind] || a.kind] || cfg.qa
+    const title = trim(q && q.title) || trim(n.name)
+    if (!title) continue
+    const misses = a.misses == null ? (run.misses || {})[a.stop] : a.misses
+    if (Number.isSafeInteger(misses) && misses > 0) {
+      if (!hard || misses + 1 > hard.attempts) hard = { title, attempts: misses + 1 }
+    } else if (a.clean !== false && (a.clean === true || misses === 0 || (misses == null && run.misses))) ace = { title }
   }
-  if (run.roadRoll === 'player_win') {
-    return trim(author.roadWin) || '路上那回，是你赢了我'
-  }
-  const retried = run.mostRetried
-  if (retried && typeof retried === 'object') {
-    const title = trim(retried.title)
-    if (title && Number.isFinite(retried.attempts) && retried.attempts > 1) {
-      return `『${title}』卡了你好久，我一直陪着`
-    }
-  }
-  const firstTry = run.firstTry
-  if (firstTry && typeof firstTry === 'object') {
-    const title = trim(firstTry.title)
-    if (title) {
-      return `『${title}』你一次就对了，我看见的`
-    }
-  }
-  return ''
+  if (hard && trim(hard.title) && Number.isFinite(hard.attempts) && hard.attempts > 1) return `「${trim(hard.title)}」卡了你好久，我一直陪着`
+  if (ace && trim(ace.title)) return `「${trim(ace.title)}」你一次就对了，我看见的`
+  return won ? '路上那回，是你赢了我' : ''
 }
 
 function pickedList(raw) {
@@ -94,7 +100,7 @@ function pickedList(raw) {
 
 /**
  * E4: On-the-way pickup state machine.
- * Pet digs up item mid-walk (no popup/toast); deposits into bag on arrival.
+ * Pet digs up item mid-walk (no popup/toast); deposits only on tap.
  * Deduplicates against storyPickedIds so E4 and G never grant the same item twice.
  */
 function roadPickupState(state, event) {
@@ -107,6 +113,7 @@ function roadPickupState(state, event) {
 
   const hasPicked = id => storyPickedIds.some(x => sameId(x, id))
 
+  if (carrying && hasPicked(carrying.id)) return { ...base, carrying: null }
   if (event.type === 'dig') {
     const item = event.item
     const id = item && item.id != null ? String(item.id).trim() : ''
@@ -115,10 +122,10 @@ function roadPickupState(state, event) {
     return { ...base, carrying: { ...item, id, name } }
   }
 
-  if (event.type === 'arrive') {
-    if (!carrying) return base
+  if (event.type === 'tap') {
+    if (!carrying || !sameId(carrying.id, event.id)) return base
     const id = carrying.id != null ? String(carrying.id).trim() : ''
-    if (!id || hasPicked(id)) {
+    if (!id) {
       return { ...base, carrying: null }
     }
     const name = trim(carrying.name)
@@ -141,7 +148,7 @@ function roadPickupState(state, event) {
  */
 function lostScene(raw) {
   const src = raw && typeof raw === 'object' ? raw : {}
-  const lines = (Array.isArray(src.lines) ? src.lines : [])
+  const lines = [].concat(src.lines || []).reduce((all, row) => all.concat(trim(row).split(/\r?\n/)), [])
     .map(trim)
     .filter(Boolean)
     .slice(0, LOST_SCENE_MAX_LINES)
@@ -164,6 +171,7 @@ module.exports = {
   LOST_SCENE_MAX_LINES,
   leadProgress,
   stuckHintState,
+  roadResult,
   lastRollLine,
   roadPickupState,
   lostScene,
