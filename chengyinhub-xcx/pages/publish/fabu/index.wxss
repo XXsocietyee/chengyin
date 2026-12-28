@@ -92,11 +92,12 @@
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  height: auto;
+  height: 0;
+  width: 100%;
+  min-width: 0;
   padding-bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom));
 }
-.pop-chapter-settings { max-height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); color: var(--cy-color-text-primary); }
+.pop-chapter-settings { left: 0; right: 0; width: auto; box-sizing: border-box; padding: 0 var(--cy-space-4); max-height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); color: var(--cy-color-text-primary); }
 .pop-chapter-settings.show { display: flex; flex-direction: column; }
 .pop-chapter-settings::before { background: var(--cy-color-bg-surface); border-top-color: var(--cy-color-border-subtle); backdrop-filter: none; }
 .pop-chapter-settings .pop-top { flex: none; padding: var(--cy-space-3) 0; color: var(--cy-color-text-primary); }
@@ -313,6 +314,17 @@ page { background: var(--cy-btn-solid-bg); }
   background:
     linear-gradient(to bottom, var(--cy-comp-scrim) 0, var(--cy-comp-scrim) var(--cy-scrim-statusbar, 0px), transparent 100%),
     linear-gradient(to bottom, var(--cy-comp-scrim) 0, var(--cy-comp-scrim) var(--cy-scrim-statusbar, 0px), transparent 100%);
+}
+
+.creator-login {
+  position: fixed;
+  top: var(--cy-safe-top);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 同 .pd-step-progress--map:从地图的 cover-view 里提到页面级,故 fixed。
@@ -3125,3 +3137,28 @@ page { background: var(--cy-btn-solid-bg); }
 .sx-il__pic--divider { align-content: center; }
 .sx-il__pic--divider .sx-il__c { height: 6rpx; }
 .story-gallery__grid--9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.sx-top__center { text-align: center; }
+.ed-cap__edit { display: flex; align-items: center; min-height: var(--cy-btn-h); min-width: calc(4.32em + 32rpx); box-sizing: border-box; font-size: var(--cy-font-label); padding: 0; background: transparent; }
+.ed-cap__label { font-size: var(--cy-font-micro); padding: 6rpx 16rpx; background: var(--cy-color-bg-surface); border-radius: var(--cy-radius-sm); }
+.pop-chapter-settings .chapter-atmosphere__track { display: flex; box-sizing: border-box; width: 100%; }
+.pop-chapter-settings .chapter-atmosphere__item { flex: 1 1 0; width: 0; min-width: 0; padding: var(--cy-space-1); align-items: center; justify-content: center; position: relative; }
+.pop-chapter-settings .chapter-atmosphere__name { font-size: var(--cy-font-label); white-space: normal; text-align: center; }
+.pop-chapter-settings .chapter-atmosphere__check { position: absolute; top: var(--cy-space-1); right: var(--cy-space-1); }
+.pop-chapter-settings .chapter-title { flex: 1; text-align: center; padding-right: 88rpx; }
+.pop-chapter-settings.chapter-slide {
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition: transform .28s cubic-bezier(.4,0,.6,1), visibility 0s .28s;
+}
+.pop-chapter-settings.chapter-slide.show {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+  transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  animation: chapter-in .32s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes chapter-in { from { transform: translateX(100%); } }

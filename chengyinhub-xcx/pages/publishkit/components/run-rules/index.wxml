@@ -16,11 +16,12 @@
 </view>
 
 <!-- 挂到页面根:外层主题详情退到下面时会缩小、不接点击,嵌在里面的半屏会跟着点不动。 -->
-<root-portal enable="{{true}}">
-<view class="theme-topic-editor">
-<cy-sheet fixed="full" show="{{open}}" bind:close="onClose" class="rr-host">
+<root-portal enable="{{open}}">
+<view class="theme-topic-editor {{open ? 'rr-layer' : ''}}">
+<cy-sheet variant="full" fixed="full" show="{{open}}" bind:close="onClose" class="rr-host">
   <view class="rr" wx:if="{{m}}">
     <cy-sheet-nav back="主题详情" title="掷骰设定" bind:back="onClose" />
+    <scroll-view class="rr-scroll" scroll-y enhanced show-scrollbar="{{false}}">
 
     <cy-list-group header="门槛">
       <view wx:for="{{needs}}" wx:key="key" class="{{item.err ? 'is-bad' : ''}}">
@@ -172,6 +173,7 @@
         <view wx:if="{{set.err}}" class="rr-e"><cy-inline-error kind="field" title="{{set.err}}" /></view>
       </view>
     </cy-list-group>
+    </scroll-view>
   </view>
 </cy-sheet>
 <view wx:if="{{preview}}" class="rr-preview">
