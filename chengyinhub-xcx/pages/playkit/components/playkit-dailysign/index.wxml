@@ -1,16 +1,7 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
 <!-- 业主 12-11 第三轮:「不要黑底 —— 直接放进内容流里」。故事流里(inline)打印机 + 白票就排在正文里,底是故事页自己的底(外观的纸 / 暗底),
      左右与正文同页边;没有卡、没有眉标 / ⚡、没有遮罩、没有自己的返回 / 标题。票永远白纸黑字。整屏(别的宿主选了全屏)才有返回 + 标题。 -->
-<view wx:if="{{show}}">
-<view class="ds {{inline ? 'ds--embed' : ''}}">
-  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
-  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
-  <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
-    <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
-    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at {{_sky ? 'is-sky' : ''}}" style="top:{{backMid}}px" bindtap="onClose"
-          aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
-    <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
-
+<template name="ticket">
     <!-- 打印机:拉丝是 .ds__sheen 的 repeating-linear-gradient,不是图片。中间一道内凹出纸槽,撕完槽里留一小截锯齿纸头(同一套渐变) -->
     <view class="ds__printer" aria-hidden="true">
       <view class="ds__sheen"></view>
@@ -28,7 +19,7 @@
       <view class="ds__paper {{printing ? 'is-printing' : ''}} {{printed ? 'is-printed' : ''}} {{torn ? 'is-torn' : ''}} {{dragging ? 'is-dragging' : ''}}"
             style="{{paperStyle}}"
             catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
-            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
+            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperCancel' : ''}}">
         <view class="ds__slip">
           <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
@@ -65,7 +56,7 @@
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
             <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
                   catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
-                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
+                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperCancel' : ''}}">
               <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>
@@ -83,12 +74,55 @@
       <view class="ds__alt" wx:if="{{printed && !printing && !torn}}" bindtap="onTearTap"
             aria-role="button" aria-label="直接撕下小票" hover-class="cy-pressed" hover-stay-time="80">撕不下来？点这里</view>
     </view>
+</template>
 
-    <view class="ds__outcome" wx:if="{{claimed && outcomeCard}}" aria-role="status">
-      <view class="ds__outcome-reply" wx:if="{{outcomeCard.reply}}">{{outcomeCard.reply}}</view>
-      <view class="ds__outcome-imgs" wx:if="{{outcomeCard.hasImages}}">
-        <image class="ds__outcome-img" wx:for="{{outcomeCard.imageRows}}" wx:key="i" src="{{item.src}}" mode="aspectFill" />
-      </view>
+<view wx:if="{{show && full}}" class="ds ds--full">
+  <cy-play-stage id="cy-play-stage" show="{{show}}" self-result style="--pk-stage-bg:#eaebef"
+                 outcome-rules="{{outcomeRules}}" bind:back="onClose">
+    <view class="ds__stage {{claimed ? 'ds__stage--done' : ''}}">
+      <block wx:if="{{mail}}">
+        <view class="ds__mail">
+          <view class="ds__box {{sinking && !reducedMotion ? 'ds__box--in' : ''}}">
+            <image class="ds__image" src="/pages/playkit/components/playkit-dailysign/postbox.webp"
+                   mode="scaleToFill" aria-label="邮筒" binderror="onBoxError" />
+            <view class="ds__mouth {{armed ? 'ds__mouth--armed' : ''}}" aria-hidden="true"></view>
+          </view>
+          <view class="ds__clip">
+            <view class="ds__letter" style="{{letterStyle}}" aria-label="拖到投信口"
+                  catchtouchstart="onMailStart" catchtouchmove="onMailMove"
+                  catchtouchend="onMailEnd" catchtouchcancel="onMailCancel">
+              <view class="ds__copy" aria-hidden="true">
+                <template is="ticket" data="{{torn, printed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed: !noLine, noLine, lineList, bars}}" />
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="ds__cta">
+          <cy-btn variant="primary" disabled="{{posting || ctaDisabled}}" bindtap="onAccept">投进信箱</cy-btn>
+        </view>
+      </block>
+      <template wx:else is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
+    </view>
+  </cy-play-stage>
+  <view wx:if="{{claimed}}" class="ds__album" style="top:{{stagePadTop}}px">
+    <cy-btn variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? '生成中…' : '保存到相册'}}</cy-btn>
+  </view>
+</view>
+<view wx:elif="{{show}}">
+<view class="ds {{inline ? 'ds--embed' : ''}}">
+  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
+  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
+  <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
+    <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
+    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at {{_sky ? 'is-sky' : ''}}" style="top:{{backMid}}px" bindtap="onClose"
+          aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
+    <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
+
+    <template is="ticket" data="{{torn, printing, printed, dragging, paperStyle, pullArmed, dateLabel, _sky, address, timeLabel, serialLabel, signer, leftAt, photoUrl, revealed, lineList, noLine, bars, hint}}" />
+
+    <view class="ds__outcome">
+      <cy-play-stage id="cy-play-stage" show="{{show}}" card-inline self-result
+        outcome-rules="{{outcomeCard ? outcomeRules : null}}" bind:back="onClose" />
     </view>
 
     <view class="ds__cta" wx:if="{{torn && (writing || claimed)}}">

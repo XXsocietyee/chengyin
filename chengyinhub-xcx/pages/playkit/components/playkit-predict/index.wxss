@@ -45,3 +45,112 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+
+.pd__arc { position: relative; width: 100%; height: 510rpx; overflow: hidden; }
+.pd__card { position: absolute; top: 76rpx; left: 50%; width: 266rpx; height: 358rpx; margin-left: -133rpx; opacity: 0; pointer-events: none; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.2,.9,.3,1), opacity .25s; }
+.pd__pos0, .pd__pos1 { pointer-events: auto; opacity: 1; }
+.pd__pos0 { z-index: 2; }
+.pd__pos1 { transform: translateX(291rpx) rotateY(35deg); }
+.pd__picked { transform: scale(1.3); transition-duration: .38s; }
+.pd__slice { position: absolute; left: 50%; margin-left: -14.3rpx; width: 28.6rpx; height: 100%; overflow: hidden; transition: transform .3s ease; }
+.pd__face { position: absolute; box-sizing: border-box; width: 266rpx; height: 358rpx; display: flex; align-items: center; justify-content: center; text-align: center; padding: 22rpx; word-break: break-all; font-weight: 700; border-radius: var(--gk-tr); background: var(--gk-tile); border: 3rpx solid var(--gk-hi); }
+.pd__picked .pd__face, .pd__seal { background: var(--gk-hi); color: var(--gk-on); }
+.pd__seal { position: absolute; right: -20rpx; bottom: -20rpx; padding: 18rpx; border-radius: 50%; border: 4rpx double currentColor; transform: rotate(-16deg); font-weight: 900; }
+.gk--reduced .pd__card, .gk--reduced .pd__slice { transition: none; }
+
+/* 竞猜弧带，卡面内上中下三行，十片共用同一排版。 */
+.pd--full {
+  min-height: 100vh;
+  padding: var(--pk-top, 200rpx) 0 max(60rpx, env(safe-area-inset-bottom));
+  background: #0e0e10;
+  color: #f4f4f6;
+}
+.pd--full .gk__t { margin: 0 42rpx; padding-right: 0; color: inherit; }
+.pd--full .opts { flex: 1 0 auto; justify-content: center; }
+.pd--full .pd__arc { height: 530rpx; perspective: 1920rpx; }
+.pd--full .pd__card { top: 86rpx; }
+.pd--full .pd__face {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 32rpx;
+  background: #0c0c10;
+  color: #f4f4f6;
+  border: 4rpx solid #fff;
+  border-radius: 31rpx;
+  text-align: left;
+}
+.pd--full .pd__picked .pd__face {
+  border-color: transparent;
+  background: linear-gradient(#0c0c10, #0c0c10) padding-box, linear-gradient(148deg, #ff6ea9, #5b8cff 36%, #a06bff 62%, #ff9d6e) border-box;
+}
+.pd__key, .pd__meta { color: #aaaab4; font-size: 22rpx; font-weight: 700; line-height: 1.3; }
+.pd__label { font-size: 36rpx; line-height: 1.2; font-weight: 900; }
+.pd--full .pd__seal {
+  width: 150rpx; height: 150rpx; padding: 0;
+  text-align: center; line-height: 150rpx; font-size: 56rpx;
+  background: radial-gradient(circle at 36% 30%, #ec5a61, #c22a32 54%, #8a141b);
+  border: 4rpx solid #a32129; color: #fff;
+  box-shadow: inset 0 -8rpx 16rpx rgba(80,8,12,.55), 0 16rpx 30rpx rgba(0,0,0,.5);
+  transform: rotate(-11deg);
+  animation: pd-seal .7s cubic-bezier(.2,1.25,.35,1);
+}
+@keyframes pd-seal {
+  0% { opacity: 0; transform: translateY(-135rpx) rotate(-18deg) scale(2.5); }
+  42% { transform: rotate(-11deg) scale(.84,.62); }
+  62% { transform: rotate(-11deg) scale(1.06,1.1); }
+  100% { transform: rotate(-11deg); }
+}
+.pd--full .pd__press { opacity: .72; transition-duration: .08s; }
+.pd--full .acts, .pd--full .gres { margin: 0 42rpx; min-height: 100rpx; }
+.pd--full .sbtn2.pri { min-height: 44px; background: #fff; color: #0c0c10; }
+.pd--full .sub, .pd--full .gres__t { color: #f4f4f6; }
+.pd--full.gk--reduced .pd__seal { animation: none; }
+.pd__label--long { font-size: 26rpx; }
+
+/* 三张同时在场，文字撑高整排。只抬起选中的卡，左右留白不变。 */
+.pd--full .pd__arc--three {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: auto;
+  overflow: visible;
+  padding: 52rpx 12rpx;
+}
+.pd__arc--three .pd__card {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  left: auto;
+  top: auto;
+  margin: 0 12rpx;
+  width: auto;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.pd__arc--three .pd__face {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 330rpx;
+  padding: 28rpx 17rpx;
+  gap: 20rpx;
+}
+.pd__arc--three .pd__label { font-size: 32rpx; line-height: 1.32; overflow-wrap: anywhere; }
+.pd__arc--three .pd__label--long { font-size: 26rpx; }
+.pd__arc--three .pd__picked { transform: translateY(-16rpx); }
+.pd__arc--three .pd__seal {
+  top: -24rpx;
+  right: 6rpx;
+  bottom: auto;
+  width: 68rpx;
+  height: 68rpx;
+  font-size: 32rpx;
+  line-height: 68rpx;
+}
+.pd__arc--three .pd__press { opacity: .72; }
