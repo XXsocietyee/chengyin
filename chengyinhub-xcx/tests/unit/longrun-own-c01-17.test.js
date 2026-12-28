@@ -30,3 +30,27 @@ for (const change of ['node', 'kit', 'account', 'unload', 'component']) test('st
   h.runs[0].success({ encryptedData: 'fixture-encrypted', iv: 'fixture-iv' });
   assert.deepEqual(h.actions, []);
 });
+
+test('微信运动等回调时防连点，失败后可再试，离开后不改下一题', () => {
+  const { page, logins, runs, actions } = load();
+  const kit = page.data.playKit.kit = { type: 'walk' };
+  page.setData = patch => { page.data.playKit.kit.syncing = patch['playKit.kit.syncing']; };
+  page._submitSteps();
+  page._submitSteps();
+  assert.equal(logins.length, 1);
+  assert.equal(kit.syncing, true);
+  logins[0].fail();
+  assert.equal(kit.syncing, false);
+  page._submitSteps();
+  logins[1].success({ code: 'fixture' });
+  page._submitSteps();
+  assert.equal(logins.length, 2);
+  assert.equal(kit.syncing, true);
+  runs[0].success({});
+  assert.equal(kit.syncing, false);
+  assert.equal(actions.length, 1);
+  page._submitSteps();
+  page.data.playKit.kit = { type: 'walk' };
+  logins[2].fail();
+  assert.equal(page.data.playKit.kit.syncing, undefined);
+});

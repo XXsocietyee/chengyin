@@ -9625,6 +9625,8 @@ Page({
     if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
     const sessionKey = this._sessionKey();
     const kit = this._kit();
+    const walk = !this.data.carol && kit.type === 'walk';
+    if (walk && (kit.syncing || game.data?.acting)) return;
     const nodeKey = () => String(this._playKitNodeId || (this.data.advancedPlay && this.data.advancedPlay.node
       && this.data.advancedPlay.node.nodeId) || '');
     const nodeId = nodeKey();
@@ -9632,14 +9634,17 @@ Page({
     const isCurrent = () => this._isPlayAccountCurrent() && sequence === this._stepsSubmitSequence
       && sessionKey === this._sessionKey() && nodeId === nodeKey()
       && this._kit() === kit && this._advancedGameComponent() === game;
+    const sync = value => { if (walk) this.setData({ 'playKit.kit.syncing': value }); };
+    sync(true);
     wx.login({
       success: (login) => {
         if (!isCurrent()) return;
-        if (!login || !login.code) { cyToast('微信登录态获取失败'); return; }
+        if (!login || !login.code) { sync(false); cyToast('微信登录态获取失败'); return; }
         /* 第十一轮 i1:读不到微信运动(拒了授权、这台设备没有)要在屏上说清楚,不能静默;
            拒授权等同罗盘读不出数,报给服务端记到门槛,之后服务端给「跳过这一站」。 */
         const weRunDenied = () => {
           if (!isCurrent()) return;
+          sync(false);
           this.setData({ 'playKit.kit.readError': '需要授权微信运动才能计步' });
           game.action('REPORT_SENSOR_FAILURE', { game: 'steps', denied: true });
         };
@@ -9648,6 +9653,7 @@ Page({
           wx.getWeRunData({
             success: (run) => {
               if (!isCurrent()) return;
+              sync(false);
               if (this._kit().readError) this.setData({ 'playKit.kit.readError': '' });
               game.action('SUBMIT_STEPS', { code: login.code, encryptedData: run.encryptedData, iv: run.iv });
             },
@@ -9655,7 +9661,7 @@ Page({
           });
         } catch (error) { weRunDenied(); }
       },
-      fail: () => { if (isCurrent()) cyToast('微信登录态获取失败'); },
+      fail: () => { if (isCurrent()) { sync(false); cyToast('微信登录态获取失败'); } },
     });
   },
   /** 治愈音乐角:音频归页面持有,弹窗收起后还能继续放(这一站的玩法就是"听完") */
