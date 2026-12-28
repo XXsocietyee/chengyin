@@ -54,6 +54,22 @@
     }
   };
 </wxs>
+<template name="feedbackPreview">
+  <block wx:if="{{fb.preview.text || fb.preview.images.length || coupon || medal}}">
+    <view class="cg-try" bindtap="previewOutcome" data-key="{{fb.key}}" aria-role="button" aria-expanded="{{open}}" hover-class="cy-pressed" hover-stay-time="80">{{open ? '收起预览' : fb.tryLabel}}</view>
+    <view wx:if="{{open}}" class="cg-result" aria-role="region" aria-label="{{fb.label}}预览">
+      <view class="cg-result-pics" wx:if="{{fb.preview.images.length}}">
+        <image wx:for="{{fb.preview.images}}" wx:key="*this" class="cg-result-pic {{fb.preview.images.length > 1 ? 'is-multi' : ''}}" mode="aspectFill" src="{{item}}" aria-label="{{fb.label}}配图 {{index + 1}}" />
+      </view>
+      <scroll-view wx:if="{{fb.preview.text}}" class="cg-result-text" scroll-y>{{fb.preview.text}}</scroll-view>
+      <view class="cg-result-row" wx:if="{{coupon}}">{{coupon}}</view>
+      <view class="cg-result-row" wx:if="{{medal}}">
+        <image class="cg-result-medal is-{{medal.medalStyle}}" src="{{medal.medalImg}}" mode="aspectFit" aria-hidden="true" />
+        <text>{{medal.medalName}}</text>
+      </view>
+    </view>
+  </block>
+</template>
 <view class="cg theme-topic-editor {{reducedMotion ? 'cg--reduced-motion' : ''}}">
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
@@ -65,7 +81,9 @@
   <cy-nav-bar wx:if="{{ !(previewVisible && pvKit && pvStepKey === 'challenge') }}" title="{{ previewVisible ? '玩家视角预览' : '编辑玩法模板' }}" title-align="left" custom-back bind:back="goBack" />
   <view class="cg-nav-spacer" style="height: {{ statusBarHeight + navBarHeight }}px;"></view>
 
-  <cy-empty wx:if="{{creatorLoginRequired}}" title="登录后编辑玩法模板" cta="去登录" bind:cta="onCreatorLogin" />
+  <view wx:if="{{creatorLoginRequired}}" class="creator-login" style="top: {{statusBarHeight + navBarHeight}}px;">
+    <cy-empty title="登录后编辑玩法模板" cta="去登录" bind:cta="onCreatorLogin" />
+  </view>
   <view class="cg-load-state" wx:elif="{{editorLoading}}">
     <cy-skeleton type="detail" />
   </view>
@@ -1250,7 +1268,7 @@
       <block wx:for="{{r5Editor.fbRows}}" wx:key="path" wx:for-item="fb">
         <view class="cg-rw-line cg-line"><view class="cg-rw-name">{{fb.label}}</view><cy-switch checked="{{fb.has || (fb.key === 'pass' ? fbOpenPass : fbOpenFail)}}" data-path="{{fb.path}}" data-key="{{fb.key}}" bindchange="toggleOutcomeFeedback" accessibility-label="{{fb.label}}" /></view>
         <view class="cg-fb-body" wx:if="{{fb.has || (fb.key === 'pass' ? fbOpenPass : fbOpenFail)}}">
-          <textarea class="cg-cfg-textarea" value="{{fb.reply}}" maxlength="2000" placeholder="{{fb.label}}的文字" placeholder-class="cg-ph" data-path="{{fb.path}}" bindinput="inputOutcomeReply" />
+          <textarea class="cg-cfg-textarea" value="{{fb.reply}}" maxlength="2000" aria-label="{{fb.label}}的文字" placeholder="写给玩家的话" placeholder-class="cg-ph" data-path="{{fb.path}}" bindinput="inputOutcomeReply" />
           <view class="pgrid">
             <view class="pgrid-cell" wx:for="{{fb.images}}" wx:key="*this" wx:for-item="img" wx:for-index="ii">
               <image src="{{img}}" mode="aspectFill" class="pgrid-cell-img" />
@@ -1264,14 +1282,14 @@
             <view class="cg-r5-row__main"><text class="cg-r5-row__title cg-r5-row__title--plain">消耗与效果</text></view>
             <text class="cg-ios-v">{{fb.reason || (fb.count + ' 项')}}</text><view class="cg-ios-fold" wx:if="{{!fb.disabled}}"><cy-icon name="chevron-right" size="28" /></view>
           </view>
-          <block wx:if="{{fb.key === 'pass' && opt.has(moduleList, 'reward') && gameKey !== 'album'}}">
+          <block wx:if="{{fb.key === 'pass' && gameKey !== 'album'}}">
             <!-- 优惠券:从我已发布的券里选 -->
             <view class="cg-rw-row">
               <view class="cg-rw-line">
                 <view class="cg-rw-meta">
                   <view class="cg-rw-name">优惠券</view>
                 </view>
-                <cy-switch checked="{{ rwCoupon }}" bindchange="onToggleCoupon" />
+                <cy-switch checked="{{ rwCoupon }}" accessibility-label="优惠券" bindchange="onToggleCoupon" />
               </view>
               <cy-card class="cg-rw-cfg" wx:if="{{ rwCoupon }}">
                 <cy-reward-selector
@@ -1280,7 +1298,7 @@
                   occasion="node"
                   label="节点完成奖励"
                   placeholder="选择优惠券"
-                  allow-create="{{true}}"
+                  allow-create="{{false}}"
                   scope="{{operationScope}}"
                   bind:change="onRewardCouponChange" />
               </cy-card>
@@ -1292,7 +1310,7 @@
                 <view class="cg-rw-meta">
                   <view class="cg-rw-name">勋章</view>
                 </view>
-                <cy-switch checked="{{ rwMedal }}" bindchange="onToggleMedal" />
+                <cy-switch checked="{{ rwMedal }}" accessibility-label="勋章" bindchange="onToggleMedal" />
               </view>
               <cy-card class="cg-rw-cfg" wx:if="{{ rwMedal }}">
                 <view class="cg-medal">
@@ -1301,7 +1319,7 @@
                     <cy-icon wx:else name="plus" size="40" />
                   </view>
                   <input class="cg-cfg-input flat" value="{{ formData.medalName }}" bindinput="onMedalNameInput"
-                    placeholder="勋章名称，如 老城探秘者" placeholder-class="cg-ph" />
+                    aria-label="勋章名称" placeholder="勋章名称" placeholder-class="cg-ph" />
                   <view class="cg-medal-clear" wx:if="{{ formData.medalImg }}" catchtap="clearMedal" aria-role="button" aria-label="清除勋章图片" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
                 </view>
                 <!-- 双样式(用户 8-07 拍板):发布者可选 二维发光 / 3D珐琅;珐琅建议透明角方图 -->
@@ -1311,6 +1329,9 @@
             </view>
             <cy-inline-error kind="error" class="cg-inline-error" wx:if="{{errors.reward}}" title="{{errors.reward}}" />
           </block>
+          <template is="feedbackPreview" data="{{fb, open: fbPreview === fb.key,
+            coupon: fb.key === 'pass' && gameKey !== 'album' && rwCoupon && formData.couponId ? (selectedCouponName || '优惠券') : '',
+            medal: fb.key === 'pass' && gameKey !== 'album' && rwMedal && formData.medalImg && formData.medalName ? formData : null}}" />
         </view>
       </block>
       <block wx:if="{{r5Editor.optionAfterRows.length || r5Editor.optionAfterAdds.length}}">
@@ -1613,12 +1634,12 @@
 
   <!-- 编辑态底部栏 -->
   <!-- P-40(2026-10-27):预览底部的保存 / 发布栏删掉后,发布(据点「保存玩法」、主题「保存并绑定」)和失败说明挪到编辑态底部 -->
-  <view class="cg-submit-error" wx:if="{{!previewMode && !previewVisible && submitError}}">
+  <view class="cg-submit-error" wx:if="{{!creatorLoginRequired && !previewMode && !previewVisible && submitError}}">
     <cy-inline-error wx:if="{{submitError}}" kind="network"
       title="{{from === 'citynode' || from === 'fabu' ? '玩法没有保存成功' : (lastSubmitAction === 'draft' ? '草稿没有保存成功' : '玩法没有发布成功')}}"
       sub="{{submitError}}" action="重试" bind:action="retrySubmit" />
   </view>
-  <view class="cg-bottombar" wx:if="{{!editorLoading && !loadError}}">
+  <view class="cg-bottombar" wx:if="{{!creatorLoginRequired && !editorLoading && !loadError}}">
     <cy-btn wx:if="{{!previewMode && from !== 'fabu' && from !== 'citynode'}}" variant="secondary" disabled="{{submitting}}" loading="{{submitting && submittingAction === 'draft'}}" bindtap="saveDraft">保存草稿</cy-btn>
     <cy-btn variant="{{previewMode ? 'primary' : 'secondary'}}" disabled="{{!canOpenPreview}}" aria-disabled="{{!canOpenPreview || submitting}}" loading="{{previewMode && submitting}}" bindtap="openPreview" bind:disabledtap="onPreviewDisabledTap">查看预览</cy-btn>
     <cy-btn wx:if="{{!previewMode}}" variant="primary" disabled="{{!canPublishGame}}" aria-disabled="{{!canPublishGame || submitting}}" loading="{{submittingAction === 'publish' || submittingAction === 'bind'}}" bindtap="publishGame" bind:disabledtap="onPreviewDisabledTap">{{from === 'citynode' ? '保存玩法' : from === 'fabu' ? '保存并绑定' : '发布玩法'}}</cy-btn>
@@ -1655,7 +1676,8 @@
     <!-- 照「城瘾玩法试玩台」:玩法铺满整屏,不压翻页点和箭头;
          玩完由判定屏整屏涌上来,作者配的成功 / 失败反馈就写在这一屏。 -->
     <cy-play-verdict wx:if="{{ pvStepKey === 'challenge' && pvKit }}" show="{{ pvVerdict.show }}" kind="{{ pvVerdict.kind }}"
-                     text="{{ pvVerdict.text }}" images="{{ pvVerdict.images }}" closable="{{ true }}" bind:close="closePvVerdict" />
+                     text="{{ pvVerdict.text }}" images="{{ pvVerdict.images }}"
+                     cta-label="{{pvVerdict.kind === 'fail' && pvKit.type !== 'journeycheck' && pvKit.mode !== 'd20' ? '再试一次' : '继续'}}" closable="{{ true }}" bind:close="closePvVerdict" />
     <!-- P-40(2026-10-27):玩家视角预览只留左右滑动切换 + 左上角返回,圆形箭头、「开始任务」和底部保存 / 发布栏都已删掉;
          翻页点只做位置指示。 -->
     <!-- 2026-09-18 UI-22:翻页条 + 步骤标签固定在滚动区之上(不再 sticky 在滚动流里),
