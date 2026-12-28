@@ -99,8 +99,13 @@ function forStage(p, res) {
   if (!run || !run.enabled || Number(res.code) !== 200 || !lead.active(p.data)) return res
   const line = run.canRoll === 'end' && memory(p, run)
   const miss = run.miss && diceUpgrades.roadResult(run) === 'pet_win'
-  if (!line && !miss) return res
+  // 最后一屏直接读取 ending.lines，不经过章内的 storyPrint.row。只改演出副本，留言照原样。
+  const lines = run.ending?.lines
+  const print = storyPrint.enabled(p.data) && run.end?.final === true && Array.isArray(lines) &&
+    lines.some(t => typeof t === 'string' && /[。.]/.test(t))
+  if (!line && !miss && !print) return res
   const data = { ...run }
+  if (print) data.ending = { ...run.ending, lines: lines.map(t => typeof t === 'string' ? storyPrint.text(t) : t) }
   if (line) data.say = { ...run.say, end: line }
   if (miss) data.miss = diceUpgrades.lostScene({ lines: run.miss }).lines.map(storyPrint.text).join('\n')
   return { ...res, data }
