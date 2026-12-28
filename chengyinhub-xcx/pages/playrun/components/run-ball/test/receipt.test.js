@@ -68,18 +68,18 @@ test('返回动画没结束就重进：旧帧、旧监听和旧失败不生效�
   assert.equal(gains(m), 1); assert.deepEqual(w.left(), NONE)
 })
 
-test('坏读数走设备兜底，后台不重发；重进重新判断设备，旧存档不能直接补', async (t) => {
+test('坏读数等重试，后台不提交；重进重新判断设备，旧存档不能直接补', async (t) => {
   const w = world(); t.after(() => w.end())
   const m = mount(w, RUN.sta); await w.T.go(32)
   w.acc.forEach((f) => { f({}); f({ x: NaN, y: 0 }) })
   w.T.run(5400)
-  assert.match(m.data.bub.text.replace(/\n/g, ''), /正在申请恢复/)
+  assert.match(m.data.bub.text.replace(/\n/g, ''), /感觉不到摇/)
   assert.equal(m.data.rows[0].n, 0); assert.equal(gains(m), 0)
   w.T.run(2100)
-  const p = { what: 'sta', seq: 0, ball: 2 }
-  assert.deepEqual(acts(m, 'heal'), [p])
+  assert.equal(m.data.retry, true); assert.equal(m.c._game.left, 60)
+  assert.deepEqual(acts(m, 'heal'), [])
   m.hide(); m.call('fail'); m.call('onRetry'); w.T.run(50000)
-  assert.equal(m.of('act').length, 1); assert.equal(gains(m), 0)
+  assert.equal(m.of('act').length, 0); assert.equal(gains(m), 0)
   m.show(); m.set({ data: { back: true } })
   assert.deepEqual(acts(m, 'keep'), [])
   m.detach(); assert.deepEqual(w.left(), NONE)
@@ -87,7 +87,12 @@ test('坏读数走设备兜底，后台不重发；重进重新判断设备，�
   const q = mount(w, RUN.sta, { kept }); await w.T.go(4400)
   assert.equal(q.c._game.left, 60); assert.equal(q.of('act').length, 0)
   w.T.run(3000)
-  assert.deepEqual(acts(q, 'heal'), [p]); assert.equal(w.left().sensors, 0)
+  assert.deepEqual(acts(q, 'heal'), []); assert.equal(w.left().sensors, 0)
+  assert.equal(q.data.retry, true); q.call('onRetry'); await w.T.go(32)
+  assert.equal(q.c._game.left, 60); assert.equal(q.of('act').length, 0)
+  shake(w, q)
+  const p = { what: 'sta', seq: 0, ball: 1 }
+  assert.equal(q.c._game.left, 0); assert.deepEqual(acts(q, 'heal'), [p])
   const r = reply(RUN.sta, p); q.set({ run: reply(r, p) }); w.T.run(3000)
   assert.equal(q.of('done')[0].stat.sta, 1); assert.deepEqual(w.left(), NONE)
 })
@@ -167,7 +172,16 @@ test('挂载中途切后台不留计时器，重开监听收不到首帧时不�
   assert.equal(m.c._game.left, 60); assert.equal(m.of('act').length, 0)
   m.hide(); m.show(); m.show(); old({ x: 5, y: 3 })
   w.T.run(4400); assert.equal(m.c._game.numb, false)
-  w.T.run(3000); assert.deepEqual(acts(m, 'heal'), [{ what: 'hp', seq: 0, ball: 2 }])
+  w.T.run(3000); assert.equal(m.data.retry, true); assert.deepEqual(acts(m, 'heal'), [])
+  m.call('onRetry'); await w.T.go(32)
+  const hand = createHand('用力摇', 4)
+  for (let t = 0; t < 7400; t += 20) { w.acc.forEach((f) => f(hand(t / 1000))); w.T.run(20) }
+  m.hide(); m.show(); w.T.run(6000)
+  const left = m.c._game.left
+  assert.ok(left > 0 && left < 60); assert.equal(m.data.retry, true); assert.equal(m.of('act').length, 0)
+  m.call('onRetry'); await w.T.go(32); assert.equal(m.c._game.left, left)
+  shake(w, m); assert.equal(m.c._game.left, 0)
+  assert.deepEqual(acts(m, 'heal'), [{ what: 'hp', seq: 0, ball: 1 }])
   m.detach(); assert.deepEqual(w.left(), NONE)
 })
 

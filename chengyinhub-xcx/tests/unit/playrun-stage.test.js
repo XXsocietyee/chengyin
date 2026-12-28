@@ -391,8 +391,13 @@ test('题里球演到一半组件坏了：给静态画面，补完还是那道�
   await t.wait();
   const at = t.s;
   t.go({ type: 'broken', part: 'run-ball' });
-  assert.equal(t.v.still.do, 'heal');
+  assert.deepEqual([t.v.still.do, t.v.still.btn], ['heal', '再试一次']);
+  const sent = t.sent.length;
   await t.press('still', 'heal');
+  assert.deepEqual([t.v.scene, t.v.step, t.v.still, t.s.run.stat.hp], ['quiz', 'ball', null, 0]);
+  t.go({ type: 'act', name: 'heal', payload: { what: 'hp', ball: 2 } });
+  assert.equal(t.sent.length, sent, '重试和旧的免摇请求都不能补点');
+  await t.does('run-ball'); await t.does('run-ball');
   assert.deepEqual([t.v.scene, t.v.step, t.v.still], ['quiz', '', null]);
   t.dev('wrong', { stop: 1 }); t.dev('wrong', { stop: 1 });
   await t.open();
@@ -693,10 +698,20 @@ test('子组件坏了：静态画面一步不少走到护照', async () => {
   const seen = [];
   t.dev('dice', { n: '4,3,2,20' });
   for (let i = 0; i < 60 && t.v.scene !== 'passport'; i += 1) {
+    if (t.v.focus === 'ball' && !t.v.still) {
+      assert.deepEqual(t.v.parts.map((p) => p.name), ['run-ball']);
+      await t.does('run-ball'); await t.does('run-ball');
+      continue;
+    }
     assert.equal(t.v.parts.length, 0);
     if (t.v.still) {
       seen.push(`${t.v.scene}:${t.v.still.do}`);
-      await t.press('still', t.v.still.do);
+      const { do: action } = t.v.still, sent = t.sent.length;
+      await t.press('still', action);
+      if (action === 'heal') {
+        assert.equal(t.sent.length, sent); assert.equal(t.v.focus, 'ball');
+        assert.deepEqual(t.v.parts.map((p) => p.name), ['run-ball']);
+      }
     } else if (t.v.timers.some((x) => x.do === 'leave')) await t.tick('leave');
     else if (t.v.timers.some((x) => ['free', 'due', 'rest'].includes(x.do))) await t.wait();
     else if (t.v.focus.endsWith('-die')) await t.page('open-roll', { kind: t.v.focus.slice(0, 3) });

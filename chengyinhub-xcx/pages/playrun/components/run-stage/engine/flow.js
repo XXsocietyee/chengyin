@@ -311,7 +311,10 @@ const ACT = {
   reroll: (s, p) => send(s, 'reroll', { at: p.at, seq: p.seq }),
   nudge: (s, p) => send(s, 'nudge', { at: p.at, seq: p.seq }),
   accept: (s, p) => send(s, 'accept', { at: p.at }),
-  heal: (s, p) => send(s, 'heal', { what: p.what, seq: p.seq, ball: p.ball }),
+  heal(s, p) {
+    if (!onBall(s) || p.ball === 2) return;
+    send(s, 'heal', { what: p.what, seq: p.seq, ball: p.ball });
+  },
   // 再掷的次数用完了，去摇一颗回来：掷骰先拆掉（同屏少两块画布），补完或返回，照服务器说的「在问你」再进来
   ball: (s, p) => { if (s.scene === 'duel' && s.step !== 'leave' && s.run.phase === 'ASK' && s.run.zero.includes(p.what)) go(s, 'ball', { what: p.what }); },
   check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
@@ -414,7 +417,10 @@ const PRESS = {
   reroll: (s) => send(s, 'reroll', { at: s.kind }),
   accept: (s) => send(s, 'accept', { at: s.kind }),
   points: (s) => send(s, 'points', { ...s.run.suggest }),
-  heal: (s) => { const one = s.scene === 'duel' ? 'sta' : s.run.zero[0]; send(s, 'heal', (s.run.healTo || {}).ball ? { what: one, ball: 2 } : { what: s.run.zero.length > 1 ? 'all' : one }); },
+  heal(s) {
+    s.broken = { ...s.broken, 'run-ball': false };
+    if (s.scene === 'duel' && s.run.zero.includes('sta')) go(s, 'ball', { what: 'sta' });
+  },
   memento: ACT.memento,
   back: (s) => PAGE.back(s),
   again: (s) => { s.tell.push({ type: 'again' }); },

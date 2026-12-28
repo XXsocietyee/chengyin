@@ -33,15 +33,34 @@ test('切后台停掉感应和画面，回来接着数', async () => {
   const w = world(), m = await start(w, { run: RUN.sta }); shake(w, 6000); const n = m.c._game.left; assert.ok(n < 60)
   m.hide(); w.T.run(60000); m.show(); assert.equal(w.accOn, 1); assert.equal(m.c._game.left, n); shake(w, 70000, '平常摇', () => heals(m).length); assert.equal(heals(m)[0].payload.what, 'sta'); m.detach(); w.end()
 })
-for (const noSensor of ['gone', 'refuse']) test('手机不给感应（' + (noSensor === 'gone' ? '机型没有' : '玩家拒绝') + '）：说清楚，直接补 1 点', async () => {
-  const w = world({ noSensor }), m = await start(w, { run: RUN.hp }); w.T.run(1000); assert.ok(m.data.talk && m.data.bub.text.replace(/\n/g, '').includes('感觉不到摇')); w.T.run(3500); assert.deepEqual(heals(m)[0].payload, { what: 'hp', seq: 0, ball: 2 }); m.set({ run: reply(RUN.hp, heals(m)[0].payload) }); w.T.run(3000); assert.equal(m.of('done').length, 1); assert.deepEqual(w.left(), NONE); w.end()
+for (const noSensor of ['gone', 'refuse']) test('手机不给感应（' + (noSensor === 'gone' ? '机型没有' : '玩家拒绝') + '）：提示并允许重试，不补点', async () => {
+  const w = world({ noSensor }), m = await start(w, { run: RUN.hp })
+  try {
+    w.T.run(1000); assert.ok(m.data.talk && m.data.bub.text.replace(/\n/g, '').includes('感觉不到摇'))
+    w.T.run(3500); assert.equal(m.data.retry, true)
+    m.call('onRetry'); await w.T.go(60000)
+    assert.equal(m.data.retry, true); assert.equal(m.c._game.left, 60)
+    assert.deepEqual(heals(m), []); assert.equal(m.of('done').length, 0)
+    m.detach(); assert.deepEqual(w.left(), NONE)
+  } finally { w.end() }
 })
 test('没归零、没开掷骰：什么都不出现；中途急停：收干净并 done', async () => {
   const w = world(), m = await start(w, { run: RUN.off }); assert.equal(m.data.on, false); assert.deepEqual(w.left(), NONE)
   m.set({ run: RUN.hp }); await w.T.go(900); assert.equal(m.data.on, true); m.set({ run: RUN.off }); assert.deepEqual(w.left(), NONE); assert.equal(m.of('done').length, 1); w.end()
 })
-test('画布拿不到：说清楚，直接补上，不把人卡住', async () => {
-  const w = world({ noCanvas: true }), m = await start(w, { run: RUN.hp }); w.T.run(3200); assert.equal(heals(m)[0].payload.ball, 2); m.set({ run: reply(RUN.hp, heals(m)[0].payload) }); w.T.run(2800); assert.equal(m.of('done').length, 1); assert.deepEqual(w.left(), NONE); w.end()
+test('画布拿不到：恢复后点重试不补点，摇满 60 下只补 1 点', async () => {
+  const opt = { noCanvas: true }, w = world(opt), m = await start(w, { run: RUN.hp })
+  try {
+    w.T.run(3200); assert.equal(m.data.retry, true); assert.deepEqual(heals(m), [])
+    opt.noCanvas = false; m.call('onRetry'); await w.T.go(32)
+    assert.equal(m.data.retry, false); assert.equal(m.c._game.left, 60)
+    shake(w, 60000, '不动'); assert.equal(m.c._game.left, 60); assert.deepEqual(heals(m), [])
+    shake(w, 70000, '平常摇', () => heals(m).length)
+    assert.equal(m.c._game.left, 0); assert.deepEqual(heals(m), [{ type: 'heal', payload: { what: 'hp', seq: 0, ball: 1 } }])
+    const r = reply(RUN.hp, heals(m)[0].payload); assert.equal(r.stat.hp, 1); assert.equal(m.of('done').length, 0)
+    m.set({ run: r }); m.set({ run: r }); w.T.run(2800)
+    assert.equal(heals(m).length, 1); assert.equal(m.of('done').length, 1); assert.deepEqual(w.left(), NONE)
+  } finally { w.end() }
 })
 test('两样都归零：数完 HP 接着数体力，都补上了才 done', async () => {
   const w = world(), m = await start(w, { run: RUN.all }); shake(w, 70000, '平常摇', () => heals(m).length); assert.equal(heals(m)[0].payload.what, 'hp'); const a = reply(RUN.all, heals(m)[0].payload); assert.deepEqual(a.zero, ['sta']); m.set({ run: a }); shake(w, 3000); await w.T.go(100); assert.equal(m.of('done').length, 0); assert.equal(m.data.on, true); assert.equal(m.c._game.left, 60)

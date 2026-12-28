@@ -25,6 +25,10 @@ function road(run, { way, ...m } = {}) {
 function dress(part, run, page = {}) {
   const d = part.data;
   if (part.name === 'run-duel') return { ...d, icons: page.icons || {} };
+  if (part.name === 'run-points') {
+    const hp = String(page.hpName || run.hpName || '').trim();
+    return { hpName: !hp || hp === '生命值' ? '生命' : hp, ...d };
+  }
   if (part.name === 'run-feel') return { ...d, hpName: page.hpName || '' };
   if (part.name === 'run-ball') return { ...d, hpName: page.hpName || '', ...page.ball };
   if (part.name === 'q-shell') return d.stop === 0 ? side(run, d) : d;
@@ -32,7 +36,14 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
   if (part.name === 'run-map') return { ...trail((page.passport || {}).play, (u) => { const a = petArt(run.pet, u); return { ...a, url: store.path(a.url) || a.url }; }), map: (page.passport || {}).map || null, film: (page.passport || {}).film || null, far: behind(page.look, page.pal), ...d };
-  if (part.name === 'run-passport') { const { play, ticket, road, replay, actions = replay === false ? ACTIONS.filter((a) => a.type !== 'again') : ACTIONS } = page.passport || {}, trip = passport(run, d.open ? { ...play, open: true } : play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
+  if (part.name === 'run-passport') {
+    const { play, lastLine, ticket, road, replay, actions = replay === false ? ACTIONS.filter((a) => a.type !== 'again') : ACTIONS } = page.passport || {};
+    const closing = !d.open && run && run.phase === 'DONE' && run.end && run.end.final === true && lastLine;
+    const summary = play && play.ending;
+    const ending = closing && closing !== summary ? [closing, summary].filter(Boolean).join(' ') : summary;
+    const trip = passport(run, { ...play, ending, open: !!d.open });
+    return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d };
+  }
   return d;
 }
 

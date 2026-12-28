@@ -5,7 +5,7 @@ const { lightOf } = require('./skin.js'), { tierOf, ZOOM } = require('./timeline
 /* 数照网页（docs/delivery/dice-run/guide-numbers.md 第四节）：主字、行高、比分那行、隔多远、离底；矮屏另一组。离底是从屏底算的，和网页同一行；底下那条横杠占 34，44 已经让开了，再高的才另让 */
 const BIGS = { size: 60, base: 44 }, LOW = { size: 46, base: 26, H: 620 }, SUB = 22, LINE = 1.1, GAP = 8, EDGE = 12;   // EDGE：离骰子至少这么远
 /* 掷出 20 写「掷出 20」；落在幸运面上赢的，总数比门槛小，不写几比几，写是幸运救的。掷出 1 直接输的写「掷出 1」：加上加成可能比门槛还大，写几比几看不懂 */
-const textOf = q => { const w = q.ok ? '你赢了！' : '你输了', s = q.crit ? '掷出 20' : q.fumble ? '掷出 1' : q.ok && q.total < q.need ? `掷出 ${q.n}，幸运救场` : `${q.total} 比 ${q.need}`; return { w, s, say: w.replace('！', '') + (s && '，' + s) }; };
+const textOf = q => { const w = q.ok ? '你赢了！' : '你输了', s = q.crit || (q.ok && q.n === 20) ? '掷出 20' : q.fumble ? '掷出 1' : q.ok && q.total < q.need ? `掷出 ${q.n}，幸运救场` : `${q.total} 比 ${q.need}`; return { w, s, say: w.replace('！', '') + (s && '，' + s) }; };
 /* o: {W, H, safe, die, rival, ok, n, total, need, crit, lucky} → {y, size, sub, h}。放不下才缩 */
 function fit(o) {
   const t = tierOf(o), z = ZOOM[t] * (t === 'crit' ? 1.03 : 1) + 0.03, eye = t === 'lucky' || !o.rival ? o.die.y : o.die.y * 0.45 + o.rival.y * 0.55;   // 镜头推得最近的那一刻，骰子底边到哪
@@ -18,6 +18,9 @@ const paleOf = (look, pal) => { const l = lightOf(look, pal), most = c => Math.m
 /* 照网页：字是主题自己的墨色；星尘是银白，赢的外面有一圈绿光，输的暗一点、不发光。Skyline 不认文字渐变，只取一色。看不清就往深、往白靠 */
 function inkOf(look, pal, q) {
   const l = lightOf(look, pal), base = skin(look, pal), bg = [l.g1, l.sky], pale = paleOf(look, pal), at = c => (pale ? reach(c, bg, '#000000', 3) : reach(c, [l.sky], '#ffffff', 4.5));   /* ds-ok 往深、往白靠 */
+  if (q.ok && (q.crit || q.n === 20 || q.luck === 5)) {
+    return { c: at(l.gold[pale ? 1 : 0]), s: `0 0 16px ${mix(l.gold[1], l.sky, 0.55)}` };
+  }
   const star = look === 'stardust' && !pale, c = at(star ? (q.ok ? '#eef8f2' : '#d3d6de') : base.ink), back = pale ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.5)'; /* ds-ok 网页那两道渐变的正中；字背后垫一层 */
   return { c, s: `0 1px 8px ${back}${q.ok && star ? ',0 0 16px rgba(109,240,168,.45)' : ''}` }; /* ds-ok 照网页 */
 }

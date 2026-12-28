@@ -65,13 +65,13 @@ Component({
   methods: {
     fail() { if (this._game && !this._backed && !this._away) this._game.fail() },
 
-    _open() {
+    _open(resume) {
       if (!this._ready || this._away || this._job || this._backed || (this.data.data && this.data.data.back)) return
       const run = this._run || this.data.run, { what, kept } = this.data.data || {}
       // 从掷骰进来先补体力，回故事再进可能没有 what，按同一场的存档接上。
       const sta = !what && kept && F.job(run, 'sta')
       const job = sta && this._kept(sta) ? sta : F.job(run, what); if (!job) return
-      const my = (this._job = { job }), sk = this._skin()
+      const my = (this._job = { job, resume }), sk = this._skin()
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
       this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: sk.high, ink: sk.ink, paper: sk.paper, how1: sk.how1, arcs: sk.arcs, aria: '', how: false, wag: false, retry: false }, () => { if (this._job === my) this._mount(my, 0) })
@@ -101,7 +101,7 @@ Component({
 
     _start(my, cv, rect) {
       readBig(); const { job } = my, d = this.data, lay = my.lay || layout(rect.width, rect.height, 2, job, this._place(rect))
-      const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, emit: (k, v) => { if (this._job === my && !this._backed) this._emit(k, v) }, name: hpName(d.run, (d.data || {}).hpName), kept: this._kept(job) }))
+      const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, emit: (k, v) => { if (this._job === my && !this._backed) this._emit(k, v) }, name: hpName(d.run, (d.data || {}).hpName), kept: this._kept(job, my.resume) }))
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
       if (ctx) try {
         this._cv = cv; cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
@@ -110,20 +110,20 @@ Component({
       } catch (e) { freeCanvas(cv); this._cv = this._paint = ctx = null }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
       this._quiet(true)   // 字先退下去
-      this.setData({ vis: true, rows: lay.rows })
+      this.setData({ vis: true, rows: lay.rows, howTop: Math.round(lay.how * lay.k) - 20 })
       g.receipt(this._run || d.run)
-      if (!ctx) g.giveUp()   // 画布起不来，不让人卡在这儿
+      if (!ctx) g.giveUp(true)
       this._resume()
     },
-    /** 画布给了却一帧都不走：换普通的钟，直接补上放行 */
+    /** 画布给了却一帧都不走：换普通的钟，等重试 */
     _dead() {
       const g = this._game; if (!g) return
       this._wipe(); this._clock.free(); this._clock = canvasClock(null); this._id = null
-      g.giveUp(); this._resume()
+      g.giveUp(true); this._resume()
     },
     /* 上次数到几：同一局、同一场才算数 */
-    _kept(job) {
-      const k = this.data.data && this.data.data.kept
+    _kept(job, resume) {
+      const k = resume || (this.data.data && this.data.data.kept)
       return k && k.at === F.keyOf(job) && Number.isInteger(k.left) && k.left > 0 ? k.left : 0
     },
     /** 按了返回：数到几先报出去，球缩回掉下来的地方，这一层淡掉，字马上回来。只收一次；还没开起来就直接收 */
@@ -132,7 +132,7 @@ Component({
       this._backed = true
       const g = this._game, my = this._job; if (!g) { this._close(); return }
       // 只存未摇完的进度。已提交的 heal 由总控接回执，不能从存档发起。
-      if (g.phase === 'play' && !g.numb && g.left < my.job.need) this.fireAct('keep', { part: 'ball', state: { at: F.keyOf(my.job), left: g.left } })
+      if (g.phase === 'play' && g.left < my.job.need) this.fireAct('keep', { part: 'ball', state: { at: F.keyOf(my.job), left: g.left } })
       if (this._job !== my) return
       this._unwatch(); this._deaf(); g.quit(!!(this.data.data || {}).from)
       this.setData({ back: true, talk: false, how: false, wag: false, retry: false }); this._quiet(false)
@@ -188,7 +188,7 @@ Component({
     /* 感应。先 start 再挂监听都在 holdAccelerometer 里：安卓上先挂会按默认频率自己开起来，随后的 start 回 fail，整段读不到（真机 1219 z24） */
     _listen() {
       if (this._ears) return
-      const ears = (this._ears = {}), g = this._game, feed = createShake(), numb = () => { if (this._ears === ears) g.giveUp() }   // 玩家拒绝、机型没有：说清楚，直接补
+      const ears = (this._ears = {}), g = this._game, feed = createShake(), numb = () => { if (this._ears === ears) g.giveUp() }
       g.listen()
       if (wx.getPrivacySetting) try { wx.getPrivacySetting({ success: (r) => { if (this._ears === ears) g.slow = !!(r && r.needAuthorization) } }) } catch (e) { /* 没有就算了 */ }
       ears.hear = (a) => { if (this._ears === ears && a && Number.isFinite(a.x) && Number.isFinite(a.y)) g.shake(feed(a, Date.now())) }
@@ -224,6 +224,14 @@ Component({
 
     /** 手指在这一层什么都不做：只挡住，不让底下的题和故事收到 */
     noop() {},
-    onRetry() { if (this._game && !this._backed && !this._away) this._game.again() },
+    onRetry() {
+      const g = this._game
+      if (!g || this._backed || this._away) return
+      if (!g.numb) return g.again()
+      if (g.phase !== 'play') return
+      const resume = { at: F.keyOf(this._job.job), left: g.left }
+      this._close()
+      this._open(resume)
+    },
   },
 })

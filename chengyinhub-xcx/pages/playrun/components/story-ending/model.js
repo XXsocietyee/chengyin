@@ -157,7 +157,12 @@ function fromRun(run, page) {
   if (!e || (run.end && run.end.final !== true)) return null;
   const mine = (Array.isArray(run.echo) ? run.echo : []).filter((q) => q && +q.stop > 0 && q.text), q = mine[mine.length - 1];
   const ink = q && p.inks && p.inks[q.stop];
-  const own = list(e.lines);
+  let own = list(e.lines);
+  // 遗憾版没有另写结尾时，接回这一局失手的原文。未定的掷骰不能进结局。
+  if (!own.length && e.version === 'regret' && run.end && run.end.ok === false) {
+    const lines = run.lostScene ? run.lostScene.lines : run.lostLines;
+    if (Array.isArray(lines)) own = list(lines.map((v) => typeof v === 'string' ? v : v && v.text)).slice(0, 5);
+  }
   return {
     said: q ? (ink && ink.text === q.text ? ink : { text: q.text }) : null,
     name: p.name || '', lines: own.length ? own : list(p.closing),
