@@ -30,6 +30,26 @@
 .play.look-dice .dc-field,.play.look-dice .dc-fade,.play.look-dice .dc-art { position:absolute; left:0; right:0; pointer-events:none; }
 .play.look-dice .dc-field { top:0; height:808rpx; }
 .play.look-dice .dc-lead .dc-field { height:831rpx; }
+/* 原生地图的底边留在文字和按钮上方，露出腾讯标识。等样式时先铺同色路网。 */
+.play.look-dice .dc-live .dc-field { height:640rpx; overflow:hidden; }
+.play.look-dice .dc-grid {
+  position:absolute; top:-25%; left:-25%; width:150%; height:150%; transform:rotate(-19deg);
+  opacity:.09;
+}
+.play.look-dice .dc-road { position:absolute; width:100%; height:3rpx; background:var(--fg); }
+.play.look-dice .dc-cross { position:absolute; height:100%; width:5rpx; background:var(--fg); transform:rotate(8deg); }
+.play.look-dice .dc-pin {
+  position:absolute; left:50%; bottom:50%; margin:0 0 18rpx -44rpx; width:88rpx; height:88rpx;
+  display:flex; align-items:center; justify-content:center; background:#ffc46b;
+  border-radius:50% 50% 0 50%; transform:rotate(45deg); pointer-events:none;
+}
+.play.look-dice .dc-eye { width:30rpx; height:30rpx; border-radius:50%; background:#241400; }
+.play.look-dice .dc-paper .dc-pin { background:#9e2c1e; }
+.play.look-dice .dc-paper .dc-eye { background:#fff6e4; }
+.play.look-dice .dc-survival .dc-pin { background:#ff8a3c; }
+.play.look-dice .dc-cyber .dc-pin { background:#f4e800; }
+.play.look-dice .dc-live.dc-lead .dc-field { height:556rpx; }
+.play.look-dice .dc-live .dc-go { min-height:44px; transition-duration:.08s; }
 .play.look-dice .dc-done .dc-field { top:-119.23rpx; }
 .play.look-dice .dc-fade {
   bottom:0; height:288.46rpx;
@@ -40,6 +60,7 @@
 .play.look-dice .dc-place .dc-fade { height:326.92rpx; }
 .play.look-dice .dc-place.dc-done .dc-fade { height:115.38rpx; }
 .play.look-dice .dc-place .dc-top,.play.look-dice .dc-place.dc-done .dc-top { top:0; bottom:auto; height:365.38rpx; transform:rotate(180deg); }
+.play.look-dice .dc-live.dc-place .dc-top { height:210rpx; }
 .play.look-dice .dc-place.dc-done .dc-top { height:288.46rpx; }
 .play.look-dice .dc-row { position:absolute; left:46.15rpx; right:38.46rpx; bottom:38.46rpx; display:flex; flex-direction:row; align-items:flex-end; }
 .play.look-dice .dc-head { top:38.46rpx; left:38.46rpx; align-items:flex-start; }
@@ -105,3 +126,24 @@
 .play.play--reduced-motion .dc-lead-jump { animation:none; }
 @keyframes dcLeadJump { 0% { transform:translateY(0); } 35% { transform:translateY(-14rpx); } 65% { transform:translateY(0); } 82% { transform:translateY(-6rpx); } 100% { transform:translateY(0); } }
 .play.look-dice .dc-done-img { display:block; width:100%; max-height:420rpx; border-radius:var(--cy-radius-sm); position:relative; z-index:2; }
+
+/* A08：正文停稳时由宿主在 chfull 标记 is-story-reading。沿用底图上、正文下的天光层。 */
+.play.look-dice.look--paper.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading {
+  background-color: #2b2823;
+}
+.play.look-dice.look--paper.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .look-tint {
+  background-image: linear-gradient(180deg, #2b2823, rgba(43,40,35,.55) 28%, rgba(43,40,35,.55) 72%, #2b2823);
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading {
+  background-color: #141a26;
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .look-tint {
+  background-image: linear-gradient(180deg, #141a26, rgba(20,26,38,.76) 28%, rgba(20,26,38,.76) 72%, #141a26);
+}
+.play.look-dice.look--survival.look-palette--default .chfull.has-cards.is-proto.is-world.is-story-reading .fx-story__hd::before {
+  background: none;
+}
+
+/* 背包占着前景时，白色动作钮不从格子里透出；保留卡片尺寸与地图实例。 */
+.play .chfull.dc-bag-open .dc-go,
+.play .chfull.dc-bag-open .nxd { visibility:hidden; pointer-events:none; }

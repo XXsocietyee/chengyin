@@ -11,7 +11,11 @@
 .se__plain { display: block; text-align: center; white-space: pre-wrap; font-family: "STKaiti", "KaiTi", "Kaiti SC", serif; }
 .se__last { position: absolute; left: 0; top: 0; right: 0; opacity: 0; pointer-events: none; }
 .se__last.is-on { opacity: 1; pointer-events: auto; }
-.se__body { position: absolute; }
+.se__body { position: absolute; transition: transform .69s var(--cy-ease-ending-page), opacity .3s; }
+.is-cut .se__body { transition: none; }
+/* 结局预挂时骰面画布已经在画，等第一句起笔再一起露出。 */
+.se__die { visibility: hidden; }
+.is-go .se__die { visibility: visible; }
 .se__row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; }
 .se__body.is-won .se__row { justify-content: center; }
 .se__t, .se__c { flex: none; display: block; white-space: pre; }

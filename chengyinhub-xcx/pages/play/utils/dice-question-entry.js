@@ -184,6 +184,7 @@ function hide(page) {
 function panel(page, req) {
   const d = page.data, p = d.playKit || {}, k = p.kit, active = d.advancedPlay || {}
   const nodeId = String((active.node || {}).nodeId || '')
+  if (p.told && d.modern && !d.carol && d.chapterFull && active.show && nodeId === String(p.told.node) && page._leadLay) page._leadLay()
   const inline = k && !p.show && !p.card && d.chapterFull && k.present === 'inline'
   if (!k || k.type !== 'qa' || k.mode !== 'pick' || !k.imageUrl || k.audioUrl || k.referenceUrl ||
       k.judge === false || k.finished || k.terminal || k.passed || !k.sessionId || !active.show ||
