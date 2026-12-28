@@ -18,6 +18,12 @@ const KIT_LABELS = {
 };
 const { TYPE_OF } = require('./playkit-view.js');
 const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');
+const { clickMixin } = require('./play-lazy.js');
+const popActs = clickMixin(() => require.async('../../../subpackagePass/play/utils/play-stage-pops-acts.js'), [
+  'onFinTab', 'openFinAll', 'closeFinAll', '_finFit', 'backToEnding',
+  'openKitStart', 'onKitCoverLoad', 'onKitCoverError', 'closeKitStart', 'pickKitMode', 'confirmKitStart',
+  'flipExtTask', 'goExtTask', '_afterFinishLeave',
+]);
 const SEG_OF_TYPE = {};
 Object.keys(TYPE_OF).forEach((seg) => { if (!SEG_OF_TYPE[TYPE_OF[seg]]) SEG_OF_TYPE[TYPE_OF[seg]] = seg; });
 function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] || ''; }
@@ -119,110 +125,14 @@ const data = {
   finFit: {},   // r17 真机:Skyline 分页内容框 / 路线卡按实量的高(_finFit)
 };
 
+function kit() {
+  return { lkPopIn, lkPopOut, kitTypeLabel, kitStartCover, nextIndex, chapterTrail, storyResume, gameShell: () => require('./game-shell.js') };
+}
+
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
-    /** z54 结算一屏:切分页(战绩 / 故事 / 手记 / 下一站);「查看全部」把这一页在同一屏拉成半屏,收起 / 返回键还原 */
-    onFinTab(e) { const k = e && e.detail && e.detail.key; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }, () => this._finFit(0)); },
-    openFinAll() { this.setData({ finAll: true }); },
-    closeFinAll() { this.setData({ finAll: false }, () => this._finFit(0)); },
-    /** r17 真机(Redmi,Skyline):分页内容框原来固定 192rpx、路线卡按「100vh − 1123rpx」预留,真机上胶囊带 / 标题 / 卡下按钮比算式高 → 内容框落到按钮行下面,
-     *  「查看全部」和局后一题看不到。改成实量:外层裁切线 / 按钮行顶以上剩多少给内容框多少(框里可以滚);不到屏高 12% 就把路线卡(3:4 等比,最小 96px)收小补上(只收不放);
-     *  特别矮的屏两样都收到底还放不下,才让整屏也能滚(over)。n = 之后再量几次(图 / 战报 / 结局晚到会改上面的高) */
-    _finFit(n) {
-      if (!this._sky || !this.data.showFinish || this._playDisposed) return;
-      const left = Math.max(n || 0, this._finFitLeft || 0); clearTimeout(this._finFitT); this._finFitLeft = left;   // 路线卡回调的 _finFit(1) 不能截断开面板时那一串
-      if (left > 0) this._finFitT = setTimeout(() => { const k = this._finFitLeft - 1; this._finFitLeft = 0; this._finFit(k); }, 1000);
-      if (this.data.finAll) return;
-      const q = wx.createSelectorQuery().in(this);
-      ['.fin-pane__sc', '.fin-pane__more', '.finsheet__settle', '.finsheet__cta', '.finsheet__routewrap, .finsheet__map', '.finsheet'].forEach((s) => q.select(s).boundingClientRect());
-      q.exec((r) => {
-        const [sc, more, settle, cta, rw, sheet] = r || [], f = this.data.finFit || {}, bar = settle || cta;
-        if (!sc || !bar || !this.data.showFinish || this.data.finAll) return;
-        // 同一帧里量内容框和路线卡:不够就从路线卡现在的高往下收(只收不放,setData 没落地时重量也得同一个结果)
-        const room = Math.min(bar.top, sheet ? sheet.bottom : bar.top) - sc.top - (more ? more.height : 0) - 8;
-        const min = Math.max(96, Math.round((wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight * 0.12));
-        const c = room < min && rw && rw.height > 96 ? Math.min(min - room, rw.height - 96) : 0, rh = c > 0 ? Math.round(rw.height - c) : (f.rh || 0);
-        const h = Math.max(min, Math.floor(room + c)), over = room + c < min, rc = this.data.routeCard || {}, wide = !rc.on || (rc.error && !rc.ready);
-        if (h === f.h && rh === (f.rh || 0) && over === !!f.over) return;
-        this.setData({ finFit: { h, rh, over, sc: 'height:' + h + 'px', rw: rh ? 'height:' + rh + 'px;max-height:none' + (wide ? '' : ';width:' + Math.round(rh * 3 / 4) + 'px;max-width:none') : '' } });
-      });
-    },
-    // z54 Q111c:结局 → 完成面板两屏;完成面板的 ‹ / 安卓返回回到结局(结局上的 ‹ / 返回才离开),「继续」再进完成面板
-    backToEnding() { this._hideFinish(() => this.setData({ 'previewEnding.show': true, 'previewEnding.off': '' }, () => this._syncStatusBar())); },
-    /** 「开始任务」入口。2026-11-23 业主:地点卡 / 入口卡点了「开始任务」又弹一张同图同名、没有可选项的开始卡,是多确认一次 →
-     *  这两个入口直接开始(地点卡 startGame、入口卡整屏 / 岔路弹窗);开始弹窗只留给真有「嵌入 / 全屏」可选的故事流入口。
-     *  origin=story 沿用 startStoryGame 的前置(不是故事玩法 / 已完成就直接走老路) */
-    openKitStart(e) {
-      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
-      const origin = ds.origin || 'story';
-      const pk = this.data.playKit || {};
-      if (origin === 'card') {
-        // 1.06z 安卓复查:AI 拍照审核的「照片模型处理」单独同意在提交时才弹,会被整屏取景压在底下 —— 打开相机前先问
-        const k = pk.kit || {};
-        if (k.type === 'photocheck' && k.mode !== 'RECORD' && !k.passed && !k.finished && typeof this._ensurePhotoConsent === 'function') {
-          this._ensurePhotoConsent(() => !this._playDisposed).then(() => { if (!this._playDisposed) this.expandPlayKit(); },
-            (err) => { if (!this._playDisposed) require('./carol-boot.js').skipPhoto(this, err); });
-          return;
-        }
-        this.expandPlayKit(); return;
-      }
-      if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(); return; }
-      const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
-      if (!node) return; if (this._quizAsk) this._quizAsk(node.nodeId); if (this._quizSeen && this._quizSeen(node.nodeId)) { this.startStoryGame(e); return; }
-      const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));
-      if (this.data.carol || (entry && entry.sheet)) return this.openSheet(node);   // r17-L03:flow_dead_end 兜底站卡同走到站半屏   // 12-21 热修:圣诞树站卡(有坐标)点卡 / 我已到达 = 地图同一张到站半屏(300–500m + 我已到达照旧);startStoryGame 对有坐标的站直接 return
-      if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }   // camera-r7b:拍照站不弹开始卡
-      const place = (this.data.nodes || []).find((n) => String(n.nodeId) === String(node.placeNodeId)) || null;
-      // 外壳(2026-11-21):弹窗抬头写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字;站名 / 玩法名只在大标题写一次;
-      //   说明用这一站的引子 —— 与开始后整屏台面左上那一行同一份(utils/game-shell.js)
-      const shell = require('./game-shell.js');
-      const head = shell.stationHead(node, this.data.chapter, this.data.nodes);
-      const title = shell.stationTitle(node, pk.kit) || '玩法';
-      const placeName = place ? place.name || '' : '';
-      this.setData({ kitStart: {
-        show: true, nodeId: String(node.nodeId), origin,
-        cover: kitStartCover(this, node, place), coverIn: false,
-        title, type: kitTypeLabel(node),
-        place: placeName && !shell.sameStation(placeName, title) ? placeName : '', arrived: !!(place ? place.arrived || place.done : node.arrived),
-        lede: shell.storyLead(node, pk.kit), station: head.station, chapter: head.chapter,
-        mode: 'embed', modes: true,
-      } }, () => lkPopIn(this));   // 原型 pop():从按下的故事流站卡长出
-    },
-    /** 封面图加载完再淡入(占位底色先在;减弱动态在 wxss 里不走过渡) */
-    onKitCoverLoad() { if (this.data.kitStart && this.data.kitStart.show) this.setData({ 'kitStart.coverIn': true }); },
-    /** 封面图挂了:不留破图,回插图 */
-    onKitCoverError() { if (this.data.kitStart && this.data.kitStart.show) this.setData({ 'kitStart.cover': '' }); },
-    closeKitStart() { lkPopOut(this, () => this.setData({ 'kitStart.show': false })); },
-    pickKitMode(e) { this.setData({ 'kitStart.mode': (e.currentTarget.dataset.mode === 'full') ? 'full' : 'embed' }); },
-    /** 「开始」:故事流入口按所选方式开(全屏 = 同一个 kit 盖整屏,退出回到流里) */
-    confirmKitStart() {
-      const ks = this.data.kitStart || {};
-      if (!ks.show || (this.data.lkMo && this.data.lkMo.out)) return;
-      const wait = this.data.dice && this.data.dice.on;   // 掷骰的主题:弹窗留着等,进得去才收(start-wait.js)
-      if (!wait) this.closeKitStart();   // 原型 pop 按钮:close() 与动作同时起
-      this._kitStartFull = ks.mode === 'full' ? ks.nodeId : '';
-      this.startStoryGame({ type: 'tap', currentTarget: { dataset: { nodeid: ks.nodeId } } });
-      if (wait && !this._startBusy(ks.nodeId)) this.closeKitStart();
-    },
-    /** 延伸任务翻页卡:点卡 / 箭头翻到下一张(绕竖轴;减弱动态直接切) */
-    flipExtTask() {
-      const rows = (this.data.storyTasks && this.data.storyTasks.rows) || [];
-      const deck = this.data.extDeck || {};
-      if (deck.flipping || rows.length < 2) return;
-      const idx = nextIndex(deck.idx, rows.length);
-      if (this.data.reducedMotion) { this.setData({ extDeck: { idx, flipping: false } }); return; }
-      this.setData({ extDeck: { idx: deck.idx || 0, next: idx, flipping: true } });
-      clearTimeout(this._extFlipT);
-      this._extFlipT = setTimeout(() => { if (!this._playDisposed) this.setData({ extDeck: { idx, flipping: false } }); }, 520);
-    },
-    /** 「去做」:当前这张任务卡 → 打开那一站的地点卡(沿用 openStoryTask) */
-    goExtTask() {
-      const rows = (this.data.storyTasks && this.data.storyTasks.rows) || [];
-      const row = rows[(this.data.extDeck || {}).idx || 0];
-      if (!row) return;
-      this.openStoryTask({ currentTarget: { dataset: { nodeid: row.nodeId } } });
-    },
+    _skipPhotoOnConsent(err) { require('./carol-boot.js').skipPhoto(this, err); },
     /** 本局完成屏的奖励:只写这一局真夺到的勋章(_wonMedals,与完成页勋章堆同口径);没有就不写 */
     _endingReward() {
       const won = (this._wonMedals || []).filter((m) => m && m.name);
@@ -275,16 +185,6 @@ function methods() {
     _chapterPickActs(states, cur) {
       return chapterPickActs(this.data.chapterCards, states, cur, this.data.storyExpired ? (this.data.feText || {}).expired : '');
     },
-    /** 回看打不开 / 没有可读内容时:只在「走完后回看」这一次里按走完离开 */
-    _afterFinishLeave() {
-      if (!this._reviewPending) return;
-      this._reviewPending = false;
-      this.setData({ chapterFull: false });
-      if (typeof this.goBackDetail === 'function') this.goBackDetail();
-    },
-    /** 末章的收尾(最后一站之后的正文 / 结语 cap:end)要在通关页之前读到:本章各站都完成、收尾还没读过 ⇒ 先停在故事流里把它铺出来,
-     *  点章末「继续探索」(continueChapterStory 的 _afterEndingChapter)才接着进通关。返回 true = 这一次先不开通关页。
-     *  收尾还没到手(块流是最后一站完成前拉的)就等同页重拉(rebuild 再叫一次 openFinish),最多等 6 秒,拿不到照常通关,不挡路。 */
     _holdFinishForTrail() {
       const d = this.data;
       const wait = this._finishTrailWait;
@@ -301,15 +201,10 @@ function methods() {
         if (wait && wait.key === key) return true;
         drop();
         const next = this._finishTrailWait = { key, expired: false, timer: 0 };
-        // 藏到后台或已经离页时不能打开通关页:那一拍会停表并写上完成屏。回到前台再放行。
         const fire = () => {
           if (this._playDisposed || this._unloaded || this._detached) return;
           if (this._finishTrailWait !== next || keyOf() !== key) return;
-          if (this._themeHidden) {
-            next.timer = setTimeout(fire, 400);
-            this._fxTimers = (this._fxTimers || []).concat(next.timer);
-            return;
-          }
+          if (this._themeHidden) { next.timer = setTimeout(fire, 400); this._fxTimers = (this._fxTimers || []).concat(next.timer); return; }
           next.expired = true;
           this.openFinish();
         };
@@ -319,7 +214,7 @@ function methods() {
       }
       drop();
       this._afterEndingChapter = () => {
-        if (keyOf() !== key) return;   // 换了局 / 换了账号:旧局的通关不再接
+        if (keyOf() !== key) return;
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String(id)]: true });
         storyResume.patch(scope, { trails: Object.assign({}, storyResume.read(scope).trails, this._chapterTrailRead) });
         this.openFinish();
@@ -327,12 +222,9 @@ function methods() {
       this.setData({ chapter: this._chapterFromCard(card) }, () => this.openChapterFull());
       return true;
     },
-    /** f-play V3-07/08:真实局走完后,完成页「继续」回到故事流的只读回看(最后一章已完成的那章,停在末尾,往上滑读完整个故事;
-     *  多章时「…」里有「切换章节」换章)。不是走完的局 / 自由探索 / 一章都没读完时返回 false,照旧离开。 */
     _reviewAfterFinish() {
       const d = this.data;
       if (!d.allDone || d.isPreview || d.isMock || Number(d.mode) === 2 || typeof this.onPickChapter !== 'function') return false;
-      // 只回看真有故事可读的已完成章:城市路线往往只有站点没有正文,回过去是一张空故事页,这时直接按走完离开
       const states = this._chapterPickStates();
       const cards = d.chapterCards || [];
       const history = typeof this._currentCompletedHistory === 'function' ? this._currentCompletedHistory() : null;
@@ -343,11 +235,9 @@ function methods() {
         if (chapterTrail.hasReadableStory((frozen || cards[i]).blocks)) { idx = i; break; }
       }
       if (idx < 0) return false;
-      // 回看真的打开才算数;选章被拦(未解锁 / 历史没读到)就按走完离开,不留一张空故事页
       this._reviewPending = true;
       if (this.onPickChapter({ currentTarget: { dataset: { idx } } }) === false) { this._reviewPending = false; return false; }
       clearTimeout(this._reviewEndT);
-      // 停在末尾:滚到最后一段(scroll-into-view 认段落 id,与 wxml 的 chapter-game- / chapter-block- 同一口径)
       this._reviewEndT = setTimeout(() => {
         const paras = this.data.chapterParas || [];
         const last = paras[paras.length - 1];
@@ -357,7 +247,7 @@ function methods() {
       return true;
     },
   };
-  return api;
+  return Object.assign(api, popActs.methods(kit()));
 }
 
-module.exports = { chapterPickActs, KIT_LABELS, kitTypeLabel, kitStartCover, playerTitle, stationLabel, sheetFacts, nextIndex, data, methods };
+module.exports = { chapterPickActs, KIT_LABELS, kitTypeLabel, kitStartCover, playerTitle, stationLabel, sheetFacts, nextIndex, data, kit, methods };

@@ -19,7 +19,7 @@ function play(id, bot, o) {
     const all = JSON.stringify(g.view(s)); assert(!/null,null|NaN|Infinity/.test(all), id + ' view 里有坏数'); }
   return { s, log, feels };
 }
-const rows = [], ok = (name, f) => { try { const r = f(); rows.push([name, '过', r || '']); } catch (e) { rows.push([name, '没过', e.message.split('\n')[0]]); } };
+const rows = [], checks = [], ok = (name, f) => { checks.push([name, f]); };
 Object.keys(BOT).forEach(id => {
   ok(id + ' 赢 / 输 / 重放', () => {
     const a = play(id, BOT[id].win), b = BOT[id].lose && play(id, BOT[id].lose); assert(a.s.over && a.s.over.win, '没赢：' + JSON.stringify(a.s.over)); if (b) { assert(b.s.over && !b.s.over.win, '没输：' + JSON.stringify(b.s.over)); assert(b.s.fx.some(q => q.k === 'feel' && q.name === 'stomp'), '输了没震'); }
@@ -64,4 +64,4 @@ ok('有图的都有名字，吊牌的名字取得出来', () => { const { PARTS,
 ok('问话：数回原来第几句；只认这一站问话送的那件', () => { const l = { ask: { items: [{ q: '甲', say: '一' }, { q: '乙' }, { q: '丙', say: '三' }] } }; assert.deepStrictEqual([0, 1, 2].map(k => L.asked(l, k)), [0, 2, -1]); assert.strictEqual(L.asked(null, 0), -1); assert.strictEqual(L.asked({}, 0), -1); const r = { items: [{ stop: 2, id: 'a' }, { stop: 3, from: 'ask', id: 'b' }] }; assert.strictEqual(L.given(r, 2), null); assert.strictEqual(L.given(r, '3').id, 'b'); assert.strictEqual(L.given(null, 3), null); assert.strictEqual(L.given({}, 3), null); });
 ok('换算和 space.js 一致', () => [[390, 844], [320, 568], [430, 932]].forEach(z => { const c = C.make(z[0], z[1]), v = space.view(space.VIEW.play ? 'play' : 'arrive', z[0], z[1]); [16, 20, 30].forEach(d => { const p = C.put(c, d, 2, 0, 3, 5), a = space.toScreen(v, p), b = C.px(c, d, 2, 0); assert(Math.abs(a.x - b.x) < .01 && Math.abs(a.y - p.lift * a.tall - b.y) < .01, z + ' ' + d); }); }));
 module.exports = { play, BOT, LEG, rows };
-if (typeof process !== 'undefined' && require.main === module) { rows.forEach(r => console.log(r[1] + '\t' + r[0] + (r[2] ? '\t' + r[2] : ''))); if (rows.some(r => r[1] !== '过')) process.exit(1); }
+if (typeof process !== 'undefined' && require.main === module) { G.load().then(() => { checks.forEach(([name, f]) => { try { const r = f(); rows.push([name, '过', r || '']); } catch (e) { rows.push([name, '没过', e.message.split('\n')[0]]); } }); rows.forEach(r => console.log(r[1] + '\t' + r[0] + (r[2] ? '\t' + r[2] : ''))); if (rows.some(r => r[1] !== '过')) process.exit(1); }); }

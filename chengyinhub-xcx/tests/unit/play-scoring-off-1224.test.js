@@ -6,13 +6,19 @@ let spec, sent = [], uid = 7;
 const app = { getUserID: () => uid, globalData: { features: {} }, isDevEnv: () => false, sendRequest: o => sent.push(o) };
 global.getApp = () => app; global.Page = x => { spec = x; }; global.Behavior = x => x;
 global.wx = { getStorageSync: () => '', getSystemInfoSync: () => ({ statusBarHeight: 20 }) };
+let realReq = null;
+const ovMod = require('../../pages/play/utils/play-hud-overlays.js');
+const origMethods = ovMod.methods;
+ovMod.methods = (req, keyFactory) => { realReq = req; return origMethods(req, keyFactory); };
 require('../../pages/play/index.js');
+ovMod.methods = origMethods;
+const ovActs = require('../helpers/play-acts.js').taken('play-hud-overlays', realReq, () => 'k');
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const calm = () => new Promise(r => setTimeout(r, 620));   // 得分是后台的读:前台的都回来 0.6 秒以后才发(net-lane.js)
 const urls = () => sent.map(r => r.url.replace(/.*session\/\d+/, 'score'));
 let run = 100;
 function page(sessionId) {
-  return { ...spec, _playOwner: String(uid), _routeState: { sessionId: String(sessionId) },
+  return { ...spec, ...ovActs, _playOwner: String(uid), _routeState: { sessionId: String(sessionId) },
     data: { ...structuredClone(spec.data), mode: 1, topicId: '17', activityId: 0 }, setData(patch) {
       for (const [k, v] of Object.entries(patch)) { const keys = k.split('.'); let o = this.data; for (const key of keys.slice(0, -1)) o = o[key]; o[keys.at(-1)] = v; } } };
 }

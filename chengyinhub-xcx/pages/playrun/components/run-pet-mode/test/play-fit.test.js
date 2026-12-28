@@ -5,6 +5,7 @@ const LEG = { turn: { thing: 'gramo' }, code: { thing: 'telegraph' }, strike: { 
 const SCREENS = [[390, 844], [320, 568], [430, 932]], start = (id, w, h, o) => G.get(id).start({ seed: 3, w, h, leg: { play: id, ...LEG[id] }, ...o }), go = (id, s, ms) => { for (let t = 0; t < ms; t += 32) s = G.get(id).step(s, 32); return s; };
 const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; }, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 const HALF = Math.max(...Object.values(SIZE).map(q => q.half));
+test.before(() => G.load());
 
 test('五种配色的场景图上，数字、长短条、影子和进度点都看得清', () => {
   for (const look of LOOKS) for (const pal of PALS) {

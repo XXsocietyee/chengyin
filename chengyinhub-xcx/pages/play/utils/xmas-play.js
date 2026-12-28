@@ -9,6 +9,14 @@ const playBoot = require('./play-boot.js'); const carolBoot = require('./carol-b
 const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
 const gate = require('../../../utils/xmas-gate.js');
+const { clickMixin } = require('./play-lazy.js');
+const xmasActs = clickMixin(() => require.async('../../playkit/utils/xmas-play-acts.js'), [
+  'xmasPause', 'xmasNextTree', 'xmasBook', '_maybeOpenCarolTrees', 'openCarolTrees',
+  'onBagCamera', 'closeCarolTrees', 'closeXmasFinale', '_prepareCarolEnding', '_openCarolEnding',
+  'onCarolFilmReady', 'onCarolFilmEnd', 'onCarolReplay', 'onCarolGold', '_carolTick',
+  'carolGo', 'onCarolStow', 'onCarolOverlay', 'drainCarol',
+  'onCarolBag', 'carolDoor', 'onCarolDrop', '_xmasBell', '_ringCarol',
+]);
 
 const RESUME_KEY = 'cy_xmas_last_run';
 const { CARDS_KEY } = require('./xmas-cards.js');
@@ -202,6 +210,14 @@ function doorParas(items, bag) {
   return [{ kind: 'choice', blockKey: 'carol', q: '门锁着。', opts: [{ n: 1, t: '用钥匙开门' }], picked: 0, busy: false }];
 }
 
+function kit() {
+  return {
+    playBoot, carolBoot, isXmas, collect, infoFor, finaleModel, noteRun,
+    ghostOf, afterChoice, stopCard, toolsModel, needsDoor, hasDoorKey,
+    meters, shortName, CAROL_TREES_AUTO_POP,
+  };
+}
+
 function methods() {
   const api = {
     /** 圣诞主题:接管通关过场(花环 → 卡 → 完成面板)。不是圣诞主题、试玩、探店日 → false,走原来的通关过场。 */
@@ -209,8 +225,8 @@ function methods() {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
-      const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._runElapsedSeconds ? this._runElapsedSeconds() : 0) / 60);   // 1.06 走查:页内时钟只算本次进页(安卓 0:15、iPhone 没有),改用通关页同一个用时(战报 / 首站到末站)
-      if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
+      const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._runElapsedSeconds ? this._runElapsedSeconds() : 0) / 60);
+      if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);
       if (mins > 0) model.time = playBoot.mins(mins);
       if (d.carol) {
         model.carol = true;
@@ -218,13 +234,12 @@ function methods() {
         model.cover = d.topicCover || model.plate;
       }
       model.who = d.lead && d.lead.exists ? '你们' : '你';
-      model.replay = !!d.carol && !(d.lead && d.lead.exists);   // 能不能再开一局由服务端 replayAllowed 定   // 1.06 业主 B:一个人走写「你」,带队局才写「你们」
-      model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
-      this.setData({ xmasFinale: model }); if (this._chapterShown) this._chapterShown(true, true);   // r17-L04 结局屏真放出来
+      model.replay = !!d.carol && !(d.lead && d.lead.exists);
+      model.bag = d.carolBag;
+      this.setData({ xmasFinale: model }); if (this._chapterShown) this._chapterShown(true, true);
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
     },
-    /** 读到哪一节:给城市列表的「继续」(节流:同一节只记一次)。 */
     _xmasNote(line) {
       const d = this.data || {};
       if (d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return;
@@ -236,7 +251,6 @@ function methods() {
       this._xmasNoted = chapter;
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: chapter.split(' · ')[0], done: false });
     },
-    /** 故事流里的站卡(index.wxml 的 chfull__para kind=game 一行挂钩读 xmasStops[nodeId]);节点完成态变了才重算 */
     _xmasStops() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
       const ghost = d.isPreview ? '' : ghostOf(d.chapterCards), late = ghost ? afterChoice(d.nodes, info) : {};
@@ -244,156 +258,13 @@ function methods() {
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
-      const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;   // 原型 xmBadgeShow「获得徽章 · n / 总数」
+      const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;
       nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId, late[String(n.nodeId)] ? ghost : ''), { badgeGot: earned }); });
       collect(d.nodes, info);
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
     },
-    /** 更多 ·「今天先到这儿」:记下读到哪一节,离开游玩页 */
-    xmasPause() {
-      const d = this.data || {};
-      this._xmasNoted = '';
-      this._xmasNote();
-      if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
-      toast('已保存，下次从这里接着走');
-      setTimeout(() => this.goBackDetail(), 220);   // 1.05 carol-taps A7:先撤返回守卫再走,不再弹「回到主题列表？」
-    },
-    /** 更多 ·「下一棵树」(原型 → mapPopup;都走完了只提示) */
-    xmasNextTree() {
-      const t = (this.data || {}).xmasTools;
-      if (this.data.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
-      if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
-      // 真机 z38 Q81a:下一棵没坐标(颂歌的树不透露位置)时 openMapPopup 退回 openStoryMap,整条路线没坐标就把故事流关掉 → 空页。这里不走那条退路:颂歌开寻树弹窗,其余只提示
-      const n = (this.data.nodes || []).find((x) => !x.done) || {};
-      if (!(+n.lat && +n.lng)) return this.data.carol ? this.openCarolTrees() : toast('下一棵：' + t.next);
-      setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
-    },
-    /** 更多 ·「本城图鉴」(原型 xmBook):上海圣诞颂歌直接本页打开 5 棵圣诞树寻宝收集弹窗,其余城进城市页图鉴 */
-    xmasBook() {
-      const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
-      if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
-      if (d.carol) { this.openCarolTrees(); return; }
-      wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
-    },
-    /** 2026-12-16 上海圣诞颂歌开局寻树弹窗:首次进入首章正文后自动弹一次(不透露位置,集齐 5 棵可兑换千元礼品) */
-    _maybeOpenCarolTrees() {
-      const d = this.data || {};
-      if (!d.carol || !d.chapterFull || d.isPreview || d.isMock || (d.chapterGate && d.chapterGate.show) || d.carolTreesShow || this._carolTreesAutoTried) return;
-      this._carolTreesAutoTried = true;   // 2026-12-18:每条路线开局都弹「5 棵圣诞树 · 千元抽奖」
-      let seen = {};
-      try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
-      if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
-      if (seen[String(d.topicId || 'sh')]) return;
-      if (CAROL_TREES_AUTO_POP) carolBoot.scheduleTrees(this);
-    },
-    openCarolTrees() { this.setData({ carolTreesShow: true }); },
-    onBagCamera() { carolBoot.bagCamera(this); },
-
-    closeCarolTrees() { this.setData({ carolTreesShow: false }); },
-    closeXmasFinale() {
-      if (this._carolCinema && this._storyNarration) this._storyNarration.stop();
-      this._carolCinema = null;
-      this.setData({ 'xmasFinale.show': false });
-    },
-    // 只认服务端本局选中的 A/B。钥匙只控制开门镜头，既不分支也不代玩家提交。
-    _prepareCarolEnding(built, current) {
-      const d = this.data, code = String((this._lifeEndingMeta || {}).code || '').toUpperCase();   // 1.06 iPhone 走查:服务端回小写 xmas_past,不转大写结局片和开门镜头整段不放
-      const side = code === 'XMAS_FUTURE' ? 'A' : code === 'XMAS_PAST' ? 'B' : '';
-      if (!side || !d.carol || d.isPreview || d.isMock || !gate.MEDIA) return;   // 无结局码时不猜玩家选择
-      if (this._storyNarration && this._storyNarration.playing()) this._storyNarration.stop();
-      const url = gate.MEDIA + 'ending-' + side + '.m4a';
-      built.audioUrl = built.videoUrl = '';
-      // 胶囊保留本章音频入口，不能在正文进视口时重读旧配音。
-      built.blocks = (built.blocks || []).map(b => b && b.voice ? Object.assign({}, b, { voice: url }) : b);
-      this._carolCinema = { current, side, url, started: false };
-    },
-    _openCarolEnding() {
-      const c = this._carolCinema, b = this.data.carolBag || {};
-      if (!c) { this.openChapterFull(); return; }
-      if (c.started || !c.current()) return;
-      // 1.06 iPhone 走查:重进已通关的局,结局先于背包回包开演 —— 种子背包没有 shelf,开门镜头被判成「没钥匙」。等背包(最多 3 秒)
-      if (!Array.isArray(b.shelf) && !c.bagWaited) {
-        c.bagWaited = true;
-        clearTimeout(this._carolBagT);
-        this._carolBagT = setTimeout(() => { if (this._carolCinema === c) this._openCarolEnding(); }, 3000);
-        return;
-      }
-      if (needsDoor(b)) { this.openChapterFull(); return; }
-      c.started = true;
-      const door = b.door === 'open' && hasDoorKey(b);
-      const show = from => {
-        if (c.current()) this.setData({ carolFilm: { side: c.side, door, from }, chapterFull: false });
-      };
-      if (!door || !this.data.chapterFull) { show(null); return; }
-      this.createSelectorQuery().select('.ptb-bag').boundingClientRect(r =>
-        show(r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null)).exec();
-    },
-    onCarolFilmReady() {
-      const c = this._carolCinema, film = this.selectComponent('#carolFilm');
-      if (!c || !c.current() || !film || c.ready) return;
-      c.ready = true;
-      const sn = this._narration();
-      sn.playMix({ key: 'ending-' + c.side, url: c.url });
-      film.start(sn);
-    },
-    onCarolFilmEnd() {
-      const c = this._carolCinema;
-      if (!c || !c.current() || !this.data.carolFilm) return;
-      this.setData({ carolDark: !this.data.reducedMotion });
-      this.openChapterFull();
-      wx.nextTick(() => {
-        if (!c.current()) return;
-        this.setData({ carolFilm: null });
-        if (this.data.carolDark) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => {
-          if (c.current()) this.setData({ carolDark: false });
-        }, 1200));
-      });
-    },
-    /** 1.06 业主 D:收尾页「再玩一次」= 新开一局。走通用重玩:它先重读本局状态,服务端 replayAllowed 为真才开新局,成功后重定向到新局。 */
-    onCarolReplay() {
-      const d = this.data, sid = String((this._routeState || {}).sessionId || '');
-      if (!sid || this._carolReplaying) return;
-      this._carolReplaying = true;
-      this.setData({ themeRecordsState: { topicId: d.topicId, activityId: d.activityId || '', sessionId: sid, replayAllowed: true }, themeRecordsError: '' });
-      Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) toast(this.data.themeRecordsError || '这一局暂时不能再玩'); })
-        .catch(() => toast('网络不太好，稍后再试')).then(() => { this._carolReplaying = false; });
-    },
-    onCarolGold() {
-      if (this._carolCinema && this._storyNarration) this._storyNarration.fadeMix(this.data.reducedMotion ? 0 : 5000);
-    },
-    /* 12-14 边走边拾:进度交给 carol-pick,弹哪一件由它定 */
-    _carolTick(line) {
-      const d = this.data || {};
-      if (!d.carol || d.isPreview || d.isMock) return;
-      if (line) this._carolLine = line;
-      const run = String((this._routeState || {}).sessionId || '');
-      if (!run) return;
-      const pts = this._trail ? this._trail.points() : [], stops = (d.nodes || []).filter((n) => n && n.lat && n.lng);
-      let walked = 0, routeM = 0;
-      for (let i = 1; i < pts.length; i++) walked += meters(pts[i - 1], pts[i]);
-      for (let i = 1; i < stops.length; i++) routeM += meters(stops[i - 1], stops[i]);
-      const cards = (d.chapterCards || []).filter((c) => c && !c.ending), at = cards.findIndex((c) => String(c.id) === String((d.chapter || {}).id));
-      const paras = (d.chapterParas || []).length, li = this._carolLine ? Number(this._carolLine.i) || 0 : 0;
-      const done = (d.nodes || []).filter((n) => n && n.done), next = (d.nodes || []).find((n) => n && !n.done);
-      const ctx = { run, walked: Math.round(walked), routeM: Math.round(routeM), stopsDone: done.length, stopsTotal: (d.nodes || []).length,
-        readP: cards.length && at >= 0 ? (at + Math.min(1, paras ? (li + 1) / paras : 0)) / cards.length : 0,
-        fin: !!(d.chapter && d.chapter.ending) || (cards.length > 1 && at === cards.length - 1), place: shortName(((done[done.length - 1] || next || {}).name || '')).replace(/一带$/, '') };
-      const o = d.carolCtx;
-      if (o && o.run === run && Math.abs(o.walked - ctx.walked) < 20 && o.stopsDone === ctx.stopsDone && o.readP === ctx.readP && o.fin === ctx.fin) return;
-      this.setData({ carolCtx: ctx });
-    },
-    carolGo() {
-      const node = (this.data.sheet || {}).node || {};
-      if (node.done) { this.continueNext(); return; }
-      if (node.hasGame) this.openKitStart({ currentTarget: { dataset: { origin: 'sheet' } } }); else this.onSheetGoTap();
-    },
-    onCarolStow(e) {
-      const bag = this.selectComponent('#tb-sheet');
-      if (bag && bag.flyCarol) bag.flyCarol(e.detail);
-    },
-    onCarolOverlay(e) { this._carolPicking = e.detail.active; },
-    // 拾得卡退场、其他弹窗释放时，再处理一次退出确认或钟声。重复请求只留一份。
+    _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
     _queueCarol(kind) {
       const d = this.data, leave = d.leavePop || {};
       if (d.carolFilm || leave.leaving || d.showFinish || (d.xmasFinale || {}).show) return true;
@@ -405,58 +276,10 @@ function methods() {
       if (!d.carolWaiting) this.setData({ carolWaiting: true });
       return true;
     },
-    drainCarol() {
-      const queue = this._carolWaiting;
-      if (!queue || !queue.length || this._carolPicking) return;
-      // 过时或当天已响过的钟声不会触发提示，直接处理下一项。
-      while (queue.length) {
-        if (queue.shift() === 'leave') {
-          this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
-          break;
-        }
-        if (this._ringCarol()) break;
-      }
-      if (!queue.length) this.setData({ carolWaiting: false });
-    },
-    onCarolBag(e) {
-      const o = this.data.carolBag || {}, b = e.detail || {};
-      this.setData({ carolBag: b });
-      const c = this._carolCinema;
-      if (c && c.bagWaited && !c.started) { clearTimeout(this._carolBagT); this._openCarolEnding(); return; }
-      if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this._openCarolEnding();
-    },
-    _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
-    carolDoor(n) {
-      if (n !== 0 || !needsDoor(this.data.carolBag)) return;
-      const c = this.selectComponent('#carolPick');
-      if (!c || this._carolDoorBusy) return;
-      this._carolDoorBusy = true;
-      c.door().finally(() => { this._carolDoorBusy = false; });
-    },
-    onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
-    // 12-13 逻辑在主包 xmas-gate
     _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
-    _xmasBell() {
-      const d = this.data || {};
-      if (d.isPreview || d.isMock || !gate.bellTime()) return;
-      if (!d.carol && !gate.isCarol(d.topicId)) { gate.bell(toast, d.themeBgmOn !== false); return; }
-      if (!this._queueCarol('bell')) this._ringCarol();
-    },
-    _ringCarol() {
-      let shown = false;
-      gate.bell((message) => {
-        shown = true;
-        this.setData({ carolNotice: true });
-        toast(message, { duration: 1800 });
-        setTimeout(() => {
-          if (!this._playDisposed && !this._unloaded && !this._detached) this.setData({ carolNotice: false });
-        }, 2000);
-      }, false); // 圣诞颂歌已有整章混音，不另起音轨
-      return shown;
-    },
   };
-  return api;
+  return Object.assign(api, xmasActs.methods(kit()));
 }
 
 const CAROL_TREES_AUTO_POP = true;
-module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
+module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, kit, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

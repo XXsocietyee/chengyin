@@ -50,7 +50,7 @@ test('终点站拍完不再说「下一站」;上海纪念卡写新路线', () =
 });
 
 test('业主 B / D / E:一个人走写「你」;收尾页「再玩一次」走通用重玩;罗盘距离垫胶囊', () => {
-  const xp = read('pages/play/utils/xmas-play.js');
+  const xp = read('pages/play/utils/xmas-play.js') + '\n' + read('pages/playkit/utils/xmas-play-acts.js');
   assert.match(xp, /model\.who = d\.lead && d\.lead\.exists \? '你们' : '你';/);
   assert.match(read('pages/playkit/utils/xmas-end.js'), /'这一晚，' \+ \(i\.who \|\| '你'\) \+ '走过 '/);
   assert.match(xp, /onCarolReplay\(\) \{[\s\S]*?replayAllowed: true[\s\S]*?this\.replayThemeSession\(\)/);
@@ -65,7 +65,7 @@ test('已结束的局直接落在收尾总结页:「返回票夹」下面也有�
 });
 
 test('1.06z 复查:AI 拍照审核打开相机前先问照片处理同意;骨架撑到故事流铺开;同意之后才盖「正在上传」', () => {
-  const pops = read('pages/play/utils/play-stage-pops.js');
+  const pops = read('pages/play/utils/play-stage-pops.js') + '\n' + read('subpackagePass/play/utils/play-stage-pops-acts.js');
   assert.match(pops, /k\.type === 'photocheck' && k\.mode !== 'RECORD'[\s\S]*?this\._ensurePhotoConsent\(\(\) => !this\._playDisposed\)\.then\(\(\) => \{ if \(!this\._playDisposed\) this\.expandPlayKit\(\); \}/);
   const boot = read('pages/play/utils/play-boot.js');
   assert.match(boot, /patch\.chapterFull === true \|\| patch\.showFinish === true/);

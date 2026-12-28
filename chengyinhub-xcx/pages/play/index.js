@@ -702,6 +702,10 @@ Page({
     this.setData({ privacyGateShow: false });
   },
 
+  onReady() {
+    // 首屏画完预取背包、面板和宠物游戏。预取失败时由点击入口重试。
+    if (require.async && !this.data.carol) require.async('../../subpackagePass/play/utils/theme-backpack-ops.js').catch(() => {});
+  },
   onLoad(options) {
     playBoot.boot(this); this._skyBoot(); if (this._enterNote()) this._enterStart(); /* 从票夹演着进来:先盖上交接那张图,再做别的 */ this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off;
       if (off && typeof this._clearDiceReview === 'function') this._clearDiceReview();

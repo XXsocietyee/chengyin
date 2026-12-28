@@ -23,7 +23,7 @@ Component({
     held: null, got: '', star: null, starPic: '', starDrag: '', part: null, asks: [], askPx: 14, toy: {}, snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', toss: '', shake: '',
     things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], options: [], pick: '', flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, way: null, fin: false, tail: false, dieOn: false, hit: '', away: false, ice: false, rest: false, beat: 0
   },
-  lifetimes: { attached() { this.up = 1; if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
+  lifetimes: { attached() { this.up = 1; G.load().catch(() => {}); if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
   pageLifetimes: { show() { this.bg = 0; this.setData({ away: false }); this.flow(); }, hide() { this.chatDrop(); this.chatFold(); this.bg = 1; if (this.pk && this.pk.got) this.pkEnd(); this.flow(); this.setData({ away: true }); } },
   observers: {
     face(v) { if (v !== 'road' && v !== 'arrive') this._tied = 0; },   // 托盘拆了，下次重新绑
@@ -385,7 +385,9 @@ Component({
     /* ---------- 小游戏：手势喂进去，view 画出来 ---------- */
     tapPart() { if (!this.k) return; this.fireFeel('press'); if (this.data.face === 'arrive') this.start(); else this.say('far'); },
     start() {
-      const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
+      const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return;
+      if (!G.get(l.play)) { G.load().then(() => { if (this.up && !this.gs) this.start(); }, () => {}); return; }
+      this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = this.dieK = 0; this.petKey = ''; this.pr0 = this.pr;
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
       this.syncAsk(true);

@@ -140,6 +140,15 @@ const acts = clickMixin(() => require.async('../../playkit/utils/theme-backpack-
   'selectThemeParticipant', '_readThemeRewardPreview', 'changeThemeRewardDiscard', 'rereadThemeRewardPreview', 'confirmThemeRewardPreview',
   'openThemePendingClaim', 'changeThemeOwnedDiscard', 'confirmThemePendingClaim',
 ]);
+const ops = clickMixin(() => require.async('../../../subpackagePass/play/utils/theme-backpack-ops.js'), [
+  '_showGains', '_applyZeroHpView', '_startZeroHpTimer', '_tickZeroHpClock',
+  'syncZeroHpState', 'syncZeroHpSteps', 'openZeroHpWeRunSettings', '_applyThemeView', '_syncPolledThoughts',
+  'refreshThemeBackpack', 'openThemeBackpack', 'addPickupSurprise', 'openThemeGameplay',
+  '_applyThemeTeamView', 'toggleReadingBig', 'issueThemeCollectible', 'changeThemeBackpackTab',
+  '_themeCommand', '_themeChapterCommand', '_themePersonalCommand',
+  'onThemeItemArtError', '_readThemeGameplayReceipt', '_themeGameplayCommand',
+  'openThemeChallenge', '_themeChapterIndex', '_endThemeChapter', '_enterThemeChapter',
+]);
 // 个人背包按账号、主题、场次和局号确认。离开查看界面不取消已经送出的操作。
 const { id: bagId } = require('./orient-score-view.js');
 // 个人库存可先于开局返回。只在首次绑定前沿用已核实的读取局号，绑定后失号仍须等待恢复。
@@ -340,206 +349,17 @@ function methods(req) {
       clearTimeout(this._bagJob.timer); this._bagJob = null;
       if (!this._playDisposed) this.setData({ themeBagBusy: false });
     },
-    /** 一次来几件,一件件提示。背包得的和宠物捡的排同一队,不会两张叠着;上面盖着别的画面时由 _gainOver 挂到那一层,回 true 就是接了;给 null 是收掉。_gainBusy 说别的还在演:等它完了再出 */
-    _showGains(cards) {
-      const incoming = Array.isArray(cards) ? cards : [];
-      const queue = [];
-      for (let i = 0; i < incoming.length; i++) {
-        const c = incoming[i];
-        if (c && !this.data.carol && (c.pickupSurprise || c.storyPickup || c.source === 'story_pickup')) {
-          const rawItem = c.item && typeof c.item === 'object' ? c.item : { id: c.id, name: c.name || String(c.t || '').replace(/^获得\s*/, ''), content: c.s || c.effectText };
-          this.addPickupSurprise(rawItem, c.opts);
-          continue;
-        }
-        queue.push(c);
-      }
-      this._gains = (this._gains || []).concat(queue);
-      if (this._gainTimer || !this._gains.length) return;
-      if (this._gainBusy && this._gainBusy()) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
-      const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
-      if (!(over && over(card))) this.setData({ pReward: card });
-      this._gainTimer = setTimeout(() => {
-        this._gainTimer = null; if (this._playDisposed) return;
-        if (this._gainOver) this._gainOver(null);
-        this._showGains([]);
-      }, GAIN_MS);
-    },
-    _applyZeroHpView(view) {
-      const zero = presentZeroHp(view), key = view.sessionId + ':' + (zero && zero.episodeId || '');
-      if (key !== this._zeroHpKey) {
-        this._zeroHpKey = key; this._zeroHpDueKey = null;
-        this.setData({ zeroHpError: '', zeroHpPermissionDenied: false });
-      }
-      this._zeroHpClock = zero && Number.isFinite(zero.serverNow) && Number.isFinite(zero.deadlineAt)
-        ? { receivedAt: Date.now(), serverNow: zero.serverNow, deadlineAt: zero.deadlineAt } : null;
-      this.setData({ zeroHpView: zero, zeroHpCountdown: '' });
-      this._stopZeroHpTimer(); this._startZeroHpTimer();
-      if ((view.result || view.resultCard || {}).reason === 'HP_ZERO' && this._zeroHpResultSession !== view.sessionId && !this._themeHidden) {
-        this._zeroHpResultSession = view.sessionId;
-        this.setData({ themeBackpackOpen: false, advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } });
-        this.openThemeResultCard();
-      }
-    },
-    _startZeroHpTimer() {
-      if (this._themeHidden || this._zeroHpTimer || !this._zeroHpClock || !this.data.zeroHpView || this.data.zeroHpView.phase !== 'RECOVERING' || this.data.isMock || this.data.isPreview) return;
-      this._tickZeroHpClock();
-      this._zeroHpTimer = setInterval(() => this._tickZeroHpClock(), 1000);
-    },
     _stopZeroHpTimer() { if (this._zeroHpTimer) clearInterval(this._zeroHpTimer); this._zeroHpTimer = null; },
-    _tickZeroHpClock() {
-      const clock = this._zeroHpClock, zero = this.data.zeroHpView;
-      if (!clock || !zero) return;
-      const seconds = Math.max(0, Math.ceil((clock.deadlineAt - clock.serverNow - (Date.now() - clock.receivedAt)) / 1000));
-      this.setData({ zeroHpCountdown: seconds > 0 ? Math.floor(seconds / 60) + '分' + seconds % 60 + '秒（预计）' : '时间已到，正在确认恢复状态' });
-      const key = this._zeroHpKey + ':' + clock.deadlineAt;
-      // 倒计时只显示估算，到点仍须服务器回读确认恢复或超时。
-      if (!seconds && zero.canSync && this._zeroHpDueKey !== key && !this._themeSending && !this.data.zeroHpBusy && !this._gameplayPending && !this._themePending && !this._planPending && !this._tradePending) {
-        this._zeroHpDueKey = key; this.syncZeroHpState();
-      }
-    },
-    syncZeroHpState() {
-      if (!this.data.zeroHpView || !this.data.zeroHpView.canSync || this.data.zeroHpBusy) return Promise.resolve(false);
-      return this._themeGameplayCommand({ operation: 'ZERO_HP_SYNC' });
-    },
-    async syncZeroHpSteps() {
-      const zero = this.data.zeroHpView, view = this.data.themeBag;
-      if (!zero || !zero.canSteps || this.data.zeroHpBusy || this._themeSending || this.data.isMock || this.data.isPreview) return false;
-      if (this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_')) return this.retryThemeBagAction();
-      if (this._gameplayPending) { this.setData({ zeroHpError: '请先确认上一条操作' }); return false; }
-      if (this._themePending || this._planPending || this._tradePending) { this.setData({ zeroHpError: '请先确认上一条操作' }); return false; }
-      const epoch = this._themeEpoch || 0, episodeId = zero.episodeId, sessionId = view.sessionId;
-      this.setData({ zeroHpBusy: true, zeroHpError: '', zeroHpPermissionDenied: false });
-      try {
-        const weRun = await new Promise((resolve, reject) => wx.login({
-          success: login => {
-            if (epoch !== (this._themeEpoch || 0)) { resolve(null); return; }
-            if (!login || !login.code) { reject({ message: '微信登录态获取失败，请重试' }); return; }
-            wx.getWeRunData({
-              success: run => run && run.encryptedData && run.iv ? resolve({ episodeId, code: login.code, encryptedData: run.encryptedData, iv: run.iv }) : reject({ message: '微信运动数据未获取，请重试' }),
-              fail: error => {
-                const denied = !error || !error.errMsg || /auth|deny|denied|scope/i.test(error.errMsg);
-                reject({ message: denied ? '需要授权微信运动。请开启微信运动权限后重试同步' : '微信运动数据获取失败，请重试', permissionDenied: denied });
-              },
-            });
-          },
-          fail: () => reject({ message: '微信登录态获取失败，请重试' }),
-        }));
-        if (epoch !== (this._themeEpoch || 0)) return false;
-        if (this.data.themeBag.sessionId !== sessionId || !this.data.zeroHpView || this.data.zeroHpView.episodeId !== episodeId || !this.data.zeroHpView.canSteps) {
-          this.setData({ zeroHpError: '恢复状态已更新，请重新同步' }); return false;
-        }
-        return await this._themeGameplayCommand({ operation: 'ZERO_HP_STEPS', weRun });
-      } catch (error) {
-        if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpError: error.message || '同步失败，请重试', zeroHpPermissionDenied: error.permissionDenied === true });
-        return false;
-      } finally { if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpBusy: false }); }
-    },
-    openZeroHpWeRunSettings() {
-      if (!this.data.zeroHpPermissionDenied || this.data.zeroHpBusy) return;
-      const epoch = this._themeEpoch || 0;
-      wx.openSetting({ success: result => {
-        if (epoch !== (this._themeEpoch || 0)) return;
-        const granted = result.authSetting && result.authSetting['scope.werun'] === true;
-        this.setData({ zeroHpPermissionDenied: !granted, zeroHpError: granted ? '已开启微信运动，请重新同步' : '请开启微信运动权限后重试同步' });
-      }, fail: () => { if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpError: '设置未打开，请重试' }); } });
-    },
-    _applyThemeView(view, quiet, readOwner) {
-      const session = bagSession(this), dice = diceBag(this.data), id = dice && bagId(view.sessionId);
-      if (dice && view !== this._themeRaw && !(this._inventory && this._inventory.confirmed === view)) {
-        const changed = this._themeRaw && id !== bagId(this._themeRaw.sessionId);
-        if (this._themeRaw && !changed && view.version < this._themeRaw.version) return;
-        if (!session && id && this._inventory && this._inventory.owner === bagOwner(this, id) && this._isPlayAccountCurrent()) return;
-        if (!session && (this._inventory || (!this._bagRun && (this._bagBare || changed)))) {
-          inventory(this, true, view);
-          return;
-        }
-        // 未绑定局时，只有本页发起且归属未变的库存读取能建立首份投影，完成回包不能自证归属。
-        if (!session && !this._bagRun && !this.data.isMock && !this.data.isPreview && (!id || readOwner !== bagOwner(this))) return;
-        // 首读未回也可能已绑定掷骰局。节点重载暂缺局号时，仍按这局核对带局号的回包。
-        if (id && ((session && id !== session) || (this._bagRun && this._bagRun.owner !== bagOwner(this, id)))) return;
-      }
-      acts.warm();   // 背包有东西了：点了才跑的那些先取好
-      // 局号缺着且有没确认的命令：归属仍记原来那一局，免得局号回来时被当成换了局。
-      if (session || !(this._inventory && this._inventory.command)) this._themeOwner = viewOwner(this, session, view);
-      this._themeRaw = view;
-      if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球；没起名字的叫 HP，费用、效果那些字一起换
-      const previous = this.data.themeBag;
-      if (previous.sessionId === view.sessionId) { const ids = new Set((previous.events || []).map(e => e.id)); const added = (view.events || []).find(e => !ids.has(e.id)); if (added) toast(added.name || '获得新线索'); }
-      const bare = present(view, this.data.nodes), next = this._bagRun ? this._bagView(bare) : bare;
-      if (!this._bagRun && this._bagBare) Object.assign(next, { taskRows: null, healRow: null });   // 急停关掉掷骰:清掉上一包留下的两行
-      if (this._bagRun) { if (!quiet && previous.sessionId === view.sessionId) this._showGains(gainCards(previous, next)); }
-      else if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next); if (r) this.setData({ pReward: r }); }   // 原型 stats.js rewardCard
-      if (previous.sessionId && previous.sessionId !== view.sessionId) this.setData({ themeRecoveryText: '', themeQuestReceiptText: '' });  // L02-094
-      const sameRound = previous.sessionId === view.sessionId && previous.world && view.world && previous.world.round === view.world.round;
-      const acceptKeys = sameRound && this._themePlanAcceptanceDirty ? this.data.themePlanAcceptKeys || [] : view.world && view.world.ownAcceptance && view.world.ownAcceptance.planKeys || [];
-      if (!sameRound) this._themePlanAcceptanceDirty = false;
-      next.planRows = next.planRows.map(row => ({ ...row, acceptSelected: acceptKeys.includes(row.proposalKey) }));
-      this._themeView = view;
-      retainBag(this);
-      const retry = (this._inventory && this._themePending) || (this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_'));
-      const nextTabs = tabsForPage(this);
-      const viewPatch = { themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: retry && this.data.themeBagUnknown ? this.data.themeBagError : '' };
-      if (!sameTabs(this.data.themeBagTabs, nextTabs)) viewPatch.themeBagTabs = nextTabs;
-      this.setData(viewPatch);
-      if (this._itemListener) {
-        const bag = this._inventory, raw = this._themeRaw;
-        const ok = bag && bag.confirmed === raw && bag.accepts(raw) && !this._themePending && !this.data.themeBagUnknown &&
-          raw.status === 'ACTIVE' && raw.inventoryEnabled === true;
-        const items = ok && Array.isArray(raw.contents) && raw.contents.filter(x => x.kind === 'ITEM' && !x.pending &&
-          typeof x.id === 'string' && /^[a-z][a-z0-9_]{0,31}$/.test(x.id) && typeof x.name === 'string' && x.name.trim() &&
-          Number.isSafeInteger(x.quantity) && x.quantity > 0 &&
-          next.items.some(b => b.kind === 'ITEM' && b.id === x.id && b.name === x.name && b.quantity === x.quantity));
-        this._itemListener(items ? { version: raw.version, items: items.map(({ id, name, quantity }) => ({ id, name, quantity })) } : null);
-      }
-      this._applyZeroHpView(view);
-      if (this._applyR5OutcomeView) this._applyR5OutcomeView(view);
-      if (this._applyPlayerOpsView) this._applyPlayerOpsView(view);
-      if (this._themeChallengeNodeId && this.data.playKit && this.data.playKit.kit) {
-        if (view.awaitingChallenge === false) {
-          this._themeChallengeNodeId = null;
-          this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } });
-        } else this.setData({ 'playKit.kit.challenge': view.challenge || null });
-      }
-      const preview = this.data.themeTradePreview;
-      if (preview && (preview.revision !== view.revision || preview.authorityEpoch !== view.authorityEpoch
-        || !this.data.themeBag.tradeTargets.some(row => String(row.teamId) === String(preview.payload.toTeamId) && row.enabled))) this.setData({ themeTradePreview: null });
-      this._stopThemePoll(); this._startThemePoll();
-    },
     _startThemePoll() {
       const bag = this.data.themeBag;
       if (this._themeHidden || this._themeTimer || !bag.sessionId || !(bag.timeEggs || bag.stepEggs || bag.awaitingChallenge || bag.zeroHp && ['RECOVERING', 'AWAITING_BASELINE'].includes(bag.zeroHp.phase) || this.data.themeBackpackOpen && (bag.planRows || []).length) || !['ACTIVE', 'RUNNING'].includes(bag.status)) return;
       this._themeTimer = setInterval(() => { if (!this._themeSending) return (bag.stepEggs && this._themeStepSyncDue() ? this._syncPolledThoughts() : Promise.resolve()).then(() => this.refreshThemeBackpack()); }, bag.awaitingChallenge || bag.zeroHp && ['RECOVERING', 'AWAITING_BASELINE'].includes(bag.zeroHp.phase) || (bag.planRows || []).length ? 10000 : 30000);
     },
-    // L02-013
     _themeStepSyncDue(now) {
       const at = now || Date.now();
       if (this._themeStepSyncAt && at - this._themeStepSyncAt < STEP_SYNC_MS) return false;
       this._themeStepSyncAt = at;
       return true;
-    },
-    // L02-013:轮询带回的伏笔行没变就不 setData;进度或应验变了照常写回。
-    // 路线 setData 的回调在回包之后才跑,伏笔行就画在那个回调里,所以闸要留到回调结束。
-    _syncPolledThoughts() {
-      if (typeof this._syncThoughts !== 'function') return Promise.resolve(false);
-      const before = thoughtRowSignature(this._routeState);
-      const raw = this.setData;
-      let armed = true, settled = false, pending = 0, inPollCb = false;
-      const release = () => {
-        if (!settled || pending > 0) return;
-        armed = false;
-        if (this.setData !== raw) this.setData = raw;
-      };
-      this.setData = (patch, cb) => {
-        if (inPollCb && thoughtRowSignature(this._routeState) === before && paintsThoughtRows(patch)) return;
-        if (!armed || typeof cb !== 'function') return raw.call(this, patch, cb);
-        pending += 1;
-        return raw.call(this, patch, () => {
-          const prev = inPollCb;
-          inPollCb = true;
-          try { cb(); } finally { inPollCb = prev; pending -= 1; release(); }
-        });
-      };
-      return Promise.resolve(this._syncThoughts([])).then((value) => { settled = true; release(); return value; }, (error) => { settled = true; release(); throw error; });
     },
     _stopThemePoll() {
       if (this._themeTimer) clearInterval(this._themeTimer);
@@ -550,219 +370,8 @@ function methods(req) {
         if (Object.keys(patch).length) this.setData(patch);
       }
     },
-    refreshThemeBackpack() {
-      const later = this._themeWait ? 2 : 0; this._themeWait = false;   // 进页那一次往后放(net-lane.js);别处来要就马上发
-      if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
-      if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
-      if (!this.data.topicId) return Promise.resolve(false);
-      const owner = bagOwner(this), dice = !!(this.data.dice && this.data.dice.on && !this.data.carol);
-      let bag = inventory(this);
-      if (!bag && needsInventory(this)) {
-        if (this._themePending && this.data.themeBagUnknown) this.setData({ themeBagError: '操作结果未确认，点击重试' });
-        return Promise.resolve(false);
-      }
-      if (bag && this._themePending) {
-        if (!this.data.themeBagUnknown) return Promise.resolve(false);
-        this.setData({ themeBagError: '操作结果未确认，点击重试' });
-      }
-      const same = this._loadingBag === bag && this._loadingOwner === owner;
-      if (this._themeLoading && same && (later || !this._themeLate)) return this._themeLoading;
-      const epoch = this._themeEpoch || 0;
-      const params = Object.assign({ topicId: this.data.topicId }, this._sessionParams());
-      this._loadingOwner = owner;
-      this._loadingBag = bag;
-      if (bag) {
-        params.sessionId = bag.session;
-        bag.confirmed = null;
-        if (this._itemListener) this._itemListener(null, true);
-      }
-      retainBag(this);
-      // net-lane 仍可合并旧读取。旧请求结束前，同参数跨模式的每次读取都要独立发出。
-      const reads = bagReads.get(this) || new Map(), key = JSON.stringify(params);
-      const prior = reads.get(key), fresh = prior && prior.turn !== this._bagTurn;
-      this._themeLate = !fresh && !!later;
-      const read = req('/api/play/theme/state', 'GET', params, null, true, fresh ? 'new' : later);
-      const loading = (bag ? read.catch(() => ({ netFail: true })) : read).then(res => {
-        if (epoch !== (this._themeEpoch || 0) || this._themeLoading !== loading || dice !== !!(this.data.dice && this.data.dice.on && !this.data.carol)) return false;
-        // 首次读取可能早于掷骰局绑定，回包时仍须核对发起时的归属。
-        if (!bag && (this._bagRun || needsInventory(this))) {
-          bag = inventory(this);
-          if (!bag) return false;
-        }
-        if (owner !== bagOwner(this) || (bag && !bag.current())) {
-          if (bag && this._inventory === bag && !bagSession(this)) inventory(this, false, res.data);
-          return false;
-        }
-        if (res.code == 200 && res.data) {
-          if (this.data.themeBag.scope === 'TEAM') return false;
-          if (!bag && dice) {
-            if (this._isPlayAccountCurrent && !this._isPlayAccountCurrent()) return false;
-            bag = inventory(this, false, null, bagId(res.data.sessionId));
-          }
-          if (bag && !bag.accepts(res.data)) {
-            if (bag.early && !bag.view && !bag.command) this._inventory = null;
-            return false;
-          }
-          if (bag) bag.view = bag.confirmed = res.data;
-          this._applyThemeView(res.data, false, owner);
-          if (this._routeState && String(this._routeState.sessionId) === String(res.data.sessionId) && this._routeState.version < res.data.version && !this._themeSending) refreshBagRoute(this, bag);
-          if (this.data.chapterFull && !(bag && this._themePending)) this._enterThemeChapter();
-          if (res.data.status !== 'ACTIVE') this._stopThemePoll();  // L02-015
-          if (res.data.stepEggs) { this._askWeRunOnce(); if (!this._themeStepBaseline) { this._themeStepBaseline = true; this._syncThoughts([]); } }
-          return true;
-        }
-        // Older themes have no inventory configuration. Retain life HUD from journey rules.
-        if (this.data.themeBackpackOpen && !(bag && this._themePending) && !(this._bagRun && !this._themeView)) this.setData({ themeBagError: res.msg || '背包暂未加载，点击重试' });
-        return false;
-      }).finally(() => {
-        if (reads.get(key) && reads.get(key).loading === loading) reads.delete(key);
-        if (this._themeLoading !== loading) return;
-        this._themeLoading = null; this._loadingBag = null;
-        if (bag && !bag.current()) inventory(this);
-        else if (bag && !bag.confirmed && this._itemListener) this._itemListener(null);
-      });
-      if (!fresh) {
-        reads.set(key, { turn: this._bagTurn, loading });
-        bagReads.set(this, reads);
-      }
-      this._themeLoading = loading;
-      return loading;
-    },
     bagTabsFor() {
       return tabsForPage(this);
-    },
-    openThemeBackpack() {
-      if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
-      const tabs = tabsForPage(this);
-      const openCast = tabs.some((t) => t.key === 'cast') && Number(this.data.castUnread) > 0;
-      const tab = openCast ? 'cast' : (this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items');
-      this.setData({ themeBagTabs: tabs, themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
-      return this.refreshThemeBackpack();
-    },
-    addPickupSurprise(item, opts) {
-      const o = opts || {};
-      if (this.data.carol || o.isCarol || o.carol || !item || typeof item !== 'object') return null;
-      const name = String(item.name || '神秘小物');
-      const id = String(item.id != null ? item.id : 'surprise_' + name).trim();
-      if (!id) return null;
-      const picked = collectPickedIds(this, o);
-      if (picked.has(id)) return null;
-      const res = pickupSurprise(item, Object.assign({ bag: this.data.themeBag, pickedIds: picked }, o));
-      if (!res) return null;
-      picked.add(id);
-      this._storyPickedIds = Array.from(picked);
-      if (this._roadPickupState && typeof this._roadPickupState === 'object') {
-        const roadIds = Array.isArray(this._roadPickupState.storyPickedIds) ? this._roadPickupState.storyPickedIds.slice() : [];
-        if (!roadIds.some((x) => String(x) === id)) roadIds.push(id);
-        this._roadPickupState = Object.assign({}, this._roadPickupState, { storyPickedIds: roadIds });
-      } else {
-        this._roadPickupState = { carrying: null, bag: [], storyPickedIds: [id], toast: '', popup: false, badgeDelta: 0 };
-      }
-      this.setData({ themeBag: viewBag(res.bag), pickupSurprise: res });
-      return res;
-    },
-    openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
-    _applyThemeTeamView(player, projection) {
-      this._applyThemeView(Object.assign({}, player, { scope: 'TEAM', sessionId: projection.sessionId,
-        activityId: projection.activityId, revision: projection.revision, status: projection.status, claimOnly: rewards.ended(player),
-        availableActions: projection.availableActions || [], inventoryEnabled: true,
-        hpEnabled: typeof player.hp === 'number', authorityEpoch: player.authorityEpoch }));
-    },
-    closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
-    /* 大字号:阅读段用已有的 --cy-type-sheet-title,不另加字体。本机偏好,跟减少动效一样不跟账号走。 */
-    toggleReadingBig() {
-      const on = !this.data.readingBig;
-      writeReadingBig(on);   // 没写上就只改这一屏
-      this.setData({ readingBig: on });
-    },
-    /* 走完一站,收藏先落到屏幕中间再缩进顶栏背包。
-     * 玩家页 pages/play/index.js 这次不改。正式游玩在 onComplete 里、节点第一次被标成 done(patchCompleted 写回 nodes 之后)
-     * 调 this.issueThemeCollectible(node);试玩在 _completePreviewNode 里同样调一次。跳过的站不要调。组件按节点 id 去重。 */
-    issueThemeCollectible(node) {
-      const bag = typeof this.selectComponent === 'function' ? this.selectComponent('#tb-sheet') : null;
-      if (!bag || typeof bag.issueCollectible !== 'function') return false;
-      return bag.issueCollectible(node);
-    },
-    // 2026-12-05 业主:点页签,弹窗高度跟着内容滑到新高度(behaviors/content-fit.js);内容按页签顺序的方向滑入
-    changeThemeBackpackTab(e) {
-      const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
-      const from = this.data.themeBackpackTab;
-      const tabs = tabsForPage(this);
-      if (key === 'cast' && !tabs.some((t) => t.key === 'cast')) return;
-      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection(tabs.map((t) => t.key), from, key));
-      this.setData({ themeBackpackTab: key });
-    },
-    // 背包物资动作：团队局走团队命令（只有 ITEM_USE/ITEM_DISCARD/ITEM_RECEIVE），个人局走主题动作
-    _themeCommand(operation, contentId, discardOwned) {
-      const view = this.data.themeBag;
-      if (!this._themePending && !this._gameplayPending && rewards.ended(view) && (operation !== 'RECEIVE' || !rewards.canClaim(view, contentId))) return Promise.resolve(false);
-      if (view.scope === 'TEAM') return this._themeGameplayCommand(Object.assign({ operation: 'ITEM_' + operation, contentId }, discardOwned === undefined ? {} : { discardOwned }));
-      return this._themePersonalCommand(operation, contentId, discardOwned);
-    },
-    // 通用局在任务结算/路线推进时发章节奖励；只有旧版个人局发送章节动作。
-    _themeChapterCommand(operation, contentId) {
-      if (this.data.themeBag.scope === 'TEAM' || this.data.themeBag.runtimeScope === 'PLAYER' || rewards.ended(this.data.themeBag)) return Promise.resolve(true);
-      return this._themePersonalCommand(operation, contentId);
-    },
-    _themePersonalCommand(operation, contentId, discardOwned) {
-      const pending = this._themePending, bag = inventory(this);
-      if (pending !== this._themePending || (!bag && needsInventory(this))) return Promise.resolve(false);
-      if (this._themeSending) return Promise.resolve(false);
-      if (this._gameplayPending || this._tradePending || this._planPending) { toast('请先确认上一条操作'); return Promise.resolve(false); }
-      if (this._themePending && (this._themePending.operation !== operation || this._themePending.contentId !== contentId)) { toast('请先重试上一条操作'); return Promise.resolve(false); }
-      const view = this.data.themeBag;
-      const session = view.sessionId || (bag && pending && !bag.view && pending.sessionId);
-      if (!session || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
-      if (bag && (bagId(session) !== bag.session || (pending && pending !== bag.command))) return Promise.resolve(false);
-      if (bag && !pending && /^(USE|DISCARD|RECEIVE)$/.test(operation) && (!bag.view || bag.view !== this._themeRaw || !bag.accepts(bag.view))) return Promise.resolve(false);
-      if (!this._themePending && rewards.ended(view) && (operation !== 'RECEIVE' || !rewards.canClaim(view, contentId))) return Promise.resolve(false);
-      const command = this._themePending || Object.assign({ sessionId: view.sessionId, expectedVersion: view.version, actionId: 'bag_' + Date.now().toString(36) + Math.random().toString(36).slice(2), operation, contentId }, discardOwned === undefined ? {} : { discardOwned });
-      this._themePending = command; this._themeSending = true;
-      if (!pending && diceBag(this.data)) retries.set(command, { owner: buttonOwner(this) });
-      if (bag) {
-        bag.command = command; bag.confirmed = null;
-        this._themeLoading = null;
-        if (this._itemListener) this._itemListener(null);
-      }
-      this.setData({ themeBagBusy: true, themeBagError: '' });
-      const epoch = this._themeEpoch || 0, turn = this._bagTurn;
-      bagWrites.add(this);
-      const sent = req('/api/play/theme/action', 'POST', command, { 'content-type': 'application/json' }, true);
-      return (bag ? sent.catch(() => ({ netFail: true })) : sent).then(res => {
-        if (turn !== this._bagTurn || epoch !== (this._themeEpoch || 0)) return false;
-        if (bag && !bag.current()) {
-          if (this._themePending === command) inventory(this, false, res.data);
-          if (this._themePending === command) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
-          return false;
-        }
-        if (res.code == 200 && res.data) {
-          const fresh = String(res.data.sessionId) === String(command.sessionId) && Number(res.data.version) > Number(command.expectedVersion);
-          if (bag && (!fresh || !bag.accepts(res.data))) {
-            this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
-            return this.refreshThemeBackpack().then(() => false);
-          }
-          this._themePending = null; this.setData({ themeBagUnknown: false });
-          if (bag) bag.view = bag.confirmed = res.data;
-          this._applyThemeView(res.data);
-          if (operation === 'RECEIVE') { toast('待领奖励已领取'); this.setData({ themePendingClaim: null }); }
-          bagFeedback(operation, view, contentId, this.data.reducedMotion);
-          // L02-015
-          return (fresh ? Promise.resolve(true) : this.refreshThemeBackpack()).then(() => refreshBagRoute(this, bag)).then(() => true);
-        }
-        if (res.netFail || (bag && (res.httpFail || res.code == 200))) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
-        else {
-          this._themePending = null; const message = res.msg || '操作失败';
-          this.setData({ themeBagUnknown: false });
-          return this.refreshThemeBackpack().then(() => { if (turn === this._bagTurn && (!bag || bag.current())) this.setData({ themeBagError: message }); return false; });
-        }
-        return false;
-      }).finally(() => {
-        if (turn !== this._bagTurn || (bag && this._inventory !== bag)) return;
-        bagWrites.delete(this);
-        if (bag && !this._themePending) bag.command = null;
-        this._themeSending = false;
-        if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false });
-      });
     },
     _bagButtonValid(e, sheet) {
       const data = e.currentTarget && e.currentTarget.dataset || {};
@@ -780,147 +389,25 @@ function methods(req) {
       retry.used = true;
       return true;
     },
+    closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
     closeThemeCostChoice() { this.setData({ themeCostChoice: null }); },
-    /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
-    onThemeItemArtError(e) {
-      const i = Number(e.detail && e.detail.i !== undefined ? e.detail.i : e.currentTarget.dataset.i);   // proto-bag bind:arterror {i}
-      if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
-      if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
-    },
     closeThemeQuestChoice() { this.setData({ themeQuestChoice: null }); },
     closeThemeRewardPreview() { this._themePreviewSequence = (this._themePreviewSequence || 0) + 1; this.setData({ themeRewardPreview: null }); },
     closeThemePendingClaim() { if (!this._themeSending) this.setData({ themePendingClaim: null }); },
-    async _readThemeGameplayReceipt(failureMessage) {
-      const pending = this._gameplayPending;
-      if (!pending) return false;
-      const { command } = pending, team = command.activityId != null;
-      const epoch = this._themeEpoch || 0, turn = this._bagTurn;
-      bagWrites.add(this);
-      this._themeSending = true; this.setData({ themeBagBusy: true });
-      try {
-        const result = team ? await client().readReceipt(command.activityId, command.requestId) : null;
-        if (turn !== this._bagTurn || epoch !== (this._themeEpoch || 0)) return false;
-        const receipt = result && result.receipt;
-        const matched = receipt && receipt.action === command.action && receipt.requestId === command.requestId && String(receipt.activityId) === String(command.activityId);
-        const applied = matched && result.status === 'matched';
-        const failed = matched && result.status === 'business-error' && receipt.outcome === 'FAILED';
-        if (applied || failed || failureMessage) this._gameplayPending = null;
-        if (failureMessage) this._themeCommandError = failureMessage;
-        if (applied && pending.input.previewVersion) this.closeThemeRewardPreview();
-        await this.refreshThemeBackpack(); await this.refreshRouteState();
-        if (turn !== this._bagTurn || epoch !== (this._themeEpoch || 0)) return false;
-        this.setData({ themeBagUnknown: !applied && !failed && !failureMessage, themeBagError: applied ? '' : failureMessage || (failed ? result.message : (pending.error ? pending.error + '；' : '') + '操作结果待确认，请勿重复提交') });
-        return !!applied;
-      } finally { if (turn === this._bagTurn) { bagWrites.delete(this); this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); } }
-    },
-    _themeGameplayCommand(input) {
-      const view = this.data.themeBag;
-      if (this._themeSending || !view.sessionId || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
-      if (this._themePending || this._tradePending || this._planPending) { toast('请先确认上一条操作'); return Promise.resolve(false); }
-      if (this._gameplayPending && JSON.stringify(this._gameplayPending.input) !== JSON.stringify(input)) { toast('请先确认上一条操作'); return Promise.resolve(false); }
-      if (this._gameplayPending && input.operation.startsWith('QUEST_') && this.data.themeBagUnknown) return this._readThemeGameplayReceipt();
-      if (!this._gameplayPending && rewards.ended(view) && (input.operation !== 'ITEM_RECEIVE' || !rewards.canClaim(view, input.contentId))) return Promise.resolve(false);
-      const team = view.scope === 'TEAM';
-      const payload = team ? { contentId: input.contentId } : null;
-      if (team && input.operation.startsWith('QUEST_')) { delete payload.contentId; payload.questKey = input.contentId; }
-      if (team && input.operation === 'OPERATION_START') { delete payload.contentId; payload.operationKind = 'FACILITY'; payload.operationKey = input.contentId; }
-      if (team && input.operation === 'OPERATION_CANCEL') delete payload.contentId;
-      if (team && input.operation === 'FACILITY_USE') { delete payload.contentId; payload.facilityKey = input.contentId; }
-      if (team && input.operation === 'RECOVER') { delete payload.contentId; payload.recoveryKey = input.contentId; }
-      if (team && input.operation.startsWith('ZERO_HP_')) delete payload.contentId;
-      const selections = {};
-      for (const key of ['costOption', 'choiceKey', 'discardRewards', 'previewVersion', 'discardOwned', 'weRun']) if (input[key] !== undefined) selections[key] = input[key];
-      if (!this._gameplayPending) {
-        const participant = gameplay.participantChoice(view, input);
-        if (participant.error) { this.setData({ themeBagError: participant.error }); return Promise.resolve(false); }
-        if (participant.participants) selections.participants = participant.participants;
-      }
-      if (team) Object.assign(payload, selections);
-      if (team && input.operation === 'QUEST_RESOLVE' && !this._gameplayPending) Object.assign(payload, coop.resolveFields(view.cooperation, input.contentId));
-      const command = this._gameplayPending ? this._gameplayPending.command : team
-        ? { activityId: view.activityId, requestId: 'pg-theme-' + Date.now() + '-' + Math.random().toString(36).slice(2), expectedRevision: input.expectedRevision === undefined ? view.revision : input.expectedRevision,
-          action: input.operation, payload, authorityEpoch: input.authorityEpoch === undefined ? view.authorityEpoch : input.authorityEpoch }
-        : Object.assign({ sessionId: view.sessionId, expectedVersion: input.expectedVersion === undefined ? view.version : input.expectedVersion,
-          actionId: 'theme_' + Date.now() + Math.random().toString(36).slice(2), operation: input.operation, contentId: input.contentId },
-          selections);
-      const retry = retries.get(this._gameplayPending);
-      this._gameplayPending = { input, command }; this._themeSending = true;
-      if (diceBag(this.data)) retries.set(this._gameplayPending, retry || { owner: buttonOwner(this) });
-      this.setData({ themeBagBusy: true, themeBagError: '' });
-      const epoch = this._themeEpoch || 0, turn = this._bagTurn;
-      bagWrites.add(this);
-      return req(team ? '/api/game/session/command' : '/api/play/theme/gameplay-action', 'POST', command, { 'content-type': 'application/json' }, true).then(res => {
-        if (turn !== this._bagTurn || epoch !== (this._themeEpoch || 0)) return false;
-        const receipt = res.data || {};
-        if (input.operation.startsWith('QUEST_') && res.code != 200 && !res.netFail && !res.httpFail) this._gameplayPending.error = res.msg || '操作失败';
-        if (input.operation.startsWith('QUEST_') && (res.code != 200 || team && (receipt.replayed || receipt.outcome !== 'APPLIED' || receipt.requestId !== command.requestId || receipt.action !== command.action || String(receipt.activityId) !== String(command.activityId)))) return this._readThemeGameplayReceipt(!team && !res.netFail && !res.httpFail && res.code != 200 ? res.msg || '操作失败' : undefined);
-        const sameReceipt = team && String(receipt.activityId) === String(command.activityId)
-          && receipt.requestId === command.requestId && receipt.action === command.action
-          && Number.isSafeInteger(receipt.receiptId) && receipt.receiptId > 0
-          && Number.isSafeInteger(receipt.revision);
-        if (res.code == 200 && (team ? sameReceipt && receipt.outcome === 'APPLIED'
-          : res.data && String(receipt.sessionId) === String(command.sessionId) && Number.isSafeInteger(receipt.version))) {
-          this._gameplayPending = null;
-          this.setData({ themeBagUnknown: false });
-          const result = team ? receipt.result && (receipt.result.result || receipt.result) || {} : receipt.settlement || {};
-          const text = trade.recoveryText(result, gameplay.labels(view).hp);
-          const questText = gameplay.questReceiptText(input.operation, result, view);
-          if (text) { toast(text); this.setData({ themeRecoveryText: text }); }
-          else if (questText) toast(questText);
-          if (input.operation.startsWith('QUEST_')) this.setData({ themeQuestReceiptText: questText });
-          else if (input.operation === 'ITEM_RECEIVE') toast('待领奖励已领取');
-          if (input.previewVersion) this.closeThemeRewardPreview();
-          if (input.operation === 'ITEM_RECEIVE') this.setData({ themePendingClaim: null });
-          const staleZeroReceipt = input.operation.startsWith('ZERO_HP_') && (String(receipt.sessionId) !== String(this.data.themeBag.sessionId) || this.data.themeBag.version > receipt.version);
-          if (!team && !staleZeroReceipt) this._applyThemeView(receipt);
-          return this.refreshThemeBackpack().then(() => input.operation.startsWith('QUEST_') ? this.refreshRouteState() : true).then(() => true);
-        }
-        if (input.operation.startsWith('QUEST_')) return this._readThemeGameplayReceipt();
-        if (res.netFail || res.httpFail || res.code == 200 && (team ? !sameReceipt || receipt.outcome === 'PENDING' : true)) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
-        else {
-          this._gameplayPending = null;
-          const message = team && sameReceipt && receipt.outcome === 'FAILED' ? receipt.result && receipt.result.reason || '操作失败' : res.msg || '操作失败';
-          this._themeCommandError = message;
-          return this.refreshThemeBackpack().then(() => { if (turn === this._bagTurn) this.setData({ themeBagUnknown: false, themeBagError: message }); return false; });
-        }
-        return false;
-      }).catch(() => {
-        if (turn === this._bagTurn && epoch === (this._themeEpoch || 0)) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
-        return false;
-      }).finally(() => { if (turn === this._bagTurn) { bagWrites.delete(this); this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); } });
-    },
-    openThemeChallenge(e) {
-      const id = Number(e.currentTarget.dataset.id);
-      const challenge = this.data.themeBag.challenge || {};
-      if (rewards.ended(this.data.themeBag) || !this.data.themeBag.awaitingChallenge || challenge.disabledReason || !this.data.themeBag.challengeNodes.some(row => row.id === id)) return;
-      const node = this._nodeById(id);
-      if (!node) { this.setData({ themeBagError: '挑战节点尚未加载，请稍后重试' }); return; }
-      this._themeChallengeNodeId = id;
-      this.setData({ themeBackpackOpen: false, advancedPlay: { show: true, node }, playKit: { show: false, kit: null } });
-    },
-    _themeChapterIndex() {
-      const chapterId = (this.data.chapter || {}).id;
-      const binding = (this.data.themeBag.chapterBindings || []).find(c => String(c.chapterId) === String(chapterId));
-      return binding ? binding.index : -1;
-    },
-    _endThemeChapter() {
-      if (this._chapterReadCursor) return Promise.resolve(true);
-      const index = this._themeChapterIndex();
-      if ((this.data.nodes || []).some(n => String(n.chapterId) === String((this.data.chapter || {}).id) && !n.done)) return Promise.resolve(true);
-      if (!(this.data.themeBag.chapterIndexes || []).includes(index)) return Promise.resolve(true);
-      return this.refreshThemeBackpack().then(() => this._themeChapterCommand('CHAPTER_END', String(index)));
-    },
-    _enterThemeChapter() {
-      if (typeof this._syncCityFrame === 'function') this._syncCityFrame();
-      if (this._chapterReadCursor) return;
-      if (!this.data.themeBag.sessionId || this.data.isPreview || this.data.isMock) return;
-      const index = this._themeChapterIndex();
-      if (index < 0 || !(this.data.themeBag.chapterIndexes || []).includes(index) || this._themeChapterEntered === index || this._themeSending) return;
-      this._themeChapterEntered = index;
-      this._themeChapterCommand('CHAPTER_START', String(index)).then(ok => { if (!ok) this._themeChapterEntered = null; });
-    },
   };
-  return { ...bagMethods, ...acts.methods(kit(req)) };
+  return { ...bagMethods, ...ops.methods(opsKit(req, client)), ...acts.methods(kit(req)) };
+}
+function opsKit(req, client) {
+  const c = client || themeCommand.clientFor(req);
+  return {
+    req, bagOwner, inventory, needsInventory, bagSession, bagId, bagReads, retainBag,
+    refreshBagRoute, tabsForPage, collectPickedIds, pickupSurprise, viewBag,
+    writeReadingBig, announceContentChange, tabDirection, rewards, buttonOwner,
+    diceBag, retries, bagWrites, bagFeedback, claimKey, client: c, gameplay, coop, trade,
+    presentZeroHp, present, viewOwner, gainCards, gainCard, sameTabs,
+    thoughtRowSignature, paintsThoughtRows, GAIN_LOOK, GAIN_MS,
+    warmActs: () => acts.warm(),
+  };
 }
 /* 原型 itemGive → rewardCard:新进背包的物品(装下了 / 背包满了先放待领取),一件一张 */
 function gainCards(prev, next) {
@@ -1023,4 +510,4 @@ function bagTabsFor(tabs, opts) {
   return base;
 }
 
-module.exports = { gainCard, gainCards, pickupSurprise, bagTabsFor, present, methods, kit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: BASE_BAG_TABS.map((t) => Object.assign({}, t)), themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };
+module.exports = { gainCard, gainCards, pickupSurprise, bagTabsFor, present, methods, kit, opsKit, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: BASE_BAG_TABS.map((t) => Object.assign({}, t)), themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, bagRunOn: false }) };

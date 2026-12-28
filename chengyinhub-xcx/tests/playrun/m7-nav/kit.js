@@ -19,7 +19,7 @@ function open({ grid, layout, done = 0, at = null, plain }) {
   global.Behavior = global.Behavior || ((d) => d)
   let def; const was = global.Component; global.Component = (d) => { def = d }
   const file = path.join(X, 'pages/playkit/components/map-popup/index.js'); delete require.cache[require.resolve(file)]; require(file); global.Component = was
-  const page = Object.assign({}, require(path.join(X, 'pages/play/utils/play-fly.js')).methods(), require(path.join(X, 'pages/play/utils/flow-walk.js')).methods())
+  const page = Object.assign({}, require(path.join(X, 'tests/helpers/play-acts.js')).ready('play-fly').methods(), require(path.join(X, 'pages/play/utils/flow-walk.js')).methods())
   page.data = Object.assign(pageData(grid, done), plain); page._look = null; page._flyLayout = layout; page._flyFlat = layout && layout.img ? 'd.png' : ''
   page.openStoryMap = () => opened.push('全程地图'); page._distText = () => ''
   let pop = null

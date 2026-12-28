@@ -1,7 +1,8 @@
 /* 比大小：你掷一下它掷一下，先赢两把算赢，不会打平。照原型 play3d.js 的 dice：六面骰，从 1 比到 6。
    骰子的滚法在 ../die.js 的 cube，位置和朝向就存在 state 里，停稳了自己往下走。
    点数：两边都老老实实掷。撞上了它换一个：你 1 它换大，你 6 它换小，你 2～5 它有 LET 的机会换小。这样你每把赢的机会是 (15 + 1 + 4×LET) / 36 = 0.4775，和原来一样。 */
-const K = require('./_kit.js'), { cube } = require('../die.js'), LET = .2975;
+const K = require('./_kit.js'), LET = .2975;
+const cube = new Proxy({}, { get: (_, k) => K.cube[k] });
 const face = s => 1 + Math.floor(K.rnd(s) * 6);
 /* n 你的，m 它老实掷出来的；a 换大换小，b 换成那一边的第几个，都是 0～1 */
 function other(n, m, a, b) { if (m !== n) return m; const low = n === 6 || n > 1 && a < LET; return low ? 1 + Math.floor(b * (n - 1)) : n + 1 + Math.floor(b * (6 - n)); }

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const overlays = require('../../pages/play/utils/play-hud-overlays.js');
+const overlays = require('../helpers/play-acts.js').ready('play-hud-overlays');
 
 const card = {
   attributes: [

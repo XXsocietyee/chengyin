@@ -8,7 +8,7 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 global.getApp = () => ({ globalData: {} })
-const XP = require('../../pages/play/utils/xmas-play.js')
+const XP = require('../helpers/play-acts.js').ready('xmas-play')
 const C = require('../../pages/playkit/utils/carol-items.js')
 
 const LEGACY = { title: '旧版正文' }
