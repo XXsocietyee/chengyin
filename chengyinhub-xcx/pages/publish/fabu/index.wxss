@@ -315,6 +315,17 @@ page { background: var(--cy-btn-solid-bg); }
     linear-gradient(to bottom, var(--cy-comp-scrim) 0, var(--cy-comp-scrim) var(--cy-scrim-statusbar, 0px), transparent 100%);
 }
 
+.creator-login {
+  position: fixed;
+  top: var(--cy-safe-top);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* 同 .pd-step-progress--map:从地图的 cover-view 里提到页面级,故 fixed。
    压在地图上时(--on-map)用 oncover 前景色,压在 sheet 上时用常规文字色。 */
 /* 稿子(4028:13649)是 40px 白色圆钮 + 阴影。白底自带对比度,压在地图瓦片上也读得出来,

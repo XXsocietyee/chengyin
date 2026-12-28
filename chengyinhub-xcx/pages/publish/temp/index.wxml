@@ -81,7 +81,9 @@
   <cy-nav-bar wx:if="{{ !(previewVisible && pvKit && pvStepKey === 'challenge') }}" title="{{ previewVisible ? '玩家视角预览' : '编辑玩法模板' }}" title-align="left" custom-back bind:back="goBack" />
   <view class="cg-nav-spacer" style="height: {{ statusBarHeight + navBarHeight }}px;"></view>
 
-  <cy-empty wx:if="{{creatorLoginRequired}}" title="登录后编辑玩法模板" cta="去登录" bind:cta="onCreatorLogin" />
+  <view wx:if="{{creatorLoginRequired}}" class="creator-login" style="top: {{statusBarHeight + navBarHeight}}px;">
+    <cy-empty title="登录后编辑玩法模板" cta="去登录" bind:cta="onCreatorLogin" />
+  </view>
   <view class="cg-load-state" wx:elif="{{editorLoading}}">
     <cy-skeleton type="detail" />
   </view>
@@ -1632,12 +1634,12 @@
 
   <!-- 编辑态底部栏 -->
   <!-- P-40(2026-10-27):预览底部的保存 / 发布栏删掉后,发布(据点「保存玩法」、主题「保存并绑定」)和失败说明挪到编辑态底部 -->
-  <view class="cg-submit-error" wx:if="{{!previewMode && !previewVisible && submitError}}">
+  <view class="cg-submit-error" wx:if="{{!creatorLoginRequired && !previewMode && !previewVisible && submitError}}">
     <cy-inline-error wx:if="{{submitError}}" kind="network"
       title="{{from === 'citynode' || from === 'fabu' ? '玩法没有保存成功' : (lastSubmitAction === 'draft' ? '草稿没有保存成功' : '玩法没有发布成功')}}"
       sub="{{submitError}}" action="重试" bind:action="retrySubmit" />
   </view>
-  <view class="cg-bottombar" wx:if="{{!editorLoading && !loadError}}">
+  <view class="cg-bottombar" wx:if="{{!creatorLoginRequired && !editorLoading && !loadError}}">
     <cy-btn wx:if="{{!previewMode && from !== 'fabu' && from !== 'citynode'}}" variant="secondary" disabled="{{submitting}}" loading="{{submitting && submittingAction === 'draft'}}" bindtap="saveDraft">保存草稿</cy-btn>
     <cy-btn variant="{{previewMode ? 'primary' : 'secondary'}}" disabled="{{!canOpenPreview}}" aria-disabled="{{!canOpenPreview || submitting}}" loading="{{previewMode && submitting}}" bindtap="openPreview" bind:disabledtap="onPreviewDisabledTap">查看预览</cy-btn>
     <cy-btn wx:if="{{!previewMode}}" variant="primary" disabled="{{!canPublishGame}}" aria-disabled="{{!canPublishGame || submitting}}" loading="{{submittingAction === 'publish' || submittingAction === 'bind'}}" bindtap="publishGame" bind:disabledtap="onPreviewDisabledTap">{{from === 'citynode' ? '保存玩法' : from === 'fabu' ? '保存并绑定' : '发布玩法'}}</cy-btn>

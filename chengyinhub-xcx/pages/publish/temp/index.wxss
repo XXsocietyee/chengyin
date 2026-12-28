@@ -483,6 +483,17 @@ page {
   padding: 0 var(--cy-page-x);
 }
 
+.creator-login {
+  position: fixed;
+  top: var(--cy-safe-top);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .cg-load-state {
   box-sizing: border-box;
   min-height: 520rpx;
