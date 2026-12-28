@@ -135,6 +135,11 @@ Component({
       clearTimeout(this._cue); clearTimeout(this._turn); clearTimeout(this._rest);
       if (this._speaking) { this._speaking.hush(); this._speaking = null; }
     },
+    // 路线复核失败时只解开本题的继续键，不重播结果、不重交答案。
+    retryContinue() {
+      const run = this._pkStage?._result;
+      if (this.data.show && this.data.kit?.waitContinue && run?.kind === 'win') run.used = false;
+    },
     measureDiceHero(done) {
       const focus = this._focusKit;
       const child = focus && this.selectComponent('.kit-piece');
@@ -367,7 +372,7 @@ Component({
       if (stage && typeof stage.setData === 'function') {
         apply(stage, props);
         // 只补本次回执的展示，不调用 win/fail 二次抛判定，回看不重演。
-        const verdict = live && (retryHere ? 'fail' : focus.won ? 'win' : '');
+        const verdict = live && (retryHere ? 'fail' : focus.won || kit.waitContinue && kit.solved ? 'win' : '');
         if (verdict && stage.data.verdict !== verdict) stage.setData({ verdict });
         return props;
       }
