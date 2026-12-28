@@ -532,6 +532,8 @@ public final class JourneyReviewTexts {
                     continue;
                 }
                 String prefix = plainBlockPrefix(index + 1, block.getType());
+                if ("storyPickup".equals(block.getType()) && block.getItem() != null)
+                    add(entries, prefix + ".item.name", block.getItem().get("name"));
                 add(entries, prefix + ".content", block.getContent());
                 add(entries, prefix + ".who", block.getWho());
                 add(entries, prefix + ".title", block.getTitle());
@@ -575,6 +577,8 @@ public final class JourneyReviewTexts {
                 continue;
             }
             String prefix = plainBlockPrefix(chapterNumber, block.path("type").asText(""));
+            if ("storyPickup".equals(block.path("type").asText()))
+                add(entries, prefix + ".item.name", block.path("item").get("name"));
             add(entries, prefix + ".content", block.get("content"));
             add(entries, prefix + ".who", block.get("who"));
             add(entries, prefix + ".title", block.get("title"));

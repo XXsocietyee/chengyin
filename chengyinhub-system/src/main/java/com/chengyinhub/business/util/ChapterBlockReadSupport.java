@@ -319,8 +319,13 @@ public final class ChapterBlockReadSupport
         {
             return projected;
         }
+        // 条件正文未下发时，紧随它的物品也不能出现在更早的段落后。
+        boolean previousTextVisible = false;
         for (Object item : blocks)
         {
+            boolean anchored = previousTextVisible;
+            previousTextVisible = false;
+            if (item instanceof Map<?, ?> marker && "storyPickup".equals(marker.get(KEY_TYPE)) && !anchored) continue;
             Object shown = item;
             if (item instanceof Map)
             {
@@ -352,6 +357,8 @@ public final class ChapterBlockReadSupport
                 continue;
             }
             Map<?, ?> block = (Map<?, ?>) item;
+            previousTextVisible = TYPE_TEXT.equals(block.get(KEY_TYPE)) && block.get("beat") == null
+                    && !Boolean.TRUE.equals(block.get("optional"));
             if (!TYPE_NODE.equals(block.get(KEY_TYPE)))
             {
                 continue;
