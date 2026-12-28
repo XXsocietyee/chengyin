@@ -200,7 +200,7 @@ Component({
       clearTimeout(this._stopTimer);
       clearTimeout(this._styleLoadTimer);
       if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; }
-      if (this.data.stopCard) this.triggerEvent('stopguard', { token: this._stopToken, hold: false });
+      if (this._stopHeld) this.triggerEvent('stopguard', { token: this._stopHeld, hold: false });
       this._stopToken = 0;
     }
   },
@@ -208,7 +208,9 @@ Component({
     _stopLock() {
       clearTimeout(this._stopTimer);
       this._stopToken = ++stopSerial;
-      this.triggerEvent('stopguard', { token: this._stopToken, hold: true });
+      if (this._stopHeld) return;
+      this._stopHeld = this._stopToken;
+      this.triggerEvent('stopguard', { token: this._stopHeld, hold: true });
     },
     _stopMounted(token) {
       // 首次从 ready 起算，换代从新 map 已写到视图层起算。
@@ -219,8 +221,7 @@ Component({
     _stopRelease(token) {
       if (!token || this._mapGone || token !== this._stopToken) return;
       clearTimeout(this._stopTimer);
-      this._stopToken = 0;
-      this.triggerEvent('stopguard', { token, hold: false });
+      this._stopToken = 0;   // 只放开换样式；图留到站卡自己撤走（真机：盖上题目就撤图，画面会整页锁死）
       this._stopRestyle();
     },
     _stopRestyle() {

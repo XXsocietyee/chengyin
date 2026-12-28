@@ -704,7 +704,11 @@ Page({
     this.setData({ privacyGateShow: false });
   },
 
-  onStopGuard(e) { this.setData({ mapBusy: !!e.detail.hold }); },
+  onStopGuard(e) {
+    const held = this._stopMaps = this._stopMaps || new Set();
+    held[e.detail.hold ? 'add' : 'delete'](e.detail.token);
+    if (this.data.mapBusy !== !!held.size) this.setData({ mapBusy: !!held.size });
+  },
   onReady() {
     // 首屏画完预取背包、面板和宠物游戏。预取失败时由点击入口重试。
     if (require.async && !this.data.carol) require.async('../../subpackagePass/play/utils/theme-backpack-ops.js').catch(() => {});

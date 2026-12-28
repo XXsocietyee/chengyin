@@ -71,7 +71,7 @@ function track(t, p) {
 }
 
 for (const id of [4, 6]) for (const host of ['lead', 'seat', 'game']) {
-  test('第' + id + '站 ' + host + '：开题立即覆盖，原图等本代 updated，收题仍有卡', t => {
+  test('第' + id + '站 ' + host + '：开题立即覆盖，载完了也不撤图，收题还是那一张', t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
     const { c, p, held, maps, checkCard } = mount(t, host, id), d = p.data
     track(t, p)
@@ -92,15 +92,16 @@ for (const id of [4, 6]) for (const host of ['lead', 'seat', 'game']) {
     c.onStyleReady({ currentTarget: { dataset: { generation: 0 } }, detail: { ability: 'layer-style', errCode: 0 } })
     held()
     update(c, 0)
-    assert.equal(d.mapBusy, false)
-    assert.equal(maps().length, 0)
+    held()
+    t.mock.timers.tick(5000)
+    held()
     checkCard()
-    t.mock.timers.tick(100)
-    assert.equal(d.dice.maps, false)
     d.advancedPlay.show = false
     t.mock.timers.tick(100)
+    held()
     checkCard()
-    assert.equal(maps().length, 1)
+    c.gone()
+    assert.equal(d.mapBusy, false)
   })
 }
 
@@ -143,7 +144,7 @@ test('行内和座位按原条件切换，停图不保留旧卡', t => {
   assert.equal(maps().length, 0)
 })
 
-test('挂满三秒才超时放行，离页不等待', t => {
+test('盖多久都不撤图，离页不等待', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
   t.mock.timers.tick(4000)
   const { p, held, maps } = mount(t, 'seat')
@@ -152,8 +153,8 @@ test('挂满三秒才超时放行，离页不等待', t => {
   t.mock.timers.tick(2999)
   held()
   t.mock.timers.tick(1)
-  assert.equal(p.data.mapBusy, false)
-  assert.equal(maps().length, 0)
+  held()
+  assert.equal(maps().length, 1)
   const other = mount(t, 'game')
   let exits = 0
   other.p._enterAway = () => { exits++; return true }
@@ -187,6 +188,18 @@ test('只装最后的样式，新代写入后重新计时，旧回调不能放�
   assert.equal(c._stopToken, second)
   assert.equal(p.data.mapBusy, true)
   t.mock.timers.tick(1)
+  assert.equal(c._stopToken, 0)
+  assert.equal(p.data.mapBusy, true)
+  c.gone()
+  assert.equal(p.data.mapBusy, false)
+})
+
+test('旧卡后走也不带走新卡的图', () => {
+  const p = { ...page, data: { mapBusy: false }, setData(v) { Object.assign(this.data, v) } }
+  const say = (token, hold) => p.onStopGuard({ detail: { token, hold } })
+  say(1, true); say(2, true); say(1, false)
+  assert.equal(p.data.mapBusy, true)
+  say(2, false)
   assert.equal(p.data.mapBusy, false)
 })
 
