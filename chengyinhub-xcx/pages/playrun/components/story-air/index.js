@@ -72,7 +72,7 @@ Component({
     _turn() {
       const go = this._up && this._seen && !this.data.stop && !!this.data.air;
       if (sky.isSky(this)) {
-        if (go) { sky.go(this); this._sky(); } else { sky.hold(this); this._quiet(); }
+        if (go) { clock.go(); sky.go(this); this._sky(); } else { clock.hold(); sky.hold(this); this._quiet(); }   // clock 还管雷暴什么时候来
         return;
       }
       if (!this._e) return;
