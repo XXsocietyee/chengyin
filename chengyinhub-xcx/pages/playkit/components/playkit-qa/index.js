@@ -369,7 +369,7 @@ Component({
         return;
       }
       const hasText = !!String(typedNow(this)).trim();
-      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
+      this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: this.data.art ? '确认' : (hasText ? '重试' : '提交') });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
       this._syncProps(show, options, mode, multi, passed, finished);
@@ -761,7 +761,7 @@ Component({
     },
     onSubmitText() { this.onCta(); },
     onCta() {
-      if (this.data.ctaDisabled || (this.data.art && !this.data.show)) return;
+      if (this.data.ctaDisabled || (this.data.art && (!this.data.show || this.data.passed || this.data.finished))) return;
       if (this._pendingEvidence || this.data.passed) { this.triggerEvent('continue'); return; }
       if (this.data.finished || this.data.submitted) return;
       // 多选答错后点「重新选择」只清除错误态并回到待选,绝不重复提交错答案

@@ -14,11 +14,11 @@
       <view wx:if="{{art}}" class="wave {{submitting ? 'tuning' : ''}} {{gres.ok ? 'clear' : gres ? 'noise' : ''}}" aria-hidden="true">
         <view wx:for="{{wave}}" wx:key="i" class="amplitude" style="height:{{item.height}}%;animation-delay:{{index * -74}}ms"></view>
       </view>
-      <view class="est__nb" wx:if="{{!locked}}" bindtap="onNudge" data-d="-1" aria-role="button" aria-label="减一" hover-class="est__nb--press" hover-stay-time="80"></view>
+      <view class="est__nb" wx:if="{{!locked}}" bindtap="onNudge" data-d="-1" aria-role="button" aria-label="减一" hover-start-time="0" hover-class="est__nb--press" hover-stay-time="80"></view>
       <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
         <text class="est__v">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
       </view>
-      <view class="est__nb est__nb--up" wx:if="{{!locked}}" bindtap="onNudge" data-d="1" aria-role="button" aria-label="加一" hover-class="est__nb--press" hover-stay-time="80"></view>
+      <view class="est__nb est__nb--up" wx:if="{{!locked}}" bindtap="onNudge" data-d="1" aria-role="button" aria-label="加一" hover-start-time="0" hover-class="est__nb--press" hover-stay-time="80"></view>
     </view>
     <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮,轨上没有「已滑过」的填色 —— gameskin.css 把 range 设成 appearance:none)。
          真机 1219 R3:以前是透明原生 slider 盖在上面收手势,红米上故事流内嵌时它一下都收不到(拖、点都不动)。
@@ -46,7 +46,7 @@
       <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t es__reveal" wx:if="{{(gres.ok || art) && result.reveal}}">{{result.reveal}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok || (art && result)}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{(!art || gkInl) && (gres.ok || (art && result))}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
     <view class="gk-hint" wx:if="{{hintOn && !result}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>

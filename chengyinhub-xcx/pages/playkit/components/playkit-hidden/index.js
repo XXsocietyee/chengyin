@@ -69,14 +69,35 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: { torch: null, rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
-  pageLifetimes: { hide() { if (this._frame) this._frame = {}; } },
+  pageLifetimes: {
+    hide() {
+      if (!this._frame) return;
+      // 旧量框回调失效，已点好的位置只允许同一局、同一张图恢复。
+      this._frame = {};
+      this._tap = this._beamRect = null;
+      if (this._spot) this._spot.turn = this._frame;
+    },
+    show() {
+      const s = this._spot;
+      if (!s || s.turn !== this._frame) return;
+      wx.nextTick(() => {
+        if (s !== this._spot || s.turn !== this._frame || !this.data.show) return;
+        const focus = this.selectOwnerComponent?.()?._focusKit;
+        if (focus && focus.id === s.focus.id) s.focus = focus;
+        else {
+          this._spot = null;
+          this.setData({ spot: null });
+        }
+      });
+    },
+  },
   lifetimes: { detached() { this._frame = null; gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     'show, imageUrl, art'() {
       if (!this.data.art && !this._frame) return;
-      const key = this.data.show && this.data.art && this.data.imageUrl;
-      if (key && key === this._sceneKey && this._frame) return;
-      this._sceneKey = key;
+      const activeImage = this.data.show && this.data.art && this.data.imageUrl;
+      if (activeImage && activeImage === this._sceneImage && this._frame) return;
+      this._sceneImage = activeImage;
       this._spot = this._pendingRing = null;
       this._tap = null;
       this._frame = this.data.art ? {} : null;
@@ -218,6 +239,7 @@ Component({
                             t.clientY != null ? t.clientY : t.y, rect);
         /* 量不到图的位置(组件还没布局完)或点在图外的留白:这一下不算,轻震一下表示「收到了,但不算」 */
         if (!p) {
+          if (turn && this.data.spot) this.setData({ spot: null });
           return;
         }
         if (turn) {

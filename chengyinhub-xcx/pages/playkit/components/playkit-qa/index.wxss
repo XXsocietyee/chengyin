@@ -400,3 +400,9 @@
 .qa-read .qa__pic { display: flex; flex-direction: column; justify-content: flex-end; height: auto; padding-bottom: 0; }
 .qa-read .qa__pic-lb { position: relative; flex: none; }
 .qa-read .qa__pic-t, .qa-read .qa__opt-t { white-space: normal; overflow: visible; }
+
+.qa.crafted .qa__body { flex: 1 0 auto; }
+.qa.crafted .qa__input { min-height: 44px; flex-shrink: 0; }
+.qa.crafted .tag-miss { max-width: 100%; overflow-wrap: anywhere; }
+.qa.crafted.k--sky .tag { background: var(--face); border-top: 6rpx solid var(--hi); }
+.tag-confirm { min-height: 44px; }

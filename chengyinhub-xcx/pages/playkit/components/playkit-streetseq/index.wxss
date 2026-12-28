@@ -7,7 +7,7 @@
 .sq__ring { position: relative; width: 300rpx; height: 300rpx; margin: 28rpx auto 0; border-radius: 50%; border: 4rpx solid currentColor; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-section-title); }
 .sq__n { position: absolute; top: 14rpx; bottom: 50%; left: 48%; width: 6rpx; background: currentColor; transform-origin: 50% 100%; }
 
-.crafted .route {display:block;margin:24rpx 0;padding:0}
+.crafted .route { display: block; margin: auto 0; padding: 0; }
 .streets {position:relative;padding-bottom:100%;background:repeating-linear-gradient(90deg,transparent 0 14%,#0002 14% 16%)}
 .streets::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 14%,#0002 14% 16%)}
 .lane {position:absolute;height:34rpx;margin-top:-17rpx;transform-origin:0 50%;transition:left .24s,top .24s,width .24s}
@@ -17,8 +17,15 @@
 .end {position:absolute;right:-13rpx;top:4rpx;width:26rpx;height:26rpx;background:var(--hi);border-radius:50%;box-shadow:0 0 0 4rpx var(--face)}
 .lit-end {box-shadow:0 0 60rpx 22rpx var(--hi)}
 .crafted.dim .asphalt {background:var(--cy-color-status-danger)}
-.crafted .dk__acts {flex-wrap:wrap}
-.crafted .dk__acts .sbtn2 {min-width:180rpx}
+.crafted .dk__acts .sbtn2 { min-height: 44px; white-space: normal; text-align: center; line-height: 1.35; }
+.crafted .dk__chip { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; word-break: break-all; }
+.crafted.still .sbtn2 { transition: none; }
+.crafted .sq__ring { flex-shrink: 0; }
+.crafted .sq__pic { height: 20vh; flex-shrink: 0; margin: 0 auto 16rpx; }
+.crafted .map { width: 100%; max-width: 30vh; margin: 0 auto; }
+.stop { min-width: 44rpx; text-align: center; border-bottom: 3rpx solid currentColor; opacity: .6; }
+.stop.next, .stop.visited { opacity: 1; color: var(--hi); }
+.stop.next { border-bottom-width: 6rpx; }
 .trail {display:flex;flex-wrap:wrap;justify-content:center;gap:18rpx;padding:0 20rpx 24rpx;word-break:break-all}
 .crafted.still .lane,.crafted.still .prints,.still .asphalt {animation:none;opacity:1;transition:none}
 @keyframes pave {from{transform:scaleX(0)}to{transform:scaleX(1)}}

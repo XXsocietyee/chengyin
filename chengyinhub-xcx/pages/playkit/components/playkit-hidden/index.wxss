@@ -60,7 +60,13 @@
 .crafted.hd .hd__slot {min-height:0}
 .crafted.hd .hd__frame {border:0}
 .crafted.hd .hd__scene {border-radius:var(--edge)}
-.crafted .beam {box-shadow:0 0 60rpx 1300rpx #050508ed;background:radial-gradient(circle,#ffd6712b,transparent);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
+.crafted .beam {box-shadow:0 0 60rpx 1300rpx #05050899;background:radial-gradient(circle,#ffd6712b,transparent);transition:left .09s,top .09s,transform .65s ease-out,opacity .65s}
 .crafted .bright {transform:translate(-50%,-50%) scale(10);opacity:0}
 .crafted .spot {border-radius:48% 52% 46% 54%;box-shadow:0 0 0 6rpx var(--hi);animation:bloom .23s ease-out}
 .crafted.still .spot,.crafted.still .beam {animation:none;transition:none}
+
+.crafted.hd .hd__slot { margin: auto 0; }
+.crafted.hd .acts { padding-top: 24rpx; }
+.crafted.hd .sbtn2 { min-height: 44px; }
+.crafted.hd .beam { height: 0; border: 2rpx solid #fff6; }
+.crafted.hd .beam.bright { border-color: transparent; }

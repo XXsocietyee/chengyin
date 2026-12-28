@@ -14,6 +14,7 @@ Component({
     onHint() { this._hint(); },
     _okText() { return '矛盾！'; },
     _paint(kit, first) {
+      if (this.data.art && !this.data.inline) this.setData({ score: { attempts: kit.attempts || 0 } });
       const list = toList(kit.statements);
       const pips = [];
       for (let i = 0; i < (kit.credibilityMax || 0); i++) pips.push({ on: i < kit.credibility, k: i });   // integ/r17:wx:key 用位次 k(基线 Q107c 扫描器)
@@ -28,8 +29,8 @@ Component({
         if (fresh || kit.failureSeq !== this._failure) this._sending = false;
         this._failure = kit.failureSeq;
         if (!this._sending && this.data.sending) this.setData({ sending: false });
-        if (first || (fresh && !kit.passed)) {
-          this.setData({ fallen: first ? null : this.data.pin, pin: null, chosen: '', note: '' });
+        if (first || (fresh && !kit.passed) || (this.data.chosen && this.data.chosen !== list[idx]?.id)) {
+          this.setData({ fallen: first ? null : this.data.pin, pin: null, chosen: list[idx]?.id || '', note: '' });
         } else if (!kit.passed && this.data.pin && !toList(kit.evidence).some(e => e.owned && e.id === this.data.pin.evidence)) {
           this.setData({ pin: null });
         }
@@ -62,8 +63,8 @@ Component({
       if (!ev || !this.data.cur || !this._ready() || (this.data.art && this._sending)) return;
       if (!ev.owned) { this.setData({ note: ev.rumor || '这件证据还没拿到' }); return; }
       if (this.data.art) {
-        if (!this.data.show) return;
-        this.setData({ pin: { id: this.data.chosen, evidence: ev.id, label: ev.label }, note: '' });
+        if (!this.data.show || !this.data.cur.id) return;
+        this.setData({ chosen: this.data.cur.id, pin: { id: this.data.cur.id, evidence: ev.id, label: ev.label }, note: '' });
         return;
       }
       this.setData({ picking: false });

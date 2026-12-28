@@ -68,7 +68,7 @@
 .est__nb--up::after { transform: rotate(90deg); }
 .est__nb--press { transform: scale(.93, .9); }
 
-.crafted .radio {margin-top:24rpx;padding-top:194rpx}
+.crafted .radio {margin-top:auto;padding-top:194rpx}
 .crafted .est__v,.crafted .est__u {color:var(--ink8)}
 .wave {position:absolute;left:5%;right:5%;top:24rpx;height:140rpx;display:flex;align-items:center;justify-content:space-evenly;background:#0003;border-radius:var(--edge)}
 .amplitude {width:2%;background:var(--ink8);animation:tune .8s ease-in-out infinite}
@@ -83,3 +83,10 @@
 .tick::before {content:"";position:absolute;left:50%;top:0;width:2rpx;height:20rpx;background:var(--ink8)}
 .crafted.es .est__thumb {top:0;height:32rpx;background:var(--hi)}
 .crafted.es .est__thumb::before,.crafted.es .est__thumb::after {display:none}
+
+.crafted.es .acts { margin-top: auto; }
+.crafted.es .sbtn2 { min-height: 44px; }
+.crafted .est__nb { flex-shrink: 0; min-width: 44px; min-height: 44px; margin: 0 10rpx; }
+.crafted .est__nb::before, .crafted .est__nb--up::after { top: 50%; left: 50%; margin: -2rpx 0 0 -16rpx; }
+.crafted .est { min-width: 0; flex-wrap: wrap; word-break: break-all; }
+.crafted.still .est__nb--press { transform: none; opacity: .65; }

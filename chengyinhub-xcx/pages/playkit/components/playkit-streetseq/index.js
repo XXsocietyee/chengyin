@@ -43,11 +43,17 @@ Component({
   lifetimes: {
     detached() { clearTimeout(this._noT); clearTimeout(this._holdT); },
   },
+  pageLifetimes: {
+    show() {
+      if (this.data.art && this.data.show && this.data.sensor && !this.data.k.finished && !this.data.k.passed) this._start();
+    },
+  },
   methods: {
     onClose() { this._close(); },
     onHint() { this._hint(); },
     _okText() { return '走对了'; },
     _paint(kit, first) {
+      if (this.data.art && !this.data.inline) this.setData({ score: { attempts: kit.attempts || 0 } });
       const heading = kit.mode !== 'tap';
       if (this.data.art && (first || kit.failureSeq !== this._failure || (kit.attempts || 0) !== this._seen)) {
         this._sending = false;
@@ -74,19 +80,25 @@ Component({
       if (this._cb) return;
       if (typeof wx === 'undefined' || !wx.onCompassChange || !wx.startCompass) { this.setData({ noSensor: true }); return; }
       this._got = false;
-      this._cb = (r) => {
+      const handler = (r) => {
+        if (this.data.art && this._cb !== handler) return;
         const d = Number(r && r.direction);
         if (!isFinite(d)) return;
         this._got = true;
         this._deg = d;
         this.setData({ deg: Math.round(d), dir: D.DIR_ZH[D.dirOf(d, this.data.k.directions)], noSensor: false });
       };
+      this._cb = handler;
       wx.onCompassChange(this._cb);
       wx.startCompass({});
       this._noT = setTimeout(() => { if (!this._got) this.setData({ noSensor: true }); }, 3000);
     },
     _stop() {
       clearTimeout(this._noT); clearTimeout(this._holdT);
+      if (this.data.art) {
+        this._got = false;
+        if (this.data.holding || this.data.dir) this.setData({ holding: false, dir: '' });
+      }
       if (!this._cb) return;
       try { wx.offCompassChange(this._cb); wx.stopCompass(); } catch (e) { /* 已停 */ }
       this._cb = null;
@@ -107,7 +119,8 @@ Component({
       this._send('submit', D.streetPayload(this._st, this.data.sensor));
     },
     onHold() {
-      if (!this._got) return;
+      if (!this._got || (this.data.art && (!this.data.sensor || !this.data.show || this._sending ||
+          this.data.holding || !this._ready() || this._st.length >= this.data.k.length))) return;
       this.setData({ holding: true });
       this._holdT = setTimeout(() => {
         this.setData({ holding: false });
@@ -116,10 +129,14 @@ Component({
       }, (+this.data.k.holdSeconds || 0) * 1000);
     },
     onRelease() { clearTimeout(this._holdT); if (this.data.holding) this.setData({ holding: false }); },
-    onPad(e) { this._push({ id: e.currentTarget.dataset.id }); },
+    onPad(e) {
+      const id = e.currentTarget.dataset.id;
+      if (this.data.art && (this.data.sensor || !this.data.pads.some(p => p.id === id))) return;
+      this._push({ id });
+    },
     onReset() { if (!this._busy) this._steps([]); },
     onFallback() {
-      if (this.data.art && (this._sending || !this._ready())) return;
+      if (this.data.art && (!this.data.show || !this.data.sensor || this.data.k.sensorFallback === 'none' || this._sending || !this._ready())) return;
       this._fb = true; this._stop(); this._steps([]); this.setData({ sensor: false });
     },
   },

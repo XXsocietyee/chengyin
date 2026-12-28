@@ -103,7 +103,11 @@ Component({
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         // 原型 barter api.ok('换到了' + d.goal):判定屏那一句写换到了什么(目标名来自题面,不是服务端反馈)
         const goal = ((this.data.v && this.data.v.goals) || []).map((g) => g.label).filter(Boolean).join('、');
-        if (stage) { gkResult.judge(this, false); stage.win(goal ? '换到了' + goal : ''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
+        if (stage) {
+          gkResult.judge(this, false);
+          // 新版整屏由分发器按同一份回执交给台面，不能再发一次 verdict。
+          if (!this.data.art || this.data.inline) stage.win(goal ? '换到了' + goal : '');
+        }
       } else {
         // 原型 api.bad:✗ + 一句,2.2s 淡、2.7s 收(以前这一行一直挂着)。自己交的才震 + 波;重进 / 别处来的回执只摆字
         const line = (this.data.v && this.data.v.wrongLine) || this.data.lastFeedback || '';
