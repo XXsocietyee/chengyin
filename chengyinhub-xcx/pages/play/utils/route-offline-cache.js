@@ -34,6 +34,14 @@ function drop(key) {
   try { if (typeof wx.removeStorage === 'function') wx.removeStorage({ key, fail: () => {} }); else wx.removeStorageSync(key); } catch (e) { /* 删不掉下次再扫 */ }
 }
 
+// 节点读明确拒绝后，不能在下一次断网时重新读到旧副本。
+function forget(scope) {
+  const key = keyOf(scope);
+  if (!key) return;
+  drop(key);
+  try { wx.removeStorageSync(key); } catch (e) { /* 异步删除仍会执行 */ }
+}
+
 function readIndex() {
   try { const v = wx.getStorageSync(INDEX_KEY); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
 }
@@ -87,7 +95,7 @@ function read(scope, now) {
     const v = wx.getStorageSync(key);
     if (!v || typeof v !== 'object' || v.owner !== String(scope.memberId) || typeof v.data !== 'string') return null;
     const t = typeof now === 'number' ? now : Date.now();
-    if (!(t - Number(v.at) < TTL_MS)) { drop(key); prune('', 0, t); return null; }
+    if (!(t >= Number(v.at) && t - Number(v.at) < TTL_MS)) { drop(key); prune('', 0, t); return null; }
     const d = JSON.parse(v.data, offlineField);
     if (!(d && Array.isArray(d.nodes) && Number(d.mode) !== 2)) return null;
     Object.defineProperty(d, 'savedAt', { value: Number(v.at), enumerable: false });   // 离线条上显示「缓存更新于」用,不进 setData
@@ -97,4 +105,4 @@ function read(scope, now) {
 
 function resetForTest() { Object.keys(lastSaved).forEach((k) => { delete lastSaved[k]; }); orphanSwept = false; }
 
-module.exports = { save, read, keyOf, prune, PREFIX, INDEX_KEY, MAX_BYTES, MAX_COPIES, TTL_MS, resetForTest };
+module.exports = { save, read, forget, keyOf, prune, PREFIX, INDEX_KEY, MAX_BYTES, MAX_COPIES, TTL_MS, resetForTest };
