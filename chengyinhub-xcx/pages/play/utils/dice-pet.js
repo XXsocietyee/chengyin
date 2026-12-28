@@ -144,7 +144,7 @@ function create(page, put, soon) {
   const still = () => page.data.reducedMotion, calm = () => (still() ? 'transition:none' : '')
   const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
   const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : ''),
-    wait: () => page.data.badgeNextHeld || !!page.data.storyCue || !!page._gainTimer })
+    wait: () => !!(page._chapterBlocked && page._chapterBlocked()) || page.data.badgeNextHeld || !!page.data.storyCue || !!page._gainTimer })
 
   /** 设置、背包这些浮在宠物模式上面时，它停在那一格；收起来接着走。开关面板的地方很多，所以在宠物模式里每 0.1 秒看一眼 */
   function watch(mine) {

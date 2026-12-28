@@ -19,8 +19,11 @@ test('停着等「盖章」：每一格都画，不再三格一次', () => {
   const book = { Z, F: fit(Z, FOOT), ms: T.long('cyber', false), sheets: 0, scene() {}, shot() {}, pace() {}, calm: (paint, clk) => { if (paint) calls.push(clk); } };
   const film = createFilm({ book, clock: { now: () => now, raf: (f) => { raf = f; return 1; }, caf() {} }, on: { frame() {}, button() {}, title() {}, wallet() {}, feel() {}, done() {}, time() {} } });
   const beat = (n) => { for (let i = 0; i < n; i += 1) { now += 16; const f = raf; raf = null; f(); } };
-  film.run(); beat(Math.ceil(T.pass.ms / 16) + 5); calls.length = 0; beat(60); film.off();
+  film.run(); beat(Math.ceil(T.pass.ms / 16) + 5); calls.length = 0; beat(60);
   assert.equal(calls.length, 60); calls.forEach((c, i) => { if (i) assert.equal(c - calls[i - 1], 16); });
+  // 没人碰满 6 秒：桌面还在动，画得慢一些，手机不一直发烫
+  beat(400); calls.length = 0; beat(60); assert.ok(calls.length >= 18 && calls.length <= 22, `${calls.length}`);
+  film.off();
 });
 
 test('停稳后头几格：每格照原样画满屏，另外只多描一条；做好了书不再描，每格只叫桌面', () => {

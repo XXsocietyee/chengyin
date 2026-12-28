@@ -17,7 +17,7 @@ test('模板:站卡包在 .kc-flip 里,wx:elif 链不断;锚点仍在卡外', ()
 
 test('样式:进屏前翻起(46px→88rpx、-18°、.96、透明),进屏 .9s 回弹回原位、透明度 .6s;减弱动态不翻', () => {
   assert.match(css, /\.kc-flip \{ opacity: 0; transform: perspective\(900px\) translateY\(88rpx\) rotateX\(-18deg\) scale\(\.96\); \}/)
-  assert.match(css, /\.chfull__para\.is-in \.kc-flip \{ opacity: 1; transform: none; transition: transform \.9s cubic-bezier\(\.22, 1\.2, \.36, 1\), opacity \.6s ease; \}/)
+  assert.match(css, /\.chfull__para\.is-in \.kc-flip \{ opacity: 1; transform: none; transition: transform \.9s var\(--cy-ease-stop-card\), opacity \.6s ease; \}/)
   assert.match(css, /\.play--reduced-motion \.kc-flip \{ opacity: 1; transform: none; transition: none; \}/)
   assert.match(css, /\.chfull \.chfull__para--kit\.st-line \{ transform: none; \}/, '段落本身仍不动(锚点)')
 })

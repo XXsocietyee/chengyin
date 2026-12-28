@@ -58,7 +58,7 @@ function land(p, id) {
 function drain(p, q) {
   if (!live(p, q) || p._themeHidden) return;
   const d = p.data;
-  if (!d.chapterFull || d.storyMap || d.themeBackpackOpen || d.sessionToolsOpen || d.chEnter || d.badgeNextHeld ||
+  if (!d.chapterFull || d.storyMap || d.themeBackpackOpen || d.sessionToolsOpen || d.chEnter || d.badgeNextHeld || p._gainOn ||
       [d.album, d.chapterGate, d.playKit, d.advancedPlay, d.castMoment, d.cast && d.cast.card].some(x => x && x.show)) return;
   // 先读到标记时等背包回包，不能挡住后面的对白。
   while (true) {

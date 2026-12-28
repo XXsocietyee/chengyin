@@ -9,6 +9,7 @@ const STAMP = '盖章', BACK = '回到票夹';
 const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', ''], ['home', '']]; // 减弱动态：直接是盖好的；看过的：停在那儿，手能翻，也能合上
 const FRAME = 50;    // 卡了一下也最多往前走这么多毫秒
 const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连点把页翻走
+const REST = 48, AWAY = 6000;   // 停着没人碰过了这么久，桌面隔这么久才画一格：一直满速，手机放着也发烫
 const NUDGE = 600, AGAIN = 4000; // 停在盖章那一页：过这么久纸角掀一下，再隔这么久掀一次；手一碰就不再掀
 const DROP = T.tally.items; // 清点那一页的东西从第几毫秒落到第几毫秒，头一回翻到才落
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
@@ -70,7 +71,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
   // 停着等人：书没动，交给 calm.js，每格画；手一碰、一往下走，当格照原样画
   const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && (hand.busy || falling()));
   // 合好后等分包时，桌面低频更新。每帧仍可立即放行，减弱动态只画停住的那一格。
-  let lastHeld = null;
+  let lastHeld = null, lastRest = 0, calmed = 0;
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
@@ -83,7 +84,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, park, tail 
     lastHeld = held ? now : null;
     if (turning()) look(ms);
     const go = turning() ? hand.frame(ms) || falling() : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
-    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } book.calm(draw, s.clock); idle = true; } else if (go || !shown) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
+    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; calmed = 0; } if (!idle) calmed = 0; if (calmed < AWAY || now - lastRest >= REST) { book.calm(draw, s.clock); calmed += now - lastRest > REST * 4 ? 0 : now - lastRest; lastRest = now; } idle = true; } else if (go || !shown) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
     keep(); note(now, gap);
     const p = ['tally', 'home'].includes(name()) ? hand.at : STAMPED, set = turning() && !hand.busy && !hand.held; if (`${p}${set}` !== page) { page = `${p}${set}`; if (on.page) on.page(p, set); }

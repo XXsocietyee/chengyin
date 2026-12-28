@@ -107,7 +107,7 @@
 .pd--full .sbtn2.pri { min-height: 44px; background: #fff; color: #0c0c10; }
 .pd--full .sub, .pd--full .gres__t { color: #f4f4f6; }
 .pd--full.gk--reduced .pd__seal { animation: none; }
-.pd__label--long { font-size: 26rpx; }
+.pd__label--long { font-size: var(--cy-type-home-feed-eyebrow); }
 
 /* 三张同时在场，文字撑高整排。只抬起选中的卡，左右留白不变。 */
 .pd--full .pd__arc--three {
@@ -143,7 +143,7 @@
   gap: 20rpx;
 }
 .pd__arc--three .pd__label { font-size: var(--cy-type-card-title); line-height: 1.32; overflow-wrap: anywhere; }
-.pd__arc--three .pd__label--long { font-size: 26rpx; }
+.pd__arc--three .pd__label--long { font-size: var(--cy-type-home-feed-eyebrow); }
 .pd__arc--three .pd__picked { transform: translateY(-16rpx); }
 .pd__arc--three .pd__seal {
   top: -24rpx;

@@ -29,10 +29,12 @@ function methods(deps) {
       if (this._gainBusy && this._gainBusy()) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
       const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
       if (!(over && over(card))) this.setData({ pReward: card });
+      this._gainOn = true;   // 亮着的时候，飞进背包那一样等它收
       this._gainTimer = setTimeout(() => {
-        this._gainTimer = null; if (this._playDisposed) return;
+        this._gainTimer = null; this._gainOn = false; if (this._playDisposed) return;
         if (this._gainOver) this._gainOver(null);
         this._showGains([]);
+        if (!this._gainOn && this._resumeStoryMoments) this._resumeStoryMoments();
       }, GAIN_MS);
     },
     _applyZeroHpView(view) {
