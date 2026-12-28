@@ -21,7 +21,7 @@ const NOTE = {
 const TO_PAGE = ['kitaction', 'ink', 'read', 'up', 'written', 'fallback', 'hint', 'drift', 'overflow', 'share', 'save', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 // 恢复球什么时候来，照网页：心归零先过 900（proto/run/src/base.html:8449），那时还在题里再等 1900，不在（或减弱动态）再等 500；体力从点「继续」起 1700（ball.js:80）
-const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
+const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 3800 };   // sta：站上那枚印落下、盖好、飞走要三秒多，走完球再来
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
