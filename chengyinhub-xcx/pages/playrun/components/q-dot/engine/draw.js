@@ -12,7 +12,7 @@ const PI = Math.PI;
 // 第 k 张底：b 底色 f 字色 t 灯管色。0 做题那一屏，1 胀破以后，2 海报上的句号
 function ground(S, k) {
   const i = k % 6;
-  if (S.mat === 'stardust') return k % 2 ? { b: S.bg, f: S.ink } : { b: S.ink, f: S.bg };
+  if (S.miss || S.mat === 'stardust') return (S.miss ? !!k !== S.lt : k % 2 || S.card && !k) ? { b: S.bg, f: S.ink } : { b: S.ink, f: S.bg };
   if (S.mat === 'paper') return { b: S.pal[i], f: S.lt ? S.bl[i][1] : '#1C1A18' };
   if (S.mat === 'survival') return k % 2 ? { b: S.bl[0][0], f: S.bl[0][1] } : { b: S.hot, f: S.lt && !S.plain ? '#0A0C0D' : '#141819' };   // 亮底的橙上「提示」14px 原来 4.1，压深到 4.5；没开掷骰的主题照原样
   return { b: mixHex(S.lt ? '#ffffff' : '#05060c', S.pal[i], 0.2), f: S.lt ? mixHex(S.pal[i], '#000000', 0.25) : S.pal[i], t: S.pal[i] };
@@ -97,8 +97,9 @@ function rise(c, S, col, f, y, k, up) {
     if (u <= 0) return;
     const yy = y + (i + 0.5) * f.lh;
     c.save();
-    if (u < 1) { c.beginPath(); c.rect(0, yy - f.lh * 0.6, 390, f.lh * 1.14); c.clip(); }
-    text(c, S, { L: [l], z: f.z, lh: f.lh, w: f.w, h: f.lh }, LX, yy + (1 - u) * f.lh * 1.1 * (up ? -1 : 1), { al: 'l', off: off(f), col, flat: S.lt || f.z < 30 });
+    if (S.card) c.globalAlpha *= u;
+    else if (u < 1) { c.beginPath(); c.rect(0, yy - f.lh * 0.6, 390, f.lh * 1.14); c.clip(); }
+    text(c, S, { L: [l], z: f.z, lh: f.lh, w: f.w, h: f.lh }, LX, yy + (1 - u) * f.lh * (S.card ? 0.2 : 1.1) * (up ? -1 : 1), { al: 'l', off: off(f), col, flat: S.lt || f.z < 30 });
     c.restore();
   });
 }
@@ -139,11 +140,11 @@ function stop(g, c, N, k) {
 function spread(g, c, words) {
   const S = g.S;
   const G = ground(S, 0);
-  const N = ground(S, 1);
+  const N = ground(S, S.card && S.mat === 'stardust' ? 2 : 1);
   const e = g.now - g.lt;
   const pr = g.pk ? g.pk.sw : 0;
   const my = (g.top + g.hy1) / 2;
-  if (!S.card || g.ph !== 'play') sheet(c, S, G, g);
+  if (!S.card || S.miss) sheet(c, S, G, g);
   c.save();
   c.translate(LX, my - pr * 12);
   c.scale(1, g.hs.x * (1 - pr * 0.1));
@@ -225,9 +226,9 @@ function outro(g, c, t) {
 function entry(g, c) {
   const S = g.S;
   const G = ground(S, 0);
-  const N = ground(S, 1);
+  const N = ground(S, S.card && S.mat === 'stardust' ? 2 : 1);
   const t = g.t() + FROM;
-  sheet(c, S, G, g);
+  if (!S.card) sheet(c, S, G, g);
   g.live().forEach((q) => {
     const v = seg(t, 0.98 + q.n * 0.05, 1.5 + q.n * 0.05);
     if (v <= 0) return;

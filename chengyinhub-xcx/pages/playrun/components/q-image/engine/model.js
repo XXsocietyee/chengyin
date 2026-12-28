@@ -58,10 +58,11 @@ function createModel(o) {
   let last = null;        // {over} 这次错了以后还能不能再来
   let from = null;        // 图从占位的地方挪到摆好的地方
   let tail = '';
-  const many = !!o.multi;  // 多选：圈可以有好几道，合上了就留着，点一下圈着的那张就擦掉；按了外壳的按钮才算交
+  const modern = typeof o.multi === 'string', many = !!o.multi;  // 多选：圈可以有好几道，合上了就留着，点一下圈着的那张就擦掉；按了外壳的按钮才算交
   let rings = [];          // [{i, Q, u}]
   let label = '';
   let lost = false;
+  g.grid = n === 4 && modern;
   if (many) g.me = new Array(n).fill(false);
   if (o.dice) { g.here = new Array(n).fill(false); g.on = new Array(n).fill(0); }   // here 哪几张到了，只在等图的时候有；on 每张淡进来多少，没到的一点不画
 
@@ -151,8 +152,8 @@ function createModel(o) {
 
   /* ---------- 图 ---------- */
   function place(ar) {
-    const R = S.layout(ar, o.y0, o.y1, W, o.dice);
-    R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (o.dice ? 0.4 : 1) * (Math.PI / 180); });
+    const R = S.layout(ar, o.y0, o.y1, W, o.dice, modern);
+    if (!g.grid) R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (o.dice ? 0.4 : 1) * (Math.PI / 180); });
     return R;
   }
   /** 到了一张：先摆出来，还不能动手。here 哪几张到了，plain 哪几张是写着字的 */
@@ -214,7 +215,7 @@ function createModel(o) {
   function move(id, p) {
     const s = st;
     if (!s || s.id !== id) return;
-    if (typeof o.multi === 'string') { s.len = Math.max(s.len, Math.hypot(p[0] - s.at[0], p[1] - s.at[1])); return; }
+    if (modern) { s.len = Math.max(s.len, Math.hypot(p[0] - s.at[0], p[1] - s.at[1])); return; }
     const q = s.p[s.p.length - 1];
     const v = Math.hypot(p[0] - q[0], p[1] - q[1]);
     g.fin = p;
@@ -238,7 +239,7 @@ function createModel(o) {
     st = null;
     o.busy(false);
     o.kick();
-    if (typeof o.multi === 'string') { g.lens.to = 0; if (s.len < 12) choose(S.hit(g.R, s.at)); return; }
+    if (modern) { g.lens.to = 0; if (s.len < 12) choose(S.hit(g.R, s.at)); return; }
     if (s.m === 'pen') {
       const c = s.void ? null : S.loopOf(g.R, s.p, 4.95, 0.42);
       if (c && c !== -2) { st = s; shut(c); } else { fade = true; if (o.dice) half = around(s.p); }
@@ -324,6 +325,7 @@ function createModel(o) {
     } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; shows.touch(); }
     o.kick();
   }
+  function mark() { g.me.fill(false); rings.forEach(q => { g.me[q.i] = true; }); }
   function receiveMany(r) {
     if (g.ph === 'win' || g.ph === 'end') return;
     if (r.kind === 'win') {
@@ -331,11 +333,12 @@ function createModel(o) {
       cancel(); stopDemo();
       if (r.picks.length && r.picks.join() !== picks().join()) circle(r.picks);
       if (!rings.length) { g.ph = 'end'; o.settle({ ok: true, at: null }); return; }
-      wipe(); rings.forEach((q) => { g.me[q.i] = true; });
+      wipe(); mark();
       g.ph = 'win'; t1 = T; g.wait = 0; end = shape(); o.feel('right');
     } else if (r.kind === 'wrong') {
       if (g.ph !== 'wait' && !(g.ph === 'play' && rings.length)) { if (g.ph === 'play') o.settle({ ok: false }); return; }
       cancel(); stopDemo(); wipe();
+      mark();
       last = { over: !!r.over, answers: r.answers || [] };
       g.ph = 'bad'; t1 = T; g.wait = 0;
       drops = m === 1 ? [].concat(...rings.map((q) => S.drips(q.Q))) : null;
@@ -367,7 +370,7 @@ function createModel(o) {
     if (many) {
       if (x.play) { receiveMany({ kind: 'win', picks: x.picks }); return; }
       circle(x.picks || []);
-      if (x.done && !rings.length) { g.ph = 'end'; o.settle({ ok: true, at: null }); } else if (x.done) { rings.forEach((q) => { g.me[q.i] = true; }); end = shape(); finish(); }
+      if (x.done && !rings.length) { g.ph = 'end'; o.settle({ ok: true, at: null }); } else if (x.done) { mark(); end = shape(); finish(); }
       tell();
       o.kick();
       return;
@@ -383,7 +386,7 @@ function createModel(o) {
   }
   function settle() {
     if (many) {
-      drops = null; bits = null; g.badT = 0;
+      drops = null; bits = null; g.badT = 0; g.me.fill(false);
       if (g.ph !== 'show') { rings = []; wipe(); }
       if (g.ph === 'bad' && last.over && last.answers.length) { circle(last.answers); g.ph = 'show'; t1 = T; o.feel('snap'); return; }
       g.ph = last.over ? 'end' : 'play';

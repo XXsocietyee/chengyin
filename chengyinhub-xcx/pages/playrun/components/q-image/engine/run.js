@@ -77,7 +77,7 @@ function open(o) {
     open_ = true;
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
-    const R = lay();
+    const R = m.g.grid ? m.place(ar) : lay();
     if (!give(R.map((r, i) => (size[i] && Math.abs(side(r) / size[i] - 1) < 0.1 ? null : put(i, r))))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
     imgs.forEach(freeImage);   // 原图用完就放
     imgs.fill(null);

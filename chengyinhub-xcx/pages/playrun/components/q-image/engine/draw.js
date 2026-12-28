@@ -105,7 +105,7 @@ function openGl(st, look, pal, up, top, dice) {
       gl.viewport(0, 0, st.canvas.width, st.canvas.height);
       uniforms(gl, prog, {
         uR, uS, uQa, uQb, uQw, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
-        uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
+        uT: m.now() % 600, uInkB: Math.max(0, g.ink), uGrid: +g.grid, uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
         uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube, uHv: [0, 1, 2, 3].map((i) => (g.on && i < g.n ? g.on[i] : 1)),
       });
       gl.clearColor(0, 0, 0, 0);
@@ -141,16 +141,28 @@ function openFlat(st, look, pal, up, dice) {
     const { g } = m;
     g.R.forEach((r, i) => {
       const me = mine(g, i);
-      const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
+      const t = me ? smooth(0, .9, g.badT) : 0;
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
-      const come = g.on ? g.on[i] : 1;
+      const { w, h } = r, edge = g.grid ? 0 : 3;
       tile(r, () => {
-        const base = c.globalAlpha * (me ? 1 : g.oth) * come;
+        const base = c.globalAlpha * (me ? 1 : g.oth) * (g.on ? g.on[i] : 1);
         c.globalAlpha = base;
-        c.fillStyle = C.lt ? mixed(C.bg, C.ink, 0.12) : mixed(C.bg, C.ink, 0.16);
-        c.fillRect(-r.w - 3, -r.h - 3, r.w * 2 + 6, r.h * 2 + 6);
-        c.globalAlpha = base * on * (1 - bad * 0.75);
-        if (list[i]) c.drawImage(list[i], -r.w, -r.h, r.w * 2, r.h * 2);
+        c.fillStyle = mixed(C.bg, C.ink, C.lt ? .12 : .16);
+        c.fillRect(-w - edge, -h - edge, (w + edge) * 2, (h + edge) * 2);
+        c.globalAlpha = base * on * (1 - fadeBad(g, i) * .75);
+        if (list[i]) c.drawImage(list[i], -w, -h, w * 2, h * 2);
+        if (t) {
+          const d = t * Math.min(w, h) * .86;
+          c.globalAlpha = base * t * .9;
+          c.fillStyle = '#000';
+          c.fillRect(-w, -h, 2 * w, 2 * h);
+          c.translate(w - d, h - d);
+          c.clearRect(0, 0, d, d);
+          const f = c.createLinearGradient(0, 0, d / 2, d / 2);
+          f.addColorStop(0, '#16100c'); f.addColorStop(1, '#efba82');
+          c.fillStyle = f;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(d, 0); c.lineTo(0, d); c.fill();
+        }
       });
     });
   };

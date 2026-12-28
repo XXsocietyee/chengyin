@@ -141,6 +141,10 @@ function many(g, o, api) {
       if (verdict && m.t >= (still ? 0.05 : HOLD)) {
         const v = verdict;
         m.t = 0;
+        if (S.card && (S.miss || !v.ok)) {
+          S.miss = !v.ok;
+          api.emit('tone', 0);
+        }
         if (v.ok) m.state = 'win';
         else {
           m.state = 'bad';
