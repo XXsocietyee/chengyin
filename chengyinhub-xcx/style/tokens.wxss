@@ -410,7 +410,7 @@ page {
   /* —— 缓动家族(收编全站事实标准,原字面散落各页) —— */
   --cy-ease-out: cubic-bezier(.22,.61,.36,1); /* 减速收尾:入场 / 上滑 / 浮层(原 roam/play 事实标准) */
   --cy-ease-spring: cubic-bezier(.2,1.4,.5,1); /* 过冲弹性:徽章 stamp / 庆祝元素落位 */
-  --cy-ease-walk: cubic-bezier(.2,.9,.25,1.1); /* 原型 walk.js:边走边听胶囊 .walkpill 上滑 / 到站卡 walkArr 升起 */
+  --cy-ease-walk:   cubic-bezier(.2,.9,.25,1.1);  /* 原型 walk.js:边走边听胶囊 .walkpill 上滑 / 到站卡 walkArr 升起 */
   /* 掷骰一局(2026-12-23,数值照网页原型) */
   --cy-ease-bubble: cubic-bezier(.2,.9,.3,1.2); /* 宠物说话的气泡弹出 / 沉下 */
   --cy-ease-bubble-tip: cubic-bezier(.3,1.2,.4,1); /* 气泡顶出旧的 / 接上新的 */
@@ -549,7 +549,7 @@ page {
   --cy-comp-cell-pad-x: var(--cy-space-4);
   --cy-comp-cell-press-bg: var(--cy-color-bg-surface-subtle);
   /* 导航(2026-07-29 导航统一:实底=页面同底、无分隔线,原玻璃带样式废止) */
-  --cy-comp-nav-bg: var(--cy-color-bg-page);
+  --cy-comp-nav-bg:     var(--cy-color-bg-page);
   --cy-comp-nav-border: transparent;
   --cy-comp-nav-scrim: linear-gradient(to bottom, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.72) 70%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格顶部透明渐变遮罩 */
   /* 2026-12-14 业主:顶栏/底栏不许在硬边上收住 —— 栏的外缘完全透明,越往屏幕边缘越糊越暗。
@@ -1043,7 +1043,7 @@ page.theme-light,
  (输入框、搜索框、状态 chip)等于没有底色。改灰前是 1.045:1,弱但还在;改灰后归零。
  与 .theme-topic-editor 取同值,理由同上面页底那条:两个日间域挨着出现,别差半级。 */
   --cy-color-bg-surface-subtle: #EEEEEE; /* vs 页底 1.053:1,三级文字 4.59:1 */
-  --cy-color-bg-elevated: #FFFFFF;
+  --cy-color-bg-elevated:       #FFFFFF;
   --cy-color-bg-surface-strong: #E4E4E4; /* 日间控件填充底(步进键/已填输入)。此前本块未重声明,浅色页继承玩家档 #3B3B3D,黑加减号压上去 1.88:1 几乎不可见(2026-09-02) */
   --cy-color-bg-raised: #E6E6E6; /* 2026-09-01 日间对应档:比 surface-subtle 再深一级 */
   --cy-color-bg-interactive: #FFFFFF; /* 日间控件底=白卡,与手册 Merchant/Topic editor 模式一致 */
@@ -1088,9 +1088,9 @@ page.theme-light,
  浅底上尤其脏。本域选投影,所以描边必须同步关掉;白底细线域(theme-topic-editor)
  则相反 —— 那边零投影、留描边。两边都只有一条外沿。 */
   --cy-comp-card-bg: var(--cy-color-bg-elevated);
-  --cy-comp-card-highlight: transparent;
+  --cy-comp-card-highlight:     transparent;
   --cy-comp-card-shadow-day: 0 2rpx 8rpx rgba(15,23,43,.48);
-  --cy-comp-card-border: transparent;
+  --cy-comp-card-border:        transparent;
   --cy-comp-cell-fill-bg: #EAEAEA;
   /* ★ 底部面板钩子：与 merchant-light.wxss 同源。不补它，浅端弹窗会「一半变一半没变」
  —— --cy-comp-sheet-bg 在上面的 page{} 里已就地求值成深色快照并按值继承，
@@ -1547,7 +1547,7 @@ page.theme-dark,
   --cy-comp-sheet-role-lift: var(--cy-comp-sheet-player-lift); /* 2026-11-10 r2:玩家弹层顶边高光 + 向上投影 */
   --cy-comp-nav-scrim: linear-gradient(to bottom, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.72) 70%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 暗色主题顶部透明渐变遮罩 */
   /* comp 别名重声明:见基础 page 规则内「导航」段注释。 */
-  --cy-comp-nav-bg: var(--cy-color-bg-page);
+  --cy-comp-nav-bg:     var(--cy-color-bg-page);
   --cy-comp-nav-border: transparent; /* 2026-10-23 业主:页面上的横线去掉 —— 暗色也与全站默认一致,顶栏不画分隔线 */
 }
 
