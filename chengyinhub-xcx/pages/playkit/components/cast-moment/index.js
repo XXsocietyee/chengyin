@@ -27,7 +27,9 @@ Component({
           require.async('../../../playrun/skins/assets-manifest.js').then(art => {
             if (this._gone || this._storyId !== m.id) return;
             const s = art.petArt('peng', 'cheer', 'small');
-            this.setData({ sprite: s.url, cols: s.cols, frames: s.frames, x: 0, y: 0 });
+            this._cols = s.cols;
+            this._frames = s.frames;
+            this.setData({ sprite: s.url, x: 0, y: 0 });
           }).catch(() => {});
         }
       }
@@ -51,7 +53,8 @@ Component({
       if (this._gone || !this.data.moment || this.data.moment.go || this.data.moment.reduced) return;
       let i = 0;
       this._pet = setInterval(() => {
-        const { cols, frames } = this.data;
+        const cols = this._cols, frames = this._frames;
+        if (!cols || !frames) return;
         i = (i + 1) % frames;
         this.setData({ x: i % cols, y: Math.floor(i / cols) });
       }, 90);

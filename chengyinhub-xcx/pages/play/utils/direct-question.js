@@ -63,7 +63,9 @@ function take(page, view, state) {
 }
 
 function retry(page) {
-  if (holding(page)) page.selectComponent('#playKit')?.retryContinue?.()
+  if (!holding(page)) return
+  const pk = page.selectComponent('#playKit')
+  if (pk && typeof pk.retryContinue === 'function') pk.retryContinue()
 }
 
 function next(page) {

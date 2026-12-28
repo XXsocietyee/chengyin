@@ -1246,6 +1246,8 @@ const ACTION_VARIANTS = new Map([
 
 // 卡片关闭时先收起动画，所有动作仍交给同一套玩法请求。
 ACTION_VARIANTS.set('pages/play/index.js:onCardKitAction', ACTION_VARIANTS.get('pages/play/index.js:onPlayKitAction'))
+// 剧情选择只换正文这一段，提交与重试仍交给同一套玩法请求。
+ACTION_VARIANTS.set('pages/play/index.js:onToldPick', ACTION_VARIANTS.get('pages/play/index.js:onPlayKitAction'))
 
 function interactionModeFor(event) {
   return TAP_EVENTS.has(event) ? 'tap' : 'event-contract'

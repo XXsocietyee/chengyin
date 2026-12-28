@@ -4,4 +4,5 @@
   style="position:fixed;left:0;right:0;top:78%;z-index:891;pointer-events:none;flex-direction:row;justify-content:center;--cy-color-text-tertiary:var(--cy-color-play-accent)"
   aria-role="status" aria-live="polite" aria-label="正在加载路线">
   <view class="lg-wait__d"></view><view class="lg-wait__d"></view><view class="lg-wait__d"></view>
+  <text style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0">正在加载路线</text>
 </view>
