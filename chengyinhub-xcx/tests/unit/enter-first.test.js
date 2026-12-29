@@ -26,6 +26,41 @@ function wallet(t, o = {}) {
   return { P, page, gone, lit, W: m.exports.create(page), go: async (ms) => { for (let n = 0; n < ms; n += 100) { t.mock.timers.tick(100); await tick(3) } } }
 }
 
+test('继续游戏：票还停在屏上就预热 Skyline 和正文，不读进度，不点不换页', async t => {
+  const seen = [], marks = []
+  const w = wallet(t, { warm: [() => seen.push('代码')] })
+  global.wx.preloadSkylineView = () => seen.push('Skyline')
+  global.getApp = () => ({ globalData: { _firstClock: { mark: k => marks.push(k) } }, sendRequest: () => assert.fail('预热不能读旧进度') })
+  Object.assign(w.page.data.ticketList[0], { wEnter: '', wSoft: 'PAPER', wGo: '继续游戏' })
+  w.W.peek(); w.W.peek()
+  assert.equal(w.P.asks.play, 1)
+  w.P.give.play(true)
+  await tick()
+  assert.deepEqual(seen, ['Skyline', '代码'])
+  assert.deepEqual(w.gone, [])
+  w.W.go('/play', () => {})
+  assert.ok(marks.includes('playWarm'))
+  await w.go(1000)
+  assert.deepEqual(w.gone, ['/play'])
+  assert.equal(w.P.asks.play, 1)
+  assert.deepEqual(seen, ['Skyline', '代码'])
+})
+
+test('继续游戏：分包到时已换票，不再执行旧票预热；换回去还能接着备', async t => {
+  let ran = 0
+  const w = wallet(t, { warm: [() => ran++] })
+  Object.assign(w.page.data.ticketList[0], { wEnter: '', wSoft: 'PAPER', wGo: '继续游戏' })
+  w.W.peek()
+  w.page.data.currentSwiperTicket = 1
+  w.P.give.play(true)
+  await tick()
+  assert.equal(ran, 0)
+  w.page.data.currentSwiperTicket = 0
+  w.W.peek()
+  await tick()
+  assert.equal(ran, 1)
+})
+
 test('票夹停好就并行取两个分包，骰子没到也能先拿到正文包', async t => {
   const w = wallet(t)
   w.W.arm()
