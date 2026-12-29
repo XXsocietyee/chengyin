@@ -14,20 +14,18 @@ test('L02-056: a one-chapter finale does not label face A as chapter 2', () => {
 });
 
 test('L02-061: a throw while handling the coop reply releases the button', async () => {
-  const coop = require('../../pages/play/utils/coop-help.js');
-  const realBody = coop.helpBody; const realOutcome = coop.outcome;
-  coop.helpBody = () => ({ ok: 1 });
-  coop.outcome = () => { throw new Error('boom'); };
-  try {
-    const { methods } = require('../helpers/play-acts.js').ready('coop-help-methods');
-    const vm = Object.assign({ data: { themeBag: {}, coopHelp: { questKey: 'q', busyLevel: null, rows: [] } } }, methods(() => Promise.resolve({ code: 200 })));
-    vm.setData = (p) => Object.entries(p).forEach(([k, v]) => { const [a, b] = k.split('.'); if (b) vm.data[a][b] = v; else vm.data[a] = v; });
-    vm._coopSeq = 1;
-    const res = await vm._coopSend('USE', 2, 'r1');
-    assert.equal(res, false);
-    assert.equal(vm.data.coopHelp.busyLevel, null);
-    assert.match(vm.data.coopHelp.error, /未确认/);
-  } finally { coop.helpBody = realBody; coop.outcome = realOutcome; }
+  const { methods } = require('../helpers/play-acts.js').ready('coop-help-methods');
+  const cooperation = { gameSessionId: 1, authorityEpoch: 1, questions: [{ runtimeInstance: 'r', questKey: 'q', nodeId: 2 }] };
+  let read = false;
+  const reply = { get code() { read = true; throw new Error('boom'); } };
+  const vm = Object.assign({ data: { themeBag: { activityId: 3, cooperation }, coopHelp: { questKey: 'q', busyLevel: null, rows: [] } } }, methods(() => Promise.resolve(reply)));
+  vm.setData = (p) => Object.entries(p).forEach(([k, v]) => { const [a, b] = k.split('.'); if (b) vm.data[a][b] = v; else vm.data[a] = v; });
+  vm._coopSeq = 1;
+  const res = await vm._coopSend('USE', 2, 'r1');
+  assert.equal(res, false);
+  assert.equal(vm.data.coopHelp.busyLevel, null);
+  assert.match(vm.data.coopHelp.error, /未确认/);
+  assert.equal(read, true);
 });
 
 test('L02-078: tapping a hint row that already shows its content sends nothing', () => {

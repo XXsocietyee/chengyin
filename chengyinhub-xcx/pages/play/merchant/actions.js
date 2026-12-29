@@ -1,4 +1,5 @@
 'use strict'
+const toast = require('../../../utils/toast.js')
 const { clickMixin } = require('../utils/play-lazy.js')
 
 const proof = clickMixin(() => require.async('../../../subpackagePass/play/lazy/merchant-proof.js'), [
@@ -29,7 +30,7 @@ function methods(deps) {
       if (this._proofWaiting && this._proofWaiting()) return false
       const current = this._proofWaiting = capture(this, name)
       return proof.load().then(m => current() && m[name].apply(this, args), () => {
-        if (current()) wx.showToast({ title: '没连上，再点一次', icon: 'none' })
+        if (current()) toast('没连上，再点一次')
         return false
       }).finally(() => { if (this._proofWaiting === current) this._proofWaiting = null })
     }
