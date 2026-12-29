@@ -206,7 +206,9 @@ Component({
         const card = page.data.dice?.cards?.[id], lead = page.data.dice?.leads?.[chapterId];
         // Skyline 的 selectAll 可能等不到离屏正文。当前站单独量整个卡框，覆盖地图标识和两颗按钮。
         const anchor = card && !card.done && !card.covered ? '#dc-' + id : lead && !lead.covered && !lead.done ? '#diceLead' : '';
-        let rows = [], box;
+        const skyline = page._sky || page.renderer === 'skyline';
+        const blocks = [];
+        let rows = [], poses = [];
         const stayOff = !!(page.data.dice?.stay && !page.data.dice.stay.on);
         const sels = ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count', '.dc-body', '.dc-live .dc-field'];
         for (const sel of sels) q.selectAll(sel).boundingClientRect();
@@ -214,15 +216,16 @@ Component({
         mark.receive = (part, result) => {
           if (!this._on || this._hid || mark !== this._mark || this.data.ball || page._playDisposed || page !== current()) return;
           if (!page.data.chapterFull || page.data.carol || id !== page.data.nextNode?.nodeId || chapterId !== page.data.chapter?.id) return;
-          if (part === 'card') {
-            box = result?.[0];
-            if (!box?.height) return;
-          } else rows = result || [];
+          if (part === 'block') {
+            if (!result?.[0]?.height) return;
+            blocks.push(result[0]);
+          } else if (part === 'guide') poses = result?.[0] || [];
+          else rows = result || [];
           const stayBox = stayOff ? rows[sels.length] : null;
           const measured = stayBox
             ? rows.slice(0, sels.length).map(list => (Array.isArray(list) ? list.filter(r => !(r && r.top >= stayBox.top - 1 && r.bottom <= stayBox.bottom + 1 && r.left >= stayBox.left - 1 && r.right <= stayBox.right + 1)) : list))
             : rows.slice(0, sels.length);
-          if (box) measured.push([box]);
+          if (blocks.length) measured.push(blocks);
           const { windowWidth, windowHeight } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
@@ -233,13 +236,27 @@ Component({
           const cheer = story && !small && !this.data.tucked && (!!this._cheer || this._core?.actor.want === 'cheer');
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
-          const clearance = require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
+          const guide = story && poses.some(r => r && r.width && r.height && r.bottom > 0 && r.top < windowHeight && r.right > 0 && r.left < windowWidth);
+          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
           if (clearance !== this.data.clearance) this.setData({ clearance });
         };
-        if (anchor && (page._sky || page.renderer === 'skyline')) {
-          const single = page.createSelectorQuery();
-          single.select(anchor).boundingClientRect();
-          single.exec(relay(mark, 'card'));
+        // 站卡只露出一角时，按带路宠物本身的位置判断，不能等整张卡露够比例。
+        if (card?.petLook || lead?.petLook) {
+          const guide = page.createSelectorQuery();
+          guide.selectAll('.dc-pose').boundingClientRect();
+          guide.exec(relay(mark, 'guide'));
+        }
+        if (skyline) {
+          // 离屏行会拖住整批查询，复用正文已有的在屏行记录，逐行取实际尺寸。
+          const one = sel => {
+            const single = page.createSelectorQuery();
+            single.select(sel).boundingClientRect();
+            single.exec(relay(mark, 'block'));
+          };
+          if (anchor) one(anchor);
+          for (const key of Object.keys(page._skySeen || {})) {
+            if (key.startsWith('chapter-block-')) one('#' + key);
+          }
         }
         q.exec(relay(mark, 'rows'));
       });

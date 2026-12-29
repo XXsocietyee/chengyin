@@ -10,6 +10,7 @@ const draw = require('../story-page/film-draw.js')
 const card = require.resolve('../../../pages/play/dice-card.wxml')
 const stop = require.resolve('../../../pages/playrun/components/story-stop/index.js').slice(0, -3)
 const corner = require.resolve('../../../pages/playrun/components/run-pet/index.js').slice(0, -3)
+const petView = fs.readFileSync(corner + '.wxml', 'utf8')
 const source = fs.readFileSync(draw.PLAY + '.wxml', 'utf8')
 const stage = source.match(/<run-stage id="diceStage"[^>]+/)[0]
 const event = name => stage.match(new RegExp('bind:' + name + '="(\\w+)"'))[1]
@@ -20,15 +21,20 @@ let browser, tab
 test.before(async () => {
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
   tab = await browser.newPage({ viewport: { width: 390, height: 844 } })
-  const css = file => fs.readFileSync(file + '.wxss', 'utf8').replace(/([\d.]+)rpx/g, (_, n) => n * 390 / 750 + 'px')
+})
+async function viewport(width, height) {
+  await tab.setViewportSize({ width, height })
+  const para = fs.readFileSync(draw.PLAY + '.wxss', 'utf8').match(/\.chprior__p, \.chfull__para\{[^}]+\}/)[0]
+  const css = file => (file ? fs.readFileSync(file + '.wxss', 'utf8') : para).replace(/([\d.]+)rpx/g, (_, n) => n * width / 750 + 'px')
   await tab.setContent('<style>body{margin:0;background:#888}#app{position:absolute;inset:0;overflow:hidden}' +
     '.play{height:100%;overflow:auto;scrollbar-width:none}.play:before,.play:after{content:"";display:block;height:100%}' +
-    css(card.slice(0, -5)) + css(stop) + css(corner).replace(/@import[^;]+;/g, '') + '</style><div id="app"></div>')
+    css() + css(card.slice(0, -5)) + css(stop) + css(corner).replace(/@import[^;]+;/g, css(require.resolve('../../../pages/playrun/skins/bubble.wxss').slice(0, -5))) + '</style><div id="app"></div>')
   await tab.evaluate(draw.browser)
-})
+}
 test.after(async () => { await browser?.close() })
 
-async function setup(t, look, reduced = true) {
+async function setup(t, look, reduced = true, screen) {
+  await viewport(...(screen || [390, 844]))
   H.installGlobals()
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 })
   wx.worklet = { runOnJS: fn => fn }
@@ -57,6 +63,8 @@ async function setup(t, look, reduced = true) {
         exec(cb) { pending.push({ list, cb }) }
       }
     } })
+  // mount 默认按 390×844 回报组件尺寸。这里连角宠根节点也交给浏览器量。
+  if (screen) pet.createSelectorQuery = () => { const q = p.createSelectorQuery(); q.node = () => q; return q }
   global.getCurrentPages = () => [p]
   p._dicePet = require('../../../pages/play/utils/dice-pet.js').create(p, put, Promise.resolve(require('../../../pages/playrun/entry.js').petKit))
   t.after(() => { p._dicePet.free(); pet.gone(); block.gone(); delete global.getCurrentPages })
@@ -75,19 +83,30 @@ async function setup(t, look, reduced = true) {
     if (hold) return deliver
     deliver()
   }
-  function station(nodeId, chapterId) {
-    const node = { nodeId, chapterId, name: '站 ' + nodeId, lat: 1, lng: 1 }
+  function station(nodeId, chapterId, guide = false) {
+    if (screen) {
+      p._skySeen['chapter-block-0'] = 1
+      d.gpsOk = guide
+      p._loc = guide ? { latitude: 1.002, longitude: 1, accuracy: 5, capturedAt: Date.now() } : null
+    }
+    const node = { nodeId, chapterId, name: (screen ? '测试站名'.repeat(4) : '站 ') + nodeId, lat: 1, lng: 1 }
     Object.assign(d, { chapter: { id: chapterId }, nodes: [node], nextNode: node,
       chapterParas: [{ kind: 'text', i: 0 }, { kind: 'game', i: 1, nodeId }] })
     dice.seat = { id: nodeId, see: true }
     p[event('run')]({ detail: { run: { enabled: true, sessionId: '1', road: { now: nodeId } } } })
+    if (guide) { p._diceKit = { petKit: require('../../../pages/playrun/entry.js').petKit }; p._leadLay() }
     block.setData({ data: dice.cards[nodeId] })
   }
   async function drawAt(bottom) {
     const m = block.data.data
     const anchor = draw.tree(stop, block.data, () => null)[0]
     anchor[3] = draw.tree(card, { m, look, mapOn: false }, () => null)[0][3]
-    const rows = [['story', 'div', { class: 'play look-dice' }, [anchor]], ...draw.tree(corner, pet.data, () => null)]
+    const content = [anchor]
+    if (screen) {
+      const id = require('../../../pages/play/utils/story-rows.js').rowId(d.chapterParas[0], 0, true)
+      content.unshift(['para', 'div', { id, class: 'chfull__para st-line dc-body' }, [['line', '#', '正文'.repeat(28)]]])
+    }
+    const rows = [['story', 'div', { class: 'play look-dice' }, content], ...draw.tree(corner, pet.data, () => null)]
     return tab.evaluate(({ rows, bottom }) => {
       window.PATCH(rows, {})
       const box = document.querySelector('.play'), card = document.querySelector('.dc')
@@ -119,6 +138,8 @@ async function setup(t, look, reduced = true) {
     return result.foot
   }
   return { station, flush, drawAt, check, scroll: e => p[scroll](e), tick: ms => t.mock.timers.tick(ms),
+    fold() { pet[petView.match(/class="rp__fold"[^>]*catchtap="(\w+)"/)[1]]() },
+    recall() { pet[petView.match(/class="rp__body"[^>]*bindtap="(\w+)"/)[1]]() },
     enter() { d.chapterGate.show = false; t.mock.timers.tick(200) } }
 }
 
@@ -179,3 +200,61 @@ test('正常动效：上一站迟回不能盖过下一站，卡滚走后回到�
   await r.flush()
   assert.equal(await r.check(550, '滚走'), home)
 })
+
+// 老用例保留 390 宽三种卡底位置。这里再量真实正文、长站名和已出现的带路宠物。
+for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
+  for (const screen of [[320, 568], [360, 780], [390, 844], [430, 932]]) {
+    test(look + ' ' + screen[0] + '：正文、长站名、两颗按钮和带路宠物', async t => {
+      const r = await setup(t, look, true, screen)
+      const h = screen[1]
+      r.station(4, 1)
+      r.enter()
+      async function measure(bottom, stall) {
+        r.scroll(await r.drawAt(bottom))
+        r.tick(220)
+        await r.flush(stall)
+        await r.drawAt(bottom)
+        return tab.evaluate(() => {
+          const all = s => [...document.querySelectorAll(s)]
+          const rect = n => n.getBoundingClientRect()
+          const visible = n => getComputedStyle(n).visibility !== 'hidden' && rect(n).bottom > 0 && rect(n).top < innerHeight
+          const targets = all('.dc-title,.dc-sub,.dc-result,.dc-go,.dc-body')
+          const hits = []
+          for (const a of all('.rp__hit,.rp__fold,.rp__cv,.rp__say').filter(visible)) {
+            for (const b of targets.filter(visible)) {
+              const p = rect(a), q = rect(b)
+              if (p.bottom > q.top && p.top < q.bottom && p.right > q.left && p.left < q.right) hits.push(a.className + ' × ' + b.className)
+            }
+          }
+          return { hits, guide: all('.dc-pose').filter(visible).length, corner: all('.rp__cv').filter(visible).length,
+            bubbles: all('.rp__say').filter(visible).length, fold: all('.rp__fold').length,
+            text: all('.dc-body').filter(visible).length, buttons: all('.dc-go').length, title: rect(all('.dc-title')[0]).height,
+            height: rect(all('.dc')[0]).height }
+        })
+      }
+      for (const bottom of [h - 48, h, h + 60]) {
+        for (const stall of [true, false]) {
+          const q = await measure(bottom, stall)
+          assert.ok(q.title > 0 && q.buttons === 2 && q.text === 1, JSON.stringify(q))
+          assert.deepEqual(q.hits, [], JSON.stringify({ bottom, stall, q }))
+          if (bottom === h + 60) assert.equal(q.corner, 1)
+        }
+      }
+      r.fold()
+      assert.equal((await measure(h + 60, false)).fold, 0)
+      r.recall()
+      const back = await measure(h + 60, true)
+      assert.equal(back.bubbles, 1)
+      assert.equal(back.fold, 1)
+      assert.deepEqual(back.hits, [])
+      r.station(5, 2, true)
+      const card = await measure(h, false)
+      assert.equal(card.guide, 1)
+      for (const q of [card, await measure(h + card.height * .70, true)]) {
+        assert.equal(q.guide, 1)
+        assert.equal(q.corner, 0, '卡上那只露出来时角落不能有第二只')
+      }
+      assert.equal((await measure(0, false)).corner, 1)
+    })
+  }
+}
