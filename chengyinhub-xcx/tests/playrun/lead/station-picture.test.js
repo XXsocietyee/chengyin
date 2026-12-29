@@ -1,0 +1,206 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const H = require('../../helpers/route-playthrough-page.js')
+require('../../helpers/net-page.js') // 小程序异步分包
+const draw = require('../story-page/film-draw.js')
+const RF = require('../../../pages/play/utils/route-fly.js')
+const geo = require('../../../pages/playkit/utils/fly-geo.js')
+const file = require.resolve('../../../pages/play/dice-card.wxml')
+const tpl = draw.load(file)
+tpl.tree = tpl.tpl.stopCard
+const stage = fs.readFileSync(draw.PLAY + '.wxml', 'utf8').match(/<run-stage id="diceStage"[^>]+/)[0]
+const event = stage.match(/bind:run="(\w+)"/)[1]
+const flat = rows => rows.flatMap(r => [r, ...flat(r[3] || [])])
+const tick = () => new Promise(resolve => setImmediate(resolve))
+
+function setup(look = 'paper') {
+  H.installGlobals()
+  const p = H.loadPageConfig()
+  const dice = { on: true, look, scene: 'story', seat: { id: 4, see: true } }
+  const n = { nodeId: 4, chapterId: 1, name: '测试站', address: '试验地点', lat: 32, lng: 110 }
+  const dll = geo.offset([[n.lng, n.lat]])
+  const q = RF.mercPx(17, ...geo.gcjToWgs(n.lng, n.lat))
+  // 清单的步行线吸附点故意偏离站点。烘图缩为四分之三。
+  const L = RF.layoutFromManifest({ W: 1800, H: 1600, x0: q.x - 780, y0: q.y - 650,
+    path: [[795, 657], [900, 800]], stops: [[795, 657, 0]], img: { dark: 'base.jpg' } })
+  L.dll = dll
+  Object.assign(p.data, { chapterFull: true, modern: true, carol: false, topicId: 1, dice,
+    chapter: { id: 1 }, nextNode: n, nodes: [n], chapterParas: [] })
+  Object.assign(p, { _flyFor: '1', _flyLayout: L, _flyLocal: 'local.jpg', _flyImg: 'base.jpg',
+    setData(v) { Object.assign(this.data, v) },
+    _diceSet(v) { Object.assign(dice, v) } })
+  const saves = [], canvases = [], ops = []
+  wx.createOffscreenCanvas = o => {
+    const im = { width: 1350, height: 1200, set src(v) { if (v) this.onload() } }
+    const ctx = new Proxy({}, { get: (_, k) => (...args) => {
+      ops.push([k, ...args])
+      if (k === 'measureText') return { width: 110 }
+      if (k === 'createRadialGradient' || k === 'createLinearGradient') return { addColorStop() {} }
+      if (k === 'getImageData') return { data: Uint8ClampedArray.from({ length: 4096 }, (_, i) => i % 256) }
+    } })
+    const c = { ...o, createImage: () => im, getContext: () => ctx }
+    canvases.push(c)
+    return c
+  }
+  wx.canvasToTempFilePath = o => saves.push(o)
+  const enter = () => p[event]({ detail: { run: { sessionId: '1', enabled: true } } })
+  function rows() {
+    const m = dice.cards?.[4] || dice.leads?.[1]
+    return flat(draw.tree(file, { m, look }, () => null))
+  }
+  const pictures = () => rows().filter(r => r[1] === 'img').map(r => r[2].src)
+  return { p, dice, n, L, saves, canvases, ops, enter, rows, pictures }
+}
+
+for (const look of ['paper', 'stardust', 'survival', 'cyber']) test(look + '：章首和到站共用一张真底图，针尖对准换算后的站点', async () => {
+  const { enter, dice, n, saves, ops, pictures, rows, canvases } = setup(look)
+  dice.seat = null
+  enter()
+  assert.deepEqual(pictures(), [])
+  dice.seat = { id: 4, see: true }
+  enter()
+  await tick()
+  assert.equal(saves.length, 1)
+  const { canvas, success } = saves[0]
+  const [, , x, y, w, h, , , W, H] = ops.find(a => a[0] === 'drawImage')
+  assert.ok(Math.abs(x + w / 2 - 585) < .01 && Math.abs(y + h / 2 - 487.5) < .01)
+  assert.ok(Math.abs(w / .75 * 156543.03 * Math.cos(n.lat * Math.PI / 180) / 2 ** 17 - 600) < 1)
+  assert.ok(Math.abs(w / h - W / H) < .001)
+  assert.ok(ops.some(a => a[0] === 'lineTo' && a[1] === W / 2 && a[2] === H / 2))
+  assert.equal(ops.filter(a => a[0] === 'fillText' && /OpenStreetMap/.test(a[1])).length, 1)
+  success({ tempFilePath: 'station.png' })
+  await tick()
+  assert.deepEqual([canvas.width, canvas.height], [1, 1])
+  assert.deepEqual(pictures(), ['station.png'])
+  assert.equal(rows().find(a => a[2].class === 'dc-title')[3][0][2], n.address)
+  assert.equal(rows().filter(a => a[2].class?.includes('dc-go')).length, 2)
+  dice.seat = null
+  enter()
+  await tick()
+  assert.deepEqual(pictures(), ['station.png'])
+  assert.equal(canvases.length, 1)
+})
+
+test('缺图、抽象底、错站、错主题、没有偏移、锁站、完成和颂歌不申请画布', async () => {
+  for (const skip of [r => { r.p._flyLocal = '' }, r => { r.L.baked = false }, r => { r.n.lat += 1 },
+    r => { r.p._flyFor = '2' }, r => { r.L.dll = null }, r => { r.n.locked = true },
+    r => { r.n.done = true }, r => { r.p.data.carol = true }]) {
+    const r = setup()
+    skip(r)
+    r.enter()
+    await tick()
+    assert.deepEqual(r.pictures(), [])
+    assert.equal(r.canvases.length, 0)
+  }
+})
+
+test('导出出错、退出、改锁、换章后才回来：还掉画布，不贴过期图，不重试', async () => {
+  for (const how of ['fail', 'leave', 'lock', 'chapter']) {
+    const r = setup()
+    r.enter()
+    await tick()
+    assert.equal(r.saves.length, 1)
+    if (how === 'leave') r.p._playDisposed = true
+    if (how === 'lock') r.n.locked = true
+    if (how === 'chapter') r.p.data.chapter.id++
+    if (how === 'fail') r.saves[0].fail()
+    else r.saves[0].success({ tempFilePath: 'old.png' })
+    await tick()
+    assert.deepEqual(r.pictures(), [])
+    if (how === 'fail') r.enter()
+    await tick()
+    assert.deepEqual(r.canvases.map(c => [c.width, c.height]), [[1, 1]])
+  }
+})
+
+test('图片读取失败、空白图和超时都不交付针或空框', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const how of ['decode', 'empty', 'timeout']) {
+    const r = setup()
+    const make = wx.createOffscreenCanvas
+    wx.createOffscreenCanvas = options => {
+      const c = make(options)
+      if (how === 'decode') c.createImage = () => ({ set src(v) { if (v) this.onerror() } })
+      if (how === 'empty') c.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(128) }) })
+      return c
+    }
+    r.enter()
+    await tick()
+    t.mock.timers.tick(3001)
+    await tick()
+    r.enter()
+    await tick()
+    assert.deepEqual(r.pictures(), [])
+    assert.equal(r.saves.length, how === 'timeout' ? 1 : 0)
+    assert.deepEqual(r.canvases.map(c => [c.width, c.height]), [[1, 1]])
+  }
+})
+
+test('模板从文字切到图片时，卡和两颗按钮的实测矩形不变，图在角宠避让范围内', async t => {
+  const { chromium } = require('playwright')
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
+  t.after(() => browser.close())
+  const tab = await browser.newPage()
+  const css = fs.readFileSync(file.replace('wxml', 'wxss'), 'utf8')
+  for (const look of ['paper', 'cyber', 'stardust', 'survival']) {
+    const r = setup(look)
+    r.n.address = '测试站名'.repeat(5)
+    r.enter()
+    await tick()
+    const pending = r.rows()
+    r.saves[0].success({ tempFilePath: 'station.png' })
+    await tick()
+    const ready = r.rows()
+    for (const width of [320, 360, 390, 430]) {
+      await tab.setViewportSize({ width, height: 700 })
+      await tab.setContent('<style>body{margin:0}' + css.replace(/([\d.]+)rpx/g, (_, n) => n * width / 750 + 'px') + '</style><div id="app" class="play look-dice"></div>')
+      await tab.evaluate(draw.browser)
+      const boxes = rows => tab.evaluate(rows => {
+        window.PATCH(rows, {})
+        return [...document.querySelectorAll('.dc,.dc-go')].map(el => el.getBoundingClientRect().toJSON())
+      }, rows[0][3])
+      const before = await boxes(pending)
+      assert.equal(before.length, 3)
+      assert.deepEqual(await boxes(ready), before, look + ' ' + width)
+      assert.ok(await tab.evaluate(() => {
+        const rect = s => document.querySelector(s).getBoundingClientRect()
+        const a = rect('.dc-picture'), b = rect('.dc-field')
+        return a.height > 0 && a.top >= b.top && a.bottom <= rect('.dc-title').top && a.bottom <= b.bottom &&
+          a.left >= b.left && a.right <= b.right && rect('.dc-title').bottom < rect('.dc-go').top
+      }))
+    }
+  }
+})
+
+test('底图迟到不撑开已排好的无图卡，换站再按可用底图出图', async () => {
+  const r = setup()
+  r.p._flyLocal = ''
+  r.enter()
+  r.p._flyLocal = 'local.jpg'
+  r.enter()
+  await tick()
+  assert.equal(r.canvases.length, 0)
+  r.n.nodeId = 5
+  r.dice.seat.id = 5
+  r.enter()
+  await tick()
+  assert.equal(r.saves.length, 1)
+  r.saves[0].success({ tempFilePath: 'new.png' })
+  await tick()
+  assert.equal(r.dice.cards[5].picture.src, 'new.png')
+})
+
+test('关掉掷骰时，即使已有真实底图，普通故事仍用原来的站卡', async () => {
+  const r = setup()
+  r.dice.on = false
+  r.p.setData = patch => {
+    for (const key of Object.keys(patch)) if (key.startsWith('dice.')) r.dice[key.slice(5)] = patch[key]
+  }
+  r.p[event]({ detail: { run: { sessionId: '1', enabled: false } } })
+  await tick()
+  assert.equal(r.rows().filter(row => row[2].class?.includes('dc-go')).length, 2)
+  assert.equal(r.canvases.length, 0)
+  assert.equal(r.dice.cards[4].picture, undefined)
+})
