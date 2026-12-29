@@ -1,9 +1,9 @@
 'use strict'
 // 同开场的 OSM 烘图（tools/map-bake/bake.html 已去掉路线和站点），只读北向平面图。
 // 保留水面、街巷和字的相对明暗；纸本把深底转成纸色，另外三套保留夜景。
-const W = 620, H = 256
+const W = 620
 
-function tone(ctx, look) {
+function tone(ctx, look, H) {
   const image = ctx.getImageData(0, 0, W, H), a = image.data
   const paper = look === 'paper'
   let min = 255, max = 0, light = 0
@@ -30,7 +30,7 @@ function tone(ctx, look) {
   return true
 }
 
-function mark(g, look, colors) {
+function mark(g, look, colors, H) {
   const x = W / 2, y = H / 2, paper = look === 'paper', city = look === 'cyber'
   const edge = paper ? '#fff6e4' : '#121317' /* ds-ok 站卡墨色 */
   const accent = paper ? '#9e2c1e' : look === 'stardust' ? '#ffe9c4' : colors.a /* ds-ok 路线图站印和灯 */
@@ -63,8 +63,9 @@ function mark(g, look, colors) {
   g.fillText(credit, W - 28, H - 10)
 }
 
-async function render({ L, src, point, span, look, colors, live, within }) {
+async function render({ L, src, point, span, look, colors, live, within, narrow }) {
   if (!live()) return
+  const H = narrow ? 196 : 256
   const canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H })
   let im
   try {
@@ -79,8 +80,8 @@ async function render({ L, src, point, span, look, colors, live, within }) {
     if (!(Math.abs(k / v - 1) < .01 && span * k >= W / 2)) return
     const ctx = canvas.getContext('2d'), high = span * H / W
     ctx.drawImage(im, (point.x - span / 2) * k, (point.y - high / 2) * v, span * k, high * v, 0, 0, W, H)
-    if (!tone(ctx, look)) return
-    mark(ctx, look, colors)
+    if (!tone(ctx, look, H)) return
+    mark(ctx, look, colors, H)
     return await within(new Promise((resolve, fail) => wx.canvasToTempFilePath({
       canvas, fileType: 'png', success: r => resolve(r.tempFilePath), fail
     })), 3000)

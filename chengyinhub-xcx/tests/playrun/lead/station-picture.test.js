@@ -239,3 +239,17 @@ test('普通故事四套外观只复用路线预取的底图，缺图时保留�
     assert.equal(r.dice.on, false)
   }
 })
+
+test('窄屏地图按较矮的比例取景，针尖居中，保留署名', async () => {
+  const r = setup()
+  wx.getWindowInfo = () => ({ windowWidth: 320, windowHeight: 568 })
+  r.enter()
+  await tick()
+  const [, , , , w, h, , , W, H] = r.ops.find(a => a[0] === 'drawImage')
+  assert.ok(H < 256 && Math.abs(w / h - W / H) < .001)
+  assert.ok(r.ops.some(a => a[0] === 'lineTo' && a[1] === W / 2 && a[2] === H / 2))
+  assert.ok(r.ops.some(a => a[0] === 'fillText' && /OpenStreetMap/.test(a[1]) && a[3] < H))
+  r.saves[0].success({ tempFilePath: 'small.png' })
+  await tick()
+  assert.deepEqual(r.pictures(), ['small.png'])
+})
