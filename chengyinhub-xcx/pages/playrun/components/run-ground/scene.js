@@ -91,13 +91,15 @@ function createScene(o) {
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
   const put1 = (text, keep) => { const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? (1 + high) * crown : card ? size.top + .26 /* 图还没到也按有信算，到了不跳一下 */ : crown)) * r.tall, at = { x: b.x, top, body: b.h, W, H, kind: bub.kind, keep, roof }, q = bubble(text, wall ? { ...at, W: wall } : at); if (!wall || q.top + q.h <= top + b.h * .05) return q; wall = 0; /* 让开摆件就盖到脸：不让 */ return bubble(text, { ...at, keep: null }); };
   /* 量少了是框往上、往右变大，不是字被切 */
-  function lay() { if (!bub) return; const q = put1(bub.text, bub.fit), cut = q.rest && !bub.rest; bub.fit = q; bub.text = q.text; bub.rest = q.rest + bub.rest; q.rest = ''; const s = `left:${q.left}px;bottom:${H - q.top - q.h}px;min-width:${q.w}px;min-height:${q.h}px;font-size:${q.size}px`; if (cut) hold(); if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text === WAIT ? '…' : bub.text, more: !!bub.rest, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, b: H - q.top - q.h, tail: q.tail }, tag: bub.tag, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
+  function lay() { if (!bub) return; const q = put1(bub.text, bub.fit), cut = q.rest && !bub.rest; bub.fit = q; bub.text = q.text; bub.rest = q.rest + bub.rest; q.rest = '';
+    if (bub.floor) q.top = Math.min(q.top, Math.max(roof, Math.floor(bub.floor - q.h)));
+    const s = `left:${q.left}px;bottom:${H - q.top - q.h}px;min-width:${q.w}px;min-height:${q.h}px;font-size:${q.size}px`; if (cut) hold(); if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text === WAIT ? '…' : bub.text, more: !!bub.rest, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, b: H - q.top - q.h, tail: q.tail }, tag: bub.tag, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   /* 放不下的拆成几句：前一句停够读完的时间再换，点一下提前换 */
   function hold() { cancel('say'); if (bub.rest) after('say', read(bub.text), turn); else if (bub.ms !== 0) after('say', bub.ms || 1600 + bub.text.length * 110, hush); }
   function turn() { if (!bub || !bub.rest) return false; bub.text = bub.rest; bub.rest = ''; bub.fit = null; bub.css = ''; lay(); hold(); return true; }
   const late = () => { let n = 0, r = bub.rest; if (r) n = read(bub.text); while (r) { const q = put1(r); r = q.rest; if (r) n += read(q.text); } return n; };
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }
-  function say(text, x) { hush(); if (!text || away) return 0; bub = { text: text === '…' && mode !== 'duel' ? WAIT : petLine(text, o.pet), rest: '', ms: x && x.ms, tap: !!(x && x.tap), tag: x && x.tag || '', kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop', up: now() < leap.end ? leap.up : 0 }; lay(); hold(); return late(); }
+  function say(text, x) { hush(); if (!text || away) return 0; bub = { text: text === '…' && mode !== 'duel' ? WAIT : petLine(text, o.pet), rest: '', ms: x && x.ms, floor: x && x.floor, tap: !!(x && x.tap), tag: x && x.tag || '', kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop', up: now() < leap.end ? leap.up : 0 }; lay(); hold(); return late(); }
 
   /* ---- 走 ---- */
   function stopWalk() { cancel('move'); settle('move', false); if (/^walk/.test(actor.want || '')) actor.act('idle'); }
