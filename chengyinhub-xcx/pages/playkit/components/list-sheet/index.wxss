@@ -47,3 +47,5 @@
 .ls-k { display: block; font-weight: 600; font-size: 23rpx; line-height: 58rpx; letter-spacing: 3.68rpx; color: var(--tsh-mute, rgba(127,127,127,.8)); } /* ds-ok 同 sheet .sh__k */
 .ls--paper .ls-k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
 .ls--cyber .ls-k { letter-spacing: 2.76rpx; color: var(--lk-a, #F3E600); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+
+.ls.look-dice .ls-go { min-height: 44px; }
