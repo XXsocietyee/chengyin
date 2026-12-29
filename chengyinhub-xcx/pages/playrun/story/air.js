@@ -117,7 +117,7 @@ function createAir({ world, page, sky, bank }) {
   }
   async function stardust(look, me, ok) {
     const { W, H } = env(), out = { k: 'star', W, H }, step = async () => { await rest(); ok(); };
-    const base = world.create(look, W, H, {}), C = base.C, day = C.light; world.free(base);
+    const base = world.create(look, W, H, { colorsOnly: true }), C = base.C, day = C.light; world.free(base);
     out.tone = `rgb(${C.bg.join(',')})`; out.star = (day ? [30, 34, 48] : [235, 240, 255]).join(',');
     // 5298–5304：四十团雾。网页那张只有 1.4 屏，转起来会露出四条边；这里往外多画一圈，不切断
     const iw = W * 1.4, ih = H * 1.4, pad = iw * 0.34, w = iw + pad * 2, h = ih + pad * 2, c = canvas(w / 3, h / 3), x = c.getContext('2d'), r = K.rng(3), fog = day ? [60, 66, 80] : [150, 160, 190];
