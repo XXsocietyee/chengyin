@@ -493,6 +493,15 @@ public class ApiAiNpcController extends BaseController
         return success(petChatService.say(getAppUserId(), req.topicId(), req.text(), req.stop(), startedNanos).body());
     }
 
+    /** 故事页默认发表单。与 JSON 入口同名，共用按方法名和玩家计数的限流桶。 */
+    @Operation(summary = "宠物聊天（表单）")
+    @RateLimiter(time = 60, count = 15, limitType = LimitType.MEMBER)
+    @PostMapping(value = "/pet-chat", consumes = "application/x-www-form-urlencoded")
+    public AjaxResult petChat(@RequestParam Map<String, String> form)
+    {
+        return petChat(new PetChatReq(form.get("topicId"), form.get("text"), null, form.get("stop"), form.get("v")));
+    }
+
     /** 全按文字收:数字写错了回 error,不让解析报错把内容带出来。 */
     public record PetChatReq(String topicId, String text, String pet, String stop, String v) { }
 
