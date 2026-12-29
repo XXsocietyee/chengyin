@@ -40,3 +40,13 @@ test('收边从实测顶栏下方开始，最深处对齐裁口，滚动区高�
   assert.match(css, /\.chfull\.is-trim \.chfull__scroll \{[^}]*top: var\(--clip-offset\); height: calc\(100% \+ var\(--clip-top\)\)/)
   assert.match(css, /\.look--cyber \.chfull\.is-trim \.fx-story__hd \{ background: none;/)
 })
+
+test('从结局/护照/菜单回到已完成的 read 态时，正文顶边渐隐 --read-mask 与弱淡变量仍在（153/155）', () => {
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
+    const html = render(look, { scene: 'read', fall: '' })
+    assert.match(html, /class="chfull [^"]*\bis-trim\b/)
+    assert.match(html, /--read-mask:url\(&quot;data:image\/svg\+xml,/)
+    assert.match(html, /--edge-strength:\.06;/)
+    assert.match(html, /--edge-inset:[\d.]+px;/)
+  }
+})
