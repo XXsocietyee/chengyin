@@ -37,6 +37,30 @@ class ApiUmsMemberPetTest {
         when(mapper.updatePet(anyLong(), anyString())).thenReturn(1);
     }
 
+    @Test
+    void missingPetColumnDoesNotBlockProfileOrAcknowledgeUnsavedChoice() {
+        var missing = new org.springframework.jdbc.BadSqlGrammarException("pet", "",
+                new java.sql.SQLException("Unknown column 'pet' in 'field list'", "42S22", 1054));
+        when(mapper.selectPetById(ME)).thenThrow(missing).thenReturn("peng");
+        when(mapper.updatePet(ME, "peng")).thenThrow(missing).thenReturn(1);
+
+        assertNull(members.selectPetById(ME));
+        org.junit.jupiter.api.Assertions.assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> choose(ME, "peng"));
+        assertEquals("peng", members.selectPetById(ME));
+        assertEquals(200, choose(ME, "peng").get(AjaxResult.CODE_TAG));
+    }
+
+    @Test
+    void otherDatabaseFailuresRemainVisible() {
+        var other = new org.springframework.jdbc.BadSqlGrammarException("pet", "",
+                new java.sql.SQLException("Unknown column 'del_flag' in 'where clause'", "42S22", 1054));
+        when(mapper.updatePet(ME, "peng")).thenThrow(other);
+        when(mapper.selectPetById(ME)).thenThrow(other);
+        org.junit.jupiter.api.Assertions.assertThrows(other.getClass(), () -> members.selectPetById(ME));
+        org.junit.jupiter.api.Assertions.assertThrows(other.getClass(), () -> choose(ME, "peng"));
+    }
+
     private AjaxResult choose(Long login, String pet) {
         ApiUmsMemberController controller = new ApiUmsMemberController() {
             @Override public Long getAppUserId() {
