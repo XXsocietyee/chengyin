@@ -20,7 +20,11 @@ function count(v) { return Number.isSafeInteger(v) && v >= 0 ? v : null; }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function fmt(value) {
   if (!value) return '';
-  const d = new Date(typeof value === 'string' ? value.replace(/\.\d+/, '').replace(/-/g, '/').replace('T', ' ').replace(/([+-]\d\d):?(\d\d)$/, ' GMT$1$2') : value);
+  // 保留 ISO 的时区符号。iOS 不保证能读斜线日期拼 GMT 的格式。
+  const iso = typeof value === 'string' ? value.trim().replace(/\//g, '-')
+    .replace(/^(\d{4}-\d{2}-\d{2})$/, '$1T00:00:00').replace(' ', 'T')
+    .replace(/\.\d+/, '').replace(/([+-]\d\d)(\d\d)$/, '$1:$2') : value;
+  const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
