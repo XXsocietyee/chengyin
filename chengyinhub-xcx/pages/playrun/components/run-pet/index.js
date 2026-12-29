@@ -117,15 +117,22 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
-    _drop() { this._restDue = false; if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _drop() { this._cancelMeasure(); this._restDue = false; if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _cancelMeasure() {
+      if (this._measuring) this._measuring.receive = null;
+      this._measuring = null;
+    },
     _measure() {
+      this._cancelMeasure();
       const core = this._core; if (!core) return;
       const measure = this._measuring = {};
-      this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
-        if (core !== this._core || this._measuring !== measure) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
+      measure.receive = (_, r) => {
+        this._cancelMeasure();
+        if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
         this._k = sizePet(cv, this.data, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();
-      });
+      };
+      this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(relay(measure));
     },
     /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
     _paper() {
