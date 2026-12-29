@@ -9,14 +9,7 @@ module.exports = {
   // box.bottom 是纸的下沿，题组件在 settle 里带。题下面有空就多探一点，没空就只露个头，不碰最后一句
   spot(area, box) {
     const low = (box && box.bottom) || area.bottom;
-    const room = Math.max(0, area.h - low);
-    const fullTall = Math.ceil(159 * 0.9);
-    if (room >= fullTall) {
-      const more = Math.round(Math.max(0, Math.min(40, room - fullTall)));
-      return { right: 4, bottom: more, by: 0.9, slide: { down: 170 + more * 1.2 }, bub: { bottom: 60, max: 236 } };
-    }
-    const by = Math.round(Math.max(0.4, Math.min(0.9, room / 159)) * 100) / 100;
-    const head = Math.ceil(159 * by);
-    return { right: 4, bottom: Math.round(Math.min(0, room - head)), by, tight: room < 72, slide: { down: 170 }, bub: { bottom: 60, max: 236 } };
+    const more = Math.round(Math.max(0, Math.min(40, area.h - 50 - low)));
+    return { right: 4, bottom: more, by: 0.9, slide: { down: 170 + more * 1.2 }, bub: { bottom: 60, max: 236 } };
   },
 };

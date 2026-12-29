@@ -103,7 +103,7 @@ Component({
     // 视野自动框住所有点(含「我」);fitPadding = [上,右,下,左] px。
     // 雷达小地图要它:以前固定 scale=16 以我为中心,下一站在 3km 外时圆里只有街道(2026-10-27 实测)。
     fit: { type: Boolean, value: false, observer(next, prev) {
-      if (prev && !next) this._resetView(this.data.center, this.data.scale || 16);
+      if (prev && !next && this.data.stopCard) this._resetView(this.data.center, this.data.scale || 16);
     } },
     fitPadding: { type: Array, value: [40, 40, 40, 40] },
     // 非空时视野只框这些点 [{latitude,longitude}](路线卡底图快照用)
@@ -350,7 +350,7 @@ Component({
     },
     _fit(mk) {
       if (!this.data.fit) {
-        if (this._cameraFitted) this._resetView(this.data.center, this.data.scale || 16);
+        if (this._cameraFitted && this.data.stopCard) this._resetView(this.data.center, this.data.scale || 16);
         return;
       }
       const fp = this.data.fitPoints || [];
@@ -386,10 +386,10 @@ Component({
             span = Math.max(span, nearM(pts[i].latitude, pts[i].longitude, pts[j].latitude, pts[j].longitude));
           }
         }
-        // 站卡宽约 330px，超过 1200m 再 includePoints 会缩到小于 14 级（能看到半个城市）
+        // 站卡宽约 330px，两点隔开 1200m 以上就框不住街区了：只看目的地，和别的站卡一样大
         if (span > 1200) {
           const t = this.data.target || this.data.center;
-          this._resetView(t, 14);
+          this._resetView(t, this.data.scale);
           return;
         }
       }
