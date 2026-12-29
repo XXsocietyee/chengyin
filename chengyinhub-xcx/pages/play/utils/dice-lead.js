@@ -70,7 +70,7 @@ function picture(page, m) {
   const narrow = !!d.dice.on && typeof wx !== 'undefined' && wx.getWindowInfo?.()?.windowWidth <= 320
   if (narrow && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
-  const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
+  const key = JSON.stringify([m.ch, m.id, lng, lat, look === 'survival' ? 'survival-v2' : look, pal, on, narrow])
   const cache = require('./station-cache.js')
   if (!L?.baked || !L.img || !L.dll || map?.failed) {
     const found = cache.lookup(page, key)
