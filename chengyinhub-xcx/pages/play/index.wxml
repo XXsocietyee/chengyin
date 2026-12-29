@@ -30,7 +30,7 @@
     <swiper class="chfull__album-strip" circular autoplay="{{false}}" interval="3200" duration="3200"
             easing-function="linear" display-multiple-items="2" next-margin="90rpx" disable-touch="{{!!carol}}">
       <swiper-item wx:for="{{item.strip}}" wx:for-item="shot" wx:key="k">
-        <view class="chfull__album-tile">
+        <view class="chfull__album-tile" mark:shot="{{shot.k}}">
           <image class="chfull__album-img" src="{{img.fit(shot.url, imgCtx, 'card', true)}}" data-raw="{{shot.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
           <view class="chfull__album-mirror">
             <image class="chfull__album-mirror-img" src="{{img.fit(shot.url, imgCtx, 'card', true)}}" data-raw="{{shot.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />

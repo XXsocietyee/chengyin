@@ -4812,7 +4812,8 @@ Page({
     const items = prior == null || prior === '' ? this.data.chapterParas : this.data.chapterPrior?.[prior]?.items;
     const para = items?.[Number(i)];
     if (!para || para.kind !== 'dream' || !(para.images || []).length) return;
-    this.setData({ album: { show: true, cur: 0, title: para.title || '相册', images: para.images } });
+    const cur = this.data.carol ? 0 : (Number(e.mark?.shot) || 0) % para.images.length;
+    this.setData({ album: { show: true, cur, title: para.title || '相册', images: para.images } });
     this._albumStatusBar(true);
   },
   closeAlbum() {
