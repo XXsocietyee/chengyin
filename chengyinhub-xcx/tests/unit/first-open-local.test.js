@@ -141,7 +141,7 @@ test('普通主题票也从点开始游戏起计，连续提交两帧不能用�
   h.tap(0, 8, false)
   assert.equal(h.data.firstOpen?.[0]?.name, 'wallet')
   const frames = []
-  const p = { data: { kitReady: true, chapterFull: true, order: 'gate', chapterParas: [{ kind: 'text', in: true, text: '正文' }] },
+  const p = { _maybeLeg() {}, data: { kitReady: true, chapterFull: true, order: 'gate', chapterParas: [{ kind: 'text', in: true, text: '正文' }] },
     setData(patch, cb) { Object.assign(this.data, patch); if (cb) frames.push(cb) } }
   boot.boot(p)
   p.setData({ chapterGate: { show: false } }, () => {})
@@ -150,5 +150,10 @@ test('普通主题票也从点开始游戏起计，连续提交两帧不能用�
   assert.ok(!h.data.firstOpen.some(r => r.name === 'firstLine'))
   frames.shift()()
   assert.ok(h.data.firstOpen.some(r => r.name === 'firstLine'))
+  p._maybeLeg()
+  assert.ok(!h.data.firstOpen.some(r => r.name === 'mapReady'))
+  p._flyTold = true
+  p._maybeLeg()
+  assert.equal(h.data.firstOpen.at(-1).name, 'mapReady')
   boot.left(p)
 })
