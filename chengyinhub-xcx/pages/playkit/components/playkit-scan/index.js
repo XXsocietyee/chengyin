@@ -10,6 +10,7 @@
 // 三种回复形态都遵守同一条:商家没填就不出。玩家看到的应该只有商家写的东西,
 // 商家没写就是没有,不需要一句话替他解释为什么没有。
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -382,8 +383,7 @@ Component({
         else this._sheetTimer = setTimeout(() => this.closeSheet(), 600);
         return;
       }
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onClose() { this._dropSheet(); clearTimeout(this._sweepTimer); this._setVerdict(''); this.triggerEvent('close'); },
   },

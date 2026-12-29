@@ -33,7 +33,7 @@
 @keyframes bloom {from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 .crafted .tag {
   margin:60rpx auto 24rpx;width:65%;min-height:42vh;padding:132rpx 40rpx 70rpx;
-  font-size:40rpx;text-align:center;line-height:72rpx;word-break:break-all;
+  font-size:var(--cy-font-display);text-align:center;line-height:72rpx;word-break:break-all;
   background:linear-gradient(135deg,var(--gk-on) 18rpx,transparent 19rpx),linear-gradient(225deg,var(--gk-on) 18rpx,transparent 19rpx),repeating-linear-gradient(transparent 0 70rpx,#98794f55 70rpx 72rpx),var(--face);
 }
 .hole {position:absolute;left:50%;top:50rpx;transform:translateX(-50%);width:26rpx;height:26rpx;border-radius:50%;background:var(--gk-on);border:6rpx solid var(--hi)}

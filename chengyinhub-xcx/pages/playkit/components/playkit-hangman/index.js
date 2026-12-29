@@ -105,7 +105,7 @@ Component({
     hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { cta: '提交', spoken: '提交', off: true, stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { cta: '提交', stillKeys: false, keys: false, lift: 0, viewport: 0, sadPet: '', missPulse: false, won: false, fit: '', doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     question: null,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
@@ -121,7 +121,7 @@ Component({
     hide() { if (this._keyboard()) this.onBlur(); },
   },
   observers: {
-    'canSubmit, submitting, cooldownLeft, art'() {
+    'submitting, cooldownLeft, art'() {
       this._syncSubmit();
     },
     // 格子按同一比例收小。viewport 已扣系统缩窗，lift 只扣剩余键盘高度。
@@ -205,7 +205,33 @@ Component({
       const word = solved ? (display || doneWord(groups)) : '';
       if (word !== this.data.doneWord) this.setData({ doneWord: word });
     },
-    'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) { slots = toList(slots); pool = toList(pool);
+    'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
+      this._syncSlots(show, slots, solved, inputMode, pool);
+    },
+  },
+  lifetimes: {
+    ready() {
+      this._mounted = true;
+      this._syncQuestion();
+    },
+    detached() {
+      this._mounted = false;
+      this._closed = true;
+      clearTimeout(this._releaseT);
+      this._keyHeight = 0;
+      this._fullHeight = 0;
+      clearTimeout(this._pulseT);
+      clearCooldown(this); this._clearPop();
+      clearTimeout(this._shakeT);
+    },
+  },
+  methods: {
+    // 同一组字格没有触发 observer 时，按已绑定的数据处理这次回执。
+    slotsMiss() {
+      const { show, slots, solved, inputMode, pool } = this.data;
+      if (this._pending && show && !solved) this._syncSlots(show, slots, solved, inputMode, pool);
+    },
+    _syncSlots(show, slots, solved, inputMode, pool) { slots = toList(slots); pool = toList(pool);
       // L02-037
       if (!show) {
         this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
@@ -268,30 +294,10 @@ Component({
         startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
-  },
-  lifetimes: {
-    ready() {
-      this._mounted = true;
-      this._syncQuestion();
-    },
-    detached() {
-      this._mounted = false;
-      this._closed = true;
-      clearTimeout(this._releaseT);
-      this._keyHeight = 0;
-      this._fullHeight = 0;
-      clearTimeout(this._pulseT);
-      clearCooldown(this); this._clearPop();
-      clearTimeout(this._shakeT);
-    },
-  },
-  methods: {
     _syncSubmit() {
-      const { canSubmit: can, submitting: busy, cooldownLeft: left, art } = this.data;
+      const { submitting: busy, cooldownLeft: left, art } = this.data;
       const go = art || this._modernFallback ? '确认' : '提交';
-      this.setData({ off: !can || busy || !!left,
-        cta: busy ? '提交中…' : left ? left + 's 后可重试' : go,
-        spoken: busy ? '提交中' : left ? left + ' 秒后可提交' : go });
+      this.setData({ cta: busy ? '提交中…' : left ? left + 's 后可重试' : go });
     },
     _syncQuestion() {
       const d = this.data;

@@ -12,6 +12,7 @@
 
 const STEP_UNIT = 500;         // 每格 500 步,与原型同值
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -137,8 +138,7 @@ Component({
     },
 
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
 
     /* 跳过由服务端判(拒授权、读不出两次、作者开关或队长放行都在服务端),这里只发请求 */

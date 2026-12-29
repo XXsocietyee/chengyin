@@ -5,6 +5,7 @@
 // ★ 限时交给 cy-play-stage:它那条截止时刻是单独 setTimeout 钉死的,切后台也会到点判负;
 //   组件自己再数一遍秒只负责显示,不参与判定。
 // ★ 判定在服务端:内容相等 + 用时 <= seconds 都在后端算,组件只报原始输入。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const keyboard = require('./keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
@@ -329,8 +330,7 @@ Component({
     onDeadline() { if (this.data.r5) this.triggerEvent('refresh'); },
 
     _setVerdict(next, targetStage) {
-      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next, targetStage);
     },
     onClose() { if (this.data.full) keyboard.dismiss(this); this._setVerdict(''); this.triggerEvent('close'); },
   },

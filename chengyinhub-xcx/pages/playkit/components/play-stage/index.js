@@ -402,7 +402,7 @@ Component({
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
       this._storyWave = c.story;
-      if (c.screen && !this.data.screen && this._safeTop) this.setData(this._safeTop);
+      if (c.screen && !this.data.screen && this._safeTop) this._applySafeTop();
       if (!!c.screen !== this.data.screen || (c.game || '') !== this.data.game) {
         this.setData({ screen: !!c.screen, game: c.game || '' });
       }
@@ -552,7 +552,8 @@ Component({
           const safe = info.safeArea && info.screenHeight ? info.screenHeight - info.safeArea.bottom : 0;
           const topPad = Math.max(info.statusBarHeight, backMid - 22);
           this._safeTop = { topPad, backMid: topPad + 22, insetBottom: Math.max(44, (safe || 0) + 10) };
-          this.setData(this.data.screen ? this._safeTop : { topPad: info.statusBarHeight, backMid });
+          if (this.data.screen) this._applySafeTop();
+          else this.setData({ topPad: info.statusBarHeight, backMid });
           const top = this._layout(this.data.limitSeconds > 0 || this.data.deadlineAt > 0, this.data.triesTotal > 0);
           this.setData({ contentTop: top.contentTop, triesTop: top.triesTop });
         }
@@ -579,6 +580,10 @@ Component({
       if (!run.retry || game === 'predict' || (game === 'objectcard' && child.data.phase === 'note')) {
         this._restoreAction = conceal(child, selector);
       }
+    },
+    _applySafeTop() {
+      const { topPad, backMid, insetBottom } = this._safeTop;
+      this.setData({ topPad, backMid, insetBottom });
     },
     _clearPalTimer() {
       this._restoreAction?.();
@@ -608,25 +613,19 @@ Component({
       // 迟到的奖励只更新卡片和让位距离，不重播、不延长等待。
       const resizePet = !start && this.data.palShown && !!run.card !== !!card;
       run.card = card;
-      const patch = { outcomeCard: card };
-      if (start) {
-        Object.assign(patch, { palKind: kind, palShown: reduced, outcomeShown: reduced,
-          resultPet: host.pet, resultLift: 0, resultAction: run.retry ? '再试一次' : '继续' });
-        if (!reduced) {
-          this._outcomeT = setTimeout(() => {
-            this._outcomeT = null;
-            if (run === this._result) this.setData({ outcomeShown: true });
-          }, OUTCOME_HOLD_MS);
-          this._palT = setTimeout(() => {
-            this._palT = null;
-            if (run !== this._result) return;
-            this._placePet(run);
-            this.setData({ palShown: true });
-          }, OUTCOME_HOLD_MS + (card ? 260 : 0));
-        }
+      if (start && !reduced) {
+        this._outcomeT = setTimeout(() => {
+          this._outcomeT = null;
+          if (run === this._result) this.setData({ outcomeShown: true });
+        }, OUTCOME_HOLD_MS);
+        this._palT = setTimeout(() => {
+          this._palT = null;
+          if (run !== this._result) return;
+          this._placePet(run);
+          this.setData({ palShown: true });
+        }, OUTCOME_HOLD_MS + (card ? 260 : 0));
       }
-      if (!card || start) patch.paperHeight = patch.resultLift = 0;
-      this.setData(patch, () => {
+      const afterRender = () => {
         if (run !== this._result) return;
         if (resizePet) this.selectComponent?.('#resultPet')?.put({ x: 0, near: card ? .83 : 1 });
         if (start && this.data.game) this._hideAction(run);
@@ -652,7 +651,15 @@ Component({
               this.setData({ paperHeight: height, resultLift: Math.max(0, Math.ceil(bottom - (edge - height))) });
             });
         });
-      });
+      };
+      if (start) {
+        this.setData({ outcomeCard: card, palKind: kind, palShown: reduced, outcomeShown: reduced,
+          resultPet: host.pet, resultLift: 0, paperHeight: 0, resultAction: run.retry ? '再试一次' : '继续' }, afterRender);
+      } else if (!card) {
+        this.setData({ outcomeCard: card, paperHeight: 0, resultLift: 0 }, afterRender);
+      } else {
+        this.setData({ outcomeCard: card }, afterRender);
+      }
     },
     _placePet(run) {
       const pet = this.selectComponent && this.selectComponent('#resultPet');

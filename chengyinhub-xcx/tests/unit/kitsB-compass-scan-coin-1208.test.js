@@ -22,6 +22,7 @@ function mountCoin(props) {
     setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; },
     clearTimeout(id) { if (timers[id - 1]) timers[id - 1].dead = true; },
     require(name) {
+      if (name === '../../utils/stage-verdict.js') return require('../../pages/playkit/utils/stage-verdict.js');
       if (name.endsWith('/play-shake.js')) return { createShakeDetector: () => () => {}, holdAccelerometer: () => () => {} };
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic(o) { calls.haptic.push(o.type); } };

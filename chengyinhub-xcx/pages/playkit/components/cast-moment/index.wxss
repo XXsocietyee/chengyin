@@ -35,7 +35,7 @@
 .go .notice { transform:translate(225rpx,-26rpx) scale(.08); opacity:0; transition:transform .5s cubic-bezier(.5,0,.7,.6),opacity .18s .34s; }
 .find { position:relative; width:638rpx; margin-top:32vh; text-align:center; }
 .card { padding:9vh 42rpx 38rpx; display:flex; flex-direction:column; transform:translateY(115rpx) scale(.84); }
-.hero,.got { position:absolute; left:50%; display:flex; align-items:center; justify-content:center; font-size:72rpx; font-weight:700; }
+.hero,.got { position:absolute; left:50%; display:flex; align-items:center; justify-content:center; font-size:var(--cy-legacy-72); font-weight:700; }
 .hero { bottom:calc(100% - 7vh); width:31vh; height:31vh; margin-left:-15.5vh; transform:translateY(22vh) scale(.3); transition:transform .6s .12s cubic-bezier(.25,1.6,.45,1); }
 .portrait { width:24vh; height:24vh; border-radius:50%; box-shadow:0 0 0 10rpx var(--a),0 44rpx 92rpx rgba(0,0,0,.5); }
 .peng { width:100%; height:100%; overflow:hidden; }
@@ -43,7 +43,7 @@
 .got { top:calc(9vh + 40rpx); width:15vh; margin-left:-7.5vh; transform:scale(0) rotate(-150deg); transition:transform .6s .34s cubic-bezier(.3,1.7,.5,1); }
 .art { width:100%; height:100%; }
 .in .got { transform:rotate(-8deg); }
-.find .who { font-size:40rpx; }
+.find .who { font-size:var(--cy-font-display); }
 .desc { max-height:12vh; margin-top:12rpx; line-height:1.45; }
 .take { margin-top:30rpx; padding:24rpx; border-radius:var(--r); color:var(--bg); background:var(--a); font-weight:600; }
 .bit { position:absolute; left:50%; top:0; width:19rpx; height:30rpx; pointer-events:none; transition:transform 1.5s .15s cubic-bezier(.15,.7,.4,1),opacity .45s 1.2s; }

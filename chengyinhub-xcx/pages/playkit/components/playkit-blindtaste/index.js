@@ -1,3 +1,4 @@
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -91,8 +92,10 @@ Component({
     attached() {
       const host = this.selectOwnerComponent && this.selectOwnerComponent();
       const full = !this.data.inline && !this.data.gkInl && !(host && host.data && (host.data.inline || host.data.carol));
-      if (full) clearTimeout(this._liftT);
-      this.setData(full ? { full, stage: 2, opened: true } : { full });
+      if (full) {
+        clearTimeout(this._liftT);
+        this.setData({ full, stage: 2, opened: true });
+      } else this.setData({ full });
     },
     ready() { if (this.data.show && this.data.selectedKey) this._setVerdict('win'); },
     detached() { this._gone = true; clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); clearTimeout(this._nudgeT); },
@@ -182,8 +185,7 @@ Component({
       this.triggerEvent('answer', { key });
     },
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onClose() { this._setVerdict(''); this.triggerEvent('close'); },
   },

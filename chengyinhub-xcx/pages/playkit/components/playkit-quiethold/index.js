@@ -2,6 +2,7 @@
 const TICK_MS = 100;
 const FIRST_FRAME_MS = 3000;
 const FRAME_GAP_MS = 500;
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -302,8 +303,7 @@ Component({
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
     },
     _setVerdict(next, targetStage) {
-      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next, targetStage);
     },
     onVerdict(e) {
       const attempt = this._eventAttempt(e);

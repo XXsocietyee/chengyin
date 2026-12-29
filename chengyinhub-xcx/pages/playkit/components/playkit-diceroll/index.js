@@ -89,12 +89,7 @@ function taskFor(values, faces) {
 
 const sumOf = (values) => (values || []).reduce((a, b) => a + b, 0);
 
-function setStageVerdict(comp, verdict) {
-  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage || typeof stage.setData !== 'function') return;
-  if (stage.data && stage.data.verdict === verdict) return;
-  stage.setData({ verdict });
-}
+const setStageVerdict = require('../../utils/stage-verdict.js');
 
 Component({
   behaviors: [reducedMotionBehavior],

@@ -1,5 +1,6 @@
 // cy-playkit-dailysign · 每日签：出票、撕下、刮开、收下，可保存签图。
 // launch 只保留领取签文；不采集留言或照片。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const toast = require('../../../../utils/toast.js');
@@ -146,9 +147,8 @@ Component({
   methods: {
     _syncVerdict() {
       if (this._detached) return;
-      const stage = typeof this.selectComponent === 'function' && this.selectComponent('#cy-play-stage');
       const verdict = this.data.show && this.data.claimed ? 'win' : '';
-      if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+      setStageVerdict(this, verdict);
     },
     // 第九轮 m1-9:这一站的地址一点开地图(签上只有文字,走缓存的地址解析)
     onAddressTap() { openAddress().openAddress({ address: this.data.address }, { geocode: true }); },

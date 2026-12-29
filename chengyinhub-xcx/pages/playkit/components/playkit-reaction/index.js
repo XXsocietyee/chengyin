@@ -23,6 +23,7 @@ const WAIT_MAX_MS = 2700;
 const MIN_HUMAN_MS = 120;      // 与后端 AdvancedGameRuntimeServiceImpl 同值
 const NEXT_MS = 900;           // 原型 setTimeout(arm, 900):一轮成绩 / 抢跑之后自动回到等待
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -226,8 +227,7 @@ Component({
     },
 
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onVerdict(e) { if (this._active() && this._reporting) this.triggerEvent('verdict', e.detail); },
     onClose() { this._closed = true; this._abortRound(); gkResult.reset(this); this._setVerdict(''); this.triggerEvent('close'); },

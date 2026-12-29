@@ -108,7 +108,7 @@ test('旧相册仍只展示和关闭；R5只发证据事件，不自己结算或
   assert.doesNotMatch(src, /motion\.haptic|sendRequest|session|settle|claim/)
   assert.deepEqual([...new Set([...src.matchAll(/triggerEvent\('([^']+)'/g)].map(m => m[1]))], ['close', 'submit', 'shoot'])
   let config, selected = 0
-  new Function('Component', 'wx', 'require', src)(value => { config = value }, { chooseMedia() { selected++ } }, () => ({
+  new Function('Component', 'wx', 'require', src)(value => { config = value }, { chooseMedia() { selected++ } }, name => name === '../../utils/stage-verdict.js' ? require('../../pages/playkit/utils/stage-verdict.js') : ({
     show() { assert.fail('旧相册不应打开审核确认') },
   }))
   const events = []

@@ -132,7 +132,7 @@
 .watch__unit { margin-left: 10rpx; font-size: var(--cy-type-section-title); }
 .watch__clock { align-items: center; gap: 36rpx; }
 .watch__digits { font-size: 202rpx; letter-spacing: -.055em; }
-.watch__rule { color: #111; border-radius: 44rpx; padding: 18rpx 30rpx; background: rgba(255,255,255,.78); backdrop-filter: blur(44rpx) saturate(180%); }
+.watch__rule { color: #111; border-radius: var(--cy-radius-2xl); padding: 18rpx 30rpx; background: rgba(255,255,255,.78); backdrop-filter: blur(44rpx) saturate(180%); }
 .watch__note { margin-bottom: 16rpx; }
 .watch__btn { width: 100%; max-width: 640rpx; min-height: 44px; height: 108rpx; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-button); font-weight: 700; border-radius: 60rpx; background: #111; color: #fff; box-shadow: 0 20rpx 56rpx rgba(17,17,17,.26); }
 .watch__press { opacity: .8; transform: scale(.97); }

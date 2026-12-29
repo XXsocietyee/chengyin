@@ -189,7 +189,7 @@
 .dz--full .dz__stage { height: 46vh; }
 .dz--full .dz__sum { font-style: normal; font-size: 100rpx; }
 .dz--full .dz__sub { font-size: 29rpx; }
-.dz--full .dzi__die { background: #f8f6f3; border-radius: 24rpx; box-shadow: 0 10rpx 24rpx rgba(42,37,64,.16); }
+.dz--full .dzi__die { background: #f8f6f3; border-radius: var(--cy-radius-md); box-shadow: 0 10rpx 24rpx rgba(42,37,64,.16); }
 .dz--full .dzi__pip { background: #2a2540; }
 .dz--full .dz__retry { min-height: 44px; }
 

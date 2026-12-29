@@ -31,6 +31,7 @@ function diffText(diff, tolSeconds) {
   return (Number(two) <= tolSeconds) === (diff <= tolSeconds) ? two : diff.toFixed(3);
 }
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -198,8 +199,7 @@ Component({
     },
 
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     onClose() { this._stop(); gkResult.reset(this); this._configSignature = ''; this._setVerdict(''); this.triggerEvent('close'); },

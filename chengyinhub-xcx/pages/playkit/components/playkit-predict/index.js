@@ -18,12 +18,7 @@ function mineIndex(options, key) {
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
-function setStageVerdict(comp, verdict) {
-  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage || typeof stage.setData !== 'function') return;
-  if (stage.data && stage.data.verdict === verdict) return;
-  stage.setData({ verdict });
-}
+const setStageVerdict = require('../../utils/stage-verdict.js');
 
 function syncSettlement(comp) {
   const d = comp.data;
