@@ -202,7 +202,7 @@ function createSound(options) {
   }
   function join(who) { host = who; }
 
-  return { play, mute, free, join };
+  return { play, mute, hush, free, join };
 }
 
 module.exports = Object.assign(createSound(), { createSound, SOUNDS, VOICE, TOP, MOST, SOFT });
