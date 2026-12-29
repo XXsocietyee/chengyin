@@ -15,6 +15,9 @@ function loadPage() {
   global.wx = { showToast() {} };
   delete require.cache[PAGE_PATH];
   require(PAGE_PATH);
+  // 此处单测旧卡已打开后的回执，首次取包和重试另从模板入口走。
+  Object.assign(definition, require('../../subpackagePass/play/lazy/circle-legacy.js')
+    .methods(appStub, require('../../pages/play/utils/circle-theme.js')));
   global.Page = previousPage;
   global.getApp = previousGetApp;
   global.wx = previousWx;
