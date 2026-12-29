@@ -1,5 +1,5 @@
 // 手写字体：出发页就开始叫，叫几次都行，同一个字体只装一次。没下到用系统字体，不拦着做题。
-const { loadFont, canUnzip } = require('./assets.js');
+const { loadFont, canUnzip, hasFace } = require('./assets.js');
 const { FONT_BASE, fonts } = require('../skins/assets-manifest.js');
 const pen = require('../components/q-kit/pen.js');
 
@@ -13,6 +13,18 @@ function loadFonts(look) {
   if (!page?.data?.dice?.on || !page._readFrame || page.data.carol || page._fontReleased) return install(look);
   // 分包入口、故事总控、舞台都来取。只排一份，一律不反过来卡住开局或正文。
   if (page._fontJob) return page._fontJob;
+  if (look === 'paper') {
+    // 用已注册给当前渲染器的字。初次铺章选定，同一章重铺不换。
+    const base = page.data.pfCls || '';
+    let chapter, cls;
+    page._chapterFont = id => {
+      if (cls === undefined || chapter !== id) {
+        chapter = id;
+        cls = hasFace('CyWenKai') ? base : base + ' pf-wait-kai';
+      }
+      return cls;
+    };
+  }
   const ready = new Promise(resolve => {
     page._fontFrame = () => {
       const d = page.data, scene = d.dice.scene;
