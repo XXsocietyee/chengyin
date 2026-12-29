@@ -184,17 +184,22 @@ const methods = {
   /** 章名落定在哪：隔一会儿量一次，两次一样才算（前几章铺在上面时，正文还在往这一章滚）。量不到给 null；Skyline 里不在屏上的行不回话，不能干等 */
   _orderSpot(then, most) {
     const turn = this._spotN = (this._spotN || 0) + 1, by = Date.now() + most
+    // Skyline 重进有前章时，_landCurrent 在 320ms 改用列表行定位。屏外旧标题可能永远不回。
+    let wait = most === SPOT_BARE && this.data.sky && this.data.chapterPrior?.length ? 320 : SPOT_WAIT
     const ask = (last) => {
       let told = false
-      const got = (r) => {
+      const clock = this._firstClock, start = clock && Date.now()
+      const got = (r, silent) => {
         if (told || this._playDisposed || turn !== this._spotN) return
         told = true; clearTimeout(this._spotT)
         const now = r && r.height ? r : null
-        if (now && last && Math.abs(now.top - last.top) <= 0.5) then(now)
-        else if (Date.now() > by) then(null)
+        if (clock) clock.mark(silent ? 'spotSilent' : now ? 'spotBox' : 'spotEmpty', Date.now() - start)
+        if (now && last && Math.abs(now.top - last.top) <= 0.5) { clock?.mark('spotStable'); then(now) }
+        else if (Date.now() >= by) { clock?.mark('spotLimit'); then(null) }
         else this._spotT = setTimeout(() => ask(now), SPOT_MS)
       }
-      this._spotT = setTimeout(() => got(null), SPOT_WAIT)
+      this._spotT = setTimeout(() => got(null, true), Math.min(wait, Math.max(0, by - Date.now())))
+      wait = SPOT_WAIT
       this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
     }
     ask(null)

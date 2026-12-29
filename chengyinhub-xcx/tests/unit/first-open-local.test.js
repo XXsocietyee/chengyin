@@ -83,6 +83,41 @@ test('详情的准备按钮先打点，再做安全预检，退出后重进从�
   assert.equal(h.data.firstOpen[0].name, 'wallet')
   assert.equal(h.dropped(), 1)
 })
+test('分开量正文提交到回调、章名第一次没回、坐稳和首行后才接上的骰子', t => {
+  const h = host(t, 'trial')
+  h.tap(1)
+  const order = require('../../pages/play/utils/play-order.js').methods
+  const frames = [], seen = name => h.data.firstOpen.find(r => r.name === name)
+  let n = 0, first
+  const p = {
+    ...order, data: { kitGrace: true, sky: true, chapterPrior: [{}], dice: { on: true }, order: 'gate' },
+    setData(patch, cb) { Object.assign(this.data, patch); if (cb) frames.push(cb) },
+    createSelectorQuery() {
+      let send
+      return { select() { return this }, boundingClientRect(cb) { send = cb; return this },
+        exec() { if (++n === 1) first = send; else send({ top: n === 2 ? 200 : 100, height: 30 }) } }
+    },
+  }
+  boot.boot(p)
+  const flush = () => frames.splice(0).forEach(fn => fn())
+  p.setData({ chapterFull: true, chapterParas: [{ kind: 'text', text: 'PRIVATE', in: true }] },
+    () => p._orderSpot(() => p.setData({ order: 'read' }), 1000))
+  t.mock.timers.tick(130); flush()
+  for (let i = 0; i < 11; i++) t.mock.timers.tick(40)
+  flush()
+  assert.equal(p.data.order, 'read', '第一轮量不到，重定位后重新量，连续两次相同才能露出')
+  assert.equal(n, 4)
+  assert.equal(seen('paragraphFrame').ms - seen('paragraphs').ms, 130)
+  assert.ok(seen('spotSilent') && seen('spotStable') && seen('firstLine'))
+  first({ height: 10, top: 5 })
+  p.setData({ 'dice.ready': true })
+  t.mock.timers.tick(50); flush()
+  assert.ok(seen('diceReady').ms >= seen('firstLine').ms)
+  assert.equal(seen('diceFrame').ms - seen('diceReady').ms, 50)
+  assert.ok(!JSON.stringify(h.data.firstOpen).includes('PRIVATE'))
+  boot.left(p)
+})
+
 test('颂歌不启用', t => {
   const h = host(t, 'develop')
   h.tap(1, 9920001)

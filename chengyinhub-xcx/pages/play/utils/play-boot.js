@@ -83,7 +83,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
-  if (page._firstClock) page._firstClock.stop();
+  if (page._firstClock) { clearTimeout(page._firstPulse); page._firstClock.stop(); }
   clearTimeout(page._kitLoadT); clearTimeout(page._kitGraceT); clearTimeout(page._bootHoldT);
   if (page._enter && page._enter.off) {
     try { page._enter.off(); } catch (e) { /* 进场画布已拆 */ }
@@ -103,11 +103,28 @@ function watch(page, clock) {
   const { mark } = clock
   page._firstClock = clock
   mark('playBoot')
-  for (const [key, label] of [['loadData', 'nodes'], ['_applyStoryVars', 'nodesReady'], ['_flyPrep', 'map'], ['_flyDraw', 'mapFallback'], ['_maybeLeg', 'mapReady']]) {
+  let done = false, frame = 0
+  // 定时器晚醒能说明回调排队，不能单靠它归因给某个函数。
+  function pulse() {
+    const due = Date.now() + 50
+    page._firstPulse = setTimeout(() => {
+      if (done || page._playDisposed || page._playLeft || getApp().globalData._firstClock !== clock) return
+      const late = Date.now() - due
+      if (late >= 80) mark('loopLag', late)
+      pulse()
+    }, 50)
+  }
+  pulse()
+  for (const [key, label] of [['loadData', 'nodes'], ['_applyStoryVars', 'nodesReady'], ['_flyPrep', 'map'], ['_flyDraw', 'mapFallback'], ['_maybeLeg', 'mapReady'],
+    ['_diceGot', 'dicePack'], ['_diceSend', 'stageSend'], ['onDiceView', 'stageView'],
+    ['openChapterFull', 'chapterBuild'], ['_landCurrent', 'land'], ['_diceLaid', 'cardLay'], ['_orderSpot', 'spot']]) {
     const fn = page[key]
     if (fn) page[key] = function (...args) {
+      if (done && key !== '_diceGot' && key !== '_diceSend' && key !== 'onDiceView') return fn.apply(this, args)
       if (key !== '_maybeLeg' || page._flyTold) mark(label)
-      return fn.apply(this, args)
+      const start = Date.now(), result = fn.apply(this, args), ms = Date.now() - start
+      if (!done && ms >= 16) mark(label + 'JS', ms)
+      return result
     }
   }
   const read = page._diceRead
@@ -119,13 +136,17 @@ function watch(page, clock) {
     return job
   }
   const set = page.setData
-  let done = false, frame = 0
   page.setData = function (patch, cb) {
-    if (done || page._playDisposed || !patch) return set.call(this, patch, cb)
+    if (page._playDisposed || !patch) return set.call(this, patch, cb)
+    if (patch['dice.ready']) {
+      mark('diceReady')
+      const after = cb
+      cb = function () { mark('diceFrame'); if (after) after.call(page) }
+    }
+    if (done) return set.call(this, patch, cb)
     if (patch.loading === false) mark('nodesApplied')
     if (patch.kitReady) mark('kitReady')
     if (patch.dice?.on) mark('dice')
-    if (patch['dice.ready']) mark('diceReady')
     if (patch['dice.scene'] === 'open') mark('roll')
     if (patch['dice.scene'] === 'points') mark('points')
     if (patch.chapterGate?.show) mark('gate')
@@ -137,6 +158,7 @@ function watch(page, clock) {
     if (!(patch.chapterFull || d.chapterFull) || !Object.keys(patch).some(k => /^(chapter|order|chWait|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k))) return set.call(this, patch, cb)
     const current = ++frame
     return set.call(this, patch, function () {
+      if (patch.chapterParas?.length) mark('paragraphFrame')
       if (current === frame && !done && !page._playDisposed && !d.carol && d.chapterFull && !d.loading && !d.bootHold && (d.kitReady || d.kitGrace) &&
           (!d.order || d.order === 'read') && !d.chWait && !d.enterIn?.on && !d.storyIntro?.show &&
           !d.routeFly?.show && !d.chapterGate?.show && !d.dice?.veil &&
