@@ -63,3 +63,19 @@ test('对白和倒计时不抢工具、提示、背包的点击，关面板后�
     }
   }
 })
+
+test('掷骰正文的缓存重试、路线重试各自给对白留一行，两条同时来只出缓存重试', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
+  t.after(() => browser.close())
+  const tab = await browser.newPage()
+  for (const patch of [{ routeCopy: true }, { routeNotice: '重试' }, { netOff: true, routeNotice: '重试' },
+    { routeCopy: true, routeNotice: '重试' }, {}]) {
+    const d = { nt: nt.exports, chrome: { contentTop: 76, sheetTop: 60 }, chapterFull: true,
+      dice: { on: true, scene: 'story' }, cast: { on: true, toast: { active: {} } }, playKit: {}, ...patch }
+    const render = s => s.replace(/\{\{(.*?)\}\}/g, (_, expr) => calc(expr, d) || '').replaceAll('rpx', 'px')
+    assert.equal(!!(calc(layer[1], d) && calc(bars[0][1], d)), !!(d.routeNotice && !d.netOff && !d.routeCopy))
+    await tab.setContent('<style>' + css + '</style><div class="play" style="' + render(root) + '">' +
+      '<div class="casttoast" style="' + render(toast) + '">对白</div></div>')
+    assert.equal((await tab.locator('.casttoast').boundingBox()).y, 76 + 152 + (Object.keys(patch).length ? 112 : 0))
+  }
+})
