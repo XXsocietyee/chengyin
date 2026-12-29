@@ -176,11 +176,16 @@ const methods = {
   _skyDiag() {
     let env = 'release';
     try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 正式版 */ }
-    if (env === 'release' || this._skyDiagOn) return;
+    if ((env !== 'develop' && env !== 'trial') || this._skyDiagOn) return;
+    const session = typeof getApp === 'function' && getApp()?.getSession?.();
+    const epoch = session && session.getPlayDraftEpoch?.();
     this._skyDiagOn = true;
     const orig = this.setData, rec = { undef: [], hot: null };
     let n = 0, keys = {}, t0 = Date.now();
-    const save = () => { try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断 */ } };
+    const save = () => {
+      if (session && session.getPlayDraftEpoch?.() !== epoch) return;
+      try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断 */ }
+    };
     const page = this, seen = {};
     const forCheck = (roots) => {
       for (const src of FOR_SRC) {

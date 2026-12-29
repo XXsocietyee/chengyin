@@ -21,6 +21,10 @@ function open(data, kind, run) {
   const id = JSON.stringify([node, kit.sessionId, kit.type, kit.mode, kind, kit.stepId]);
   const judge = run && run.judges && run.judges[run.enabled ? stop : node];
   const revision = JSON.stringify([kit.version, kit.attempts, judge && judge.seq]);
+  const app = typeof getApp === 'function' && getApp();
+  const session = app?.getSession?.();
+  const epoch = session?.getPlayDraftEpoch();
+  if (session && !key.includes(':m' + session.getUserID() + ':')) return null;
   function read() {
     const rows = wx.getStorageSync(key);
     return Array.isArray(rows) ? rows.filter(r => r && r.id) : [];
@@ -29,6 +33,7 @@ function open(data, kind, run) {
   try { saved = read().find(r => r.id === id); } catch (_) {}
   function write(state) {
     try {
+      if (session && session.getPlayDraftEpoch() !== epoch) return;
       const rows = read().filter(r => r.id !== id);
       if (state) rows.push({ id, revision, state });
       if (rows.length) wx.setStorageSync(key, rows.slice(-12));
