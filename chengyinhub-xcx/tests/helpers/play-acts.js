@@ -13,7 +13,7 @@ function extraOps(name, view, ...args) {
   return {}
 }
 function actsPath(name) {
-  const folder = name === 'theme-plans' || name === 'play-fly' || name === 'play-hud-overlays' || name === 'play-stage-pops' ? 'subpackagePass/play' : 'pages/playkit'
+  const folder = name === 'coop-help-methods' || name === 'theme-plans' || name === 'play-fly' || name === 'play-hud-overlays' || name === 'play-stage-pops' ? 'subpackagePass/play' : 'pages/playkit'
   return folder + '/utils/' + PAIRS[name] + '.js'
 }
 function loadActs(name) {
