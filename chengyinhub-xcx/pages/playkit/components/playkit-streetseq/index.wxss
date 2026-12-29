@@ -21,7 +21,7 @@
 .directions,.options {justify-content:center}
 .crafted .options .dk__chip {min-width:44px;padding:0 8rpx;justify-content:center;border:0}
 .undo-mark {font-size: var(--cy-type-display);line-height:48rpx;color:var(--hi)}
-.crafted .dk__acts {margin-top:auto}
+.crafted .dk__acts {margin-top:auto;padding-bottom:env(safe-area-inset-bottom)}
 .crafted .directions .dk__chip {flex:1 0 20%;min-width:48px;min-height:134rpx;justify-content:center;flex-direction:column;gap:12rpx;padding:16rpx 8rpx;background:var(--face);color:var(--ink8);border:0;border-radius:var(--edge)}
 .arrow {position:relative;width:7rpx;height:48rpx;background:var(--hi);border-radius:3rpx}
 .tip {position:absolute;left:-11rpx;top:2rpx;width:22rpx;height:22rpx;border-left:6rpx solid var(--hi);border-top:6rpx solid var(--hi);transform:rotate(45deg)}

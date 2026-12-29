@@ -95,7 +95,7 @@ Component({
       this.setData(full ? { full, stage: 2, opened: true } : { full });
     },
     ready() { if (this.data.show && this.data.selectedKey) this._setVerdict('win'); },
-    detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); },
+    detached() { this._gone = true; clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); clearTimeout(this._nudgeT); },
   },
   pageLifetimes: { hide() { if (this.data.eyes === 'closed') this.onEyesOpen(); } },
   methods: {
@@ -171,7 +171,12 @@ Component({
       if (this.data.full && this.data.gres && !this.data.gres.ok) return;
       if (this.data.locked || this.data.selectedKey || this.data.stage !== 2 || this.data.answering || this.data.cooldownLeft > 0) return;
       const key = this.data.chosenKey;
-      if (!key) return;
+      if (!key) {
+        if (this._nudgeT) clearTimeout(this._nudgeT);
+        this.setData({ nudgeOpts: true });
+        this._nudgeT = setTimeout(() => { this._nudgeT = null; if (!this._gone) this.setData({ nudgeOpts: false }); }, 450);
+        return;
+      }
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ answering: true });
       this.triggerEvent('answer', { key });

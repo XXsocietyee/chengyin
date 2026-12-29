@@ -18,7 +18,7 @@
 .pp__i.no { opacity: .3; transform: scale(.96); }
 .pp__i--on { box-shadow: 0 0 0 5rpx var(--gk-ink); }   /* 选中:一圈本主题的墨色,对错的颜色留给判定 */
 .pp__i--busy { opacity: .7; }
-.pp__go { width: 100%; margin-top: 40rpx; }
+.pp__go { width: 100%; margin-top: 40rpx; margin-bottom: env(safe-area-inset-bottom); }
 .pp__press { scale: .93 .9; transition: transform .25s, opacity .25s, scale var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }   /* 原型 LIQ_PRESS(.gk button,157px 宽 → .93 / .9);点错过的那张原型照样能按、照样挤一下 */
 .pp--reduced .pp__i { transition: none; }
 
