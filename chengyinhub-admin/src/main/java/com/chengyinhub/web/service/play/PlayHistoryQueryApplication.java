@@ -373,7 +373,7 @@ public class PlayHistoryQueryApplication {
         return true;
     }
 
-    private static List<Map<String, Object>> historyBlocks(JsonNode blocks, TopicRouteEngine.State state, Set<Long> completed, boolean pathCompleted, boolean allowGrid)
+    private static List<Map<String, Object>> historyBlocks(JsonNode blocks, TopicRouteEngine.State state, Set<Long> completed, boolean pathCompleted, boolean allowGallery)
     {
         List<Map<String, Object>> out = new ArrayList<>();
         for (JsonNode block : blocks) {
@@ -395,8 +395,20 @@ public class PlayHistoryQueryApplication {
             if (block.hasNonNull("when")) continue;
             if ("thought".equals(type) && !state.getVariables().containsKey("thought." + block.path("thoughtKey").asText())
                     && !state.getTags().contains("thought." + block.path("thoughtKey").asText() + ".done")) continue;
-            if (allowGrid && "gallery".equals(type) && block.path("layout").isIntegralNumber()
-                    && block.path("layout").asLong() == 9 && block.path("images").isArray()) {
+            if (allowGallery && "gallery".equals(type) && block.path("layout").isIntegralNumber()
+                    && block.path("layout").canConvertToInt() && block.path("images").isArray()) {
+                int layout = block.path("layout").asInt();
+                if (layout == 1) {
+                    JsonNode url = block.path("images").path(0).path("url");
+                    if (!url.isTextual() || url.asText().isBlank()) continue;
+                    Map<String, Object> single = new LinkedHashMap<>();
+                    single.put("type", "image");
+                    single.put("url", url.asText());
+                    copyHistoryText(single, block, "key", "altText");
+                    out.add(single);
+                    continue;
+                }
+                if (layout != 9) continue;
                 List<Map<String, Object>> images = new ArrayList<>();
                 for (JsonNode image : block.path("images")) {
                     if (!image.path("url").isTextual() || image.path("url").asText().isBlank()) continue;

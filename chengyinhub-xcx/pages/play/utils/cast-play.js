@@ -976,6 +976,11 @@ function methods(req) {
         this.setData({ pickupSurprise: null, pickupBadge: true });
       }, t.badgeMs);
     },
+    onCastFaceError(e) {
+      const src = e.currentTarget.dataset.src, d = this.data;
+      if (!src || !d.dice?.on || d.carol || !d.cast || d.cast.missingFaces?.[src]) return;
+      this.setData({ 'cast.missingFaces': { ...d.cast.missingFaces, [src]: true } });
+    },
     /** 按角色 ID 打开角色卡(背包「角色」页签) */
     openCastCardById(e) {
       const id = str(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id);

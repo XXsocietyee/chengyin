@@ -147,7 +147,7 @@ function nebula(x, W, H, neb) {
 /* ---------- 给底图用的 ---------- */
 function open(world, look, W, H, { weather } = {}) {
   const style = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase();
-  const base = world.create(look, W, H, { weather }), ink = base.C && base.C.ink, free = () => world.free(base);
+  const base = world.create(look, W, H, { weather, colorsOnly: style === 'PAPER' || style === 'SURVIVAL' }), ink = base.C && base.C.ink, free = () => world.free(base);
   if (base.fam === 'xmas') { free(); return null; }
   if (style === 'PAPER') {
     const kind = world.PAPER[pal] ? pal.toLowerCase() : 'white';
