@@ -25,10 +25,15 @@ function pack(name) {
 }
 /** 故事页的代码先跑好，一次最多占 SLICE 毫秒，rest() 让一帧。跑过的不再跑；哪一份抛错都不管，进了故事页它自己会报 */
 let todo = null, warmed = false
-async function warm(rest) {
+async function warm(rest, active) {
   if (!todo) { const list = await PACKS.warm().catch(() => null); if (!list) return; todo = todo || list.slice() }   // 分包没到：下次再跑
+  if (active && !active()) return
   for (let t = Date.now(); todo.length;) {
-    if (Date.now() - t >= SLICE) { await rest(); t = Date.now() }
+    if (Date.now() - t >= SLICE) {
+      await rest()
+      if (active && !active()) return
+      t = Date.now()
+    }
     try { const f = todo.shift(); if (f) f() } catch (e) { /* 进了故事页它自己会报 */ }
   }
   warmed = true
