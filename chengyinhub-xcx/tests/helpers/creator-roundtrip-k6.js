@@ -226,10 +226,17 @@ module.exports = function register({
   async function read(t, saved, rows, index) {
     const reply = nodesReply(saved, rows, index)
     const { open, H } = require('../playrun/story-page/kit')
+    const castXml = require('node:fs').readFileSync(require.resolve('../../pages/play/cast-play.wxml'), 'utf8')
+    const profiles = []
+    if (!reply.diceRun) reply.routeState.sessionId = '701'
     const w = await open({ topic: saved.topic.id, dice: !!reply.diceRun, rolls: [15], serve(r) {
       if (r.url === '/api/play/nodes') r.success({ code: 200, data: structuredClone(reply) })
       else if (r.url === '/api/topic/info-to-user') r.success({ code: 200, data: { castConfig: resolve(JSON.parse(saved.castConfig)) } })
-      else return false
+      else if (r.url === '/api/play/run/profile') {
+        const profile = typeof r.data === 'string' ? JSON.parse(r.data) : r.data
+        profiles.push(profile)
+        r.success({ code: 200, data: { playerProfile: profile } })
+      } else return false
       return true
     } })
     const eyes = []
@@ -238,10 +245,28 @@ module.exports = function register({
       observe(selector, fn) { if (selector === '.chfull__para') eyes.push(fn) },
     })
     try {
-      if (reply.diceRun) await require('../playrun/story-page/page-helpers').opening(w)
-      else await w.enter()
       const page = w.page
-      await w.until(() => page.data.chapterFull && page.data.chapterParas.length, '正文')
+      assert.deepEqual(wx.getStorageInfoSync().keys, [])
+      if (reply.diceRun) await require('../playrun/story-page/page-helpers').opening(w)
+      else if (index) await w.enter()
+      else {
+        page.loadData(true)
+        await w.until(() => page.data.storyIntro.show && page.data.cast.on, '出发页与角色')
+        fire(page, playXml, 'bindtap="startStoryIntro"')
+        await w.until(() => page.data.cast.start.show, '取个名字')
+        assert.equal(page.data.order, 'brief')
+        assert.equal(page.data.cast.start.step, 'name')
+        const name = '合成旅人'
+        fire(page, castXml, 'bindinput="onCastName"', 'input', { value: name })
+        assert.equal(page.data.cast.start.name, name)
+        fire(page, castXml, 'bindtap="submitCastStart"')
+        await w.until(() => page.data.cast.bill.show, '人物表')
+        assert.deepEqual(profiles.map(p => [String(p.runId), p.name]), [[reply.routeState.sessionId, name]])
+        assert.equal(page.data.cast.bill.player.name, name)
+        fire(page, castXml, 'bind:close="closeCastBill"', 'close')
+      }
+      await w.until(() => !page.data.cast.start.show && !page.data.cast.bill.show &&
+        page.data.chapterFull && page.data.chapterParas.length, '正文')
       H.readToEnd(page)
       const d = page.data
       const tag = (reply.diceRun ? '掷' : '普') + (index + 1)

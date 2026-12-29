@@ -2,6 +2,28 @@
 // 1.06 游玩页开页挂载与圣诞颂歌一次一层,放主包省 pages/play 体积
 const PARA_STEP = 16;
 
+function readable(d) {
+  return !d.carol && d.chapterFull && !d.loading && !d.bootHold && (d.kitReady || d.kitGrace) &&
+    (!d.order || d.order === 'read') && !d.chWait && !d.enterIn?.on && !d.storyIntro?.show &&
+    !d.routeFly?.show && !d.chapterGate?.show && !d.dice?.veil;
+}
+const visibleLine = p => p.kind === 'text' && p.in && p.text;
+
+// read 提交后票夹盖图可能还在，正文也可能尚未进入视口。无文字章节以画面为准。
+function afterRead(page) {
+  const book = page._bookAfterRead, d = page.data;
+  if (!book?.painted) return;
+  if (page._playDisposed || page._playLeft || !d.dice.on || book.epoch !== page._playLoadEpoch ||
+      book.session !== page._routeState?.sessionId || !page._isPlayAccountCurrent()) {
+    page._bookAfterRead = null;
+    return;
+  }
+  if (!readable(d) || !d.chapterParas?.length ||
+      (!d.chapterParas.some(visibleLine) && d.chapterParas.some(p => p.kind === 'text' && p.text))) return;
+  page._bookAfterRead = null;
+  page._probeCasebook(book);
+}
+
 function wrapParaLimit(page) {
   const raw = page.setData;
   let fontFrame = 0;
@@ -34,10 +56,11 @@ function wrapParaLimit(page) {
     const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
     // 开局、续玩由总控按服务端状态决定。等对应画面真正交付再放行手写字。
     const wake = page._fontFrame;
-    const frame = (wake || page._mapAfterRead) && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
+    const frame = (wake || page._mapAfterRead || page._bookAfterRead?.painted) && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
     const out = raw.call(page, patch, frame ? function () {
       if (cb) cb.call(page);
       if (frame !== fontFrame) return;
+      if (page._bookAfterRead?.painted) afterRead(page);
       if (wake && wake === page._fontFrame) wake();
       // 不让开场底和首行争线程。读到正文、舞台接回后，仍给换章保留断网时的备用底。
       const id = page._mapAfterRead, d = page.data;
@@ -190,10 +213,7 @@ function watch(page, clock) {
     const current = ++frame
     return set.call(this, patch, function () {
       if (patch.chapterParas?.length) mark('paragraphFrame')
-      if (current === frame && !done && !page._playDisposed && !d.carol && d.chapterFull && !d.loading && !d.bootHold && (d.kitReady || d.kitGrace) &&
-          (!d.order || d.order === 'read') && !d.chWait && !d.enterIn?.on && !d.storyIntro?.show &&
-          !d.routeFly?.show && !d.chapterGate?.show && !d.dice?.veil &&
-          d.chapterParas?.some(p => p.kind === 'text' && p.in && p.text)) {
+      if (current === frame && !done && !page._playDisposed && readable(d) && d.chapterParas?.some(visibleLine)) {
         done = true
         mark('firstLine')
       }
@@ -242,4 +262,4 @@ function leaveAgain(page) {
   }), 700);
 }
 
-module.exports = { measure, untilLeft, left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
+module.exports = { afterRead, measure, untilLeft, left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
