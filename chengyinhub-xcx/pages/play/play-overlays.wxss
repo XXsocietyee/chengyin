@@ -30,7 +30,7 @@
 
 
 /* 本局成绩 */
-.pov, .sc-hero { background: var(--cy-color-play-page); }
+.sc-hero { background: var(--cy-color-play-page); }
 .sc-hero{padding:226rpx 40rpx 50rpx;overflow:hidden}
 .sc-kicker{font-size:var(--cy-type-caption);letter-spacing:calc(var(--cy-type-caption) * .14);color:var(--cy-color-text-tertiary)}
 .tb-clue-copy, .tb-section, .ch-err, .sc-kicker, .sc-pre, .gos__t, .hl__img, .gp2__q, .finish-journal-entry__title, .fx-tile__n, .fx-pack__t, .gmod__eyebrow, .gmod__sync, .gmod__privacy, .finsheet__game-ending-k, .pref-result__body, .fx-card3d.is-turned .fx-card3d__side, .pv-ending__k, .pv-ending__title, .pv-ending__copy, .pv-ending__cond, .fx-tile__expired { display: block; }
