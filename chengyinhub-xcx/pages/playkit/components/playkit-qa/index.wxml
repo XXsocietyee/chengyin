@@ -65,7 +65,7 @@
       <block wx:elif="{{mode === 'type'}}">
         <view wx:if="{{art}}" class="tag">
           <view wx:if="{{title}}" class="tag-question pe pe--blur" aria-role="text">{{title}}</view>
-          <view class="dice-hero luggage">
+          <view class="dice-hero luggage {{hintOn && !misses.length ? 'luggage--hint' : ''}}">
             <view class="tag-stock" aria-hidden="true">
               <view class="tag-cut"><view class="tag-corner"></view><view class="tag-corner right-cut"></view></view>
             </view>
