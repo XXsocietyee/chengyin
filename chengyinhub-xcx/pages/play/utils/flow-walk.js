@@ -422,6 +422,7 @@ function methods() {
     /** 回前台(onShow):_stopFlow 清掉的东西接回来。胶囊还没滑上来(3.2 秒内切了后台)就重数一次。 */
     _resumeFlow() {
       if (!this.data.chapterFull) return
+      if (this._resumeTold) { const settle = this._resumeTold; this._resumeTold = null; settle() }
       const pill = this.data.walkPill || {}
       if (!pill.on && !this._walkPillT && !this._walkPillPending) this._walkPillArm(true)
     },
