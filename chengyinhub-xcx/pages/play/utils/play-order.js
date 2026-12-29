@@ -5,7 +5,7 @@
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
 // 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的：出发页先淡干净再往下走（index.js startStoryIntro）。
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
-const { untilLeft } = require('./play-boot.js')
+const { untilLeft, afterRead } = require('./play-boot.js')
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
@@ -70,12 +70,15 @@ const methods = {
     this._readFrame({ order: 'read' })
   },
   _readFrame(patch) {
+    const book = this._bookAfterRead, session = this._routeState?.sessionId
     this.setData(patch, () => {
       if (this._playDisposed || this._playLeft || !this.data.dice.on || this.data.order !== 'read') return
-      const book = this._bookAfterRead, quiz = this._quizAfterRead
-      this._bookAfterRead = this._quizAfterRead = null
-      if (quiz) this._quizFetch()
-      if (book && book.epoch === this._playLoadEpoch && this._isPlayAccountCurrent()) this._probeCasebook(book)
+      if (this._quizAfterRead) { this._quizAfterRead = null; this._quizFetch() }
+      if (book && book === this._bookAfterRead) {
+        book.painted = true
+        book.session = session
+        afterRead(this)
+      }
     })
   },
   _afterFrom(step) { for (let at = step; AFTER[at] && !this._playDisposed; at = AFTER[at].next) if (AFTER[at].go && AFTER[at].go(this)) return },
