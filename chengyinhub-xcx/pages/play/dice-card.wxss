@@ -134,11 +134,11 @@
 .play.look-dice .dc-pose { position:relative; width:100%; height:100%; overflow:hidden; }
 .play.look-dice .dc-carry { position:absolute; top:0; right:0; width:60rpx; height:60rpx; border-radius:50%; background:var(--btn); }
 .dc-petap--on { background: rgba(255, 255, 255, .28); border-radius: 50%; }
-/* 同一站从文字到图片总高不变。等图时标题居中，不画空框。无底图仍用紧凑卡。 */
-.play.look-dice .dc-illustrated { position:relative; padding-top:288rpx; }
-.play.look-dice .dc-waiting .dc-title,.play.look-dice .dc-waiting .dc-sub,.play.look-dice .dc-waiting .dc-result { position:relative; top:-144rpx; }
-.play.look-dice .dc-picture { position:absolute; left:0; top:0; width:100%; height:256rpx; border-radius:var(--a); animation:fade .2s ease-out both; }
-.play.look-dice .dc-short { padding-top:216rpx; }
+/* 同一站从文字到图片总高不变。等图时不画空框。无底图仍用紧凑卡。 */
+.play.look-dice .dc-field { position:relative; }
+.play.look-dice .dc-slot { position:relative; overflow:hidden; height:0; transition:height .35s ease-out; }
+.play.look-dice .dc-illustrated .dc-slot { height:288rpx; }
+.play.look-dice .dc-picture { position:absolute; left:0; top:0; width:100%; height:256rpx; border-radius:var(--a); animation:fade .35s ease-out both; }
+.play.look-dice .dc-short.dc-illustrated .dc-slot { height:216rpx; }
 .play.look-dice .dc-short .dc-picture { height:196rpx; }
 .play.look-dice .dc-short .dc-title { white-space:nowrap; text-overflow:ellipsis; }
-.play.look-dice .dc-short.dc-waiting .dc-title,.play.look-dice .dc-short.dc-waiting .dc-sub,.play.look-dice .dc-short.dc-waiting .dc-result { top:-108rpx; }

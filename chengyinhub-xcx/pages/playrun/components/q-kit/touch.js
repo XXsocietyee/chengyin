@@ -73,7 +73,12 @@ function edge(methods, names, taps) {
         g.foul = e.timeStamp;
         return h.stop.call(this, only(e, t, true));
       }
-    } else if (typeof this.data?.data?.multi === 'string') was[move].call(this, only(e, t));
+    } else {
+      const q = this.data?.data;
+      if (q?.modern && (q.multi || q.kind === 'sorting' || q.kind === 'spell' && down === 'onTileDown')) {
+        was[move].call(this, only(e, t));
+      }
+    }
     return was[up].call(this, only(e, t, true));
   };
   // 系统打断（来电、下拉），组件自己切出去、换题时也直接叫它，不带事件

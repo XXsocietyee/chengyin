@@ -173,7 +173,10 @@ if (typeof Component === 'function') Component({
       const look = lookFamily(lookClass), light = S.d.dress(look, lookPalette(lookClass)).light;
       this.setData({ stats: this.data.stats.map((r) => Object.assign({}, r, { src: S.solid.css(r.ic, look, light).slice(22, -2) })) });
     },
-    onClose() { this.triggerEvent('close'); },
+    onClose(e) {
+      if (e?.detail?.back && this.data.detail && !this.data.carol && !this._stale()) return this.backToBag();
+      this.triggerEvent('close');
+    },
     onTab(e) {
       const key = e.currentTarget.dataset.key;
       if (this.data.detail) this.setData({ detail: null });
