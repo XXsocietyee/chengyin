@@ -47,7 +47,7 @@
   <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <!-- 有世界底图时顶条画同一张图的最上一截 + 同一层压色(sky-b 复审 P2-2),不再是一条纯色 -->
-  <view wx:if="{{skyFull}}" class="st__band" style="{{worldBg ? 'background-image:url(' + worldBg + ')' : ''}}" aria-hidden="true"><view wx:if="{{worldBg}}" class="st__world-tint"></view></view>
+  <view wx:if="{{skyFull}}" class="st__band" aria-hidden="true"><view wx:if="{{worldBg}}" class="st__world"><view class="st__world-img" style="background-image:url('{{worldBg}}')"></view><view class="st__world-tint"></view></view></view>
   <scroll-view wx:if="{{game === 'bingo'}}" class="st__body" scroll-y enhanced show-scrollbar="{{false}}" type="list"
                scroll-top="{{outcomeShown ? resultLift : 0}}" scroll-with-animation="{{!reducedMotion}}"
                style="{{outcomeShown ? 'bottom:' + (insetBottom + 68 + paperHeight + 128) + 'px' : ''}}">

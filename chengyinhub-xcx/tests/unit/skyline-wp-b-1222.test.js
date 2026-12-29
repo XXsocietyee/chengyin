@@ -89,9 +89,9 @@ test('P1-3 地点钩子:Skyline 下左竖线改内阴影(圆角元素不能只�
 
 test('P2-2 整屏顶条:有世界底图时画同一张图 + 同一层压色', () => {
   const x = read('pages/playkit/components/play-stage/index.wxml');
-  assert.match(x, /class="st__band" style="\{\{worldBg \? 'background-image:url\(' \+ worldBg \+ '\)' : ''\}\}"[^>]*><view wx:if="\{\{worldBg\}\}" class="st__world-tint"><\/view><\/view>/);
+  assert.match(x, /class="st__band"[^>]*><view wx:if="\{\{worldBg\}\}" class="st__world"><view class="st__world-img" style="background-image:url\('\{\{worldBg\}\}'\)"><\/view><view class="st__world-tint"><\/view><\/view><\/view>/);
   const s = read('pages/playkit/components/play-stage/index.wxss');
-  assert.match(s, /\.st--sky \.st__band \{ background-size: 100% 100vh;/);
+  assert.match(s, /\.st__band \.st__world-img \{ bottom: auto; height: 100vh; \}/);
 });
 
 test('P2-4 -webkit-line-clamp 在 Skyline 不生效:对应 text 带 max-lines + ellipsis(同行数)', () => {
