@@ -55,6 +55,7 @@ const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个�
 const RATIO = 1.63;      // 一页宽比高
 const LIFT = 0.42;       // 纸掀起来会比书大，画布上下多留一页的这么多
 const TAP = 6;           // 手指动不到这么多像素算点一下
+const slipped = (start, t) => !t || Math.hypot(t.clientX - start.x, t.clientY - start.y) > TAP;
 const OUT = 46;          // 停在最后一页，往上划过这么多像素就是合上
 const FADE = 160;
 const EXTRA = 1500, GRACE = 500; // 各站和背包的图最多等多久：人还在看结局、已经在等了
@@ -770,10 +771,10 @@ Component({
       const job = this._job;
       const t = e.touches[0];
       if (job && job.film && job.film.holding) { e.touches.forEach((q) => job.film.holding.move(q.identifier || 0, q.clientX, q.clientY, Date.now())); return; }
-      if (job && job.film && t) { if (job.tap && Math.hypot(t.clientX - job.tap.x, t.clientY - job.tap.y) > TAP) job.tap = null; job.film.move(t.clientX, t.clientY, Date.now()); return; }
+      if (job && job.film && t) { if (job.tap && slipped(job.tap, t)) job.tap = null; job.film.move(t.clientX, t.clientY, Date.now()); return; }
       if (!job || !job.touch || !t) return;
       const { touch } = job;
-      if (Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > TAP) touch.moved = true;
+      if (slipped(touch, t)) touch.moved = true;
       if (!touch.moved) return;
       if (!job.turn) return;
       job.book.move(this._y(t, touch), Date.now());
@@ -782,16 +783,37 @@ Component({
     onUp(e) {
       const job = this._job;
       if (job && job.film && job.film.holding) { e.changedTouches.forEach((q) => job.film.holding.up(q.identifier || 0, Date.now())); return; }
-      if (job && job.film && job.tap && this._look(job)) { job.film.up(0, Date.now(), true); job.tap = null; return; }
-      if (job && job.film) { job.film.up((e.changedTouches[0] || {}).clientY, Date.now()); if (job.tap) { job.film.tap(); this._nod(); } job.tap = null; return; }
+      // 最后一段位移可能只报在抬手上。已交给翻页手势的拖动仍照常落页。
+      const t = e.changedTouches[0];
+      // 减弱动态直接落页，同处连点会穿到下一页，甚至在末页把书合上。换方向和拖动仍接。
+      const last = job && job.flipTap, now = Date.now();
+      const repeat = last && now - last.at < STREAK && !slipped(last, t);
+      if (job && job.film) {
+        const { film, tap } = job;
+        if (tap && (slipped(tap, t) || repeat || this._look(job))) { film.up(0, now, true); job.tap = null; return; }
+        const at = job.still && film.hand.at;
+        film.up(t && t.clientY, now);
+        if (tap) {
+          if (job.still && film.hand.at !== at) job.flipTap = { ...tap, at: now };
+          film.tap(); this._nod();
+        } else job.flipTap = null;
+        job.tap = null;
+        return;
+      }
       if (!job || !job.touch) return;
       const { touch } = job;
       job.touch = null;
       if (job.turn) job.book.drop();
-      const t = e.changedTouches[0];
+      if (!t || (!touch.moved && slipped(touch, t))) return;
       if (touch.moved && !job.book.moving && !job.book.can(1) && touch.y - t.clientY > OUT) { if (job.seen) this.fireAct(job.open ? 'close' : 'back'); else this.onButton(); return; } // 最后一页还往上划
-      if (!touch.moved && touch.tap) this._turn(job, this._y(t, touch) > 0 ? 1 : -1);
-      else if (!job.turn && touch.moved && Math.abs(t.clientY - touch.y) > 40) this._turn(job, t.clientY < touch.y ? 1 : -1);
+      if (!touch.moved && touch.tap && !repeat) {
+        const dir = this._y(t, touch) > 0 ? 1 : -1;
+        if (job.still && job.book.can(dir)) job.flipTap = { x: touch.x, y: touch.y, at: now };
+        this._turn(job, dir);
+      } else if (!job.turn && touch.moved && Math.abs(t.clientY - touch.y) > 40) {
+        job.flipTap = null;
+        this._turn(job, t.clientY < touch.y ? 1 : -1);
+      }
     },
     // 点在页上一样东西上：揭起来看，不翻页。先把正反两面画好，一步让一帧；画的时候翻走了就算了
     _look(job) {
