@@ -85,6 +85,19 @@ class ApiPlayDiceRunTest {
     }
 
     @Test
+    void healAcceptsOnlyTheTwoDocumentedBallModesWhenSupplied() {
+        for (String ball : new String[]{"", "x", "0", "3", "-1"}) {
+            AjaxResult reply = controller.runHeal("10", null, "99", "hp", "0", ball);
+            assertEquals(400, reply.get(AjaxResult.CODE_TAG));
+            assertEquals("DR_BAD_REQUEST", reply.get("errorCode"));
+        }
+        verifyNoInteractions(service);
+        assertSame(view, controller.runHeal("10", null, "99", "hp", "0", "2").get(AjaxResult.DATA_TAG));
+        verify(service).diceRunAct(MEMBER, TOPIC, null, 99L, "heal",
+                JsonNodeFactory.instance.objectNode().put("what", "hp").put("seq", 0).put("ball", 2));
+    }
+
+    @Test
     void forwardsWhichRollThePlayerSaw() throws Exception {
         http.perform(form(post("/api/play/check/run/nudge"), "at=mid&seq=0&rerolls=2").param("topicId", "10").param("sessionId", "99"))
                 .andExpect(status().isOk());

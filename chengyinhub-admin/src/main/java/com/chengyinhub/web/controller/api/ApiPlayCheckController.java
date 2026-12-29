@@ -240,7 +240,11 @@ public class ApiPlayCheckController extends BaseController {
     @PostMapping("/run/heal")
     public AjaxResult runHeal(String topicId, String activityId, String sessionId, String what, String seq, String ball) {
         ObjectNode args = args().put("what", what).put("seq", number(seq));
-        if (ball != null) args.put("ball", number(ball));
+        if (ball != null) {
+            Integer mode = number(ball);
+            if (mode == null || (mode != 1 && mode != 2)) return answered(() -> { throw badRequest(); });
+            args.put("ball", mode);
+        }
         return run(topicId, activityId, sessionId, "heal", args);
     }
 
