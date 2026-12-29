@@ -48,6 +48,24 @@ class ActivityPublishReviewModeServiceTest {
         });
     }
 
+    @Test
+    void longDescriptionUsesActualColumnCapacityWithoutTruncating() {
+        CmsActivityPublishRequest request = freeActivity();
+        String text = "字".repeat(500) + "🌱";
+        request.setDescription(text);
+        when(activities.selectDescriptionCapacity()).thenReturn(500L, 8000L);
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.publishActivity(request, 88L, "test", true));
+        verify(activities, never()).insertCmsActivity(any());
+        assertEquals(text, request.getDescription());
+
+        assertEquals(Long.valueOf(9L), service.publishActivity(request, 88L, "test", true));
+        ArgumentCaptor<CmsActivity> saved = ArgumentCaptor.forClass(CmsActivity.class);
+        verify(activities).insertCmsActivity(saved.capture());
+        assertEquals(text, saved.getValue().getDescription());
+    }
+
     private static CmsActivityPublishRequest freeActivity() {
         CmsActivityPublishRequest r = new CmsActivityPublishRequest();
         r.setName("免费夜跑");

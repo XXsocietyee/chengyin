@@ -22,6 +22,8 @@ public interface CmsActivityMapper
      */
     List<CmsActivity> selectActivitiesForSettlement();
 
+    Long selectDescriptionCapacity();
+
     /** 2026-11-13:商家发布的自由探索、由承办俱乐部开的场次,到点待结算(票款给发布商家)。 */
     List<CmsActivity> selectMerchantPublishedFreeExploreActivitiesForSettlement();
 

@@ -1333,6 +1333,18 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     public int selectActivityQuotaUsedByMemberId(Long memberId){
         return cmsActivityMapper.selectActivityQuotaUsedByMemberId(memberId);
     }
+
+    // 旧表能存 500 字。更长的输入按当前库的字符容量检查，避免非严格模式下静默截断。
+    private void requireDescriptionCapacity(String text) {
+        if (text == null || text.length() <= 500) return;
+        int length = text.codePointCount(0, text.length());
+        if (length <= 500) return;
+        Long capacity = cmsActivityMapper.selectDescriptionCapacity();
+        if (capacity == null || length > capacity) {
+            throw new ServiceException("活动说明暂时无法完整保存，请缩短后重试");
+        }
+    }
+
     /**
      * 活动发布
      * @param request CmsActivityPublishRequest
@@ -1404,6 +1416,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         activity.setUpdateTime(new Date());
 
         // 2. 插入活动记录
+        requireDescriptionCapacity(request.getDescription());
         int activityResult = cmsActivityMapper.insertCmsActivity(activity);
         if (activityResult <= 0) {
             throw new RuntimeException("创建活动失败");
@@ -1483,6 +1496,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         if (eventZone != null) {
             editable.setTimezone(eventZone.getId());
         }
+        requireDescriptionCapacity(request.getDescription());
         syncLiveActivityTickets(request, request.getId(), memberId, username);
         int rows = cmsActivityMapper.updateCmsActivityByOwner(editable);
         if (rows <= 0) {
