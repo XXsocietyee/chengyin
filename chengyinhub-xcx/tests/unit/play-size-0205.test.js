@@ -62,3 +62,49 @@ test('时段提醒和街道顺序保留现有倒计时、脚印，去掉已无�
   assert.doesNotMatch(clockCss, /\.pk-pill\b/)
   assert.doesNotMatch(streetCss, /\.step\.walked\b/)
 })
+
+test('换物四个位置共用同一份图形，交出物品取自己的图，其余取当前行', () => {
+  const base = 'pages/playkit/components/playkit-barter/index'
+  const file = path.join(__dirname, '../..', base + '.wxml')
+  const { compileWxml } = require('../../scripts/dice-shot/wxml')
+  const built = compileWxml(file, JSON.parse(read(base + '.json')).usingComponents, { wxs: () => 0 })
+  const src = read(base + '.wxml')
+  assert.equal((src.match(/class="stroke scallop"/g) || []).length, 1)
+  assert.deepEqual([...src.matchAll(/<template is="barterPic" data="{{pic:([^}]+)}}"/g)].map(m => m[1]),
+    ['item.pic', 'v.givenPic', 'item.pic', 'item.pic'])
+  assert.match(src, /<image wx:if="{{pic\.src}}"[^>]+src="{{pic\.src}}"[^>]+aria-hidden="true"/)
+  assert.match(src, /wx:elif="{{pic\.kind}}" class="sketch draw-{{pic\.kind}}"/)
+  assert.match(src, /wx:else class="sketch badge-letter" aria-hidden="true">{{pic\.glyph}}/)
+  assert.match(built, /"barterPic"/)
+})
+
+for (const name of ['shout', 'quiethold', 'typein']) {
+  test(name + ' 判对保留结果和继续按钮，不再为已停用的收卡排队，判错仍淡出', () => {
+    const base = 'pages/playkit/components/playkit-' + name + '/index'
+    const tasks = new Map()
+    let def
+    require('node:vm').runInNewContext(read(base + '.js'), {
+      Component: d => { def = d }, require: () => ({}), wx: { createSelectorQuery() {} },
+      setTimeout(fn, ms) { tasks.set(ms, fn); return ms },
+      clearTimeout(ms) { tasks.delete(ms) }
+    })
+    const data = { full: false }
+    const c = { ...def.methods, data, setData(p) { Object.assign(data, p) } }
+    const waves = []
+    const stage = { ring: bad => waves.push(bad), nudge: () => waves.push(true) }
+    c._result(stage, false, '错', '')
+    assert.equal(data.res.fade, false)
+    tasks.get(2200)()
+    assert.equal(data.res.fade, true)
+    tasks.get(500)()
+    assert.equal(data.res, null)
+    tasks.clear()
+    c._result(stage, true, '对', '完成')
+    assert.deepEqual(waves, [true, false])
+    assert.equal(data.res.ok, true)
+    assert.equal(data.res.t, '对')
+    const button = read(base + '.wxml').match(/<view wx:if="{{([^}]+)}}"[^>]*aria-label="继续"/)
+    assert.equal(button?.[1], name === 'quiethold' ? '!full && res.ok' : 'res.ok')
+    assert.equal(tasks.size, 0)
+  })
+}
