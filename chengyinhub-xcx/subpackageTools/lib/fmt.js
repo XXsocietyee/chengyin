@@ -29,6 +29,6 @@ function festival(c) {
 // 读写都走 app.sendRequest;code 200 才 resolve,其余把服务端回包(含 msg)交给 reject
 function req(app, url, data, method) {
   return new Promise((ok, no) => app.sendRequest({ url, data, method: method || 'GET', hideLoading: true, autoErrorToast: false,
-    header: { 'Content-Type': 'application/json' }, success: r => r && r.code == 200 ? ok(r.data) : no(r || {}), fail: r => no(r || {}) }));
+    header: { 'Content-Type': 'application/json' }, success: r => r && r.code == 200 ? ok(r.data) : no(r || {}), fail: (r, status) => no(Number(status) === 404 ? { code: 404 } : r || {}) }));
 }
 module.exports = { countdown, options, streak, festival, req };

@@ -86,6 +86,25 @@ class PetNpcChatFlagGateTest
     }
 
     @Test
+    void miniProgramFormUsesTheSameSwitchAndReply() throws Exception
+    {
+        String url = "/api/ai/npc/pet-chat";
+        String form = "application/x-www-form-urlencoded;charset=UTF-8";
+        mvc.perform(post(url).contentType(form).param("topicId", "10").param("text", "你好"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.why").value("off"));
+        verifyNoInteractions(pets);
+
+        flag("petNpcChat", "true");
+        mvc.perform(post(url).contentType(form).param("topicId", "10").param("text", "你好")
+                        .param("pet", "mian").param("stop", "3").param("v", "1"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.line").value("在呢。"))
+                .andExpect(jsonPath("$.data.ai").value(true));
+        verify(pets).say(eq(1001L), eq("10"), eq("你好"), eq("3"), anyLong());
+    }
+
+    @Test
     void withoutLoginNothingIsAsked()
     {
         flag("petNpcChat", "true");
