@@ -2210,6 +2210,7 @@ Page({
    *  出了屏的复位 —— 再滚回来要能重演一次,而不是「向下滚完再向上就没效果了」。 */
   _settleStory() {
     if (this._dicePageLate || (!this.data.chapStory.show && !this.data.chapterFull)) return;
+    if (this._dicePet?.avoid) this._dicePet.avoid();
     this._revealAt = Date.now();   // 显形开始:这之后一小会儿内的点击只落定文字(skipReveal)
     if (this.data.chapStory.barAway && !this.data.chapterFull) this.setData({ 'chapStory.barAway': false });   // 停下来,底栏弹回来(故事页没有这条底栏,停稳 64 毫秒才写,滑动里不来回写)
     const that = this;

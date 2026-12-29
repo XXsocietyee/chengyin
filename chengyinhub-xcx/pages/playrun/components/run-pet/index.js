@@ -199,9 +199,16 @@ Component({
         this._queued = false;
         if (!this._on || this._hid || d.ball || page._playDisposed) return;
         const q = page.createSelectorQuery(), mark = this._mark = {};
-        for (const sel of ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count']) q.selectAll(sel).boundingClientRect();
+        const stayOff = !!(page.data.dice?.stay && !page.data.dice.stay.on);
+        const sels = ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count', '.dc-body', '.dc-live .dc-field'];
+        for (const sel of sels) q.selectAll(sel).boundingClientRect();
+        if (stayOff) q.select('#dc-stay').boundingClientRect();
         q.exec(rows => {
           if (!this._on || this._hid || mark !== this._mark || this.data.ball || page._playDisposed || page !== current()) return;
+          const stayBox = stayOff ? rows[sels.length] : null;
+          const measured = stayBox
+            ? rows.slice(0, sels.length).map(list => (Array.isArray(list) ? list.filter(r => !(r && r.top >= stayBox.top - 1 && r.bottom <= stayBox.bottom + 1 && r.left >= stayBox.left - 1 && r.right <= stayBox.right + 1)) : list))
+            : rows.slice(0, sels.length);
           const { windowWidth, windowHeight } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
@@ -213,7 +220,7 @@ Component({
           const card = dice?.cards?.[page.data.nextNode?.nodeId], lead = dice?.leads?.[page.data.chapter?.id];
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
-          const clearance = require('./clearance.js')(rows, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
+          const clearance = require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
           if (clearance !== this.data.clearance) this.setData({ clearance });
         });
       });
