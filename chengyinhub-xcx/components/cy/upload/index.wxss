@@ -1,3 +1,4 @@
+@import "../../../style/spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-upload · 图片上传网格(DS §3.13)
  * 缩略与添加位 160×160rpx、圆角 sm;上传中转圈遮罩、失败保留位就地重试;
@@ -52,9 +53,8 @@
   border: 4rpx solid rgba(255, 255, 255, .35);   /* 暗遮罩上恒浅 ds-ok */
   border-top-color: #FFFFFF;                     /* ds-ok */
   border-radius: var(--cy-radius-pill);
-  animation: cy-upload-spin .8s linear infinite;
+  animation: cy-spin .8s linear infinite;
 }
-@keyframes cy-upload-spin { to { transform: rotate(360deg); } }
 
 .upload__mask--error { background: rgba(0, 0, 0, .62); }   /* ds-ok */
 .upload__err-txt {

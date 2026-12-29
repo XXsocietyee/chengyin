@@ -1,3 +1,4 @@
+@import "../../../style/spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-qr-voucher · QR 凭证(DS §5.9)
  * 统一 scene-full 外壳 + 永远浅色码卡 + 纯黑二维码 + 中性定位角 + 中心 logo 挖空。
@@ -83,7 +84,7 @@
   height: 56rpx;
   border: 6rpx solid var(--cy-color-text-primary); border-width: 6rpx 6rpx 2rpx 2rpx;
   border-radius: var(--cy-radius-pill);
-  animation: qr-spin .8s linear infinite;
+  animation: cy-spin .8s linear infinite;
 }
 /* —— 错误态:直接落在暗 scrim 上,不套白卡 ——
    占据原码卡那块区域(min-height 对齐 .qr__code 的 440rpx)并垂直居中。 */
@@ -221,9 +222,6 @@
 @keyframes qr-pop {
   from { transform: scale(.94); opacity: 0; }
   to   { transform: scale(1); opacity: 1; }
-}
-@keyframes qr-spin {
-  to { transform: rotate(360deg); }
 }
 
 /* isolated 组件内全局 .cy-pressed 进不来,必须本地定义一份。

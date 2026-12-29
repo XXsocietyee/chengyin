@@ -206,7 +206,10 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
   const css = read('pages/playkit/components/story-sheet/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
   assert.match(css, /\.sts--look \.sts__panel \{ animation: none; left: 15rpx; right: 15rpx; bottom: 15rpx;/, '悬浮卡,四角都圆;不再用旧的关键帧入场')
-  assert.equal((css.match(/@keyframes/g) || []).length, 2, '没有新增关键帧(原有 sts-dim / sts-rise 只给没有外观的页面)')
+  assert.ok(css.includes('@import "../../../../style/fade-in.wxss";'))
+  assert.match(css, /animation: cy-fade-in 360ms cubic-bezier\(0\.32, 0\.72, 0, 1\) both;/)
+  const frames = (css + read('style/fade-in.wxss')).match(/@keyframes [\w-]+/g)
+  assert.deepEqual(frames.sort(), ['@keyframes cy-fade-in', '@keyframes sts-rise'], '遮罩淡入与面板升起各一组')
   assert.match(require('../lib/play-wxml').playWxml(), /<view class="\{\{lookClass\}\}"><cy-story-sheet\n[\s\S]*?look="\{\{lookClass\}\}"\n\s*bind:close="closeStory"\n\/><\/view>/)
   // 开 / 关时序:开 = 先挂节点再下发长出命令;关 = 遮罩淡出 + 收回命令,380ms 后才卸
   let def = null

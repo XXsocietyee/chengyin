@@ -1,3 +1,4 @@
+@import "../../../style/spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 :host { display: block; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
@@ -82,9 +83,8 @@
   margin-bottom: var(--cy-space-3);
   border: 4rpx solid var(--cy-text-secondary); border-width: 4rpx 4rpx 1rpx 1rpx;
   border-radius: 50%;
-  animation: cy-empty-spin var(--cy-motion-spinner-cycle) linear infinite;
+  animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite;
 }
-@keyframes cy-empty-spin { to { transform: rotate(360deg); } }
 
 .cy-empty-title {
   font-size: var(--cy-font-body);

@@ -97,7 +97,7 @@ test('① cy-scene-sheet:有退场、按档位定速、不再占 keyframes', () 
 test('② 时间选择面板 / 轻提示:同档同曲线,计时器镜像', () => {
   const ds = strip(read('components/cy/date-sheet/index.wxss'))
   assert.match(ds, /ds-up var\(--cy-motion-sheet-in\) var\(--cy-ease-standard\)/)
-  assert.match(ds, /ds-fade-in var\(--cy-motion-sheet-in\) var\(--cy-ease-standard\)/)
+  assert.match(ds, /cy-fade-in var\(--cy-motion-sheet-in\) var\(--cy-ease-standard\)/)
   assert.match(read('components/cy/date-sheet/index.js'), /exitMotion\(250\)/)
   const ct = strip(read('components/cy/toast/index.wxss'))
   assert.match(ct, /\.ct \{[^}]*transition: opacity var\(--cy-motion-toast-out\)/)
