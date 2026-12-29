@@ -30,6 +30,7 @@ Component({
     ready() { this.triggerEvent('act', { type: 'pic-on', payload: { id: this._id } }); this._watch() },   // 列表里的图随时会新建：每张自己报到，页面回 link()
     detached() {
       this._gone = true
+      this._forgetCover()
       if (this._io) { this._io.disconnect(); this._io = null }
       this._halt()
       this._unseat()
@@ -73,7 +74,9 @@ Component({
     },
 
     _sync() {
-      const p = this.properties, n = M.norm(p.data), d = this.data, next = {}, src = p.off ? '' : n.src
+      const p = this.properties, n = M.norm(p.data), d = this.data, next = {}
+      if (n.id !== this._id) this._forgetCover()
+      const src = p.off || this._away ? '' : n.src
       if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; this._r = 0; this._first = false; next.fail = false; this._halt(); this._unbindWins(); this._unseat(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
       if (n.seen) this._sent = this._ended = true
       if (src !== this._src) { this._src = src; this._loaded = false; next.fail = false }   // 卸图(src 空)再装回:_full 还在,不重盖
@@ -90,6 +93,24 @@ Component({
       if (p.reduced) this._stopDrift()
       const after = () => { if (this.data.open) this._unbindWins(); if (this._near) this._drive(); this._note() }
       if (changed) this.setData({ src: v.src, fit: v.fit, box: v.box, open: v.open, fail: v.fail, wins: v.wins, fade: v.fade, go: v.go }, after); else after()
+    },
+    _forgetCover() {
+      if (this._coverIO) this._coverIO.disconnect()
+      this._coverIO = null
+      this._away = false
+    },
+    // 章顶图不走正文图片的 data-p。揭完才卸图，留足回滚时的取图距离，不动揭图的观察范围。
+    _watchCover() {
+      if (this._coverIO || !/-cover$/.test(this._id)) return
+      const margin = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight * 1.5
+      const io = this._coverIO = this.createIntersectionObserver({ thresholds: [0, 0.01] })
+      io.relativeToViewport({ top: margin, bottom: margin }).observe('.sp', r => {
+        if (this._gone || this._coverIO !== io) return
+        const away = r.intersectionRatio === 0
+        if (this._away === away) return
+        this._away = away
+        this._sync()
+      })
     },
     _watch() {
       if (this._gone) return
@@ -193,7 +214,9 @@ Component({
     },
     /** 图到了、也揭满了、人也到了,才算看过。每张只报一次 */
     _note() {
-      if (this._sent || this._gone || !this._loaded || !this._near || !this.data.open || !this.properties.show) return
+      if (this._gone || !this._loaded || !this.data.open) return
+      if (this._sent || (this._near && this.properties.show)) this._watchCover()
+      if (this._sent || !this._near || !this.properties.show) return
       this._sent = true
       this.triggerEvent('act', { type: 'pic-seen', payload: { id: this._id } })
       this._end()

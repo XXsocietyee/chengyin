@@ -5,7 +5,7 @@
      按钮翻页,不滑。qx-u1:左缘侧滑返回 = 退出同一出口(close),只从左缘起手。 -->
 <view class="album" wx:if="{{show}}"
       bindtouchstart="{{gs.edgeStart}}" bindtouchmove="{{gs.edgeMove}}" bindtouchend="{{gs.edgeEnd}}" bindtouchcancel="{{gs.edgeEnd}}"
-      bindtransitionend="{{gs.edgeSettle}}" data-glayer="1" data-close="close" data-rm="{{reducedMotion}}">
+      bindtransitionend="{{gs.edgeSettle}}" data-glayer="1" data-full="{{fullPlay}}" data-close="close" data-rm="{{reducedMotion}}">
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" self-result="{{true}}" back-label="退出" bind:back="close">
   <view class="gk {{gkInl ? 'gk--inl' : ''}} al-k {{fullPlay ? 'kit-full' : ''}} {{reducedMotion ? 'gk--reduced al-k--reduced' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>

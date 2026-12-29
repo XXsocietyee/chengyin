@@ -95,6 +95,28 @@ class PlayCompletedHistoryQueryTest {
     }
 
     @Test
+    void historyKeepsOnlyEarnedNineGridImagesAndOneCaption() {
+        ArrayNode blocks = (ArrayNode) snapshot.path("thoughtChapters").get(0).path("blocks");
+        ObjectNode grid = blocks.addObject().put("type", "gallery").put("layout", 9)
+                .put("key", "grid").put("altText", "图组").put("content", "discard");
+        ArrayNode cells = grid.putArray("images");
+        cells.addObject().put("url", "/first.png").put("line", "discard").put("secret", "discard");
+        cells.addObject().put("url", "/second.png");
+        ObjectNode hidden = grid.deepCopy();
+        hidden.putObject("when").put("op", "HAS_TAG").put("value", "unearned");
+        blocks.add(hidden);
+        blocks.add(grid.deepCopy().put("layout", 2));
+        JsonNode rows = data(read()).path("chapters").get(0).path("blocks");
+        assertEquals(4, rows.size());
+        JsonNode saved = rows.get(3);
+        assertEquals(9, saved.path("layout").asInt());
+        assertEquals("图组", saved.path("altText").asText());
+        assertEquals("/first.png", saved.path("images").get(0).path("url").asText());
+        assertEquals("/second.png", saved.path("images").get(1).path("url").asText());
+        assertFalse(saved.toString().contains("discard"));
+    }
+
+    @Test
     void controllerUsesAuthenticatedActorAndOriginalSessionArguments() {
         ApiPlayProgressController controller = spy(new ApiPlayProgressController());
         PlayHistoryQueryApplication queries = mock(PlayHistoryQueryApplication.class);

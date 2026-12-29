@@ -4,7 +4,7 @@
 //   seat   { id, name, h 多高, see 看不看得见, own 自己放那一张, map 有坐标, addr }   null = 没有下一站
 //   gate   空位整格在屏上、这一章的字也写完了        seatH  卡多高，罗盘卡写
 //   going  { id, state }：sent 刚点、wait 0.6 秒还没回、late 8 秒没回或者没发出去；null 没在等      beat 三个点亮到第几个
-const { active } = require('./dice-lead.js')
+const { active, usedPress } = require('./dice-lead.js')
 const { station } = require('./dice-next.js')
 const { PENDING_KINDS } = require('./story-tap.js')
 const { FADE_RPX } = require('./kit-aim.js')
@@ -155,6 +155,7 @@ const methods = {
     this._diceSet({ gate: false })
   },
   _seatGo(e) {
+    if (usedPress(this, e)) return
     const d = this.data, s = d.dice.seat
     if (!active(d)) { if (s) this.goStop(s.id); return }
     const { nodeid, ch } = ((e || {}).currentTarget || {}).dataset || {}
