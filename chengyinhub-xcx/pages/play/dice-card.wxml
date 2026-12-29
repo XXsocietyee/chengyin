@@ -1,7 +1,7 @@
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <template name="stopMap">
   <free-map wx:if="{{m.pin && mapOn}}" bind:stopguard="onStopGuard" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
-    stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead || m.player ? 'lead' : 'arrival'}}" pet="{{small ? null : m.petLook}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{m.petLook ? [150,64,40,64] : [80,48,44,48]}}"
+    stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead || m.player ? 'lead' : 'arrival'}}" pet="{{small ? null : m.petLook}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{m.petLook ? [150,88,76,64] : [80,48,44,48]}}"
     nodes="{{[m.pin]}}" center="{{m.pin}}" target="{{m.pin}}" scale="{{small ? 15 : 16}}" compact="{{small}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
     subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" reduced-motion="{{reducedMotion}}" accessibility-label="{{small ? m.name : m.mapTitle || m.name}}" />
 </template>

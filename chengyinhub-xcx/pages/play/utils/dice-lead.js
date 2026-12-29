@@ -312,7 +312,11 @@ function petLook(page, m) {
   if (!kit || !kit.art || !kit.art.petArt || !m.pet) return null
   const act = m.sniff ? 'sniff' : m.leadJump || m.arrived && m.carrying ? 'cheer' : m.arrived || !(m.u > 0) ? 'idle' : m.pet.lng > m.player.lng ? 'walkr' : 'walk'
   const { url, cols, w, h } = kit.art.petArt(kit.pets.idOf(page.data.dice.who || page.data.dice.pet), act, 'small'), f = POSE[act]
-  return { lat: m.pet.lat, lng: m.pet.lng, url, x: f % cols * w, y: Math.floor(f / cols) * h, w, h, item: m.carrying && m.carrying.img || '', top: !!m.arrived }
+  const still = !!(m.arrived || m.sniff || !(m.u > 0))
+  // 静止时若落在目的地南侧或东侧，往西北挪开，避开右下角腾讯地图标识；路过时不挪
+  const lat = still && m.pin && m.pet.lat <= m.pin.lat + 0.00012 ? m.pin.lat + 0.00018 : m.pet.lat
+  const lng = still && m.pin && m.pet.lng >= m.pin.lng - 0.00008 ? m.pin.lng - 0.00014 : m.pet.lng
+  return { lat, lng, url, x: f % cols * w, y: Math.floor(f / cols) * h, w, h, item: m.carrying && m.carrying.img || '', top: !!m.arrived, still }
 }
 // 到站卡接管地图时，把走到哪、宠物和叼着的东西一起交给它
 const WALK = ['player', 'path', 'pet', 'petLook', 'leadText', 'arrived', 'leadJump', 'sniff', 'carrying', 'u']
