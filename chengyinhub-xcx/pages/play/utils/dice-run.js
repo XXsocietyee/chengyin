@@ -366,7 +366,7 @@ function methods(req, tools) {
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
-    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) { const x = this.data.dice, on = x.veil && !(x.fold && x.scene === 'quiz') ? 1 : 0; if (this._diceG.v.value !== on) this._diceG.v.value = on }   // 支线题收起是自己淡 0.3 秒，不归它
+    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) this._diceVeilSky()
     if (diff['dice.seatH'] !== undefined) this._seatLay()
     if (this._lostEye && (diff['dice.scene'] || diff['dice.veil'] === false || diff['dice.lock'] === false)) this._watchLostItem()
   },
@@ -785,8 +785,15 @@ function methods(req, tools) {
   _diceFallSky() {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
-    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil ? 1 : 0) }
+    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil ? 1 : 0), on: this.data.dice.veil ? 1 : 0 }
     bindStyle(this, '.chfull__stage', PF.fallUpdater(this._diceG, look), {}, this._diceG.p)
+  },
+  /** 故事页收起、露出来：Skyline 只认共享变量。倒下立起过一次以后，行内的透明度盖不过它，支线题就透出底下的故事（12-28 真机）。支线题收放是 0.3 秒，别的一下子 */
+  _diceVeilSky() {
+    const g = this._diceG, x = this.data.dice, on = x.veil ? 1 : 0
+    if (g.on === on) return
+    g.on = on
+    g.v.value = x.fold && x.scene !== 'ending' && !this.data.reducedMotion ? wx.worklet.timing(on, { duration: 300, easing: wx.worklet.Easing.linear }) : on
   },
   _diceTip(v) {
     const g = this._diceG
