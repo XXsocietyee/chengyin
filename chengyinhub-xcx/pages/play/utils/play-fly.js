@@ -24,9 +24,42 @@ const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-
 const OSS_FILM = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-film/list-1/';   // 片子的清单另一份,只有掷骰的线取;换片子传 list-2,不覆盖
 const CN = '一二三四五六七八九十';
 const HOLD_WAIT = 3000;   // 分点那一屏最多为地图扣这么久
-let drew = null;   // 代码画好的那张底 { id, local, bleed }：同一条线、同一外观，再进页直接用，一块画布都不建
-/** 图文件都还在不在 */
-const there = (paths) => { const fs = wx.getFileSystemManager && wx.getFileSystemManager(); return !fs || !fs.access ? Promise.resolve(true) : Promise.all(paths.map((path) => new Promise((ok, no) => fs.access({ path, success: ok, fail: no })))).then(() => true, () => false); };
+// 只缓存四套外观最近的文件名和位置。跨页面复用前重查两个临时文件。
+const drew = new Map();
+let owner, pool;
+const account = p => JSON.stringify([p._playMember?.() ?? p._playOwner, p._capturePlayLoginContext?.().generation]);
+async function there(paths) {
+  try {
+    const fs = wx.getFileSystemManager?.();
+    if (!fs?.access || !paths.every(Boolean)) return false;
+    await Promise.all(paths.map(path => new Promise((success, fail) => fs.access({ path, success, fail }))));
+    return true;
+  } catch (_) { return false; }
+}
+function dropPool(group) {
+  if (!group) return;
+  if (pool === group) pool = null;
+  group.cancel?.();
+  for (const c of group.boards) c.width = c.height = 1;
+  group.boards.length = 0;
+}
+function join(page) {
+  const id = account(page);
+  if (owner !== id) { owner = id; drew.clear(); dropPool(pool); }
+  if (!pool) pool = { boards: [], users: 0, tail: Promise.resolve() };
+  if (page._flyPool !== pool) { page._flyPool = pool; pool.users++; }
+  return pool;
+}
+// 一次只借给一轮，直到两张图都导完。缩小归还底层像素，画布对象留给下一轮。
+function factory(group) {
+  let i = 0;
+  return (width, height) => {
+    const slot = i++, c = group.boards[slot];
+    if (!c) return group.boards[slot] = wx.createOffscreenCanvas({ type: '2d', width, height });
+    c.width = width; c.height = height;
+    return c;
+  };
+}
 const DICE_WAIT = 2000;   // 开了掷骰:清单最多等这么久,到点就用代码画的底
 // 不是玩法的配置段(服务端投影先写 hintChallenge,再 timer / leaderboard / multiplayer…;每站都开着):不能算成玩法(真机 12-19 第二轮「3 个玩法」)
 const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules', 'hintChallenge', 'backgroundMusic', 'present', 'timer', 'leaderboard', 'multiplayer'];
@@ -104,6 +137,7 @@ function methods() {
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
       this._stationMap = null; this._flyFor = id; this._flyTold = this._flyDrawn = false; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
+      if (this.data.dice?.on && !this.data.carol) join(this);
       const base = this._flyBase || OSS_MAPS;
       const ready = () => { this._flyTold = true; if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
       // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
@@ -189,26 +223,64 @@ function methods() {
       } catch (e) { fallback(true); }
       if (!(this.data.dice || {}).on) this._briefBg();
     },
-    /** 开了掷骰、清单取不到:照样有路线图。站点都带经纬度就照真的排,不然照先后排一条弯路;底用代码画,掷骰的时候就备着 */
-    _flyDraw() {
-      if (this._flyDrawn || this._playDisposed) return;
-      this._flyDrawn = this._flyTold = true; clearTimeout(this._flyLate);
-      const nodes = this.data.nodes || [], at = nodes.map(nodeLL), all = nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map((q) => [q.lng, q.lat]));
-      const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
+    /** 续玩只取清单。真正要飞时才为这一段画底，不让超时回调在正文后面补画。 */
+    _flyDraw(leg) {
+      if ((this._flyDrawn && !leg) || this._playDisposed || this._playLeft || this._isPlayAccountCurrent?.() === false) return;
+      this._flyTold = true; clearTimeout(this._flyLate);
+      if (!leg && this.data.dice?.on && !this.data.carol && this._orderFlies?.() === false) return;
+      this._flyDrawn = true;
+      const nodes = this.data.nodes || [], at = nodes.map(nodeLL);
+      const all = leg || (nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map(q => [q.lng, q.lat])));
+      const L = this._flyLayout = leg || (all && all.total > 60 ? all : RF.layoutFromOrder(nodes.length));
+      L.drawn = true;
       this._flyImg = this._flyLocal = this._flyFlat = ''; this._flyBleed = null;
       this._flyPatchKm();
-      const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
-      const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
-      const id = [this.data.topicId, look, L.W, L.H].concat(this._flyView()).join() + JSON.stringify(L.stopPts), put = (v) => { if (gone()) return; this._flyLocal = v.local; this._flyBleed = v.bleed; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': v.local, 'routeFly.bleed': this._flyUnder() }); };
-      const paint = () => require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
-          const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
-          if (gone()) { free(); return; }
-          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); drew = { id, local: a, bleed: { bleed, near: b, at } }; put(drew); }, (e) => { free(); bad(e); });
+      const group = join(this), view = this._flyView(), seed = String(this.data.topicId || '');
+      const look = String((this._look || {}).style || 'STARDUST').toLowerCase();
+      const id = [seed, look, L.W, L.H].concat(view).join() + JSON.stringify(L.stopPts);
+      const gone = () => this._playDisposed || this._playLeft || this._flyLayout !== L || this._flyPool !== group ||
+        pool !== group || owner !== account(this) || this._isPlayAccountCurrent?.() === false;
+      const rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
+      const put = v => {
+        if (gone()) return;
+        drew.delete(id); drew.set(id, v);
+        if (drew.size > 4) drew.delete(drew.keys().next().value);
+        this._flyLocal = v.local; this._flyBleed = v.bleed;
+        const f = this.data.routeFly;
+        if ((f.show || f.hold) && !f.img) this.setData({ 'routeFly.img': v.local, 'routeFly.bleed': this._flyUnder() });
+      };
+      const paint = async () => {
+        if (gone()) return;
+        const was = drew.get(id);
+        if (was && await there([was.local, was.bleed.near])) return put(was);
+        if (gone()) return;
+        drew.delete(id);
+        const land = await require.async('../../playkit/utils/fly-land.js');
+        if (gone()) return;
+        const { canvas, bleed, near, at, clear } = await land.bake({ L, look, seed, view, rest, make: factory(group) });
+        let finish;
+        const save = c => new Promise((ok, fail) => {
+          finish = ok;
+          wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: r => ok(r.tempFilePath), fail });
         });
-      try {
-        const was = drew && drew.id === id ? drew : null;
-        this._flyDrew = (was ? there([was.local, was.bleed.near]) : Promise.resolve(false)).then((ok) => (ok ? put(was) : paint())).catch(bad);
-      } catch (e) { bad(e); }
+        const free = () => {
+          if (group.cancel !== free) return;
+          group.cancel = this._flyExport = null;
+          canvas.width = canvas.height = near.width = near.height = 1;
+          if (finish) finish('');
+        };
+        group.cancel = this._flyExport = free;
+        try {
+          if (gone()) return;
+          const local = await save(canvas);
+          if (!local || gone()) return;
+          const close = await save(near);
+          if (close) put({ local, bleed: { bleed, near: close, at } });
+        } finally { free(); }
+      };
+      this._flyDrew = group.tail = group.tail.then(paint).catch(e => {
+        if (!gone()) this._flyWhy = 'land ' + (e && (e.message || e.errMsg));
+      });
     },
     /** 代码画的底摆在哪;星尘、城市再垫一张掷骰场景的远景:只用已经下好的,没有就是包里那张 */
     _flyUnder() { const l = this._look || {}, k = this._diceKit, far = k && k.behind && k.behind(String(l.style || 'STARDUST').toLowerCase(), String(l.palette || 'DEFAULT').toLowerCase()); return Object.assign({}, this._flyBleed, far ? { far } : {}); },
@@ -221,6 +293,10 @@ function methods() {
     },
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
+      if (this._flyExport) this._flyExport();
+      const group = this._flyPool; this._flyPool = null;
+      if (group && --group.users === 0) dropPool(group);
+      this._flatJob?.free();
       this._stationMap = this._stationPress = this._stationUsed = this._stationMotion = null;
       this._bareStation = null;
       this._stationPics?.files.clear();
@@ -501,6 +577,7 @@ function methods() {
         meters = Math.max(0, Math.round((RF.routeDist(L, b) - RF.routeDist(L, a)) * mpp));
       }
       const minutes = leg.minutes || Math.max(1, Math.round(meters / 80));
+      if (this.data.dice?.on && !this.data.carol && !L.baked && !this._flyImg) this._flyDraw(L);
       const name = stripNo((nxt && nxt.name) || '下一站');
       const look = this._look || {};
       const c = LC.colorsFor(look);

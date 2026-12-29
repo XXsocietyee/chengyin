@@ -16,7 +16,10 @@ test('每次加深 0.02，到 4.8 就停，最深 0.6；浅字压黑、深字压
 test('从 96 像素淡到 190 像素', () => assert.equal(B.gradient({ a: 0.12, to: [0, 0, 0] }), 'background-image:linear-gradient(rgba(0,0,0,0.12) 96px,rgba(0,0,0,0) 190px)'))
 
 /** 量图用的假画布：整张图一个颜色 */
-function canvas(color) { global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), createOffscreenCanvas: () => ({ getContext: () => ({ drawImage() {}, getImageData: (x, y, w, h) => ({ data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : color[i % 4])) }) }), createImage() { const im = { width: 780, height: 1688 }; setTimeout(() => (color ? im.onload() : im.onerror()), 1); return im } }) } }
+function canvas(color) { global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), createOffscreenCanvas: () => ({ getContext: () => ({ drawImage() {}, getImageData: (x, y, w, h) => ({ data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : color[i % 4])) }) }), createImage() { return { width: 780, height: 1688, set src(url) {
+    // 请求发出时就排好回调，退出清掉处理器之后仍然投递已排队的那一次。
+    if (url) setTimeout(color ? this.onload : this.onerror, 1)
+  } } } }) } }
 function page(style, palette, more) { const d = { dice: {}, chapter: {}, ...more }; return { _look: { style, palette }, data: d, put: (p) => Object.assign(d.dice, p) } }
 
 test('小程序里二十一套外观都够清楚：纯色的底不用压，街景上面本来就有一层暗的', async () => {

@@ -109,7 +109,8 @@ test('同进程站卡开题退出 5/10/15 次，画面尺寸不变，旧画布�
     await w.enter()
     await w.ready(1)
     await w.until(() => w.up().seat, '站卡')
-    await w.until(() => p._flyLocal, '路线底图导出')
+    assert.equal(p._orderFlies(), false)
+    assert.ok(!p._flyDrawn && !p._flyLocal, '续玩只读正文，不预烘路线底图')
     await sleep(130)
     const seat = d.dice.seat, card = d.dice.cards[seat.id]
     assert.ok(card.place && !card.done && !card.lead)
