@@ -15,6 +15,7 @@ function createAudioSession(wxApi) {
   const entries = new Map();   // ctx -> { kind, wasPlaying, interrupted }
   const awake = new Set();
   let hooked = false;
+  let interrupting = false;
   let desiredKeepOn = false;
   let confirmedKeepOn = false;
   let keepRequest = null;
@@ -30,6 +31,8 @@ function createAudioSession(wxApi) {
     try { ctx.pause(); } catch (e) {}
   }
   function resumeEntry(ctx, ent) {
+    // 页面先回前台时，等系统归还音频；期间再离开仍由 pauseEntry 取消续播。
+    if (interrupting) { ent.interrupted = true; return; }
     ent.wasPlaying = false;
     ent.interrupted = false;
     try { ctx.play(); } catch (e) {}
@@ -39,11 +42,17 @@ function createAudioSession(wxApi) {
     if (hooked) return;
     hooked = true;
     if (typeof api.onAudioInterruptionBegin === 'function') {
-      api.onAudioInterruptionBegin(() => entries.forEach((ent, ctx) => pauseEntry(ctx, ent, true)));
+      api.onAudioInterruptionBegin(() => {
+        interrupting = typeof api.onAudioInterruptionEnd === 'function';
+        entries.forEach((ent, ctx) => pauseEntry(ctx, ent, true));
+      });
     }
     if (typeof api.onAudioInterruptionEnd === 'function') {
       // 只恢复这一次打断造成的暂停;页面 onHide 的 pauseAll 不会被它顶回来
-      api.onAudioInterruptionEnd(() => entries.forEach((ent, ctx) => { if (ent.interrupted) resumeEntry(ctx, ent); }));
+      api.onAudioInterruptionEnd(() => {
+        interrupting = false;
+        entries.forEach((ent, ctx) => { if (ent.interrupted) resumeEntry(ctx, ent); });
+      });
     }
   }
 
