@@ -227,6 +227,7 @@ const methods = {
   },
   /** 记住视口里有哪些 .st-line(列表项进出视口时回调);行变了就落定一次 */
   _skyWatch() {
+    if (this._inkResume) this._inkResume();
     if (!this._sky || inactive(this) || typeof this.createIntersectionObserver !== 'function') return;
     this._skyUnwatch();
     this._skySeen = {};
@@ -234,6 +235,7 @@ const methods = {
     const observer = this._skyObserver = { receive: (res) => {
       if (!res || !res.id || io !== this._skyIO || inactive(this)) return;
       if (res.intersectionRatio > 0) this._skySeen[res.id] = 1; else delete this._skySeen[res.id];
+      if (this._inkIdle && (!Object.keys(this._skySeen).length || res.intersectionRatio > 0)) this._inkResume();
       clearTimeout(this._skyWatchT);
       this._skyWatchT = setTimeout(() => { if (!inactive(this)) this._settleStory(); }, 60);
     } };
@@ -257,6 +259,7 @@ const methods = {
     if (this._skyProbes) { this._skyProbes.forEach(detach); this._skyProbes.clear(); }
     if (inactive(this)) detach(this._skyMeasure);
     if (this._themeHidden && !gone(this)) {
+      if (this._inkPause) this._inkPause();
       stopDots(this);
       for (const axis of [this._skyGx, this._skyGy]) {
         if (axis) { cancel(axis); axis.value = 0; }
@@ -290,7 +293,7 @@ const methods = {
     let added = 0, left = ids.length;
     const done = () => {
       detach(job); probes.delete(job);
-      if (added && !stale()) this._settleStory();
+      if (added && !stale()) { if (this._inkIdle) this._inkResume(); this._settleStory(); }
     };
     probes.add(job);
     job.receive = (r) => {
