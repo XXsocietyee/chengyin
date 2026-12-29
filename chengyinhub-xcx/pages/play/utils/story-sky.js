@@ -295,8 +295,12 @@ const methods = {
       detach(job); probes.delete(job);
       if (added && !stale()) { if (this._inkIdle) this._inkResume(); this._settleStory(); }
     };
+    // 快滑后只用最新的补量。滚动框本身也可能永不回调。
+    if (d.dice?.on && !d.carol) { probes.forEach(detach); probes.clear(); }
     probes.add(job);
+    if (d.dice?.on && !d.carol) job.timer = setTimeout(done, 300);
     job.receive = (r) => {
+      clearTimeout(job.timer);
       const box = r && r[0];
       if (!box || !box.height || stale()) { done(); return; }
       job.receive = (q, id) => {
