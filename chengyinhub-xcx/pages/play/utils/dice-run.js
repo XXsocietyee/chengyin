@@ -175,7 +175,16 @@ function methods(req, tools) {
     this._taleCame()
     if ('runStartMode' in d) this._runStartMode = normalizeRunStartMode(d.runStartMode)   // 服务器记着的开局方式：定了就不再问
     if (typeof d.runStarted === 'boolean') this._runStartedFact = d.runStarted
-    if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
+    if (this.data.dice.on) {
+      const at = diceAt(d.routeState), reading = this._diceReading
+      if (this._plain || this.data.dice.lost) this._diceStopped()
+      else if (this._diceSeen !== at) {
+        // 到站已在读同局同版：只让节点刷新搭这一次。新操作的刷新仍独立。
+        if (reading && reading.at === at) reading.again = true
+        else this._diceStopped()
+      }
+      return
+    }
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
     this.setData({ dice: { on: true, ready: false, row: 4, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' } } } })
@@ -351,7 +360,16 @@ function methods(req, tools) {
     const at = url === plain.STATE ? diceAt(this._routeState) : ''
     const job = req(url, method, data, undefined, true)
     if (url !== plain.STATE) return job
-    return plain.readState(this, job).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
+    const reading = this._diceReading = { at }
+    const finish = r => {
+      if (this._diceReading === reading) {
+        this._diceReading = null
+        if (at && plain.verdict(r) === 'ok') this._diceSeen = at
+        else if (reading.again && !diceInactive(this)) this._diceStopped()
+      }
+      return r
+    }
+    return plain.readState(this, job).then(finish, e => { finish(); throw e })
   },
   _diceSet(patch) {
     if (this._playLeft || this._playDisposed || !this.data.dice.on) return   // 收掉以后才到的，不写
@@ -771,7 +789,7 @@ function methods(req, tools) {
     this._diceReleaseHost()
     this._dicePetOff()
     if (this._taleOn) { this._taleOn.due = false; this._taleLet() } this._tale = null
-    this._diceSeen = ''; this._diceStage = this._dice = this._diceP = null; this._diceWant = false
+    this._diceReading = null; this._diceSeen = ''; this._diceStage = this._dice = this._diceP = null; this._diceWant = false
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
   _dicePetOff() {
@@ -1075,7 +1093,7 @@ function methods(req, tools) {
       this._diceSet({ page: { ...d.page, ending: { ...d.page.ending, lostScene: d.lostScene } } })
     })
   },
-  _cardKitShown() { if (this._kitTurn) kitTurn(this, 'shown'); hero.move(this, false, false) },
+  _cardKitShown() { if (this._going?.state === 'late') this._goLook(this._going); if (this._kitTurn) kitTurn(this, 'shown'); hero.move(this, false, false) },
   _cardKitLeaving() { endKit(this); hero.move(this, true, !!(this.data.playKit || {}).readyForBase) },
   onCardBack(e) { this._cardKitLeaving(); return this.closePlayKit(e) },
   onCardSystemBack(e) {

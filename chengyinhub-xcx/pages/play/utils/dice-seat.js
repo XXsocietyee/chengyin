@@ -45,6 +45,7 @@ const methods = {
   _seatLay() {
     const d = this.data, x = d.dice
     if (!x || !x.on || this._playDisposed) return
+    if (this._going?.state === 'late') this._goLook(this._going)
     const laid = (this._quizLaid || {}).id; let to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid, (this._routeState || {}).routeMode === 'BRANCH_GRAPH')
     // 下一站在下一章、新章还没接进来：罗盘卡这时出不来，自己那张先别急着放，不然闪一下就换掉。真接不进来的，过一会儿照放
     const ch = (d.chapter || {}).id, far = to && to.chapterId != null && ch != null && !same(to.chapterId, ch) ? [ch, to.nodeId].join('|') : ''
@@ -213,7 +214,11 @@ const methods = {
     if (this._going !== g) return
     const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
     if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
-    if (g.arrival && g.state === 'late') return   // 重连不能把已显示的重试改回等待，吞掉这次点击
+    // 已提示重试：不轮询。迟到的回执由重新铺站或题面挂载收尾。
+    if (g.state === 'late') {
+      if (this._goT) { clearInterval(this._goT); this._goT = 0 }
+      return
+    }
     if (g.fell) {
       if (g.arrival && Date.now() - g.at < WAIT) return
       if (this._goT) { clearInterval(this._goT); this._goT = 0 }
