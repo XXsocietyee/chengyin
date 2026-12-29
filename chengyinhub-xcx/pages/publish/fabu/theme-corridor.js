@@ -123,7 +123,23 @@ const methods = {
   onCorridorStation(e) {
     const i = Number(e.currentTarget.dataset.i), k = Number(e.detail.value);
     const st = (this._corridorStations || [])[k];
-    if (st) { this._corridorPatch(i, (b) => { b.nodeId = st.id; b.phase = b.phase || 'enroute'; b.lat = Number(st.latitude) || b.lat; b.lng = Number(st.longitude) || b.lng; }); return; }
+    if (st) {
+      this._corridorPatch(i, (b) => {
+        b.nodeId = st.id;
+        b.phase = b.phase || 'enroute';
+        if (this.data.storyCarol) {
+          b.lat = Number(st.latitude) || b.lat;
+          b.lng = Number(st.longitude) || b.lng;
+          return;
+        }
+        // 换站时坐标必须成对来自新站；缺失时只按站号定位。
+        const point = storyCorridor.newBeat(st, b.id);
+        delete b.lat;
+        delete b.lng;
+        if (point.lat != null) { b.lat = point.lat; b.lng = point.lng; }
+      });
+      return;
+    }
     const b = this._corridor[i], id = b && b.id;
     pickLocation({ latitude: b && b.lat, longitude: b && b.lng, onPick: (poi) => {
       const j = (this._corridor || []).findIndex((x) => x.id === id);

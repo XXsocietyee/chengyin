@@ -690,3 +690,61 @@ test('F206 修改原模板，重选时读取新内容，取消编辑时复用原
   request('my-list').success({ code: 200, data: { rows: [next], total: 1 } })
   assert.equal(editor.data.tempList[0].title, next.title)
 })
+
+const partial = name => require('node:fs').readFileSync(require.resolve('../../pages/publish/fabu/' + name + '.wxml'), 'utf8')
+const voiceXml = partial('corridor-rows')
+const castXml = partial('cast-sheet')
+
+function newStory(t) {
+  const p = mount(t, fabu)
+  Object.assign(p.data.formData, { productType: 1, name: '合成主题', chapters: [] })
+  fire(p, topicXml, 'aria-label="添加章节"')
+  assert.equal(p.data.storyEditor.show, true)
+  fire(p, topicXml, 'bindinput="onStoryChapterNameInput"', 'input', { value: '合成章' })
+  return p
+}
+
+test('create2 从新章齿轮加六人，沿途语音改站后预览、完成和重开都不沿用旧站坐标', t => {
+  const p = newStory(t)
+  const gear = () => fire(p, topicXml, 'aria-label="章节设置"', 'tap', {}, p.data)
+  // 模拟存过草稿拿到站号，第二站无图无坐标，第三站只回了一个坐标。
+  const c = p.data.formData.chapters[0]
+  c.id = 1
+  c.nodes = [{ latitude: 1, longitude: 2 }, {}, { latitude: 3 }].map((props, i) =>
+    ({ ...props, id: i+1, _localId: 'n'+i, name: '站'+i }))
+  c.blocks = c.nodes.map((node,i) => ({ type: 'node', key: 'b'+i, nodeKey: node._localId }))
+  gear()
+  assert.equal(p.data.popChapter, true)
+  fire(p, topicXml, 'accessibility-label="本章角色"', 'change', { value: true })
+  for (let i = 0; i < 6; ++i) {
+    fire(p, topicXml, 'bindtap="addChapterCast"')
+    fire(p, castXml, 'class="cast-name"', 'input', { value: '角色'+i })
+    fire(p, castXml, 'aria-label="完成编辑角色"')
+    assert.equal(p.data.chapterCast.length, i+1, p.data.castEdit.errMsg)
+  }
+  assert.match(topicXml, /!chapterCast\[5\][^>]+bindtap="addChapterCast"/)
+  fire(p, topicXml, 'bindtap="addChapterCast"')
+  assert.equal(p.data.castEdit.show, false)
+  assert.equal(p.data.chapterForm.castIds.length, 6)
+  fire(p, topicXml, 'accessibility-label="本章沿途语音"', 'change', { value: true })
+  const edit = (selector, type, value) => fire(p, voiceXml, selector, type, { value }, { item: p.data.corridorView.rows[0] })
+  edit('aria-label="台词"', 'input', '合成台词')
+  edit('bind:change="onCorridorSpeaker"', 'change', 6)
+  let preview
+  stack = [p, { route: 'pages/play/index', data: { isPreview: true }, applyPreviewData(d) { preview = d } }]
+  for (const i of [1, 0, 2]) {
+    edit('bind:change="onCorridorStation"', 'change', i)
+    fire(p, topicXml, 'bindtap="previewStoryChapter"')
+    const [beat] = preview.chapters[0].corridorBeats
+    assert.equal(beat.nodeId, i+1)
+    assert.equal(beat.castId, p.data.chapterForm.castIds[5])
+    assert.deepEqual([beat.lat, beat.lng], i === 0 ? [1,2] : [undefined,undefined])
+  }
+  fire(p, topicXml, 'accessibility-label="完成章节设置"')
+  const saved = JSON.parse(p.data.formData.journeyStory).corridorBeats[0]
+  assert.equal(saved.nodeId, 3)
+  assert.ok(!('lat' in saved) && !('lng' in saved))
+  gear()
+  const [row] = p.data.corridorView.rows
+  assert.deepEqual([row.station, row.speaker, row.text], ['站2', '角色5', '合成台词'])
+})
