@@ -15,17 +15,33 @@ function load(path, e) {
   };
   e.im.onload = () => end(true); e.im.onerror = () => end(false); e.im.src = path;
 }
-function take(path, then) {
+function take(path, then, hold) {
   let e = kept.get(path);
-  if (e && e.ok) { then(e.im); return; }
+  const fresh = !e;
   if (!e) {
     pad = pad || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 });
-    e = { im: pad.createImage(), ok: false, wait: new Set([then]) };
+    e = { im: pad.createImage(), ok: false, users: 0, wait: new Set() };
     kept.set(path, e);
-    load(path, e);
-  } else e.wait.add(then);
-  // 离场只撤自己的回调，其他地方仍用这张图。
-  return () => e.wait.delete(then);
+  }
+  // 备图不持有。动作和站姿即使命中缓存，也要等最后一处放手才能卸。
+  if (hold) e.users++;
+  if (e.ok) then(e.im);
+  else {
+    e.wait.add(then);
+    if (fresh) load(path, e);
+  }
+  return () => {
+    if (hold) { hold = false; e.users--; }
+    e.wait.delete(then);
+  };
+}
+function trim() {
+  kept.forEach((e, path) => {
+    if (e.users || e.wait.size) return;
+    kept.delete(path);
+    e.im.onload = e.im.onerror = null;
+    e.im.src = '';
+  });
 }
 const on = () => { try { return (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform === 'android'; } catch (e) { return false; } };
-module.exports = { take: typeof wx !== 'undefined' && on() ? take : null, share: take, forget: () => { kept.clear(); pad = null; } };
+module.exports = { take: typeof wx !== 'undefined' && on() ? take : null, share: take, trim, forget: () => { kept.clear(); pad = null; } };

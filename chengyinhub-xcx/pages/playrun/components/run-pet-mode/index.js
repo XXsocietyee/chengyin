@@ -41,7 +41,7 @@ Component({
   },
   observers: {
     face(v) { if (v !== 'road' && v !== 'arrive') this._tied = 0; },   // 托盘拆了，下次重新绑
-    top(v) { if (this.data.on) this.tell('roof', v + 52); },   // 气泡最高只到「往哪走」那一排下面
+    'top, sink'(top, sink) { if (this.data.on) this.tell('roof', top + 52 + sink); },   // 气泡最高只到「往哪走」那一排下面
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pal, pet, reduced'() { if (this.data.on) { if (this.ground && this.ground !== lookOf(this.data.look)) this.quit(); this.paint(); } },
     data(d) { this.syncAsk(); this.pkFail((d || {}).touchFail); if (this.data.on && !this.coming) this.road(); },

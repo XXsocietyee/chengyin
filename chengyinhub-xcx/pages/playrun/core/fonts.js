@@ -7,7 +7,13 @@ const PAPER_ONLY = ['CyWenKai']; // 毛笔字每个主题都写，文楷只有�
 const of = (look) => fonts.filter((f) => look === 'paper' || !PAPER_ONLY.includes(f.name));
 
 // 回一个数组：装上的给字体名，没装上的给 null
-const loadFonts = (look) => Promise.all(of(look).map((f) => loadFont({ family: f.name, base: FONT_BASE, path: f.files[0].file, bytes: f.files[0].bytes })));
+function loadFonts(look) {
+  const clock = typeof getApp === 'function' && getApp()?.globalData?._firstClock;
+  if (clock) clock.mark('fonts');
+  const job = Promise.all(of(look).map((f) => loadFont({ family: f.name, base: FONT_BASE, path: f.files[0].file, bytes: f.files[0].bytes })));
+  if (clock) job.then(names => clock.mark(names.every(Boolean) ? 'fontsReady' : 'fontFallback'), () => clock.mark('fontFallback'));
+  return job;
+}
 
 // ---------- 题里画在画布上的手写字：字体没到先空着，到了再写 ----------
 const WAIT = 2500; // 最多等多久（毫秒）。怎么定的见 docs/dice-audit/q-face/字体.md

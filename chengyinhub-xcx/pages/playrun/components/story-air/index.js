@@ -6,6 +6,7 @@ const { createEngine } = require('./engine.js');
 const clock = require('./clock.js');
 const flash = require('./flash.js');
 const sky = require('./sky.js');
+const styles = require('./styles.js');
 const LEAD = 60;   // 先把那道闪电摆好，隔这么久再亮
 
 Component({
@@ -28,26 +29,19 @@ Component({
   },
   methods: {
     _unbindSky() {
-      const bound = this._skyBound;
-      if (!bound || !bound.length) return;
-      if (typeof this.clearAnimatedStyle === 'function') {
-        bound.forEach((sel) => { try { this.clearAnimatedStyle(sel); } catch (_) { /* 老基础库没有 */ } });
-      }
-      this._skyBound = [];
+      styles.free(this);
+      this._lit = null;
     },
     _bindSky(air, list) {
       this._unbindSky();
       if (!sky.isSky(this) || !air) return;
       const { clock: c, rest } = sky.ensure();
-      const bound = [];
       list.forEach((item) => {
         const up = sky.updaterFor(air, item.k, c, rest);
         if (!up) return;
         const sel = '.sa__k-' + item.k;
-        this.applyAnimatedStyle(sel, up);
-        bound.push(sel);
+        styles.bind(this, sel, up);
       });
-      this._skyBound = bound;
     },
     _build() {
       if (!this._up) return;

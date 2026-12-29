@@ -34,19 +34,25 @@ function createAir({ world, page, sky, bank }) {
       if (id !== job) { no(new Error('换了')); return; }
       if (!keep) drop(c);
       ok(r.tempFilePath);
-    }, fail: no });
+    }, fail: (e) => { if (id === job) drop(c); no(e); } });
   });
   const rest = () => new Promise((ok) => { timer = setTimeout(ok, GAP); });
 
   /** 一条能一直往左走的：先画一圈，再接着铺够长；纱直接染在上面 */
   async function strip(W, H, k, y, h, kind, draw) {
-    const T = M.TILE[k], span = W * T.n, wide = span + W + M.LEFT * 2, ring = canvas(span / 2, h / 2), c = canvas(wide / 2, h / 2), x = c.getContext('2d'), r = ring.getContext('2d');
-    r.scale(0.5, 0.5); draw(r, span, h);
-    for (let at = M.LEFT - span; at < wide; at += span) x.drawImage(ring, at / 2, 0, span / 2, h / 2);
-    drop(ring);
-    x.save(); x.scale(0.5, 0.5); x.translate(0, -y); x.globalCompositeOperation = 'source-atop'; K.veil(x, wide, H, kind); x.restore();
-    const u = await save(c, false, sky());
-    if (sky()) strips[k] = { c, y, h, wide };
+    const T = M.TILE[k], span = W * T.n, wide = span + W + M.LEFT * 2;
+    // 已经知道两头的尺寸时，首剪沿用刚画好的那张。之后只留画法，尺寸变了再用同一种子重画。
+    function paint() {
+      const ring = canvas(span / 2, h / 2), c = canvas(wide / 2, h / 2), x = c.getContext('2d'), r = ring.getContext('2d');
+      r.scale(0.5, 0.5); draw(r, span, h);
+      for (let at = M.LEFT - span; at < wide; at += span) x.drawImage(ring, at / 2, 0, span / 2, h / 2);
+      drop(ring);
+      x.save(); x.scale(0.5, 0.5); x.translate(0, -y); x.globalCompositeOperation = 'source-atop'; K.veil(x, wide, H, kind); x.restore();
+      return c;
+    }
+    const c = paint(), keep = sky() && !!edge;
+    const u = await save(c, false, keep);
+    if (sky()) strips[k] = { c: keep ? c : null, paint, y, h };
     return { u, y, h };
   }
   /** 两张闪电并排：整片亮，加一道分叉的（5506、5511–5514）。读字的那一段压到字还看得清 */
@@ -137,12 +143,18 @@ function createAir({ world, page, sky, bank }) {
     if (used && edge && used.air.k === 'sky' && used.cut !== edge.top + ',' + edge.bottom) { const [a, b, c, d] = used.by; bank.drop(name(a)); clear(); key = ''; me.sync(a, b, c, d); return; }   // 两头让的变了：剪过的那几片对不上，重来
     if (!sky() || !strips || !edge || !air || air.k !== 'sky') return;
     const now = edge.top + ',' + edge.bottom; if (now === cut) return; cut = now;
-    const row = bands(edge, H), add = {};
+    const sources = Object.values(strips);
+    try { await clip(id, now, air, bands(edge, H), H); }
+    finally { for (const s of sources) if (s.c) { drop(s.c); s.c = null; } }
+  }
+  async function clip(id, now, air, row, H) {
+    const add = {};
     for (const k of Object.keys(strips)) {
       const s = strips[k]; add[k] = Object.assign({}, air[k]);
       for (const e of ['top', 'bottom']) {
         const half = row.length / 2, part = e === 'top' ? row.slice(0, half) : row.slice(half), y0 = Math.max(s.y, Math.floor(part[0].y)), y1 = Math.min(s.y + s.h, H, Math.ceil(part[half - 1].y + part[half - 1].h));
         if (y1 - y0 < 2) { delete add[k][e]; continue; }
+        if (!s.c) s.c = s.paint();
         const c = canvas(s.c.width, y1 - y0), x = c.getContext('2d'); x.drawImage(s.c, 0, (y0 - s.y) / 2, s.c.width, (y1 - y0) / 2, 0, 0, s.c.width, y1 - y0);
         const id2 = x.getImageData(0, 0, c.width, c.height), d = id2.data;
         for (let y = 0; y < c.height; y += 1) {

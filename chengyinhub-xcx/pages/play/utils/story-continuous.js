@@ -9,6 +9,7 @@
  *   4. 前几章始终实渲染(静态、不显形、图片懒加载);不做整章占位 —— 1211 DevTools 实测跳回第 1 章时占位不放开,整屏空白。
  * 详见 docs/handoff/STORY-FLOW-1211.md。
  */
+const storyGrid = require('./story-grid.js')
 const storyResume = require('./story-resume.js')
 const storyPrint = require('./story-print.js')
 const chapterTrail = require('./chapter-trail.js')
@@ -30,7 +31,7 @@ function priorCards(cards, currentId, nodes, history, dice) {
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn) {
+function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn, carol) {
   const items = []
   const list = nodes || []
   const text = (t, who, key) => String(t || '').split(/\n+/).forEach((x) => {
@@ -66,7 +67,10 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn) {
     else if (after && (b.type === 'voice' || b.type === 'thought')) items.push({ kind: b.type, src: b, who: b.who, text: applyStoryVars(b.content || '', vars) })   // 掷骰：playrun/story/voice.js 接着摆
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
     else if ((b.type === 'image') && b.url) items.push({ kind: 'image', url: String(b.url), altText: String(b.altText || '') })
-    else if (b.type === 'gallery' || b.type === 'dream') (b.images || []).filter((im) => im && im.url).forEach((im) => items.push({ kind: 'image', url: String(im.url), altText: '' }))
+    else if (!carol && b.type === 'gallery' && b.layout === 9) {
+      const grid = storyGrid(b)
+      if (grid) items.push(grid)
+    } else if (b.type === 'gallery' || b.type === 'dream') (b.images || []).filter((im) => im && im.url).forEach((im) => items.push({ kind: 'image', url: String(im.url), altText: '' }))
     else if (b.type === 'divider') items.push({ kind: 'divider' })
   }
   if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content, '', b.key) })
@@ -100,8 +104,8 @@ function priorView(cards, currentId, nodes, opts) {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
     const frozen = o.frozen && o.frozen.chapters.find(ch => sameId(ch.id, id))
-    const items = frozen ? chapterItems(frozen, o.frozen.nodes, null, null, false, null, true, o.castOn)
-      : chapterItems(c, rows, o.vars || null, o.mine, o.bk, o.after, o.dice, o.castOn)
+    const items = frozen ? chapterItems(frozen, o.frozen.nodes, null, null, false, null, true, o.castOn, o.carol)
+      : chapterItems(c, rows, o.vars || null, o.mine, o.bk, o.after, o.dice, o.castOn, o.carol)
     if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
@@ -229,7 +233,7 @@ const methods = {
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
     const dice = active(d), frozen = dice && this._currentCompletedHistory && this._currentCompletedHistory()
     const castOn = !d.carol && !!(this._cast || d.cast?.on)
-    const list = priorView(d.chapterCards, chap.id, d.nodes, { dice, frozen, castOn, history: dice && this._historyReadAttempted ? frozen && frozen.nodes : this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
+    const list = priorView(d.chapterCards, chap.id, d.nodes, { dice, frozen, castOn, carol: d.carol, history: dice && this._historyReadAttempted ? frozen && frozen.nodes : this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
     list.forEach(c => {
       if (d.dice && d.dice.on) this._dicePics(c.items, c.id)
       if (storyPrint.enabled(d)) c.t = storyPrint.text(c.t)
@@ -264,7 +268,8 @@ const methods = {
       return
     }
     const it = itemAt(this.data, p)
-    if (!it || it.kind !== 'image' || !it.url || it.url !== o.u) return
+    const url = it && (it.kind === 'grid' ? it.urls[0] : it.kind === 'image' && it.url)
+    if (!url || url !== o.u) return
     if (batch) {
       if (it.far !== !!o.far) batch[p + '.far'] = !!o.far
       if (o.h > 0 && it.h !== o.h) batch[p + '.h'] = o.h
@@ -361,4 +366,4 @@ const methods = {
   },
 }
 
-module.exports = { saidParas, sayOnce, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }
+module.exports = { storyGrid, saidParas, sayOnce, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }

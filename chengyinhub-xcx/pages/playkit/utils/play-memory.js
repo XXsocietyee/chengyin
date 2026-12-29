@@ -8,7 +8,7 @@
 //   都做:平面图离屏画布 + 解出的底图(_flatImgObj,雷达下次重画时再建)、出发页烘好的天空 dataURL(没在屏上时)、
 //         预取到本地的飞越底图路径引用;
 //   被盖住的游玩页:正文图全卸(_imgSleep(true),onShow 已有 _imgSleep(false) 装回);
-//   在屏上的游玩页、level ≥ 10 或 iOS:前几章(chapterPrior)的图全卸(走 _imgFar 校验路径,不留空位),滚回去再装。
+//   在屏上的游玩页、level ≥ 10 或 iOS:前几章(chapterPrior)的远图卸下(走 _imgFar 校验路径,不留空位),滚回去再装。
 // 只调用页面上已有的方法 / 字段,不改正文、玩法、动画的代码(那三块归 sky-wp-a/b/c)。
 
 const scale = require('../../../utils/canvas-scale.js');
@@ -33,9 +33,23 @@ function priorImagesFar(page) {
   const prior = (page.data && page.data.chapterPrior) || [];
   let n = 0;
   prior.forEach((c, ci) => (c && c.items || []).forEach((it, i) => {
+    if (!page.data.carol && it && it.pic && (page._picAll || []).some(c => !c._gone && c._near && c._id === it.pic.id)) return;
     if (it && it.kind === 'image' && it.url && !it.far) { page._imgFar({ p: 'chapterPrior[' + ci + '].items[' + i + ']', u: it.url, far: 1, h: it.h || 0 }); n++; }
   }));
   return n;
+}
+
+// 已交给题目的下载仍要走完。只在没有题目时清预取，只有明确的严重告警停动画。
+function quiet(page, level) {
+  const critical = level >= 15;
+  if (!page._quizNow && page._quizQuit) page._quizQuit();
+  if (critical && page._airRest) page._airRest(true);
+  const child = (c, sel) => c && c.selectComponent && c.selectComponent(sel);
+  const stage = page._diceStage || child(page, '#diceStage');
+  const shell = child(stage, '#q-shell') || child(page, '#qShell');
+  [child(stage, '#pet'), child(shell, '.qs__pet')].forEach(pet => {
+    if (pet && pet.restMemory) pet.restMemory(critical);
+  });
 }
 
 /** 对一个游玩页执行释放;返回做了什么(给测试 / 诊断) */
@@ -43,6 +57,7 @@ function relieve(page, level, top) {
   const did = [];
   if (!page || page._playDisposed) return did;
   freeCanvas(page); did.push('canvas');
+  if (page.data && !page.data.carol) quiet(page, level);
   const si = page.data && page.data.storyIntro;
   if (si && si.bg && !si.show) { page.setData({ 'storyIntro.bg': '' }); did.push('introBg'); }
   if (!top) { if (typeof page._imgSleep === 'function') { page._imgSleep(true); did.push('sleep'); } return did; }

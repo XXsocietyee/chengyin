@@ -49,14 +49,14 @@ function createSheets(o) {
         if (e.im !== im) return;
         if (!got) { im.onerror(); return; }
         e.im = got; thaw(got); e.ok = true;
-      });
+      }, true);
     });
   }
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
   function still() {
     if (!o.still) return null;
     if (!one && o.take) {   // 站着的这张也从共用的那份拿
-      const q = one = { im: null, ok: false }, use = p => { if (p && one === q) q.cancel = o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }); };
+      const q = one = { im: null, ok: false }, use = p => { if (p && one === q) q.cancel = o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }, true); };
       if (/^http/.test(o.still)) pending(q, o.store.get(o.still), use); else use(o.still);
     }
     if (!one) {
