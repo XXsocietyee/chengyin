@@ -9,15 +9,27 @@ function importedHandlers(file, wxml) {
   const source = S.maskWxmlComments(wxml);
   const names = new Set();
   const uses = text => [...text.matchAll(/<template\s+is=["']([\w-]+)["']/g)].map(m => m[1]);
+  if (!source.includes('<import')) return names;
+  const definition = /<template\s+name=["']([\w-]+)["']\s*>([\s\S]*?)<\/template>/g;
+  const local = new Map();
+  const root = source.replace(definition, (_, name, body) => { local.set(name, body); return ''; });
+  const pendingLocal = uses(root);
+  const active = new Set();
+  while (pendingLocal.length) {
+    const name = pendingLocal.pop();
+    if (active.has(name)) continue;
+    active.add(name);
+    if (local.has(name)) pendingLocal.push(...uses(local.get(name)));
+  }
   for (const [, rel] of source.matchAll(/<import\s+src=["']([^"']+)["']/g)) {
     const target = path.resolve(path.dirname(file), rel);
     if (!fs.existsSync(target)) continue;
     const text = S.maskWxmlComments(fs.readFileSync(target, 'utf8'));
     const templates = new Map();
-    for (const [, name, body] of text.matchAll(/<template\s+name=["']([\w-]+)["']\s*>([\s\S]*?)<\/template>/g)) {
+    for (const [, name, body] of text.matchAll(definition)) {
       templates.set(name, body);
     }
-    const pending = uses(source);
+    const pending = [...active].filter(name => !local.has(name));
     while (pending.length) {
       const name = pending.pop();
       const body = templates.get(name);
@@ -31,6 +43,22 @@ function importedHandlers(file, wxml) {
     }
   }
   return names;
+}
+
+// 沿调用所在的分支找最近的绑定。其它方法里的局部导入和被形参遮住的导入都不算。
+function usesImport(node, alias, start, pos, bound = false) {
+  if (node.params?.some(p => p.name === alias) || node.param?.name === alias) bound = false;
+  if (node.type === 'BlockStatement' || node.type === 'Program') {
+    const decl = node.body.find(s => s.id?.name === alias || s.declarations?.some(d => d.id.name === alias));
+    if (decl) bound = decl.start === start;
+  }
+  if (node.type === 'CallExpression' && node.start === pos) return bound;
+  for (const field of Object.values(node)) {
+    for (const child of Array.isArray(field) ? field : [field]) {
+      if (child?.type && child.start <= pos && pos < child.end && usesImport(child, alias, start, pos, bound)) return true;
+    }
+  }
+  return false;
 }
 
 // 跟随页面调用的外部函数：helper.fn(this) → page.selectComponent('#id') → child.method()。
@@ -53,6 +81,7 @@ function componentCalls(files) {
       if (id) ids.set(id, ids.has(id) ? null : base + '.js');
     }
     if (!ids.size) continue;
+    let host;
     for (const match of source.matchAll(/\bconst\s+(\w+)\s*=\s*require\(['"](\.[^'"]+)['"]\)/g)) {
       if (!code.startsWith('const', match.index)) continue;
       const [, alias, rel] = match;
@@ -65,7 +94,10 @@ function componentCalls(files) {
       const ast = S.parseJavaScript(body).body;
       const exported = ast.find(n => n.expression?.left?.object?.name === 'module'
         && n.expression.left.property?.name === 'exports')?.expression.right;
-      for (const [, name] of calls) {
+      host ||= S.parseJavaScript(source);
+      for (const call of calls) {
+        const name = call[1];
+        if (!usesImport(host, alias, match.index, call.index)) continue;
         if (!exported?.properties?.some(p => p.shorthand && p.key.name === name)) continue;
         const fn = ast.find(n => n.type === 'FunctionDeclaration' && n.id.name === name);
         const page = fn?.params[0]?.name;
