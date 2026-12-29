@@ -8,6 +8,32 @@ const of = (look) => fonts.filter((f) => look === 'paper' || !PAPER_ONLY.include
 
 // 回一个数组：装上的给字体名，没装上的给 null
 function loadFonts(look) {
+  const pages = typeof getCurrentPages === 'function' && getCurrentPages();
+  const page = pages && pages[pages.length - 1];
+  if (!page?.data?.dice?.on || !page._readFrame || page.data.carol || page._fontReleased) return install(look);
+  // 分包入口、故事总控、舞台都来取。只排一份，一律不反过来卡住开局或正文。
+  if (page._fontJob) return page._fontJob;
+  const ready = new Promise(resolve => {
+    page._fontFrame = () => {
+      const d = page.data, scene = d.dice.scene;
+      const reading = ['boot', 'read', 'off', 'story'].includes(scene);
+      if (reading && (d.order !== 'read' || !d.chapterFull || !d.chapterParas?.length ||
+          d.chWait || d.chEnter || d.loading || d.bootHold || d.enterIn?.on || d.dice.veil ||
+          d.storyIntro?.show || d.routeFly?.show || d.chapterGate?.show || !(d.kitReady || d.kitGrace))) return;
+      page._fontFrame = null;
+      // 续玩等进场动画结束，再让出一帧。开局不等正文。
+      setTimeout(resolve, reading ? 32 : 0);
+    };
+    if (page.data.dice.scene !== 'boot') page._fontFrame();
+  });
+  page._fontJob = ready.then(() => {
+    page._fontReleased = true;
+    return page._playDisposed || page._playLeft || !page.data.dice.on ? [] : install(look);
+  });
+  return page._fontJob;
+}
+
+function install(look) {
   const clock = typeof getApp === 'function' && getApp()?.globalData?._firstClock;
   if (clock) clock.mark('fonts');
   const job = Promise.all(of(look).map((f) => loadFont({ family: f.name, base: FONT_BASE, path: f.files[0].file, bytes: f.files[0].bytes })));
