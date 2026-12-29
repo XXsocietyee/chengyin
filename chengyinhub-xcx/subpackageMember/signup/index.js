@@ -462,6 +462,7 @@ Page({
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
+    if (appGlobal._firstClock && !item.wCarol) appGlobal._firstClock.mark('navigate');
     this._navigating = true;
     wx.navigateTo(require('../../utils/loading.js').nav({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
       fail: () => { this._playedIntro = false; } }));
@@ -615,6 +616,7 @@ Page({
     if (item.wGate) { toast(xmasGate.OPEN_DAY + '开放，到时这里就能开始'); return; }
     const kind = item.kind === 'activity' ? 'activity' : 'topic';
     if ((item.wEnter || item.wSoft) && ds.go && typeof setTimeout === 'function') { this._enterGo(item, kind); return; } // 开了掷骰的主题走进场;没开的照旧往下
+    if (ds.go && kind === 'topic' && !this._navigating && wx.getAccountInfoSync && !xmasGate.isCarol(item.ownerId)) require('../../utils/first-open.js').start('wallet');
     // 2026-10-28「开始游戏」(data-go):按钮填满 → 票卡往前冲出 → 黑色铺满,再进游戏;减动效直接进
     if (!ds.go || this.data.reduced || typeof setTimeout !== 'function') { this._openTicket(item, kind); return; }
     if (this._navigating) return;
@@ -1240,6 +1242,7 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     if (this.data.flipped) { this.setData({ flipped: false }); this._glassFlip(); }
+    const clock = wx.getAccountInfoSync && require('../../utils/first-open.js').start('wallet');
     this._enterKey = item.wKey;
     const valid = () => {
       const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
@@ -1250,6 +1253,7 @@ Page({
     const go = () => {
       this._enterGoing = false;
       if (!valid()) { this._enterDrop(); return; }
+      if (clock) clock.mark('passReady');
       this._enter.go(target.url, plain);
     };
     if (this._enter) { go(); return; }

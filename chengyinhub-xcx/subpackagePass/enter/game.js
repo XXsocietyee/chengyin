@@ -176,8 +176,10 @@ function create(page, { note, done, away }) {
     const base = { gl, w: W, h: H, dpr, make, touch: hand.touch, rest: rest.rest, at: note.at, keep: note.keep, W, H }
     ground = base.land = Land.create({ gl, W, H, unit: kit.LANDS || 6, look: note.look.toLowerCase(), pal: note.pal || 'default', image: () => cv.createImage(), pen: make, rest: rest.rest })
     note.keep = null   // 票夹算好的那几串数，用完就放掉
+    page._firstClock?.mark('backAssets')
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, cache: note.cache, cancelled: () => dead || fallback, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead || fallback) return
+    page._firstClock?.mark('backReady')
     o.page = note.page
     o.buddy.live = o.buddy.now = live
     const readyHalf = await kit.back(o)

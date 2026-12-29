@@ -166,8 +166,11 @@ function create(page) {
     const pic = await shot({ deck: page._glass, make, cancelled: gone, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
     if (gone()) return
     const cache = {}
+    const clock = getApp().globalData?._firstClock
+    if (clock) clock.mark('frontAssets')
     const more = await stuff({ style, kit, cache, cancelled: gone, half: 'front', pal, who: pet, gl, canvas, W, H, make, rest: let_ })
     if (gone()) return
+    if (clock) clock.mark('frontReady')
     got = true
     soon()
     const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, touch: hand.touch, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
@@ -229,6 +232,7 @@ function create(page) {
   /** 画布换不上来：收掉它，这一下照短版进 */
   function missed(url, fall, id, by) { stay(); if (valid(id)) short(url, fall, by) }
   function act(o) {
+    getApp().globalData?._firstClock?.mark('flight')
     let heatBy = 0, ask = null, bad = false
     // 正文包到就能交接。骰子和局状态在后半段并行等；预热只借转场的时间。
     const ready = (t) => {
@@ -270,6 +274,7 @@ function create(page) {
     R.give(note)
     // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
     const app = getApp().globalData
+    if (app._firstClock) app._firstClock.mark('navigate')
     app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
     app.enterTicket = saved
     if (app.enterTicket && near) app.enterTicket.near = near   // 左右两张票露出来的那一截：护照合上的时候跟着底一起浮出来
