@@ -10,6 +10,17 @@ function methods() {
   return {
   /** 订阅网络状态的回调里调:恢复联网且有挂着的重读就补一次 */
   _netBack(off) {
+    if (!off && !this._playDisposed && this.data?.dice?.on && !this.data.carol && this._picOff) {
+      // 断网折起的图等原图已取到才露出来。换章、退出后的回包不能写回旧位置。
+      for (const key in this._picOff) if (this._picOff[key] === 2) delete this._picOff[key];
+      (this.data.chapterParas || []).forEach(({ pic, url }, i) => {
+        if (!pic?.gone || !url || typeof wx.getImageInfo !== 'function') return;
+        wx.getImageInfo({ src: url, success: ({ path }) => {
+          if (!path || this._playDisposed || this._playLeft || this.data.chapterParas?.[i]?.pic !== pic || !pic.gone) return;
+          this.setData({ ['chapterParas[' + i + '].pic']: { ...pic, src: path, gone: false } }, () => this._dicePicLink());
+        } });
+      });
+    }
     if (off || !this._netReload || this._themeHidden) return;
     this._netReload = false;
     this.loadData(false);
