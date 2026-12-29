@@ -70,7 +70,10 @@ function create(page, { note, done, away }) {
   function tired() { if (note.short && note.go && !again && now() - since > R.WAIT) { again = true; set({ again }) } }
   function poke() {
     again = false; since = now(); asks = askAt = 0; set({ again })
-    if ((page.data.loading || page.data.emptyTip) && page.reloadPlay) page.reloadPlay(); else if (page._diceTell) page._diceTell('stopped')
+    const d = page.data, dice = d.dice || {}
+    if ((d.loading || d.emptyTip) && page.reloadPlay) page.reloadPlay()
+    else if (!landed && dice.on && !dice.ready && !dice.plain && !page._dice && page._diceFetch) page._diceFetch()
+    else if (page._diceTell) page._diceTell('stopped')
   }
   /** 还有请求在路上 */
   const more = () => { const d = page.data, run = page._diceSoon; return !!d.loading || !!d.emptyTip && retry(d) || !!(run && run.busy) }

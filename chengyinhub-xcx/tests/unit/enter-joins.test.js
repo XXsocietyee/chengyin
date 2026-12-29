@@ -70,12 +70,25 @@ test('继续游戏：按钮在哪、这张票都带过去；手机号、入场�
 
 /* ---------- 故事页那半 ---------- */
 /** 盖着图等的那一条路（画布那条路等的是同一个 ready、more）。钟是假的 */
-function cover(t, data) {
+function cover(t, data, button) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] }); const keep = global.wx; t.after(() => { global.wx = keep }); global.wx = { createOffscreenCanvas: () => ({}) }
   const log = [], page = { data: Object.assign({ loading: true, order: 'enter', dice: { on: true, ready: true } }, data), setData(o) { for (const [k, v] of Object.entries(o)) if (k.startsWith('enterIn.')) (this.data.enterIn = this.data.enterIn || {})[k.slice(8)] = v; else this.data[k] = v }, selectComponent: () => null, _diceFail: () => log.push('换按钮版'), reloadPlay() { log.push('再读'); this.data.emptyTip = ''; this.data.loading = true } }
-  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic: 'a', go: { x: 1, y: 2, w: 3, h: 4 } }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
+  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic: 'a', go: button || { x: 1, y: 2, w: 3, h: 4 } }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
   return { page, log, g, go: (ms) => { for (let n = 0; n < ms; n += 50) t.mock.timers.tick(50) } }
 }
+test('盖图重试：骰子包没回话，点再试一次重新取包，保留票和已读局', t => {
+  const c = cover(t, { loading: false, dice: { on: true, ready: false } }, { x: 100, y: 600, w: 170, h: 40 })
+  const run = c.page._diceSoon = { over: true }
+  c.page._diceFetch = () => c.log.push('取包')
+  c.go(8200)
+  assert.equal(c.page.data.enterIn.again, true)
+  c.g.tap(150, 610); c.g.tap(150, 610)
+  assert.deepEqual(c.log, ['取包'])
+  assert.equal(c.page._diceSoon, run)
+  c.page.data.dice.ready = true; c.go(100)
+  assert.deepEqual(c.log, ['取包', '落地'])
+})
+
 test('正文读了 11 秒才来：一直盖着，不在第 8 秒撤成黑底的加载页；按钮的条一直在', (t) => {
   const c = cover(t); c.go(11000); assert.deepEqual(c.log, []); assert.deepEqual(c.page.data.enterIn.bar, { x: 1, y: 2, w: 3, h: 4 }); c.page.data.loading = false; c.go(100); assert.deepEqual(c.log, ['落地'])
 })

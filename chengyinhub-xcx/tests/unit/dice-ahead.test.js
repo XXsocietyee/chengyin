@@ -13,10 +13,11 @@ const asyncIn = (dir) => Object.assign((id) => { throw new Error('unexpected req
 const vm = require('../helpers/ui-sandbox-vm.js')
 const pause = () => new Promise((r) => setImmediate(r))
 
-function wallet(hold) {
+function wallet(hold, clock) {
   const asks = []; let config
   const box = { getApp: () => ({ globalData: {}, getUserID: () => 'a', getImgUrl: (x) => x, getPageSize: () => 10, getTotalPage: (n, s) => Math.ceil(n / s), getRequestErrorMessage: (r, m) => m, sendRequest: (r) => { if (!/seat-invitations/.test(r.url)) asks.push(r) } }),
     Page: (p) => { config = p }, setTimeout: () => 1, require: asyncIn('subpackageMember/signup'), wx: { showToast() {}, navigateTo() {} }, console }
+  if (clock) Object.assign(box, { setTimeout, clearTimeout })
   if (hold) box.require.async = hold
   vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(X, 'subpackageMember/signup/index.js'), 'utf8'), box)
   const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)) }); page.setData = (p) => Object.assign(page.data, p)
@@ -33,6 +34,24 @@ test('票夹：有开了掷骰的票就取一次，切出去再回来不再取',
 test('票夹：没有这种票不取；回来以后多了一张才取', async () => {
   got.length = 0; const w = wallet(); w.page.onLoad({}); w.give(0, [ticket(1), ticket(2, false)]); await pause(); assert.equal(w.page.data.ticketList.length, 2); assert.deepEqual(got, [])
   const n = w.asks.length; w.page.onHide(); w.page.onShow(); w.give(n, [ticket(1), ticket(3, true)]); await pause(); assert.deepEqual(got, [ENTRY])
+})
+
+test('开始游戏超时后点原按钮重试，旧分包回调不接管新一轮', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const w = wallet(() => new Promise(() => {}), true), p = w.page
+  p.onLoad({}); w.give(0, [ticket(1, true)])
+  const xml = fs.readFileSync(path.join(X, 'subpackageMember/signup/index.wxml'), 'utf8')
+  const event = xml.match(/class="wl-start [^>]*bindtap="([^"]+)"/)[1]
+  const tap = () => p[event]({ currentTarget: { dataset: { index: 0, go: 1 } } })
+  const calls = [], pending = []
+  p._enterLoad = () => new Promise(done => pending.push(() => { p._enter = { go: url => calls.push(url) }; done() }))
+  tap(); t.mock.timers.tick(20250)
+  assert.equal(p.data.enterAgain, true)
+  tap(); pending[0](); await pause()
+  assert.deepEqual(calls, [])
+  pending[1](); await pause()
+  assert.equal(calls.length, 1)
+  assert.match(calls[0], /registrationId=1&/)
 })
 
 test('票夹列表已到：骰子分包没回话，正文和玩法也已经开始取', () => {
