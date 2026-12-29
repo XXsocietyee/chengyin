@@ -23,8 +23,31 @@ function mount(t) {
   const page = { ...definition.methods, data: { ...definition.data }, setData(p) { Object.assign(this.data, p); } };
   definition.lifetimes.attached.call(page);
   const reply = (n, data, statusCode = 200) => calls[n].success({ statusCode, data });
-  return { page, calls, reply, switchTo(id) { user = id; definition.pageLifetimes.show.call(page); } };
+  return { page, calls, reply, detach() { definition.lifetimes.detached?.call(page); },
+    attach() { definition.lifetimes.attached.call(page); }, switchTo(id) { user = id; definition.pageLifetimes.show.call(page); } };
 }
+
+test('城市日课离页后旧响应不写界面、不再拉格子，同账号重挂可重读', async t => {
+  const { page, calls, reply, detach, attach } = mount(t);
+  detach();
+  const writes = [];
+  const render = page.setData;
+  page.setData = patch => writes.push(patch);
+  reply(0, { code: 200, data: { answered: true } });
+  reply(1, { code: 200 });
+  reply(2, { code: 200 });
+  await tick();
+  assert.equal(writes.length, 0);
+  assert.equal(calls.length, 3);
+  page.setData = render;
+  attach();
+  assert.equal(calls.length, 6);
+  reply(3, { code: 200, data: { no: 2 } });
+  reply(4, { code: 200 });
+  reply(5, { code: 200 });
+  await tick();
+  assert.equal(page.data.q.no, 2);
+});
 
 test('旧服务只回 HTTP 404，城市日课也收起，不留忙碌或重试提示', async t => {
   const { page, reply } = mount(t);

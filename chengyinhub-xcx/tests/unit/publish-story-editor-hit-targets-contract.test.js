@@ -99,3 +99,17 @@ test('create2 撤销、章节名和短分支选项都保留 44px，站点撤销�
     assert.match(target, /min-width:\s*44px/)
   }
 })
+
+test('故事流和章节设置的预览、完成沿用全站按钮高度和行高', () => {
+  const xml = fs.readFileSync(WXML, 'utf8')
+  const css = fs.readFileSync(WXSS, 'utf8')
+  const buttons = xml.match(/<cy-btn\b[^>]*class="ed-foot__b"[^>]*>/g) || []
+  assert.equal(buttons.length, 4)
+  for (const tag of buttons) assert.doesNotMatch(tag, /\b(?:style|size)=/)
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const [, selectors, declarations] of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors.split(',').some(s => /\.(?:ed-touch|ed-foot(?:__b)?|story-editor(?:__sheet)?|pop-chapter-settings)\s*$/.test(s))) continue
+    assert.doesNotMatch(declarations, /--cy-(?:btn-h|leading-normal|btn-font-size)\s*:/, selectors)
+    if (selectors.includes('.ed-foot__b')) assert.doesNotMatch(declarations, /(?:^|;)\s*(?:line-|min-|max-)?height\s*:/)
+  }
+})

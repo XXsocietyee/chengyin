@@ -561,7 +561,7 @@ function track(page, put) {
         })
       }
     }
-    const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
+    const maps = !!(!d.diceReview && !page._chapterReadCursor && (d.fmStyleReady || d.dice.on && d.fmStyleReady === false) && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
     put({ maps, mini: maps && above && observedStation ? { id: lead.id, ch: lead.ch } : null })
   }
   let timer = null
