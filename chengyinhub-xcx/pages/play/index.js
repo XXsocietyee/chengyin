@@ -2968,6 +2968,7 @@ Page({
     if (value == null || value === '' || !this._isPlayAccountCurrent()) return false;
     const idx = Number(value);
     const card = Number.isInteger(idx) && (this.data.chapterCards || [])[idx];
+    if (!card) return false;
     if (card && this.data.storyGate && card.chapterLocked) { this._openChapterLockedCard(card); return true; }   // 自由探索:锁定的章打开锁卡
     if (this._scrollToChapter(card)) return true; const history = this._currentCompletedHistory();   // STORY-FLOW 1211:已铺在流里的章直接滚过去
     const frozen = card && history && history.chapters.find(chapter => chapter.id === String(card.id));
