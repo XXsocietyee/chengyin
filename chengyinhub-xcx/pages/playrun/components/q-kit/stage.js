@@ -11,8 +11,9 @@ function offscreen(w, h) {
   if (inWx()) canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
   else if (page) canvas = page.createElement('canvas');
   if (!canvas) return null;
-  canvas.width = w;
-  canvas.height = h;
+  // 微信创建时已经定了尺寸。同值再写也会重置画布。
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
   return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }) };
 }
 
@@ -69,7 +70,8 @@ function stage(canvas, opts) {
     },
   };
   if (o.type === 'webgl') {
-    const attrs = Object.assign({ alpha: true, premultipliedAlpha: true, antialias: false }, o.attrs);
+    // 题面按绘制顺序叠加，不做深度测试。需要深度的调用者仍可显式开启。
+    const attrs = Object.assign({ alpha: true, premultipliedAlpha: true, antialias: false, depth: false }, o.attrs);
     try {
       st.gl = canvas.getContext('webgl', attrs) || null;
     } catch (_) {
