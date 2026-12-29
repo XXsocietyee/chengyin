@@ -16,9 +16,14 @@ function wrapParaLimit(page) {
       if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);
       if (lim !== page.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
     }
-        if (page.data.bootHold && patch) {
+    if (page.data.bootHold && patch) {
       if (patch.chapterFull === true || patch.showFinish === true || (patch.storyIntro && patch.storyIntro.show) || patch.emptyTip) patch = Object.assign({}, patch, { bootHold: false });
       else if (patch.loading === false && !page._bootHoldT) page._bootHoldT = setTimeout(() => { if (!page._playDisposed && page.data.bootHold) page.setData({ bootHold: false }); }, 3500);
+    }
+    // 正文、出发页和断网重试都不依赖玩法包。掷骰的空底不算正文，保留原进场顺序。
+    if (patch && !page.data.kitReady && !page.data.kitGrace && !page.data.carol && !patch.carol &&
+        (patch.chapterFull && patch.chapterParas && patch.chapterParas.length || patch.storyIntro && patch.storyIntro.show || patch.nodeFailure)) {
+      patch = Object.assign({}, patch, { kitGrace: true });
     }
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
