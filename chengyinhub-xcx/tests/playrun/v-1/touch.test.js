@@ -1,6 +1,6 @@
 'use strict';
 // node chengyinhub-xcx/tests/playrun/v-1/touch.test.js —— 真外壳 + 真题组件，在无头浏览器里用手指点、抽、圈、划，按外壳的按钮交，一直走到「继续」。
-const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const assert = require('assert');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const PIC = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="%23657"/></svg>';
@@ -20,12 +20,15 @@ const CASES = [
   ['table', 'survival', (k) => { const L = k.L, y = (i) => L.body + L.rows[i].y + L.rows[i].h / 2; return [[[60, y(0)], [120, y(0)], [260, y(0)]], [[80, y(1)]], [[80, y(3)]]]; }],
 ];
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), html = path.join(os.tmpdir(), `v1t-${process.pid}.html`), built = buildPage(__dirname); fs.writeFileSync(html, (built.html || built).replace(/https:\/\/sample\.test\//g, 'https://sample.test/'));
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const built = buildPage(__dirname), html = built.html || built;
   const V = require('./kits.js'); let n = 0;
   for (const [name, look, plan] of CASES) for (const [w, h] of name === 'table' || look === 'paper' || look === 'stardust' ? [[390, 844], [320, 568]] : [[390, 844]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }), errs = []; p.on('pageerror', (e) => errs.push(e.stack));
     await p.route(/^https?:/, (r) => (/sample\.test/.test(r.request().url()) ? r.fulfill({ body: decodeURIComponent(PIC.split('utf8,')[1]), contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
-    await p.goto('file://' + html); await p.evaluate(HAND);
+    await p.setContent(html);
+    assert.ok(await p.evaluate(() => location.protocol !== 'file:' && typeof window.SHOT?.open === 'function'), '触摸用例应在不读取本地文件的页面加载真实组件');
+    await p.evaluate(HAND);
     const run = (f, ...a) => p.evaluate(f, ...a), acts = () => run(() => SHOT.live.acts.map((x) => x.payload)), wait = (ms) => run(async (m) => { await SHOT.to(SHOT.t + m); }, ms);
     await run((o) => SHOT.open(o), { scene: `${name}-open`, look, pal: 'default', w, h }); await wait(3200); assert.strictEqual(await run(() => GO()), '', '还没选就有按钮');
     const go = async () => { for (const P of await run(`(${plan})(SHOT.live.kid())`)) await run((q) => STROKE(q), P); };
@@ -45,5 +48,5 @@ const CASES = [
     await run(() => document.querySelector('.qs__go.is-in').click()); await wait(900); assert.strictEqual(await run(() => SHOT.live.done.first), false); assert.deepStrictEqual(errs, []);
     await p.close(); n += 1; console.log(`✓ ${name} ${look} ${w}×${h}：点、交、断网重试、错了重选、收场`);
   }
-  await b.close(); fs.unlinkSync(html); console.log(`${n} 项全过`);
+  await b.close(); console.log(`${n} 项全过`);
 })().catch((e) => { console.error(e); process.exit(1); });
