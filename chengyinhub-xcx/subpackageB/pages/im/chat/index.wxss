@@ -1,3 +1,4 @@
+@import "../../../../style/shimmer.wxss";
 @import '../../../../style/merchant-light-scope.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .card:not(.cy-pressed),
@@ -205,21 +206,17 @@ page { background: var(--cy-bg-page); }
 .rcard-img--loading {
   background: linear-gradient(90deg, var(--cy-color-skeleton-base) 25%, var(--cy-color-skeleton-highlight) 37%, var(--cy-color-skeleton-base) 63%);
   background-size: 400% 100%;
-  animation: rcard-shimmer 1.4s var(--cy-ease) infinite;
+  animation: cy-sk 1.4s var(--cy-ease) infinite;
 }
 .rcard-sk-line {
   height: 24rpx;
   border-radius: var(--cy-radius-sm);
   background: linear-gradient(90deg, var(--cy-color-skeleton-base) 25%, var(--cy-color-skeleton-highlight) 37%, var(--cy-color-skeleton-base) 63%);
   background-size: 400% 100%;
-  animation: rcard-shimmer 1.4s var(--cy-ease) infinite;
+  animation: cy-sk 1.4s var(--cy-ease) infinite;
 }
 .rcard-sk-line--title { width: 60%; height: 51rpx; }
 .rcard-sk-line--sub { width: 35%; height: 38rpx; margin-top: var(--cy-legacy-6); }
-@keyframes rcard-shimmer {
-  0%   { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
 
 /* 位置卡使用统一图标库。 */
 .location-icon {

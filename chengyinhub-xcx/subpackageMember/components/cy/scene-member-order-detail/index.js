@@ -1117,7 +1117,7 @@ Component({
             // 场次开始后后端仍允许建队(队员中途重组),但「附近的队伍」只列开始前的队伍 ⇒ 开始后只建仅邀请队伍。
             const teamModeValue = info.cmsActivity ? Number(info.cmsActivity.teamMode) : 0;
             const startRaw = info.cmsActivity && info.cmsActivity.startDate ? String(info.cmsActivity.startDate) : '';
-            const startMs = startRaw ? Date.parse(startRaw.indexOf('T') > 0 ? startRaw : startRaw.replace(/-/g, '/')) : NaN;
+            const startMs = datetime.toTimestamp(startRaw);
             // 已完成的订单(路线走完 / 已核销)不再出「和队友一起出发」
             info.teamOpen = Number(info.ownerType) === 2 && Number(info.registrationStatus) === 2
               && info.orderStateKey !== 'completed'

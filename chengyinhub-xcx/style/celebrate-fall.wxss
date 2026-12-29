@@ -1,0 +1,4 @@
+@keyframes cy-celebrate-fall {
+  0% { transform: translateY(-60rpx) rotate(0); opacity: 1; }
+  100% { transform: translateY(1280rpx) rotate(560deg); opacity: 0; }
+}

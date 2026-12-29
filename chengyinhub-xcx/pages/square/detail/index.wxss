@@ -1,3 +1,4 @@
+@import "../../../style/like-pop.wxss";
 @import '../../../style/merchant-light-scope.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cy-spr:not(.cy-pressed),
@@ -376,12 +377,7 @@ page { background: var(--cy-bg-page); }
 .detail .actions .act--like.is-bursting .act-ico {
   animation: cy-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both;
 }
-/* 2026-12-05 弹簧原型 §9:与 cy-post-card 的 pc-like-pop 统一 —— 弹到 1.32 再落位,弹跳档 450ms(原 .8 → 1.18 → 1 / 220ms) */
-@keyframes cy-like-pop {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.32); }
-  100% { transform: scale(1); }
-}
+/* 2026-12-05 弹簧原型 §9:与 cy-post-card 共用 cy-like-pop —— 弹到 1.32 再落位,弹跳档 450ms(原 .8 → 1.18 → 1 / 220ms) */
 
 .detail .actions .act--favorite.is-bursting .act-ico {
   animation: cy-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both;

@@ -31,17 +31,21 @@ function hasReducedMotionGuard(definition, wxml, wxss) {
 
 function hasOneShotStableMotion(wxss) {
   // L04-105:.cs__halo / .cs__confetti 在 wxml 里没有节点,连同 cs-ring / cs-confetti-* 已删
-  const animatedRules = (wxss.match(/\.cs__(?:mark|copy|facts|actions)[^{]*\{[^}]*animation:[^}]+\}/g) || [])
-    .filter(rule => /animation:\s*cs-/.test(rule))
+  if (!wxss.includes('@import "../../../../style/result-mark.wxss";')) return false
+  const animatedRules = [...wxss.matchAll(/\.cs__(mark|copy|facts|actions)\s*\{[^}]*animation:\s*([\w-]+)[^}]*\}/g)]
+    .filter(([, part, name]) => name === (part === 'mark' ? 'rs-pop' : 'cs-' + part))
+  const frames = wxss + fs.readFileSync(path.join(ROOT, 'style/result-mark.wxss'), 'utf8')
   const keyframeEndsVisible = (name) => {
-    const start = wxss.indexOf(`@keyframes ${name}`)
+    const start = frames.indexOf(`@keyframes ${name}`)
     if (start < 0) return false
-    const next = wxss.indexOf('@keyframes ', start + 1)
-    const block = wxss.slice(start, next < 0 ? wxss.length : next)
+    const next = frames.indexOf('@keyframes ', start + 1)
+    const block = frames.slice(start, next < 0 ? frames.length : next)
     return /100%\s*\{[^}]*opacity:\s*1/.test(block)
   }
-  return animatedRules.length >= 4
-    && animatedRules.every(rule => /\bboth\b/.test(rule) && !/\binfinite\b/.test(rule))
+  return new Set(animatedRules.map(m => m[1])).size === 4
+    && animatedRules.every(([rule]) => /\bboth\b/.test(rule) && !/\binfinite\b/.test(rule))
+    && keyframeEndsVisible('rs-pop')
+    && keyframeEndsVisible('cs-facts')
     && keyframeEndsVisible('cs-copy')
     && keyframeEndsVisible('cs-actions')
 }

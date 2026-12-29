@@ -1,3 +1,5 @@
+@import "../../../style/sheet-rise.wxss";
+@import "../../../style/sheet-down.wxss";
 @import "../../../style/fade-out.wxss";
 @import "../../../style/fade-in.wxss";
 @import "../../../style/reduced-motion.wxss";
@@ -37,7 +39,7 @@
   border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
   padding: 0 var(--cy-page-x) env(safe-area-inset-bottom);
   box-sizing: border-box;
-  animation: ds-up var(--cy-motion-sheet-in) var(--cy-ease-standard);  /* T3:浮层出入=slow+减速收尾 */
+  animation: cy-rise var(--cy-motion-sheet-in) var(--cy-ease-standard);  /* T3:浮层出入=slow+减速收尾 */
 }
 .ds-pop::before {
   content: "";
@@ -59,9 +61,9 @@
 .ds--reduced-motion .ds__mask { animation: none; }
 
 /* 退场:show 置 false 后 JS 挂 .ds--closing 播完再卸载(见 index.js 的 exitMotion(250))。
-   进场 ds-up 用 slow(350)、退场比进场快 —— DS 文档3 §B.1「进场慢、退场快」。 */
+   进场 cy-rise 用 sheet-in(300)、退场比进场快 —— DS 文档3 §B.1「进场慢、退场快」。 */
 .ds--closing { pointer-events: none; }
-.ds--closing .ds-pop { animation: ds-down var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
+.ds--closing .ds-pop { animation: sh-down var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
 .ds--closing .ds__mask { animation: cy-fade-out var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
 
 /* 复刻 .pop-top(2026-09-24 CU-M-149 起与 cy-sheet 头部同构:标题在左、✕ 在右上角) */
@@ -130,8 +132,6 @@
   color: var(--cy-color-action-secondary-fg-on-dark);
 }
 
-@keyframes ds-up      { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes ds-down    { from { transform: translateY(0); }    to { transform: translateY(100%); } }
 
 /* 同上:isolated 下全局 .cy-pressed 无效;遮罩只减淡不位移。 */
 .cy-pressed { opacity: .88; }
