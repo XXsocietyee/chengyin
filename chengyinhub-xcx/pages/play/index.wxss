@@ -15,9 +15,9 @@
 @import "./proto-rows.wxss";
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
 .drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.chprior__fold:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L07 */
-.story-grid__cell:not(.cy-pressed), .net-tap:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.fsec__more:not(.cy-pressed), .fx-prow:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.chprior__fold:not(.cy-pressed), /* r17-L07 */
+.story-grid__cell:not(.cy-pressed), .net-tap:not(.cy-pressed),
+.fsec__more:not(.cy-pressed), .fx-prow:not(.cy-pressed),
 .cast-back:not(.cy-pressed), .cast-title:not(.cy-pressed), .ccard__play:not(.cy-pressed), .cstart__go:not(.cy-pressed), .chfull__opt:not(.cy-pressed), .chfull__vrow:not(.cy-pressed), .hud2-line:not(.cy-pressed), .nxd__t:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
@@ -607,8 +607,6 @@ page { background: var(--cy-color-bg-page); }
 .gp2__right-h{ gap:12rpx; color:#4ADE80; } /* ds-ok 游玩页状态绿(原型 --green-l,单色契约 PLAY_STATE_COLORS) */ /* ds-ok 同 .gp2__reveal 字面值 */
 .gp2__right-frag{ display:flex; gap:6rpx; padding:20rpx 23rpx; background:#1E2028; } /* ds-ok 同 .gp2__input 底色 */
 .gp2__right-k{ color:#99A1AF; } /* ds-ok 次级字色 */ /* ds-ok 同 .gp2__reveal 字面值 */
-.gp2.has-atmo .gp2__right-reveal,
-.gp2.has-atmo .gp2__right-v{ color:var(--atmo-text); }
 .gp2.has-atmo .gp2__right-frag{ background:var(--atmo-control); }
 .gp2.has-atmo .gp2__right-k{ color:var(--atmo-muted); } /* ds-ok Figma 实测(用户裁决字面值) */ /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__hint{ margin-top:15rpx; color:#B7B7B7; } /* ds-ok Figma 实测(用户裁决字面值) */ /* ds-ok Figma 实测(用户裁决字面值) */
@@ -632,9 +630,6 @@ page { background: var(--cy-color-bg-page); }
 /* 顶部 / 底部的渐隐原来写死黑色,白底那档会在顶上留一条黑带、标题压在上面看不清 —— 跟着底色走。 */
 .chfull.has-atmo .fx-story__hd{ background:linear-gradient(180deg, var(--atmo-bg) 0%, var(--atmo-bg) 62%, transparent 100%); }
 .gp2.has-atmo{ background:var(--atmo-bg); }
-.gp2.has-atmo .gp2__title,
-.gp2.has-atmo .gp2__q,
-.gp2.has-atmo .gp2__opt-v{ color:var(--atmo-text); }
 .gp2.has-atmo .gp2__card{ background:var(--atmo-card); }
 .gp2.has-atmo .gp2__input,
 .gp2.has-atmo .gp2__opt,
@@ -643,17 +638,22 @@ page { background: var(--cy-color-bg-page); }
 .gp2.has-atmo .gp2__opt.is-on{ background:var(--atmo-text); }
 .gp2.has-atmo .gp2__opt.is-on .gp2__opt-k,
 .gp2.has-atmo .gp2__opt.is-on .gp2__opt-v{ color:var(--atmo-bg); }
-.gp2.has-atmo .gp2__scorecap,
-.gp2.has-atmo .gp2__hint{ color:var(--atmo-muted); }
-.gp2.has-atmo .gp2__ctl-a,
-.gp2.has-atmo .gp2__ctl-b{ color:var(--atmo-muted); }
 /* r17 #8: every atmosphere reads palette ink (light papers too, not only white) */
+.gp2.has-atmo .gp2__right-reveal,
+.gp2.has-atmo .gp2__right-v,
+.gp2.has-atmo .gp2__title,
+.gp2.has-atmo .gp2__q,
+.gp2.has-atmo .gp2__opt-v,
 .gp2.has-atmo .gp2__back,
 .gp2.has-atmo .gp2__audio-t,
 .gp2.has-atmo .gp2__input,
 .gp2.has-atmo .gp2__reveal,
 .gp2.has-atmo .gp2__qaudio,
 .gp2.has-atmo .gp2__neterr-r{ color:var(--atmo-text); }
+.gp2.has-atmo .gp2__scorecap,
+.gp2.has-atmo .gp2__hint,
+.gp2.has-atmo .gp2__ctl-a,
+.gp2.has-atmo .gp2__ctl-b,
 .gp2.has-atmo .gp2__opt-k,
 .gp2.has-atmo .gp2__audio-s{ color:var(--atmo-muted); }
 .gp2.has-atmo .gp2__cta{ background:var(--atmo-text); color:var(--atmo-bg); }
@@ -1500,12 +1500,10 @@ page { background: var(--cy-color-bg-page); }
   background:var(--cy-color-text-primary); }
 .compass__dist{ font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); }
 /* 左上角雷达小地图(2026-09-23 用户:「类似 GTA 那种游戏地图」):圆形、描边、压在顶栏上,点它切大地图。
-   原生地图吃掉点击,上面再铺一层透明 radar__hit 接住。顶栏为它留出高度,标题仍按行居中。 */
+   radar__hit 接住点击。顶栏为它留出高度,标题仍按行居中。 */
 .radar__disc{ position:relative; width:88rpx; height:88rpx; overflow:hidden; /* ds-ok 2026-09-24 用户:左上角缩小一点 */
   background:#EEEEEC; box-shadow:0 0 0 4rpx rgba(255,255,255,.85), 0 8rpx 32rpx rgba(0,0,0,.5); /* ds-ok 故事流装饰值;底色 = 腾讯底图浅灰,地图没铺出来前不再是一个黑圆(2026-10-27) */
   display:flex; align-items:center; } /* ds-ok GTA 雷达的白描边 */
-/* 地图本体做成圆的三倍大、居中:可见的仍是正中那一块(比例尺不变),「腾讯地图」角标落在圆外被裁掉 */
-.fx-story__radar-map{ position:absolute; left:-100%; top:-100%; width:300%; height:300%; }
 .radar__hit{ position:absolute; z-index:2; }
 
 .fx-story__acts{ flex:none; display:flex; align-items:center; gap:var(--cy-space-2); }
@@ -2017,12 +2015,12 @@ page { background: var(--cy-color-bg-page); }
 
 /* 细节打磨二期 L1/L5/L7 */
 /* 2026-12-07 顶栏角色钮(原型 .cb--chr):圆里是角色静帧的脸,静帧没加载出来时露出底下的名字首字 */
-.fx-story__compass { transition: var(--cy-tr-press); }
-.tb-button--flex, .tb-button--muted, .tb-button--small, .tb-close, .tb-row, .tb-button--primary, .pov__x, .glass, .leadbar, .leadbar-retry, .fx-story__act, .story-map__go, .chfull__album, .chfull__thought-e, .chfull__game-cue, .drow--hold, .pv-ending__chip, .st-intro__go, .fx-lhd__more, .fx-tile, .fx-card3d, .fx-shop__top, .fx-shop__nav, .fx-story__back, .fx-msg__op, .fx-npc__send, .rdrop__go, .rdrop__next, .banner, .sheet-x, .sheet-cover, .sheet-note-action, .sheet-nav, .sheet-nav--verify, .gp2mask, .gp2__back, .gp2__audio, .gp2__qimg, .gp2__qaudio, .gp2__opt, .pref-error, .pref-inherit__use, .pref-inherit__again, .pref-option, .gp2__neterr-r, .gp2__cta, .sheet__x, .finmask, .finsheet__map-error, .finsheet__retry-act, .newos__revoke, .finish-journal-entry, .finish-route-recommendation, .finsheet__cta, .ending__close, .voucher__back, .voucher__cta, .rolecard__cta, .rolecard__retry, .gmod__task-capture, .gmod__task-submit, .gmod__choice, .team-consent__row { transition: var(--cy-tr-press); }
-.chfull__audio { transition: var(--cy-tr-press); }
-.navtop__x { transition: var(--cy-tr-press); }
-.fx-packwrap { transition: var(--cy-tr-press); }
-.gp2__opt-audio { transition: var(--cy-tr-press); }
+.fx-story__compass,
+.tb-button--flex, .tb-button--muted, .tb-button--small, .tb-close, .tb-row, .tb-button--primary, .pov__x, .glass, .leadbar, .leadbar-retry, .fx-story__act, .story-map__go, .chfull__album, .chfull__thought-e, .chfull__game-cue, .drow--hold, .pv-ending__chip, .st-intro__go, .fx-lhd__more, .fx-tile, .fx-card3d, .fx-shop__top, .fx-shop__nav, .fx-story__back, .fx-msg__op, .fx-npc__send, .rdrop__go, .rdrop__next, .banner, .sheet-x, .sheet-cover, .sheet-note-action, .sheet-nav, .sheet-nav--verify, .gp2mask, .gp2__back, .gp2__audio, .gp2__qimg, .gp2__qaudio, .gp2__opt, .pref-error, .pref-inherit__use, .pref-inherit__again, .pref-option, .gp2__neterr-r, .gp2__cta, .sheet__x, .finmask, .finsheet__map-error, .finsheet__retry-act, .newos__revoke, .finish-journal-entry, .finish-route-recommendation, .finsheet__cta, .ending__close, .voucher__back, .voucher__cta, .rolecard__cta, .rolecard__retry, .gmod__task-capture, .gmod__task-submit, .gmod__choice, .team-consent__row,
+.chfull__audio,
+.navtop__x,
+.fx-packwrap,
+.gp2__opt-audio,
 .woo__coupon { transition: var(--cy-tr-press); }
 .gp2__card { box-shadow: var(--cy-depth-rest); }
 /* F08:人在站点 50 米内时点亮「我已到达」(只提示,不自动到达) */

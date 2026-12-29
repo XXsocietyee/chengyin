@@ -13,7 +13,7 @@ function into(p) {
   if (page === p) return;
   left(page);
   page = p; key = ''; p._quizSound = module.exports;   // 故事页拿它送名字、收尾；没有就是没声音
-  host = { on: () => p.data.themeBgmOn !== false, look: () => p.data.dice.look, soft: () => !!(p._storyNarration && p._storyNarration.playing()) };
+  host = { on: () => !p._themeHidden && p.data.themeBgmOn !== false, look: () => p.data.dice.look, soft: () => !!(p._storyNarration && p._storyNarration.playing()) };
   const flip = p.toggleSound;
   if (flip && !flip.sound) {   // 关「音频」那一下，正在响的也停
     p.toggleSound = function () { flip.apply(this, arguments); if (page === p) sound.mute(p.data.themeBgmOn === false); };

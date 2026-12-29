@@ -27,3 +27,38 @@ test('六种玩法就地共用判定记号和回弹，减弱动态仍覆盖普�
   assert.equal(sources.size, 1, '六份相同的规则应只在玩法包内保留一份')
   assert.match([...sources][0], /^pages\/playkit\/style\//)
 })
+
+test('雷达仍用图片，故事页不再给旧地图留定位样式', () => {
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /<image class="radar__img"[^>]+src="{{radarImg}}"/)
+  assert.doesNotMatch(wxml + read('pages/play/index.wxss'), /fx-story__radar-map/)
+})
+
+test('故事页同值按压和松手回弹各保留一份，回弹条件不变', () => {
+  const css = read('pages/play/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const [state, classes] of [
+    ['press', ['fx-story__compass', 'tb-button--flex', 'chfull__audio', 'navtop__x', 'fx-packwrap', 'gp2__opt-audio', 'woo__coupon']],
+    ['release', ['chprior__fold', 'net-tap', 'fx-prow', 'cast-back', 'nxd__t']]
+  ]) {
+    const selectors = classes.map(c => '.' + c + (state === 'release' ? ':not(.cy-pressed)' : ''))
+    const groups = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+      .filter(m => m[2].trim() === 'transition: var(--cy-tr-' + state + ');')
+      .map(m => m[1].split(',').map(s => s.trim()))
+      .filter(g => g.some(s => selectors.includes(s)))
+    assert.equal(groups.length, 1, state)
+    for (const sel of selectors) assert.ok(groups[0].includes(sel), sel)
+  }
+})
+
+test('时段提醒和街道顺序保留现有倒计时、脚印，去掉已无节点的胶囊和走过态', () => {
+  const time = 'pages/playkit/components/playkit-timewindow/'
+  const street = 'pages/playkit/components/playkit-streetseq/'
+  assert.match(read(time + 'body.wxml'), /class="pk-figure tw__clock"/)
+  assert.match(read(street + 'index.wxml'), /wx:if="{{walking}}" class="prints"/)
+  const clockCss = flat(time + 'index.wxss', read)
+  const streetCss = flat(street + 'index.wxss', read)
+  assert.match(clockCss, /\.pk-figure\s*\{[^}]*var\(--cy-font-numeric\)/)
+  assert.match(streetCss, /\.still \.prints\s*\{animation:none/)
+  assert.doesNotMatch(clockCss, /\.pk-pill\b/)
+  assert.doesNotMatch(streetCss, /\.step\.walked\b/)
+})
