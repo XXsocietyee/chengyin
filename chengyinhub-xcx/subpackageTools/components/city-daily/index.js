@@ -5,7 +5,10 @@ const fail = e => (e && e.msg) || '网络不太好，请重试';
 Component({
   options: { styleIsolation: 'apply-shared' },
   data: { q: null, opts: [], grid: null, s: null, fest: null, err: '', busy: false, off: false },
-  lifetimes: { attached() { this.refresh(); } },
+  lifetimes: {
+    attached() { this.refresh(); },
+    detached() { this._turn = null; this._who = undefined; }
+  },
   pageLifetimes: { show() { this.refresh(); } },
   methods: {
     refresh() {
