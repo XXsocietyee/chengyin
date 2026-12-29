@@ -82,6 +82,10 @@
 
 /* —— G 故事阅读器对齐 webpage(player.html:25,40,82,96) —— */
 .casttoast{ position:fixed; z-index:120; left:24rpx; right:24rpx; top:196rpx; min-height:112rpx; padding:16rpx 28rpx; display:flex; flex-direction:column; justify-content:center; gap:4rpx; border-radius:52rpx; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); box-shadow:0 32rpx 88rpx rgba(0,0,0,.44); }
+/* 窄屏上顶栏下方的消息和断网提示共用一块留白。两条同时出现时再让一行。 */
+.play--offline .chfull.is-proto.is-bar .chh, .play--offline .chfull.is-proto.is-bar .chprior__h,
+.chfull.is-proto.is-cast .chh, .chfull.is-proto.is-cast .chprior__h { padding-top:208rpx; }
+.play .chfull.is-proto.is-cast.is-bar .chh, .play .chfull.is-proto.is-cast.is-bar .chprior__h { padding-top:320rpx; }
 .casttoast__sp{ font-size:var(--cy-type-card-title); font-weight:600; }
 .casttoast__tx{ font-size:var(--cy-type-card-title); opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 

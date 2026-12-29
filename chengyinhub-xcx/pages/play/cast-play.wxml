@@ -1,7 +1,7 @@
 <!-- 角色 Cast v1 玩家侧(契约 docs/design/cast-contract-1119.md):C 起名 → E1 登场人物 → 正文;E4 角色卡。方法在 utils/cast-play.js。
      只在主题开了角色(cast.on)时出现;没开角色的主题这里一个节点都不渲染。 -->
 <!-- 顶部对话提示队列:只在开了角色且有活跃提示时出现 -->
-<view class="casttoast" wx:if="{{cast.on && cast.toast && cast.toast.active}}" data-id="{{cast.toast.active.castId}}" bindtap="onCastToastTap" aria-role="button" aria-live="polite" aria-label="{{cast.toast.active.speaker ? cast.toast.active.speaker + '：' + cast.toast.active.text : cast.toast.active.text}}" hover-class="cy-pressed" hover-stay-time="80">
+<view class="casttoast" style="{{dice.on && !carol ? 'top:' + nt.top(chrome.contentTop, dice, navMap) + (netOff || timeBanner ? ';margin-top:112rpx' : '') : ''}}" wx:if="{{cast.on && cast.toast && cast.toast.active}}" data-id="{{cast.toast.active.castId}}" bindtap="onCastToastTap" aria-role="button" aria-live="polite" aria-label="{{cast.toast.active.speaker ? cast.toast.active.speaker + '：' + cast.toast.active.text : cast.toast.active.text}}" hover-class="cy-pressed" hover-stay-time="80">
   <text class="casttoast__sp" wx:if="{{cast.toast.active.speaker}}">{{cast.toast.active.speaker}}</text>
   <text class="casttoast__tx">{{cast.toast.active.text}}</text>
 </view>
