@@ -85,6 +85,16 @@ class ApiPlayDiceRunTest {
     }
 
     @Test
+    void forwardsWhichRollThePlayerSaw() throws Exception {
+        http.perform(form(post("/api/play/check/run/nudge"), "at=mid&seq=0&rerolls=2").param("topicId", "10").param("sessionId", "99"))
+                .andExpect(status().isOk());
+        verify(service).diceRunAct(MEMBER, TOPIC, null, 99L, "nudge", JsonNodeFactory.instance.objectNode().put("at", "mid").put("seq", 0).put("rerolls", 2));
+        http.perform(form(post("/api/play/check/run/accept"), "at=end&rerolls=0").param("topicId", "10").param("sessionId", "99"))
+                .andExpect(status().isOk());
+        verify(service).diceRunAct(MEMBER, TOPIC, null, 99L, "accept", JsonNodeFactory.instance.objectNode().put("at", "end").put("rerolls", 0));
+    }
+
+    @Test
     void theWholeStateIsReturnedAsItIs() {
         assertSame(view, controller.runState("10", null, null, null, null).get(AjaxResult.DATA_TAG));
         assertSame(view, controller.runRoll("10", null, null, "end").get(AjaxResult.DATA_TAG));

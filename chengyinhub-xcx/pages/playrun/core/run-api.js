@@ -74,6 +74,9 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
   };
 
   const post = async (step) => {
+    // 重读时另一台手机已经再掷，旧的补点或认了不能补发。
+    const { at, rerolls } = step.params;
+    if (rerolls != null && (!run || !run[at] || run[at].rerolls !== rerolls)) return { ok: false, why: 'conflict', run };
     let body;
     try {
       body = await send(ACTIONS[step.name].url, 'POST', { ...common(), ...step.params }, step);

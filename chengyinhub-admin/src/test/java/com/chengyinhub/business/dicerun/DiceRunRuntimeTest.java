@@ -731,6 +731,24 @@ class DiceRunRuntimeTest {
     }
 
     @Test
+    void delayedDecisionsCannotSpendLuckOrSettleAnotherPhonesRethrow() {
+        roll(14);
+        act("start");
+        act("points", "hp", 4, "sta", 5, "luck", 5);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(7);
+        act("roll", "at", "mid");
+        roll(8);
+        JsonNode current = act("reroll", "at", "mid", "seq", 0);
+        refused("DR_CONFLICT", 409, () -> act("nudge", "at", "mid", "seq", 0, "rerolls", 0));
+        refused("DR_CONFLICT", 409, () -> act("accept", "at", "mid", "rerolls", 0));
+        assertEquals(current, state());
+        assertEquals(4, act("nudge", "at", "mid", "seq", 0, "rerolls", 1).path("stat").path("luck").asInt());
+        assertTrue(act("accept", "at", "mid", "rerolls", 1).path("mid").path("final").asBoolean());
+    }
+
+    @Test
     void luckLiftsTheDieAndCountsAgainAfterARethrow() {
         roll(14);
         act("start");
