@@ -568,8 +568,22 @@ Component({
         else this.setData({ mapLoaded: true });
       }
       if (this.data.fit && this._fitKey && !this._fitRendered) { this._fitRendered = true; this._applyFit(); }
+      this._holdScale();
       this.triggerEvent('updated', e.detail);
       if (this.data.stopCard) this._stopRelease(this._stopToken);
+    },
+    /* 真机偶尔不认刚挂上时给的 scale，整张卡缩成全城。画完问一次实际比例，不对就拨回来 */
+    _holdScale() {
+      const want = Number(this.data._scale), left = this._scaleTries == null ? 3 : this._scaleTries;
+      if (!this.data.stopCard || this._cameraFitted || this._scaling || !want || !left) return;
+      const ctx = wx.createMapContext && wx.createMapContext('fmap', this);
+      if (!ctx || !ctx.getScale) return;
+      this._scaleTries = left - 1;
+      ctx.getScale({ success: (r) => {
+        if (this._mapGone || this._cameraFitted || !(r && r.scale) || Math.abs(r.scale - want) < 0.5 || Number(this.data._scale) !== want) return;
+        this._scaling = true;
+        this.setData({ _scale: want >= 19 ? want - 1 : want + 1 }, () => { this._scaling = false; if (!this._mapGone) this.setData({ _scale: want }); });
+      } });
     },
     onRegionChange(e) {
       this.triggerEvent('regionchange', Object.assign({}, e.detail || {}, {
