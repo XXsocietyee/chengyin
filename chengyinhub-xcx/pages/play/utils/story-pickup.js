@@ -66,10 +66,13 @@ function find(p, run, id) {
   save(p, run, road.storyPickedIds.concat(id));
   const app = typeof getApp === 'function' && getApp();
   const face = app && app.globalData && app.globalData.userInfo && app.globalData.userInfo.avatar;
-  const pet = Math.random() >= 0.5;
+  const dice = p.data.dice || {};
+  const who = p._bagRun?.run.pet || dice.who || dice.pet;
+  const name = p._diceKit?.petKit?.pets?.PETS?.[who]?.name || dice.name;
+  const pet = Math.random() >= 0.5 && !!name;
   const item = { id, name: x.name, initial: x.name[0], image: x.img || x.image || '', art: x.art || '',
     effectText: x.content || x.effectText || '' };
-  return { kind: 'find', item, name: pet ? '阿蓬' : '你', pet,
+  return { kind: 'find', item, name: pet ? name : '你', pet,
     face: !pet && face && app.getImgUrl ? app.getImgUrl(face) : '' };
 }
 
