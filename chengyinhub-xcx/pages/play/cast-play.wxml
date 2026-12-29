@@ -64,7 +64,7 @@
 <block wx:elif="{{cast.on && cast.card.show && cast.card.met}}">
   <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log || cast.card.out}}" style="{{cast.card.log || cast.card.out ? 'pointer-events:none' : ''}}" catchtouchmove="noop">
     <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}">
-      <image wx:if="{{cast.card.face.url}}" class="cast-portrait" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <image wx:if="{{cast.card.face.url && !cast.missingFaces[cast.card.face.url]}}" class="cast-portrait" data-src="{{cast.card.face.url}}" binderror="onCastFaceError" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view wx:else class="cast-portrait" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>
       <view class="cast-profile">
         <view class="cast-name">{{cast.card.name}}
@@ -79,9 +79,9 @@
   </view>
   <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
     <block wx:if="{{cast.card.log}}">
-      <image wx:if="{{cast.card.face.url}}" class="cast-blur" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <image wx:if="{{cast.card.face.url && !cast.missingFaces[cast.card.face.url]}}" class="cast-blur" data-src="{{cast.card.face.url}}" binderror="onCastFaceError" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view class="cast-title" style="margin-top:{{chrome.actionTop}}px" bindtap="closeCastLog" hover-class="cy-pressed" hover-start-time="0" aria-role="button" aria-label="{{'查看' + cast.card.name + '的资料'}}">
-        <image wx:if="{{cast.card.face.url}}" class="ccard__face" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
+        <image wx:if="{{cast.card.face.url && !cast.missingFaces[cast.card.face.url]}}" class="ccard__face" data-src="{{cast.card.face.url}}" binderror="onCastFaceError" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
         <view wx:else class="ccard__face ccard__face--i" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>{{cast.card.name}}
       </view>
       <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}" scroll-into-view="{{cast.card.anchor}}" scroll-with-animation="{{!reducedMotion}}">

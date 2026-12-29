@@ -35,6 +35,7 @@ function createSessionStore(options) {
   var now = options.now || Date.now;
   var defaultTokenTtlMs = Math.max(60 * 1000, Number(options.defaultTokenTtlMs) || 24 * 60 * 60 * 1000);
   var revision = 0;
+  var draftEpoch = 0;
 
   if (!storage) {
     throw new Error('session-store: 缺少 wx 存储提供方');
@@ -67,6 +68,21 @@ function createSessionStore(options) {
     } catch (e) { return 0; }
   }
 
+  // 仅清离开账号的题面手势和设备诊断，不碰续玩进度、其它会员或待确认请求。
+  function clearPlayDrafts(previous, next) {
+    if (!previous || String(previous) === String(next)) return;
+    draftEpoch++;
+    var prefix = 'cy_story_resume:play_paused_run_v2:m' + previous + ':';
+    try {
+      var keys = storage.getStorageInfoSync().keys;
+      keys.forEach(function (key) {
+        if (key === 'sky-diag' || (key.indexOf(prefix) === 0 && key.endsWith(':q'))) {
+          try { storage.removeStorageSync(key); } catch (ignored) {}
+        }
+      });
+    } catch (ignored) {}
+  }
+
   function clearAuthMetadata() {
     storage.removeStorageSync(AUTH_ISSUED_AT_KEY);
     storage.removeStorageSync(AUTH_EXPIRES_AT_KEY);
@@ -81,6 +97,7 @@ function createSessionStore(options) {
     target: target,
     // In-memory callback fence; it grants no authority and stores no identity or token.
     getRevision: function () { return revision; },
+    getPlayDraftEpoch: function () { return draftEpoch; },
 
     // 登录成功要么整份身份落地，要么回滚到旧快照。页面不能看到“新 token + 旧 role”之类半账号。
     applySnapshot: function (snapshot) {
@@ -119,6 +136,7 @@ function createSessionStore(options) {
         try { restoreStorageValue(AUTH_EXPIRES_AT_KEY, previousExpiresAt); } catch (ignored) {}
         throw error;
       }
+      clearPlayDrafts(previousTarget.user_id || previousStorage.user_id, next.user_id);
     },
 
     // 启动恢复:仅在 Storage 值为真时写回,复刻 `if (x = getStorageSync(key)) ...` 的「空值不覆盖」语义。
@@ -157,7 +175,11 @@ function createSessionStore(options) {
       storage.setStorageSync(AUTH_EXPIRES_AT_KEY, jwtExpiresAt(v) || issuedAt + defaultTokenTtlMs);
     },
     getAuthorization: function () { return get('authorization'); },
-    setUserID: function (v) { set('user_id', v); },
+    setUserID: function (v) {
+      var previous = get('user_id') || storage.getStorageSync('user_id');
+      set('user_id', v);
+      clearPlayDrafts(previous, v);
+    },
     getUserID: function () { return get('user_id'); },
     setUserType: function (v) { set('user_type', v); },
     getUserType: function () { return get('user_type'); },
@@ -182,6 +204,7 @@ function createSessionStore(options) {
         storage.removeStorageSync(field);
       }
       clearAuthMetadata();
+      clearPlayDrafts(clearedIdentity.userId);
       if (typeof onClear === 'function') onClear(clearedIdentity);
     },
   };

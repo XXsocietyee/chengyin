@@ -95,6 +95,23 @@ class PlayCompletedHistoryQueryTest {
     }
 
     @Test
+    void editorSingleImageKeepsCaptionAndOnlyVisibleUrl() {
+        ArrayNode blocks = (ArrayNode) snapshot.path("thoughtChapters").get(0).path("blocks");
+        ObjectNode single = blocks.addObject().put("type", "gallery").put("layout", 1).put("altText", "单图");
+        single.putArray("images").addObject().put("url", "/one.png").put("line", "discard");
+        ObjectNode hidden = single.deepCopy();
+        hidden.putObject("when").put("op", "HAS_TAG").put("value", "unearned");
+        blocks.add(hidden);
+        JsonNode rows = data(read()).path("chapters").get(0).path("blocks");
+        assertEquals(4, rows.size());
+        JsonNode saved = rows.get(3);
+        assertEquals("image", saved.path("type").asText());
+        assertEquals("/one.png", saved.path("url").asText());
+        assertEquals("单图", saved.path("altText").asText());
+        assertFalse(saved.has("line"));
+    }
+
+    @Test
     void historyKeepsOnlyEarnedNineGridImagesAndOneCaption() {
         ArrayNode blocks = (ArrayNode) snapshot.path("thoughtChapters").get(0).path("blocks");
         ObjectNode grid = blocks.addObject().put("type", "gallery").put("layout", 9)
