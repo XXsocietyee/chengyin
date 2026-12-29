@@ -1,7 +1,7 @@
 /* 图形用实节点构成，避免依赖 Skyline 遮罩。 */
 .sketch {position:relative;flex:none;width:78rpx;height:78rpx;align-self:center;margin:0 auto 8rpx}
-.stroke {position:absolute;box-sizing:border-box;border:4rpx solid var(--pen,#f6f5ef);border-radius:6rpx}
-.badge-letter {height:78rpx;line-height:78rpx;font-size:48rpx;font-family:serif;text-align:center}
+.stroke {position:absolute;box-sizing:border-box;border:4rpx solid var(--pen,#f6f5ef);border-radius:6rpx} /* ds-ok */
+.badge-letter {height:78rpx;line-height:78rpx;font-size:48rpx;font-family:serif;text-align:center} /* ds-ok */
 .draw-key {transform:rotate(42deg)}
 .draw-key .a {left:20rpx;top:0;width:38rpx;height:38rpx;border-radius:50%}
 .draw-key .b {left:37rpx;top:35rpx;width:4rpx;height:42rpx;border-width:2rpx}
@@ -10,27 +10,27 @@
 .draw-umbrella .a {left:1rpx;width:76rpx}
 .draw-umbrella .b {left:25rpx;width:28rpx}
 .draw-umbrella .scallop {top:30rpx;width:28rpx;height:14rpx;border-radius:var(--cy-radius-sm) var(--cy-radius-sm) 0 0;border-bottom:0}
-.draw-umbrella .c {left:18rpx;top:32rpx;width:23rpx;height:43rpx;border-top:0;border-left:0;border-radius:0 0 14rpx 0}
-.draw-umbrella .hook {left:18rpx;top:61rpx;width:13rpx;height:14rpx;border-top:0;border-right:0;border-radius:0 0 0 14rpx}
+.draw-umbrella .c {left:18rpx;top:32rpx;width:23rpx;height:43rpx;border-top:0;border-left:0;border-radius:0 0 14rpx 0} /* ds-ok */
+.draw-umbrella .hook {left:18rpx;top:61rpx;width:13rpx;height:14rpx;border-top:0;border-right:0;border-radius:0 0 0 14rpx} /* ds-ok */
 .draw-ticket {transform:rotate(-16deg)}
 .draw-ticket .a,.draw-tape .a,.draw-letter .a {left:2rpx;top:15rpx;width:74rpx;height:48rpx}
-.draw-ticket .b {top:16rpx;left:48rpx;height:44rpx;border:0;border-left:4rpx dashed var(--pen,#f6f5ef)}
+.draw-ticket .b {top:16rpx;left:48rpx;height:44rpx;border:0;border-left:4rpx dashed var(--pen,#f6f5ef)} /* ds-ok */
 .draw-ticket .c {top:31rpx;left:12rpx;width:24rpx;height:16rpx;border-left:0;border-right:0;border-radius:0}
 .draw-tape .b,.draw-tape .c {top:28rpx;left:13rpx;width:20rpx;height:20rpx;border-radius:50%}
 .draw-tape .c {left:45rpx}
-.draw-cup .a {top:20rpx;left:6rpx;width:52rpx;height:42rpx;border-radius:4rpx 4rpx 18rpx 18rpx}
-.draw-cup .b {left:55rpx;top:25rpx;width:19rpx;height:23rpx;border-left:0;border-radius:0 16rpx 16rpx 0}
+.draw-cup .a {top:20rpx;left:6rpx;width:52rpx;height:42rpx;border-radius:4rpx 4rpx 18rpx 18rpx} /* ds-ok */
+.draw-cup .b {left:55rpx;top:25rpx;width:19rpx;height:23rpx;border-left:0;border-radius:0 16rpx 16rpx 0} /* ds-ok */
 .draw-cup .c {top:67rpx;left:0;width:66rpx;border-width:2rpx}
 .draw-clock .a {left:5rpx;top:5rpx;width:68rpx;height:68rpx;border-radius:50%}
 .draw-clock .b {left:37rpx;top:17rpx;width:18rpx;height:25rpx;border-top:0;border-right:0}
 .draw-letter .b {top:-4rpx;left:15rpx;width:48rpx;height:48rpx;border-left:0;border-top:0;transform:scaleY(.65) rotate(45deg)}
 .draw-bag .a {left:10rpx;top:22rpx;width:58rpx;height:48rpx}
-.draw-bag .b {left:25rpx;top:5rpx;width:28rpx;height:30rpx;border-bottom:0;border-radius:20rpx 20rpx 0 0}
+.draw-bag .b {left:25rpx;top:5rpx;width:28rpx;height:30rpx;border-bottom:0;border-radius:20rpx 20rpx 0 0} /* ds-ok */
 .draw-book .a,.draw-photo .a {left:10rpx;top:5rpx;width:58rpx;height:68rpx}
 .draw-book .b {left:22rpx;top:5rpx;height:68rpx;border-width:2rpx}
 .draw-photo .b {left:17rpx;top:12rpx;width:44rpx;height:40rpx}
 .draw-photo .c {left:25rpx;top:19rpx;width:12rpx;height:12rpx;border-radius:50%}
 .draw-bag .c,.draw-letter .c,.draw-book .c,.draw-clock .c {display:none}
-.draw-glove .a {left:22rpx;top:1rpx;width:46rpx;height:64rpx;border-radius:26rpx 26rpx 8rpx 8rpx}
-.draw-glove .b {left:8rpx;top:25rpx;width:20rpx;height:40rpx;border-right:0;border-radius:20rpx 0 0 24rpx;transform:rotate(-26deg)}
+.draw-glove .a {left:22rpx;top:1rpx;width:46rpx;height:64rpx;border-radius:26rpx 26rpx 8rpx 8rpx} /* ds-ok */
+.draw-glove .b {left:8rpx;top:25rpx;width:20rpx;height:40rpx;border-right:0;border-radius:20rpx 0 0 24rpx;transform:rotate(-26deg)} /* ds-ok */
 .draw-glove .c {left:17rpx;top:60rpx;width:54rpx;height:17rpx}

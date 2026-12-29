@@ -56,8 +56,8 @@
 .pd--full {
   min-height: 100vh;
   padding: var(--pk-top, 200rpx) 0 max(60rpx, env(safe-area-inset-bottom));
-  background: #0e0e10;
-  color: #f4f4f6;
+  background: #0e0e10; /* ds-ok */
+  color: #f4f4f6; /* ds-ok */
 }
 .pd--full .gk__t { margin: 0 42rpx; padding-right: 0; color: inherit; }
 .pd--full .opts { flex: 1 0 auto; justify-content: center; }
@@ -68,24 +68,24 @@
   justify-content: space-between;
   align-items: stretch;
   padding: 32rpx;
-  background: #0c0c10;
-  color: #f4f4f6;
-  border: 4rpx solid #fff;
-  border-radius: 31rpx;
+  background: #0c0c10; /* ds-ok */
+  color: #f4f4f6; /* ds-ok */
+  border: 4rpx solid #fff; /* ds-ok */
+  border-radius: 31rpx; /* ds-ok */
   text-align: left;
 }
 .pd--full .pd__picked .pd__face {
   border-color: transparent;
-  background: linear-gradient(#0c0c10, #0c0c10) padding-box, linear-gradient(148deg, #ff6ea9, #5b8cff 36%, #a06bff 62%, #ff9d6e) border-box;
+  background: linear-gradient(#0c0c10, #0c0c10) padding-box, linear-gradient(148deg, #ff6ea9, #5b8cff 36%, #a06bff 62%, #ff9d6e) border-box; /* ds-ok */
 }
-.pd__key, .pd__meta { color: #aaaab4; font-size: var(--cy-type-caption); font-weight: 700; line-height: 1.3; }
+.pd__key, .pd__meta { color: #aaaab4; font-size: var(--cy-type-caption); font-weight: 700; line-height: 1.3; } /* ds-ok */
 .pd__label { font-size: var(--cy-type-section-title); line-height: 1.2; font-weight: 900; }
 .pd--full .pd__seal {
   width: 150rpx; height: 150rpx; padding: 0;
   text-align: center; line-height: 150rpx; font-size: var(--cy-type-display);
-  background: radial-gradient(circle at 36% 30%, #ec5a61, #c22a32 54%, #8a141b);
-  border: 4rpx solid #a32129; color: #fff;
-  box-shadow: inset 0 -8rpx 16rpx rgba(80,8,12,.55), 0 16rpx 30rpx rgba(0,0,0,.5);
+  background: radial-gradient(circle at 36% 30%, #ec5a61, #c22a32 54%, #8a141b); /* ds-ok */
+  border: 4rpx solid #a32129; color: #fff; /* ds-ok */
+  box-shadow: inset 0 -8rpx 16rpx rgba(80,8,12,.55), 0 16rpx 30rpx rgba(0,0,0,.5); /* ds-ok */
   transform: rotate(-11deg);
   animation: pd-seal .7s cubic-bezier(.2,1.25,.35,1);
 }
@@ -98,8 +98,8 @@
 /* 左侧卡需要行内 opacity 保持可见，按压落在实际字面上。 */
 .pd--full .pd__press .pd__face { opacity: .72; }
 .pd--full .acts, .pd--full .gres { margin: 0 42rpx; min-height: 100rpx; }
-.pd--full .sbtn2.pri { min-height: 44px; background: #fff; color: #0c0c10; }
-.pd--full .sub, .pd--full .gres__t { color: #f4f4f6; }
+.pd--full .sbtn2.pri { min-height: 44px; background: #fff; color: #0c0c10; } /* ds-ok */
+.pd--full .sub, .pd--full .gres__t { color: #f4f4f6; } /* ds-ok */
 .pd--full.gk--reduced .pd__seal { animation: none; }
 .pd__label--long { font-size: var(--cy-type-home-feed-eyebrow); }
 

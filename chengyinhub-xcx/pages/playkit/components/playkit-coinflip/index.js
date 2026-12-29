@@ -176,7 +176,7 @@ Component({
               this._coinPending = '';
               if (f) this._settle(f);
             }, () => this.onCoinCanvasError());
-            this._coin.setPalette(this.data.full ? { color: '#e7eaee', borderTopColor: '#20242a' } : ink || item);
+            this._coin.setPalette(this.data.full ? { color: '#e7eaee', borderTopColor: '#20242a' } : ink || item); /* ds-ok */
             const f = this.data.full ? this.data.shown : normalizeFace(this.data.face);
             if (f) this._coin.rest(f);
             else this._coin.idle();

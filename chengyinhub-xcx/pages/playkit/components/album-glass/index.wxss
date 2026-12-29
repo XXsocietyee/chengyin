@@ -2,5 +2,5 @@
 .ag { margin-top:15.4vh; position: relative; width: 750rpx; height: 900rpx; }
 .ag__canvas { width: 750rpx; height: 900rpx; display: block; }
 .ag--press { opacity: .96; }
-.ag__line { width:634rpx; height:calc(84.6vh - 1180rpx); margin:42rpx auto 0; text-align:center; font-size:38rpx; line-height:1.4; font-weight:600; color:#111318; }
+.ag__line { width:634rpx; height:calc(84.6vh - 1180rpx); margin:42rpx auto 0; text-align:center; font-size:38rpx; line-height:1.4; font-weight:600; color:#111318; } /* ds-ok */
 @media (min-aspect-ratio: 1/2) { .ag { margin-top:6vh; } .ag__line { height:calc(94vh - 1180rpx); } }

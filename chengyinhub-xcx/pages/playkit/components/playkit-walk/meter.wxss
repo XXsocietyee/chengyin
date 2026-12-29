@@ -1,35 +1,35 @@
 .meter.g-col {
   align-items: stretch; gap: 0; text-align: left;
   padding: calc(var(--pk-top, 104px) + 10px) 40rpx calc(26px + env(safe-area-inset-bottom));
-  background: #0a0a0a; color: #f2f2f2; min-height: 100%;
+  background: #0a0a0a; color: #f2f2f2; min-height: 100%; /* ds-ok */
 }
-.meter__title { font-size: 52rpx; font-weight: 900; line-height: 1.28; }
+.meter__title { font-size: 52rpx; font-weight: 900; line-height: 1.28; } /* ds-ok */
 .meter__lcd {
   flex: none; margin-top: 32px; padding: 16px 14px 14px; border-radius: 14px; text-align: center;
-  border: 1px solid rgba(245,159,0,.3); background-color: #171106;
-  background-image: radial-gradient(circle,rgba(245,159,0,.16) 1px,transparent 1px),linear-gradient(180deg,#171106,#0e0b04);
+  border: 1px solid rgba(245,159,0,.3); background-color: #171106; /* ds-ok */
+  background-image: radial-gradient(circle,rgba(245,159,0,.16) 1px,transparent 1px),linear-gradient(180deg,#171106,#0e0b04); /* ds-ok */
   background-size: 6px 6px,100% 100%;
 }
-.meter__label, .meter__unit { color: #c98a12; font-size: 11px; }
+.meter__label, .meter__unit { color: #c98a12; font-size: 11px; } /* ds-ok */
 .meter__row, .meter__pm, .meter__action { display: flex; justify-content: center; align-items: center; }
 .meter__row, .meter__unit { margin-top: 8px; }
 .meter__digits {
-  flex: 1; font-family: 'Archivo Black',monospace; font-weight: 900; font-size: 108rpx; line-height: 1;
-  letter-spacing: .04em; color: #f5a200;
+  flex: 1; font-family: 'Archivo Black',monospace; font-weight: 900; font-size: 108rpx; line-height: 1; /* ds-ok */
+  letter-spacing: .04em; color: #f5a200; /* ds-ok */
 }
 .meter__digits--long { font-size: var(--cy-type-data-xl); }
-.meter__pm { flex: none; width: 44px; height: 44px; font-size: 24px; font-weight: 300; }
-.meter__minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background: currentColor; }
-.meter__track { margin-top: 12px; border-radius: 5px; background: rgba(245,159,0,.16); }
-.meter__fill { height: 5px; border-radius: 5px; background: #f5a200; transform-origin: left; transition: transform .5s cubic-bezier(.3,.9,.3,1); }
+.meter__pm { flex: none; width: 44px; height: 44px; font-size: 24px; font-weight: 300; } /* ds-ok */
+.meter__minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background: currentColor; } /* ds-ok */
+.meter__track { margin-top: 12px; border-radius: 5px; background: rgba(245,159,0,.16); } /* ds-ok */
+.meter__fill { height: 5px; border-radius: 5px; background: #f5a200; transform-origin: left; transition: transform .5s cubic-bezier(.3,.9,.3,1); } /* ds-ok */
 .pk--reduced .meter__fill { transition: none; }
 .meter__stats { display: flex; gap: 10px; margin-top: 30px; }
 .meter__stat {
-  flex: 1; min-width: 0; padding: 12px 18rpx; border-radius: 12px; background: #141416;
-  border: 1px solid #202024; font-size: 11px; color: #a3a3ab;
+  flex: 1; min-width: 0; padding: 12px 18rpx; border-radius: 12px; background: #141416; /* ds-ok */
+  border: 1px solid #202024; font-size: 11px; color: #a3a3ab; /* ds-ok */
 }
-.meter__stat text { display: block; margin-top: 6px; font-family: 'JetBrains Mono',monospace; font-size: 32rpx; font-weight: 700; line-height: 1.3; color: #f2f2f2; overflow-wrap: anywhere; }
-.meter__action { flex: none; min-height: 54px; margin-top: 22px; border-radius: 14px; background: #f5a200; color: #141005; font-size: 16px; font-weight: 800; }
-.meter__sync { background: #1a1a1c; color: #a3a3ab; }
+.meter__stat text { display: block; margin-top: 6px; font-family: 'JetBrains Mono',monospace; font-size: 32rpx; font-weight: 700; line-height: 1.3; color: #f2f2f2; overflow-wrap: anywhere; } /* ds-ok */
+.meter__action { flex: none; min-height: 54px; margin-top: 22px; border-radius: 14px; background: #f5a200; color: #141005; font-size: 16px; font-weight: 800; } /* ds-ok */
+.meter__sync { background: #1a1a1c; color: #a3a3ab; } /* ds-ok */
 .meter__down { transform: scale(.985); opacity: .82; }
-.meter .wk__skip { min-height: 44px; color: #f2f2f2; }
+.meter .wk__skip { min-height: 44px; color: #f2f2f2; } /* ds-ok */

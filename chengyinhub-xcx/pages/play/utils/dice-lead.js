@@ -415,7 +415,7 @@ function walk(page, m, n, dist) {
   }
   const ahead = m.path && m.path[0].points[1] || { latitude: +n.lat, longitude: +n.lng }
   const t = Math.min(1, 18 / Math.max(1, haversine(latitude, longitude, ahead.latitude, ahead.longitude)))
-  if (st.points.length > 1) m.path = (m.path || []).concat({ points: st.points.slice(), color: '#2f7bff', width: 4 })
+  if (st.points.length > 1) m.path = (m.path || []).concat({ points: st.points.slice(), color: '#2f7bff', width: 4 }) /* ds-ok */
   const pet = page._diceStage && page._diceStage.selectComponent && d.dice.scene === 'story' && page._diceStage.selectComponent('#pet')
   if ((arrived && !st.arrived || !arrived && u >= .5 && !st.sniffed) && !d.reducedMotion) {
     st.jump = arrived

@@ -289,7 +289,7 @@ if (typeof Component === 'function') Component({
       if (this.data.detail && this.data.detail.id === id) this.setData({ gridItems: items, detail: item });
       else this.setData({ gridItems: items });
     },
-    retryArt() {
+    reloadArt() {
       if (!this._lostArt || this._lostArt !== this._itemEpoch || !this.data.show || !this._currentItems()) return;
       this._lostArt = 0;
       // 只从当前面板的原始物品恢复图片，沿用点击编号，不触发领取。

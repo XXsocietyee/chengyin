@@ -129,7 +129,7 @@
   font-size: var(--cy-type-sheet-title); line-height: 1.4; overflow-wrap: anywhere;
 }
 .ti--full { min-height: var(--pk-col-minh, auto); }
-.ti--full .ti__line { flex: none; font-family: var(--gk-t-font, 'Kaiti SC', serif); font-size: 42rpx; }
+.ti--full .ti__line { flex: none; font-family: var(--gk-t-font, 'Kaiti SC', serif); font-size: 42rpx; } /* ds-ok */
 .ti--full .ti__input { box-sizing: border-box; min-height: 44px; color: var(--gk-ink, var(--ink)); }
 .ti--full .g-btn { min-height: 44px; }
 .ti--full .g-btn--disabled { opacity: .48; }

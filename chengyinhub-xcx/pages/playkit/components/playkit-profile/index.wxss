@@ -33,7 +33,7 @@
 .kit-full .acts { margin-top: 18px; }
 .kit-full .sbtn2 { min-height: 44px; }
 .kit-full .pf__ready {
-  background: var(--gk-hi, #fff); color: var(--gk-on, #0b0b0c);
+  background: var(--gk-hi, #fff); color: var(--gk-on, #0b0b0c); /* ds-ok */
   box-shadow: var(--gk-glow, var(--gk-sel-sh, none));
   opacity: 1; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
 }

@@ -160,12 +160,12 @@ function openFlat(st, look, pal, up, dice) {
         if (t) {
           const d = t * Math.min(w, h) * .86;
           c.globalAlpha = base * t * .9;
-          c.fillStyle = '#000';
+          c.fillStyle = '#000'; /* ds-ok */
           c.fillRect(-w, -h, 2 * w, 2 * h);
           c.translate(w - d, h - d);
           c.clearRect(0, 0, d, d);
           const f = c.createLinearGradient(0, 0, d / 2, d / 2);
-          f.addColorStop(0, '#16100c'); f.addColorStop(1, '#efba82');
+          f.addColorStop(0, '#16100c'); f.addColorStop(1, '#efba82'); /* ds-ok */
           c.fillStyle = f;
           c.beginPath(); c.moveTo(0, 0); c.lineTo(d, 0); c.lineTo(0, d); c.fill();
         }

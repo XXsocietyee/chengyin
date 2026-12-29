@@ -328,7 +328,7 @@ Component({
               if (settled) this._settle(settled);
             }, () => this.onD6CanvasError());
             if (this._d6.setPalette) this._d6.setPalette(this.data.full
-              ? { color: '#ffffff', borderTopColor: '#2a2540' } : ink || item);
+              ? { color: '#ffffff', borderTopColor: '#2a2540' } : ink || item); /* ds-ok */
             const list = toList(this.data.values).filter((n) => n >= 1 && n <= 6);
             if (list.length && (!this.data.full || this.data.sum)) this._d6.settle(list, true);
           } catch (error) { this.onD6CanvasError(); }

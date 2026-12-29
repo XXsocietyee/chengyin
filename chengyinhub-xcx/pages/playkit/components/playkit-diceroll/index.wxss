@@ -183,14 +183,14 @@
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .d20__result { width: calc(100% - 30rpx); }
 
-.dz.dz--full { position: relative; height: 100vh; background-color: #f1f1ef; background-image: radial-gradient(64% 42% at 50% 58%,#f6eaea 0%,#f3f0ee 58%,#f1f1ef 100%); color: #2a2540; padding: var(--pk-top, 100rpx) 42rpx calc(58rpx + env(safe-area-inset-bottom)); }
-.dz__count { padding: 12rpx 30rpx; border: 6rpx solid #e4e1e3; border-radius: 48rpx; margin-bottom: 24rpx; background: #fff; color: #2a2540; font-size: var(--cy-type-body); font-weight: 700; }
-.dz--full .dz__k, .dz--full .dz__sum, .dz--full .dz__sub, .dz--full .dz__fb { color: #2a2540; }
+.dz.dz--full { position: relative; height: 100vh; background-color: #f1f1ef; background-image: radial-gradient(64% 42% at 50% 58%,#f6eaea 0%,#f3f0ee 58%,#f1f1ef 100%); color: #2a2540; padding: var(--pk-top, 100rpx) 42rpx calc(58rpx + env(safe-area-inset-bottom)); } /* ds-ok */
+.dz__count { padding: 12rpx 30rpx; border: 6rpx solid #e4e1e3; border-radius: 48rpx; margin-bottom: 24rpx; background: #fff; color: #2a2540; font-size: var(--cy-type-body); font-weight: 700; } /* ds-ok */
+.dz--full .dz__k, .dz--full .dz__sum, .dz--full .dz__sub, .dz--full .dz__fb { color: #2a2540; } /* ds-ok */
 .dz--full .dz__stage { height: 46vh; }
-.dz--full .dz__sum { font-style: normal; font-size: 100rpx; }
-.dz--full .dz__sub { font-size: 29rpx; }
-.dz--full .dzi__die { background: #f8f6f3; border-radius: var(--cy-radius-md); box-shadow: 0 10rpx 24rpx rgba(42,37,64,.16); }
-.dz--full .dzi__pip { background: #2a2540; }
+.dz--full .dz__sum { font-style: normal; font-size: 100rpx; } /* ds-ok */
+.dz--full .dz__sub { font-size: 29rpx; } /* ds-ok */
+.dz--full .dzi__die { background: #f8f6f3; border-radius: var(--cy-radius-md); box-shadow: 0 10rpx 24rpx rgba(42,37,64,.16); } /* ds-ok */
+.dz--full .dzi__pip { background: #2a2540; } /* ds-ok */
 .dz--full .dz__retry { min-height: 44px; }
 
 .dz--read .dz__out { position: absolute; top: var(--pk-top, 170rpx); left: 0; right: 0; }

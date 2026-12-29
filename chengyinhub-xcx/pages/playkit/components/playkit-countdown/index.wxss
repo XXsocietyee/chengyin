@@ -129,28 +129,28 @@
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .oc__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
 
-.oc-sc.oc-full { min-height: 100vh; overflow: hidden; background: #fff; }
+.oc-sc.oc-full { min-height: 100vh; overflow: hidden; background: #fff; } /* ds-ok */
 .oc-full .oc__tank, .oc__water { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
 .oc__tank { display: flex; align-items: center; justify-content: center; }
-.oc__water { background: #0b0b0c; transition: transform 0s linear; }
-.oc__wave { position: absolute; top: -24rpx; height: 26rpx; width: 200%; background: radial-gradient(ellipse at 50% 100%, #0b0b0c 69%, transparent 71%) 0 0 / 25% 100%; animation: ocWave 4s linear infinite; }
+.oc__water { background: #0b0b0c; transition: transform 0s linear; } /* ds-ok */
+.oc__wave { position: absolute; top: -24rpx; height: 26rpx; width: 200%; background: radial-gradient(ellipse at 50% 100%, #0b0b0c 69%, transparent 71%) 0 0 / 25% 100%; animation: ocWave 4s linear infinite; } /* ds-ok */
 .oc__wave--back { opacity: .55; animation: ocWave 6s linear infinite reverse; }
 @keyframes ocWave { to { transform: translateX(-50%); } }
 .oc--reduced .oc__wave, .oc-full .oc__k { display: none; }
-.oc-full .oc__t, .oc__clock { position: relative; text-align: center; color: #fff; mix-blend-mode: difference; text-shadow: 0 1px 4px #555; }
+.oc-full .oc__t, .oc__clock { position: relative; text-align: center; color: #fff; mix-blend-mode: difference; text-shadow: 0 1px 4px #555; } /* ds-ok */
 .oc-full .oc__t { padding: 0; z-index: 1; }
 .oc__clock { font-weight: 900; font-size: var(--cy-play-display-2xl); font-family: var(--gk-num-font, sans-serif); font-variant-numeric: tabular-nums; }
-.oc-full .oc__done { color: #0b0b0c; }
-.oc-full .g-btn, .oc-full .oc__go { background: #0b0b0c; color: #fff; border: 2rpx solid #fff; }
+.oc-full .oc__done { color: #0b0b0c; } /* ds-ok */
+.oc-full .g-btn, .oc-full .oc__go { background: #0b0b0c; color: #fff; border: 2rpx solid #fff; } /* ds-ok */
 
 .oc__mask, .oc__counter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 .oc__counter { display: flex; align-items: center; justify-content: center; transition: transform 0s linear; }
-.oc-full .oc__clock--large { mix-blend-mode: normal; text-shadow: none; font-size: 169rpx; letter-spacing: -.03em; line-height: 1; }
-.oc-full .oc__clock--dark { color: #0b0b0c; }
-.oc-full .oc__t--dark { color: #0b0b0c; mix-blend-mode: normal; text-shadow: none; }
-.oc-full .oc .oc__start { margin-top: auto; min-height: 44px; height: 100rpx; margin-left: 8rpx; margin-right: 8rpx; background: #fff; color: #0b0b0c; border: 4rpx solid #0b0b0c; border-radius: 52rpx; font-weight: 800; box-shadow: none; }
+.oc-full .oc__clock--large { mix-blend-mode: normal; text-shadow: none; font-size: 169rpx; letter-spacing: -.03em; line-height: 1; } /* ds-ok */
+.oc-full .oc__clock--dark { color: #0b0b0c; } /* ds-ok */
+.oc-full .oc__t--dark { color: #0b0b0c; mix-blend-mode: normal; text-shadow: none; } /* ds-ok */
+.oc-full .oc .oc__start { margin-top: auto; min-height: 44px; height: 100rpx; margin-left: 8rpx; margin-right: 8rpx; background: #fff; color: #0b0b0c; border: 4rpx solid #0b0b0c; border-radius: 52rpx; font-weight: 800; box-shadow: none; } /* ds-ok */
 .oc-full .oc__wave { animation-duration: 4.6s; }
 .oc-full .oc__wave--back { animation-duration: 7.4s; }
-.oc__flood { position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 58rpx; background: #0b0b0c; color: #fff; font-size: var(--cy-type-data-2xl); font-weight: 900; text-align: center; animation: ocRise 1.05s cubic-bezier(.5,.02,.28,1); }
+.oc__flood { position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 58rpx; background: #0b0b0c; color: #fff; font-size: var(--cy-type-data-2xl); font-weight: 900; text-align: center; animation: ocRise 1.05s cubic-bezier(.5,.02,.28,1); } /* ds-ok */
 @keyframes ocRise { from { transform: translateY(100%); } }
 .oc--reduced .oc__wave, .oc--reduced .oc__flood { animation: none; }

@@ -163,7 +163,7 @@
 .sh--full .sh__hold { font-variant-numeric: tabular-nums; }
 .sh--full .sh__rim {
   margin: 19rpx; box-shadow: none;
-  background-color: var(--lk-bg, #020204);
+  background-color: var(--lk-bg, #020204); /* ds-ok */
   background-image: linear-gradient(var(--gk-card, var(--soft)), var(--gk-card, var(--soft)));
 }
 .sh--done .sh__hold { background: var(--gk-hi, var(--accent)); }

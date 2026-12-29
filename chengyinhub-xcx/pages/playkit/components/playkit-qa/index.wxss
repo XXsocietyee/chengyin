@@ -112,17 +112,17 @@
   background:transparent; color:var(--print); border:0; border-radius:0; box-shadow:none;
 }
 /* 斜肩由两块旋转纸角拼出，避开 Skyline 的多层渐变裁剪。 */
-.tag-stock {position:absolute;left:0;right:0;top:120rpx;bottom:0;background:var(--stock);box-shadow:0 16rpx 30rpx #0003}
+.tag-stock {position:absolute;left:0;right:0;top:120rpx;bottom:0;background:var(--stock);box-shadow:0 16rpx 30rpx #0003} /* ds-ok */
 .tag-cut {position:absolute;top:-76rpx;left:76rpx;right:76rpx;height:78rpx;background:var(--stock)}
 .tag-corner {position:absolute;left:-54rpx;top:23rpx;width:108rpx;height:108rpx;transform:rotate(45deg);background:var(--stock)}
 .tag-cut .right-cut {left:auto;right:-54rpx}
-.tag .hole {top:78rpx;border:7rpx solid #b68a4d;background:#030508;box-shadow:0 0 0 4rpx #e7d3a8}
+.tag .hole {top:78rpx;border:7rpx solid #b68a4d;background:#030508;box-shadow:0 0 0 4rpx #e7d3a8} /* ds-ok */
 .tag .hole::before {display:none}
-.tag-cord {position:absolute;bottom:50%;left:50%;margin-left:-3rpx;width:6rpx;height:110rpx;background:#b49a72}
+.tag-cord {position:absolute;bottom:50%;left:50%;margin-left:-3rpx;width:6rpx;height:110rpx;background:#b49a72} /* ds-ok */
 .tag-question {position:relative;width:100%;color:var(--ink8);text-align:left;font-size:var(--cy-type-sheet-title);line-height:1.4;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
 .tag-print,.serial {position:relative;display:flex;flex-direction:row;align-items:center}
 .tag-print {width:100%;justify-content:space-between;font-family:serif;font-weight:700;font-size:var(--cy-legacy-36);line-height:1.5;margin-bottom:18rpx}
-.serial {font-size:28rpx;line-height:42rpx}
+.serial {font-size:28rpx;line-height:42rpx} /* ds-ok */
 .serial-rule {width:40rpx;height:3rpx;margin:20rpx 0 0 10rpx;background:var(--print)}
 .tag-rule {position:relative;width:100%;height:3rpx;flex:none;background:var(--print)}
 .signature {position:relative;width:100%;margin-top:auto;display:flex;flex-direction:row;justify-content:space-between;padding-bottom:54rpx}

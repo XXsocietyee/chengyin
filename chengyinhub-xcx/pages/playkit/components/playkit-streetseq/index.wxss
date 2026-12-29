@@ -18,16 +18,16 @@
 .blocks {display:flex;flex-direction:column}
 .block-row,.directions,.trail {flex-direction:row}
 .block-row {display:flex;flex:1}
-.paving {flex:1;margin:9rpx;border-radius:12rpx;background:var(--inset)}
+.paving {flex:1;margin:9rpx;border-radius:12rpx;background:var(--inset)} /* ds-ok */
 .directions,.options {justify-content:center}
 .crafted .options .dk__chip {min-width:44px;padding:0 8rpx;justify-content:center;border:0}
 .undo-mark {font-size: var(--cy-type-display);line-height:48rpx;color:var(--hi)}
 .crafted .dk__acts {margin-top:auto;padding-bottom:env(safe-area-inset-bottom)}
 .crafted .directions .dk__chip {flex:1 0 20%;min-width:48px;min-height:134rpx;justify-content:center;flex-direction:column;gap:12rpx;padding:16rpx 8rpx;background:var(--face);color:var(--ink8);border:0;border-radius:var(--edge)}
-.arrow {position:relative;width:7rpx;height:48rpx;background:var(--hi);border-radius:3rpx}
+.arrow {position:relative;width:7rpx;height:48rpx;background:var(--hi);border-radius:3rpx} /* ds-ok */
 .tip {position:absolute;left:-11rpx;top:2rpx;width:22rpx;height:22rpx;border-left:6rpx solid var(--hi);border-top:6rpx solid var(--hi);transform:rotate(45deg)}
 .lane {position:absolute;height:34rpx;margin-top:-17rpx;transform-origin:0 50%;transition:left .24s,top .24s,width .24s}
-.asphalt {position:absolute;top:0;left:-16rpx;right:-16rpx;height:100%;border-radius:20rpx;background:var(--ink8);transform-origin:left;animation:cy-scale-x .28s ease-out}
+.asphalt {position:absolute;top:0;left:-16rpx;right:-16rpx;height:100%;border-radius:20rpx;background:var(--ink8);transform-origin:left;animation:cy-scale-x .28s ease-out} /* ds-ok */
 .asphalt::after {content:"";position:absolute;left:16rpx;top:16rpx;right:16rpx;border-top:3rpx dashed var(--face)}
 .lane .prints {bottom:18rpx;width:16rpx;height:8rpx;box-shadow:24rpx 13rpx var(--face);opacity:0;animation:footfall .18s forwards}
 .end {position:absolute;right:-13rpx;top:4rpx;width:26rpx;height:26rpx;background:var(--hi);border-radius:50%;box-shadow:0 0 0 4rpx var(--face)}

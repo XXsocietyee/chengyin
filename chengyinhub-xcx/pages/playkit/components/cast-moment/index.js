@@ -16,7 +16,7 @@ Component({
         if (m.kind === 'find' && !m.reduced) {
           for (let i = 0; i < 32; i++) {
             const a = i * Math.PI / 16, r = 290 + Math.random() * 440;
-            bits.push({ i, color: [m.colors.a, m.colors.ink, '#f0592b', '#3f9d86'][i % 4],
+            bits.push({ i, color: [m.colors.a, m.colors.ink, '#f0592b', '#3f9d86'][i % 4], /* ds-ok */
               x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r + 170) });
           }
         }

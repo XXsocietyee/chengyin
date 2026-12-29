@@ -7,9 +7,9 @@
 .nodes-failure__read { flex: 1; height: 0; min-height: 0; text-align: left; }
 .nodes-failure__chapter { padding: 36rpx 48rpx; }
 .nodes-failure__name { font-size: var(--cy-font-display); font-weight: 700; line-height: 1.5; }
-.nodes-failure__line { margin-top: 28rpx; font-size: 34rpx; line-height: 1.9; word-break: break-all; white-space: pre-wrap; }
+.nodes-failure__line { margin-top: 28rpx; font-size: 34rpx; line-height: 1.9; word-break: break-all; white-space: pre-wrap; } /* ds-ok */
 .play--read-big .nodes-failure__line { font-size: var(--cy-font-display); }
 .nodes-failure__actions { flex: none; padding: 32rpx 72rpx 0; }
-.nodes-failure__retry, .nodes-failure__back { line-height: 96rpx; font-size: 32rpx; font-weight: 600; }
+.nodes-failure__retry, .nodes-failure__back { line-height: 96rpx; font-size: 32rpx; font-weight: 600; } /* ds-ok */
 .nodes-failure__retry { border-radius: var(--lk-r); background: var(--lk-ink); color: var(--lk-bg); }
 .nodes-failure__back { margin-top: 12rpx; }

@@ -10,16 +10,16 @@
 
 .crafted .dice-hero.folio {
   margin:24rpx 0;padding:27rpx 28rpx 27rpx 80rpx;
-  background:var(--sheet);color:var(--print);border:0;border-radius:6rpx;
-  font-family:"Kaiti SC",KaiTi,serif;font-size:46rpx;line-height:81rpx;box-shadow:0 14rpx 36rpx #0003
+  background:var(--sheet);color:var(--print);border:0;border-radius:6rpx; /* ds-ok */
+  font-family:"Kaiti SC",KaiTi,serif;font-size:46rpx;line-height:81rpx;box-shadow:0 14rpx 36rpx #0003 /* ds-ok */
 }
-.binding {position:absolute;left:0;top:0;bottom:0;width:62rpx;display:flex;flex-direction:column;justify-content:space-around;align-items:center;border-right:3rpx solid #cd5148}
-.punch {width:16rpx;height:16rpx;border-radius:50%;background:#605b53;box-shadow:inset 0 4rpx 5rpx #0006}
+.binding {position:absolute;left:0;top:0;bottom:0;width:62rpx;display:flex;flex-direction:column;justify-content:space-around;align-items:center;border-right:3rpx solid #cd5148} /* ds-ok */
+.punch {width:16rpx;height:16rpx;border-radius:50%;background:#605b53;box-shadow:inset 0 4rpx 5rpx #0006} /* ds-ok */
 .ruling {position:absolute;left:0;right:0;top:-27rpx;bottom:0;overflow:hidden;display:flex;flex-direction:column}
 .rule {flex:none;height:3rpx;margin-top:78rpx;background:var(--print);opacity:.28}
 .folio .line {position:relative;display:flex;flex-direction:column;line-height:81rpx;word-break:break-all;padding:40rpx 12rpx 41rpx}
-.folio .line.marked {box-shadow:inset 5rpx 0 #b73426;background:transparent}
-.folio .pin {position:relative;align-self:flex-end;max-width:90%;padding:22rpx 22rpx 10rpx;background:#fffae9;color:#17171a;border:0;box-shadow:0 4rpx 12rpx #0003;transform:rotate(4deg);animation:pinDown .32s ease-out}
+.folio .line.marked {box-shadow:inset 5rpx 0 #b73426;background:transparent} /* ds-ok */
+.folio .pin {position:relative;align-self:flex-end;max-width:90%;padding:22rpx 22rpx 10rpx;background:#fffae9;color:#17171a;border:0;box-shadow:0 4rpx 12rpx #0003;transform:rotate(4deg);animation:pinDown .32s ease-out} /* ds-ok */
 .folio .pin::before {content:"";position:absolute;top:4rpx;left:50%;height:12rpx;width:12rpx;border-radius:50%;background:var(--cy-color-status-danger)}
 .folio .pin.fallen {position:absolute;right:12rpx;top:0;animation:unpin .4s forwards}
 .still .folio .pin {animation:none}

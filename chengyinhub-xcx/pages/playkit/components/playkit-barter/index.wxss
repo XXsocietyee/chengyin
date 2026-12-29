@@ -160,16 +160,16 @@
 .k--sky .bt__thing .bt-ic::before { background: linear-gradient(var(--gk-on), var(--gk-on)) center/92% 92% no-repeat; }   /* 背包胶囊里的图标:上面 .bt__thing .bt-ic::before 整块填色压过了 92% 那条 → Skyline 四边又出方框;同 .bt-ic 只填居中 92% */
 @supports (display: block) { .bt-ic::before { background: currentColor; } }
 
-.crafted.bt .bt__undo {align-self:center;width:44px;height:44px;margin-top:8rpx;font-size:48rpx}
+.crafted.bt .bt__undo {align-self:center;width:44px;height:44px;margin-top:8rpx;font-size:48rpx} /* ds-ok */
 .crafted.bt .scale {flex-direction:row;padding:70rpx 3% 108rpx;min-height:41vh;margin:auto 0;align-items:stretch;background:transparent;box-shadow:none;border:0}
 .stand {position:absolute;top:46rpx;bottom:30rpx;left:50%;margin-left:-5rpx;width:10rpx;background:var(--ink8)}
-.foot {position:absolute;bottom:0;left:-105rpx;width:220rpx;height:18rpx;border-radius:8rpx;background:var(--ink8)}
-.scale .arm {left:22%;right:22%;top:65rpx;height:14rpx;background:#fff;transform:rotate(9deg);transition:transform .64s cubic-bezier(.2,1.65,.4,1)}
+.foot {position:absolute;bottom:0;left:-105rpx;width:220rpx;height:18rpx;border-radius:8rpx;background:var(--ink8)} /* ds-ok */
+.scale .arm {left:22%;right:22%;top:65rpx;height:14rpx;background:#fff;transform:rotate(9deg);transition:transform .64s cubic-bezier(.2,1.65,.4,1)} /* ds-ok */
 .scale .arm::before,.scale .pan::before {display:none}
 .pivot {position:absolute;left:50%;top:50%;width:32rpx;height:32rpx;margin:-16rpx;border-radius:50%;background:var(--hi);box-shadow:0 0 0 4rpx var(--face)}
 .scale .pan {width:40%;min-height:174rpx;box-sizing:border-box;padding:46rpx 0 8rpx;transform:translateY(-28rpx);transition:transform .64s cubic-bezier(.2,1.65,.4,1);border:0}
 .scale .goal {transform:translateY(28rpx);color:var(--hi)}
-.scale .load {position:relative;max-width:100%;align-self:center;padding:4rpx 12rpx;background:var(--night);border-radius:12rpx}
+.scale .load {position:relative;max-width:100%;align-self:center;padding:4rpx 12rpx;background:var(--night);border-radius:12rpx} /* ds-ok */
 .sling {position:absolute;top:0;bottom:0;left:50%;width:3rpx;background:var(--ink8);transform-origin:50% 0;transform:rotate(18deg) scaleY(1.05)}
 .sling.right {transform:rotate(-18deg) scaleY(1.05)}
 .bowl {position:absolute;top:100%;left:0;width:100%;height:28rpx;border-radius:0 0 50% 50%;background:var(--ink8)}

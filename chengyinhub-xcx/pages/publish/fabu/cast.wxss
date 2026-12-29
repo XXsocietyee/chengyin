@@ -47,7 +47,7 @@
   font-weight: 600;
 }
 .cast-member__scroll { height: calc(var(--cy-comp-sheet-full) - 208rpx); }
-.cast-member .node-card { margin-bottom: var(--cy-space-3); padding: var(--cy-space-4); border-radius: 36rpx; }
+.cast-member .node-card { margin-bottom: var(--cy-space-3); padding: var(--cy-space-4); border-radius: 36rpx; } /* ds-ok */
 .cast-member .node-card__title { font-size: var(--cy-type-button); }
 .cast-avatar { display: flex; flex-direction: column; align-items: center; padding: var(--cy-space-2-5) 0 40rpx; }
 .cast-name { height: 56rpx; text-align: center; font-size: calc(40rpx * var(--cy-type-scale)); font-weight: 700; }

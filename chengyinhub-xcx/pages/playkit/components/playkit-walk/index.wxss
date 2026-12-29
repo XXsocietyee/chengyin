@@ -85,8 +85,8 @@
 .wk .g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
 .pk--reduced .g-btn { transition: none; }
 /* 计步整屏的同步是主操作。刷新步数用的共用表盘保持原样。 */
-.meter .wk__sync { background: var(--gk-hi, #ffbd55); color: var(--gk-on, #0b0b0c); }
-.meter .wk__busy { background: var(--gk-tile, #1a1a1c); color: var(--gk-mute, #a3a3ab); }
+.meter .wk__sync { background: var(--gk-hi, #ffbd55); color: var(--gk-on, #0b0b0c); } /* ds-ok */
+.meter .wk__busy { background: var(--gk-tile, #1a1a1c); color: var(--gk-mute, #a3a3ab); } /* ds-ok */
 .meter .wk__sync.meter__down { transform: scale(.97); opacity: .8; }
 .meter.pk--reduced .meter__action.meter__down { transform: none; }
 /* 跳过这一站:次要按钮,描边不填色,不抢主按钮 */

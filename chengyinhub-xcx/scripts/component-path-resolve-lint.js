@@ -169,6 +169,17 @@ const KNOWN_CROSS_REFS = [
   { file: 'pages/publish/utils/publish/route-map-view.js', value: '/pages/publish/images/map-pin.png' },     // 到期 2026-10-16 · 修法:随文件下沉到唯一调用分包
 ];
 
+/* 分包之间的引用,2026-12-29 业主同意的例外:手机上都先看 require.async,普通 require 只在电脑测试里走;最后一条本身是测试文件。
+   按「文件 + 引用串」钉死,名单外照样判红。 */
+const APPROVED_CROSS_PKG = [
+  { file: 'pages/play/merchant/actions.js', value: '../../../subpackagePass/play/lazy/merchant-proof.js' },
+  { file: 'pages/play/utils/panel-reply.js', value: '../../../subpackagePass/play/lazy/panel-reply.js' },
+  { file: 'pages/playrun/components/run-die-film/engine/film.js', value: '../../../../../subpackagePass/run-lazy/film.js' },
+  { file: 'pages/playrun/components/run-pet-mode/games/index.js', value: '../../../../../subpackagePass/pet-games/index.js' },
+  { file: 'pages/playrun/components/run-pet-mode/test/die.test.js', value: '../../../../../subpackagePass/pet-games/dice.js' },
+];
+const isApprovedCross = (hit) => hit.kind === 'require(...)' && APPROVED_CROSS_PKG.some((k) => k.file === hit.file && k.value === hit.value);
+
 function isKnownDebt(hit) {
   return KNOWN_CROSS_REFS.some((k) => k.file === hit.file && k.value === hit.value);
 }
@@ -424,7 +435,8 @@ function selfTest() {
 if (require.main === module) {
   if (process.argv.includes('--selftest')) process.exit(selfTest() ? 0 : 1);
   if (!selfTest()) process.exit(1);
-  const { bad, cross, crossRefs, crossPkg, missingRefs, checked, asyncComponents } = lint();
+  const { bad, cross, crossRefs, crossPkg: allCrossPkg, missingRefs, checked, asyncComponents } = lint();
+  const crossPkg = allCrossPkg.filter((h) => !isApprovedCross(h));
   const known = crossRefs.filter(isKnownDebt);
   const fresh = crossRefs.filter((h) => !isKnownDebt(h));
   if (known.length) {
@@ -460,7 +472,7 @@ if (require.main === module) {
     }
     process.exit(1);
   }
-  console.log(`组件/资源路径门禁:通过(${checked} 条 usingComponents 路径解析到位;合法异步组件 ${asyncComponents.length} 条;主包引分包资源 0 条新增${known.length ? `,存量债 ${known.length} 条` : ''};分包互引资源 0 条)`);
+  console.log(`组件/资源路径门禁:通过(${checked} 条 usingComponents 路径解析到位;合法异步组件 ${asyncComponents.length} 条;主包引分包资源 0 条新增${known.length ? `,存量债 ${known.length} 条` : ''};分包互引资源 0 条新增,已同意 ${allCrossPkg.length - crossPkg.length} 条)`);
 }
 
 module.exports = { lint };

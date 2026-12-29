@@ -12,7 +12,7 @@ function methods() {
   _netBack(off) {
     if (!off && !this._playDisposed && this.data?.dice?.on && !this.data.carol) {
       if (this.data.cast?.missingFaces) this.setData({ 'cast.missingFaces': null });
-      if (this.data.themeBackpackOpen) this.selectComponent?.('#tb-sheet')?.retryArt?.();
+      if (this.data.themeBackpackOpen) this.selectComponent?.('#tb-sheet')?.reloadArt?.();
     }
     if (!off && !this._playDisposed && this.data?.dice?.on && !this.data.carol && this._picOff) {
       // 断网折起的图等原图已取到才露出来。换章、退出后的回包不能写回旧位置。

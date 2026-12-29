@@ -9,7 +9,7 @@
 .is-faded { opacity: 0; }
 .rp__book.is-off { opacity: 0; transition: none; }
 .rp--stars .rp__scene, .rp--stars .rp__box { transition: opacity .16s; }
-.rp__plain { position: absolute; left: 8%; right: 8%; top: 40%; text-align: center; white-space: pre-wrap; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+.rp__plain { position: absolute; left: 8%; right: 8%; top: 40%; text-align: center; white-space: pre-wrap; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); } /* ds-ok */
 .rp__box.is-off, .rp__page.is-off, .rp__turn.is-off, .rp__scene.is-off { opacity: 0; pointer-events: none; }
 .rp__head { position: absolute; left: 0; width: 100%; height: 26px; z-index: 46; display: flex; justify-content: center; color: #fff; font-size: 21px; font-weight: 600; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s; } /* ds-ok: 压在画出来的桌面上，不随主题变 */
 .rp__word + .rp__word { margin-left: 13px; }

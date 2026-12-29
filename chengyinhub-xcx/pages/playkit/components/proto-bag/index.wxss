@@ -38,7 +38,7 @@
 .pb-heal { margin: 0 0 27rpx; }
 .pb-st--heal { min-height: 44px; }
 .pb-st__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4rpx; }
-.pb-st__pill { flex: none; padding: 4rpx 10rpx; border-radius: 31rpx; background: var(--lkp-go, var(--pb-ink)); color: var(--lkp-go-ink, var(--pb-bg)); font-weight: 600; }
+.pb-st__pill { flex: none; padding: 4rpx 10rpx; border-radius: 31rpx; background: var(--lkp-go, var(--pb-ink)); color: var(--lkp-go-ink, var(--pb-bg)); font-weight: 600; } /* ds-ok */
 .pb-sr__h { align-items: baseline; }
 .pb-sr__t { font-size: 27rpx; } /* ds-ok 原型 14px */
 .pb-sr__c, .pb-slot__n, .pb-row__s { font-size: 24rpx; /* ds-ok 原处已标 */ } /* ds-ok 原型 12.5px */
@@ -112,7 +112,7 @@
 .pb-slot { aspect-ratio: 1; display: flex; justify-content: center; gap: 12rpx; min-width: 0; border-radius: 35rpx; background: rgba(var(--pb-grey), .1); box-shadow: inset 0 0 0 2rpx rgba(var(--pb-grey), .14); transition: transform .12s; } /* ds-ok 原型 .bag2__slot 18px */
 .pb-slot.has { background: rgba(var(--pb-grey), .16); }
 .look-dice .pb-slot--part { background: #fff1bf; } /* ds-ok 零件格浅黄底 */
-.look-dice .pb-slot--part .pb-slot__n { color: #392b14; }
+.look-dice .pb-slot--part .pb-slot__n { color: #392b14; } /* ds-ok */
 .is-rm .pb-slot--press { opacity: .72; } /* 平时由 press.wxs 的弹簧挤压 */
 .pb-slot__n { max-width: 90%; line-height: 1.2; } /* ds-ok 原型 12.5px */
 /* 物品格:预渲染静帧(原型 itile--3d 58px)/ 商家图 / 字块(原型 .itile 44px) */

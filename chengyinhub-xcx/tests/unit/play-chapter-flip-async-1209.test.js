@@ -38,8 +38,9 @@ test('chapter-flip 只 require 自己目录、playkit/utils 的副本和主包 u
   for (const f of fam.files) assert.equal(read('pages/playkit/utils/' + f), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/playkit/utils/' + f, 'pages/play/utils/' + f), f)
 })
 
-test('pages/play 留出 ≥ 25KB 余量', () => {
+test('pages/play 不超过业主同意的估算上限', () => {
   const g = require('../../scripts/lib/package-graph.js')
   const kb = g.estimate(g.build())['pages/play'] / 1024
-  assert.ok(kb <= 1925, 'pages/play est ' + kb.toFixed(1) + 'KB')
+  // 2026-12-29 业主同意：估算比真打包大约 6%，真打包离微信 2MB 还有约 95KB
+  assert.ok(kb <= require('../../scripts/baselines/package-size.json').est.playLimitBytes / 1024, 'pages/play est ' + kb.toFixed(1) + 'KB')
 })

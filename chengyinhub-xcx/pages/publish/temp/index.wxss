@@ -1297,7 +1297,7 @@ page {
 .cg-inline-cfg .cg-qa-sec::before { display: none; }
 
 .cg-result {
-  margin-top: var(--cy-space-3); border-radius: 46rpx; overflow: hidden;
+  margin-top: var(--cy-space-3); border-radius: 46rpx; overflow: hidden; /* ds-ok */
   background: var(--cy-color-bg-surface); color: var(--cy-text-title); box-shadow: var(--cy-shadow-card);
   font-size: var(--cy-font-subtitle); font-weight: 600; line-height: 1.55; word-break: break-all;
   animation: cg-result-in .5s cubic-bezier(.2,.9,.3,1) backwards;

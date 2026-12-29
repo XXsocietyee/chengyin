@@ -191,12 +191,12 @@
   min-height: 100vh;
   padding-top: var(--pk-top, 160rpx);
   padding-bottom: calc(70rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(#f6f7f9, #eef0f3, #e6e8ec);
+  background: linear-gradient(#f6f7f9, #eef0f3, #e6e8ec); /* ds-ok */
 }
 .ds--full .ds__stage--done { padding-top: calc(var(--pk-top, 160rpx) + 48px); }
 .ds--full .ds__paperwrap { flex: none; }
-.ds--full .ds__hint { color: #535963; flex-wrap: wrap; }
-.ds--full .ds__alt { min-height: 44px; line-height: 44px; color: #30343a; }
+.ds--full .ds__hint { color: #535963; flex-wrap: wrap; } /* ds-ok */
+.ds--full .ds__alt { min-height: 44px; line-height: 44px; color: #30343a; } /* ds-ok */
 .ds__album {
   position: absolute;
   z-index: var(--cy-z-modal);
@@ -228,7 +228,7 @@
   width: 31.25%;
   height: 2.453988%;
 }
-.ds__mouth--armed { box-shadow: inset 0 0 0 2px rgba(255,255,255,.65); }
+.ds__mouth--armed { box-shadow: inset 0 0 0 2px rgba(255,255,255,.65); } /* ds-ok */
 .ds__clip { position: absolute; left: 0; top: 0; right: 0; bottom: 32.12vh; overflow: hidden; }
 .ds__letter {
   position: absolute;

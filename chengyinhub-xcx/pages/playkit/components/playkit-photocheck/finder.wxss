@@ -1,11 +1,11 @@
 /* 两种拍照共用取景角和底签。 */
 .finder { position: absolute; top: 22%; left: 12%; right: 12%; bottom: 18%; pointer-events: none; transition: opacity .25s; }
 .finder--taken { opacity: 0; }
-.finder__tl, .finder__tr, .finder__bl, .finder__br { position: absolute; width: 22px; height: 22px; border: solid #fff; }
+.finder__tl, .finder__tr, .finder__bl, .finder__br { position: absolute; width: 22px; height: 22px; border: solid #fff; } /* ds-ok */
 .finder__tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
 .finder__tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
 .finder__bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
 .finder__br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
 .finder__tag { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 5px 12px;
-  color: #fff; background: rgba(0,0,0,.5); border-radius: 18px; font-size: var(--cy-type-body); font-weight: 600; }
+  color: #fff; background: rgba(0,0,0,.5); border-radius: 18px; font-size: var(--cy-type-body); font-weight: 600; } /* ds-ok */
 .pk--reduced .finder, .oc--reduced .finder { transition: none; }

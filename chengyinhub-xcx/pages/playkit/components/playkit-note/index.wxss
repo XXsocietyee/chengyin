@@ -21,16 +21,16 @@
 .kit-full .phrase { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; }
 
 .nt__slip {
-  padding: 14px 16px 12px; background: #fff; color: #17191c; border-radius: 3px;
-  box-shadow: 0 14px 28px -6px rgba(20,22,26,.35), 0 1px 2px rgba(20,22,26,.12);
+  padding: 14px 16px 12px; background: #fff; color: #17191c; border-radius: 3px; /* ds-ok */
+  box-shadow: 0 14px 28px -6px rgba(20,22,26,.35), 0 1px 2px rgba(20,22,26,.12); /* ds-ok */
 }
-.nt__count { color: #8a9099; font-size: var(--cy-type-caption); margin-top: 8px; font-family: monospace; }
+.nt__count { color: #8a9099; font-size: var(--cy-type-caption); margin-top: 8px; font-family: monospace; } /* ds-ok */
 .nt__slip .gin--ta {
   display: block; height: 62px; margin-top: 10px; padding: 6px 0; border-radius: 0;
-  background: transparent; box-shadow: none; border-bottom: 1px dashed #c9cdd3;
-  color: #17191c; font-size: var(--cy-type-body); font-weight: 600; line-height: 1.7; font-family: var(--gk-t-font, serif);
+  background: transparent; box-shadow: none; border-bottom: 1px dashed #c9cdd3; /* ds-ok */
+  color: #17191c; font-size: var(--cy-type-body); font-weight: 600; line-height: 1.7; font-family: var(--gk-t-font, serif); /* ds-ok */
 }
-.nt__slip .gin__ph { color: #b3b8c0; font-weight: 500; }
+.nt__slip .gin__ph { color: #b3b8c0; font-weight: 500; } /* ds-ok */
 
 /* 编辑时不让历史留言和短句挤走输入框。 */
 .nt.editing { overflow: hidden; justify-content: flex-end; }

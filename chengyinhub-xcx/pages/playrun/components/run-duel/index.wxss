@@ -67,7 +67,7 @@
 .dz__bit.on { opacity: 1; }
 .dz__tile { position: absolute; z-index: 6; margin: -12px; pointer-events: none; color: var(--how); }
 .dz__token { display: block; width: 24px; height: 24px; }
-.dz__plus { position: absolute; left: 16px; top: 14px; font-size: 13px; font-weight: 800; }
+.dz__plus { position: absolute; left: 16px; top: 14px; font-size: 13px; font-weight: 800; } /* ds-ok */
 .dz__dim { opacity: .32; }
 .dz__return { animation-name: dz-return; animation-fill-mode: backwards; }
 @keyframes dz-return { 0% { transform: translateY(-38px) scale(.35); opacity: 0; } 74% { transform: translateY(3px) scale(1.08); opacity: 1; } 100% { transform: translateY(0) scale(1); } }

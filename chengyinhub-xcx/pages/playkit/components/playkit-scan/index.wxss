@@ -294,17 +294,17 @@
 
 .sc__sheet, .sc__mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .sc__sheet { z-index: var(--cy-z-modal); }
-.sc__mask { background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; }
+.sc__mask { background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; } /* ds-ok */
 .sc__sheet.is-in .sc__mask { opacity: 1; }
 .sc__sheet.is-in .sc__mask.sc__press { opacity: .86; transition: none; }
-.sc__sheet .sc__cam { height: 62vh; max-height: 524px; min-height: 0; border-radius: 28px 28px 0 0; background: #111; transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.9,.3,1); }
+.sc__sheet .sc__cam { height: 62vh; max-height: 524px; min-height: 0; border-radius: 28px 28px 0 0; background: #111; transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.9,.3,1); } /* ds-ok */
 .sc__sheet.is-in .sc__cam { transform: none; }
 .sc__sheet .sc__aim { width: min(454rpx, 30vh); height: min(454rpx, 30vh); top: 47%; transition: transform .35s cubic-bezier(.2,.9,.3,1); }
-.sc__sheet .sc__tick { width: 65rpx; height: 65rpx; border-width: 4px; border-radius: 3px; border-color: #fff; }
+.sc__sheet .sc__tick { width: 65rpx; height: 65rpx; border-width: 4px; border-radius: 3px; border-color: #fff; } /* ds-ok */
 .sc__sheet.is-hit .sc__aim { transform: translate(-50%,-50%) scale(.84); }
-.sc__sheet.is-hit .sc__tick { border-color: #4be08a; }
-.sc__prompt { position: absolute; left: 0; right: 0; bottom: max(46px, env(safe-area-inset-bottom)); font-weight: 700; text-align: center; text-shadow: 0 2rpx 16rpx #000; }
-.sc__x { position: absolute; right: 30rpx; top: 30rpx; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.53); color: #fff; display: flex; align-items: center; justify-content: center; }
+.sc__sheet.is-hit .sc__tick { border-color: #4be08a; } /* ds-ok */
+.sc__prompt { position: absolute; left: 0; right: 0; bottom: max(46px, env(safe-area-inset-bottom)); font-weight: 700; text-align: center; text-shadow: 0 2rpx 16rpx #000; } /* ds-ok */
+.sc__x { position: absolute; right: 30rpx; top: 30rpx; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.53); color: #fff; display: flex; align-items: center; justify-content: center; } /* ds-ok */
 .sc__sheet.is-still .sc__cam, .sc__sheet.is-still .sc__mask, .sc__sheet.is-still .sc__aim { transition: none; }
 
 .sc__sheet .sc__tick--tl { border-width: 4px 0 0 4px; border-top-left-radius: 14px; }

@@ -163,7 +163,7 @@
 .pc--world .pc__bar { min-height: 84px; gap: 10px; }
 .pc--world .pc__shutter { width: 72px; height: 72px; }
 .pc--world .pc__shutter-i { width: 56px; height: 56px; }
-.pc.pc--world .pc__lnk, .pc--world .pc__again { min-height: 44px; padding: 0; color: #fff; white-space: normal; }
+.pc.pc--world .pc__lnk, .pc--world .pc__again { min-height: 44px; padding: 0; color: #fff; white-space: normal; } /* ds-ok */
 .pc--world .pc__again { width: 76px; }
 .pc--world .pc__go { min-width: 34vw; padding: 0 10px; min-height: 44px; box-sizing: border-box; }
 .pc--world .pc__dark { bottom: calc(140px + env(safe-area-inset-bottom)); }

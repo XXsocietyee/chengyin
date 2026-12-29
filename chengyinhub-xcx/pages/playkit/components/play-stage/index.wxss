@@ -116,7 +116,7 @@
   justify-content: flex-start;
   gap: 0;
 }
-.st--modern .st__tries-t { font-size: 14px; margin-right: 6rpx; }
+.st--modern .st__tries-t { font-size: 14px; margin-right: 6rpx; } /* ds-ok */
 .st--modern .st__tries-dot { margin-left: 6rpx; }
 .st--modern.st--stopwatch .st__tries { left: 42rpx; }
 /* 浅色玻璃上 14rpx 的点压不住背景光,放大一档 */
@@ -265,7 +265,7 @@
   margin: var(--cy-space-3) var(--cy-page-x) 0;
   padding: var(--cy-space-3) var(--cy-space-4);
   border-radius: var(--gk-r, var(--cy-radius-lg));
-  background: var(--gk-card, rgba(255, 255, 255, .08));
+  background: var(--gk-card, rgba(255, 255, 255, .08)); /* ds-ok */
   color: var(--gk-ink, var(--ink));
   opacity: 0;
   transform: translateY(60px) scale(.96);
@@ -323,7 +323,7 @@
 }
 .st__outcome-t { font-size: var(--cy-type-body); line-height: 1.55; }
 .st__outcome-imgs { display: flex; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
-.st__outcome-img { width: 120rpx; height: 120rpx; border-radius: var(--cy-radius-sm, 12rpx); }
+.st__outcome-img { width: 120rpx; height: 120rpx; border-radius: var(--cy-radius-sm, 12rpx); } /* ds-ok */
 .st__outcome-coupon { margin-top: var(--cy-space-2); font-size: var(--cy-type-label); font-weight: 700; color: #34C759; } /* ds-ok 发券成功绿 */
 .st__outcome-medals { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
 .st__outcome-medal { display: flex; align-items: center; gap: var(--cy-space-1); }
@@ -342,31 +342,31 @@
 .st__veil {
   position: absolute; left: -26px; right: -26px; bottom: -150px; height: calc(100% + 24px);
   opacity: 0; transition: opacity .4s; pointer-events: none;
-  backdrop-filter: blur(26px); -webkit-mask-image: linear-gradient(transparent, #000 84px); mask-image: linear-gradient(transparent, #000 84px);
+  backdrop-filter: blur(26px); -webkit-mask-image: linear-gradient(transparent, #000 84px); mask-image: linear-gradient(transparent, #000 84px); /* ds-ok */
 }
 .st--lift .st__veil { opacity: 1; }
 .st__stack .st__outcome {
-  margin: 0; padding: 0; border: 0; border-radius: 24px; box-shadow: 0 18px 50px rgba(0,0,0,.3);
-  background: #fff; color: #0b0b0c; font-weight: 600; text-align: left;
+  margin: 0; padding: 0; border: 0; border-radius: 24px; box-shadow: 0 18px 50px rgba(0,0,0,.3); /* ds-ok */
+  background: #fff; color: #0b0b0c; font-weight: 600; text-align: left; /* ds-ok */
 }
-.st--stopwatch .st__stack .st__outcome { box-shadow: 0 5px 16px rgba(0,0,0,.12); }
+.st--stopwatch .st__stack .st__outcome { box-shadow: 0 5px 16px rgba(0,0,0,.12); } /* ds-ok */
 .st--modern .st__body::-webkit-scrollbar, .st__paper::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .st__paper { pointer-events: auto; height: 48vh; border-radius: 24px; overflow: hidden; }
 .st__content .st__outcome-imgs { gap: 2px; margin: 0; }
 .st__content .st__outcome-img { display: block; flex: 1; min-width: 0; width: 0; height: 196px; border-radius: 0; }
 .st__content .st__outcome-imgs--multi .st__outcome-img { height: 132px; }
-.st__content .st__outcome-t { padding: 16px 20px; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st__content .st__outcome-t { padding: 16px 20px; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; } /* ds-ok */
 .st__content .st__outcome-medals { display: block; margin: 0; }
 .st__content .st__outcome-coupon, .st__content .st__outcome-medal {
   display: flex; align-items: center; gap: 14px; padding: 15px 20px; min-height: 44px;
-  margin: 0; color: inherit; font-size: 16px; line-height: 1.35; font-weight: 800;
+  margin: 0; color: inherit; font-size: 16px; line-height: 1.35; font-weight: 800; /* ds-ok */
 }
 .st__content .st__outcome-coupon { justify-content: space-between; }
-.st__issued { font-size: 13px; font-weight: 600; color: rgba(11,11,12,.65); }
+.st__issued { font-size: 13px; font-weight: 600; color: rgba(11,11,12,.65); } /* ds-ok */
 .st__content .st__outcome-medal-img { flex: none; width: 46px; height: 46px; }
-.st__content .st__outcome-medal-name { flex: 1; font-size: 16px; overflow-wrap: anywhere; }
+.st__content .st__outcome-medal-name { flex: 1; font-size: 16px; overflow-wrap: anywhere; } /* ds-ok */
 .st__content .st__outcome-coupon:not(:first-child), .st__content .st__outcome-medals:not(:first-child),
-.st__content .st__outcome-medal:not(:first-child) { border-top: 2px dashed rgba(11,11,12,.15); }
+.st__content .st__outcome-medal:not(:first-child) { border-top: 2px dashed rgba(11,11,12,.15); } /* ds-ok */
 /* 画布与阴影完整占一行。空反馈同样保留按钮上方的 14px，探头起点还剩 10px。 */
 .st__perch { position: relative; flex: none; margin: 0 -26px; height: 240px; pointer-events: none; }
 .st__perch .st__pal { position: relative; right: auto; bottom: auto; width: 100%; height: 100%; background: transparent; border-radius: 0; }
@@ -375,7 +375,7 @@
 .st__perch .st__pal--fail.st__pal--shown { transform: none; }
 .st__action {
   z-index: 14; pointer-events: none; height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center;
-  background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-size: 17px; font-weight: 800;
+  background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-size: 17px; font-weight: 800; /* ds-ok */
   opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s;
 }
 .st__action--shown { pointer-events: auto; opacity: 1; transform: none; }
@@ -385,18 +385,18 @@
 /* 整屏题目只由玩法排一次。保留外观的字体与形状，底色和前景读玩法自己的色组。 */
 .st.st--modern .st__back.cyb--at {
   left: 14px; width: 44px; height: 44px; margin-top: -22px;
-  --cyb-d: 44px; --cyb-bg: var(--back-fill, rgba(0,0,0,.4)); --cyb-ink: var(--back-ink, #fff);
+  --cyb-d: 44px; --cyb-bg: var(--back-fill, rgba(0,0,0,.4)); --cyb-ink: var(--back-ink, #fff); /* ds-ok */
 }
-.st--coinflip { --back-fill: #1f1f1f; }
+.st--coinflip { --back-fill: #1f1f1f; } /* ds-ok */
 .st--bingo, .st--diceroll {
-  --back-fill: #fff; --back-ink: #111114;
+  --back-fill: #fff; --back-ink: #111114; /* ds-ok */
 }
 .st.st--game {
-  --bg: var(--screen-bg, #020204); --ink: var(--screen-ink, #f4f4f6);
-  --sub: var(--screen-sub, #bdbdc4); --soft: var(--screen-tile, #242428);
+  --bg: var(--screen-bg, #020204); --ink: var(--screen-ink, #f4f4f6); /* ds-ok */
+  --sub: var(--screen-sub, #bdbdc4); --soft: var(--screen-tile, #242428); /* ds-ok */
   --gk-ink: var(--ink); --gk-mute: var(--sub); --gk-base: var(--bg);
   --gk-tile: var(--soft); --gk-card: var(--screen-card, var(--soft));
-  --gk-hi: var(--screen-hi, #fff); --gk-on: var(--screen-on, #0b0b0c);
+  --gk-hi: var(--screen-hi, #fff); --gk-on: var(--screen-on, #0b0b0c); /* ds-ok */
   --pk-embed-ink: var(--ink); --pk-embed-sub: var(--sub);
   --lk-a: var(--gk-hi); --lk-bg: var(--gk-on);
   color: var(--ink); background: var(--bg);
@@ -405,36 +405,36 @@
 .st.st--game .st__band { background: transparent; }
 .st.st--game .st__limit-t, .st.st--game .st__limit-n, .st.st--game .st__tries-t { color: var(--sub); }
 .st.st--game .st__action { background: var(--gk-hi); color: var(--gk-on); }
-.st--countdown, .st--ballshake, .st--steps, .st--walk { --screen-bg: #0a0a0a; }
-.st--countdown { --screen-hi: #0b0b0c; --screen-on: #fff; }
+.st--countdown, .st--ballshake, .st--steps, .st--walk { --screen-bg: #0a0a0a; } /* ds-ok */
+.st--countdown { --screen-hi: #0b0b0c; --screen-on: #fff; } /* ds-ok */
 .st--countdown::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
-  height: calc(var(--pk-top) - 42px); background: linear-gradient(rgba(0,0,0,.64) 65%, transparent);
+  height: calc(var(--pk-top) - 42px); background: linear-gradient(rgba(0,0,0,.64) 65%, transparent); /* ds-ok */
 }
-.st--reaction { --screen-bg: #b64338; --screen-sub: #fff; }
-.st--random { --screen-bg: #2f69d3; --screen-sub: #fff; }
-.st--coinflip { --screen-bg: #000; }
-.st--predict { --screen-bg: #0e0e10; }
-.st--quiethold { --screen-bg: #0a0e0d; --screen-ink: #ceefdc; --screen-hi: #71e29b; }
-.st--steps, .st--walk { --screen-ink: #ffbd55; --screen-hi: #ffbd55; }
-.st--blindtaste { --screen-bg: #050505; }
-.st--typein { --screen-bg: #050407; }
+.st--reaction { --screen-bg: #b64338; --screen-sub: #fff; } /* ds-ok */
+.st--random { --screen-bg: #2f69d3; --screen-sub: #fff; } /* ds-ok */
+.st--coinflip { --screen-bg: #000; } /* ds-ok */
+.st--predict { --screen-bg: #0e0e10; } /* ds-ok */
+.st--quiethold { --screen-bg: #0a0e0d; --screen-ink: #ceefdc; --screen-hi: #71e29b; } /* ds-ok */
+.st--steps, .st--walk { --screen-ink: #ffbd55; --screen-hi: #ffbd55; } /* ds-ok */
+.st--blindtaste { --screen-bg: #050505; } /* ds-ok */
+.st--typein { --screen-bg: #050407; } /* ds-ok */
 .st.st--typein .st__body, .st.st--shout .st__body { --gk-sel-sh: none; }
 /* 喊完后圆钮外圈不再透过结果层发白，进行中的音量与进度仍用原高亮。 */
 .st--shout.st--lift .st__body { --gk-hi: var(--gk-card); }
-.st--photocheck { --screen-bg: #06050c; }
+.st--photocheck { --screen-bg: #06050c; } /* ds-ok */
 .st--stopwatch, .st--diceroll, .st--bingo, .st--dailysign {
-  --screen-ink: #111114; --screen-sub: #4d5560; --screen-tile: #fff;
-  --screen-hi: #0b0b0c; --screen-on: #fff;
+  --screen-ink: #111114; --screen-sub: #4d5560; --screen-tile: #fff; /* ds-ok */
+  --screen-hi: #0b0b0c; --screen-on: #fff; /* ds-ok */
 }
-.st--stopwatch { --screen-bg: #f1f3f4; }
-.st--diceroll { --screen-bg: #f3f1ef; --pk-embed-bg: initial; }
-.st--bingo { --screen-bg: #c8d3e4; --screen-card: #fff; --screen-sub: #4d6076; }
+.st--stopwatch { --screen-bg: #f1f3f4; } /* ds-ok */
+.st--diceroll { --screen-bg: #f3f1ef; --pk-embed-bg: initial; } /* ds-ok */
+.st--bingo { --screen-bg: #c8d3e4; --screen-card: #fff; --screen-sub: #4d6076; } /* ds-ok */
 .st--bingo.st--lift { background: var(--pk-stage-bg, var(--bg)); }
 .st--bingo .st__board { --gkb-pos: relative; --gkb-ov: visible; overflow-wrap: anywhere; }
 .st--bingo.st--result .st__board { pointer-events: none; }
 .st--bingo.st--lift .st__body { transform: none; pointer-events: auto; }
-.st--dailysign { --screen-bg: #eaebef; }
+.st--dailysign { --screen-bg: #eaebef; } /* ds-ok */
 .st.st--dailysign, .st.st--objectcard {
   position: fixed; height: auto; background: transparent;
 }

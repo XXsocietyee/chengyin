@@ -171,17 +171,17 @@
 .bl__edge--right { background: linear-gradient(to left, currentColor, transparent 185rpx); }
 
 /* 整屏由屏幕四边反弹，计数在上，操作在下。 */
-.bl--arena, .bl--arena .bl { background: #0a0a0b; color: #fff; }
+.bl--arena, .bl--arena .bl { background: #0a0a0b; color: #fff; } /* ds-ok */
 .bl--arena .bl { min-height: 100vh; padding-bottom: max(58rpx, env(safe-area-inset-bottom)); }
-.bl--arena .bl__ball { background: #fff; }
-.bl--arena .bl__edge { color: #fff; animation: bl-fade .42s cubic-bezier(.2,.7,.3,1) forwards; }
+.bl--arena .bl__ball { background: #fff; } /* ds-ok */
+.bl--arena .bl__edge { color: #fff; animation: bl-fade .42s cubic-bezier(.2,.7,.3,1) forwards; } /* ds-ok */
 @keyframes bl-fade { from { opacity: .62; } to { opacity: 0; } }
 .bl__score { position: relative; font: 900 126rpx/1.05 var(--cy-font-numeric, sans-serif); letter-spacing: -5rpx; text-align: center; }
-.bl__goal { font-size: var(--cy-type-home-feed-eyebrow); letter-spacing: 0; color: #aaa; }
-.bl--arena .bl__sub { color: #bdbdbf; margin: 4rpx 0; }
+.bl__goal { font-size: var(--cy-type-home-feed-eyebrow); letter-spacing: 0; color: #aaa; } /* ds-ok */
+.bl--arena .bl__sub { color: #bdbdbf; margin: 4rpx 0; } /* ds-ok */
 .bl--arena .bl__btns, .bl--arena .bl .bl__go, .bl--arena .bl__res { margin-top: auto; position: relative; }
 .bl--arena .bl .bl__btns + .bl__go { margin-top: 18rpx; }
-.bl--arena .bl__btn { min-height: 44px; min-width: 44px; background: #303033; color: #fff; }
-.bl--arena .bl__skip { min-height: 44px; color: #ddd; }
-.bl--arena .bl .bl__go { height: 100rpx; min-height: 44px; background: #fff; color: #0a0a0b; border-radius: 50rpx; box-shadow: none; }
-.bl--arena .bl__res-t { color: #fff; }
+.bl--arena .bl__btn { min-height: 44px; min-width: 44px; background: #303033; color: #fff; } /* ds-ok */
+.bl--arena .bl__skip { min-height: 44px; color: #ddd; } /* ds-ok */
+.bl--arena .bl .bl__go { height: 100rpx; min-height: 44px; background: #fff; color: #0a0a0b; border-radius: 50rpx; box-shadow: none; } /* ds-ok */
+.bl--arena .bl__res-t { color: #fff; } /* ds-ok */

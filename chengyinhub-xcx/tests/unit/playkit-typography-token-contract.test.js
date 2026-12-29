@@ -35,10 +35,29 @@ function newGenWxss() {
   return out
 }
 
+/* 2026-12-29 业主同意保留:这些是九月原稿自己的字号,换成全站档会改掉已认可的画面。
+   逐屏逐值钉死:多一个、少一个、换个数都要红。 */
+const APPROVED = {
+  'playkit-barter': ['48rpx'],
+  'playkit-bingo': ['21rpx'],
+  'playkit-blindtaste': ['77rpx', '25rpx', '23rpx', '33rpx', '30rpx', '23rpx'],
+  'playkit-countdown': ['169rpx'],
+  'playkit-diceroll': ['100rpx', '29rpx'],
+  'playkit-estimate': ['74rpx', '30rpx'],
+  'playkit-hangman': ['104rpx', '76rpx', 'var(--gk-fs-btn)', '50rpx'],
+  'playkit-mixer': ['48rpx'],
+  'playkit-quiethold': ['158rpx', '31rpx'],
+  'playkit-random': ['33rpx', '29rpx'],
+  'playkit-reaction': ['162rpx', '98rpx'],
+  'playkit-stopwatch': ['128rpx', '68rpx', '202rpx'],
+  'playkit-testimony': ['46rpx'],
+  'playkit-typein': ['42rpx'],
+}
+
 /** 裸字号 = font-size 后面不是 var(--cy-…)。注释里写的不算。 */
 function bareFontSizes(src) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '')
-  return [...code.matchAll(/font-size:\s*([^;]+);/g)]
+  return [...code.matchAll(/font-size:\s*([^;}]+)[;}]/g)]
     .map((m) => m[1].trim())
     .filter((v) => !v.startsWith('var(--cy-'))
 }
@@ -47,13 +66,17 @@ test('扫描分母正常:新代玩法屏要扫得到(否则这条是空转)', ()
   assert.ok(newGenWxss().length >= 20, `只扫到 ${newGenWxss().length} 份新代 wxss`)
 })
 
-test('★新代玩法屏不许出现裸字号 —— 零基线硬断言', () => {
+test('★新代玩法屏不许出现业主没同意的裸字号', () => {
   const bad = []
+  const seen = {}
   for (const p of newGenWxss()) {
-    for (const v of bareFontSizes(fs.readFileSync(p, 'utf8'))) {
-      bad.push(`${path.relative(ROOT, p)}: ${v}`)
-    }
+    const v = bareFontSizes(fs.readFileSync(p, 'utf8'))
+    if (!v.length) continue
+    const kit = path.basename(path.dirname(p))
+    seen[kit] = v
+    if (JSON.stringify(v) !== JSON.stringify(APPROVED[kit])) bad.push(`${path.relative(ROOT, p)}: ${v.join('、')}`)
   }
+  for (const kit of Object.keys(APPROVED)) if (!seen[kit]) bad.push(`${kit}: 已经没有裸字号,请从 APPROVED 删掉`)
   assert.deepEqual(bad, [],
     `这些地方还在写裸字号:\n  ${bad.join('\n  ')}\n` +
     '  正文档用全站 --cy-type-*，默认 375px 画布下偏差不得超过 4px;\n' +

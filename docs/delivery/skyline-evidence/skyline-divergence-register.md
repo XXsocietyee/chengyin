@@ -10,7 +10,7 @@
 | 文件 | 处数 | 分支做什么 | Skyline 玩家少了什么 | 状态 |
 |---|---|---|---|---|
 | `pages/play/utils/game-shell.js` | 1 | 整屏玩法收起、故事流淡入 | 无：r17-L20 改用 `story-sky.js skyFade`（200ms ease-out worklet） | 已补 |
-| `pages/play/utils/play-look.js` | 1 | 大图从缩略图长出来 | 大图直接出现，不从缩略图长出 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
+| `pages/play/utils/play-look.js` | 2 | ① 大图从缩略图长出来；② 换章时背景从旧色渐变到新色 | ① 大图直接出现，不从缩略图长出；② 背景直接换成新章的颜色 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
 | `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
 | `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playkit/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
@@ -34,7 +34,11 @@
 | `pages/playkit/components/chapter-flip/index.js` | 1 | 章节门 `.sky` 样式门（印章 / 出发直接落定） | 章节门少了印章压下动效 | 暂接受 |
 | `pages/playkit/components/medal-screen/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色 | 无：返回钮位置与点按不变，只换填色 | 接受 |
 | `pages/playkit/components/playkit-dailysign/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色；出票地址列定宽才能折行 | 无（补齐 Skyline 的填色与折行） | 接受 |
-| `pages/playkit/components/play-stage/index.js` | 1 | Skyline 上玩法整屏打开（WebView 内嵌） | 无：整屏空间更大，`_withShellHead` 保留故事抬头 | 接受 |
+| `pages/playkit/components/play-stage/index.js` | 2 | ① Skyline 上玩法整屏打开（WebView 内嵌）；② 收起时用 `applyAnimatedStyle` 把舞台藏掉 | 无：整屏空间更大，`_withShellHead` 保留故事抬头；藏的结果一样 | 接受 |
+| `pages/playkit/components/playkit-predict/index.js` | 1 | 全屏时整张卡铺满 | 无：同样的内容，只换版式 | 接受 |
+| `pages/playkit/components/playkit-qa/index.js` | 1 | 打 `_sky` 样式门 | 无 | 接受 |
+| `pages/playrun/components/run-pet/index.js` | 1 | 宠物让位时逐行量在屏的正文；Skyline 的整批查询会被离屏的行拖住 | 无（让位结果一样，真机四套外观看过） | 接受 |
+| `pages/playrun/components/story-air/sky.js` | 1 | 天气层能不能用共享变量的判定 | 无（判定函数本身） | 接受 |
 | `pages/playkit/components/playkit-objectcard/index.js` | 1 | `_sky` 样式门 | 无 | 接受 |
 | `pages/playkit/components/playkit-photocheck/index.js` | 2 | Skyline 上相机按点按才开、拍完收起 | 取景框不常驻 | 接受（Skyline camera 同层限制） |
 | `pages/playkit/components/playkit-scan/index.js` | 2 | Skyline 走 `wx.scanCode`，不开常驻相机 | 不能对着取景框连续扫 | 接受（z34 Q73） |

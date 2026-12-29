@@ -2557,9 +2557,9 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .chfull.is-proto .chfull__pad:first-child { height: 476rpx; } /* 章名从弹出来的下一站卡、小地图的收起按钮下面开始 */
 .play .chfull.has-cards.is-proto .chfull__pad:first-child { height:315.38rpx; }
 .play .chfull.has-cards.is-proto .chh,.play .chfull.has-cards.is-proto .chprior__h { margin:0 57.69rpx 46.15rpx; }
-.play .chfull.has-cards.is-proto .chh__k { font-size:26.92rpx; line-height:1.4; font-weight:400; letter-spacing:0; color:var(--lk-ink); opacity:.76; }
-.play .chfull.has-cards.is-proto .chh__t { margin-top:7.69rpx; font-size:57.69rpx; line-height:1.2; }
-.play .chfull.has-cards.is-proto .dc-body,.play .chfull.has-cards.is-proto .chprior__p { white-space:pre-wrap; font-size:36.54rpx; line-height:1.85; margin-bottom:65.38rpx; }
+.play .chfull.has-cards.is-proto .chh__k { font-size:26.92rpx; line-height:1.4; font-weight:400; letter-spacing:0; color:var(--lk-ink); opacity:.76; } /* ds-ok */
+.play .chfull.has-cards.is-proto .chh__t { margin-top:7.69rpx; font-size:57.69rpx; line-height:1.2; } /* ds-ok */
+.play .chfull.has-cards.is-proto .dc-body,.play .chfull.has-cards.is-proto .chprior__p { white-space:pre-wrap; font-size:36.54rpx; line-height:1.85; margin-bottom:65.38rpx; } /* ds-ok */
 
 .chfull.is-proto.is-bar .chprior__h, .chfull.is-proto.is-bar .chh { padding-top: 112rpx; } /* 掷骰 · 活动倒计时在：章首再让过那一条 */
 .play.look-dice .chfull.is-proto .fx-story__t.theme-chapter-nav { left: 162rpx; } /* 罗盘 60px，章名让开 */
@@ -2664,12 +2664,12 @@ page { background: var(--cy-color-bg-page); }
 /* B07 剧情选择沿用正文，旧章与当前章共用已选句。 */
 .tp { text-align: left; padding: 0 30px 34px; white-space: pre-wrap; font: 600 19px/1.6 "CyWenKai", "Kaiti SC", "STKaiti", serif; }
 .look--paper .tp { font-weight: 400; }
-.tp__option { min-height: 52px; display: flex; align-items: center; border-bottom: 1.5px solid rgba(255,255,255,.38); transition: opacity 350ms; }
+.tp__option { min-height: 52px; display: flex; align-items: center; border-bottom: 1.5px solid rgba(255,255,255,.38); transition: opacity 350ms; } /* ds-ok */
 .tp__said { margin-bottom: 22px; }
-.look--stardust .tp__said { color: #ffc46b; }
-.look--paper .tp__said { color: #f0a58f; }
-.look--survival .tp__said { color: #ff8a3c; }
-.look--cyber .tp__said { color: #f4e800; }
+.look--stardust .tp__said { color: #ffc46b; } /* ds-ok */
+.look--paper .tp__said { color: #f0a58f; } /* ds-ok */
+.look--survival .tp__said { color: #ff8a3c; } /* ds-ok */
+.look--cyber .tp__said { color: #f4e800; } /* ds-ok */
 .tp__press { opacity: .6; }
 .tp__fade { opacity: 0; pointer-events: none; }
 .play--reduced-motion .tp__option { transition: none; }
