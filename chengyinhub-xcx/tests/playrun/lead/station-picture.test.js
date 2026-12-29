@@ -191,3 +191,16 @@ test('底图迟到不撑开已排好的无图卡，换站再按可用底图出�
   await tick()
   assert.equal(r.dice.cards[5].picture.src, 'new.png')
 })
+
+test('关掉掷骰时，即使已有真实底图，普通故事仍用原来的站卡', async () => {
+  const r = setup()
+  r.dice.on = false
+  r.p.setData = patch => {
+    for (const key of Object.keys(patch)) if (key.startsWith('dice.')) r.dice[key.slice(5)] = patch[key]
+  }
+  r.p[event]({ detail: { run: { sessionId: '1', enabled: false } } })
+  await tick()
+  assert.equal(r.rows().filter(row => row[2].class?.includes('dc-go')).length, 2)
+  assert.equal(r.canvases.length, 0)
+  assert.equal(r.dice.cards[4].picture, undefined)
+})

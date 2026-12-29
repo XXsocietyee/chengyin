@@ -16,7 +16,7 @@ const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &
 
 // 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
 function paint(page, patch) {
-  if (patch.cards && active(page.data)) {
+  if (patch.cards && page.data.dice.on && active(page.data)) {
     const d = page.data, lead = patch.leads?.[d.chapter?.id]
     const m = patch.cards[d.nextNode?.nodeId]
     picture(page, m?.goMap ? m : lead)
