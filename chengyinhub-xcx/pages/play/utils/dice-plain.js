@@ -281,10 +281,16 @@ function methods(req, tools) {
     this._plainShow(blocks(p.run, ps, ch, this._diceSpot(), this.data))
   },
   /** 有按钮要点的时候，上面那条「再试一次」才在 */
-  _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }); if (this.data.order === 'dice') this._orderUp() },
+  _plainShow(list) {
+    const run = this._plain.run
+    const turn = run ? run.sessionId + ':' + run.stateVersion : ''
+    this._diceSet({ plain: list.map((b) => ({ ...b, turn, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }); if (this.data.order === 'dice') this._orderUp()
+  },
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   onPlainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
+    // 连点的第二下可能晚于回执。同一个位置已经换了按钮或换了一掷。
+    if (b && d.turn != null && (d.turn !== this.data.dice.plain[d.b].turn || d.op !== b.op)) return
     if (b && p.busy) { tap.busy(this, 'plain'); return }
     if (!b) return
     this._diceSet({ tap: d.b + '-' + d.i })
