@@ -431,6 +431,10 @@
 .g-btn.gk-btn.tag-confirm,.qa__entry.tag-dock .g-btn.gk-btn {height:100rpx;min-height:44px}
 
 .qa.qa--entry { padding-bottom: calc(320rpx + env(safe-area-inset-bottom)); }
+/* 提示要露在固定输入栏上方。错答记录出现后恢复按内容撑高、可滚动的原题签。 */
+.qa.crafted.qa--entry .luggage--hint {
+  height: calc(100vh - 640rpx - 100px); min-height: 440rpx; max-height: 632rpx;
+}
 .qa__entry {
   position: fixed; z-index: var(--cy-z-sheet); left: 0; right: 0;
   bottom: calc(60rpx + env(safe-area-inset-bottom));
