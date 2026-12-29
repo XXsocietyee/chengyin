@@ -64,6 +64,7 @@ function panelCurrent(page, key, counter) {
 function methods(req) {
   // 写成 const 对象再返回:台账 / 处理器门禁(xcx-scan)只扫模块里 `const X = {` 的键
   const api = {
+    checkStoryNetwork() { if (this.data.netOff) getApp().networkStatus?.refresh?.(); },
     _initTopbar() { /* 每局从罗盘开始(原型 core.js:123),不读上一局的选择 */ },
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
