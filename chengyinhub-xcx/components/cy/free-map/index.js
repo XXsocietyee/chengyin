@@ -102,7 +102,9 @@ Component({
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上
     // 视野自动框住所有点(含「我」);fitPadding = [上,右,下,左] px。
     // 雷达小地图要它:以前固定 scale=16 以我为中心,下一站在 3km 外时圆里只有街道(2026-10-27 实测)。
-    fit: { type: Boolean, value: false },
+    fit: { type: Boolean, value: false, observer(next, prev) {
+      if (prev && !next) this._resetView(this.data.center, this.data.scale || 16);
+    } },
     fitPadding: { type: Array, value: [40, 40, 40, 40] },
     // 非空时视野只框这些点 [{latitude,longitude}](路线卡底图快照用)
     fitPoints: { type: Array, value: [], observer() { this._fit([]); } },
@@ -330,8 +332,27 @@ Component({
         if (!this._mapGone) this._rebuild();
       })();
     },
+    _resetView(center, scale) {
+      const targetCenter = center && center.lat && center.lng ? { lat: Number(center.lat), lng: Number(center.lng) } : this.data.center;
+      const targetScale = Math.max(12, Math.min(19, Number(scale) || this.data.scale || 16));
+      this._fitPts = null;
+      this._fitKey = '';
+      this._fitRendered = false;
+      if (this._cameraFitted) {
+        this._cameraFitted = false;
+        const bump = targetScale >= 19 ? targetScale - 1 : targetScale + 1;
+        this.setData({ _center: targetCenter, _scale: bump }, () => {
+          if (!this._mapGone) this.setData({ _scale: targetScale });
+        });
+      } else {
+        this.setData({ _center: targetCenter, _scale: targetScale });
+      }
+    },
     _fit(mk) {
-      if (!this.data.fit) return;
+      if (!this.data.fit) {
+        if (this._cameraFitted) this._resetView(this.data.center, this.data.scale || 16);
+        return;
+      }
       const fp = this.data.fitPoints || [];
       if (fp.length) {
         this._fitPts = fp;
@@ -358,10 +379,27 @@ Component({
       if (this._mapGone) return;
       const pts = this._fitPts;
       if (!pts || !pts.length) return;
+      if (this.data.stopCard && pts.length > 1) {
+        let span = 0;
+        for (let i = 0; i < pts.length; i += 1) {
+          for (let j = i + 1; j < pts.length; j += 1) {
+            span = Math.max(span, nearM(pts[i].latitude, pts[i].longitude, pts[j].latitude, pts[j].longitude));
+          }
+        }
+        // 站卡宽约 330px，超过 1200m 再 includePoints 会缩到小于 14 级（能看到半个城市）
+        if (span > 1200) {
+          const t = this.data.target || this.data.center;
+          this._resetView(t, 14);
+          return;
+        }
+      }
       try {
         const ctx = wx.createMapContext('fmap', this);
         if (pts.length === 1) this.setData({ _center: { lat: pts[0].latitude, lng: pts[0].longitude } });
-        else if (ctx && ctx.includePoints) ctx.includePoints({ points: pts, padding: this.data.fitPadding });
+        else if (ctx && ctx.includePoints) {
+          ctx.includePoints({ points: pts, padding: this.data.fitPadding });
+          this._cameraFitted = true;
+        }
       } catch (e) { console.warn('fit fail'); }
     },
     _rebuild() {

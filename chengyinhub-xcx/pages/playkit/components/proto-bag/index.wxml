@@ -1,6 +1,7 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- 背包里的按钮 / 页签 / 格子:按下的液体弹簧(原型 spring.js LIQ_PRESS) -->
 <!-- 收藏飞入:中间落下 → 盖印 → 缩向顶栏背包。卡关着也在,所以放在底部卡外面。 -->
-<view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}{{dice ? ' look-dice' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
+<view wx:if="{{fly}}" class="pb-fly {{!fly.carol && (flyPhase === 'in' || flyPhase === 'marked' || flyPhase === 'tobag') ? 'is-dim' : ''}} {{reducedMotion ? 'is-rm' : ''}}{{dice ? ' look-dice' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
+  <view wx:if="{{!fly.carol}}" class="pb-fly__veil" aria-hidden="true"></view>
   <view class="pb-fly__card is-{{flyPhase}}{{fly.carol ? ' is-item' : ''}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{fly.start || ''}}{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
     <cy-carol-item wx:if="{{fly.carol}}" item="{{fly.id}}" size="{{385}}" flat reduced-motion />
     <block wx:else><include src="keep.wxml" /></block>
