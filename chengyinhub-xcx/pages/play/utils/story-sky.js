@@ -22,6 +22,11 @@ const LINE_SEL = '.st-line';
 
 // 背景各层(index.wxml 里的 id):move = 带 .pw-move(跟字滚),否则只吃倾斜(.pw-tilt)
 const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1]];
+// 两条收边跟原图共用一次量出的几何、同一组共享变量。不重复量窄条。
+function layerTargets(id) {
+  return (id === 'pw-bg' || id === 'pw-sheet' || id === 'pw-city')
+    ? ['#' + id, '#edge-top-' + id, '#edge-bottom-' + id] : ['#' + id];
+}
 const TILT_EASE_MS = 450;   // WXS 每帧往目标插 0.06(约 280ms 的指数收敛);这里用一段 ease-out 走过去
 
 // Skyline 下 mask-image 抠不出 SVG 数据 URI 的形(开发者工具 Skyline 实测:背包 / 返回钮整块填色成方块;真机同)。
@@ -341,14 +346,19 @@ const methods = {
       if (!box || !box.height || inactive(this) || bound !== this._skyBound) return;
       LAYERS.forEach(([id, move], n) => {
         const r = res[n + 1];
-        if (!r) { unbindStyle(this, '#' + id); delete bound[id]; return; }
+        if (!r) { layerTargets(id).forEach(sel => unbindStyle(this, sel)); delete bound[id]; return; }
         const ds = r.dataset || {};
         const span = move ? Math.max(0, (r.height || 0) - box.height) : 0;
         const k = ds.k ? Number(ds.k) : 1, loop = Number(ds.loop) === 1, tx = Number(ds.tx) || 0, ty = Number(ds.ty) || 0;
-        const key = [span, k, loop, tx, ty].join(',');
+        const strips = !!(this.data.dice && this.data.dice.on && !this.data.carol);
+        const key = [span, k, loop, tx, ty, strips].join(',');
         if (this._skyBound[id] === key) return;
         this._skyBound[id] = key;
-        bindStyle(this, '#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
+        const update = layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty);
+        layerTargets(id).forEach((sel, i) => {
+          if (!i || strips) bindStyle(this, sel, update);
+          else unbindStyle(this, sel);
+        });
       });
     } };
     q.exec(relay(job));
@@ -390,7 +400,7 @@ const methods = {
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
   _skyReset() {
     detach(this._skyMeasure);
-    if (this._skyBound) { LAYERS.forEach(([id]) => unbindStyle(this, '#' + id)); this._skyBound = {}; }
+    if (this._skyBound) { LAYERS.forEach(([id]) => layerTargets(id).forEach(sel => unbindStyle(this, sel))); this._skyBound = {}; }
     stopDots(this);
   },
   /** 纸本卷边:_paperTick 每拍算好的三个数。Skyline 写共享变量,界面那边自己画;返回 false = 不是 Skyline,照旧 setData。节点会重建,每次开始滑重挂一次 */

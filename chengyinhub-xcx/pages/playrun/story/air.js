@@ -140,7 +140,8 @@ function createAir({ world, page, sky = () => false, bank }) {
     return out;
   }
 
-  const put = (air) => { page._diceSet({ air }); };
+  const readBands = require('./read-bands.js').bands(page);
+  const put = (air) => { page._diceSet({ air }); readBands.set(air); };
   function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; used = null; }
   function off() { clear(); key = ''; if (page && page.data.dice.air) put(null); }
 
@@ -223,7 +224,7 @@ function createAir({ world, page, sky = () => false, bank }) {
     ends(e) { if (!page) return; edge = e; trim(job).catch(() => {}); },
     off,
     // 导出和文件检查可能晚回，sky 也是捕获页面的函数。
-    free() { clear(); key = ''; page = sky = null; },
+    free() { readBands.free(); clear(); key = ''; page = sky = null; },
   };
   return me;
 }

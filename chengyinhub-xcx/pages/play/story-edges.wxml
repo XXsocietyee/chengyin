@@ -1,3 +1,34 @@
+<!-- 跟底图同时挂载，量到边界后才显示。内层以整页为坐标系，只画窄条，不复制天气。 -->
+<block wx:if="{{sky && dice.on && !carol}}">
+  <view wx:for="{{['top', 'bottom']}}" wx:for-item="side" wx:key="*this" aria-hidden="true"
+        class="read-band read-band--{{side}}"
+        style="{{dice.edge && dice.scene === 'story' && dice.h - dice.edge.top > 68 ? (side === 'top' ? 'top:' + dice.edge.top + 'px' : 'bottom:0') : 'display:none'}}">
+    <view class="read-back" style="top:{{side === 'top' ? -(dice.edge.top || 0) : 34 - dice.h}}px;height:{{dice.h}}px">
+      <view wx:if="{{worldBg && lookWorld && (!lookSheet || worldFit)}}" class="pw-bg pw-tilt" id="edge-{{side}}-pw-bg" style="background-image:url({{worldBg}});{{worldFit}}"></view>
+      <block wx:if="{{lookCity}}">
+        <image class="look-city pw-move pw-tilt" id="edge-{{side}}-pw-city" src="{{lookCity}}" mode="aspectFill" />
+        <view class="look-city__veil"></view>
+      </block>
+      <view wx:if="{{lookSheet && worldBg && !worldFit}}" class="pw-sheet pw-move pw-tilt" id="edge-{{side}}-pw-sheet">
+        <view class="pw-sheet__t" style="background-image:url({{worldBg}})"></view>
+        <view class="pw-sheet__t pw-sheet__t--flip" style="background-image:url({{worldBg}})"></view>
+        <view class="pw-sheet__t" style="background-image:url({{worldBg}})"></view>
+      </view>
+      <block wx:if="{{dice.air && readAir && !reducedMotion}}">
+        <view wx:for="{{readAir.list || []}}" wx:key="k" class="band-lean"
+              style="{{item.lean ? 'transform:translate(' + pfall.lean(tilt, 0) * item.lean[0] + 'px,' + pfall.lean(tilt, 1) * item.lean[1] + 'px)' : ''}}">
+          <view class="band-plane" id="band-{{side}}-{{item.k}}" style="{{item.css}}"></view>
+        </view>
+        <view wx:if="{{readAir.sheen}}" class="band-plane" style="{{readAir.sheen.box}}">
+          <view class="band-light" style="{{readAir.sheen.a}}transform:scaleY({{1 + pfall.lean(tilt, 0) * 0.5}})"></view>
+          <view class="band-light band-light--b" style="{{readAir.sheen.b}}transform:scaleY({{1 - pfall.lean(tilt, 0) * 0.5}})"></view>
+        </view>
+      </block>
+      <view class="look-tex" style="{{worldFit ? 'display:none' : ''}}"></view>
+      <view class="look-tint"></view>
+    </view>
+  </view>
+</block>
 <!-- Skyline 固定收边只画渐隐，气氛留在正文下方，cover 跟正文一起倒下。 -->
 <view wx:if="{{sky && dice.ready && dice.edge}}"
       class="chfull__edges {{dice.veil || pfall.down(dice.fall) ? 'is-off' : ''}} {{advancedPlay.show && playKit.kit && playKit.show && !playKit.card ? 'is-kit' : ''}}"

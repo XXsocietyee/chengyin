@@ -2607,6 +2607,20 @@ page { background: var(--cy-color-bg-page); }
 .chfull__stage { --mask-full: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H9V9H0Z'/%3E%3C/svg%3E"); mask-image: var(--mask-full); mask-size: 100% 100%; mask-repeat: no-repeat; }
 .chfull.ch-carol .chfull__stage { mask-image: none; }
 .chfull.is-trim .chfull__stage { mask-image: var(--read-mask, var(--mask-full)); }
+/* 掷骰阅读层和滚动层都不合成整面遮罩。上沿第 12px 接住裁切线，余下 22px 淡开。 */
+.chfull.read-strips .chfull__stage, .chfull.read-strips.is-proto .chfull__scroll { -webkit-mask-image: none; mask-image: none; }
+.read-band { display: none; position: absolute; left: 0; right: 0; z-index: 2; height: 34px; overflow: hidden; pointer-events: none; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.is-trim .read-band { display: flex; }
+.is-wait .read-band { visibility: hidden; }
+.read-back { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background-color: var(--lk-bg); }
+.read-back .pw-bg, .read-back .pw-move { will-change: auto; }
+/* 与 story-air 的倾斜、底图铺法、纸上天光一致，不另启动动画。 */
+.band-lean { position: absolute; left: 0; right: 0; top: 0; bottom: 0; transition: transform .45s var(--cy-ease-out); }
+.band-plane { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.band-light { position: absolute; left: 0; right: 0; top: 0; height: 50%; transform-origin: 50% 0; transition: transform .45s var(--cy-ease-out); }
+.band-light--b { top: 50%; transform-origin: 50% 100%; }
+.read-band--top { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 1 34' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='.35294117647' stop-opacity='1'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23f)' d='M0 0H1V34H0Z'/%3E%3C/svg%3E"); }
+.read-band--bottom { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 1 34' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='1'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23f)' d='M0 0H1V34H0Z'/%3E%3C/svg%3E"); }
 .chfull__edges .chfull__edge { left: var(--edge-inset, 0); right: var(--edge-inset, 0); opacity: var(--edge-strength, 1); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
