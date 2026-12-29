@@ -11,8 +11,18 @@ function feel(page) {
   page._tapFeel = true
   for (const k in page) {
     const fn = page[k]
-    if (typeof fn !== 'function' || k[0] === '_' || PLAIN.includes(k)) continue
-    page[k] = function (e) { if (e && e.type === 'tap' && on(this)) act.press(); return fn.apply(this, arguments) }
+    if (typeof fn !== 'function' || k[0] === '_' || (k !== 'onStoryTap' && PLAIN.includes(k))) continue
+    page[k] = function (e) {
+      const d = page.data
+      if (e?.type === 'tap' && k !== 'onStoryTap' && on(page)) act.press()
+      const waiting = d?.order === 'read' && d.dice?.on && d.dice.scene === 'boot' && d.dice.lock && !d.dice.lost
+      // 按下时还没接回，松开时已经接回：这一按仍不算。下一次按下重新判。
+      if (k === 'onStationTouch' && e?.type === 'touchstart') page._heldStation = waiting
+      if (page._heldStation && (k === 'onStationTouch' || k === 'onSeatGo' || k === 'onDiceLead')) return
+      if (waiting && k !== 'openLeaveConfirm' && !d.leavePop?.show &&
+          (e?.type === 'tap' || k === 'onSeatGo' || k === 'goStop' || k === 'onStoryTap')) return
+      return fn.apply(this, arguments)
+    }
   }
 }
 
