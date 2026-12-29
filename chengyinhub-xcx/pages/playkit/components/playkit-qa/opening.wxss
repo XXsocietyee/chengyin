@@ -1,6 +1,6 @@
 /* 只供 C01–08 的新版题面使用。台面、纸、墨、线、盒与操作色分开。 */
 .crafted.stardust {--night:#040404;--off:#474747;--sheet:#f3f0e8;--print:#17171a;--line:#f4f1ea;--case:#17181d;--inset:#2a2c34;--action:#ffffff;--on:#17171a}
-.crafted.paper {--night:#0e0d0c;--off:#4c4b47;--sheet:#f2e6c8;--print:#2a1a16;--line:#e4cf9e;--case:#3a342b;--inset:#514836;--action:#d9462f;--on:#000}
+.crafted.paper {--night:#0e0d0c;--off:#4c4b47;--sheet:#f2e6c8;--print:#2a1a16;--line:#e4cf9e;--case:#3a342b;--inset:#514836;--action:#d9462f;--on:#fff}
 .crafted.survival {--night:#0f1113;--off:#4b4e50;--sheet:#dfe6ea;--print:#14202b;--line:#cfdae0;--case:#1d2834;--inset:#334352;--action:#ff8a3c;--on:#14202b}
 .crafted.cyber {--night:#0b0c0f;--off:#4b4b4b;--sheet:#f4e800;--print:#0a0a0a;--line:#7ff4f4;--case:#0e1130;--inset:#28307a;--action:#25e2e2;--on:#0a0a0a}
 .crafted.crafted {

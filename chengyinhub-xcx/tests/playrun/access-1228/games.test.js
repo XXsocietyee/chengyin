@@ -40,7 +40,8 @@ test('八种玩法共用的确认按钮，点加减前后读屏状态和实际�
       const q = await render(p, look, n, 'acts')
       assert.equal(q.opacity, '1')
       assert.ok(q.h >= 44 && q.w >= 44)
-      if (contrast(q.ink, q.fill) < 4.5) bad.push({ look, disabled, ...q })
+      // 纸本亮态是业主定过的红底白字（4.2），按粗体大字 3 比 1 核，不改颜色
+      if (contrast(q.ink, q.fill) < (look === 'paper' && !disabled ? 3 : 4.5)) bad.push({ look, disabled, ...q })
     }
   }
   assert.deepEqual(bad, [])
