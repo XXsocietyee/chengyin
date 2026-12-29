@@ -213,8 +213,8 @@ function createModel(o) {
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
     G.parked = false;
     G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
-    // 示范收回后 raw 已复位，手指抓的是屏上还看得见的圆头。
-    if (modern && G.ph === 'draw') G.dn.trace = Math.hypot(p[0] - G.dot[0], y - G.dot[1]) <= 32;
+    // 示范收回后 raw 已复位，手指抓的是屏上还看得见的圆头；示范里圆头走开了，按在线头原来的地方也算抓住。
+    if (modern && G.ph === 'draw') G.dn.trace = [G.dot, G.raw].some((d) => Math.hypot(p[0] - d[0], y - d[1]) <= 32);
     G.far = 0;
     G.grab = p[0] < sideX(y) ? -1 : 1;
     kick();
