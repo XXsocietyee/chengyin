@@ -826,7 +826,7 @@ function methods(req, tools) {
     g.p.value = timing(down ? 1 : 0, { duration: down ? PF.DOWN : PF.UP, easing: Easing.linear })
   },
   onPageFall() {},
-  onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId) this._serverRunKey = no   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
+  onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId && this._serverRunKey !== no) { this._serverRunKey = no; if (this._cast && this._castInit) { this._castInit(); this._castSyncDialogue() } }   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
     const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
     const run = e && e.detail && e.detail.run
     if (run && run.enabled !== false && lead.active(this.data)) {

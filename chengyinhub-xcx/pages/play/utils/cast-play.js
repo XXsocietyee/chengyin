@@ -415,7 +415,13 @@ function methods(req) {
   /* L02-060:本机记录按「人 + 局」分开 —— 同一台手机换账号不共用分支选择与信任;没有局号就只记在内存里。
      最多留 CAST_KEEP 局(按最近写入),旧格式 cast-run:<局号或主题> 的行顺手清掉。 */
   // 首掷才建局，首次 /nodes 还没有局号。选择和对话从这一刻起就要归到同一局。
-  const castRunId = p => p._routeState?.sessionId || (p.data?.dice?.on && !p.data.carol ? p._serverRunKey : '');
+  // 已知的局号按账号和主题记住：刷新回来的旧副本没带局号时，仍归这一局。
+  const castRunId = p => {
+    if (!p.data?.dice?.on || p.data.carol) return p._routeState?.sessionId || '';
+    const who = str(p._boundPlayOwner?.()) + ':' + str(p.data.topicId), now = p._routeState?.sessionId || p._serverRunKey;
+    if (now) p._castRun = { who, id: now };
+    return now || (p._castRun?.who === who ? p._castRun.id : '');
+  };
   const storeKey = (page) => {
     const sid = str(castRunId(page));
     if (!sid) return '';
@@ -443,6 +449,11 @@ function methods(req) {
     const owner = str(page._boundPlayOwner?.());
     if (!owner && !topicId && sid === 'local') return '';
     return 'cast-dlg:' + (owner || 'anon') + ':' + (topicId || '0') + ':' + sid;
+  };
+  /** 掷骰这一局的键对应的掷前键；不是掷骰、还没有局号时为空 */
+  const preRollKey = (page, key) => {
+    const sid = str(castRunId(page));
+    return sid && key.endsWith(':' + sid) && page.data?.dice?.on && !page.data.carol ? key.slice(0, -sid.length) + 'local' : '';
   };
   const uniqueStrs = (list) => Array.from(new Set((Array.isArray(list) ? list : []).map(str).filter(Boolean)));
   const unreadIdsFrom = (log, unreadEntryIds) => {
@@ -523,13 +534,26 @@ function methods(req) {
         let saved = null;
         if (key) { try { saved = wx.getStorageSync(key); } catch (e) { saved = null; } }
         const s = isObj(saved) ? saved : {};
+        // 首掷才有局号：同一账号同一主题掷前收到的对白并进这一局，掷前那份随后清掉。
+        const early = preRollKey(this, key);
+        const held = early && early === this._castDlgKey && Array.isArray(this._castDialogueLog)
+          ? { conversations: this._castDialogueLog, metIds: this._castMetIds, unreadEntryIds: this._castUnreadEntryIds } : null;
         this._castDlgKey = key;
         this._castSeen = new Set();
         this._castDialogueLog = Array.isArray(s.conversations) ? s.conversations.slice() : [];
         this._castMetIds = uniqueStrs(s.metIds);
         this._castUnreadEntryIds = uniqueStrs(s.unreadEntryIds);
-        this._castUnreadIds = s.unreadIds ? uniqueStrs(s.unreadIds) : unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
-        this._castUnreadCount = Number.isFinite(Number(s.castUnread)) ? Math.max(0, Math.trunc(Number(s.castUnread))) : this._castUnreadEntryIds.length;
+        if (held) {
+          const had = new Set(this._castDialogueLog.map(e => e && e.chapterId + '|' + e.id));
+          const added = held.conversations.filter(e => e && !had.has(e.chapterId + '|' + e.id));
+          const ids = new Set(added.map(e => str(e.id)));
+          this._castDialogueLog.push(...added);
+          this._castMetIds = uniqueStrs(this._castMetIds.concat(held.metIds));
+          this._castUnreadEntryIds = uniqueStrs(this._castUnreadEntryIds.concat(uniqueStrs(held.unreadEntryIds).filter(id => ids.has(id))));
+        }
+        this._castUnreadIds = !held && s.unreadIds ? uniqueStrs(s.unreadIds) : unreadIdsFrom(this._castDialogueLog, this._castUnreadEntryIds);
+        this._castUnreadCount = !held && Number.isFinite(Number(s.castUnread)) ? Math.max(0, Math.trunc(Number(s.castUnread))) : this._castUnreadEntryIds.length;
+        if (held) { this._castPersistDialogue(); try { wx.removeStorageSync(early); } catch (e) { /* 下次再清 */ } }
       }
       return {
         conversations: this._castDialogueLog,
@@ -581,8 +605,11 @@ function methods(req) {
       if (this._castLocalKey !== key || !this._castLocal) {
         let v = {};
         if (key) { try { v = wx.getStorageSync(key); } catch (e) { v = {}; } }
-        this._castLocal = isObj(v) ? v : {};
+        v = isObj(v) ? v : {};
+        const held = key && this._castLocalKey === '' && this.data?.dice?.on && !this.data.carol && isObj(this._castLocal) ? this._castLocal : null;
         this._castLocalKey = key;
+        this._castLocal = held ? Object.assign({}, held, v, { choices: Object.assign({}, held.choices, v.choices) }) : v;
+        if (held && Object.keys(held).length) this._castWrite({});
       }
       return this._castLocal;
     },
@@ -624,6 +651,7 @@ function methods(req) {
           .filter(t => typeof t === 'string').map(t => castVars(applyVars(t, ctx.vars), this._castProfile).trim()).filter(Boolean);
         if (existing && (existing.replies || !replies.length || existing.text !== item.text || existing.castId !== castId)) return '';
         const hear = () => {
+          this._castInit();
           if (existing) { existing.replies = replies; this._castPersistDialogue(); return; }
           if (this._castDialogueLog.some(e => e && str(e.id) === entryId && str(e.chapterId) === chapterId)) return;
           this._castDialogueLog.push({
@@ -682,7 +710,7 @@ function methods(req) {
         wx.nextTick(() => {
           if (this._playDisposed || eye !== this._castEye) return;
           eye.relativeTo('.cast-window').observe(items.length ? '.chfull__para' : '.chfull__scroll', r => {
-            if (this._playDisposed || eye !== this._castEye || scope !== dialogueStoreKey(this)
+            if (this._playDisposed || eye !== this._castEye || ![dialogueStoreKey(this), preRollKey(this, dialogueStoreKey(this))].includes(scope)
                 || chapterId !== (this.data.chapter || {}).id || this.data.diceReview
                 || (this._isPlayAccountCurrent && !this._isPlayAccountCurrent())
                 || this.data.carol || !this._cast || !this.data.chapterFull || this._chapterReadCursor || !r.intersectionRatio) return;
