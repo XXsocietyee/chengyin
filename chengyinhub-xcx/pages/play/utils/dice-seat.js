@@ -7,6 +7,7 @@
 const { active } = require('./dice-lead.js')
 const { station } = require('./dice-next.js')
 const { PENDING_KINDS } = require('./story-tap.js')
+const { FADE_RPX } = require('./kit-aim.js')
 const H = 88, OWN = 196        // 卡没量出来以前；自己放的那一张带两颗按钮，换成罗盘卡时按它占过的高留着
 const LOOK = 100, WAIT = 600, LATE = 8000, REST = 3   // 隔这么久看一眼；连着几眼什么都没在路上，就是被拦下了
 const BEAT = 320
@@ -37,7 +38,7 @@ const methods = {
     clearTimeout(this._badgeNextTimer)
     this.setData({ badgeNextHeld: true })
     this._badgeNextTimer = setTimeout(() => {
-      if (!this._playDisposed) this.setData({ badgeNextHeld: false }, () => { this._resumeChapter(); if (this._resumeStoryMoments) this._resumeStoryMoments() })
+      if (!this._playDisposed) this.setData({ badgeNextHeld: false }, () => { this._resumeChapter(); if (this._resumeStoryMoments) this._resumeStoryMoments(); if (this._seatRevealPending && this._seatReveal) this._seatReveal() })
     }, 2200)
   },
   /* ---------- 空位 ---------- */
@@ -62,6 +63,11 @@ const methods = {
     if (active(d) && this._leadLay) this._leadLay(seat)
     else this._diceSet({ seat })
     if (!seat) { this._seatOff(left > 0); return }
+    if (active(d) && seat.see) {
+      const prev = this._seatLastId
+      this._seatLastId = seat.id
+      if (prev != null && !same(prev, seat.id)) this._seatReveal(seat)
+    }
     if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
       const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
       io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatSaw = !!r && r.intersectionRatio >= (this._seatIn ? 0.6 : 0.99); this._seatSee() })
@@ -86,6 +92,55 @@ const methods = {
     this._seatOpen = open ? key : ''
     this._diceSet({ gate: open })
     if (near && !open) this._seatT = setTimeout(() => this._seatGate(), LOOK)
+  },
+  /** 做完一站回到故事：徽章收完后平滑滚一次，让下一站卡连「已到达」都在屏内；手指正按着或已滚走就不抢；卡比可视区高时先保证「已到达」可见。 */
+  _seatReveal(seatArg, force) {
+    clearTimeout(this._seatRevealT)
+    this._seatRevealT = null
+    const d = this.data, x = d.dice, seat = seatArg || (x && x.seat)
+    if (this._playDisposed || d.carol || !d.chapterFull || !d.modern || !x || !x.on || x.scene !== 'story' || d.diceReview || this._chapterReadCursor) return
+    if (!seat || !seat.see || seat.id == null || typeof this.createSelectorQuery !== 'function') return
+    const key = [String((d.chapter || {}).id || ''), String(seat.id)].join('|')
+    if (!force && this._seatRevealedKey === key) return
+    if (this._stampFly || d.badgeNextHeld) { this._seatRevealPending = key; return }
+    if (this._seatRevealPending === key) this._seatRevealPending = ''
+    if (this._storyTouching) return
+    const touch0 = this._storyTouchAt || 0
+    const wait = d.reducedMotion ? 0 : 80
+    this._seatRevealT = setTimeout(() => {
+      this._seatRevealT = null
+      const now = this.data, nd = now.dice
+      if (this._playDisposed || now.carol || !now.chapterFull || !now.modern || !nd || !nd.on || nd.scene !== 'story' || this._stampFly || now.badgeNextHeld) return
+      if (this._storyTouching || (this._storyTouchAt || 0) > touch0) return
+      let rpx = 0.5
+      try { const w = (typeof wx !== 'undefined' && wx && (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync())).windowWidth; if (w > 0) rpx = w / 750 } catch (_) { /* 按 375 宽 */ }
+      this.createSelectorQuery()
+        .select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true })
+        .select('#nextSeat').boundingClientRect()
+        .select('#dc-' + seat.id + ' .dc-action').boundingClientRect()
+        .exec((res) => {
+          if (this._playDisposed || this.data.carol || this._stampFly || this.data.badgeNextHeld || this._storyTouching || (this._storyTouchAt || 0) > touch0) return
+          const box = res && res[0], seatRect = res && res[1], btnRect = res && res[2]
+          if (!box || !box.node || typeof box.node.scrollTo !== 'function' || !(box.height > 0)) return
+          if (!seatRect || !(seatRect.bottom > seatRect.top)) return
+          const top0 = box.top || 0
+          const cardTop = seatRect.top - top0, cardBottom = seatRect.bottom - top0
+          const edgeBottom = Number(((this.data.dice || {}).edge || {}).bottom) || 0
+          const clear = Math.max(edgeBottom + 44, FADE_RPX * rpx) + 8
+          const viewBottom = box.height - clear
+          const fits = (cardBottom - cardTop) <= viewBottom
+          const hasBtn = btnRect && btnRect.bottom > btnRect.top
+          const wantBottom = !fits && hasBtn ? (btnRect.bottom - top0) : (hasBtn ? Math.max(cardBottom, btnRect.bottom - top0) : cardBottom)
+          let delta = 0
+          if (wantBottom > viewBottom) delta = Math.ceil(wantBottom - viewBottom)
+          else if (cardTop < 0) delta = Math.floor(cardTop)
+          this._seatRevealedKey = key
+          if (!delta) return
+          const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : (box.scrollTop || 0)
+          const opt = { top: Math.max(0, Math.round(from + delta)), animated: !this.data.reducedMotion }
+          if (this._storyTo) this._storyTo(box.node, opt); else box.node.scrollTo(opt)
+        })
+    }, wait)
   },
   _seatOff(keepWait) {
     if (this._seatT) clearTimeout(this._seatT)

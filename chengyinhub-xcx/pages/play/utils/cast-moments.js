@@ -86,6 +86,7 @@ function drain(p, q) {
 function methods(req) {
   const api = {
     _resumeStoryMoments() {
+      if (this._seatRevealPending && !this._stampFly && !this.data.badgeNextHeld && this._seatReveal) this._seatReveal();
       if (!this._moments) return;
       if (!live(this, this._moments)) return this._clearStoryMoments();
       drain(this, this._moments);
