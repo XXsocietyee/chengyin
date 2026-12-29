@@ -63,16 +63,34 @@ function onScroll(page, e) {
   }
 }
 
+// 原生队列可能迟迟不回。转发函数只持有入口，页面卸载时断开整批回调。
+// 用弱键让已经送达、外面不再持有的函数随时可回收，滚动测量不累积。
+function relay(scope) {
+  return function reply(...args) { return scope.jobs?.get(reply)?.(...args); };
+}
+function untilLeft(page, fn) {
+  if (page.data.carol) return fn;
+  if (page._playLeft || page._playDisposed) return () => {};
+  const scope = page._playReplies || (page._playReplies = { jobs: new WeakMap() });
+  const reply = relay(scope);
+  scope.jobs.set(reply, fn);
+  return reply;
+}
+
+function measure(page, query, receive) { query.exec(untilLeft(page, receive)); }
+
 function loadKit(page, n) {
   n = n || 0;
   if (page._playLeft || page._playDisposed || page.data.kitReady) return;
-  const done = () => { if (!page._playLeft && !page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true }); };
+  const done = untilLeft(page, function done() {
+    if (!page._playLeft && !page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true });
+  });
   if (typeof require.async !== 'function') { page._kitLoadT = setTimeout(done, 0); return; }
-  require.async('../../playkit/utils/reading-motion.js').then(done, () => {
+  require.async('../../playkit/utils/reading-motion.js').then(done, untilLeft(page, () => {
     if (page._playLeft || page._playDisposed) return;
     if (n < 3) page._kitLoadT = setTimeout(() => loadKit(page, n + 1), 800);
     else { kitFail(page, n); done(); }
-  });
+  }));
 }
 
 // r17-L04:分包重试用尽(之后照样放行 kitReady)先留痕:kit_fail{subpkg_load} + 实时日志;只记录,不改行为
@@ -93,6 +111,8 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
+  if (page._playReplies) page._playReplies.jobs = null;
+  clearTimeout(page._leaveAgainT);
   if (page._firstClock) { clearTimeout(page._firstPulse); page._firstClock.stop(); }
   clearTimeout(page._kitLoadT); clearTimeout(page._kitGraceT); clearTimeout(page._bootHoldT);
   if (page._enter && page._enter.off) {
@@ -214,6 +234,12 @@ function carolSkipIntro(page, seen, storyResume) {
 // 隔夜再玩:用时含暂停,≥10 小时只写小时、≥1 天写天,不折行
 function mins(m) { return m < 60 ? m + ' 分钟' : m >= 1440 ? Math.floor(m / 1440) + ' 天' : m >= 600 ? Math.floor(m / 60) + ' 小时' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
 
-function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
+function leaveAgain(page) {
+  clearTimeout(page._leaveAgainT);
+  page._leaveAgainT = setTimeout(untilLeft(page, () => {
+    const ps = getCurrentPages();
+    if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack();
+  }), 700);
+}
 
-module.exports = { left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
+module.exports = { measure, untilLeft, left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };

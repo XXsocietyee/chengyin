@@ -1,5 +1,6 @@
 'use strict'
 // 只投影已经铺进正文的站。地图沿用节点的 GCJ-02，不取定位、不补路线。
+const { untilLeft } = require('./play-boot.js')
 const { placed, PACE, clear } = require('./dice-next.js')
 const { haversine } = require('../../../utils/geo.js')
 const { skippedOnly } = require('./run-start-mode.js')
@@ -669,11 +670,11 @@ function track(page, put) {
       previousStation = observedStation; above = false; io = null
       if (observedStation && page.createIntersectionObserver) {
         const eye = io = page.createIntersectionObserver({ thresholds: [0, 0.001, 1] })
-        eye.relativeToViewport({ top: -((d.chrome || {}).contentTop || 0) }).observe('#diceLead', r => {
+        eye.relativeToViewport({ top: -((d.chrome || {}).contentTop || 0) }).observe('#diceLead', untilLeft(page, r => {
           if (dead || io !== eye || !r || !r.boundingClientRect || !r.relativeRect) return
           above = r.boundingClientRect.bottom <= r.relativeRect.top
           sync()
-        })
+        }))
       }
     }
     const maps = !!(!d.diceReview && !page._chapterReadCursor && (d.fmStyleReady || d.dice.on && d.fmStyleReady === false) && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')

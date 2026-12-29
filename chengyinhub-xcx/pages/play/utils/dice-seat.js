@@ -4,6 +4,7 @@
 //   seat   { id, name, h 多高, see 看不看得见, own 自己放那一张, map 有坐标, addr }   null = 没有下一站
 //   gate   空位整格在屏上、这一章的字也写完了        seatH  卡多高，罗盘卡写
 //   going  { id, state }：sent 刚点、wait 0.6 秒还没回、late 8 秒没回或者没发出去；null 没在等      beat 三个点亮到第几个
+const { untilLeft } = require('./play-boot.js')
 const { active, usedPress } = require('./dice-lead.js')
 const { station } = require('./dice-next.js')
 const { PENDING_KINDS } = require('./story-tap.js')
@@ -71,7 +72,7 @@ const methods = {
     }
     if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
       const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
-      io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatSaw = !!r && r.intersectionRatio >= (this._seatIn ? 0.6 : 0.99); this._seatSee() })
+      io.relativeToViewport().observe('#nextSeat', untilLeft(this, (r) => { if (this._seatIO !== io) return; this._seatSaw = !!r && r.intersectionRatio >= (this._seatIn ? 0.6 : 0.99); this._seatSee() }))
     }
     this._seatGate()
   },

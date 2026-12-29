@@ -84,7 +84,7 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn, carol) {
       const album = storyAlbum(b, vars)
       if (album) items.push(album)
     } else if (b.type === 'gallery' || b.type === 'dream') {
-      const alt = !carol && b.layout === 1 && typeof b.altText === 'string' ? b.altText.trim() : ''
+      const alt = !carol && typeof b.altText === 'string' ? b.altText.trim() : ''
       ;(b.images || []).filter(im => im && im.url).forEach((im, j) => items.push({ kind: 'image', url: String(im.url), altText: j ? '' : alt }))
     } else if (b.type === 'divider') items.push({ kind: 'divider' })
   }

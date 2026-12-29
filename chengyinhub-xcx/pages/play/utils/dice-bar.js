@@ -36,14 +36,26 @@ function layers(atmo, city) {
 const over = (base, list) => list.reduce((c, l) => mix(c, l, l[3]), base)
 
 /** 街景那张图顶上那一条的平均色。图取不到、画布用不了就是 null */
-function sample(url) {
+function sample(url, pending) {
   const { windowWidth: W, windowHeight: H } = wx.getWindowInfo()
   return new Promise((ok) => {
+    let cv, im, ended = false
+    const done = (c) => {
+      if (ended) return
+      ended = true
+      if (pending) pending.delete(done)
+      if (im) { im.onload = im.onerror = null; try { im.src = '' } catch (_) {} }
+      if (cv) cv.width = cv.height = 0
+      ok(c)
+    }
     try {
-      const cv = wx.createOffscreenCanvas({ type: '2d', width: 24, height: 4 }), x = cv.getContext('2d'), im = cv.createImage()
-      const done = (c) => { im.onload = im.onerror = null; im.src = ''; cv.width = cv.height = 0; ok(c) }
+      cv = wx.createOffscreenCanvas({ type: '2d', width: 24, height: 4 })
+      const x = cv.getContext('2d')
+      im = cv.createImage()
+      if (pending) pending.add(done)
       im.onerror = () => done(null)
       im.onload = () => {
+        if (ended) return
         // 和页面上同一种铺法：四边多出 32 像素，高 116%，铺满裁掉多的
         const w = im.width, h = im.height, bh = H * 1.16, k = Math.max((W + 64) / w, bh / h)
         try {
@@ -53,7 +65,7 @@ function sample(url) {
         } catch (e) { done(null) }
       }
       im.src = url
-    } catch (e) { ok(null) }
+    } catch (e) { done(null) }
   })
 }
 
@@ -63,9 +75,15 @@ const petBar = (c, look) => ({ bar: `--r:${look === 'cyber' ? 8 : 22}px;--lk-ink
 /** page 是故事页自己，put 写 dice.* */
 function create(page, put) {
   let turn = 0, timer = 0, was = false
+  const pending = new Set()
+  function stop() {
+    turn += 1
+    clearTimeout(timer)
+    pending.forEach(done => done(null))
+  }
   async function measure() {
     const d = page.data, c = LC.colorsFor(page._look)
-    const real = page._diceLook && page._diceLook.top(), pic = !real && d.lookCity && await sample(d.lookCity)   // 自己画的底图量过了就用它的，城市量街景
+    const real = page._diceLook && page._diceLook.top(), pic = !real && d.lookCity && await sample(d.lookCity, pending)   // 自己画的底图量过了就用它的，城市量街景
     const top = over(real || pic || rgb(c.bg), layers(d.chapter.atmosphereClass, !!pic))
     return { ...depth(rgb(c.ink), top), bg: rgb(c.bg) }
   }
@@ -75,8 +93,7 @@ function create(page, put) {
     put({ hud: on || scene === 'ball' ? 'is-dz' : mute ? 'is-dz is-mute' : '' })   // mute：上面那一条撤了，底下的也不露
     if (on === was) return
     was = on
-    turn += 1
-    clearTimeout(timer)
+    stop()
     const mine = turn
     if (!on) {
       put({ shade: (page.data.dice.shade || '').replace('1;', '0;'), backFx: '' })
@@ -91,7 +108,7 @@ function create(page, put) {
       timer = setTimeout(() => shade(1), 34)
     })
   }
-  return { view, measure, free() { turn += 1; clearTimeout(timer) } }
+  return { view, measure, free: stop }
 }
 
 module.exports = { create, depth, gradient, layers, over, sample, petBar, rgb, lum, contrast, mix }
