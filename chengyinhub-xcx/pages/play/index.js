@@ -2196,7 +2196,11 @@ Page({
     this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
     this._storyTop = top;
     this._storyAt = now; this._resumeReveal(); if (this._narrHand) this._narrHand();
-    if (this._barT) clearTimeout(this._barT); if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true }); this._barT = this.data.chapterFull ? setTimeout(() => { this._barT = 0; if (!this._playDisposed && this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': false }); }, 64) : 0;
+    if (!this.data.chapterFull || !this.data.dice?.on || this.data.carol) {
+      if (this._barT) clearTimeout(this._barT);
+      if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
+      this._barT = this.data.chapterFull ? setTimeout(() => { this._barT = 0; if (!this._playDisposed && this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': false }); }, 64) : 0;
+    }
     if (this._settleTimer) clearTimeout(this._settleTimer);
     this._settleTimer = setTimeout(() => this._settleStory(), 24);
   },
@@ -2303,7 +2307,7 @@ Page({
     this._storyStatusBar(true); /* 浅底主题:故事流在屏上时状态栏黑字 */
     if (this.data.reducedMotion) return;      // 降低动态:静止的星点即可,不跑 rAF
     // 越往后越不正常 · 第 1 档起「字偶尔闪」:隔几秒挑一段带档位的闪 90ms(不占 keyframes 额度)
-    this._oddTimer = setInterval(() => {
+    if (this.data.carol || (this.data.chapterParas || []).some(p => p.odd >= 1)) this._oddTimer = setInterval(() => {
       if (this._chfullCovered() || this._themeHidden || this._playDisposed) return;
       const odd = (this.data.chapterParas || []).filter((p) => p.odd >= 1 && p.in);
       if (!odd.length) return;
@@ -2362,6 +2366,7 @@ Page({
   /** @param {boolean} [keepBar] 只停粒子(重量 / 重启),不把状态栏当成故事流已收起 */
   _stopStoryDust(keepBar) {
     clearInterval(this._oddTimer); if (!keepBar) this._storyStatusBar(false);
+    this._oddTimer = 0;
     if (this._oddOffTimer) { clearTimeout(this._oddOffTimer); this._oddOffTimer = null; if (!this._playDisposed) this._clearFlick(); }
     ['stBack', 'stFront'].forEach((id) => {
       if (this['_dustWait' + id]) { clearTimeout(this['_dustWait' + id]); this['_dustWait' + id] = 0; }
@@ -10984,7 +10989,11 @@ Page({
     if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
     const until = d && !d.selfPlay ? toTimestamp(d.playUntil) : NaN, grace = !!(d && d.playUntilInGrace);
     if (!(until > 0)) return '';
-    this._endCdT = setInterval(() => this.setData({ timeBanner: endCountdown.text(until, grace) }), 30000);
+    this._endCdT = setInterval(() => {
+      const timeBanner = endCountdown.text(until, grace);
+      if (this.data.carol || timeBanner !== this.data.timeBanner) this.setData({ timeBanner });
+      if (!this.data.carol && Date.now() >= until) { clearInterval(this._endCdT); this._endCdT = 0; }
+    }, 30000);
     return endCountdown.text(until, grace);
   },
   _openMedalScreen() {},
