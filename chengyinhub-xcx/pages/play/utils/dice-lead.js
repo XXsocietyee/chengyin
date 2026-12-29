@@ -66,11 +66,18 @@ function picture(page, m) {
     if (!page._playDisposed && !page._playLeft && !pending(page) && pick(page.data)) page._leadLay()
   } }
   const L = map?.layout || page._flyLayout, src = map && L !== page._flyLayout ? map.src : page._flyLocal
-  const narrow = !!d.dice.on && wx.getWindowInfo?.()?.windowWidth <= 320
+  const narrow = !!d.dice.on && typeof wx !== 'undefined' && wx.getWindowInfo?.()?.windowWidth <= 320
   if (narrow && same(page._flyFor, d.topicId) && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
-  if (!L?.baked || !L.img || !L.dll || !same(page._flyFor, d.topicId) || map?.failed) return
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
   const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
+  if (page._flyFor && !same(page._flyFor, d.topicId)) return
+  const cache = require('./station-cache.js')
+  if (!L?.baked || !L.img || !L.dll || map?.failed) {
+    const found = cache.lookup(page, key)
+    if (found?.src || found && !map?.failed && !page._flyTold) m.picture = { src: found.src, narrow }
+    return
+  }
+  if (!same(page._flyFor, d.topicId)) return
   if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
   const { files } = page._stationPics
   if (!files.has(key)) {
@@ -78,7 +85,13 @@ function picture(page, m) {
     const span = 600 * 2 ** L.z / (156543.03 * Math.cos((lat - L.dll[1]) * Math.PI / 180))
     if (!(span > 0 && Math.min(point.x, L.W - point.x, point.y, L.H - point.y) >= span / 2 &&
       L.stopPts.some(p => Math.hypot(point.x - p.x, point.y - p.y) <= 60))) return
+    const cached = cache.lookup(page, key)
+    if (cached?.src) {
+      m.picture = { src: cached.src, narrow }
+      return
+    }
     if (!src) {
+      if (map?.load && !map.loading) Promise.resolve().then(map.load)
       m.picture = { src: '', narrow }
       return
     }
@@ -99,6 +112,7 @@ function picture(page, m) {
         if (!live()) { files.delete(key); return }
         files.set(key, path || null)
         page._leadLay()
+        if (path) cache.save(page, key, path)
       })
   }
   if (files.get(key) !== null) m.picture = { src: files.get(key), narrow }
@@ -493,6 +507,17 @@ function usedPress(page, e) {
 }
 
 const methods = {
+  onStationImageError(e) {
+    const { src, nodeid } = e.currentTarget.dataset
+    const d = this.data, n = pick(d)
+    if (!src || this._playDisposed || this._playLeft || !same(n?.nodeId, nodeid)) return
+    const m = d.dice.cards?.[nodeid]?.goMap ? d.dice.cards[nodeid] : d.dice.leads?.[n.chapterId]
+    if (m?.picture?.src !== src) return
+    require('./station-cache.js').discard(this, src)
+    const files = this._stationPics?.files
+    if (files) for (const [key, value] of files) if (value === src) files.set(key, null)
+    this._leadLay()
+  },
   onStationTouch(e) {
     const { nodeid, nav } = e.currentTarget.dataset
     if (e.type === 'touchstart') {

@@ -110,7 +110,16 @@ function methods() {
       const pm = this.data.isPreview && this._flyManifest ? RF.layoutFromManifest(JSON.parse(JSON.stringify(this._flyManifest))) : null;
       if (pm) { this._flyLayout = pm; this._flyImg = pm.img ? base + pm.img[this._flyKind()] : ''; this._flyFlat = pm.img && pm.img.flat ? base + pm.img.flat[this._flyKind()] : this._flyImg; this._flyWhy = 'preview manifest'; this._flyPatchKm(); ready(); this._briefBg(); return; }
       if ((this.data.dice || {}).on) this._flyLate = setTimeout(() => { if (this._flyFor === id && !this._flyTold) { this._flyWhy = 'manifest slow'; this._flyDraw(); } }, DICE_WAIT);
-      const fallback = () => { if (this._flyFor !== id || this._flyDrawn) return; if ((this.data.dice || {}).on) { this._flyDraw(); return; } this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
+      const fallback = offline => {
+        if (this._flyFor !== id || this._playLeft || this._playDisposed) return;
+        require('./station-cache.js').confirm(this, null, null, offline);
+        this._stationMap = { failed: true };
+        this._bareStation?.ready?.();
+        if (this._flyDrawn) return;
+        if ((this.data.dice || {}).on) { this._flyDraw(); return; }
+        this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1]));
+        this._flyPatchKm(); ready();
+      };
       // 片子的清单:和线路清单同时发,谁也不等谁;取不到、不像清单,都当这条线没有片子
       const filmBase = this._filmBase || OSS_FILM;
       const filmList = (this.data.dice || {}).on ? new Promise((ok) => { try { wx.request({ url: filmBase + id + '.json', dataType: 'json', success: (r) => ok(r && r.statusCode === 200 && r.data && r.data.film), fail: () => ok(null) }); } catch (e) { ok(null); } }) : null;
@@ -142,21 +151,31 @@ function methods() {
                 map.failed = true;
                 this._bareStation?.ready?.();
               };
-              this._bareStation?.ready?.();
-              if (drawn) {
-                if (!map.failed) wx.getImageInfo({ src: want, success: r => {
-                  if (this._stationMap !== map || this._playLeft || this._playDisposed) return;
-                  if (!r?.path) return fail();
-                  map.src = r.path;
+              const cache = require('./station-cache.js');
+              const valid = want && L.dll && L.W > 0 && L.H > 0;
+              const previous = cache.confirm(this, valid ? L : null, res.data.version || res.data.updatedAt);
+              map.load = () => {
+                if (map.loading || map.failed || this._stationMap !== map || this._playLeft || this._playDisposed) return;
+                map.loading = true;
+                if (drawn) {
+                  if (!map.failed) wx.getImageInfo({ src: want, success: r => {
+                    if (this._stationMap !== map || this._playLeft || this._playDisposed) return;
+                    if (!r?.path) return fail();
+                    map.src = r.path;
+                    this._bareStation?.ready?.();
+                  }, fail });
+                  return;
+                }
+                if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => {
+                  if (this._playDisposed || this._playLeft || this._flyLayout !== L || this._flyImg !== want || !r?.path) return;
+                  this._flyLocal = r.path;
                   this._bareStation?.ready?.();
-                }, fail });
-                return;
-              }
-              if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => {
-                if (this._playDisposed || this._playLeft || this._flyLayout !== L || this._flyImg !== want || !r?.path) return;
-                this._flyLocal = r.path;
-                this._bareStation?.ready?.();
-              }, fail });
+                }, fail, complete: () => { if (!map.failed && !this._flyLocal) fail(); } });
+              };
+              // 续玩已有裁图时，等站卡确认未命中再取大图。开场飞越的预取仍照旧。
+              if (!previous || !(this.data.chapterFull || this._orderOpened?.())) map.load();
+              this._bareStation?.ready?.();
+              if (drawn) return;
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); clearTimeout(this._flyLate); ready();
               // 片子晚到晚下:这时还是这条线、这份布局才认
@@ -164,9 +183,9 @@ function methods() {
             };
             flyGeo().then(take, () => take(null));
           },
-          fail: (e) => { this._flyWhy = e && e.errMsg; fallback(); },
+          fail: (e) => { this._flyWhy = e && e.errMsg; fallback(true); },
         });
-      } catch (e) { fallback(); }
+      } catch (e) { fallback(true); }
       if (!(this.data.dice || {}).on) this._briefBg();
     },
     /** 开了掷骰、清单取不到:照样有路线图。站点都带经纬度就照真的排,不然照先后排一条弯路;底用代码画,掷骰的时候就备着 */
@@ -203,13 +222,11 @@ function methods() {
     _flyFree() {
       this._stationMap = this._stationPress = this._stationUsed = this._stationMotion = null;
       this._bareStation = null;
-      if (this._stationPics) {
-        this._stationPics.files.clear();
-        this._stationPics = null;
-        const dice = this.data.dice;
-        for (const group of [dice.cards, dice.leads]) {
-          for (const m of Object.values(group || {})) if (m?.picture) delete m.picture;
-        }
+      this._stationPics?.files.clear();
+      this._stationPics = null;
+      const dice = this.data.dice;
+      for (const group of [dice?.cards, dice?.leads]) {
+        for (const m of Object.values(group || {})) if (m?.picture) delete m.picture;
       }
       this._flyLocal = '';
       if (this._flyT) { clearTimeout(this._flyT); this._flyT = null; }

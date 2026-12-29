@@ -52,7 +52,7 @@ function setup(look = 'paper') {
   wx.canvasToTempFilePath = o => saves.push(o)
   const enter = () => p[event]({ detail: { run: { sessionId: '1', enabled: dice.on } } })
   function rows() {
-    const m = dice.cards?.[4] || dice.leads?.[1]
+    const m = dice.cards?.[n.nodeId] || dice.leads?.[n.chapterId]
     return flat(draw.tree(file, { m, look, plain: !dice.on, reducedMotion: p.data.reducedMotion }, () => null))
   }
   const pictures = () => rows().filter(r => r[1] === 'img').map(r => r[2].src)
@@ -445,4 +445,231 @@ test('320 长站名先卡后清单，展开前后均只占一行，按钮不先�
   await tick()
   assert.ok(short())
   r.p.onUnload()
+})
+
+// 两次进门是两个页面实例。只共享小程序本地存储和文件系统。
+function device() {
+  const data = new Map(), disk = new Map()
+  const fs = {
+    statSync(path) {
+      if (!disk.has(path)) throw Error('missing')
+      return { size: disk.get(path) }
+    },
+    copyFileSync(from, to) { disk.set(to, fs.statSync(from).size) },
+    unlinkSync(path) { disk.delete(path) },
+    readdirSync(dir) { return [...disk.keys()].filter(k => k.startsWith(dir + '/')).map(k => k.slice(dir.length + 1)) },
+    mkdirSync() {}
+  }
+  function open(look = 'paper', memberId = 7) {
+    const r = setup(look)
+    r.p._runSessionScope = () => ({ memberId, topicId: 1, routeSessionId: 8 })
+    r.p._orderOpened = () => true
+    wx.env = { USER_DATA_PATH: '/user' }
+    wx.getFileSystemManager = () => fs
+    wx.getStorageSync = k => structuredClone(data.get(k))
+    wx.setStorageSync = (k, v) => data.set(k, structuredClone(v))
+    return r
+  }
+  async function save(r, index = 0, size = 98000) {
+    const path = 'tmp-' + index + '.png'
+    disk.set(path, size)
+    r.saves[index].success({ tempFilePath: path })
+    await tick()
+  }
+  const files = () => [...disk.keys()].filter(k => k.startsWith('/user/'))
+  async function first() {
+    const r = open(), f = await prefetch(r)
+    f.arrive()
+    r.enter()
+    await tick()
+    await save(r)
+    assert.equal(r.pictures().length, 1)
+    r.p.onUnload()
+    assert.equal(files().length, 1)
+  }
+  return { open, save, first, files, disk, fs }
+}
+
+test('同一账号续玩先贴小图，清单确认后不重取大图；换站才取一次', async () => {
+  const d = device()
+  await d.first()
+  const r = d.open(), f = await prefetch(r, false, true)
+  r.enter()
+  assert.deepEqual(r.pictures(), d.files())
+  f.manifest()
+  await tick()
+  assert.equal(f.images.length, 0)
+  assert.equal(r.canvases.length, 0)
+  assert.deepEqual(r.pictures(), d.files())
+  r.n.nodeId = r.dice.seat.id = 5
+  r.enter()
+  r.enter()
+  await tick()
+  assert.deepEqual(r.pictures(), [])
+  assert.equal(f.images.length, 1)
+  f.arrive()
+  await tick()
+  await d.save(r)
+  assert.equal(r.canvases.length, 1)
+  assert.equal(d.files().length, 2)
+  r.p.onUnload()
+})
+
+test('换外观、账号、章、坐标或清单都不能串图，文件已清时也能重新裁', async () => {
+  for (const how of ['look', 'account', 'chapter', 'coords', 'manifest', 'missing']) {
+    const d = device()
+    await d.first()
+    const r = d.open(how === 'look' ? 'cyber' : 'paper', how === 'account' ? 9 : 7)
+    const f = await prefetch(r, false, true)
+    if (how === 'chapter') r.p.data.chapter.id = r.n.chapterId = 2
+    if (how === 'coords') r.n.lng += .0001
+    if (how === 'missing') d.disk.delete(d.files()[0])
+    r.enter()
+    if (how !== 'manifest') assert.deepEqual(r.pictures(), [], how)
+    f.manifest(how === 'manifest' ? { W: r.L.W + 1 } : {})
+    await tick()
+    assert.deepEqual(r.pictures(), [], how)
+    assert.equal(f.images.length, 1)
+    f.arrive()
+    await tick()
+    await d.save(r)
+    assert.equal(r.pictures().length, 1)
+    r.p.onUnload()
+  }
+})
+
+test('无清单撤销预留，断网可显示同站上次验过的图，锁站不读图', async () => {
+  const d = device()
+  await d.first()
+  const a = d.open(), f = await prefetch(a, false, true)
+  a.enter()
+  f.requests[0].fail({ errMsg: 'offline' })
+  await tick()
+  assert.deepEqual(a.pictures(), d.files())
+  assert.equal(a.pictures().length, 1)
+  a.n.locked = true
+  a.enter()
+  assert.deepEqual(a.pictures(), [])
+  a.p.onUnload()
+  const b = d.open('survival'), g = await prefetch(b, false, true)
+  b.enter()
+  g.requests[0].success({ statusCode: 404 })
+  await tick()
+  assert.equal(b.dice.cards[4].picture, undefined)
+  assert.deepEqual(d.files(), [])
+  b.p.onUnload()
+})
+
+test('本机只存限额内的站图，清理最早一张，不动别的文件；写满仍用临时图', async () => {
+  const d = device(), r = d.open(), f = await prefetch(r)
+  d.disk.set('/user/other.png', 123)
+  f.arrive()
+  let first
+  for (let i = 0; i < 16; i++) {
+    r.n.nodeId = r.dice.seat.id = 4 + i
+    r.enter()
+    await tick()
+    await d.save(r, i, 300 * 1024)
+    if (!i) first = d.files().find(p => p !== '/user/other.png')
+  }
+  assert.ok(first && !d.disk.has(first))
+  assert.ok(d.files().length > 1 && d.files().reduce((n,k) => n + d.disk.get(k), 0) <= 4 * 1024 * 1024)
+  assert.equal(d.disk.get('/user/other.png'), 123)
+  d.fs.copyFileSync = () => { throw Error('full') }
+  r.n.nodeId = r.dice.seat.id = 30
+  r.enter()
+  await tick()
+  await d.save(r, 16)
+  assert.deepEqual(r.pictures(), ['tmp-16.png'])
+  r.p.onUnload()
+})
+
+test('裁图损坏走图片错误事件，丢弃旧图并只补取一次；隐藏、答题后重排仍复用', async () => {
+  const d = device()
+  await d.first()
+  const r = d.open(), f = await prefetch(r, false, true)
+  r.enter()
+  f.manifest()
+  await tick()
+  const src = r.pictures()[0]
+  const name = fs.readFileSync(file, 'utf8').match(/class="dc-picture"[^>]*binderror="(\w+)"/)?.[1]
+  assert.equal(typeof r.p[name], 'function')
+  const error = () => r.p[name]({ currentTarget: { dataset: { src, nodeid: 4 } } })
+  error()
+  error()
+  await tick()
+  assert.equal(f.images.length, 1)
+  r.p._themeHidden = true
+  f.arrive()
+  await tick()
+  await d.save(r)
+  r.p._themeHidden = false
+  r.enter()
+  r.p._quizLaid = { id: 4 }
+  r.enter()
+  r.p._quizLaid = null
+  r.enter()
+  error()
+  await tick()
+  assert.deepEqual(r.pictures(), ['tmp-0.png'])
+  assert.equal(r.canvases.length, 1)
+  r.p.onUnload()
+})
+
+test('已有裁图再换外观，旧外观的延迟回调不能贴错，换回也不重画', async () => {
+  const d = device(), r = d.open(), f = await prefetch(r)
+  f.arrive()
+  r.enter()
+  await tick()
+  r.dice.look = 'survival'
+  r.enter()
+  await tick()
+  await d.save(r, 0)
+  assert.deepEqual(r.pictures(), [])
+  await d.save(r, 1)
+  assert.deepEqual(r.pictures(), ['tmp-1.png'])
+  r.dice.look = 'paper'
+  r.enter()
+  assert.deepEqual(r.pictures(), ['tmp-0.png'])
+  assert.equal(r.canvases.length, 2)
+  r.p.onUnload()
+})
+
+test('断网再恢复，已有的同站裁图仍能省下底图下载', async () => {
+  const d = device()
+  await d.first()
+  const a = d.open(), f = await prefetch(a, false, true)
+  a.enter()
+  f.requests[0].fail({})
+  a.p.onUnload()
+  const b = d.open(), g = await prefetch(b, false, true)
+  b.enter()
+  g.manifest()
+  await tick()
+  assert.deepEqual(b.pictures(), d.files())
+  assert.equal(g.images.length, 0)
+  b.p.onUnload()
+})
+
+test('图片请求结束但没拿到路径也收起空位', async () => {
+  const r = setup(), f = await prefetch(r)
+  r.enter()
+  f.images[0].success({})
+  f.images[0].complete?.({})
+  await tick()
+  assert.equal(r.dice.cards[4].picture, undefined)
+  r.p.onUnload()
+})
+
+test('清单未到就离开，先贴的本机图也不留在页面上', async () => {
+  const d = device()
+  await d.first()
+  const r = d.open(), f = await prefetch(r, false, true)
+  r.enter()
+  assert.deepEqual(r.pictures(), d.files())
+  r.p.onUnload()
+  f.manifest()
+  await tick()
+  assert.deepEqual(r.pictures(), [])
+  assert.equal(d.files().length, 1)
 })
