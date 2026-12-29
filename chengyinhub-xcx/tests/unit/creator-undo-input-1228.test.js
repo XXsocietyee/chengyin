@@ -119,3 +119,60 @@ test('已有图片的说明和分支文案不能被旧撤销覆盖', t => {
   fire('bindtap="undoStoryStep"')
   assert.equal(chapter().blocks.find(b => b.type === 'branch')?.content, '选哪边')
 })
+
+function deleteSecondChapter(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.method(require('../../utils/modal'), 'show', o => o.success({ confirm: true }))
+  const e = editor(t)
+  const { fire, data } = e
+  const name = value => fire('bindinput="onStoryChapterNameInput"', {}, { value })
+  name('甲')
+  fire('accessibility-label="完成故事流编辑"')
+  fire('aria-label="添加章节"')
+  name('乙')
+  fire('accessibility-label="完成故事流编辑"')
+  fire('catchtap="showEditChapter"', { index: 1 })
+  assert.equal(data.popChapterIndex, 1)
+  fire('aria-label="删除章节"')
+  assert.deepEqual(data.formData.chapters.map(c => c.name), ['甲'])
+  assert.equal(data.pageUndo.show, true)
+  return e
+}
+
+test('删章后进故事改名，旧的整页撤销不能覆盖新字', t => {
+  const { data, fire, chapter } = deleteSecondChapter(t)
+  fire('catchtap="openStoryEditor"', { index: 0 })
+  fire('bindinput="onStoryChapterNameInput"', {}, { value: '新字' })
+  assert.equal(data.pageUndo.show, false)
+  fire('bindtap="undoPageStep"')
+  assert.equal(chapter().name, '新字')
+})
+
+test('删章后连点整页撤销只恢复一次', t => {
+  const { data, fire } = deleteSecondChapter(t)
+  fire('bindtap="undoPageStep"')
+  assert.deepEqual(data.formData.chapters.map(c => c.name), ['甲', '乙'])
+  fire('bindtap="undoPageStep"')
+  assert.deepEqual(data.formData.chapters.map(c => c.name), ['甲', '乙'])
+})
+
+test('故事撤销五秒后已收起，延迟的点击不再删段落', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { chapter, fire, data } = editor(t)
+  t.mock.timers.tick(5000)
+  assert.equal(data.storyUndo.show, false)
+  fire('bindtap="undoStoryStep"')
+  assert.equal(chapter().blocks.length, 1)
+})
+
+test('删章后在另一章加段落，旧整页撤销不能取走新段落的快照', t => {
+  const { data, fire, chapter, add } = deleteSecondChapter(t)
+  fire('catchtap="openStoryEditor"', { index: 0 })
+  const before = chapter().blocks.length
+  add()
+  assert.equal(data.pageUndo.show, false)
+  fire('bindtap="undoPageStep"')
+  assert.equal(chapter().blocks.length, before + 1)
+  fire('bindtap="undoStoryStep"')
+  assert.equal(chapter().blocks.length, before)
+})
