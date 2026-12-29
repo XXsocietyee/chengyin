@@ -117,6 +117,7 @@
  * 题 22px(原来走 sheet-title 是 44rpx,多 1px)、右让 30px 给角标;格里的字 26px(原来 display 档 56rpx = 29px);候选字 19px;
  * 候选字不再按「每行 7 个」排 —— 原型 .hm__pool 是一条居中折行的流(gap 8px),7 个 46px 的键在 294px 宽的卡里放不下,会顶出卡外;
  * 「提交」上距 18px(原型 .acts;故事流给的 --pk-btn-mt 是 20px);判错那一块是原型 .gres.bad:上 16px、记号 4/10px、句子 2/8/6px,2.2s 淡出。 */
+.hm__q--help { min-height: 44px; }
 .hm__q, .hm__res { align-self: stretch; }
 .hm__q { padding-right: 58rpx; } /* ds-ok 原型 .nx__play .gk__t 22px / 右让 30px */
 .hm__cell { font-size: var(--cy-type-display); }    /* 原型 .hm__s 26px */
