@@ -5,6 +5,23 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { kindOf } = require('../../pages/playrun/components/q-shell/contract')
 const { validateTopicBingo } = require('../../pages/publish/utils/publish/advanced-game-config')
+const read = path => require('node:fs').readFileSync(require.resolve('../../pages/' + path + '/index.wxml'), 'utf8')
+const template = read('publish/temp')
+const topicXml = read('publish/fabu')
+
+// 从控件取事件和 data-*，循环项只传当前行，避免手填一套与模板不一致的 dataset。
+function fire(vm, xml, selector, type = 'tap', detail = {}, scope = {}) {
+  const tag = xml.match(/<[\w-]+\s(?:[^">]|"[^"]*")*>/g).find(t => t.includes(selector))
+  assert.ok(tag, selector)
+  const handler = tag.match(new RegExp('(?:bind|catch):?' + type + '="(\\w+)"'))?.[1]
+  assert.equal(typeof vm[handler], 'function', selector + ' ' + type)
+  const dataset = {}
+  for (const [, key, value] of tag.matchAll(/data-([\w-]+)="([^"]*)"/g)) {
+    const path = value.match(/^\{\{\s*([\w.]+)\s*\}\}$/)?.[1]
+    dataset[key] = path ? path.split('.').reduce((o, k) => o?.[k], scope) : value
+  }
+  return vm[handler]({ currentTarget: { dataset }, detail })
+}
 const storage = new Map()
 const requests = []
 let definition, stack
@@ -22,7 +39,7 @@ global.wx = {
   setStorageSync: (k, v) => storage.set(k, structuredClone(v)),
   removeStorageSync: k => storage.delete(k),
   getSystemInfoSync: () => ({ windowWidth: 375 }),
-  nextTick: fn => fn(), showToast() {}, pageScrollTo() {},
+  nextTick: fn => fn(), showToast() {}, pageScrollTo() {}, setNavigationBarColor() {},
   navigateTo(options) {
     assert.equal(options.url, '/pages/play/index?preview=1')
     options.success({})
@@ -40,6 +57,12 @@ require('../../pages/play/components/advanced-game/index')
 const game = definition
 require('../../pages/publishkit/components/reward-selector/index')
 const selector = definition
+require('../../pages/playkit/components/playkit/index')
+const dispatcher = definition
+require('../../pages/playkit/components/playkit-qa/index')
+const qaInput = definition
+require('../../pages/publishkit/components/q-try/index')
+const question = definition
 
 test.beforeEach(() => {
   storage.clear()
@@ -74,14 +97,32 @@ function request(endpoint) {
 }
 
 const category = { id: 7, categoryName: '合成类别' }
+function pick(p, key) {
+  fire(p, template, p.data.gameKey ? 'aria-label="更换玩法"' : 'aria-label="选择玩法"')
+  const groups = p.data.r5Editor.gameGroups
+  const pickKey = key === 'hangman' ? 'qaText' : key
+  const idx = groups.findIndex(group => group.items.some(g => g.pickKey === pickKey))
+  assert.ok(idx >= 0, key)
+  fire(p, template, 'class="cg-gsheet-navi ', 'tap', {}, { idx })
+  const g = groups[p.data.sheetGroup].items.find(item => item.pickKey === pickKey)
+  fire(p, template, 'class="cg-r5-row cg-grow ', 'tap', {}, { g })
+  fire(p, template, 'aria-label="完成选择玩法"')
+  if (key === 'hangman') fire(p, template, 'accessibility-label="逐字猜词"', 'change', { value: true })
+  assert.equal(p.data.gameKey, key)
+}
+
 function author(t, key, title) {
   const p = mount(t, temp)
-  p.onTitleChange(event({}, title))
-  p.onDescriptionChange(event({}, title + '描述'))
+  fire(p, template, 'bindinput="onTitleChange"', 'input', { value: title })
+  fire(p, template, 'bindinput="onDescriptionChange"', 'input', { value: title + '描述' })
   p.updateCategorySelection([category.id], [category])
-  p.addModule(event({ key: 'finish' }))
-  p.pickGame(event({ key, r5: true }))
-  p.onPickPresent(event({}, p.data.presentOptions.findIndex(o => o.key === 'fullscreen')))
+  fire(p, template, 'bindtap="addModule"', 'tap', {}, { item: { key: 'finish' } })
+  if (key === 'scan') {
+    const value = p.data.r5Editor.participationOptions.findIndex(o => o.key === key)
+    fire(p, template, 'range="{{r5Editor.participationOptions}}"', 'change', { value })
+    fire(p, template, 'accessibility-label="扫完回复"', 'change', { value: true })
+  } else pick(p, key)
+  fire(p, template, 'range="{{presentOptions}}"', 'change', { value: p.data.presentOptions.findIndex(o => o.key === 'fullscreen') })
   return p
 }
 
@@ -91,7 +132,7 @@ function roundTrip(t, p, id) {
   const key = p.data.gameKey
   const section = p.data.gameSection || 'scan'
   const input = structuredClone(p.data.advanced[section])
-  p.saveDraft()
+  fire(p, template, 'bindtap="saveDraft"')
   const write = request('draft')
   const saved = JSON.parse(write.data)
   const config = JSON.parse(saved.advancedConfigJson)
@@ -133,6 +174,7 @@ function roundTrip(t, p, id) {
   if (saved.medalName) assert.equal(next.data.rwMedal, true)
   checkFields(next.data.advanced[section], input, section)
   assert.deepEqual(next._collectValidationErrors(false), {})
+  if (key && key !== 'album') playSaved(t, next)
   next.publishGame()
   const publish = request('publish')
   const body = JSON.parse(publish.data)
@@ -147,6 +189,40 @@ function roundTrip(t, p, id) {
   next.onUnload()
   // 本人列表返回已审核状态，审核过程不在离线测试内。
   return { ...body, draftStatus: 1, status: 1 }
+}
+
+// 本人详情回填之后才试玩。七题从题壳的 act 走到试玩结果，其余检查整屏组件接收的配置和退出。
+function playSaved(t, p) {
+  fire(p, template, 'bindtap="tryCurrentGame"')
+  const { pvKit: kit, advanced: a } = p.data
+  assert.equal(p.data.pvStepKey, 'challenge')
+  assert.equal(kit.present, 'fullscreen')
+  if (!kit.fresh) {
+    assert.match(template, /<cy-playkit class="[^"]*" wx:elif="[^"]*pvKit[^"]*" kit="{{pvKit}}"/)
+    assert.ok(read('playkit/components/playkit').includes("kit.type === '" + kit.type + "'"), kit.type)
+    fire(p, template, 'aria-label="退出试玩"')
+  } else {
+    const q = mount(t, question)
+    q.data.kit = kit
+    q.triggerEvent = (type, detail) => fire(p, template, '<cy-q-try ', type, detail)
+    const xml = read('publishkit/components/q-try')
+    const answer = {
+      qa: () => ({ mode: 'pick', optionId: kit.options[1].id }),
+      hangman: () => ({ input: a.hangman.answer }),
+      match: () => ({ pairs: a.match.pairs }),
+      classify: () => ({ placement: a.classify.answer }),
+      sort: () => ({ order: a.sort.answerOrder }),
+      branch: () => ({ optionId: kit.options[0].id }),
+    }
+    const action = kit.type === 'branch' ? 'choose' : 'submit'
+    assert.equal(p.data.pvDone, false)
+    fire(q, xml, '<q-shell ', 'act', { type: 'kitaction', payload: { type: kit.type, action, detail: answer[kit.type]() } })
+    const result = p.data.pvKit
+    assert.equal(result.ended || result.solved || result.passed, true, kit.type)
+    assert.equal(p.data.pvDone, true)
+    fire(q, xml, '<q-shell ', 'act', { type: 'close' })
+  }
+  assert.equal(p.data.previewVisible, false)
 }
 
 function content(row) {
@@ -187,12 +263,14 @@ function preview(t, row) {
     read.success({ code: 200, data: { permission: { maxNodesPerTheme: 9 } } })
     editor.setData({ 'nodesForm.latitude': '1', 'nodesForm.longitude': '1', 'nodesForm.address': '合成地点' })
   }
-  editor.setData({ nodeSheetView: 'games' })
-  editor.getTempList()
+  if (scan) fire(editor, topicXml, 'accessibility-label="玩法"', 'change', { value: true })
+  else fire(editor, topicXml, 'title="玩法模板"', 'press')
+  assert.equal(editor.data.nodeSheetView, 'games')
+  request('list').success({ code: 200, data: { rows: [], total: 0 } })
   request('my-list').success({ code: 200, data: { rows: [structuredClone(row)] } })
   assert.equal(editor.data.tempListState, 'ready')
-  editor.selectTemp(event({ id: row.id, source: 'mine' }))
-  editor.confirmTemp()
+  fire(editor, topicXml, 'data-source="mine"', 'tap', {}, { item: editor.data.tempList[0] })
+  fire(editor, topicXml, 'bindtap="confirmTemp"')
   if (scan) editor.confirmNode()
   // 主题重开只保留绑定 ID，玩法内容必须从本人详情取回。
   const draft = JSON.stringify(editor._buildSubmitPayload({ draft: true }))
@@ -216,7 +294,7 @@ function preview(t, row) {
   player.route = 'pages/play/index'
   player.setData({ isPreview: true, reducedMotion: true })
   stack = [reopened, player]
-  reopened.previewStoryChapter()
+  fire(reopened, topicXml, 'bindtap="previewStoryChapter"')
   assert.equal(player.data.storyIntro.show, true)
   player.startStoryIntro()
   assert.equal(player.data.chapterGate.show, true)
@@ -448,24 +526,45 @@ for (const id of [201, 202, 203, 204]) {
     const p = author(t, 'qaText', '合成反馈' + id)
     fields(p, { title: '合成问题' + id, answerText: '合成输入' + id })
     const key = id === 204 ? 'fail' : 'pass'
-    const target = { key, path: 'outcomeRules.' + key }
-    p.toggleOutcomeFeedback(event(target, true))
-    p.inputOutcomeReply(event(target, '初稿'))
-    p.previewOutcome(event(target))
-    const card = () => p.data.r5Editor.fbRows.find(r => r.key === key).preview
+    const feedback = (selector, type, value) => fire(p, template, selector, type, { value },
+      { fb: p.data.r5Editor.fbRows.find(r => r.key === key) })
+    feedback('bindchange="toggleOutcomeFeedback"', 'change', true)
+    feedback('aria-label="{{fb.label}}的文字"', 'input', '初稿')
+    feedback('aria-expanded="{{open}}"', 'tap')
+    const card = () => {
+      assert.match(template, /<template is="feedbackPreview" data="\{\{fb, open: fbPreview === fb.key/)
+      assert.match(template, /wx:if="\{\{open\}\}" class="cg-result"/)
+      assert.match(template, /class="cg-result-text" scroll-y>\{\{fb.preview.text\}\}/)
+      assert.match(template, /wx:for="\{\{fb.preview.images\}\}"[^<]*src="\{\{item\}\}"/)
+      return p.data.r5Editor.fbRows.find(r => r.key === p.data.fbPreview).preview
+    }
     assert.equal(card().text, '初稿')
     const reply = '回话' + id
-    p.inputOutcomeReply(event(target, reply))
+    feedback('aria-label="{{fb.label}}的文字"', 'input', reply)
     assert.equal(card().text, reply)
     const images = [1, 2, 3].map(i => 'media-asset:' + (10 * id + i))
     app.chooseImage = (done, count) => {
       assert.equal(count, 3)
       done(images.slice())
     }
-    p.uploadOutcomeImage(event(target))
+    feedback('aria-label="添加{{fb.label}}配图"', 'tap')
     app.chooseImage = assert.fail
-    p.uploadOutcomeImage(event(target))
+    feedback('aria-label="添加{{fb.label}}配图"', 'tap')
     assert.deepEqual(card(), { text: reply, images })
+    fire(p, template, 'bindtap="tryCurrentGame"')
+    const kit = mount(t, dispatcher)
+    kit.data.kit = p.data.pvKit
+    kit.triggerEvent = (type, detail) => fire(p, template, '<cy-playkit class=', type, detail)
+    const input = mount(t, qaInput)
+    input.data.mode = kit.data.kit.mode
+    input.triggerEvent = (type, detail) => fire(kit, read('playkit/components/playkit'), '<cy-playkit-qa ', type, detail)
+    const xml = read('playkit/components/playkit-qa')
+    fire(input, xml, 'placeholder="输入答案"', 'input', { value: key === 'pass' ? '合成输入' + id : '错' })
+    assert.equal(p.data.pvVerdict.show, false)
+    fire(input, xml, 'placeholder="输入答案"', 'confirm')
+    assert.match(template, /<cy-play-verdict [^>]*show="{{ pvVerdict.show }}"[^>]*text="{{ pvVerdict.text }}" images="{{ pvVerdict.images }}"/)
+    assert.deepEqual(p.data.pvVerdict, { show: true, kind: key === 'pass' ? 'win' : 'fail', text: reply, images })
+    fire(p, template, 'aria-label="退出试玩"')
     if (id === 202) {
       p.onToggleCoupon(event({}, true))
       const picker = mount(t, selector)
@@ -505,3 +604,89 @@ for (const id of [201, 202, 203, 204]) {
     assert.deepEqual([result.show, result.kind, result.text, result.images], [true, id === 204 ? 'fail' : 'win', reply, images])
   })
 }
+
+test('F206 在已读过的模板库里自己建一个，保存并绑定，下一站再选回同一份草稿', t => {
+  const editor = mount(t, fabu)
+  const insert = () => {
+    editor.insertStoryNodeAt(event({ kind: 'game', index: editor.data.formData.chapters[0].blocks.length }))
+    fire(editor, topicXml, 'title="玩法模板"', 'press')
+  }
+  Object.assign(editor.data.formData, { productType: 1, name: '合成主题', chapters: [{
+    id: 1, _localId: 'c1', name: '合成章', nodes: [], blocks: [{ key: 'p1', type: 'text', content: '甲' }],
+  }] })
+  editor.openStoryEditor(event({ index: 0 }))
+  insert()
+  request('list').success({ code: 200, data: { rows: [], total: 0 } })
+  request('my-list').success({ code: 200, data: { rows: [], total: 0 } })
+  let channel
+  const navigate = t.mock.method(wx, 'navigateTo', options => {
+    assert.match(options.url, /^\/pages\/publish\/temp\/index\?from=fabu/)
+    channel = { emit: (name, detail) => options.events[name](structuredClone(detail)) }
+    options.complete()
+  })
+  fire(editor, topicXml, 'aria-label="自己建一个"')
+  navigate.mock.restore()
+  const p = author(t, 'qaText', '合成玩法')
+  p.data.from = 'fabu'
+  p.getOpenerEventChannel = () => channel
+  fields(p, { title: '合成问题', answerText: '乙' })
+  fire(p, template, 'bindtap="publishGame"')
+  const write = request('draft')
+  const row = { ...JSON.parse(write.data), id: 601, draftStatus: 0, canEdit: true }
+  assert.equal(row.status, 0)
+  write.success({ code: 200, data: { id: row.id } })
+  request('author-myinfo').success({ code: 200, data: structuredClone(row) })
+  assert.equal(p.data.creationSuccess.show, true)
+  p.onUnload()
+  const nodes = () => editor.data.formData.chapters[0].nodes
+  assert.equal(Number(nodes()[0].templateId), row.id)
+  insert()
+  request('my-list').success({ code: 200, data: { rows: [structuredClone(row)], total: 1 } })
+  const [item] = editor.data.tempList
+  assert.equal(item._draft, true)
+  fire(editor, topicXml, 'data-source="mine"', 'tap', {}, { item })
+  fire(editor, topicXml, 'bindtap="confirmTemp"')
+  assert.deepEqual(nodes().map(n => Number(n.templateId)), [row.id, row.id])
+  assert.equal(preview(t, row).title, '合成问题')
+})
+
+test('F207 试玩当前玩法跟随本次配置，传感器模拟标识不漏、不串到下一次', t => {
+  const p = author(t, 'compass', '合成方向')
+  fields(p, { bearing: 0, tolerance: 12, holdSeconds: 4, hint: '甲' })
+  fire(p, template, 'bindtap="tryCurrentGame"')
+  assert.equal(p.data.pvKit.type, 'compass')
+  assert.equal(p.data.pvSimulated, true)
+  assert.ok(p.data.pvSimTop > 0)
+  assert.match(template, /class="cg-pv-sim cg-pv-sim--float" wx:if="[^"]*pvSimulated[^"]*" style="top:{{pvSimTop}}px"/)
+  fire(p, template, 'aria-label="退出试玩"')
+  pick(p, 'countdown')
+  fields(p, { seconds: 45, doneText: '乙' })
+  fire(p, template, 'bindtap="tryCurrentGame"')
+  assert.equal(p.data.pvKit.type, 'countdown')
+  assert.equal(p.data.pvSimulated, false)
+})
+
+test('F206 修改原模板，重选时读取新内容，取消编辑时复用原列表', t => {
+  const editor = mount(t, fabu)
+  const row = { id: 609, draftStatus: 0, status: 0, title: '甲', advancedConfigJson: '{}' }
+  editor.data.nodesForm = { _localId: 'n1', name: '甲', templateId: row.id, templateInfo: row, showTemplate: true }
+  const openList = () => fire(editor, topicXml, 'title="玩法模板"', 'press')
+  openList()
+  request('list').success({ code: 200, data: { rows: [], total: 0 } })
+  request('my-list').success({ code: 200, data: { rows: [row], total: 1 } })
+  let edit
+  t.mock.method(wx, 'navigateTo', options => { edit = options; options.complete() })
+  const change = () => {
+    fire(editor, topicXml, 'bindtap="confirmTemp"')
+    fire(editor, topicXml, 'aria-label="修改原模板"')
+  }
+  change()
+  openList()
+  assert.equal(requests.length, 0)
+  change()
+  const next = { ...row, title: '乙' }
+  edit.events?.templateCreated(next)
+  openList()
+  request('my-list').success({ code: 200, data: { rows: [next], total: 1 } })
+  assert.equal(editor.data.tempList[0].title, next.title)
+})

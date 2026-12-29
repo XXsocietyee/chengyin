@@ -1,5 +1,5 @@
 <!-- 主题详情里的两行:开关、进半屏。开关关着时下面那一行不出现(同 d20 检定)。 -->
-<view class="node-card">
+<view wx:if="{{entry}}" class="node-card">
   <view class="node-card__row">
     <view class="node-card__ico"><cy-icon name="star-filled" size="32" /></view>
     <view class="node-card__main"><text class="node-card__title">掷骰一局</text></view>
@@ -15,10 +15,8 @@
   </block>
 </view>
 
-<!-- 挂到页面根:外层主题详情退到下面时会缩小、不接点击,嵌在里面的半屏会跟着点不动。 -->
-<root-portal enable="{{open}}">
-<view class="cy-portal theme-topic-editor {{open ? 'rr-layer' : ''}}">
-<cy-sheet variant="full" fixed="full" show="{{open}}" bind:close="onClose" class="rr-host">
+<block wx:else>
+<cy-sheet fixed="full" show="{{open}}" bind:close="onClose" class="rr-host">
   <view class="rr" wx:if="{{m}}">
     <cy-sheet-nav back="主题详情" title="掷骰设定" bind:back="onClose" />
     <scroll-view class="rr-scroll" scroll-y enhanced show-scrollbar="{{false}}">
@@ -180,5 +178,4 @@
   <run-pet-mode show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" data="{{preview.data}}" run="{{preview.run}}" bind:act="onPetAct" bind:done="onPetDone" />
   <view class="rr-exit rr-c" bindtap="onPetDone" aria-role="button" aria-label="退出试玩" hover-class="cy-pressed" hover-stay-time="80"><text>退出试玩</text></view>
 </view>
-</view>
-</root-portal>
+</block>

@@ -2871,10 +2871,7 @@ Page({
         ? Number(this.data.advanced.timer.durationSeconds) || 0 : 0,
     });
     if (!pvKit) { app.tips(noPreviewTip(this.data.gameSection)); return; }
-    this.setData({
-      previewVisible: true,
-      pvSteps: ['challenge'], pvStep: 0, pvKit,
-    }, () => { this._applyPvStep(0); });
+    this._openGamePreview(pvKit);
   },
 
   /* 先看再选:按「假如选了它」的那份配置造一屏,真配置一个字都不动。 */
@@ -2895,6 +2892,10 @@ Page({
     // 从选玩法半屏里点「预览」:看完回到半屏、仍停在刚才选中的那个玩法,别把人扔回编辑页重选
     this._pvReturnSheet = this.data.gameSheetOpen ? { gameSheetOpen: true, sheetGroup: this.data.sheetGroup,
       sheetNavAnchor: this.data.sheetNavAnchor, sheetPick: this.data.sheetPick, sheetPickItem: this.data.sheetPickItem } : null;
+    this._openGamePreview(pvKit);
+  },
+
+  _openGamePreview(pvKit) {
     this.setData({
       gameSheetOpen: false, previewVisible: true,
       pvSteps: ['challenge'], pvStep: 0, pvKit, pvSimulated: advancedGamePreview.isSimulatedKit(pvKit), pvSimTop: this._pvSimTop()

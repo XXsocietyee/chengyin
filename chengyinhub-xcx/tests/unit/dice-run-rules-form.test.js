@@ -265,3 +265,42 @@ test('段落的章和 key 一起存;两章有同名的段落,认章', () => {
   form.placeAt(m, two, 1, 0);
   assert.deepEqual([m.afterChapter, m.afterKey], ['c1', 'cap-end']);
 });
+
+test('F19 主题详情退到下层，掷骰设定独立显示；从入口编辑结尾再打开', t => {
+  global.getApp = () => ({ getAuthorization: () => '' });
+  global.wx = { getStorageSync() {} };
+  t.after(() => { delete global.getApp; delete global.wx; });
+  const detail = fs.readFileSync(path.resolve(DIR, '../../../publish/fabu/topic-detail-sheet.wxml'), 'utf8');
+  const [parent, siblings] = detail.split('</cy-sheet>');
+  const entry = parent.match(/<run-rules [^>]+>/)?.[0];
+  const panel = siblings.match(/<run-rules [^>]+>/)?.[0];
+  assert.ok(panel, '掷骰设定不能跟着主题详情缩暗或依赖脱离主题的 portal');
+  assert.doesNotMatch(wxml, /<root-portal/);
+  assert.match(entry, /entry="\{\{true\}\}"/);
+  assert.match(panel, /open="\{\{diceSheetOpen\}\}"/);
+  assert.match(siblings, /<run-try slot="question"/);
+  assert.match(wxml, /<cy-sheet [^>]*show="\{\{open\}\}"/);
+  assert.match(wxml, /<scroll-view class="rr-scroll" scroll-y[^>]*>[\s\S]+data-key="sayEnd"[\s\S]+<\/scroll-view>/);
+  assert.match(fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), /\.rr\s*\{[^}]*background:\s*var\(--cy-color-bg-page\)/);
+
+  const dice = require('../../pages/publish/fabu/theme-dice-run.js');
+  const page = { ...dice.methods, data: { editScope: 'FULL', formData: { chapters: [] }, diceStops: [] },
+    setData(patch) { Object.assign(this.data, patch); } };
+  function wire(tag, props) {
+    const { vm } = mount(props);
+    vm.triggerEvent = (name, detail) => page[tag.match(new RegExp('bind:' + name + '="(\\w+)"'))[1]]({ detail });
+    return vm;
+  }
+  const trigger = wire(entry, { entry: true, value: { enabled: true } });
+  const field = wxml.match(/<textarea [^>]*data-key="sayEnd"[^>]*>/)[0];
+  const open = () => {
+    trigger[wxml.match(/bindtap="(\w+)"[^>]*aria-label="掷骰设定/)[1]]();
+    assert.equal(page.data.diceSheetOpen, true);
+    return wire(panel, { open: true, value: page.data.diceRun || trigger.data.value });
+  };
+  const sheet = open();
+  sheet[field.match(/bindinput="(\w+)"/)[1]](at({ key: field.match(/data-key="(\w+)"/)[1] }, { value: '甲乙' }));
+  sheet[wxml.match(/<cy-sheet-nav [^>]*bind:back="(\w+)"/)[1]]();
+  assert.equal(page.data.diceSheetOpen, false);
+  assert.equal(open().data.m[field.match(/value="\{\{m\.(\w+)\}\}"/)[1]], '甲乙');
+});
