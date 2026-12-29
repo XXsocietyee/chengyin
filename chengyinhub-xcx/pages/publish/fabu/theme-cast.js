@@ -120,7 +120,9 @@ const methods = {
   // ── 章节设置「角色」:谁在这一章出场。没设过的旧章 = 全部角色 ──
   _refreshChapterCast(ids, cfgArg) {
     const cfg = cfgArg === undefined ? this._castConfig() : cfgArg;
-    this.setData({ chapterCast: storyCast.listView(cfg).map((m) => Object.assign({}, m, { on: !ids || ids.indexOf(m.id) >= 0 })) });
+    const chapterCast = storyCast.listView(cfg).map((m) => Object.assign({}, m, { on: !ids || ids.indexOf(m.id) >= 0 }));
+    const selected = !this.data.storyCarol && Array.isArray(ids) && ids.filter(id => chapterCast.some(m => m.id === id));
+    this.setData({ chapterCast, ...(selected && selected.length !== ids.length ? { 'chapterForm.castIds': selected } : {}) });
   },
   _openChapterPeople(chapter, index) {
     const on = chapter.castOn == null ? storyCast.isEnabled(this._castConfig()) : chapter.castOn === true;
@@ -568,7 +570,8 @@ const methods = {
       if (cfg.cast.length >= storyCast.MAX_CAST) { this.setData({ 'castEdit.errField': 'name', 'castEdit.errMsg': '角色最多 ' + storyCast.MAX_CAST + ' 位' }); return; }
       cfg.cast.push(m);
       // 在哪一章里新建的,就先在哪一章出场
-      if (this.data.popChapter) this.setData({ 'chapterForm.castIds': (this.data.chapterForm.castIds || []).concat([m.id]) });
+      const ids = this.data.chapterForm?.castIds || [];
+      if (this.data.popChapter && (this.data.storyCarol || ids.length < 6)) this.setData({ 'chapterForm.castIds': ids.concat([m.id]) });
     }
     this._stopCastRecording(true);
     this._stopCastPreview();

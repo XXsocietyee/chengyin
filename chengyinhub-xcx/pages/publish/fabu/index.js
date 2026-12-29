@@ -774,6 +774,8 @@ Page({
       // 是否算一次草稿编辑按「发起 setData 的那一刻」判定:真机回调是异步的,回填/换上回读版本时
       // (_draftAutosaveReady=false)发起的 patch,回调可能在 ready 复位后才执行,不能再回写恢复稿、把草稿标脏。
       const draftEdit = this._draftAutosaveReady && !this._draftHydrationDepth && this._isDraftPatch(patch);
+      // data 同步变更，视图回调可能晚于 onHide / onUnload。
+      if (draftEdit && !this.data.storyCarol && (this.data.storyEditor?.show || this.data.popChapter)) this._draftPersistDirty = true;
       nativeSetData.call(this, patch, () => {
         const finish = () => {
           if (draftEdit && this._draftAutosaveReady) {
@@ -811,6 +813,24 @@ Page({
   // 有合并中的编辑就立即落盘;返回本机是否已写进(没有待写的编辑也算已写)。
   // beforeSave:保存/发布马上要用当前内容上云,只补写本机信封,不再排一次云端自动保存
   _flushDraftPersist(beforeSave) {
+    if (!beforeSave && this._draftAutosaveReady && !this.data.storyCarol && this.data.popChapter && this._chapterInitial) {
+      const draft = this._chapterSheetDraft();
+      const initial = JSON.parse(this._chapterInitial);
+      if (draft.key === initial.key) {
+        // 只恢复实际改过的字段，避免在下次打开齿轮时盖掉刚在正文里改的新章名。
+        for (const field of Object.keys(draft.form)) {
+          if (JSON.stringify(draft.form[field]) === JSON.stringify(initial.form[field])) delete draft.form[field];
+        }
+        for (const field of ['voice', 'lines', 'lost', 'rules', 'ration', 'costs', 'options']) {
+          if (JSON.stringify(draft[field]) === JSON.stringify(initial[field])) delete draft[field];
+        }
+        const changed = Object.keys(draft.form).length || Object.keys(draft).length > 2;
+        if (changed || this._chapterResume?.key === draft.key) {
+          this._chapterResume = changed ? draft : null;
+          this._draftPersistDirty = true;
+        }
+      }
+    }
     const dirty = this._draftPersistDirty;
     this._cancelDraftPersist();
     if (!dirty || !this._draftAutosaveReady || this._unloaded) return true;
@@ -921,6 +941,7 @@ Page({
           meta[key] = this.data[key];
           return meta;
         }, { routeRuleDrafts: this._routeRuleDrafts || {},
+          ...(this._chapterResume ? { chapterResume: this._chapterResume } : {}),
           selectedCategoryIds: this.data.selectedCategoryIds || [], selectedCategoryNames: this.data.selectedCategoryNames || [] }),
       });
       this._draftSaveWarned = false;
@@ -953,6 +974,7 @@ Page({
     }));
     const pendingMaterials = envelope.pendingMaterials || [];
     const meta = envelope.editorMeta || {};
+    this._chapterResume = meta.chapterResume || null;
     this._routeRuleDrafts = Object.assign(Object.create(null), meta.routeRuleDrafts || {});
     this._routeGraph = topicRouteGraph.normalizeTopicRoute(formData).graph;
     const patch = Object.assign({
@@ -4396,6 +4418,43 @@ Page({
       }
     });
   },
+  // 未点完成的章节字段仅随本机草稿恢复，不把旧正文、节点或其他章的语音覆盖回来。
+  _chapterSheetDraft() {
+    const d = this.data;
+    const chapter = d.formData.chapters[d.popChapterIndex];
+    return {
+      key: chapter._localId, form: chapterSheetPatch(d.chapterForm, d.formData.productType),
+      voice: d.chapterVoiceOn, lines: (this._corridor || []).filter(b => this._corridorMine(b)),
+      lost: d.chapterLostEdited ? d.chapterLostLines : null,
+      rules: d.runtimeChapterRules, ration: d.runtimeChapterRation,
+      costs: d.runtimeChapterCostRows, options: d.runtimeChapterCostOptions,
+    };
+  },
+  _resumeChapterSheet() {
+    const d = this.data;
+    if (d.storyCarol || !d.popChapter) return;
+    const initial = this._chapterSheetDraft();
+    this._chapterInitial = initial.key ? JSON.stringify(initial) : '';
+    const saved = this._chapterResume;
+    if (!initial.key || saved?.key !== initial.key) return;
+    const chapterForm = { ...d.chapterForm, ...chapterSheetPatch(saved.form, d.formData.productType) };
+    if (Array.isArray(saved.lines)) this._corridor = this._corridor.filter(b => !this._corridorMine(b)).concat(saved.lines);
+    this.setData({ chapterForm, chapterVoiceOn: saved.voice ?? initial.voice,
+      ...(saved.rules ? { runtimeChapterRules: { ...saved.rules, index: d.popChapterIndex } } : {}),
+      ...(saved.ration ? { runtimeChapterRation: saved.ration } : {}),
+      ...(saved.costs ? { runtimeChapterCostRows: saved.costs } : {}),
+      ...(saved.options ? { runtimeChapterCostOptions: saved.options } : {}),
+      ...(saved.lost != null ? { chapterLostLines: saved.lost, chapterLostEdited: true } : {}) });
+    this._refreshOverflowOptions();
+    this._refreshChapterCast(chapterForm.castIds);
+    this._corridorRender();
+  },
+  _clearChapterSheetDraft(cancelled) {
+    this._chapterInitial = '';
+    if (!this._chapterResume || this._chapterResume.key !== this.data.chapterForm._localId) return;
+    this._chapterResume = null;
+    if (cancelled && this._draftAutosaveReady) this._persistDraftEnvelope();
+  },
   //显示编辑章节弹框
   showEditChapter(e) {
     this._syncRuntimeStats();
@@ -4427,7 +4486,7 @@ Page({
       popChapter: true, chapterVideoError: '', 'mounted.chapter': true,
       popChapterAction: 1,
       popChapterIndex: chapterIndex,
-    }, () => { this._openChapterPeople(newChapters, Number(chapterIndex)); this._syncChapterEndingOptions(chapterForm.ending); this._refreshChapterEndingError(); });
+    }, () => { this._openChapterPeople(newChapters, Number(chapterIndex)); this._resumeChapterSheet(); this._syncChapterEndingOptions(this.data.chapterForm.ending); this._refreshChapterEndingError(); });
     this._refreshStructureSummary(); // structure
     if (Number(that.data.formData.productType) === 2) that.loadMerchantCategories();
   },
@@ -4673,6 +4732,15 @@ Page({
   confirmChapter(e) {
     var that = this
     let chapterAction = that.data.popChapterAction;
+    if (!this.data.storyCarol && chapterAction == 1) {
+      if (!this.data.popChapter && this._chapterDone) return;
+      const name = String(this.data.chapterForm.name || '');
+      if (!name.trim()) { cyToast('请填写章节名称'); return false; }
+      if (name.length > 30) { cyToast('章节名称最多 30 字'); return false; }
+      if (this.data.chapterForm.castOn && this.data.chapterForm.castIds?.length > 6) {
+        cyToast('每章最多 6 人'); return false;
+      }
+    }
     let newChapter = {
       ...this.data.chapterForm
     };
@@ -4773,6 +4841,10 @@ Page({
         if (!saved || JSON.stringify(saved.lostLines) !== JSON.stringify(lostRun.lostLines)) return false;
       }
       this._saveChapterVoice();
+      if (!this.data.storyCarol) {
+        this._chapterDone = true;
+        this._clearChapterSheetDraft();
+      }
       chapters[chapterIndex] = Object.assign({}, chapters[chapterIndex], chapterSheetPatch(newChapter, this.data.formData.productType));
       this.destroyPreviewAudio(); // R9-36:完成编辑=弹层关闭,正在播的本章旁白一起收
       this._assignPendingLocalId = '';
@@ -4825,6 +4897,7 @@ Page({
 
   // 关闭章节弹框
   cancelChapter(e) {
+    if (!this.data.storyCarol) this._clearChapterSheetDraft(true);
     // R9-36:弹层里预听的是本章旁白,取消后弹层与播放入口一起消失,
     // 不停就会留一段在后台响。与 closeStoryEditor/openStoryEditor 同口径。
     this.destroyPreviewAudio();
