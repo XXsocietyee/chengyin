@@ -302,7 +302,7 @@ Component({
       const buddy = this.data.q.modern && v.kind !== 'story' && !v.over && this.selectComponent('.qs__pet');
       const reserve = buddy && !(buddy.tucked && buddy.tucked());
       const lay = (th, ps) => {
-        const f = this._f, r = L.read(reserve ? { ...f, goTop: f.goTop - 116 } : f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = !story ? null : more || !ps && paras ? [[0, f.w, r.textTop, r.textTop + max]] : ps ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : [], at = v.at;   // 能滚的字会动、量不到行的：整块都算挡着
+        const f = this._f, r = L.read(reserve ? { ...f, goTop: f.goTop - 132 } : f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = !story ? null : more || !ps && paras ? [[0, f.w, r.textTop, r.textTop + max]] : ps ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : [], at = v.at;   // 能滚的字会动、量不到行的：整块都算挡着
         if (ink && v.image && r.img) ink.push([at.x + r.img.x, at.x + r.img.x + at.w * r.img.k, at.y + r.img.y, at.y + r.img.y + at.h * r.img.k]);   // 写好的那张也算挡着
         const s = reserve ? L.buddy(f) : L.stand(f, Math.min(r.textBottom, r.textTop + max), story, ink);
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
