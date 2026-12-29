@@ -866,7 +866,7 @@
     </view>
   </view>
 
-  <view class="pending-undo cy-rise-in" wx:if="{{pendingUndo.show}}">
+  <view class="pending-undo cy-rise-in {{storyEditor.show && !storyCarol ? 'ed-touch' : ''}}" wx:if="{{pendingUndo.show}}">
     <text>{{pendingUndo.text}}</text>
     <text class="pending-undo__action" bindtap="undoPendingRemoval" aria-role="button" aria-label="撤销" hover-class="cy-pressed" hover-stay-time="80">撤销</text>
   </view>
