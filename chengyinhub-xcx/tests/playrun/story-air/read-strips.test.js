@@ -38,7 +38,15 @@ test('三层同一位移，退页后迟到的编号也释放，减动不绑', t 
       clearAnimatedStyle(s, ids) { cleared.push([s, ...ids]) } }
     p._skyBind()
     assert.deepEqual(styles, {})
-    p.data.reducedMotion = false
+    Object.assign(p.data, { reducedMotion: false, sky: true, lookWorld: true, lookSheet: id === 'pw-sheet' })
+    // 量框回来前底图已经撤走，旧框不能给不存在的窄条图层挂 worklet。
+    p._skyBind()
+    assert.deepEqual(Object.keys(styles), ['#' + id])
+    late.shift()()
+    p._skyReset()
+    cleared.length = 0
+    if (id === 'pw-city') p.data.lookCity = 'city.jpg'
+    else p.data.worldBg = 'sky.jpg'
     p._skyBind()
     assert.equal(late.length, 3)
     for (const y of [0, 55, 1699]) {

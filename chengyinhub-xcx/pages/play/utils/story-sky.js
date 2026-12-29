@@ -27,6 +27,12 @@ function layerTargets(id) {
   return (id === 'pw-bg' || id === 'pw-sheet' || id === 'pw-city')
     ? ['#' + id, '#edge-top-' + id, '#edge-bottom-' + id] : ['#' + id];
 }
+function hasBand(d, id) {
+  if (!d.sky || !d.dice || !d.dice.on || d.carol) return false;
+  if (id === 'pw-city') return !!d.lookCity;
+  if (id === 'pw-sheet') return !!(d.lookSheet && d.worldBg && !d.worldFit);
+  return !!(id === 'pw-bg' && d.worldBg && d.lookWorld && (!d.lookSheet || d.worldFit));
+}
 const TILT_EASE_MS = 450;   // WXS 每帧往目标插 0.06(约 280ms 的指数收敛);这里用一段 ease-out 走过去
 
 // Skyline 下 mask-image 抠不出 SVG 数据 URI 的形(开发者工具 Skyline 实测:背包 / 返回钮整块填色成方块;真机同)。
@@ -350,7 +356,7 @@ const methods = {
         const ds = r.dataset || {};
         const span = move ? Math.max(0, (r.height || 0) - box.height) : 0;
         const k = ds.k ? Number(ds.k) : 1, loop = Number(ds.loop) === 1, tx = Number(ds.tx) || 0, ty = Number(ds.ty) || 0;
-        const strips = !!(this.data.dice && this.data.dice.on && !this.data.carol);
+        const strips = hasBand(this.data, id);
         const key = [span, k, loop, tx, ty, strips].join(',');
         if (this._skyBound[id] === key) return;
         this._skyBound[id] = key;
