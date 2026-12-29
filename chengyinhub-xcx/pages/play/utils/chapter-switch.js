@@ -67,7 +67,13 @@ function watch(p, height) {
     if (io !== p._toneIO || p._playDisposed || p.data.carol || !p.data.chapterFull ||
         p.data.topicId !== p._toneTopic || (p.data.chapter || {}).id !== id || !r || !r.id) return;
     if (r.intersectionRatio > 0) at = r.id;
-    else if (at === r.id) at = '';
+    else if (at === r.id) {
+      // 两章之间的空处算下一章：往下刚读出来的换下一章，往上刚露出章首的还是这一章，不闪回正在走的章
+      const b = r.boundingClientRect, line = r.relativeRect, near = height / 3;
+      const down = b && line ? line.top - b.bottom : -1, up = b && line ? b.top - line.bottom : -1;
+      const next = down >= 0 && down < near ? prior[prior.findIndex(c => 'chapter-prior-' + c.id === r.id) + 1] : null;
+      at = next ? 'chapter-prior-' + next.id : up >= 0 && up < near ? r.id : '';
+    }
     else return;
     paint(p, at ? at.slice('chapter-prior-'.length) : id);
   });

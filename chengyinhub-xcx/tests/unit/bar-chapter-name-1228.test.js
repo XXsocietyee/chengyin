@@ -57,3 +57,23 @@ test('index.wxml storyNav 优先读 storyBarTitle（仅掷骰非颂歌）且不�
   assert.match(wxml, /<template is="storyNav"[^>]*storyBarTitle/, 'storyNav 必须接收 storyBarTitle')
   assert.doesNotMatch(wxml, /chh__t.*storyBarTitle/, '正文当前章标题 chh__t 不得被 storyBarTitle 改写')
 })
+
+test('手滑过两章之间的空处：章名算下一章，不闪回正在走的章；一下跳远仍回当前章', () => {
+  const cs = require(path.join(X, 'pages/play/utils/chapter-switch.js'))
+  let fire
+  const p = {
+    _look: { style: 'PAPER', palette: 'DEFAULT', legacy: false },
+    data: { topicId: 't1', chapterFull: true, reducedMotion: true, dice: { on: true }, chapter: { id: 3, name: '最后一件' },
+      chapterPrior: [{ id: 1 }, { id: 2 }], chapterCards: [{ id: 1, title: '关门以前' }, { id: 2, title: '一张车票' }, { id: 3, title: '最后一件' }] },
+    setData(patch, cb) { Object.assign(this.data, patch); if (cb) cb() },
+    createIntersectionObserver: () => ({ relativeTo() { return this }, observe(_, f) { fire = f }, disconnect() {} }),
+  }
+  cs.watch(p, 844)
+  const ev = (id, ratio, top, bottom) => { fire({ id: 'chapter-prior-' + id, intersectionRatio: ratio, boundingClientRect: { top, bottom }, relativeRect: { top: 240, bottom: 241 } }); return p.data.storyBarTitle }
+  assert.equal(ev(1, 0.01, 0, 400), '关门以前')
+  assert.equal(ev(1, 0, -200, 230), '一张车票')      // 往下滑进空处
+  assert.equal(ev(2, 0.01, 238, 900), '一张车票')
+  assert.equal(ev(2, 0, 260, 920), '一张车票')       // 往回滑，章首刚退到线下
+  assert.equal(ev(1, 0.01, 0, 242), '关门以前')
+  assert.equal(ev(1, 0, -2000, -1500), '')           // 直接跳回当前章
+})
