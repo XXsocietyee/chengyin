@@ -54,6 +54,8 @@ function create(page, { note, done, away }) {
   /** 正文、这一局、骰子齐了没有。读不出来、直接到了通关的也算齐：别盖着 */
   function ready() {
     const d = page.data, d1 = d.dice || {}
+    // 没量到原票按钮就没有可点的重试区。把断网副本和重试交给故事页。
+    if (note.short && !note.go && d.emptyTip) return true
     if (retry(d)) return false
     if (note.short && d.emptyTip && d.emptyKind === 'error') return false   // 票一直在屏上，按钮写「再试一次」（tired）
     if (d.emptyTip || d.showFinish || casting()) return true
@@ -75,6 +77,7 @@ function create(page, { note, done, away }) {
     const d = page.data, dice = d.dice || {}
     if ((d.loading || d.emptyTip) && page.reloadPlay) page.reloadPlay()
     else if (!landed && dice.on && !dice.ready && !dice.plain && !page._dice && page._diceFetch) page._diceFetch()
+    else if (!landed && page._diceSoon && page._diceSoon.busy && page._diceEarly) page._diceEarly()
     else if (page._diceTell) page._diceTell('stopped')
   }
   /** 还有请求在路上 */
@@ -147,7 +150,7 @@ function create(page, { note, done, away }) {
       if (dead) return
       if (wantBack && (!landed || note.short)) { home(); return }
       tired()
-      if (!landed && (ready() || !note.short && now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
+      if (!landed && (ready() || (!note.short || !note.go) && now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
       if (landed && shown(note.short ? RISE : 0)) {
         if (note.card && page.data.dice && page.data.dice.scene === 'passport' && !page.data.reducedMotion) { stopFade = () => {}; set({ flip: 1 }); setTimeout(over, FLIP); return }   // 票翻过去，底下就是画好的护照
         stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }

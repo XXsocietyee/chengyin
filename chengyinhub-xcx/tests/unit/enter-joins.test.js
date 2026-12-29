@@ -73,9 +73,27 @@ test('继续游戏：按钮在哪、这张票都带过去；手机号、入场�
 function cover(t, data, button) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] }); const keep = global.wx; t.after(() => { global.wx = keep }); global.wx = { createOffscreenCanvas: () => ({}) }
   const log = [], page = { data: Object.assign({ loading: true, order: 'enter', dice: { on: true, ready: true } }, data), setData(o) { for (const [k, v] of Object.entries(o)) if (k.startsWith('enterIn.')) (this.data.enterIn = this.data.enterIn || {})[k.slice(8)] = v; else this.data[k] = v }, selectComponent: () => null, _diceFail: () => log.push('换按钮版'), reloadPlay() { log.push('再读'); this.data.emptyTip = ''; this.data.loading = true } }
-  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic: 'a', go: button || { x: 1, y: 2, w: 3, h: 4 } }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
+  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic: 'a', go: button === undefined ? { x: 1, y: 2, w: 3, h: 4 } : button }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
   return { page, log, g, go: (ms) => { for (let n = 0; n < ms; n += 50) t.mock.timers.tick(50) } }
 }
+test('短版没量到按钮，断网后露出正文里的重试，不把不能点的图一直盖在上面', t => {
+  const c = cover(t, { loading: false, emptyKind: 'error', emptyTip: '离线', dice: {} }, null)
+  c.go(2000)
+  assert.equal(c.page.data.enterIn.on, false)
+  assert.equal(c.page.data.emptyKind, 'error')
+  assert.ok(c.page.data.emptyTip)
+  assert.deepEqual(c.log, ['落地'])
+})
+
+test('局状态请求一直没回话，点重试只重读局状态，不重复开局', t => {
+  const c = cover(t)
+  c.page.data.loading = false
+  c.page._diceSoon = { over: false, busy: true }
+  c.page._diceEarly = () => { c.log.push('读局'); c.page._diceSoon = { over: true } }
+  c.go(8100); c.g.tap(2, 3); c.go(100)
+  assert.deepEqual(c.log, ['读局', '落地'])
+})
+
 test('盖图重试：骰子包没回话，点再试一次重新取包，保留票和已读局', t => {
   const c = cover(t, { loading: false, dice: { on: true, ready: false } }, { x: 100, y: 600, w: 170, h: 40 })
   const run = c.page._diceSoon = { over: true }
