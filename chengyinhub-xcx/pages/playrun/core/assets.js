@@ -128,8 +128,15 @@ async function readFont(api, url, path, bytes) {
   const dir = root && bytes ? `${root}/${FONT_DIR}` : '';
   const kept = dir && `${dir}/${bytes}-${path.split('/').pop()}`;
   const good = async (filePath) => {
-    const f = await on('readFile', { filePath, encoding: 'base64' });
+    // 真机画布直接用原字节；只有普通文字的 Data URL 需要编码。
+    const binary = canUnzip(api) && typeof api.arrayBufferToBase64 === 'function';
+    const f = await on('readFile', binary ? { filePath } : { filePath, encoding: 'base64' });
     const d = f && f.data;
+    if (d instanceof ArrayBuffer) {
+      const h = new Uint8Array(d, 0, Math.min(4, d.byteLength));
+      return d.byteLength && (!bytes || d.byteLength === bytes) &&
+        (!/\.woff2$/.test(path) || String.fromCharCode(...h) === 'wOF2') ? d : null;
+    }
     const size = d ? (d.length / 4) * 3 - (d.endsWith('==') ? 2 : d.endsWith('=') ? 1 : 0) : 0;
     return d && (!bytes || size === bytes) && (!/\.woff2$/.test(path) || d.startsWith('d09GM')) ? d : null; // d09GM：文件头 wOF2
   };
@@ -160,7 +167,8 @@ async function outline(api, family, data) {
   const on = (name, o) => call((q) => disk[name](q), o);
   const filePath = `${root}/${FONT_DIR}-${family}.br`;
   try {
-    const buf = api.base64ToArrayBuffer(data), h = woff2.head(buf);
+    const buf = typeof data === 'string' ? api.base64ToArrayBuffer(data) : data;
+    const h = woff2.head(buf);
     if (!await on('writeFile', { filePath, data: buf.slice(h.from, h.from + h.size) })) return false;
     const r = await on('readCompressedFile', { filePath, compressionAlgorithm: 'br' });
     if (!r || !r.data || r.data.byteLength !== h.sum) return false;
@@ -173,6 +181,9 @@ async function outline(api, family, data) {
   }
 }
 
+// 新版读完原字节后让出一帧再编码；旧版文件接口已经编码。两者都把解轮廓留到下一帧。
+const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 16));
+
 // 装字体，成了给字体名，失败给 null。普通文字用读成代码的装；画布读轮廓自己描，读不了（老微信、开发者工具）再试网址。
 // 回的是画布那一次，那时普通文字也装完了。
 // bytes 是文件该有多大，给了才存在手机里。
@@ -184,10 +195,16 @@ function loadFont({ family, path, bytes = 0, base = baseImgUrl, api = typeof wx 
   const word = once(`${family}|${renderer}`, async () => {
     const data = await file();
     const scopes = renderer === 'skyline' ? ['webview', 'skyline'] : ['webview'];
-    return data && face(api, family, `data:font/${path.split('.').pop()};base64,${data}`, scopes);
+    if (!data) return null;
+    if (typeof data !== 'string') await yieldFrame();
+    try {
+      const encoded = typeof data === 'string' ? data : api.arrayBufferToBase64(data);
+      return face(api, family, `data:font/${path.split('.').pop()};base64,${encoded}`, scopes);
+    } catch (e) { return null; }
   });
   const done = once(`${family}|canvas`, async () => {
     const [data] = await Promise.all([file(), word]);
+    if (data && canUnzip(api)) await yieldFrame();
     return await outline(api, family, data).catch(() => false) ? family : face(api, family, url, ['native']);
   });
   Promise.all([word, done]).then(() => {
