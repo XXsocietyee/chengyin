@@ -41,7 +41,7 @@ async function check(w, name, y, visit) {
 }
 
 // 多章点进度打开章节列表，单章同一个入口打开途中护照。走真实页面和组件事件，滚动布局由 q-stuck 模拟。
-for (const style of ['stardust', 'paper', 'survival', 'cyber']) for (const single of [false, true]) for (const reducedMotion of [false, true]) {
+module.exports = style => [false, true].forEach(single => [false, true].forEach(reducedMotion => {
   test(style + (single ? ' 单章护照' : ' 背包、章节列表、题目') + '退出后仍读同一行，减弱动态 ' + reducedMotion, async t => {
     const w = await start({ look: { style: style.toUpperCase(), palette: 'DEFAULT' }, body(d) {
       if (single) {
@@ -106,4 +106,4 @@ for (const style of ['stardust', 'paper', 'survival', 'cyber']) for (const singl
       await w.until(() => !d.playKit.show && !d.quiz.veil, '题目已关')
     })
   })
-}
+}))
