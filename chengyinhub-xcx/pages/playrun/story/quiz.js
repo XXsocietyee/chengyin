@@ -63,7 +63,6 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
     this._quizDid = Object.assign({}, this._quizDid, { [q.nodeId]: true }); this._quizAsk(q.nodeId)
     if (this._quizLaid && this._quizLaid.id === q.nodeId) this._quizLaid = null
-    this.setData({ 'quiz.lock': true })                       // 决定开题这一刻就锁住，手上的惯性也停
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
@@ -122,9 +121,11 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   /** 这一站最后一行的底边放到屏高的 AIM/844，网页 run.js at()。cb(滚没滚)。开着掷骰的只往下走：已经在那条线上面的就地开，不然倒回去，上一章会翻出来半秒（12-24 真机） */
   _quizAim(soft, cb) {
     const own = this.data.chapterFull && typeof this.createSelectorQuery === 'function' && this._quizOwn(), end = (moved) => { if (cb) cb(moved) }
+    // 正式开题时锁住列表，和正文范围同一拍送出。提前对齐时不锁。
+    const dice = this.data.dice || {}, prev = dice.own, patch = soft ? {} : { 'quiz.lock': true }
+    if (own && dice.on && (!prev || prev[0] !== own.lo || prev[1] !== own.hi)) patch['dice.own'] = [own.lo, own.hi]
+    if (Object.keys(patch).length) this.setData(patch)
     if (!own) { end(false); return }
-    const dice = this.data.dice, prev = dice.own
-    if (dice.on && (!prev || prev[0] !== own.lo || prev[1] !== own.hi)) this.setData({ 'dice.own': [own.lo, own.hi] })
     // Skyline 锁住列表后就地开题，不等用不到的滚动框。入场的字由 _quizFrom 单独量。
     if (this.data.sky && dice.on) { end(false); return }
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667
