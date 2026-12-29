@@ -4,8 +4,12 @@ const PARA_STEP = 16;
 
 function wrapParaLimit(page) {
   const raw = page.setData;
+  let fontFrame = 0;
   page.setData = function (patch, cb) {
     if (patch && (patch.chapterGameAnchor || patch.chapterParas)) {
+      if (page._chapterFont && patch.chapterFull && patch.chapterParas?.length && page.data.dice.on && !page.data.carol) {
+        patch = { ...patch, pfCls: page._chapterFont((patch.chapter || page.data.chapter).id) };
+      }
       const paras = patch.chapterParas || page.data.chapterParas || [];
       let lim = patch.chapterParas ? PARA_STEP : (page.data.paraLimit || PARA_STEP);
       const a = String(patch.chapterGameAnchor || '');
@@ -28,7 +32,13 @@ function wrapParaLimit(page) {
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
     const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
-    const out = raw.call(page, patch, cb);
+    // 开局、续玩由总控按服务端状态决定。等对应画面真正交付再放行手写字。
+    const wake = page._fontFrame;
+    const frame = wake && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
+    const out = raw.call(page, patch, frame ? function () {
+      if (cb) cb.call(page);
+      if (frame === fontFrame && wake === page._fontFrame) wake();
+    } : cb);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
     return out;
