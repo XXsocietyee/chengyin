@@ -3180,9 +3180,6 @@ page { background: var(--cy-btn-solid-bg); }
   padding-right: max(44px, 72rpx);
   min-height: 44px;
 }
-@media (max-width: 374px) {
-  .ed-touch .ed-foot__b { --cy-leading-normal: max(1.6em, calc(45px - 32rpx)); }
-}
 @media (max-width: 330px) {
   .ed-touch .sx-add { padding-left: var(--cy-space-1); padding-right: var(--cy-space-1); }
 }
