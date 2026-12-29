@@ -2554,6 +2554,9 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .chfull.is-proto .fx-story__t.theme-chapter-nav { left: 162rpx; } /* 罗盘 60px，章名让开 */
 .play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏 */
 .gpill-hit { flex: none; display: flex; align-items: center; padding: 19rpx 0; margin: -19rpx 0; } /* 药丸只有 25px 高，手指要 44px */
+/* 掷骰故事顶栏：热区参与排版，城市切角也不依赖向外扩的伪元素。 */
+.play.look-dice .chfull.is-proto .gpill-hit { box-sizing: border-box; min-width: 44px; min-height: 44px; justify-content: center; }
+.play.look-dice .chfull.is-proto .fx-story__acts > .fx-story__act { min-width: 44px; min-height: 44px; }
 .play.look-dice .chfull.is-proto .theme-gpill { clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; line-height: 1; } /* 网页 .gpill 四套同一颗:不切角;高、左右、字号、圆角上面 .is-proto 那条已经一样 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
