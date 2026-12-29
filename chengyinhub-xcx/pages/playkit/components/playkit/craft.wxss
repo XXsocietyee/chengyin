@@ -81,7 +81,5 @@
 .crafted .route {display:flex;flex-wrap:wrap;padding:76rpx 18rpx;margin:8vh 0}
 .step {flex:1 0 17%;position:relative;min-width:0;text-align:center;word-break:break-all;padding-bottom:52rpx}
 .step::before {content:"";position:absolute;bottom:10rpx;left:50%;width:16rpx;height:16rpx;border-radius:50%;border:4rpx solid;z-index:1;background:var(--face)}
-.step.walked {background:linear-gradient(currentColor,currentColor) left bottom 10rpx/100% 24rpx no-repeat;color:var(--hi)}
-.step.walked::after {content:"";position:absolute;left:0;right:0;bottom:20rpx;border-bottom:3rpx dashed var(--face)}
 .prints {position:absolute;left:16%;bottom:20rpx;border-radius:50%;width:8rpx;height:12rpx;background:var(--face);box-shadow:12rpx 10rpx var(--face);animation:bloom .2s both}
 .still .prints {animation:none}

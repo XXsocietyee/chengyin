@@ -88,7 +88,7 @@ function createSound(options) {
   const source = () => (options && options.wx) || (typeof wx === 'undefined' ? null : wx);
   let host = null, ctx = null, dead = false, off = false, sand = null;
   let live = [];        // 还没响完的 { from, to, out }
-  let last = {};
+  let last = {}, turn = 0;
 
   function open() {
     if (ctx || dead) return ctx;
@@ -176,7 +176,18 @@ function createSound(options) {
       const notes = tone ? [['bell', o.hz, 0, o.loud, o.long]] :
         own(PET, name) ? PET[name] : own(SOUNDS[look], name) ? SOUNDS[look][name] : null;
       if (!notes || !open()) return false;
-      if (ctx.state && ctx.state !== 'running') quiet(ctx.resume());
+      const ticket = ++turn;
+      if (ctx.state && ctx.state !== 'running') {
+        // iOS 首次点按、来电中断时，恢复可能异步获准或被拒。停钟时不排音，也不占节流窗口。
+        const ready = ctx.resume();
+        if (ctx.state !== 'running') {
+          if (ready && typeof ready.then === 'function') quiet(ready.then(() => {
+            if (ticket === turn && ctx.state === 'running') play(name, o);
+          }));
+          return false;
+        }
+        quiet(ready);
+      }
       const now = ctx.currentTime;
       if (!tone && now - last[name] < GAP) return false;
       last[name] = now;
@@ -188,6 +199,7 @@ function createSound(options) {
   }
 
   function hush() {
+    turn++;
     try { live.forEach((v) => cut(v, ctx.currentTime + LEAD)); } catch (e) { /* 声音坏了就算了 */ }
     live = [];
   }
@@ -200,7 +212,7 @@ function createSound(options) {
     host = null; ctx = null; sand = null; dead = false; off = false; last = {};
     try { if (was) quiet(was.close()); } catch (e) { /* 已经关了 */ }
   }
-  function join(who) { host = who; }
+  function join(who) { turn++; host = who; }
 
   return { play, mute, hush, free, join };
 }
