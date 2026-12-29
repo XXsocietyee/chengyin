@@ -29,7 +29,7 @@ test('P1-2:游玩页按报名号记已走站数,走完 / 一站未走清掉;票�
   assert.match(js, /wTag: gate \? xmasGate\.OPEN_DAY \+ '开始' : going \? '进行中 · 已走 ' \+ going \+ ' 站' : tag/)
   const play = read('pages/play/index.js')
   assert.match(play, /const doneCount = nodes\.filter\(\(x\) => x\.done\)\.length; if \(!this\.data\.isPreview && this\._isPlayAccountCurrent\(\)\) runProgress\.save\(this\.data\.regId, doneCount, allDone\);/)
-  assert.match(play, /this\._resumeTried = true; if \(this\.data\.doneCount > 0 && !this\.data\.allDone\) cyToast\('从第' \+ \(this\.data\.doneCount \+ 1\) \+ '站继续'\);/)
+  assert.match(play, /this\._resumeTried = true; if \(this\.data\.doneCount > 0 && !this\.data\.allDone && !\(this\.data\.modern && !this\.data\.carol\)\) cyToast\('从第' \+ \(this\.data\.doneCount \+ 1\) \+ '站继续'\);/)
 })
 
 test('P1-3 / P1-5 / P1-7 / P2-1 / P2-8:文案照实写(离开不说「这一站」、纪念卡「继续」、走完写「完成」且点暗处不退、统一「开始游戏 / 足迹卡」、勋章不写「本次获得」)', () => {
