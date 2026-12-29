@@ -38,7 +38,10 @@ function setup(look = 'paper') {
     _diceSet(v) { Object.assign(dice, v) } })
   const saves = [], canvases = [], ops = []
   wx.createOffscreenCanvas = o => {
-    const im = { width: 1350, height: 1200, set src(v) { if (v) this.onload() } }
+    const im = { width: 1350, height: 1200, set src(v) {
+      if (v === 'crop.png') { this.width = 620; this.height = o.height }
+      if (v) this.onload()
+    } }
     const ctx = new Proxy({}, { get: (_, k) => (...args) => {
       ops.push([k, ...args])
       if (k === 'measureText') return { width: 110 }
@@ -217,9 +220,16 @@ async function prefetch(r, on = false, hold = false) {
       path: L.path.map(q => [q.x, q.y]), stops: L.stopPts.map(q => [q.x, q.y, q.k]), ...patch } })
     if (!hold) manifest()
   }
+  // 立即应答的用例从开场飞越开始；延迟清单的用例在续玩时交给当前站决定请求。
+  const opened = p._orderOpened
+  if (!hold) { p.data.chapterFull = false; p._orderOpened = () => false }
   p._introSkip()
   await tick()
-  if (!hold) assert.equal(images.length, 1)
+  if (!hold) {
+    assert.equal(images.length, 1)
+    p.data.chapterFull = true
+    p._orderOpened = opened
+  }
   return { manifest, arrive: () => images[0].success({ path: 'local.jpg' }), images, requests }
 }
 
@@ -674,6 +684,105 @@ test('清单未到就离开，先贴的本机图也不留在页面上', async ()
   assert.equal(d.files().length, 1)
 })
 
+async function cropPage(on, pr, width = 390, d = device(), flying = false) {
+  const r = d.open()
+  r.p._orderOpened = () => !flying
+  const f = await prefetch(r, on, true)
+  wx.getWindowInfo = () => ({ windowWidth: width, windowHeight: 844 })
+  r.p.data.chapterFull = !flying
+  f.manifest({ pr })
+  await tick()
+  return { ...r, ...f, d }
+}
+
+test('续玩先按清单像素倍数取站卡裁图，620 像素小图直接贴针，不再解码整张图', async () => {
+  for (const [on, pr, width] of [[false, 2, 390], [true, 1.848, 320]]) {
+    const r = await cropPage(on, pr, width)
+    assert.equal(r.images.length, 0)
+    r.enter()
+    r.enter()
+    await tick()
+    assert.equal(r.images.length, 1)
+    const h = width === 320 ? 196 : 256
+    const request = r.images[0]
+    const match = request.src.match(/\/base\.jpg\?x-oss-process=image\/crop,x_(\d+),y_(\d+),w_(\d+),h_(\d+)\/resize,w_620\/quality,q_85$/)
+    assert.ok(match)
+    const [x, y, w, high] = match.slice(1).map(Number)
+    assert.ok(Math.abs(x + w / 2 - 780 * pr) <= 1)
+    assert.ok(Math.abs(y + high / 2 - 650 * pr) <= 1)
+    assert.ok(Math.abs(high - w * h / 620) <= 1)
+    assert.ok(Math.abs(w / pr * 156543.03 * Math.cos(r.n.lat * Math.PI / 180) / 2 ** 17 - 600) < 1)
+    request.success({ path: 'crop.png', width: 620, height: h })
+    await tick()
+    const op = r.ops.find(a => a[0] === 'drawImage')
+    assert.deepEqual(op.slice(2), [0, 0, 620, h, 0, 0, 620, h])
+    assert.ok(r.ops.some(a => a[0] === 'lineTo' && a[1] === 310 && a[2] === h / 2))
+    await r.d.save(r)
+    assert.equal(r.images.length, 1)
+    assert.equal(r.canvases.length, 1)
+    assert.ok(!r.p._flyLocal)
+    r.p.onUnload()
+    const again = await cropPage(on, pr, width, r.d)
+    again.enter()
+    await tick()
+    assert.deepEqual(again.pictures(), r.d.files())
+    assert.equal(again.images.length, 0)
+    again.p.onUnload()
+  }
+})
+
+test('裁图失败才回退一次原来的封顶底图，两者都失败收起，离开和锁站不回退', async () => {
+  for (const how of ['recover', 'both', 'exit', 'locked', 'oversize']) {
+    const r = await cropPage(false, 2)
+    r.enter()
+    await tick()
+    assert.match(r.images[0].src, /image\/crop,/)
+    if (how === 'exit') r.p.onUnload()
+    if (how === 'locked') r.n.locked = true
+    if (how === 'oversize') r.images[0].success({ path: 'wrong.png', width: 2700, height: 5900 })
+    else r.images[0].fail()
+    await tick()
+    assert.equal(r.canvases.length, 0)
+    if (how === 'exit' || how === 'locked') {
+      assert.equal(r.images.length, 1)
+      continue
+    }
+    assert.equal(r.images.length, 2)
+    assert.equal(r.images[1].src, r.p._flyImg)
+    assert.doesNotMatch(r.images[1].src, /image\/crop,/)
+    if (how === 'both') {
+      r.images[1].fail()
+      r.enter()
+      await tick()
+      assert.equal(r.dice.cards[4].picture, undefined)
+    } else {
+      r.images[1].success({ path: 'local.jpg' })
+      await tick()
+      await r.d.save(r)
+      assert.deepEqual(r.pictures(), ['tmp-0.png'])
+      assert.equal(r.canvases.length, 1)
+    }
+    assert.equal(r.images.length, 2)
+    r.p.onUnload()
+  }
+})
+
+test('开场飞越仍预取封顶图，站卡单独裁，不把小图写给飞越', async () => {
+  const r = await cropPage(true, 2, 390, device(), true)
+  assert.deepEqual(r.images.map(o => o.src), [r.p._flyImg])
+  r.arrive()
+  r.p.data.chapterFull = true
+  r.enter()
+  await tick()
+  assert.equal(r.images.length, 2)
+  assert.match(r.images[1].src, /image\/crop,/)
+  r.images[1].success({ path: 'crop.png', width: 620, height: 256 })
+  await tick()
+  await r.d.save(r)
+  assert.equal(r.p._flyLocal, 'local.jpg')
+  r.p.onUnload()
+})
+
 test('末世旧水色的裁图不能复用', async () => {
   const d = device(), r = d.open('survival'), f = await prefetch(r)
   f.arrive()
@@ -691,4 +800,31 @@ test('末世旧水色的裁图不能复用', async () => {
   await tick()
   assert.equal(g.images.length, 1)
   again.p.onUnload()
+})
+
+test('旧清单缺像素比例时也等到确有公开站卡才取原底图', async () => {
+  const r = await cropPage(false, 0)
+  assert.equal(r.images.length, 0)
+  r.n.locked = true
+  r.enter()
+  await tick()
+  assert.equal(r.images.length, 0)
+  r.n.locked = false
+  r.enter()
+  await tick()
+  assert.deepEqual(r.images.map(o => o.src), [r.p._flyImg])
+  r.p.onUnload()
+})
+
+test('裁图已取到但本机导出失败，不为此再下大图', async () => {
+  const r = await cropPage(true, 2)
+  r.enter()
+  await tick()
+  r.images[0].success({ path: 'crop.png', width: 620, height: 256 })
+  await tick()
+  r.saves[0].fail()
+  await tick()
+  assert.equal(r.images.length, 1)
+  assert.equal(r.dice.cards[4].picture, undefined)
+  r.p.onUnload()
 })

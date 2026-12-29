@@ -66,9 +66,24 @@ function mark(g, look, colors, H) {
   g.fillText(credit, W - 28, H - 10)
 }
 
-async function render({ L, src, point, span, look, colors, live, within, narrow }) {
+// 清单用逻辑像素，OSS 裁框用原图像素。先裁再缩，绝不在飞越的缩图地址上追加参数。
+function smallImage(raw, point, span, pr, H) {
+  const w = Math.round(span * pr), h = Math.round(w * H / W)
+  const x = Math.round(point.x * pr - w / 2), y = Math.round(point.y * pr - h / 2)
+  const src = raw + '?x-oss-process=image/crop,x_' + x + ',y_' + y + ',w_' + w + ',h_' + h + '/resize,w_' + W + '/quality,q_85'
+  return new Promise(resolve => wx.getImageInfo({ src, fail: () => resolve(), success: r => {
+    resolve(r?.width <= W && r.width >= W / 2 && Math.abs(r.height - r.width * H / W) <= 2 ? r.path : null)
+  } }))
+}
+
+async function render({ L, src, crop, point, span, look, colors, live, within, narrow }) {
   if (!live()) return
   const H = narrow ? 196 : 256
+  if (crop) {
+    src = await within(smallImage(crop, point, span, L.pr, H), 6000).catch(() => null)
+    if (!src) return false
+    if (!live()) return
+  }
   const canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H })
   let im
   try {
@@ -78,12 +93,16 @@ async function render({ L, src, point, span, look, colors, live, within, narrow 
       im.onerror = () => resolve(false)
       im.src = src
     }), 1500)
-    if (!ok || !live()) return
-    const k = im.width / L.W, v = im.height / L.H
-    if (!(Math.abs(k / v - 1) < .01 && span * k >= W / 2)) return
-    const ctx = canvas.getContext('2d'), high = span * H / W
-    ctx.drawImage(im, (point.x - span / 2) * k, (point.y - high / 2) * v, span * k, high * v, 0, 0, W, H)
-    if (!tone(ctx, look, H)) return
+    if (!live()) return
+    if (!ok) return crop ? false : undefined
+    const ctx = canvas.getContext('2d')
+    if (crop) ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, W, H)
+    else {
+      const k = im.width / L.W, v = im.height / L.H, high = span * H / W
+      if (!(Math.abs(k / v - 1) < .01 && span * k >= W / 2)) return
+      ctx.drawImage(im, (point.x - span / 2) * k, (point.y - high / 2) * v, span * k, high * v, 0, 0, W, H)
+    }
+    if (!tone(ctx, look, H)) return crop ? false : undefined
     mark(ctx, look, colors, H)
     return await within(new Promise((resolve, fail) => wx.canvasToTempFilePath({
       canvas, fileType: 'png', success: r => resolve(r.tempFilePath), fail

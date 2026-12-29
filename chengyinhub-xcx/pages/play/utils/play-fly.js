@@ -153,7 +153,8 @@ function methods() {
               };
               const cache = require('./station-cache.js');
               const valid = want && L.dll && L.W > 0 && L.H > 0;
-              const previous = cache.confirm(this, valid ? L : null, res.data.version || res.data.updatedAt);
+              if (valid && L.pr > 0 && raw.startsWith(OSS_MAPS) && !raw.includes('?')) map.crop = raw;
+              cache.confirm(this, valid ? L : null, res.data.version || res.data.updatedAt);
               map.load = () => {
                 if (map.loading || map.failed || this._stationMap !== map || this._playLeft || this._playDisposed) return;
                 map.loading = true;
@@ -172,8 +173,8 @@ function methods() {
                   this._bareStation?.ready?.();
                 }, fail, complete: () => { if (!map.failed && !this._flyLocal) fail(); } });
               };
-              // 续玩已有裁图时，等站卡确认未命中再取大图。开场飞越的预取仍照旧。
-              if (!previous || !(this.data.chapterFull || this._orderOpened?.())) map.load();
+              // 只有开场飞越预取整图。续玩等当前站按需裁图。
+              if (!drawn && !this.data.chapterFull && !this._orderOpened?.()) map.load();
               this._bareStation?.ready?.();
               if (drawn) return;
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024

@@ -72,14 +72,16 @@ function picture(page, m) {
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
   const key = JSON.stringify([m.ch, m.id, lng, lat, look === 'survival' ? 'survival-v2' : look, pal, on, narrow])
   const cache = require('./station-cache.js')
-  if (!L?.baked || !L.img || !L.dll || map?.failed) {
+  if (!L?.baked || !L.img || !L.dll || map?.failed && !map.crop) {
     const found = cache.lookup(page, key)
     if (found?.src || found && !map?.failed && !page._flyTold) m.picture = { src: found.src, narrow }
     return
   }
   if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
   const { files } = page._stationPics
-  if (!files.has(key)) {
+  // false 表示本站的小图已失败，仅可再走一次旧底图。
+  if (!files.has(key) || files.get(key) === false) {
+    const crop = !files.has(key) && map?.crop
     const point = require('./route-fly.js').layoutPx(L, lng, lat)
     const span = 600 * 2 ** L.z / (156543.03 * Math.cos((lat - L.dll[1]) * Math.PI / 180))
     if (!(span > 0 && Math.min(point.x, L.W - point.x, point.y, L.H - point.y) >= span / 2 &&
@@ -89,7 +91,8 @@ function picture(page, m) {
       m.picture = { src: cached.src, narrow }
       return
     }
-    if (!src) {
+    if (!crop && !src) {
+      if (map?.failed) return
       if (map?.load && !map.loading) Promise.resolve().then(map.load)
       m.picture = { src: '', narrow }
       return
@@ -105,11 +108,11 @@ function picture(page, m) {
     const { within } = require('./dice-map.js')
     files.set(key, '')
     Promise.resolve().then(() => require.async('../../../subpackagePass/play/utils/station-picture.js'))
-      .then(mod => mod.render({ L, src, point, span, look, colors, live, within, narrow }))
+      .then(mod => mod.render({ L, src, crop, point, span, look, colors, live, within, narrow }))
       .catch(() => null)
       .then(path => {
         if (!live()) { files.delete(key); return }
-        files.set(key, path || null)
+        files.set(key, path === false ? false : path || null)
         page._leadLay()
         if (path) cache.save(page, key, path)
       })

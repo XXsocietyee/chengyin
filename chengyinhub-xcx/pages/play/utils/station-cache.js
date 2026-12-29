@@ -37,10 +37,9 @@ function confirm(page, L, revision, offline = false) {
     const id = owner(page)
     if (!id) return
     const data = read()
-    const sign = L && JSON.stringify([L.W, L.H, L.x0, L.y0, L.z, L.img.dark, L.img.light, revision])
+    const sign = L && JSON.stringify([L.W, L.H, L.x0, L.y0, L.z, L.pr, L.iw, L.ih, L.img.dark, L.img.light, revision])
     const old = data.hints.find(h => h.id === id)
-    if (old?.sign === sign && sign) return true
-    const previous = !!old || data.rows.some(r => r.id === id)
+    if (old?.sign === sign && sign) return
     data.hints = data.hints.filter(h => h.id !== id)
     if (sign) data.hints.unshift({ id, sign })
     data.hints = data.hints.slice(0, 24)
@@ -51,7 +50,6 @@ function confirm(page, L, revision, offline = false) {
       return false
     })
     wx.setStorageSync(INDEX, data)
-    return previous
   } catch (_) { /* 无存储权限仍可现裁 */ }
 }
 function lookup(page, key) {
