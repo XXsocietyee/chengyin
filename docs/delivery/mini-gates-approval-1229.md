@@ -38,3 +38,15 @@
 | `pages/playkit/components/playkit-stopwatch/index.wxss:134` | `202rpx` | 等值 `--cy-play-display-*` 字号变量，保持 202rpx | 现有字号档不能直接等值替换，取近似值会改画面或缩放行为 | `tests/unit/playkit-typography-token-contract.test.js:50–60` 要求 0 处，现报 28 处 |
 | `pages/playkit/components/playkit-testimony/index.wxss:14` | `46rpx` | 等值 `--cy-*` 字号变量，保持 46rpx | 现有字号档不能直接等值替换，取近似值会改画面或缩放行为 | `tests/unit/playkit-typography-token-contract.test.js:50–60` 要求 0 处，现报 28 处 |
 | `pages/playkit/components/playkit-typein/index.wxss:132` | `42rpx` | 等值 `--cy-*` 字号变量，保持 42rpx | 现有字号档不能直接等值替换，取近似值会改画面或缩放行为 | `tests/unit/playkit-typography-token-contract.test.js:50–60` 要求 0 处，现报 28 处 |
+
+## 页面检查（云端 `Mini program static gates`，提交 `77232b5bf`）里还要业主点头的
+
+| 检查 | 现状 | 建议 | 说明 |
+|---|---|---|---|
+| 颜色、字号、圆角、透明度写死 | 57 个文件，239 处 | 同意按「刻意装饰」标记，画面不变 | 玩法屏用九月原稿自己的配色和字号，改成全站变量会改掉已认可的画面 |
+| 分包互相引用 | 5 处：`play/merchant/actions.js:26`、`play/utils/panel-reply.js:7`、`playrun/components/run-die-film/engine/film.js:16`、`playrun/components/run-pet-mode/games/index.js:18`、同目录 `test/die.test.js:3` | 同意登记为例外 | 前四处在微信里走 `require.async`，普通引用只给电脑上的测试用。第五处是测试文件 |
+| 固定底栏没有底色 | `playkit-scan/index.wxss` 的 `.sc__sheet` | 同意登记为例外 | 它是满屏层，不是底栏。压暗在 `.sc__mask`，底色在 `.sc__cam` |
+| 没人调用的方法 | `proto-bag/index.js` 的 `retryArt` | 同意登记为例外 | `playkit/utils/street-conditions-lazy.js:15` 直接调用它，检查看不到 |
+| 动态写入页面数据 | 10 处未登记（`play/index.js` 2 处，`publish/fabu/index.js` 8 处） | 逐处核对后登记 | 字段名在运行时才确定，检查无法自动核对 |
+
+已直接修好，不用点头：未定义的 `requestAnimationFrame`、`fabu` 里不显示却写进页面数据的 `chapterLostEdited`、`q-shell` 两处缺兜底的单位。

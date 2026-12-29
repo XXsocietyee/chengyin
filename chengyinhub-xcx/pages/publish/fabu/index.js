@@ -4425,7 +4425,7 @@ Page({
     return {
       key: chapter._localId, form: chapterSheetPatch(d.chapterForm, d.formData.productType),
       voice: d.chapterVoiceOn, lines: (this._corridor || []).filter(b => this._corridorMine(b)),
-      lost: d.chapterLostEdited ? d.chapterLostLines : null,
+      lost: this._chapterLostEdited ? d.chapterLostLines : null,
       rules: d.runtimeChapterRules, ration: d.runtimeChapterRation,
       costs: d.runtimeChapterCostRows, options: d.runtimeChapterCostOptions,
     };
@@ -4439,12 +4439,13 @@ Page({
     if (!initial.key || saved?.key !== initial.key) return;
     const chapterForm = { ...d.chapterForm, ...chapterSheetPatch(saved.form, d.formData.productType) };
     if (Array.isArray(saved.lines)) this._corridor = this._corridor.filter(b => !this._corridorMine(b)).concat(saved.lines);
+    if (saved.lost != null) this._chapterLostEdited = true;
     this.setData({ chapterForm, chapterVoiceOn: saved.voice ?? initial.voice,
       ...(saved.rules ? { runtimeChapterRules: { ...saved.rules, index: d.popChapterIndex } } : {}),
       ...(saved.ration ? { runtimeChapterRation: saved.ration } : {}),
       ...(saved.costs ? { runtimeChapterCostRows: saved.costs } : {}),
       ...(saved.options ? { runtimeChapterCostOptions: saved.options } : {}),
-      ...(saved.lost != null ? { chapterLostLines: saved.lost, chapterLostEdited: true } : {}) });
+      ...(saved.lost != null ? { chapterLostLines: saved.lost } : {}) });
     this._refreshOverflowOptions();
     this._refreshChapterCast(chapterForm.castIds);
     this._corridorRender();
@@ -4476,13 +4477,13 @@ Page({
       atmospherePreset: normalizeAtmosphere(newChapters.atmospherePreset),
     });
     this._assignPendingLocalId = '';
+    this._chapterLostEdited = false;
     const lostLines = diceRun.runOf(this.data.formData.journeyRules)?.lostLines;
     this.setData({
       storyCarol: isCarol(this.data.editingTopicId),
       chapterSlide: !!(this.data.chapterSettingsFromStory && this.data.chapterSlide),
       chapterForm: chapterForm,
       chapterLostLines: Array.isArray(lostLines) ? lostLines.join('\n') : '',
-      chapterLostEdited: false,
       popChapter: true, chapterVideoError: '', 'mounted.chapter': true,
       popChapterAction: 1,
       popChapterIndex: chapterIndex,
@@ -4610,7 +4611,8 @@ Page({
 
   onChapterLostInput(e) {
     if (this.data.storyCarol || this.data.editScope !== 'FULL' || !this.data.diceOn) return;
-    this.setData({ chapterLostLines: e.detail.value, chapterLostEdited: true });
+    this._chapterLostEdited = true;
+    this.setData({ chapterLostLines: e.detail.value });
   },
 
   onChapterAtmosphereSelect(e) {
@@ -4821,7 +4823,7 @@ Page({
       // 只回写弹层自己的字段，避免用打开时的整章快照把那些改动盖掉。
       const chapters = that.data.formData.chapters.slice();
       let lostRun;
-      if (this.data.chapterLostEdited && this.data.diceOn && !this.data.storyCarol && this.data.editScope === 'FULL') {
+      if (this._chapterLostEdited && this.data.diceOn && !this.data.storyCarol && this.data.editScope === 'FULL') {
         const run = diceRun.runOf(this.data.formData.journeyRules);
         if (!run || !run.enabled) return false;
         const lines = this.data.chapterLostLines.split(/\r?\n/).map(s => s.trim()).filter(Boolean);

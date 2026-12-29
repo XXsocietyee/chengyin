@@ -4,7 +4,7 @@
   <view wx:else class="qs__q" style="top:{{f.qTop}}px;left:{{f.side}}px;right:{{f.side}}px"><view class="qs__stem" style="font-size:{{stem.fs}}px;line-height:{{stem.lh}}px"><view wx:if="{{q.q}}" class="qs__title" aria-role="heading"><block wx:if="{{dice}}"><view wx:for="{{ln.rows(stem.q)}}" wx:for-item="l" wx:key="k" class="qs__row">{{l.t}}</view></block><block wx:else>{{stem.q}}</block></view><view wx:if="{{q.body}}" class="qs__body"><block wx:if="{{dice}}"><view wx:for="{{ln.rows(q.body)}}" wx:for-item="l" wx:key="k" class="qs__row">{{l.t}}</view></block><block wx:else>{{q.body}}</block></view></view></view>
   <view wx:if="{{q.modern && kind !== 'story' && !reduced}}" class="qs__fx {{shine ? 'is-shine' : phase === 'wrong' ? 'is-miss' : ''}}">
     <view wx:if="{{shine}}" class="qs__light" style="left:{{shine.x}}px;top:{{shine.y}}px;width:{{shine.w}}px;height:{{shine.h}}px">
-      <view wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this" class="qs__bit" style="left:{{index % 2 ? 98 : 1}}%;top:{{12 + index * 13}}%;animation-delay:{{index * 34}}ms"/>
+      <view wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this" class="qs__bit" style="left:{{index % 2 ? 98 : 1 || 1}}%;top:{{12 + index * 13 || 12}}%;animation-delay:{{index * 34}}ms"/>
     </view>
   </view>
   <block wx:if="{{!q.modern || (!st.read && !st.fly) || (!img && (!view.show || kind !== 'choice-dot')) || (img && img.hold) || st.over}}">
