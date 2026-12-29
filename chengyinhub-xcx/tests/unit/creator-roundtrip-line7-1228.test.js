@@ -748,3 +748,68 @@ test('create2 从新章齿轮加六人，沿途语音改站后预览、完成和
   const [row] = p.data.corridorView.rows
   assert.deepEqual([row.station, row.speaker, row.text], ['站2', '角色5', '合成台词'])
 })
+
+function stationStory(t) {
+  const p = newStory(t)
+  const c = p.data.formData.chapters[0]
+  c.nodes = [0,1].map(i => ({ id: i+1, _localId: 'n'+i, name: '站'+i, templateId: 601, hookText: '引导'+i, nodeTime: 30+i }))
+  const node = i => ({ type: 'node', key: 'b'+i, nodeKey: 'n'+i })
+  const line = i => ({ type: 'text', style: 'ol', key: 'p'+i, content: '段'+i })
+  c.blocks = [node(0), line(0), line(1), node(1)]
+  return p
+}
+
+test('create2 修改同一模板后旧详情迟到，不得把新题面和预览改回原样', t => {
+  const p = stationStory(t)
+  fire(p, topicXml, 'bindtap="editStoryNode"', 'tap', {}, { block: p.data.formData.chapters[0].blocks[0] })
+  const old = request('author-myinfo')
+  let editor
+  t.mock.method(wx, 'navigateTo', options => { editor = options; options.complete() })
+  fire(p, topicXml, 'aria-label="修改原模板"')
+  const row = { id: 601, title: '修改后', advancedConfigJson: '{}' }
+  editor.events.templateCreated(row)
+  p.onShow()
+  request('author-myinfo').success({ code: 200, data: row })
+  old.success({ code: 200, data: { ...row, title: '修改前' } })
+  assert.equal(p.data.nodesForm.templateInfo.title, row.title)
+  fire(p, topicXml, 'aria-label="完成节点编辑"')
+  fire(p, topicXml, 'bindtap="previewStoryChapter"')
+  let preview
+  editor.success({ eventChannel: { emit(name,data) { preview = data } } })
+  assert.deepEqual(preview.nodes.map(n => n.gameTitle), [row.title,row.title])
+})
+
+test('create2 长按换序、删站再撤销，恢复设置和正文序号', t => {
+  const p = stationStory(t)
+  const chapter = () => p.data.formData.chapters[0]
+  const block = chapter().blocks[0]
+  const sd = require('../../pages/publish/utils/wxs/story-drag.wxs')
+  assert.match(topicXml, /bindlongpress="onStoryDragArm".*sd.start.*sd.move.*sd.end/)
+  const state = {}
+  const blocks = chapter().blocks.map(() => ({ setStyle() {} }))
+  const owner = {
+    getState: () => state, selectComponent: () => ({ getDataset: () => ({ geo: p.data.storyDrag.geo }) }),
+    selectAllComponents: () => blocks, callMethod: (name,arg) => p[name](arg),
+  }
+  wx.createSelectorQuery = () => ({
+    selectAll() { return this }, select() { return this }, boundingClientRect() { return this }, scrollOffset() { return this },
+    exec(fn) { fn([blocks.map((b,i) => ({ top: 100+i*80, height: 80 })), { top: 0, bottom: 640 }, { scrollTop: 0 }]) },
+  })
+  t.after(() => { delete wx.createSelectorQuery })
+  const touch = clientY => ({ touches: [{clientY}] })
+  sd.start(touch(140), owner)
+  fire(p, topicXml, 'bindlongpress="onStoryDragArm"', 'longpress', { y: 140 }, { block, blockIndex: 0 })
+  sd.move(touch(250), owner)
+  sd.end({}, owner)
+  assert.deepEqual(chapter().blocks.map(b => b.key), ['p0','b0','p1','b1'])
+  assert.deepEqual(p.data.storyListNo, [1,0,1,0])
+  assert.equal(p.data.storyEditor.selectedBlockKey, block.key)
+  fire(p, topicXml, 'catchtap="removeStoryNode"', 'tap', {}, { block })
+  assert.equal(p.data.pendingUndo.show, true)
+  assert.deepEqual(chapter().nodes.map(n=>n.id), [2])
+  fire(p, topicXml, 'bindtap="undoPendingRemoval"')
+  assert.deepEqual(chapter().nodes.map(n => [n.id,n.templateId,n.hookText,n.nodeTime]), [[1,601,'引导0',30],[2,601,'引导1',31]])
+  assert.deepEqual(chapter().blocks.map(b => b.key), ['p0','b0','p1','b1'])
+  assert.match(topicXml, /{{storyListNo\[blockIndex\]}}/)
+  assert.deepEqual(p.data.storyListNo, [1,0,1,0])
+})

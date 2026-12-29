@@ -5048,7 +5048,10 @@ Page({
           graph: this._routeGraph,
         };
         this._routeGraph = restoredRoute.graph;
+        const open = this.data.storyEditor;
+        const active = open && open.show && !this.data.storyCarol && restoredChapters[open.chapterIndex];
         this._setChapters(restoredChapters, {
+          ...(active ? { storyListNo: storyInline.listNumbers(active.blocks) } : {}),
           pendingMaterials: restoredPending,
           pendingUndo: { show: false, materialLocalId: '' },
           'formData.routeMode': restoredRoute.mode,
@@ -9413,7 +9416,12 @@ Page({
     this._templateDetailRequested = Object.assign({}, this._templateDetailRequested, { [id]: true });
     const that = this;
     const owner = memberId(app), scope = this.data.operationScope;
-    const current = batch ? batch.current : () => !that._unloaded && owner === memberId(app) && scope === that.data.operationScope;
+    // 编辑返回会重读同一模板，较早的详情不能覆盖新题面或报错。
+    const reads = this._templateReads || (this._templateReads = new Map());
+    const ticket = {};
+    reads.set(id, ticket);
+    const current = () => reads.get(id) === ticket && (batch ? batch.current()
+      : !that._unloaded && owner === memberId(app) && scope === that.data.operationScope);
     app.sendRequest({ url: '/api/template/author-myinfo', method: 'POST', hideLoading: true, silentError: true,
       data: { id, scope: this.data.operationScope },
       success(res) {
