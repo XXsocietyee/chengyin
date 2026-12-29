@@ -480,13 +480,18 @@ function fly(page, st, item) {
 
 function take(page, m, id) {
   const st = page._leadState, item = m.carrying, d = page.data
-  if (!st || st.taking || !item || !same(item.id, id) || d.diceReview || !clear(d, true)) return
+  if (!st || !item || !same(item.id, id) || d.diceReview || !clear(d, true)) return
   if (page._isPlayAccountCurrent && !page._isPlayAccountCurrent()) return
   if (item.part) {
     const run = (page._runPanels || {}).run
     const stage = page._diceStage && page._diceStage.onAct ? page._diceStage : page.selectComponent('#diceStage')
     if (d.netOff || !stage || !stage.onAct || !run || !run.leg || run.leg.stop !== item.stop || run.leg.part !== id ||
       !same(run.road.nodeId, m.id) || !same(run.road.now, item.stop)) return
+    if (st.taking) {
+      // 只在总控确认这站领取丢包后重读。总控核对当前站再补交，在途连点仍不发。
+      if (stage.state?.()?.lost === item.stop) stage.onAct({ detail: { type: 'refresh' } })
+      return
+    }
     st.taking = item
     stage.onAct({ detail: { type: 'pet.take', payload: { stop: item.stop, part: id, lead: true } } })
     return
