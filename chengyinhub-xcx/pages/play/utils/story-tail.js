@@ -40,6 +40,18 @@ function plan({ at, edge, end }) {
   return over <= at ? { to: at - over } : at > 0 ? { to: 0 } : { off: Math.ceil(over) }   // 正文本来就不满一屏：留刚好那一点，不全撤
 }
 
+// 屏外量框可能不回。原生回调只留转发入口，收完或退页就断开页面和滚动节点。
+const reply = (job, key) => rows => job[key]?.(rows)
+function stopRead(page) {
+  const job = page._tailJob
+  if (!job) return
+  page._tailJob = job.bottom = job.scroll = null
+  clearTimeout(job.retry)
+  clearTimeout(job.fallback)
+  clearTimeout(job.timeout)
+  job.retry = job.fallback = job.timeout = null
+}
+
 const methods = () => ({
   /** 开了掷骰以后调一次。进页头一遍铺正文、还没滑过（_storyAt 空着）不垫：停在最上面够不着底，垫了反而能划进一屏空白 */
   _tailOn() {
@@ -64,7 +76,14 @@ const methods = () => ({
       this._tailSoon(true)
     }
   },
+  _tailOff() {
+    stopRead(this)
+    clearTimeout(this._tailT)
+    clearTimeout(this._slipT)
+    this._tailT = this._slipT = this._tailBox = null
+  },
   _tailSoon(fresh, ms) {
+    if (this._playLeft || this._playDisposed) return
     if (fresh) this._tailAt = null
     clearTimeout(this._tailT)
     this._tailT = setTimeout(() => this._tailLook(), ms || SOON)
@@ -110,27 +129,33 @@ const methods = () => ({
    *  当真了就以为正文底在屏幕顶上，一屏一屏往回滚到第一章，还留下一屏空白（12-24 真机 tail 890）。空框不认，看列表报的总高：下面还有正文才算够不着，说不准就再等。
    *  掷完、换章以后，手机有时一直不回滚动区那一问，垫的那截就收不掉、滑下去整屏空白（12-24 真机 tail 6000）：正文底量到了，就用滚动时记下的位置和上回拿到的滚动区 */
   _tailRead(cb) {
-    let told = false, end = null, endAt, flat = false, heard = false
+    stopRead(this)
+    const job = this._tailJob = {}
+    let end = null, endAt, flat = false, heard = false
     const say = (b) => {
-      if (told) return
-      told = true
+      if (this._tailJob !== job) return
+      stopRead(this)
       cb(b && flat && !(b.scrollHeight - (this.data.tail || 0) - b.height - b.scrollTop >= GAP / 2) ? null : b, end)
     }
-    const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => { heard = true; f((r && r[0]) || null) })
-    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) { if (r[0].height === 0) flat = true; else { end = r[0].top; endAt = this._storyTop || 0 } } })
-    at((box) => {
-      if (!box || end != null) say(box)
-      else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
-    })
     const deaf = () => {
-      if (told || heard || end == null || !this._tailBox || this._storyAt == null) return null
+      if (heard || end == null || !this._tailBox || this._storyAt == null) return null
       // 快滑时等回话的这段路也要扣掉，让章底和滚动位置对应同一帧。
       const scrollTop = this._storyTop || 0
       end += endAt - scrollTop
       return Object.assign({}, this._tailBox, { scrollTop })
     }
-    setTimeout(() => { const b = deaf(); if (b) say(b) }, 240)
-    setTimeout(() => say(deaf()), 1000)
+    job.fallback = setTimeout(() => { const b = deaf(); if (b) say(b) }, 240)
+    job.timeout = setTimeout(() => say(deaf()), 1000)
+    const at = (f) => {
+      job.scroll = r => { heard = true; f((r && r[0]) || null) }
+      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec(reply(job, 'scroll'))
+    }
+    job.bottom = r => { if (r && r[0]) { if (r[0].height === 0) flat = true; else { end = r[0].top; endAt = this._storyTop || 0 } } }
+    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec(reply(job, 'bottom'))
+    at((box) => {
+      if (!box || end != null) say(box)
+      else job.retry = setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
+    })
   },
   /** 点正文时还在读，量完可能已换章或掷骰。别在锁住的列表上补翻页。 */
   _storyTapStale(id) { return this._playDisposed || this.data.dice.on && (covered(this.data) || id !== (this.data.chapter || {}).id) },
