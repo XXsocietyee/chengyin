@@ -4464,16 +4464,8 @@ Page({
         else if ((b.type === 'image' || b.type === 'audio') && b.url) {
           items.push({ kind: b.type, text: '', url: String(b.url), altText: typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd }); // altText(#18):图片 aria-label / 音频文字稿
         } else if (b.type === 'dream') {
-          /* 梦块(契约 §3.2):一组图 + 每张一句,一张张「穿过去」。
-             ⚠️ 整块仍是**一个** .chfull__para —— measureChapter 用 selectAll('.chfull__para')
-             按下标对齐 chapterParas,块内多出的元素不进这个选择器,但少一个外层就整屏错位。 */
-          const images = (b.images || [])
-            .filter((im) => im && im.url)
-            .map((im) => ({ url: String(im.url), line: applyStoryVars(im.line || '', vars) }));
-          // 故事流里那条一直滚动的照片带:张数太少时补齐到至少 4 张,循环滚动才接得上
-          const strip = [];
-          while (images.length && strip.length < Math.max(4, images.length)) strip.push({ url: images[strip.length % images.length].url, k: strip.length });
-          if (images.length) items.push({ kind: 'dream', title: b.title || '相册', images, strip, mood: curMood, odd: curOdd });
+          const album = storyContinuous.storyAlbum(b, vars);
+          if (album) items.push({ ...album, mood: curMood, odd: curOdd });
         } else if (b.type === 'mood') {
           // 标记块:换基调,不产出 item —— items 必须与 .chfull__para 一一对应。
           if (CHAPTER_ATMOSPHERE_VALUES.indexOf(b.mood) >= 0) curMood = b.mood;
@@ -4816,7 +4808,9 @@ Page({
   },
   /** 相册(块类型仍是 dream,面上叫「相册」):点故事流里那条照片带,打开白底全屏 */
   openAlbum(e) {
-    const para = (this.data.chapterParas || [])[Number(e.currentTarget.dataset.i)];
+    const { prior, i } = e.currentTarget.dataset;
+    const items = prior == null || prior === '' ? this.data.chapterParas : this.data.chapterPrior?.[prior]?.items;
+    const para = items?.[Number(i)];
     if (!para || para.kind !== 'dream' || !(para.images || []).length) return;
     this.setData({ album: { show: true, cur: 0, title: para.title || '相册', images: para.images } });
     this._albumStatusBar(true);
