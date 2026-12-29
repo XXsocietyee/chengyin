@@ -17,6 +17,7 @@ const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const hand = Hand.create({ stale: 600 })   // 这一页只接得到落指和挪动，接不到松手
+  let startTimer, fallback = false
   let quick = null, feel = null
   let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0, since = now(), again = false
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
@@ -33,6 +34,7 @@ function create(page, { note, done, away }) {
   function off() {
     if (dead) return
     dead = true
+    clearTimeout(startTimer)
     deaf()
     if (under) { under.veil(false); under = null }
     if (rest) rest.off()
@@ -131,7 +133,10 @@ function create(page, { note, done, away }) {
   }
   /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉。演到一半才画不出的，图是交接那一格（星尘那格几乎全黑），不等站稳：底下一出来就淡，看着它自己升起来 */
   function plain() {
-    if (dead) return
+    if (dead || fallback) return
+    fallback = true
+    clearTimeout(startTimer)
+    if (rest) rest.off()
     deaf()
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
@@ -156,7 +161,7 @@ function create(page, { note, done, away }) {
   async function start() {
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H))
     const cv = await new Promise((give) => { setTimeout(give, 1500); wx.createSelectorQuery().in(page).select('#enterIn').fields({ node: true, size: true }).exec((r) => give(r && r[0] && r[0].node)) })   // 查画布有时一直不回话，不能干等
-    if (dead) return
+    if (dead || fallback) return
     if (!cv) throw new Error('enter 没有画布')
     set({ near: 1 })   // 图盖着的时候不停住，接着往前推一点。查得到画布就是第一格已经在屏上了：早了没有起点，会一下子跳大
     canvas = cv
@@ -168,18 +173,19 @@ function create(page, { note, done, away }) {
     const base = { gl, w: W, h: H, dpr, make, touch: hand.touch, rest: rest.rest, at: note.at, keep: note.keep, W, H }
     ground = base.land = Land.create({ gl, W, H, unit: kit.LANDS || 6, look: note.look.toLowerCase(), pal: note.pal || 'default', image: () => cv.createImage(), pen: make, rest: rest.rest })
     note.keep = null   // 票夹算好的那几串数，用完就放掉
-    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, cache: note.cache, cancelled: () => dead, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
-    if (dead) return
+    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, cache: note.cache, cancelled: () => dead || fallback, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
+    if (dead || fallback) return
     o.page = note.page
     o.buddy.live = o.buddy.now = live
     const readyHalf = await kit.back(o)
     if (!readyHalf) throw new Error('enter 画不了')
-    if (dead) { readyHalf.off(); return }
+    if (dead || fallback) { readyHalf.off(); return }
     half = readyHalf
     half.draw(kit.HAND, now())
-    raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
-      if (dead) return
+    raf(() => { if (dead || fallback) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
+      if (dead || fallback) return
       if (wantBack) { home(); return }
+      clearTimeout(startTimer)
       set({ pic: '', near: 2 })   // 推近的那一点慢慢收回去，镜头自己在往前走，看不出
       game = R.play({
         kit, half, side: 'back', raf, now, ready, more, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
@@ -194,7 +200,12 @@ function create(page, { note, done, away }) {
   if (note.short) set({ bar: note.go || null, far: false })   // 盖着票夹的按钮上条来回走
   const swing = (far) => { if (dead) return; set({ far }); setTimeout(() => swing(!far), 1100) }
   if (note.short && note.go) setTimeout(() => swing(true), 32)
-  if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
+  if (note.short) plain()
+  else {
+    // 素材解码或前两帧一直没回调，沿用交接图等落地，不能停在三个点。
+    startTimer = setTimeout(plain, R.WAIT)
+    start().catch((e) => { if (e.message !== R.OFF) plain() })
+  }
 
   return {
     off,
