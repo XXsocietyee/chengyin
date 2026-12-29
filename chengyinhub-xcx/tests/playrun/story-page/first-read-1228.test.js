@@ -52,3 +52,20 @@ test('首屏回调晚于退出：不在下一页取旧局的题面与案件册',
   assert.ok(!w.log.includes(book))
   assert.deepEqual(quizzes(), [])
 })
+
+test('详情进入：掷骰包未到先读局，分包回来复用，直到玩家动作都不写', async t => {
+  let finish
+  const run = new Promise(resolve => { finish = resolve })
+  const w = await open({ pack: id => id.endsWith('/playrun/entry.js') ? run : undefined })
+  t.after(() => { finish(); w.close() })
+  const state = () => w.log.filter(x => x === 'GET /api/play/check/run/state').length
+  await w.enter()
+  await w.until(() => w.page.data.order === 'dice', '等掷骰')
+  assert.equal(w.page.data.dice.ready, false)
+  assert.equal(state(), 1)
+  assert.ok(w.page._diceSoon)
+  finish()
+  await w.until(() => w.scene === 'open', '等开局')
+  assert.equal(state(), 1)
+  assert.ok(!w.log.some(x => x.startsWith('POST ')))
+})
