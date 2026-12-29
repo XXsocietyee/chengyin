@@ -1,3 +1,4 @@
+@import "../../style/spin.wxss";
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cy-spr:not(.cy-pressed),
 .dd:not(.cy-pressed),
@@ -93,10 +94,9 @@
   border: 4rpx solid currentColor;
   border-top-color: transparent;
   border-radius: 50%; /* ds-ok */
-  animation: smap-listbtn-spin var(--cy-motion-spinner-cycle) linear infinite;
+  animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite;
   flex: none;
 }
-@keyframes smap-listbtn-spin { to { transform: rotate(360deg); } }
 
 /* Sheet 内:无坐标提示 / 加载态 */
 .smap-sel-cta{ display: flex; gap: var(--cy-space-3); margin-top: var(--cy-space-4); }

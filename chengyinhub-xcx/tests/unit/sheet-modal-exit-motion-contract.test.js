@@ -47,7 +47,12 @@ function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, ente
 
   // ② closing 类接退场动画,forwards 停在末帧(否则卸载前会闪回)
   for (const kf of exitKeyframes) {
-    assert.match(wxss, new RegExp('@keyframes ' + kf + '\\b'), `缺 @keyframes ${kf}`)
+    const source = kf === 'cy-fade-out' ? read('style/fade-out.wxss') : wxss
+    if (kf === 'cy-fade-out') {
+      assert.ok(wxss.includes('@import "../../../style/fade-out.wxss";'))
+      assert.match(wxss, new RegExp('\\.' + closingClass + '[^{]*\\{[^}]*animation: cy-fade-out '))
+    }
+    assert.match(source, new RegExp('@keyframes ' + kf + '\\b'), `缺 @keyframes ${kf}`)
   }
   const closingRules = (wxss.match(new RegExp('\\.' + closingClass + '[^{]*\\{[^}]*\\}', 'g')) || [])
     .filter((rule) => /animation:/.test(rule))
@@ -104,7 +109,7 @@ function sheetArgs(overrides) {
     closingClass: 'sh--closing',
     enterKeyframe: null,
     enterRule: SHEET_ENTER_RULE,
-    exitKeyframes: ['sh-down', 'sh-fade-out'],
+    exitKeyframes: ['sh-down', 'cy-fade-out'],
   }, overrides)
 }
 
@@ -119,7 +124,7 @@ function dateSheetArgs(overrides) {
     tokens: read('style/tokens.wxss'),
     closingClass: 'ds--closing',
     enterKeyframe: 'ds-up',
-    exitKeyframes: ['ds-down', 'ds-fade-out'],
+    exitKeyframes: ['ds-down', 'cy-fade-out'],
   }, overrides)
 }
 
@@ -132,7 +137,7 @@ function modalArgs(overrides) {
     tokens: read('style/tokens.wxss'),
     closingClass: 'mo--closing',
     enterKeyframe: 'mo-pop',
-    exitKeyframes: ['mo-pop-out', 'mo-fade-out'],
+    exitKeyframes: ['mo-pop-out', 'cy-fade-out'],
   }, overrides)
 }
 

@@ -1,3 +1,4 @@
+@import "../../../style/fade-out.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-sheet · 底部弹起面板(action-sheet / 选择器 / 菜单容器)
  * 遮罩 + 底部圆角卡 + 上滑动画 + 安全区;内容走 slot。色随主题。 */
@@ -105,7 +106,7 @@
    时长在 index.js 的 exitMotion(250) 有镜像,两处漂移由退场契约判红。 */
 .sh--closing { pointer-events: none; }
 .sh--closing .sh__panel { animation: sh-down var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
-.sh--closing .sh__mask { animation: sh-fade-out var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
+.sh--closing .sh__mask { animation: cy-fade-out var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
 .sh__handle {
   /* 同上:抓手尺寸/色/上下距留钩子,回退值即原值(356-5220 失败面板:38×5 / interactive / 上 12 下 45px) */
   width: var(--cy-comp-sheet-handle-w, 64rpx);
@@ -211,10 +212,6 @@
 @keyframes sh-down {
   from { transform: translateY(0); }
   to   { transform: translateY(100%); }
-}
-@keyframes sh-fade-out {
-  from { opacity: 1; }
-  to   { opacity: 0; }
 }
 
 /* ============================================================

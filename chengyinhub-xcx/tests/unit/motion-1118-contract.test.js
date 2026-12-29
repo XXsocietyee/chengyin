@@ -139,7 +139,7 @@ test('motion-1118 ③:cy-tabs icon 档与 loading-mask 转圈不写字面时长'
   assert.ok(icon.length >= 3)
   for (const l of icon) assert.ok(!/transition:[^;]*\b\d*\.?\d+m?s\b/.test(l), l)
   const lm = fs.readFileSync(path.join(ROOT, 'components/cy/loading-mask/index.wxss'), 'utf8')
-  assert.match(lm, /lm-spin var\(--cy-motion-spinner-cycle\)/)
+  assert.match(lm, /cy-spin var\(--cy-motion-spinner-cycle\)/)
 })
 
 /* ================= v2(2026-11-19)================= */

@@ -1,3 +1,5 @@
+@import "../../../style/fade-out.wxss";
+@import "../../../style/fade-in.wxss";
 @import "../../../style/reduced-motion.wxss";
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
@@ -18,7 +20,7 @@
   position: absolute;
   inset: 0;
   background: var(--cy-color-overlay);
-  animation: ds-fade-in var(--cy-motion-sheet-in) var(--cy-ease-standard);
+  animation: cy-fade-in var(--cy-motion-sheet-in) var(--cy-ease-standard);
 }
 
 /* 复刻 .pop-model 底部面板(common.wxss),视觉与 2026-08-25 之前一致 */
@@ -60,7 +62,7 @@
    进场 ds-up 用 slow(350)、退场比进场快 —— DS 文档3 §B.1「进场慢、退场快」。 */
 .ds--closing { pointer-events: none; }
 .ds--closing .ds-pop { animation: ds-down var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
-.ds--closing .ds__mask { animation: ds-fade-out var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
+.ds--closing .ds__mask { animation: cy-fade-out var(--cy-motion-sheet-out) var(--cy-ease-standard) forwards; }
 
 /* 复刻 .pop-top(2026-09-24 CU-M-149 起与 cy-sheet 头部同构:标题在左、✕ 在右上角) */
 .ds-top {
@@ -130,8 +132,6 @@
 
 @keyframes ds-up      { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ds-down    { from { transform: translateY(0); }    to { transform: translateY(100%); } }
-@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ds-fade-out{ from { opacity: 1; } to { opacity: 0; } }
 
 /* 同上:isolated 下全局 .cy-pressed 无效;遮罩只减淡不位移。 */
 .cy-pressed { opacity: .88; }

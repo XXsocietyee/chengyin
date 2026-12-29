@@ -1,3 +1,4 @@
+@import "../../../style/spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-loading-mask · 全屏遮罩 + 居中转圈;遮罩吃掉触摸,防支付/核销期间重复提交
  * 遮罩淡入用 transition;转圈是唯一一组 @keyframes(减动效下停转,改为静态环)。 */
@@ -30,10 +31,9 @@
   height: 64rpx;
   border-radius: 50%;
   border: 3rpx solid var(--cy-text-title); border-width: 3rpx 3rpx 1rpx 1rpx;
-  animation: lm-spin var(--cy-motion-spinner-cycle) linear infinite; /* motion-1118:与 cy-btn / cy-empty 同形制转圈同速 */
+  animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite; /* motion-1118:与 cy-btn / cy-empty 同形制转圈同速 */
 }
 .lm.lm--reduced-motion .lm__spinner { animation: none; }
-@keyframes lm-spin { to { transform: rotate(360deg); } }
 .lm__spinner.sk { height: calc(64rpx / 2); margin-bottom: calc(64rpx / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
 .lm__spinner.sk::before { content: ""; display: block; height: 64rpx; box-sizing: border-box; border: 3rpx solid var(--cy-text-title); border-radius: 50%; }
 

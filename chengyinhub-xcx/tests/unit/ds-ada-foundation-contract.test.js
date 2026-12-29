@@ -809,8 +809,8 @@ test('负控:底栏分隔线借用卡片高光钩子(浅端整条消失)必须�
 //   token 存在但没被共用 = 这个入口是假的。判据必须是「所有同形制 spinner 都读它」,
 //   不能是「有一处读它就算过」,否则下一个新 spinner 照样可以另写一份字面值溜进来。
 const SPINNER_RULES = [
-  { rel: 'components/cy/empty/index.wxss', selector: '.cy-empty-spinner', keyframe: 'cy-empty-spin' },
-  { rel: 'components/cy/btn/index.wxss',   selector: '.btn__spinner',     keyframe: 'cy-btn-spin' },
+  { rel: 'components/cy/empty/index.wxss', selector: '.cy-empty-spinner', keyframe: 'cy-spin' },
+  { rel: 'components/cy/btn/index.wxss',   selector: '.btn__spinner',     keyframe: 'cy-spin' },
 ]
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -885,8 +885,8 @@ test('负控:cy-empty spinner 退回字面秒数必须判红', () => {
   const rel = 'components/cy/empty/index.wxss'
   const wxss = read(rel)
   const mutated = wxss.replace(
-    'animation: cy-empty-spin var(--cy-motion-spinner-cycle) linear infinite;',
-    'animation: cy-empty-spin 0.7s linear infinite;',
+    'animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite;',
+    'animation: cy-spin 0.7s linear infinite;',
   )
   assert.notEqual(mutated, wxss, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertSpinnerCycleToken(read('style/tokens.wxss'), readSpinnerWxss({ [rel]: mutated })),
@@ -899,8 +899,8 @@ test('负控:cy-btn spinner 退回字面秒数必须判红', () => {
   const rel = 'components/cy/btn/index.wxss'
   const wxss = read(rel)
   const mutated = wxss.replace(
-    'animation: cy-btn-spin var(--cy-motion-spinner-cycle) linear infinite;',
-    'animation: cy-btn-spin 0.7s linear infinite;',
+    'animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite;',
+    'animation: cy-spin 0.7s linear infinite;',
   )
   assert.notEqual(mutated, wxss, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertSpinnerCycleToken(read('style/tokens.wxss'), readSpinnerWxss({ [rel]: mutated })),

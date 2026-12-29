@@ -1,3 +1,4 @@
+@import "../../../style/fade-out.wxss";
 @import "../../../style/reduced-motion.wxss";
 :host { display: block; }
 
@@ -77,10 +78,10 @@
 /* 朝上开时缩放原点跟着翻,否则面板会从远离锚点的一角长出来 */
 .cdd__panel--up { transform-origin: bottom left; }
 
-/* 减少动态效果:不缩放,只 150ms 淡入(cdd-out 现在只有透明度,倒放即淡入,不另开 @keyframes) */
-.cdd__layer--reduced-motion .cdd__panel { animation-name: cdd-out; animation-duration: var(--cy-motion-crossfade, 150ms); animation-timing-function: linear; animation-direction: reverse; }
+/* 减少动态效果:不缩放,只 150ms 淡入(cy-fade-out 现在只有透明度,倒放即淡入,不另开 @keyframes) */
+.cdd__layer--reduced-motion .cdd__panel { animation-name: cy-fade-out; animation-duration: var(--cy-motion-crossfade, 150ms); animation-timing-function: linear; animation-direction: reverse; }
 .cdd__layer--closing { pointer-events: none; }
-.cdd__layer--closing .cdd__panel { animation: cdd-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
+.cdd__layer--closing .cdd__panel { animation: cy-fade-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
 
 .cdd__scroll { max-height: 100%; }
 
@@ -102,7 +103,6 @@
 
 @keyframes cdd-in  { from { opacity: 0; transform: scale(.9, .6); } to { opacity: 1; transform: none; } }
 /* 收起只淡出,不缩不弹(退场永不过冲) */
-@keyframes cdd-out { from { opacity: 1; } to { opacity: 0; } }
 
 /* 选项按下反馈:面板是浮层,没有反馈时用户分不清「点到了」还是「点空了」 */
 .cdd__item--press { background: var(--cy-color-bg-raised); color: var(--cy-color-text-secondary); }

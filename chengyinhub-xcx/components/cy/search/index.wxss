@@ -1,3 +1,4 @@
+@import "../../../style/spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-search · 搜索输入框(DS §3.12)
  * 最小 88rpx 圆角 pill,左侧复用统一 search 图标;
@@ -51,9 +52,8 @@
   border: 4rpx solid var(--cy-color-border-strong);
   border-top-color: var(--cy-color-text-tertiary);
   border-radius: var(--cy-radius-pill);
-  animation: cy-search-spin .8s linear infinite;
+  animation: cy-spin .8s linear infinite;
 }
-@keyframes cy-search-spin { to { transform: rotate(360deg); } }
 
 /* 清除钮完整占据布局空间，热区不覆盖相邻输入。 */
 .search__clear {
