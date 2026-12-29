@@ -732,7 +732,8 @@ function edgeEnd(e, ins) {
   st.ed = null;
   if (!d || !d.on) return;
   var vx = velocity(d.px, d.pt, d.x, d.t);
-  if (swipeRelease(d.dx, vx, d.w)) {
+  var cancelled = e.type === 'touchcancel' && flag(e.currentTarget.dataset.full);
+  if (!cancelled && swipeRelease(d.dx, vx, d.w)) {
     if (d.rm) { ins.callMethod(d.close); return; }
     st.edOut = d.close;
     e.instance.setStyle({ transform: 'translate3d(100%,0,0)', transition: OUT });
