@@ -32,11 +32,20 @@ const lastPosWrite = {};
 const posTimers = {};
 const pruned = {};
 
-function readStored(key, runId) {
+// 只在铺章的同步调用里共用一次读取。跨回调、换局、写入或清理后都重新取。
+let chapter;
+function duringChapter(open) {
+  if (chapter) return open();
+  chapter = {};
+  try { return open(); } finally { chapter = null; }
+}
+
+function readStored(key, runId, batch) {
   try {
-    const value = wx.getStorageSync(key);
-    if (!value || typeof value !== 'object') return {};
-    if (String(value.runId || '') !== runId) return {};
+    if (batch && batch.key === key) return batch.value;
+    const raw = wx.getStorageSync(key);
+    const value = raw && typeof raw === 'object' && String(raw.runId || '') === runId ? raw : {};
+    if (batch) chapter = { key, value };
     return value;
   } catch (e) { return {}; }
 }
@@ -44,7 +53,7 @@ function readStored(key, runId) {
 function read(scope) {
   const key = keyOf(scope);
   if (!key) return {};
-  const value = readStored(key, runIdOf(scope));
+  const value = readStored(key, runIdOf(scope), chapter);
   return pendingPos[key] ? Object.assign({}, value, { pos: pendingPos[key] }) : value;
 }
 
@@ -53,6 +62,7 @@ function write(key, runId, fields) {
   if (pendingPos[key] && !('pos' in fields)) merged.pos = pendingPos[key];
   delete pendingPos[key];
   clearTimeout(posTimers[key]); delete posTimers[key];
+  if (chapter) chapter = {};
   try { wx.setStorageSync(key, merged); } catch (e) { /* 存不上就算了 */ }
   prune(key);
 }
@@ -61,6 +71,7 @@ function write(key, runId, fields) {
 function prune(key) {
   if (pruned[key]) return;
   pruned[key] = true;
+  if (chapter) chapter = {};
   const base = key.slice(0, key.lastIndexOf(':r') + 2);
   try {
     const keys = (wx.getStorageInfoSync && wx.getStorageInfoSync().keys) || [];
@@ -90,6 +101,7 @@ function clear(scope) {
   const key = keyOf(scope);
   if (!key) return;
   delete pendingPos[key]; clearTimeout(posTimers[key]); delete posTimers[key];
+  if (chapter) chapter = {};
   try { wx.removeStorageSync(key); wx.removeStorageSync(key + ':q'); } catch (e) { /* 清不掉就算了,下一局的局号对不上也读不到 */ }
 }
 
@@ -106,4 +118,4 @@ function questionKey(scope) {
   return key && key + ':q';
 }
 
-module.exports = { read, patch, clear, draftKey, questionKey };
+module.exports = { duringChapter, read, patch, clear, draftKey, questionKey };
