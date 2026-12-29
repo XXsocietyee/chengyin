@@ -70,3 +70,8 @@
 .crafted.hd .beam {pointer-events:none}
 .crafted.hd .hd__frame {border:0;background:var(--case)}
 .crafted.hd .hd__slot {min-height:0;margin:auto 0;width:100%;max-width:43vh;align-self:center}
+/* 计时、剩余次数由台面算高。给题干和底部操作留位，3:4 竖图只收窄外框，不裁命中区。 */
+.crafted.hd.opening { padding-top: var(--pk-top, 250rpx); }
+.crafted.hd.opening .hd__slot {
+  max-width: calc((100vh - var(--pk-top, 250rpx) - 376rpx - 50px) * .75);
+}
