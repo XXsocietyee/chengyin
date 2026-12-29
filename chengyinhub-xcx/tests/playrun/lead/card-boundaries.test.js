@@ -92,8 +92,8 @@ test('卡片插槽的宿主事件传原节点，单点使用原坐标，拒绝�
   assert.equal(l.result, '走过去 2 分钟')
   assert.deepEqual(m.pin, { nodeId: 7, lat: 1, lng: 2, state: 'target' })
   const map = tpl.tpl.stopMap[0].attrs
-  assert.equal(map.nodes, '{{[m.pin]}}')
-  assert.equal(map.center, '{{m.pin}}')
+  assert.equal(map.nodes, '{{[m.pin || keepPin]}}')
+  assert.equal(map.center, '{{m.pin || keepPin}}')
   assert.deepEqual(l.player, { lat: fix.latitude, lng: fix.longitude })
   assert.deepEqual(l.path, [line])
   assert.equal(map.player, '{{small ? null : m.player}}')

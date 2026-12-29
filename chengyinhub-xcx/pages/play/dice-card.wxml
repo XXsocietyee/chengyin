@@ -1,8 +1,8 @@
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <template name="stopMap">
-  <free-map wx:if="{{m.pin && mapOn}}" bind:stopguard="onStopGuard" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
+  <free-map wx:if="{{(m.pin || keepPin) && mapOn}}" bind:stopguard="onStopGuard" class="dc-map" style="display:block;width:100%;height:100%;pointer-events:none"
     stop-look="{{look}}" stop-card="{{small || m.done ? '' : m.lead || m.player ? 'lead' : 'arrival'}}" pet="{{small ? null : m.petLook}}" player="{{small ? null : m.player}}" map-polyline="{{small ? [] : m.path || []}}" fit="{{!small && !!m.player}}" fit-padding="{{m.petLook ? [150,64,40,64] : [80,48,44,48]}}"
-    nodes="{{[m.pin]}}" center="{{m.pin}}" target="{{m.pin}}" scale="{{small ? 15 : 16}}" compact="{{small}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
+    nodes="{{[m.pin || keepPin]}}" center="{{m.pin || keepPin}}" target="{{m.pin || keepPin}}" scale="{{small ? 15 : 16}}" compact="{{small}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
     subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" reduced-motion="{{reducedMotion}}" accessibility-label="{{small ? m.name : m.mapTitle || m.name}}" />
 </template>
 
@@ -11,8 +11,8 @@
     <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{plain ? 'dc-plain' : ''}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : m.pin && !past ? 'dc-live' : ''}}"
       aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.mapTitle || m.name}} {{m.place && !m.done && !m.lead && !past && busy === 'late' ? '没确认到站' : !m.mapTitle && m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
       data-nodeid="{{m.review ? m.id : null}}" catchtap="{{m.review ? 'onDoneStopTap' : 'noop'}}" hover-class="{{m.review && !reducedMotion ? 'dc-touch' : 'none'}}" hover-start-time="0" hover-stay-time="80">
-      <view wx:if="{{m.pin && !m.done && !past}}" class="dc-field" aria-hidden="true">
-        <template is="stopMap" data="{{m,look,mapOn,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
+      <view wx:if="{{keepPin || m.pin && !m.done && !past}}" class="dc-field" style="{{keepPin && !m.pin ? 'opacity:0' : ''}}" aria-hidden="true">
+        <template is="stopMap" data="{{m,keepPin,look,mapOn,fmSubkey,fmLayerStyle,fmTone,fmPalette,reducedMotion,small:false}}" />
         <!-- 到站卡固定以目的地为中心，地图挂载前后共用一枚针。 -->
         <cover-view wx:if="{{m.place && !m.player && !m.done && !past}}" class="dc-pin"><cover-view class="dc-eye"></cover-view></cover-view>
       </view>

@@ -15,8 +15,17 @@ const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &
   !d.carol && !isCarol(d.topicId) && !d.isMock && !d.isPreview)
 
 // 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
+/** 站卡的地图进门挂一次就不撤：换站只换目的地，没有站可去时藏起来。撤过一张活地图以后，再开题时真机会整页锁死 */
+function keepMap(d, patch) {
+  if (!d.modern || d.carol || !('cards' in patch) && !('seat' in patch)) return patch
+  const x = Object.assign({}, d.dice, patch), was = d.dice.stay, seat = x.seat, m = seat && seat.see && (x.cards || {})[seat.id]
+  const on = !!m && !m.done && same(m.ch, (d.chapter || {}).id), pin = on && m.pin || was && was.pin
+  if (!pin) return patch
+  return Object.assign({}, patch, { stay: on ? { on, pin, m } : { on, pin, m: Object.assign({}, was.m, { id: 'stay' }) } })
+}
 function paint(page, patch) {
   if (page.data.dice.on) return page._diceSet(patch)
+  patch = keepMap(page.data, patch)
   if (page._playDisposed || !active(page.data)) return
   const diff = {}
   for (const k of Object.keys(patch)) {
@@ -573,4 +582,4 @@ function track(page, put) {
   }
 }
 
-module.exports = { paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }
+module.exports = { keepMap, paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }
