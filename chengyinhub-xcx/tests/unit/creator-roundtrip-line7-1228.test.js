@@ -1073,3 +1073,131 @@ test('create2 排除的旧主题仍能从故事节点回读模板，不加入新
   assert.equal(p.data.nodesForm.templateInfo.title, '合成标题')
   assert.equal(p._templateReads, undefined)
 })
+
+test('review2 两章分别设置封面、角色、沿途语音与完成要求，重开后按相反顺序进入玩家预览', t => {
+  const p = mount(t, fabu)
+  p._bootstrapNewLocalDraft({ newDraft: 1 })
+  Object.assign(p.data.formData, { productType: 1, chapters: [] })
+  const tap = (vm, tag, scope = vm.data) => fire(vm, topicXml, tag, 'tap', {}, scope)
+  const edit = (vm, i) => tap(vm, 'class="slopes-chapter-hd"', { chapterIndex: i })
+  const gear = vm => tap(vm, 'aria-label="章节设置"')
+  const confirm = vm => tap(vm, 'accessibility-label="完成章节设置"')
+  const finish = vm => tap(vm, 'accessibility-label="完成故事流编辑"')
+  fire(p, topicXml, 'bindinput="onNameChange"', 'input', { value: '合成主题' })
+  for (const i of [0, 1]) {
+    tap(p, 'aria-label="添加章节"')
+    fire(p, topicXml, 'bindinput="onStoryChapterNameInput"', 'input', { value: '章' + i })
+    app.chooseImage = done => done(['media-asset:' + (41 + i)])
+    tap(p, 'bindtap="pickStoryCover"')
+    assert.equal(p.data.storyCover, 'media-asset:' + (41 + i))
+    const c = p.data.formData.chapters[i]
+    c.nodes = [1, 2, 3].map(j => ({ _localId: 'n'+i+j, name: '站'+i+j, validationMethod: 1 }))
+    c.blocks = c.nodes.map(node => ({ type: 'node', key: 'b'+node._localId, nodeKey: node._localId }))
+    finish(p)
+  }
+  // 语音只能挂已保存的站。按详情回包形状给两章各返回三个站号。
+  function reopen(saved, first) {
+    const { chapters, ...topic } = JSON.parse(JSON.stringify(saved))
+    const vm = mount(t, fabu)
+    const list = chapters.map(({ nodes, ...c }, i) => {
+      if (first) nodes = nodes.map((n, j) => ({ ...n, id: i * 10 + j + 1, latitude: i + 1, longitude: j + 1 }))
+      return { ...c, id: i + 1, cmsTopicNodeList: nodes }
+    })
+    assert.equal(vm.applyEditingTopic({ topic, journeyStory: topic.journeyStory, themeRuntimeConfig: topic.themeRuntimeConfig, chapters: list }), true)
+    return vm
+  }
+  const editor = reopen(p._buildSubmitPayload({ draft: true }), true)
+  wx.chooseMessageFile = o => o.success({ tempFiles: [{ path: 'voice.mp3', size: 16 }] })
+  t.after(() => { delete wx.chooseMessageFile; delete app.getUploadClient })
+  for (const i of [0, 1]) {
+    edit(editor, i)
+    assert.equal(editor.data.storyEditor.chapterIndex, i)
+    gear(editor)
+    const change = (label, value) => fire(editor, topicXml, 'accessibility-label="' + label + '"', 'change', { value })
+    change('本章角色', true)
+    tap(editor, 'bindtap="addChapterCast"')
+    fire(editor, castXml, 'class="cast-name"', 'input', { value: '人物' + i })
+    fire(editor, castXml, 'aria-label="完成编辑角色"')
+    change('本章沿途语音', true)
+    const item = editor.data.corridorView.rows.find(r => r.mine)
+    assert.ok(item)
+    fire(editor, voiceXml, 'aria-label="台词"', 'input', { value: '语音' + i }, { item })
+    fire(editor, voiceXml, 'bind:change="onCorridorSpeaker"', 'change', { value: i + 1 }, { item })
+    app.getUploadClient = () => ({
+      uploadOne(file, options) {
+        assert.equal(file, 'voice.mp3')
+        options.onDone({ ok: true, data: { assetId: 61 + i } })
+      }
+    })
+    fire(editor, voiceXml, 'aria-label="上传录音"', 'tap', {}, { item })
+    change('全部完成', false)
+    fire(editor, topicXml, 'bindinput="onChapterQuantity"', 'input', { value: String(i + 1) })
+    confirm(editor)
+    assert.equal(editor.data.popChapter, false)
+    finish(editor)
+  }
+  const saved = editor._buildSubmitPayload({ draft: true })
+  const next = reopen(saved, false)
+  for (const i of [1, 0]) {
+    edit(next, i)
+    gear(next)
+    const row = next.data.corridorView.rows.find(r => r.mine)
+    assert.deepEqual([row?.speaker, row?.text], ['人物' + i, '语音' + i])
+    assert.equal(row.hasAudio, true)
+    assert.equal(next.data.storyCover, 'media-asset:' + (41 + i))
+    assert.equal(next.data.runtimeChapterRules.completionType, 'ANY_N')
+    assert.equal(Number(next.data.runtimeChapterRules.quantity), i + 1)
+    const player = mount(t, play)
+    player.route = 'pages/play/index'
+    player.setData({ reducedMotion: true })
+    if (i) {
+      player.setData({ isPreview: true })
+      stack = [next, player]
+      tap(next, 'bindtap="previewStoryChapter"')
+    } else {
+      // 页面没进栈，先收到章节，再由页面订阅微信缓存的消息。
+      const channel = new Map()
+      stack = [next]
+      t.mock.method(wx, 'navigateTo', opts => {
+        opts.success({ eventChannel: { emit: (key, data) => channel.set(key, structuredClone(data)) } })
+        opts.complete()
+      })
+      tap(next, 'bindtap="previewStoryChapter"')
+      assert.ok(channel.has('storyChapter'))
+      stack.push(player)
+      player.getOpenerEventChannel = () => ({
+        once(key, receive) { if (channel.has(key)) receive(channel.get(key)) }
+      })
+      player.onLoad({ preview: '1' })
+    }
+    assert.equal(player.data.chapter.name, '章' + i)
+    assert.equal(player.data.chapterCards[0].cover, saved.chapters[i].imgArr)
+    const [beat] = player.data.chapter.corridorBeats
+    assert.equal(beat.text, row.text)
+    assert.equal(beat.audioUrl, 'media-asset:' + (61 + i))
+    assert.equal(beat.castId, next._corridor[row.i].castId)
+    assert.ok(player.data.cast.cards.some(card => card.id === beat.castId), '预览缺本章角色')
+    assert.equal(beat.nodeId, saved.chapters[i].nodes[0].id)
+    assert.equal(player.data.chapter.corridorBeats.length, 1)
+    player.setData({ themeBgmOn: false })
+    player._onWalkingLocation({ latitude: i + 1, longitude: 1, accuracy: 1 })
+    const cue = player.data.corridorCue
+    assert.deepEqual([cue.show, cue.speaker, cue.text], [true, row.speaker, row.text])
+    confirm(next)
+    finish(next)
+  }
+})
+
+test('review2 预览未收到章节就关闭，撤掉本次导航的接收函数', t => {
+  const player = mount(t, play)
+  const pending = new Map()
+  player.getOpenerEventChannel = () => ({
+    once(key, fn) { pending.set(key, fn) },
+    off(key, fn) { if (pending.get(key) === fn) pending.delete(key) }
+  })
+  player.onLoad({ preview: '1' })
+  assert.ok(pending.has('storyChapter'))
+  player.onUnload()
+  player._disposed = true
+  assert.equal(pending.size, 0)
+})
