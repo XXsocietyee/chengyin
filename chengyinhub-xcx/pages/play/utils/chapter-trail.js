@@ -8,6 +8,7 @@
 const READABLE = ['text', 'image', 'audio', 'reveal', 'voice', 'dream', 'cap'];   // cap:章节开场白 / 结语,故事流里按正文铺
 
 function readable(block) {
+  if (block && block.type === 'gallery' && block.layout === 9) return !!require('./story-grid.js')(block);
   if (!block || READABLE.indexOf(block.type) < 0) return false;
   if (block.type === 'image' || block.type === 'audio') return !!block.url;
   if (block.type === 'dream') return Array.isArray(block.images) && block.images.some((im) => im && im.url);

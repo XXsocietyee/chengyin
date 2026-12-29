@@ -747,6 +747,7 @@ Page({
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
+      gridSize: (win.windowWidth || 375) * (750 - 2 * 58 - 2 * 4) / 2250, // 正文两侧各 58rpx，两条 4rpx 缝
     });
     if (this._carolLead) this._narration().reveal([this._leadClip(options.topicId)]);
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
@@ -4480,8 +4481,11 @@ Page({
           const lines = String(b.content).split(/\n+/).map((x) => applyStoryVars(x.trim(), vars)).filter(Boolean);
           if (lines.length) items.push({ kind: 'reveal', who: String(b.who || ''), lines, mood: curMood, odd: curOdd });
         } else if (b.type === 'gallery') {
-          // 图片组(2026-11-10 l-editor,编辑器原型 v2):作者按 1–4 格版式配的一组图。这里先按每张一段图落地
-          // (与 image 块同一个渲染分支,layout / altText 原样带着);主题内的整组网格由 l-play 接手。
+          if (!this.data.carol && b.layout === 9) {
+            const grid = storyContinuous.storyGrid(b);
+            if (grid) items.push({ ...grid, mood: curMood, odd: curOdd });
+            continue;
+          }
           (b.images || []).filter((im) => im && im.url).forEach((im, i) => {
             items.push({ kind: 'image', text: '', url: String(im.url), altText: i === 0 && typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd });
           });
