@@ -47,6 +47,20 @@ test('034 没给的格子不出：没有里程、没有计数、没有分数', (
   assert.equal(find(c.tree(), 'rc__say').length, 0);
 });
 
+test('掷骰记录只用本局护照里程，缺失不借主题或别局', () => {
+  const r = run('圆满'), p = story(r, { dice: { on: true } });
+  const trip = { id: String(r.sessionId), km: '1.7' };
+  p._diceStage = { data: { d: { 'run-passport': { trips: [trip] } } } };
+  const km = () => sheet(p, 'recap').data.v.facts.find(f => f.k === '公里').v;
+  assert.equal(km(), '1.7');
+  trip.id = 'other';
+  assert.equal(km(), '—');
+  delete p._diceStage;
+  p._reviewOrderedNodes = () => p.data.nodes;
+  p._reviewDistanceKm = list => list === p.data.nodes ? '1.0' : '';
+  assert.equal(km(), '1');
+});
+
 test('035 三颗骰子：没定的不出，幸运传进去', () => {
   const c = sheet(story(run('圆满')), 'recap', 'look--paper look-palette--yellow');
   const [box] = find(c.tree(), 'rc__dice');

@@ -133,7 +133,7 @@ function passport(run, play) {
     done,
     total,
     km: sum && sum.km !== undefined ? String(sum.km) : '',
-    dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d.n, ok: !!d.ok, crit: !!d.crit })),
+    dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d === run.start ? d.n : d.total ?? d.n, ok: !!d.ok, crit: !!d.crit })),
     said: !open && said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play.ending),

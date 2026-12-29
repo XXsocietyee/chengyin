@@ -51,6 +51,15 @@ function diceView(kind, v, page, src, look) {
   if (!dice || !v) return v;
   const d = page.data, story = d.gameModule && d.gameModule.story;
   const endings = [page._lifeEndingMeta, story && story.ending].concat((d.previewEnding && d.previewEnding.list) || []);
+  if (kind === 'recap' && !d.carol && d.dice?.on) {
+    const trip = page._diceStage?.data?.d?.['run-passport']?.trips?.[0];
+    // 静态版没有护照画布，沿用护照按已完成站点算的距离。
+    if (trip) src.km = trip.id === String(dice.run.sessionId) ? trip.km : '';
+    else {
+      const km = Number(page._reviewDistanceKm(page._reviewOrderedNodes()));
+      src.km = km > 0 ? km : '';
+    }
+  }
   const bag = d.themeBag;
   if (kind === 'recap' && !d.carol && bag && Array.isArray(bag.events) && bag.sessionId && String(bag.sessionId) === String(dice.run.sessionId)) {
     // chapterTick 只给已触发的章节彩蛋记 egg:章序:编号，普通事件不计。

@@ -22,7 +22,7 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.equal(p.from, '第1处');
   assert.equal(p.to, '第3处');
   assert.deepEqual([p.done, p.total, p.date, p.year], [3, 3, '2026.12.23', '26']);
-  assert.deepEqual(p.dice.map((d) => d.n), [whole.start.n, whole.mid.n, whole.end.n]);
+  assert.deepEqual(p.dice.map((d) => d.n), [whole.start.n, whole.mid.total, whole.end.total]);
   assert.equal(p.serial, whole.card.serial);
   assert.equal(p.said, whole.echo.filter((e) => e.stop !== 0).pop().text);
   assert.equal(p.km, '', '没给公里数就不写，不自己算'); assert.equal(M.passport(whole, { ...play, sum: { km: 3.24 } }).km, '3.2'); assert.equal(M.kmOf(play), '2.2');
