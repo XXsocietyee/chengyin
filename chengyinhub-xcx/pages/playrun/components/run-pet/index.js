@@ -275,9 +275,16 @@ Component({
             if (key.startsWith('chapter-block-')) one('#' + key);
           }
           // 做完的站也在正文里，它那一行的结果靠右，正好在角宠落脚的一侧。
-          for (const { nodeId } of page.data.chapterParas || []) {
+          const doneRow = ({ nodeId }) => {
             const stop = nodeId && page.data.dice?.cards?.[nodeId];
-            if (stop && stop.done && !stop.covered) one('#echo-' + nodeId);
+            if (stop?.done && !stop.covered && !stop.told?.[0]) one('#echo-' + nodeId);
+          };
+          (page.data.chapterParas || []).slice(0, page.data.paraLimit).forEach(doneRow);
+          for (const chapter of page.data.chapterPrior || []) {
+            if (chapter.fold) continue;
+            for (const item of chapter.items || []) {
+              if (item.kind === 'stopdone') doneRow(item);
+            }
           }
         }
         q.exec(relay(mark, 'rows'));
