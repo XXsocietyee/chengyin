@@ -60,7 +60,7 @@ test('P1-9:就地开的玩法开局失败 —— 停骨架,给「重试 / 收起
   assert.equal((ag.match(/this\.triggerEvent\('starterror', \{ error: this\.data\.error \}\)/g) || []).length, 2, '确定拒绝与网络失败两处都告诉页面')
   const w = read('pages/play/index.wxml')
   assert.match(w, /bind:session="onAdvancedSession" bind:starterror="onAdvancedStartError"/)
-  assert.match(w, /<cy-skeleton wx:if="\{\{advancedPlay\.inline && advancedPlay\.show && !playKit\.kit && !advancedPlay\.err && [^"]*\}\}"[^>]*\/><view wx:elif="[^"]*" class="finsheet__retry cy-fade-in">\{\{advancedPlay\.err\}\} <text class="finsheet__retry-act" catchtap="retryAdvancedStart"/)
+  assert.match(w, /<cy-skeleton wx:if="\{\{!\(dice\.on && !carol\) && advancedPlay\.inline && advancedPlay\.show && !playKit\.kit && !advancedPlay\.err && [^"]*\}\}"[^>]*\/><view wx:elif="[^"]*" class="finsheet__retry cy-fade-in">\{\{advancedPlay\.err\}\} <text class="finsheet__retry-act" catchtap="retryAdvancedStart"/)
   assert.match(read('pages/play/index.js'), /retryAdvancedStart\(\) \{ this\.setData\(\{ 'advancedPlay\.err': '' \}\); const g = this\.selectComponent\('#advancedGame'\); if \(g\) g\.start\(\); \}/)
 })
 

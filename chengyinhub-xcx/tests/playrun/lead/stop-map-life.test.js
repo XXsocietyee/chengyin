@@ -16,7 +16,7 @@ Object.assign(layout.tpl, card.tpl)
 layout.using = {} // 透传 story-stop 的默认插槽，下面单独挂载 free-map。
 function branches(nodes) {
   return nodes.flatMap(n => {
-    if (n.attrs?.is === 'stopCard' && n.attrs.data.includes('mapOn:dice.maps')) return [n]
+    if (n.attrs?.is === 'stopCard' && /mapOn:[^,]*dice\.maps/.test(n.attrs.data)) return [n]
     const kids = branches(n.kids || [])
     return kids.length ? [{ ...n, kids }] : []
   })
