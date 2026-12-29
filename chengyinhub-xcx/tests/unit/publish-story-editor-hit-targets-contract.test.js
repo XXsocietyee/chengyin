@@ -88,3 +88,14 @@ test('create2 故事流和章节设置在窄屏也保留 44px 触达区和上下
     assert.match(target, /min-width:\s*44px/)
   }
 })
+
+test('create2 撤销、章节名和短分支选项都保留 44px，站点撤销条在故事流外单独接入', () => {
+  const xml = fs.readFileSync(WXML, 'utf8')
+  const css = fs.readFileSync(WXSS, 'utf8')
+  assert.match(xml, /class="pending-undo cy-rise-in {{storyEditor.show && !storyCarol \? 'ed-touch' : ''}}"[^>]*pendingUndo.show[^]*?bindtap="undoPendingRemoval"/)
+  for (const c of ['pending-undo__action', 'ed-cap__name', 'ed-chip', 'sx-br__in']) {
+    const target = rule(css, '.ed-touch .' + c)
+    assert.match(target, /min-height:\s*44px/)
+    assert.match(target, /min-width:\s*44px/)
+  }
+})

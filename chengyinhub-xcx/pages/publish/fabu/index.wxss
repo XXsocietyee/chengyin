@@ -3164,6 +3164,7 @@ page { background: var(--cy-btn-solid-bg); }
 @keyframes chapter-in { from { transform: translateX(100%); } }
 
 /* 88rpx 在窄屏不足 44px。只扩故事流与本章设置的触达区，图标沿用原尺寸。 */
+.ed-touch .pending-undo__action, .ed-touch .ed-cap__name, .ed-touch .ed-chip, .ed-touch .sx-br__in,
 .ed-touch .sx-add__i, .ed-touch .story-grip, .ed-touch .sx-line__rec,
 .ed-touch .sx-line__who, .ed-touch .sx-line__reply-in, .ed-touch .ch-cast,
 .ed-touch .cast-add, .ed-touch .cs-exit, .ed-touch .ch-voice .cast-ident__sub,
