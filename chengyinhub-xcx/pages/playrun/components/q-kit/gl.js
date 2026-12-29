@@ -24,7 +24,9 @@ function compile(gl, type, src) {
 function program(gl, vs, fs, low) {
   const head = low ? LOW : SAFE;
   const v = compile(gl, gl.VERTEX_SHADER, fit(vs, head));
-  const f = compile(gl, gl.FRAGMENT_SHADER, fit(fs, head));
+  let f;
+  try { f = compile(gl, gl.FRAGMENT_SHADER, fit(fs, head)); }
+  catch (err) { gl.deleteShader(v); throw err; }
   const p = gl.createProgram();
   gl.attachShader(p, v);
   gl.attachShader(p, f);

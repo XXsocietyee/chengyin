@@ -73,7 +73,7 @@ Component(require('../q-kit/frame.js')({
             st = stage(c.canvas, { w: a.w, h: y1 - y0, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
             try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top: y0, H: y1, k: st.dpr }); } catch (_) { draw = null; }
           }
-          if (!draw) { if (st) st.free(); this.toPlain(this.q); return; }
+          if (!draw) { if (st) st.free(true); this.toPlain(this.q); return; }
           const pen = st.make2d(1, 1).ctx;
           this.st = st;
           this.pen = draw;

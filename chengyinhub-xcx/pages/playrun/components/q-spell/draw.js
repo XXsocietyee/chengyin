@@ -656,8 +656,21 @@ function Play(o) {
     image.then((src) => { if (!G.dead) out.fire('settle', { seq, image: src || '', at }); });
   }
 
+  // 初始化抛错时组件还没拿到 play，换到二维之前要在这里收掉旧画布。
+  function dispose(gone) {
+    if (G.dead) return;
+    G.dead = true;
+    clock.stop();
+    if (m) m.free();
+    if (st) st.free(gone);
+    id = null;
+    G.gl = {};
+  }
+  let ok;
+  try { ok = build(); }
+  catch (err) { dispose(true); throw err; }
   const me = {
-    ok: build(),
+    ok,
     demo,
     nudge,
     board: board_,
@@ -713,7 +726,7 @@ function Play(o) {
       paint();
       end();
     },
-    free(gone) { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(gone); id = null; G.gl = {}; },
+    free: dispose,
   };
   if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!modern && !K && !reduced && m0.blank()) shows.did(); if (!modern && !K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;
