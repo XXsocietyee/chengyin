@@ -5,6 +5,9 @@
    原型里的 rgba(127,127,127,α) 中性灰是外观无关的定值,逐行标 ds-ok。 */
 .pb { --pb-ink: var(--lk-ink, var(--cy-comp-sheet-player-text)); --pb-mute: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); --pb-bg: var(--lk-bg, var(--cy-comp-sheet-player-page)); --pb-acc: var(--lk-a, var(--cy-comp-sheet-player-text)); --pb-on-acc: var(--lk-on-a, var(--cy-comp-sheet-player-page)); --pb-ink-rgb: var(--lk-ink-rgb, 255,255,255); --pb-grey: 127,127,127; } /* ds-ok 原型中性灰 rgba(127,127,127,α) */
 .pb, .pb-x, .pb-st__v, .tok, .pin, .pb-slot__n, .pb-kv__b, .pb-sbtn { color: var(--pb-ink); }
+/* 普通故事从宿主传入点击尺寸，未传时保留原来各控件的高度。 */
+.pb-top, .pb-tab, .pb-btn, .pb-sbtn { min-height: var(--pb-touch, 0px); }
+.pb-x::before { min-width: var(--pb-touch, 0px); min-height: var(--pb-touch, 0px); }
 .pb { font-size: var(--cy-type-body); }
 .is-rm .pb-press { opacity: .72; } /* 减少动态效果才压暗;平时按下的挤压由 utils/wxs/press.wxs 的弹簧写 scale */
 
@@ -148,7 +151,7 @@
 .pb-acts { gap: 19rpx; }
 .pb-sbtn { flex: 1; height: 96rpx; padding: 0 38rpx; font-size: 30rpx; } /* ds-ok 原型 .sbtn2 50px / 15.5px */
 .pb-sbtn.pri { background: var(--pb-ink); color: var(--pb-bg); }
-.pb-back { min-height: 85rpx; font-size: 27rpx; text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok 原型 .bag2__back 14px */
+.pb-back { min-height: max(85rpx, var(--pb-touch, 0px)); font-size: 27rpx; text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok 原型 .bag2__back 14px */
 
 /* 收藏飞入:落下 → 盖印 → 缩向背包。只动 transform / opacity。 */
 .pb-fly { position: fixed; right: 0; height: 100%; z-index: 140; pointer-events: none; }

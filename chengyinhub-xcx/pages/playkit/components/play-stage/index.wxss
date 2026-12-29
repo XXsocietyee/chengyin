@@ -436,6 +436,8 @@
 .st--bingo.st--lift .st__body { transform: none; pointer-events: auto; }
 .st--dailysign { --screen-bg: #eaebef; }
 .st.st--dailysign, .st.st--objectcard {
-  position: fixed; height: auto; background: transparent; pointer-events: none;
+  position: fixed; height: auto; background: transparent;
 }
+/* 只有嵌入小票的空结果层需要透传。整屏的快门、提交和撕签按钮在插槽内。 */
+.st.st--outcome-only { pointer-events: none; }
 .st--dailysign .st__back, .st--objectcard .st__back { display: none; }

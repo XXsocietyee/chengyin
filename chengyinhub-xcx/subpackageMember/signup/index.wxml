@@ -161,7 +161,7 @@
     <!-- 2026-09-04 判定表:「票夹全页没有任何队伍入口」。这一行跟着当前那张票走 ——
          队伍是挂在具体某场/某条路线上的,放在票外面写死一个「我的队伍」会指向别的票。
          没有队伍就整行不出:不摆一个点进去是空的入口。 -->
-    <view class="team-entry" wx:if="{{currentTeam}}" style="top: {{navTop + 52}}px;" bindtap="goMyTeam"
+    <view class="team-entry {{ticketList[currentSwiperTicket].wCarol ? '' : 'team-entry--touch'}}" wx:if="{{currentTeam}}" style="top: {{navTop + 52}}px;" bindtap="goMyTeam"
       hover-class="cy-pressed" hover-stay-time="80"
       aria-role="button" aria-label="打开我的队伍{{currentTeam.title ? '：' + currentTeam.title : ''}}">
       <view class="team-entry__main">

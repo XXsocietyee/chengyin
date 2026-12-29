@@ -13,7 +13,7 @@
     <view class="hm__stage">
       <template wx:if="{{art && !held}}" is="openingStars" />
       <block wx:if="{{question == null ? title : question}}">
-        <view class="hm__q pk-in" wx:if="{{art && !solved && !poolOn && howto}}" bindtap="onToggleHowto" hover-class="hm__press" hover-start-time="0"
+        <view class="hm__q pk-in hm__q--help" wx:if="{{art && !solved && !poolOn && howto}}" bindtap="onToggleHowto" hover-class="hm__press" hover-start-time="0"
               aria-role="button" aria-expanded="{{howtoOpen}}">{{question == null ? title : question}}</view>
         <view class="hm__q pk-in" wx:else aria-role="text">{{question == null ? title : question}}</view>
       </block>
