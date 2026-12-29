@@ -77,6 +77,67 @@ for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) test(style + ' �
   assert.deepEqual(w.page.arrivals, [9003])
 })
 
+test('第三站续玩：已走站不再查本地门，同一次铺章只过一次续玩存储', async t => {
+  let phase = '', checks = 0, reads = 0
+  const { w, d, release } = await resume(t, 'STARDUST', null, false, w => {
+    const p = w.page
+    for (const name of ['_orderOpened', 'openChapterFull']) {
+      const original = p[name]
+      p[name] = function (...args) {
+        const before = phase
+        phase = name
+        try { return original.apply(this, args) } finally { phase = before }
+      }
+    }
+    const get = wx.getStorageSync
+    wx.getStorageSync = key => {
+      if (key.startsWith('cy_story_resume:')) {
+        if (phase === '_orderOpened') checks++
+        if (phase === 'openChapterFull') reads++
+      }
+      return get(key)
+    }
+  })
+  await w.until(() => layerOf(d) === 'story' && !d.chWait, '读第三站')
+  assert.ok(d.dice.cards[9003] && d.chapterParas.some(p => p.in && p.text))
+  assert.deepEqual({ checks, reads }, { checks: 0, reads: 1 })
+  release()
+  await w.until(() => w.scene === 'story', '舞台接回')
+  for (const url of [state, '/api/play/nodes']) assert.equal(w.log.filter(k => k === 'GET ' + url).length, 1)
+})
+
+test('只在同步铺章中复用同一局，换号、写、清、读失败和下个回调都重新读', async t => {
+  const sr = require('../../../pages/play/utils/story-resume.js')
+  const a = { memberId: 1, topicId: 1, routeSessionId: 'a' }
+  const other = { ...a, memberId: 2 }, next = { ...a, routeSessionId: 'b' }
+  const old = global.wx, disk = new Map()
+  t.after(() => { global.wx = old })
+  let error = true, reads = 0
+  global.wx = {
+    getStorageSync(k) { reads++; if (error) { error = false; throw Error('暂不可读') } return disk.get(k) },
+    setStorageSync(k, v) { disk.set(k, v) }, removeStorageSync(k) { disk.delete(k) },
+  }
+  disk.set(sr.draftKey(a, 1).slice(0, -3), { runId: 'a', gates: [701] })
+  sr.duringChapter(() => {
+    assert.deepEqual(sr.read(a), {})
+    assert.deepEqual(sr.read(a).gates, [701])
+    assert.deepEqual(sr.read({ ...a }).gates, [701])
+    assert.equal(reads, 2)
+    assert.deepEqual(sr.read(other), {})
+    assert.deepEqual(sr.read(next), {})
+    sr.patch(a, { typed: ['x'] })
+    assert.deepEqual(sr.read(a).typed, ['x'])
+    assert.deepEqual(sr.read(a).gates, [701])
+    sr.clear(a)
+    assert.deepEqual(sr.read(a), {})
+  })
+  assert.throws(() => sr.duringChapter(() => { sr.read(a); throw Error('退出') }), /退出/)
+  const before = reads
+  await Promise.resolve()
+  sr.read(a); sr.read(a)
+  assert.equal(reads, before + 2)
+})
+
 for (const delay of ['清单回调', '校验分包']) test('续玩不画开场底，首行后仍接回真实清单并区分耗时：' + delay, async t => {
   let reply, allow, asked = 0
   const pending = new Promise(resolve => { allow = resolve })

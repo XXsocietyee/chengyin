@@ -22,7 +22,7 @@ module.exports = Behavior({
     openChat() {
       if (!this.k || this.data.typing || this.gs || !(this.data.data?.chat || this.data.data?.inStory)) return; this.wake(); this.fireFeel('press'); this.lift0(); this.job++; this.playing = 0; this.out = 1; this.setData({ ...CLOSED, quick: false, typing: true, lift: this.chatRest() }); this.kb = 0;
     },
-    chatRest() { const w = wx.getWindowInfo ? wx.getWindowInfo() : {}; return SPOT[this.data.face === 'arrive' ? 'arrive' : 'road'] + (w.safeArea ? Math.max(0, Math.round(this.h - w.safeArea.bottom)) : 0); },
+    chatRest() { return SPOT[this.data.face === 'arrive' ? 'arrive' : 'road'] + this.bottomInset; },
     /* 收起，开着的才回 true。返回键先问这里 */
     foldChat() { if (!this.data.typing) return false; if (this.kbClose) this.kbClose(); this.kbClose = null; this.kb = 0; this.setData(CLOSED); if (this.k) this.last = this.k.now(); return true; },
     typeChat(e) { if (!this.data.typing) return; const t = e.detail.value; this.setData({ typed: t, full: fits(clean(t)) }); },
