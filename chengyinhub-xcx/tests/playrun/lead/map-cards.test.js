@@ -15,7 +15,7 @@ function render(m, mapOn, look = 'stardust') {
   return name => rows.filter(r => (r[2].class || '').split(' ').includes(name))
 }
 
-test('无图卡只显示站名，导航只用公开地址', () => {
+test('两卡只提升公开地点，隐藏或空白时回退且不重复', () => {
   for (const on of [false, true]) {
     const nodeId = 1, chapterId = 2
     const n = { nodeId, chapterId, lat: nodeId, lng: chapterId, name: String(nodeId) }
@@ -29,8 +29,7 @@ test('无图卡只显示站名，导航只用公开地址', () => {
       lead.methods._leadLay.call(p)
       for (const m of [dice.leads[chapterId], dice.cards[nodeId]]) {
         const find = render(m, true)
-        assert.equal(find('dc-title')[0][3][0][2], n.name)
-        assert.equal(m.mapTitle || m.name, title)
+        assert.equal(find('dc-title')[0][3][0][2], title)
         assert.equal(find('dc-sub').length, 0)
         assert.equal(m.name, n.name)
       }
