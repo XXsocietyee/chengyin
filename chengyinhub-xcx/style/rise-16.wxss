@@ -1,0 +1,4 @@
+@keyframes cy-rise-16 {
+  0% { opacity: 0; transform: translateY(16rpx); }
+  100% { opacity: 1; transform: translateY(0); }
+}

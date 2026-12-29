@@ -1,3 +1,4 @@
+@import "../../../style/like-pop.wxss";
 :host {
   display: block;
   width: 100%;
@@ -96,7 +97,7 @@
   transition: transform var(--cy-motion-press) var(--cy-ease-out), background-color 200ms ease;
 }
 /* 点了变成勾(弹一下),0.9 秒后收起 */
-.post-card__avatar .post-card__follow.is-done { background: var(--cy-color-status-success); animation: pc-like-pop 400ms var(--cy-ease-spring) both; }
+.post-card__avatar .post-card__follow.is-done { background: var(--cy-color-status-success); animation: cy-like-pop 400ms var(--cy-ease-spring) both; }
 .post-card--reduced .post-card__avatar .post-card__follow.is-done { animation: none; }
 
 .post-card__avatar .post-card__follow::after {
@@ -241,12 +242,7 @@
 .post-card__heart { flex: none; color: currentColor; }
 /* 2026-10-22 owner「简单必要的动效」:点亮那一下心形弹起再落位(过冲弹性);进页时已赞的不播
    2026-12-05 弹簧原型 §9:与帖文详情页统一 —— 弹到 1.32,弹跳档(小件 < 96rpx)450ms --cy-spring-bouncy */
-.post-card__action--like.is-pop .post-card__heart { animation: pc-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both; }
-@keyframes pc-like-pop {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.32); }
-  100% { transform: scale(1); }
-}
+.post-card__action--like.is-pop .post-card__heart { animation: cy-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both; }
 .post-card--reduced .post-card__heart { animation: none; }
 /* 点亮时六个小点散开 + 数字滚一格(两段过渡,不用 keyframes) */
 .post-card__heart-wrap { position: relative; display: flex; }

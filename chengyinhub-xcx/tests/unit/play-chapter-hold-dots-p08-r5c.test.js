@@ -14,7 +14,7 @@ test('等待放行屏的三点用 text-primary token,与标题同色', () => {
 })
 
 test('集合屏三点不受影响:仍是 tertiary、仍按原节奏明暗,减弱动态静止', () => {
-  assert.match(WXSS, /\.lg-wait__d\{ width:14rpx; height:14rpx; border-radius:50%; background:var\(--cy-color-text-tertiary\); animation:fade \.9s ease-in-out infinite alternate; \}/)
+  assert.match(WXSS, /\.lg-wait__d\{ width:14rpx; height:14rpx; border-radius:50%; background:var\(--cy-color-text-tertiary\); animation:cy-fade-in \.9s ease-in-out infinite alternate; \}/)
   assert.match(WXSS, /\.chhold--still \.lg-wait__d\{ animation:none; opacity:\.6; \}/)
   const scoped = WXSS.match(/\.chhold__wait \.lg-wait__d\{([^}]*)\}/)[1]
   assert.doesNotMatch(scoped, /width|height|animation|opacity/, '只换颜色,大小与动画不动')

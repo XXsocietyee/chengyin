@@ -107,11 +107,11 @@ test('P2-3:撕口不再动 width;NPC 地环两圈后停', () => {
 /* ---------- P2-4:几处裸 ease / 写死时长改读动效 token ---------- */
 test('P2-4:玩家页几处入场 / 换景改读 --cy-motion-* / --cy-ease-*', () => {
   const css = read('pages/play/index.wxss');
-  for (const re of [/animation:fade var\(--cy-motion-standard\) var\(--cy-ease-out\);/, /animation:bubbleIn var\(--cy-motion-standard\) var\(--cy-ease-out\);/,
+  for (const re of [/\.nighthint\s*\{[^}]*animation:cy-fade-in var\(--cy-motion-standard\) var\(--cy-ease-out\);/, /animation:bubbleIn var\(--cy-motion-standard\) var\(--cy-ease-out\);/,
 /animation: floatUp var\(--cy-motion-slow\) var\(--cy-ease-out\) both;/]) {
     assert.match(css, re);
   }
-  assert.doesNotMatch(css, /animation:fade \.25s ease;|animation:bubbleIn \.24s ease-out;/);
+  assert.doesNotMatch(css, /animation:(?:fade|cy-fade-in) \.25s ease;|animation:bubbleIn \.24s ease-out;/);
 });
 
 /* ---------- P1-3:Skyline 转场不再硬切 ---------- */

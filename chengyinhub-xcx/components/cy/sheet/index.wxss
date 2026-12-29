@@ -1,3 +1,4 @@
+@import "../../../style/sheet-down.wxss";
 @import "../../../style/fade-out.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-sheet · 底部弹起面板(action-sheet / 选择器 / 菜单容器)
@@ -209,10 +210,6 @@
 }
 /* 抓手 / 头部 / 底部按钮:固定,不随正文滚,也不被压缩 */
 .sh__grip, .sh__head, .sh__footer { flex: none; }
-@keyframes sh-down {
-  from { transform: translateY(0); }
-  to   { transform: translateY(100%); }
-}
 
 /* ============================================================
  * variant="full" —— 全屏变体(弹窗规范类型 B:依附发起页的连续多步任务)

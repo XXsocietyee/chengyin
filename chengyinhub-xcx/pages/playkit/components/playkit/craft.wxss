@@ -1,3 +1,4 @@
+@import "../../../../style/spin.wxss";
 /* 八种共用原台面的色板。 */
 .crafted.crafted {
   --hi:var(--gk-hi);--ink8:var(--gk-ink);--face:var(--gk-tile);--edge:32rpx;
@@ -64,9 +65,8 @@
 .tape .signal {margin:24rpx 10% 0;height:40rpx}
 .wheels {display:flex;justify-content:space-evenly;margin:18rpx 0 38rpx}
 .wheel {width:60rpx;height:60rpx;background:var(--face);border-radius:50%;border:10rpx dashed currentColor;box-shadow:0 0 0 8rpx #0005}
-.rolling .wheel {animation:reel 2s linear infinite}
+.rolling .wheel {animation:cy-spin 2s linear infinite}
 .still .rolling .wheel {animation:none}
-@keyframes reel {to{transform:rotate(360deg)}}
 .crafted .scale {display:flex;justify-content:space-between;padding:186rpx 18rpx 42rpx;margin:24rpx 0}
 .arm {position:absolute;top:40rpx;left:24%;right:24%;height:8rpx;background:var(--hi);transition:transform .24s}
 .still .arm {transition:none}

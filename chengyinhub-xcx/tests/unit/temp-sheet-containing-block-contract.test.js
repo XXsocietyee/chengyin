@@ -21,19 +21,21 @@ const ruleBody = (selector) => {
 };
 
 const keyframes = (name) => {
-  const at = wxss.indexOf(`@keyframes ${name}`);
+  const source = name === 'cy-rise-16' ? fs.readFileSync(path.join(ROOT, 'style/rise-16.wxss'), 'utf8') : wxss;
+  if (name === 'cy-rise-16') assert.ok(wxss.includes('@import "../../../style/rise-16.wxss";'));
+  const at = source.indexOf(`@keyframes ${name}`);
   assert.notEqual(at, -1, `找不到 @keyframes ${name}`);
-  const open = wxss.indexOf('{', at);
+  const open = source.indexOf('{', at);
   let depth = 0;
-  for (let i = open; i < wxss.length; i++) {
-    if (wxss[i] === '{') depth++;
-    if (wxss[i] === '}' && --depth === 0) return wxss.slice(open, i);
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}' && --depth === 0) return source.slice(open, i);
   }
   assert.fail(`@keyframes ${name} 花括号不闭合`);
 };
 
 for (const [sel, animName] of [
-  ['.cg-scroll', 'cg-rise'],
+  ['.cg-scroll', 'cy-rise-16'],
   ['.cg-rw-cfg', 'cg-reveal'],
 ]) {
   test(`temp 页 ${sel}：带 transform 的入场动画 fill 不得为 both/forwards`, () => {
@@ -44,6 +46,7 @@ for (const [sel, animName] of [
     );
     const decl = ruleBody(sel).match(/animation:\s*([^;]+);/);
     assert.ok(decl, `${sel} 应保留入场动画`);
+    assert.equal(decl[1].split(' ')[0], animName);
     assert.doesNotMatch(
       decl[1],
       /\b(both|forwards)\b/,

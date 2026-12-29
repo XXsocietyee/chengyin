@@ -28,7 +28,7 @@ const CASES = [
     wxml: 'pages/topic/pricing/index.wxml',
     wxss: 'pages/topic/pricing/index.wxss',
     wxmlRules: [/class="pg-card cy-rise-in/],
-    wxssRules: [/\.pg-actions\s*\{[^}]*animation:\s*pricing-actions-in/s, /\.cy-motion-reduced\s+\.pg-actions\s*\{[^}]*animation:\s*none\s*!important/s],
+    wxssRules: [/\.pg-actions\s*\{[^}]*animation:\s*cy-rise-16\s+var\(--cy-motion-slow\) var\(--cy-ease-out\) both;/s, /\.cy-motion-reduced\s+\.pg-actions\s*\{[^}]*animation:\s*none\s*!important/s],
   },
   {
     id: 'club-apply',

@@ -14,9 +14,13 @@ const frames = (css, name) => new RegExp('@keyframes ' + name + '\\s*\\{([\\s\\S
 test('两处点赞同一条弹跳:1 → 1.32 → 1,弹跳档 token', () => {
   const card = read('components/cy/post-card/index.wxss')
   const detail = read('pages/square/detail/index.wxss')
-  assert.equal(frames(card, 'pc-like-pop'), frames(detail, 'cy-like-pop'))
-  assert.match(frames(card, 'pc-like-pop'), /35% \{ transform: scale\(1\.32\); \}/)
-  assert.match(card, /\.is-pop \.post-card__heart \{ animation: pc-like-pop var\(--cy-motion-spring-bouncy\) var\(--cy-spring-bouncy\) both; \}/)
+  const shared = read('style/like-pop.wxss')
+  for (const css of [card, detail]) {
+    assert.ok(css.includes('@import "../../../style/like-pop.wxss";'))
+    assert.doesNotMatch(css, /@keyframes (?:pc|cy)-like-pop\b/)
+  }
+  assert.match(frames(shared, 'cy-like-pop'), /35% \{ transform: scale\(1\.32\); \}/)
+  assert.match(card, /\.is-pop \.post-card__heart \{ animation: cy-like-pop var\(--cy-motion-spring-bouncy\) var\(--cy-spring-bouncy\) both; \}/)
   assert.match(detail, /\.act--like\.is-bursting \.act-ico \{\s*animation: cy-like-pop var\(--cy-motion-spring-bouncy\) var\(--cy-spring-bouncy\) both;/)
   // 卡片的六点散开与数字滚动仍在
   assert.match(card, /\.post-card__burst\.is-go \.post-card__burst-dot \{/)

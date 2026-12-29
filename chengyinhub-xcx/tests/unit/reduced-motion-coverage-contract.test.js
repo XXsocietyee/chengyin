@@ -69,7 +69,7 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 /** 该 WXSS 里「会真位移、又没有兜底」的动画。
  *  ⚠️ 逐选择器判定,不是「文件里有一处兜底就整份放过」—— 后者会让新加的动画白蹭豁免。 */
-function movingUnguarded(source) {
+function movingUnguarded(source, importedFrames = {}) {
   const css = stripComments(source)
   const blanket = BLANKET.test(css)
   const guardedClasses = new Set()
@@ -81,7 +81,7 @@ function movingUnguarded(source) {
       }
     }
   }
-  const frames = {}
+  const frames = { ...importedFrames }
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^}]*\})*)\}/g)) frames[m[1]] = m[2]
   const hits = []
   for (const m of css.matchAll(/([^{}]+)\{([^}]*animation:\s*([a-zA-Z][\w-]*)[^};]*)[;}]/g)) {
@@ -110,7 +110,14 @@ function survey(overrides = {}) {
     const relative = path.relative(ROOT, file)
     if (relative in WXML_GUARDED || relative in COOCCURRING_GUARDED) continue
     const source = overrides[relative] !== undefined ? overrides[relative] : fs.readFileSync(file, 'utf8')
-    for (const hit of movingUnguarded(source)) {
+    // 只带入本宿主直接导入的帧。不能把别处的减动效兜底也算在这个选择器头上。
+    const imported = {}
+    for (const [, url] of stripComments(source).matchAll(/@import\s+['"]([^'"]+)['"];/g)) {
+      const target = path.join(url.startsWith('/') ? '.' : path.dirname(relative), url)
+      const css = stripComments(overrides[target] ?? read(target))
+      for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^}]*\})*)\}/g)) imported[m[1]] = m[2]
+    }
+    for (const hit of movingUnguarded(source, imported)) {
       const at = `${relative}#${hit.selector}@${hit.name}`
       if (!(at in CLASS_GUARDED && CLASS_GUARDED[at][1].test(read(CLASS_GUARDED[at][0])))) gaps.push(at)
     }

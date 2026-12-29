@@ -1,3 +1,5 @@
+@import "../../style/sheet-105.wxss";
+@import "../../style/rise-20.wxss";
 @import "/style/proto-icons.wxss";
 @import "/style/proto-sheet.wxss";
 @import "/style/proto-shopstrip.wxss";
@@ -83,9 +85,7 @@ page{ background:var(--cy-color-bg-page); }
 }
 .serif{ font-family:Georgia,"Songti SC","Noto Serif SC",serif; }
 
-@keyframes r-sheetUp{0%{transform:translateY(105%)}100%{transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 /* 2026-12-02 业主:已移除漫游入场动画及其 keyframes */
-@keyframes r-cardIn{0%{opacity:0;transform:translateY(20rpx)}100%{opacity:1;transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 
 .roam-scene-host {
   position: fixed;
@@ -229,7 +229,7 @@ page{ background:var(--cy-color-bg-page); }
 /* V2 活动叠层:服务端目标圈与任务卡同源。它比普通附近卡优先，但能主动关闭；
    关闭后地图与日常漫游恢复原样，避免把活动强塞给无关漫游。 */
 .event-overlay{ margin:0 var(--cy-space-3-5); z-index:57; padding:var(--cy-legacy-26) var(--cy-space-3-5) var(--cy-legacy-22);
-  border-radius:var(--cy-radius-lg); background:var(--cy-color-play-surface-solid); border:1rpx solid var(--cy-color-play-line); box-shadow:var(--cy-shadow-card); animation:r-cardIn var(--cy-motion-slow) var(--cy-ease-out); }
+  border-radius:var(--cy-radius-lg); background:var(--cy-color-play-surface-solid); border:1rpx solid var(--cy-color-play-line); box-shadow:var(--cy-shadow-card); animation:cy-rise-20 var(--cy-motion-slow) var(--cy-ease-out); }
 .event-overlay__head{ display:flex; gap:var(--cy-space-2); align-items:flex-start; justify-content:space-between; }
 .event-overlay__k{ display:block; color:var(--cy-color-play-accent); font-size:var(--cy-type-caption); font-weight:700; letter-spacing:3rpx; }
 .event-overlay__title{ display:block; max-width:500rpx; margin-top:var(--cy-space-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--cy-color-text-primary); font-size:var(--cy-type-card-title); font-weight:750; } /* ds-ok: max-width 500rpx 无匹配 token */
@@ -282,7 +282,7 @@ page{ background:var(--cy-color-bg-page); }
 .topcard .zc-card, .topcard .roam-prompt{ background:transparent; border:0; padding:0; }
 
 /* 提示弹窗 — 浮在导航栏胶囊按钮下方,不挡地图中心/脚下视野(整栈的 top 由 promptTop 内联算出) */
-.prompt-slot{ margin:0 var(--cy-space-3-5); z-index:55; animation:r-cardIn .35s ease-out; }
+.prompt-slot{ margin:0 var(--cy-space-3-5); z-index:55; animation:cy-rise-20 .35s ease-out; }
 .prompt-slot--citizen{ z-index:56; }
 
 /* Calculating Pace 浮卡(地标用)— 底改实色,见文件头 */
@@ -465,7 +465,7 @@ page{ background:var(--cy-color-bg-page); }
 .sharesheet{ position:absolute; left:0; right:0; bottom:0; z-index:97; background:rgba(28,28,28,.9); border-radius:52rpx 52rpx 0 0; /* ds-ok 本整块已被下方 cy-sheet 收编规则整体覆盖成透明直通,是死定义;只报不删(§3) */
   backdrop-filter:blur(48rpx); -webkit-backdrop-filter:blur(48rpx);
   border-top:1rpx solid rgba(255,255,255,.1); padding-bottom:calc(30rpx + env(safe-area-inset-bottom)); /* ds-ok 同上,死定义 */
-  animation:r-sheetUp .35s cubic-bezier(.22,.61,.36,1); }
+  animation:cy-sheet-105 .35s cubic-bezier(.22,.61,.36,1); }
 /* ⚠ 死码,只报不删(§3):.sheet-grab 是 cy-sheet 收编后的孤儿(handle 由组件提供),wxml 零引用 */
 /* 原型 .grab:40×4,radius 2,白 22%,上 10px 居中 —— 与 play 页同一份口径 */
 
