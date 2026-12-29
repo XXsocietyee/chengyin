@@ -135,7 +135,11 @@ function methods() {
               this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
               // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)
               const want = this._flyImg;   // 第六轮:开飞直接用预取下来的本地文件(<image> 不再重下一遍,黑屏 1.5–2s 的主因)
-              if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => { if (this._flyImg === want && r && r.path) this._flyLocal = r.path; }, fail() {} });
+              if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => {
+                if (this._playDisposed || this._playLeft || this._flyLayout !== L || this._flyImg !== want || !r?.path) return;
+                this._flyLocal = r.path;
+                this._bareStation?.ready?.();
+              }, fail() {} });
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); clearTimeout(this._flyLate); ready();
               // 片子晚到晚下:这时还是这条线、这份布局才认
@@ -180,6 +184,17 @@ function methods() {
     },
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
+      this._bareStation?.stop?.();
+      this._bareStation = null;
+      if (this._stationPics) {
+        this._stationPics.files.clear();
+        this._stationPics = null;
+        const dice = this.data.dice;
+        for (const group of [dice.cards, dice.leads]) {
+          for (const m of Object.values(group || {})) if (m?.picture) delete m.picture;
+        }
+      }
+      this._flyLocal = '';
       if (this._flyT) { clearTimeout(this._flyT); this._flyT = null; }
       [this._flyLate, this._flyHoldT].forEach((t) => { if (t) clearTimeout(t); });
       flowWalk.detachRide(this);

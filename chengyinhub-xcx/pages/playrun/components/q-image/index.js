@@ -82,7 +82,7 @@ Component(require('../q-kit/frame.js')({
       const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const H = foot(a) - top;
       const st = stage(canvas, { w: a.w, h: H + up, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
-      const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
+      const flat = () => { this.close(true); this.setData({ gl: false }, () => this.open()); };
       this.top = top;
       this.st = st;
       this.tick = canvasClock(canvas);
@@ -112,11 +112,11 @@ Component(require('../q-kit/frame.js')({
       const wrong = Object.keys(this.bad).map(at);
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
     },
-    close() {
+    close(discard = !this.on) {
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
-      if (this.st) this.st.free(!this.on);
+      if (this.st) this.st.free(discard);
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     rows({ R }) {

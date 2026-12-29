@@ -74,7 +74,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
   } catch (_) {
     st = null;
   }
-  if (!st || (!flat && !st.gl)) return null;
+  if (!st) return null;
+  if (!flat && !st.gl) { st.free(true); return null; }
   const { gl } = st;
   let prog = null;
   let plane = null;
@@ -104,7 +105,10 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     grain = tex(gl, null, { repeat: true });
     grain.set({ w: 512, h: 512, data: d, fmt: gl.LUMINANCE_ALPHA }, 3);
   }
-  if (gl) boot();
+  if (gl) {
+    try { boot(); }
+    catch (err) { st.free(true); throw err; }
+  }
 
   function lay(G) {
     const oy = G.L.top - 16;

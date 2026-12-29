@@ -256,6 +256,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const now = this.data.playKit || {}
     if (passed(q.kit)) {
       this._quizKeep(q, p.text)
+      if (p.kind === 'spell' && this._keepSpellReview) this._keepSpellReview(q, p)
       this._quizLast = { nodeId: q.nodeId, at: Date.now() }
     }
     const [lo, hi, ms] = this._quizTwice(q, p.text)
