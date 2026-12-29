@@ -10,13 +10,21 @@ function createNetworkStatus(wxApi) {
     state.offline = offline;
     listeners.forEach((fn) => fn(offline));
   }
-  if (wxApi && typeof wxApi.getNetworkType === 'function') {
-    wxApi.getNetworkType({ success: (r) => apply(r && r.networkType === 'none') });
+  // 点按复核期间可能又收到系统通知，以后到的通知为准。
+  let revision = 0;
+  function refresh() {
+    if (!wxApi || typeof wxApi.getNetworkType !== 'function') return;
+    const mine = ++revision;
+    wxApi.getNetworkType({ success(r) {
+      if (mine === revision && r && r.networkType && r.networkType !== 'unknown') apply(r.networkType === 'none');
+    } });
   }
+  refresh();
   if (wxApi && typeof wxApi.onNetworkStatusChange === 'function') {
-    wxApi.onNetworkStatusChange((r) => apply(!(r && r.isConnected)));
+    wxApi.onNetworkStatusChange((r) => { revision++; apply(!(r && r.isConnected)); });
   }
   return {
+    refresh,
     // 订阅时立即回放当前态,页面进入时就能拿到;返回退订函数给 detached 用
     subscribe(fn) { listeners.add(fn); fn(state.offline); return () => listeners.delete(fn); },
   };
