@@ -22,13 +22,13 @@ const base = require('../../core/base-behavior.js'), { petOf } = require('../../
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 const GROUND = 2500;
 /* 每次打开时画面上的东西都从这儿开始 */
-const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], flatA: {}, flatB: {}, used: [], bits: [], hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, many: false, askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '', nudge: 0, spark: false, why: [], whyAt: [], whyOn: false, whyStyle: '', whySize: '', icon: 0, more: '', flatC: {} });
+const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', packed: false, tiles: [], dimmed: false, returning: false, drift: [], wake: [], fly: [], starFly: [], flatA: {}, flatB: {}, used: [], bits: [], hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, many: false, askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '', nudge: 0, spark: false, why: [], whyAt: [], whyOn: false, whyStyle: '', whySize: '', icon: 0, more: '', flatC: {} });
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
 const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 8px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 光圈只走 8：离旁边那颗 10 */
 const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
-const OFTEN = ['swing', 'lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'flatA', 'flatB', 'flatC'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));   // 加了新的一样，下面 _put 里两处也要写上
+const OFTEN = ['swing', 'lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'drift', 'wake', 'fly', 'starFly', 'flatA', 'flatB', 'flatC'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));   // 加了新的一样，下面 _put 里两处也要写上
 
 Component({
   options: { virtualHost: true },
@@ -267,8 +267,8 @@ Component({
       }
       const v = this._v; if ('moreAt' in q) this.setData({ moreAt: q.moreAt });
       const often = OFTEN.some(k => k in q);
-      if (SELDOM.some(k => k in q)) this.setData({ used: v.used, bits: v.bits, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, bubMore: v.bubMore, ask: v.ask, many: v.many, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone, nudge: v.nudge, spark: v.spark, why: v.why, whyAt: v.whyAt, whyOn: v.whyOn, whyStyle: v.whyStyle, whySize: v.whySize, icon: v.icon, more: v.more }, often ? undefined : then);
-      if (often) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, flatA: v.flatA, flatB: v.flatB, flatC: v.flatC }, then);
+      if (SELDOM.some(k => k in q)) this.setData({ packed: v.packed, tiles: v.tiles, dimmed: v.dimmed, returning: v.returning, used: v.used, bits: v.bits, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, bubMore: v.bubMore, ask: v.ask, many: v.many, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone, nudge: v.nudge, spark: v.spark, why: v.why, whyAt: v.whyAt, whyOn: v.whyOn, whyStyle: v.whyStyle, whySize: v.whySize, icon: v.icon, more: v.more }, often ? undefined : then);
+      if (often) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, drift: v.drift, wake: v.wake, fly: v.fly, starFly: v.starFly, flatA: v.flatA, flatB: v.flatB, flatC: v.flatC }, then);
     },
     _flat(v, id) { if (!v) return { id, on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { id, on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
     /* 按了返回：骰子缩回正文，别的淡掉。只收一次；再按、再点、晚到的回执都不算。还没开起来就直接收掉 */

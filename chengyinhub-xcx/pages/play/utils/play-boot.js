@@ -73,6 +73,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
+  if (page._firstClock) page._firstClock.stop();
   clearTimeout(page._kitLoadT); clearTimeout(page._kitGraceT); clearTimeout(page._bootHoldT);
   if (page._enter && page._enter.off) {
     try { page._enter.off(); } catch (e) { /* 进场画布已拆 */ }
@@ -87,10 +88,63 @@ function left(page) {
   if (page._readingOff) page._readingOff();
 }
 
+// 只在手动计时的一次打开内观察页面，事件名称不取自接口或用户内容。
+function watch(page, clock) {
+  const { mark } = clock
+  page._firstClock = clock
+  mark('playBoot')
+  for (const [key, label] of [['loadData', 'nodes'], ['_applyStoryVars', 'nodesReady'], ['_flyPrep', 'map'], ['_flyDraw', 'mapFallback'], ['_maybeLeg', 'mapReady']]) {
+    const fn = page[key]
+    if (fn) page[key] = function (...args) {
+      if (key !== '_maybeLeg' || page._flyTold) mark(label)
+      return fn.apply(this, args)
+    }
+  }
+  const read = page._diceRead
+  if (read) page._diceRead = function (...args) {
+    const state = args[0] === '/api/play/check/run/state'
+    if (state) mark('state')
+    const job = read.apply(this, args)
+    if (state) job.then(() => mark('stateReady'), () => mark('stateFail'))
+    return job
+  }
+  const set = page.setData
+  let done = false, frame = 0
+  page.setData = function (patch, cb) {
+    if (done || page._playDisposed || !patch) return set.call(this, patch, cb)
+    if (patch.loading === false) mark('nodesApplied')
+    if (patch.kitReady) mark('kitReady')
+    if (patch.dice?.on) mark('dice')
+    if (patch['dice.ready']) mark('diceReady')
+    if (patch['dice.scene'] === 'open') mark('roll')
+    if (patch['dice.scene'] === 'points') mark('points')
+    if (patch.chapterGate?.show) mark('gate')
+    if (patch.routeFly?.show || patch['routeFly.show']) mark('fly')
+    if (patch.order === 'read') mark('read')
+    if (patch.chapterParas?.length) mark('paragraphs')
+    const d = page.data
+    // 数据先于画面更新。上一帧的回调不能用下一帧刚写进去的 read 提前报首行。
+    if (!(patch.chapterFull || d.chapterFull) || !Object.keys(patch).some(k => /^(chapter|order|chWait|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k))) return set.call(this, patch, cb)
+    const current = ++frame
+    return set.call(this, patch, function () {
+      if (current === frame && !done && !page._playDisposed && !d.carol && d.chapterFull && !d.loading && !d.bootHold && (d.kitReady || d.kitGrace) &&
+          (!d.order || d.order === 'read') && !d.chWait && !d.enterIn?.on && !d.storyIntro?.show &&
+          !d.routeFly?.show && !d.chapterGate?.show && !d.dice?.veil &&
+          d.chapterParas?.some(p => p.kind === 'text' && p.in && p.text)) {
+        done = true
+        mark('firstLine')
+      }
+      if (cb) cb.call(page)
+    })
+  }
+}
+
 function boot(page) {
   loadKit(page);
   wrapParaLimit(page);
-  loadProbe(page);
+  const clock = typeof getApp === 'function' && getApp()?.globalData?._firstClock;
+  if (clock) watch(page, clock);
+  else loadProbe(page);
 }
 
 function noOverlayOpen(page) {

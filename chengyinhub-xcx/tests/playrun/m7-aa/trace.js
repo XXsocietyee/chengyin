@@ -30,6 +30,8 @@ async function walk(o) {
 const CASES = { 星尘: { style: 'STARDUST' }, 纸本: { style: 'PAPER' }, 纸本减弱动态: { style: 'PAPER', reduced: true }, 末世: { style: 'SURVIVAL' }, 城市: { style: 'CYBER' }, 圣诞颂歌: { style: 'STARDUST', carol: true } }
 module.exports = { walk, CASES }
 /** 每一步一个指纹。红了先看是不是这条线该变的；确实该变（别的任务改了没开掷骰的主题），就在改完的分支上 node trace.js --save 重录 */
-const sum = (steps) => Object.fromEntries(steps.map((x) => [x.name, require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16)]))
+// kitGrace 只记「玩法包到没到之前就先放正文」，随包到的先后变，不是画面：算指纹时按关着算。别的字段一个不放过
+const flat = (x) => (x.data && x.data.kitGrace ? { ...x, data: { ...x.data, kitGrace: false } } : x)
+const sum = (steps) => Object.fromEntries(steps.map((x) => [x.name, require('node:crypto').createHash('sha256').update(JSON.stringify(flat(x))).digest('hex').slice(0, 16)]))
 module.exports.sum = sum
 if (require.main === module) (async () => { const all = {}; for (const k of Object.keys(CASES)) all[k] = await walk(CASES[k]); if (process.argv[2] === '--save') fs.writeFileSync(path.join(__dirname, 'trace.base.json'), JSON.stringify(Object.fromEntries(Object.entries(all).map(([k, v]) => [k, sum(v)])), null, 1) + '\n'); else fs.writeFileSync(process.argv[2], JSON.stringify(all)); process.exit(0) })()

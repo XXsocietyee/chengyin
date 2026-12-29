@@ -60,3 +60,14 @@ test('备到一半、正在跑故事页的代码时点了：放下代码先飞',
   await w.go(2000)
   assert.ok(w.seen.indexOf('飞') <= before + 1, '点了以后还跑了 ' + (w.seen.indexOf('飞') - before) + ' 份才飞')
 })
+
+for (const early of [true, false]) test('点了开始且票已停稳：不再等空闲计时，提前备过 ' + early, async t => {
+  const w = world(t)
+  if (early) w.W.arm()
+  await w.go(32)
+  w.W.go('/play', () => assert.fail('不应退到普通开页'))
+  await w.go(400)
+  assert.deepEqual([...w.seen], ['飞'])
+  await w.go(640)
+  assert.deepEqual([...w.seen], ['飞'], '原计时不能再起飞一次')
+})

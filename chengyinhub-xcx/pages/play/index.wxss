@@ -16,6 +16,7 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
 .drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .chprior__fold:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L07 */
+.story-grid__cell:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fsec__more:not(.cy-pressed), .fx-prow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .cast-back:not(.cy-pressed), .cast-title:not(.cy-pressed), .ccard__play:not(.cy-pressed), .cstart__go:not(.cy-pressed), .chfull__opt:not(.cy-pressed), .chfull__vrow:not(.cy-pressed), .hud2-line:not(.cy-pressed), .nxd__t:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
@@ -503,6 +504,13 @@ page { background: var(--cy-color-bg-page); }
   padding:20rpx 28rpx; border-radius:36rpx 36rpx 8rpx 36rpx; background:var(--cy-color-bg-surface-strong); /* ds-ok 聊天气泡带尾角 */
   font-size:var(--cy-font-body); line-height:1.6; text-align:left; }
 .chfull__reveal{ margin:48rpx 0 0; text-align:left; }
+.story-grid{ overflow:hidden; border-radius:var(--cy-radius-lg); }
+.chfull.is-proto .hero.hero--fit.story-grid{ margin:12rpx 0; }
+.story-grid__tiles{ display:flex; flex-direction:row; flex-wrap:wrap; margin:-2rpx; }
+.story-grid__cell{ width:33.333%; padding:2rpx; box-sizing:border-box; }
+.story-grid__square{ position:relative; height:0; padding-top:100%; background:rgba(var(--lk-ink-rgb,255,255,255),.12); }
+.story-grid__img{ position:absolute; top:0; left:0; width:100%; height:100%; }
+.story-grid__caption{ display:block; text-align:center; font-size:var(--cy-type-caption); line-height:1.5; overflow-wrap:anywhere; }
 .chfull__divider{ height:2rpx; margin:24rpx auto; width:40%; background:var(--cy-border-line); }
 .chfull__reveal-who{ margin-bottom:16rpx; font-size:var(--cy-font-caption); color:var(--cy-color-text-tertiary); text-align:center; }
 .chfull__reveal-b{ display:table; max-width:76%; margin:0 0 16rpx; padding:20rpx 28rpx; border-radius:36rpx 36rpx 36rpx 8rpx; /* ds-ok 聊天气泡带尾角 */
