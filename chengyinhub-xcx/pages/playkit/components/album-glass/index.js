@@ -187,9 +187,10 @@ Component({
     },
     /** 页面改了 cur:转到离当前最近的那一圈上的那张 */
     _goTo(cur) {
+      if (this._pos == null) return;   // 还没挂上：从第几张打开由 attached 直接摆好，没有可转的起点
       const n = this._n();
       if (!n || this._touching) return;
-      const o = offsetOf(cur, Math.round(this._pos || 0), n);
+      const o = offsetOf(cur, Math.round(this._pos), n);
       if (o === 0) return;
       this._animateTo(Math.round(this._pos) + o);
     },

@@ -19,6 +19,7 @@ function glass(props) {
     setData(patch) { Object.assign(this.data, patch); },
     triggerEvent(name, detail) { events.push(detail.cur); },
   });
+  if (props.cur) spec.properties.cur.observer.call(c, props.cur);   // 初始值不是 0 时，微信在 attached 之前先回调一次
   spec.lifetimes.attached.call(c);
   const drag = (from, to) => {
     c.onTouchStart({ touches: [{ clientX: from }] });
@@ -34,6 +35,12 @@ test('拖动时整圈跟手连续转(位置是小数,不是跳格)', () => {
   c.onTouchStart({ touches: [{ clientX: 300 }] });
   c.onTouchMove({ touches: [{ clientX: 300 - 375 * 0.6 * 0.5 }] });
   assert.equal(c._pos, 0.5);
+});
+
+test('从第二张打开：直接停在那一张，不会算成空白', async () => {
+  const { c } = glass({ images: imgs, cur: 1 });
+  await new Promise(done => setTimeout(done, 40));
+  assert.equal(c._pos, 1);
 });
 
 test('往左滑过 40px 翻到下一张,往右滑回上一张;挪得太少回弹不翻', () => {
