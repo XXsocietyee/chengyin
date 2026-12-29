@@ -22,6 +22,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
+      this._pageDir = 0;
       if (value) { this._clearSeen(); gkResult.reset(this); this._setVerdict(this.data.done ? 'win' : ''); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
       else { if (!this._carol) this._clearSeen(); this._setVerdict(''); }
     } },
@@ -66,18 +67,27 @@ Component({
       this.setData({ cur: i, imgIn: false });
       this._inTimer = setTimeout(() => { this._inTimer = null; this.setData({ imgIn: true }); }, 30);
     },
+    // 只挡整屏相册同一颗按钮的连点，反向随时可翻。
+    _repeatPage(dir) {
+      if (!this.data.fullPlay) return false;
+      const now = Date.now();
+      if (!this.data.show || (this._pageDir === dir && now - this._pageAt < 225)) return true;
+      this._pageDir = dir;
+      this._pageAt = now;
+      return false;
+    },
     onPrev() {
       if (this.data.fullPlay && (this.data.done || this.data.gres?.ok)) return;
       if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
-      if (n < 2) return;
+      if (n < 2 || this._repeatPage(-1)) return;
       this._paint((this.data.cur + n - 1) % n);
     },
     onNext() {
       if (this.data.fullPlay && (this._seenTimer || this.data.done || this.data.gres?.ok)) return;
       if (!this._carol) this._clearSeen();
       const n = toList(this.data.images).length;
-      if (!n) return;
+      if (!n || this._repeatPage(1)) return;
       const i = (this.data.cur + 1) % n;
       this._paint(i);
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)

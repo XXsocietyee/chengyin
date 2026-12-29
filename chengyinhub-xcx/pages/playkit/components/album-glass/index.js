@@ -9,6 +9,8 @@ const { offsetOf, cardColumns, lensColumns, HIDE_AT } = require('../../utils/alb
 const { EDGE } = require('../../utils/gesture-physics.js');
 const { toList } = require('../../utils/kit-list.js');
 
+const { readReducedMotion } = require('../../../../utils/motion-preference.js');
+
 const H_RPX = 900;
 const CARD_W_RPX = 420;
 const CARD_H_RPX = 620;
@@ -173,7 +175,14 @@ Component({
     },
     /** 从当前位置缓动到 target(整数格) */
     _animateTo(target) {
+      this._target = target;
+      clearTimeout(this._timer);
       const from = this._pos;
+      if (from === target || readReducedMotion()) {
+        this._pos = target;
+        if (from !== target) this._paint();
+        return;
+      }
       const t0 = Date.now();
       const tick = () => {
         if (this._gone || this._touching) return;
@@ -182,7 +191,6 @@ Component({
         this._paint();
         if (k < 1) this._timer = setTimeout(tick, 16);
       };
-      clearTimeout(this._timer);
       tick();
     },
     /** 页面改了 cur:转到离当前最近的那一圈上的那张 */
@@ -197,6 +205,8 @@ Component({
     onTouchStart(e) {
       const t = e.touches && e.touches[0];
       if (!t || this._n() < 2) return;
+      this._slid = false;
+      this._y0 = t.clientY;
       // qx-u1:左缘一条留给全屏相册的侧滑返回(utils/wxs/gesture.wxs edgeStart),从那里起手不翻页
       if (t.clientX <= EDGE) return;
       clearTimeout(this._timer);
@@ -208,6 +218,7 @@ Component({
     onTouchMove(e) {
       const t = e.touches && e.touches[0];
       if (!this._touching || !t) return;
+      if (Math.abs(t.clientX - this._x0) >= 8 || Math.abs(t.clientY - this._y0) >= 8) this._slid = true;
       this._pos = this._p0 - (t.clientX - this._x0) / this._step;
       this._draw();
     },
@@ -216,17 +227,26 @@ Component({
       this._touching = false;
       const t = e.changedTouches && e.changedTouches[0];
       const dx = t ? t.clientX - this._x0 : 0;
-      const from = Math.round(this._p0);
+      // 动画中途按下，以已选的照片为准，不能从半格的位置反推页码。
+      const from = this._target == null ? Math.round(this._p0) : this._target;
+      if (e.type === 'touchcancel' || !t || Math.abs(dx) >= 8 || Math.abs(t.clientY - this._y0) >= 8) this._slid = true;
+      if (!t || e.type === 'touchcancel' || Math.abs(dx) < 8 || Math.abs(t.clientY - this._y0) > Math.abs(dx)) {
+        this._animateTo(from);
+        return;
+      }
       let target = Math.round(this._pos);
-      if (Math.abs(dx) < 8) target = from;                       // 这是一下轻点,交给 onTap
-      else if (target === from && Math.abs(dx) > 40) target = from + (dx < 0 ? 1 : -1);   // 挪过 40px 至少翻一格
+      if (target === Math.round(this._p0) && Math.abs(dx) > 40) target = from + (dx < 0 ? 1 : -1);
       this._settle(target);
     },
     /** 轻点左右两侧:上一张 / 下一张 */
     onTap(e) {
+      if (this._slid) { this._slid = false; return; }
       const x = (e.detail && e.detail.x) / this._width();
-      if (x < 0.3) this._settle(Math.round(this._pos) - 1);
-      else if (x > 0.7) this._settle(Math.round(this._pos) + 1);
+      const dir = x < 0.3 ? -1 : x > 0.7 ? 1 : 0;
+      if (!dir || (this._lastDir === dir && Date.now() - this._tapAt < SETTLE_MS / 2)) return;
+      this._lastDir = dir;
+      this._tapAt = Date.now();
+      this._settle((this._target == null ? Math.round(this._pos) : this._target) + dir);
     },
     _settle(target) {
       const n = this._n();

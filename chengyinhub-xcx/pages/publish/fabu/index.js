@@ -1267,6 +1267,16 @@ Page({
       chapter,
       pendingMaterials: this.data.pendingMaterials || [],
     }, command);
+    // 撤销恢复的是整份表单。写入新文字后不能再用输入前的快照覆盖它。
+    // 新插入的空图片组仍可整组撤销。已有图或编辑旧组时要保留新图注。
+    const caption = command.type === 'editGalleryCaption' && (
+      chapter.blocks.some(b => b.key === command.blockKey && b.images?.length)
+      || this._undoStack?.[this._undoStack.length - 1]?.formData.chapters[chapterIndex]?.blocks?.some(b => b.key === command.blockKey)
+    );
+    if (caption || ['splitParagraphs', 'mergeParagraphUp', 'setChapterCap', 'updateLine', 'updateDreamLine',
+      'updateAlbumTitle', 'updateBranch', 'updatePlainBlock'].includes(command.type)) {
+      uiPatch = Object.assign({}, uiPatch, this._storyTypingPatch());
+    }
     // L03-002:打字/改字这类只改某几块内容的命令,只回传变了的块、对应的分段缓存;素材不变就不回传素材
     const textOnly = this._storyTextOnlyPatch(chapterIndex, chapter, result.draft.chapter);
     const materialsChanged = JSON.stringify(result.draft.pendingMaterials || []) !== JSON.stringify(this.data.pendingMaterials || []);
@@ -1667,10 +1677,14 @@ Page({
     }
   },
 
+  _storyTypingPatch() {
+    if (this.data.storyCarol || !this.data.storyUndo || !this.data.storyUndo.canUndo) return {};
+    return { 'storyUndo.show': false, 'storyUndo.canUndo': false };
+  },
   onStoryChapterNameInput(e) {
     const chapterIndex = Number(this.data.storyEditor.chapterIndex);
     if (chapterIndex < 0) return;
-    this.setData({ ['formData.chapters[' + chapterIndex + '].name']: e.detail.value });
+    this.setData({ ['formData.chapters[' + chapterIndex + '].name']: e.detail.value, ...this._storyTypingPatch() });
   },
 
 
@@ -2675,6 +2689,7 @@ Page({
   },
   // L03-153:撤销回写(formData/统计)与故事流派生态合成一次 setData
   undoStoryStep() {
+    if (!this.data.storyCarol && !this.data.storyUndo.canUndo) return;
     if (!this._undoStack || !this._undoStack.length) return;
     this._collectSetData(() => this._undoStoryStepBatched());
   },
@@ -9172,11 +9187,15 @@ Page({
     const binding = slots.length ? templateBinding.reconcile(slots, selectedTemplate.id, previous, previousSlots,
       this.data.formData.journeyRules, this.data.formData.themeRuntimeConfig, selectedTemplate) : null;
     const insert = this._pickingStoryGame();
+    // 扫码和 GPS 必须到站，留在节点表单选地点，完成时仍走正式节点校验。
+    const place = insert && Number(this.data.formData.productType) === 1 && !this._storyChapter().opening
+      && [4, 5].includes(Number(selectedTemplate.validationMethod));
     const currentNode = Object.assign({}, this.data.nodesForm, { templateId: selectedTemplate.id });
     this._nodeBindingSlots = slots;
     this._nodeBindingDraft = binding;
     this.setData({
       nodeSheetView: 'detail', nodeSupportReason: '',
+      ...(place ? { 'nodesForm._storyGame': false } : {}),
       'nodesForm.templateId': selectedTemplate.id,
       'nodesForm.templateInfo': selectedTemplate,
       'nodesForm.showTemplate': true,
@@ -9190,7 +9209,7 @@ Page({
     });
     this._openNodePlanEndings(selectedTemplate, previous);
     // 作者已确定模板；需要绑定资源或结局时，仍由原表单收齐再确认。
-    if (insert && !slots.length && !this.data.nodePlanEndingRows.length) this.confirmNode();
+    if (insert && !place && !slots.length && !this.data.nodePlanEndingRows.length) this.confirmNode();
     return 'bound';
   },
   _openNodeBinding(node) {

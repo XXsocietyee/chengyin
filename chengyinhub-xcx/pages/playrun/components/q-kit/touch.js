@@ -66,7 +66,15 @@ function edge(methods, names, taps) {
     const extra = h.edge || !e ? [] : more(g, e);
     if (extra.length) { jam(this, g, e, extra); g.dead.delete(h.id); g.free = true; return undefined; }
     g.hold = null;
-    return (h.far ? h.stop : was[up]).call(this, only(e, t, true));
+    // 有些设备把最后一段位移放在抬手事件里。点选题沿用各自的滑走距离，拖动题仍由题内落位。
+    if (h.edge) {
+      const p = spot(t);
+      if (h.far || Math.hypot(p[0] - h.x, p[1] - h.y) > SLIP) {
+        g.foul = e.timeStamp;
+        return h.stop.call(this, only(e, t, true));
+      }
+    } else if (typeof this.data?.data?.multi === 'string') was[move].call(this, only(e, t));
+    return was[up].call(this, only(e, t, true));
   };
   // 系统打断（来电、下拉），组件自己切出去、换题时也直接叫它，不带事件
   out[cancel] = function onEdgeCancel(e) {

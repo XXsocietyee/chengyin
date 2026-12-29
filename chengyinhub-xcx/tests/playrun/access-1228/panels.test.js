@@ -5,7 +5,7 @@ const { root, looks, css, open } = require('./browser')
 const { createEnv } = require('../pet/lib/host')
 const draw = require('../story-page/film-draw')
 const { chapterPickActs } = require('../../../pages/play/utils/play-stage-pops')
-const { protoChar } = require('../../../pages/play/utils/play-hud-overlays')
+const { protoChar } = require('../../../subpackagePass/play/utils/play-hud-overlays-acts')
 
 const pop = 'components/proto-pop/index'
 const bag = 'pages/playkit/components/proto-bag/index'
