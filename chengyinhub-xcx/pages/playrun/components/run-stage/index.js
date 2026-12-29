@@ -138,7 +138,7 @@ Component({
       this._dim = null;
       act.drop(this);
       this._told = null;
-      if (this._live) this.setData({ act: {}, d: {}, run: null, still: null, notice: null, under: false, over: '' });
+      if (this._live) this.setData({ act: {}, d: {}, kept: false, run: null, still: null, notice: null, under: false, over: '' });
     },
 
     /* ---------- 流程 ---------- */

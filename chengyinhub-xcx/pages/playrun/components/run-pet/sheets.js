@@ -11,6 +11,8 @@
    取不到：有 store 的，它自己已经取过三次，这一场不再要，重新进来再取；没有的重试一次，再不行 5 秒内不再试。failed() 为真。 */
 const { STILL } = require('./clips.js');
 const AGAIN = 5000;
+// 共用图只在第一次拿到时预绘。清池后同地址的新图仍要预绘，不能留住旧图。
+const warmed = new WeakSet();
 // 下载归全局仓库。等待期间只让它持有条目，离场时可以断开条目到组件的引用。
 const deliver = e => path => {
   const use = e.use;
@@ -24,7 +26,15 @@ function pending(e, download, use) {
 function createSheets(o) {
   const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null, kept = [], held = [];
   /* 画一个点，逼它现在就解开，不留到换动作那一格 */
-  let dot = null; const thaw = im => { if (!o.make) return; try { dot = dot || o.make(1, 1).getContext('2d'); dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) { /* 解不开就到时候再说 */ } };
+  let dot = null;
+  const thaw = im => {
+    if (!o.make || warmed.has(im)) return;
+    try {
+      dot = dot || o.make(1, 1).getContext('2d');
+      dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1);
+      if (o.take) warmed.add(im);
+    } catch (e) { /* 解不开就到时候再说 */ }
+  };
   const drop = e => {
     e.use = null;
     if (typeof e.cancel === 'function') e.cancel();

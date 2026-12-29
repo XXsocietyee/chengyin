@@ -139,7 +139,11 @@ function tick(owner) {
   st.scroll = next;
   st.frames = (st.frames || 0) + 1;
   // 逻辑层滚动约 30 次/秒就够,每两帧报一次
-  if (st.frames % 2 === 0) owner.callMethod('onStoryDragScroll', { scrollTop: base + st.scroll });
+  if (st.g.trackRelease) {
+    if (st.frames % 2 === 0 || next === -base || next === st.g.max - base) {
+      owner.callMethod('onStoryDragScroll', { key: st.g.key, scrollTop: base + st.scroll });
+    }
+  } else if (st.frames % 2 === 0) owner.callMethod('onStoryDragScroll', { scrollTop: base + st.scroll });
   paint(owner, st);
   owner.requestAnimationFrame(function () { tick(owner); });
 }
@@ -178,9 +182,21 @@ function move(e, owner) {
 
 function end(e, owner) {
   var st = owner.getState();
+  var geo = st.g || geoOf(owner);
+  if (e.type === 'touchcancel' && (!geo || geo.trackRelease)) {
+    st.auto = false;
+    st.g = null;
+    st.split = null;
+    owner.callMethod('onStoryTouchRelease', { cancelled: true });
+    return false;
+  }
+  var last = e.changedTouches && e.changedTouches[0];
+  if (geo && geo.trackRelease && last && typeof last.clientY === 'number' && last.clientY !== st.y) {
+    move(e, owner);
+  }
   if (!st.g) {
     // 长按后没动就松手:几何可能已经挂上了,照常交回逻辑层(原地松手 = 选中)
-    var g = geoOf(owner);
+    var g = geo;
     if (g) owner.callMethod('onStoryDragDrop', { key: g.key, from: g.from, to: g.from, scrollTop: g.st });
     else owner.callMethod('onStoryTouchRelease', {}); // 长按已触发、几何还没量完就松手:让逻辑层取消这次拿起
     return;
@@ -198,6 +214,12 @@ function end(e, owner) {
 // 免得新顺序的块从旧位置「滑回来」。
 function reset(epoch, old, owner) {
   if (!owner || epoch === old) return;
+  var st = owner.getState();
+  if (st.g && st.g.trackRelease) {
+    st.auto = false;
+    st.g = null;
+    st.split = null;
+  }
   var blocks = owner.selectAllComponents('.story-block');
   for (var i = 0; i < blocks.length; i++) blocks[i].setStyle({ transform: 'none', transition: 'none' });
   owner.requestAnimationFrame(function () {
