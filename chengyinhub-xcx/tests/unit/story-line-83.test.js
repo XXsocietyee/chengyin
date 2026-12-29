@@ -161,7 +161,7 @@ test('G11/G12 普通章色、回看切换、逐字保留时序、颂歌原样', 
   p.data.reducedMotion = false;
   p._readStoryMoments({ height: 600 }, []);
   assert.equal(p.data.storyTone, 'atmosphere--blue');
-  p.see({ id: 'chapter-over-1', intersectionRatio: 0 });
+  p.see({ id: 'chapter-over-1', intersectionRatio: 0, boundingClientRect: { top: 400 }, relativeRect: { bottom: 171 } });
   assert.equal(p.data.storyTone, 'atmosphere--default');
   t.mock.timers.tick(34);
   assert.ok(p.data.storyFade.out);

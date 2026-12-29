@@ -63,13 +63,18 @@ function watch(p, height) {
   const io = p._toneIO = p.createIntersectionObserver({ observeAll: true });
   const y = Math.round(height * 240 / 844);
   // 只看每章末尾那条空档：还在阅读线下面的第一章就是正在读的；都过了线才是正在走的章
-  const under = {};
+  // 真机：滑出屏幕的那条报空坐标，所以看得见的那条顺带定下前后各章
+  const ends = prior.map(() => ({ under: false, seen: false }));
   io.relativeTo('.chfull__scroll', { top: 100000, bottom: y + 1 - height }).observe('.chprior__end', r => {
     if (io !== p._toneIO || p._playDisposed || p.data.carol || !p.data.chapterFull ||
         p.data.topicId !== p._toneTopic || (p.data.chapter || {}).id !== id || !r || !r.id) return;
-    const b = r.boundingClientRect, line = r.relativeRect;
-    under[r.id] = !(r.intersectionRatio > 0) && !(b && line && b.top < line.bottom);
-    const at = prior.find(c => under['chapter-over-' + c.id]);
+    const n = prior.findIndex(c => 'chapter-over-' + c.id === r.id);
+    if (n < 0) return;
+    const b = r.boundingClientRect, line = r.relativeRect, seen = r.intersectionRatio > 0;
+    const under = !seen && !!b && !!line && line.bottom > 0 && b.top >= line.bottom;
+    ends[n] = { under, seen };
+    if (seen || under) ends.forEach((e, k) => { if (k < n && seen) e.under = false; else if (k > n && !e.seen) e.under = true; });
+    const at = prior[ends.findIndex(e => e.under)];
     paint(p, at ? at.id : id);
   });
 }

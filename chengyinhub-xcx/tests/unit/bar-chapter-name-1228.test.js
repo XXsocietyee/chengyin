@@ -69,10 +69,12 @@ test('顶栏章名按章末空档过没过阅读线定：手滑、跳远都对',
     createIntersectionObserver: () => ({ relativeTo() { return this }, observe(_, f) { fire = f }, disconnect() {} }),
   }
   cs.watch(p, 844)
-  const ev = (id, top) => { fire({ id: 'chapter-over-' + id, intersectionRatio: 0, boundingClientRect: { top, bottom: top + 32 }, relativeRect: { top: -100000, bottom: 241 } }); return p.data.storyBarTitle }
-  assert.equal(ev(1, -900), ''); assert.equal(ev(2, -300), '')   // 开页停在当前章
-  assert.equal(ev(2, 1100), '一张车票'); assert.equal(ev(1, 500), '关门以前')   // 跳回第一章
-  assert.equal(ev(1, 250), '关门以前')   // 第一章还没读完，第二章章名已经露出来也不换
-  assert.equal(ev(1, 230), '一张车票')
-  assert.equal(ev(2, 230), '')
+  const ev = (id, seen, top) => { fire({ id: 'chapter-over-' + id, intersectionRatio: seen, boundingClientRect: top == null ? { top: 0, bottom: 0 } : { top, bottom: top + 32 }, relativeRect: top == null ? { top: 0, bottom: 0 } : { top: 0, bottom: 258 } }); return p.data.storyBarTitle || '' }
+  assert.equal(ev(1, 0), ''); assert.equal(ev(2, 0), '')         // 开页停在当前章，前面的都在屏外
+  assert.equal(ev(1, 0, 540), '关门以前')                         // 跳回第一章
+  assert.equal(ev(1, 1, 220), '一张车票')                         // 第一章读完
+  assert.equal(ev(1, 0), '一张车票')                              // 章末滑出屏幕顶，报空坐标
+  assert.equal(ev(2, 1, 240), ''); assert.equal(ev(2, 0), '')     // 第二章读完，进当前章
+  assert.equal(ev(2, 1, 5), ''); assert.equal(ev(2, 0, 260), '一张车票')   // 往回滑
+  assert.equal(ev(1, 1, 5), '一张车票'); assert.equal(ev(1, 0, 260), '关门以前')
 })
