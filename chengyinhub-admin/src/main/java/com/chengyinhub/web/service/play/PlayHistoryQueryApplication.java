@@ -140,7 +140,8 @@ public class PlayHistoryQueryApplication {
             // Same projection as live play: it stops at any unearned node and judges conditions and heard voices on this run.
             List<Object> frozenBlocks = json.convertValue(chapter.path("blocks"), new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() {});
             JsonNode readableBlocks = json.valueToTree(ChapterBlockReadSupport.projectForHistory(frozenBlocks, nodes.keySet(), state, id.asText()));
-            List<Map<String, Object>> blocks = historyBlocks(readableBlocks, state, nodes.keySet(), pathCompleted);
+            List<Map<String, Object>> blocks = historyBlocks(readableBlocks, state, nodes.keySet(), pathCompleted,
+                    !com.chengyinhub.business.service.support.SecondRouteOffer.isCarol(topicId));
             if (blocks == null) continue;
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("chapterId", id.asText()); row.put("complete", true); row.put("blocks", blocks);
@@ -372,7 +373,7 @@ public class PlayHistoryQueryApplication {
         return true;
     }
 
-    private static List<Map<String, Object>> historyBlocks(JsonNode blocks, TopicRouteEngine.State state, Set<Long> completed, boolean pathCompleted)
+    private static List<Map<String, Object>> historyBlocks(JsonNode blocks, TopicRouteEngine.State state, Set<Long> completed, boolean pathCompleted, boolean allowGrid)
     {
         List<Map<String, Object>> out = new ArrayList<>();
         for (JsonNode block : blocks) {
@@ -394,6 +395,24 @@ public class PlayHistoryQueryApplication {
             if (block.hasNonNull("when")) continue;
             if ("thought".equals(type) && !state.getVariables().containsKey("thought." + block.path("thoughtKey").asText())
                     && !state.getTags().contains("thought." + block.path("thoughtKey").asText() + ".done")) continue;
+            if (allowGrid && "gallery".equals(type) && block.path("layout").isIntegralNumber()
+                    && block.path("layout").asLong() == 9 && block.path("images").isArray()) {
+                List<Map<String, Object>> images = new ArrayList<>();
+                for (JsonNode image : block.path("images")) {
+                    if (!image.path("url").isTextual() || image.path("url").asText().isBlank()) continue;
+                    images.add(java.util.Collections.singletonMap("url", image.path("url").asText()));
+                    if (images.size() == 9) break;
+                }
+                if (!images.isEmpty()) {
+                    Map<String, Object> grid = new LinkedHashMap<>();
+                    grid.put("type", type);
+                    grid.put("layout", 9);
+                    copyHistoryText(grid, block, "key", "altText");
+                    grid.put("images", images);
+                    out.add(grid);
+                }
+                continue;
+            }
             if (!java.util.Arrays.asList("text", "image", "audio", "voice", "thought", "dream", "divider").contains(type)) continue;
             Map<String, Object> row = new LinkedHashMap<>(); row.put("type", type);
             copyHistoryText(row, block, "key", "content", "url", "altText", "who", "thoughtKey", "title", "at");

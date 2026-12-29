@@ -29,3 +29,14 @@ test('商家站卡的八个按压过渡使用同一条声明', () => {
   sharedRule('merchant/index.wxss', ['.mp-back', '.mp-addr', '.mp-opt__i', '.mp-sheet__err',
     '.mp-sheet__btn', '.mp-cta__ghost', '.mp-cta__main', '.mp-sheet__minor'], 'transition: var(--cy-tr-press);')
 })
+
+test('商圈卡片与选中项复用同值声明，选中颜色仍在普通选项之后', () => {
+  const file = 'circle/index.wxss'
+  sharedRule(file, ['.hero', '.subtitle', '.combination', '.invite', '.choice-active', '.complete'],
+    'color: var(--cy-color-text-inverse);')
+  sharedRule(file, ['.share-btn', '.readonly', '.offer', '.interaction', '.complete', '.cy-status'],
+    'border-radius: var(--cy-radius-md);')
+  const css = read(file)
+  assert.ok(css.indexOf('.choice { color: var(--cy-color-text-secondary)') >= 0)
+  assert.ok(css.indexOf('color: var(--cy-color-text-inverse)') > css.indexOf('.choice { color: var(--cy-color-text-secondary)'))
+})
