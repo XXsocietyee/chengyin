@@ -1,10 +1,10 @@
 'use strict'
 // 结局后的路线图拿片子最后一格当底：真的总控、路线图、护照在无头浏览器里走。站画在 camera 写的地方，对不上就走抽象路线
-// 分两份文件跑（全装一份在 CI 上超过 240 秒）：done 是「走完收给护照」那一条，它一条就占大半时间
+// 分三份文件跑（CI 没有显卡，装一起超过 240 秒）：done 走完收给护照，size 三种屏，其余在 map.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), { launch, sample, open, S } = require('./rig.js')
 let has = true; try { require('playwright') } catch (e) { has = false }
 const MS = 4000
-module.exports = (only) => test(`结局路线图（${only === 'done' ? '走完收给护照' : '停下来和退路'}）`, { skip: has ? false : '没有 playwright', timeout: 240000 }, async (t) => {
+module.exports = (only) => test(`结局路线图（${{ done: '走完收给护照', size: '三种屏' }[only] || '停下来和退路'}）`, { skip: has ? false : '没有 playwright', timeout: 240000 }, async (t) => {
   const b = await launch(); t.after(() => b.close()); const files = await sample(b)
   const walk = async (o = {}, look) => {
     const p = await open(b, { files, ...o }); let r
@@ -20,13 +20,15 @@ module.exports = (only) => test(`结局路线图（${only === 'done' ? '走完�
       await p.at(() => { window.JOB = window.FLY.job() }); for (let i = 0; i < 200 && await p.at(() => !!window.FLY.job()); i++) await p.go(60); assert.equal((await p.at(() => window.FLY.state())).scene, 'passport'); assert.ok(await p.at(() => window.JOB.sheets.every((c) => c.width <= 1)), '画布没还')
     })),
   ]
-  const rest = () => [
+  const size = () => [
     ...[[390, 844], [320, 568], [430, 932]].map(([w, h]) => t.test(`站画在 camera 写的地方，都在屏里：${w}×${h}`, async () => {
       const { credit, at, box } = await walk({ w, h }); assert.equal(credit, true, '没用上真底')
       const last = S.shot(S.FRAMES - 1).stops, H = Math.round(2340 * 0.95), z = Math.max(1, h / (w * H / 1080)), k = w * z   // 图宽铺多少像素
       const d = at.map((q, i) => [q[0] - last[i][0] * k, q[1] - last[i][1] * k * 2340 / 1080]); d.forEach((q) => { assert.ok(Math.hypot(q[0] - d[0][0], q[1] - d[0][1]) < 5, '站和图错开了 ' + d.join(' / ')) })
       assert.ok(d[0][0] <= 0.5 && d[0][0] >= w - k - 0.5, '左右露边'); assert.ok(d[0][1] <= 0.5 && d[0][1] >= h - k * H / 1080 - 0.5, '上下露边'); at.forEach(([x, y]) => assert.ok(x > 12 && x < w - 12 && y > 44 && y < h - 34, `站出屏 ${x},${y}`)); box.forEach((r) => assert.ok(r[0] >= 0 && r[2] <= w && r[1] >= 44 && r[3] <= h))
     })),
+  ]
+  const rest = () => [
     t.test('停下来小图不压着阿蓬；到站的小图是真的站图，没图那一站写站名', () => walk({}, async (p, r) => {
       const [x, y] = r.at[S.N - 1], pet = [x - 82 * .3, y - 82 * .8, x + 82 * .3, y]; r.box.forEach((q, i) => assert.ok(Math.min(q[2], pet[2]) <= Math.max(q[0], pet[0]) + 1 || Math.min(q[3], pet[3]) <= Math.max(q[1], pet[1]) + 1, `停下来第 ${i + 1} 站的小图压着阿蓬`))
       assert.equal(await p.at(() => window.FLY.job().pics.filter((im) => /\/pic\//.test(im.src) && im.naturalWidth).length), S.N - 1)
@@ -38,5 +40,5 @@ module.exports = (only) => test(`结局路线图（${only === 'done' ? '走完�
     t.test('片子的站数和这条线对不上：走抽象路线，照样演', async () => { const r = await walk({ files: { ...files, 'maps/a-camera.json': JSON.stringify(S.camera(S.N - 1)) } }); assert.equal(r.credit, false); assert.equal(r.at.length, S.N) }),
     t.test('不带线那张没下来、配色不对：走抽象路线，照样演', async () => { for (const o of [{ files: { ...files, 'maps/a-map.jpg': 404 } }, { pal: 'red' }]) assert.equal((await walk(o)).credit, false) }),
   ]
-  await Promise.all(only === 'done' ? done() : rest())
+  await Promise.all(({ done, size }[only] || rest)())
 })

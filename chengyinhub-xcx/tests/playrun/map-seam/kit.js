@@ -1,7 +1,7 @@
 'use strict'
 // 结局后的路线图：点「收下纪念」0.1 秒内就动；走的时候、收拢的时候一次都不许解图、传图、编着色器、读回画布、开离屏画布。
 // 真的总控、结局、路线图、护照在无头浏览器里连着走，时间是假的。late：点得早，底还没备好。
-// 全套跑满四分钟多，按用例分成 map-*.test.js 几份同时跑。
+// 一条用例一份 map-*.test.js：CI 没有显卡，两条挤一份会超过 240 秒。
 //   node --test tests/playrun/map-seam/*.test.js        MAP_XCX=别的那份 chengyinhub-xcx 就能拿老代码跑
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib')
 let chromium = null; try { chromium = require('playwright').chromium } catch (e) { /* 没装就跳过 */ }

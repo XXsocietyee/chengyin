@@ -437,10 +437,8 @@ function methods() {
     _unmaskExit() {
       if (!this._masked()) return false;
       this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }, () => {
-        // 逻辑层没有帧回调时，按 60Hz 留足 17ms。
-        const back = () => { if (!this._playLeft && !pageGone(this)) this.goBackDetail(); };
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(back);
-        else setTimeout(back, 17);
+        // 逻辑层没有帧回调，按 60Hz 留足 17ms。
+        setTimeout(() => { if (!this._playLeft && !pageGone(this)) this.goBackDetail(); }, 17);
       });
       return true;
     },
