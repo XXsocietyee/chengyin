@@ -198,9 +198,9 @@ test('底图迟到不撑开已排好的无图卡，换站再按可用底图出�
 })
 
 // 走普通故事跳过开场时原有的清单请求和底图预取，保留回调以模拟慢网。
-async function prefetch(r) {
+async function prefetch(r, on = false) {
   const { p, L, dice } = r
-  dice.on = false
+  dice.on = on
   p._flyFor = null
   p._look = { style: dice.look.toUpperCase() }
   p._briefBg = p._maybeLeg = () => {}
@@ -252,4 +252,96 @@ test('窄屏地图按较矮的比例取景，针尖居中，保留署名', async
   r.saves[0].success({ tempFilePath: 'small.png' })
   await tick()
   assert.deepEqual(r.pictures(), ['small.png'])
+})
+
+// 预取完成与滚动互相独立。图片到达后不再手动触发布局。
+async function slow(on = false, lead = false) {
+  const r = setup()
+  if (lead) r.dice.seat = null
+  const { arrive } = await prefetch(r, on)
+  const selector = lead ? '#diceLead' : '#dc-4'
+  let eye, measure, disconnected = false
+  wx.nextTick = queueMicrotask
+  wx.getWindowInfo = () => ({ windowWidth: 390, windowHeight: 844 })
+  r.p.createIntersectionObserver = () => ({
+    relativeToViewport() { return this },
+    observe(id, cb) { if (id === selector) eye = cb },
+    disconnect() { disconnected = true }
+  })
+  r.p.createSelectorQuery = () => ({
+    select(id) { assert.equal(id, selector); return this },
+    boundingClientRect() { return this },
+    exec(cb) { measure = cb }
+  })
+  r.enter()
+  await tick()
+  assert.deepEqual(r.pictures(), [])
+  const rect = top => ({ top, bottom: top + 140, height: 140, width: 350 })
+  return { ...r, arrive, disconnected: () => disconnected,
+    seen: () => eye?.({ intersectionRatio: .01, boundingClientRect: rect(843) }),
+    reply: top => measure?.([top == null ? null : rect(top)]) }
+}
+
+test('迟到的真实底图：两种故事的章首、正文在屏下且没露过时各出一张', async () => {
+  for (const on of [false, true]) for (const lead of [false, true]) {
+    const r = await slow(on, lead)
+    r.arrive()
+    await tick()
+    r.reply(860)
+    await tick()
+    assert.equal(r.saves.length, 1)
+    r.saves[0].success({ tempFilePath: 'late.png' })
+    await tick()
+    r.enter()
+    await tick()
+    assert.deepEqual(r.pictures(), ['late.png'])
+    assert.equal(r.canvases.length, 1)
+    assert.ok(r.disconnected())
+    r.p.onUnload()
+  }
+})
+
+test('迟图不能撑开已露过、测量中滑入、屏上、上方或量不到的站卡', async () => {
+  for (const how of ['seen', 'during', 'partial', 'above', 'unknown', 'lock', 'exit']) {
+    const r = await slow()
+    if (how === 'seen') r.seen()
+    r.arrive()
+    await tick()
+    if (how === 'during') r.seen()
+    if (how === 'exit') r.p.onUnload()
+    if (how === 'lock') r.n.locked = true
+    r.reply(how === 'unknown' ? null : how === 'partial' ? 843 : how === 'above' ? -220 : 860)
+    await tick()
+    if (how !== 'exit') r.enter()
+    await tick()
+    assert.equal(r.canvases.length, 0, how)
+    assert.deepEqual(r.pictures(), [], how)
+    assert.ok(r.disconnected(), how)
+  }
+})
+
+test('离开主题释放临时文件引用，已排队的预取与导出不能再回写', async () => {
+  for (const how of ['ready', 'export', 'prefetch']) {
+    const r = how === 'prefetch' ? await slow() : setup()
+    if (how !== 'prefetch') {
+      r.enter()
+      await tick()
+      assert.equal(r.saves.length, 1)
+      if (how === 'ready') {
+        r.saves[0].success({ tempFilePath: 'station.png' })
+        await tick()
+        assert.deepEqual(r.pictures(), ['station.png'])
+      }
+    }
+    const files = r.p._stationPics?.files
+    r.p.onUnload()
+    if (how === 'prefetch') r.arrive()
+    if (how === 'export') r.saves[0].success({ tempFilePath: 'late.png' })
+    await tick()
+    assert.ok(!files?.size && !r.p._stationPics && !r.p._bareStation, how)
+    assert.ok(!r.p._flyLocal, how)
+    assert.deepEqual(r.pictures(), [], how)
+    assert.ok(r.canvases.every(c => c.height === 1 && c.width === 1))
+    if (how === 'prefetch') assert.ok(r.disconnected())
+  }
 })
