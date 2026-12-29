@@ -281,6 +281,13 @@ function methods(deps) {
         }
         if (res.code == 200 && res.data) {
           if (this.data.themeBag.scope === 'TEAM') return false;
+          // 普通个人背包没有掷骰局的 accepts 检查。迟到的旧快照不能撤销已确认的领取或消耗。
+          if (!bag && !dice && !this.data.carol && bagSession(this)) {
+            const session = bagSession(this), view = res.data, last = this._themeRaw;
+            if (bagId(view.sessionId) !== session || !Number.isSafeInteger(view.version)
+                || view.version < (this._routeState?.version || 0)
+                || (bagId(last?.sessionId) === session && view.version < last.version)) return false;
+          }
           if (!bag && dice) {
             if (this._isPlayAccountCurrent && !this._isPlayAccountCurrent()) return false;
             bag = inventory(this, false, null, bagId(res.data.sessionId));
