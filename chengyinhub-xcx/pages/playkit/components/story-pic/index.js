@@ -4,6 +4,8 @@ const M = require('./model.js')
 const D = require('./draw.js')
 const SKY = require('./sky.js')
 const NEAR = 300   // 离屏 300px 内就备好,进屏时已经接上
+// 两次量框可能分别晚到。原生回调只持有这次查询，离屏后断开组件。
+const reply = (job, part) => r => job.receive?.(part, r && r[0])
 
 Component({
   properties: {
@@ -30,6 +32,7 @@ Component({
     ready() { this.triggerEvent('act', { type: 'pic-on', payload: { id: this._id } }); this._watch() },   // 列表里的图随时会新建：每张自己报到，页面回 link()
     detached() {
       this._gone = true
+      this._cancelMeasure()
       this._forgetCover()
       if (this._io) { this._io.disconnect(); this._io = null }
       this._halt()
@@ -59,7 +62,7 @@ Component({
     },
     _halt() {
       if (this._stop) { clearTimeout(this._stop); this._stop = 0 }
-      if (this._late && !this._must) { clearTimeout(this._late); this._late = 0; wx.worklet.cancelAnimation(this._g.p) }   // 合到一半手又动了：停在这里接着跟手
+      if (this._late && (!this._must || this._gone)) { clearTimeout(this._late); this._late = 0; wx.worklet.cancelAnimation(this._g.p) }   // 强制揭满只在卸载时打断
     },
     /** 停住了。没揭开的再量一次：正文在上面加了、收了，记着的位置可能是旧的 */
     _sit() {
@@ -121,27 +124,37 @@ Component({
         if (this._gone) return
         this._near = r.intersectionRatio > 0
         if (this._near) { this._drive(); this._note(); return }
+        this._cancelMeasure()
         if (this.data.go) this.setData({ go: '' })
         if (this._sky) { this._halt(); this._unbindWins(); this._stopDrift() }   // 看不见就停；进度留着，回来接着
       })
     },
+    _cancelMeasure() {
+      if (this._measure) this._measure.receive = null
+      this._measure = null
+    },
     /** 量一次框和滚动区,接上驱动。只在进屏、换图、换外观、relink 时走,滚动中不走 */
     _drive() {
+      this._cancelMeasure()
       if (this._gone || !this.properties.show) return
       const open = this.data.open
       if (this._sky && !this._top) { if (!open) this._onFull(); return }   // 没接线就没有滚动位置:直接露出来
       if (open && (this.properties.reduced || this.data.fit || !this._host)) return
-      const tok = this._tok = (this._tok || 0) + 1
+      const job = this._measure = {}
       let me = null, box = null, wait = this._host ? 2 : 1
-      const got = () => {
-        if (--wait || this._gone || tok !== this._tok || !me || !me.height) return
+      job.receive = (part, rect) => {
+        if (part === 'box') box = rect
+        else me = rect
+        if (--wait) return
+        this._cancelMeasure()
+        if (!me || !me.height) return
         if (!box || !box.height) box = { top: 0, height: (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight, scrollTop: 0 }
         const y0 = this._y0 = me.top - box.top + (box.scrollTop || 0)
         if (!this._first) { this._first = true; if (!open && this._host && this._host._dicePicCrowd && this._host._dicePicCrowd(this, box.height)) { this._onFull(); return } }
         if (this._sky) { this._bindSky(y0, me.height, box.height); this._seat(box) } else this._bindWeb(y0, me.height, box)
       }
-      if (this._host) this._host.createSelectorQuery().select(this._scroll).fields({ rect: true, size: true, scrollOffset: true }).exec((r) => { box = r && r[0]; got() })
-      this.createSelectorQuery().select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
+      if (this._host) this._host.createSelectorQuery().select(this._scroll).fields({ rect: true, size: true, scrollOffset: true }).exec(reply(job, 'box'))
+      this.createSelectorQuery().select('.sp').boundingClientRect().exec(reply(job, 'image'))
     },
     _bindWeb(y0, h, box) {
       const slow = !this.properties.reduced && !this.data.fit && !!this._host && !!this.id && typeof this._host.animate === 'function'

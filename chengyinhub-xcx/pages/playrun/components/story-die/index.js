@@ -19,8 +19,8 @@ Component({
     detached() { this._live = false; this._unwatch(); clearTimeout(this._hintT); clearTimeout(this._doneT); clearTimeout(this._growT); clearTimeout(this._seenT); },
   },
   pageLifetimes: {
-    hide() { this._seeDie(false); },
-    show() { if (this._live && this._ready) this._watch(true); },
+    hide() { this._hidden = true; this._unwatch(); this._seeDie(false); },
+    show() { this._hidden = false; if (this._live && this._ready) this._watch(true); },
   },
   observers: {
     'show, look, pal, pet, reduced, data'() { if (this._live) this._sync(); },
@@ -72,21 +72,27 @@ Component({
     _watch(again) {
       this._unwatch();
       const v = this.data.v;
-      if (!v || !v.slot) return;
+      if (this._hidden || !v || !v.slot) return;
+      // disconnect 前排队的回调也可能晚到，不能留住旧组件、重启示范。
+      const eye = this._eye = { owner: this };
       if (again) this._hint.on = null;
       if (v.kind === 'end') {
         const io = this.createIntersectionObserver({ thresholds: RATIOS });
-        io.relativeToViewport().observe('.sd-end__run', (r) => this._roll(r.intersectionRatio));
+        io.relativeToViewport().observe('.sd-end__run', (r) => eye.owner?._roll(r.intersectionRatio));
         this._ios = [io];
         return;
       }
       const near = this.createIntersectionObserver({ thresholds: [0, 1] });
-      near.relativeToViewport({ top: -130, bottom: -220 }).observe('.sd__die', (r) => { if (r.intersectionRatio > 0.98) this._seen(); });
+      near.relativeToViewport({ top: -130, bottom: -220 }).observe('.sd__die', (r) => { if (r.intersectionRatio > 0.98) eye.owner?._seen(); });
       const any = this.createIntersectionObserver({ thresholds: [0, 1] });
-      any.relativeToViewport().observe('.sd__die', (r) => this._seeDie(r.intersectionRatio > 0.98));
+      any.relativeToViewport().observe('.sd__die', (r) => eye.owner?._seeDie(r.intersectionRatio > 0.98));
       this._ios = [near, any];
     },
-    _unwatch() { (this._ios || []).forEach((io) => io.disconnect()); this._ios = null; },
+    _unwatch() {
+      if (this._eye) this._eye.owner = null;
+      this._eye = null;
+      (this._ios || []).forEach((io) => io.disconnect()); this._ios = null;
+    },
     _seen() {
       if (this._told1 || !this.data.v || this.data.v.slot !== 'idle') return;
       this._told1 = true;
