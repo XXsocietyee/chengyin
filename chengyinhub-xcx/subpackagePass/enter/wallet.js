@@ -202,7 +202,7 @@ function create(page) {
     clear()
     doing = key()
     const mine = turn, s = item().wEnter
-    pack('run').then(() => pack('play'))
+    Promise.all([pack('run'), pack('play')])
     early({ style: s, who: current(), kit: R.kit(s), pal: palOf(item().wLook) })
     timer = setTimeout(() => {
       if (mine !== turn) return
@@ -236,7 +236,7 @@ function create(page) {
         if (!heat && !A.warmed && t > shown.kit.STAY - 400) heat = warm(() => new Promise((f) => raf(f)))
         return A.warmed
       }
-      if (!ask) ask = pack('run').then(() => pack('play')).then(() => { ask = null })   // 没取到就接着再取
+      if (!ask) ask = Promise.all([pack('run'), pack('play')]).then(() => { ask = null })   // 没取到就接着再取
       if (now() > o.by && game && !bad) { bad = true; game.back() }   // 一直没到：票飞回原处
       return false
     }
@@ -337,7 +337,8 @@ function create(page) {
     const state = (sessionId) => ask(({ success, miss }) => app.sendRequest({ url: '/api/play/check/run/state', method: 'GET', data: { topicId, sessionId, pet: current() }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
     record.nodes = nodes
     record.state = nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId && live() ? state(s.sessionId) : null })
-    pack('run').then(() => pack('play'))
+    pack('run')
+    if (!wait || !wait.short) pack('play')   // 短版换页已在等正文，追加票时不再叫一次
   }
   /** 票夹此刻的样子，画成一张 */
   async function still(cancelled) {

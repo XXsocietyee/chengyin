@@ -31,7 +31,7 @@ async function warm(rest) {
 async function fetch(json) {
   const { early, palOf } = require('./stuff.js'), look = lookOf(json)
   early({ style: look, who: require('../../utils/pet-choice.js').current(), kit: require('./run.js').kit(look), pal: palOf(json) })
-  if (await pack('run')) await pack('play')
+  await Promise.all([pack('run'), pack('play')])
 }
 /** look_json → 哪一套，和票夹页的 lookStyle 一个口径 */
 function lookOf(json) {
