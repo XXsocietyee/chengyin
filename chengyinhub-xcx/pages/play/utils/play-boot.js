@@ -104,6 +104,7 @@ function left(page) {
   const eye = page._castEye;
   page._castEye = page._castPending = null;
   if (eye) { try { eye.disconnect(); } catch (e) { /* 节点已拆 */ } }
+  if (page._tailSet) page._tailOff();
   if (page._skyOff) page._skyOff();
   if (page._readingOff) page._readingOff();
 }
