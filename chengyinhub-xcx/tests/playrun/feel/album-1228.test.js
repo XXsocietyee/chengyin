@@ -68,3 +68,30 @@ test('相册侧卡纵向划走和系统取消后补来的 tap 不翻页，下一
   await a.wait(500)
   assert.equal(a.line(), '照片1')
 })
+
+for (const reducedMotion of [true, false]) test('整屏相册同方向连点只翻一页，反向立即回原图，减弱动态 ' + reducedMotion, async t => {
+  const env = createEnv({ root: path.resolve(__dirname, '../../..') })
+  const images = ['a', 'b', 'c', 'd'].map(url => ({ url }))
+  const a = env.make('pages/playkit/components/playkit-album/index', { show: true, images, reducedMotion })
+  t.after(() => a.destroy())
+  // 测试宿主没有父组件，补上整屏玩法的标记。
+  // 宿主按 JS 求值，空的 gres.ok 需要空对象。
+  a.self.setData({ fullPlay: true, gres: {} })
+  const tap = name => a.tap(a.find(n => n.at.bindtap === name)[0])
+  const photo = () => a.find(n => n.tag === 'image' && n.at.src)[0].at.src
+  for (const [name, url] of [['onNext', 'b'], ['onPrev', 'a']]) {
+    tap(name)
+    assert.equal(photo(), url)
+    await env.clock.wait(75)
+    tap(name)
+    assert.equal(photo(), url)
+  }
+  await env.clock.wait(500)
+  tap('onPrev')
+  assert.equal(photo(), 'd')
+  a.props({ show: false })
+  a.props({ show: true })
+  a.self.setData({ gres: {} })
+  tap('onPrev')
+  assert.equal(photo(), 'd')
+})
