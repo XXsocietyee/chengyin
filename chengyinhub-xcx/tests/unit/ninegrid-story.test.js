@@ -1,0 +1,99 @@
+'use strict'
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const xml = require('node:fs').readFileSync(require.resolve('../../pages/play/index.wxml'), 'utf8')
+const editor = require('../../pages/publish/utils/publish/pro-editor-story')
+const trail = require('../../pages/play/utils/chapter-trail')
+let page
+global.Page = config => { page = config }
+global.getApp = () => ({ globalData: {}, getUserID: () => 1, sendRequest() {} })
+global.wx = {
+  getSystemInfoSync: () => ({ windowWidth: 320, windowHeight: 568 }),
+  getStorageSync() {}, setStorageSync() {}, removeStorageSync() {}, showToast() {},
+  nextTick: fn => fn(),
+}
+require('../../pages/play/index')
+const continuous = require('../../pages/play/utils/story-continuous')
+const photos = Array.from({ length: 9 }, (_, i) => ({ url: '/' + i + '.jpg' }))
+const block = { type: 'gallery', layout: 9, key: 'nine', images: photos, altText: '一组' }
+
+function show(blocks, on, extra) {
+  const p = { ...page, data: structuredClone(page.data), measureChapter() {},
+    setData(patch, done) {
+      for (const [k, v] of Object.entries(patch)) {
+        const keys = k.replace(/\[(\d+)\]/g, '.$1').split('.')
+        const last = keys.pop()
+        keys.reduce((o, key) => o[key] ??= {}, this.data)[last] = v
+      }
+      done?.call(this)
+    },
+  }
+  Object.assign(p.data, { chapter: { id: 1, blocks }, lookOn: true, reducedMotion: true }, extra)
+  p.data.dice.on = on
+  if (on) p.data.order = 'read' // 已经走完掷骰、分点和路线，进入阅读
+  p.openChapterFull()
+  return p
+}
+
+for (const dice of [false, true]) {
+  test('编辑上送到故事流，九图只占一个段落，点中间图可翻全组，掷骰 ' + dice, () => {
+    const chapter = editor.materializeChapter({ name: '练习', nodes: [], blocks: [block, { type: 'divider', key: 'd' }] })
+    const payload = JSON.parse(JSON.stringify(editor.toPayloadChapter(chapter)))
+    const p = show(payload.blocks, dice, { isPreview: !dice })
+    const rows = p.data.chapterParas
+    assert.deepEqual(rows.map(b => b.kind), ['grid', 'divider'])
+    assert.deepEqual(rows[0].urls, photos.map(b => b.url))
+    assert.equal(rows[0].altText, '一组')
+    const tile = xml.match(/<view [^>]*class="story-grid__cell"[^>]*>/)?.[0]
+    assert.ok(tile)
+    assert.deepEqual(rows[0].slots, photos.map((_, k) => ({ k })))
+    assert.match(tile, /wx:for="{{item.slots}}" wx:for-item="slot" wx:key="k"/)
+    const handler = tile.match(/catchtap="(\w+)"/)[1]
+    const dataset = {}
+    for (const [, key, expr] of tile.matchAll(/data-(\w+)="{{([\w.\[\]]+)}}"/g)) {
+      dataset[key] = expr.replace('[slot.k]', '.4').split('.').reduce((v, k) => v[k], { item: rows[0] })
+    }
+    let seen
+    wx.previewImage = args => { seen = args }
+    p[handler]({ currentTarget: { dataset } })
+    assert.equal(seen.current, photos[4].url)
+    assert.deepEqual(seen.urls, rows[0].urls)
+    const path = 'chapterParas[0]'
+    p._imgFar({ p: path, u: '/stale', far: 1 })
+    assert.ok(!rows[0].far)
+    p._imgFar([{ p: path, u: photos[0].url, far: 1 }])
+    assert.equal(rows[0].far, true)
+    p._imgFar({ p: path, u: photos[0].url, far: 0 })
+    assert.equal(rows[0].far, false)
+  })
+}
+
+test('少图排紧，前章同版式，单图、无标记组和相册维持旧结构', () => {
+  const partial = { ...block, images: [photos[0], null, { url: '' }, ...photos.slice(2, 5)] }
+  const rows = continuous.chapterItems({ blocks: [partial, { ...block, layout: undefined }] })
+  assert.equal(rows[0].kind, 'grid')
+  assert.deepEqual(rows[0].urls, ['/0.jpg', '/2.jpg', '/3.jpg', '/4.jpg'])
+  assert.equal(rows.filter(b => b.kind === 'image').length, 9)
+  const legacy = show([{ ...block, layout: 1, images: [photos[0]] }, { type: 'dream', images: [photos[1]] }], false)
+  assert.deepEqual(legacy.data.chapterParas.map(b => b.kind), ['image', 'dream'])
+  assert.equal(legacy.data.chapterParas[0].altText, '一组')
+  assert.equal(show([block], false, { carol: true }).data.chapterParas.filter(p => p.kind === 'image').length, 9)
+})
+
+test('只有九宫格也可读，站后九宫格不被跳章，空组不拦路', () => {
+  assert.equal(trail.hasReadableStory([block]), true)
+  assert.equal(trail.hasTrailingContent([{ type: 'node', nodeId: 1 }, block]), true)
+  assert.equal(trail.hasReadableStory([{ ...block, images: [] }]), false)
+})
+
+test('整组共享一处模板，离屏与断网仍保留方格，读屏逐张报序号', () => {
+  const template = xml.match(/<template name="photoGrid">([\s\S]*?)<\/template>/)?.[1]
+  assert.equal(xml.match(/is="photoGrid"/g)?.length, 2)
+  const [prior, current] = xml.split('wx:for="{{plim.head(chapterParas, paraLimit)}}"')
+  assert.match(prior, /is="photoGrid" data="{{item, path: 'chapterPrior\[/)
+  assert.match(current, /is="photoGrid" data="{{item, path: 'chapterParas\[/)
+  assert.match(template, /!imgOff && !item\.far && !netOff/)
+  assert.match(template, /img\.fit\(item\.urls\[slot\.k\], imgCtx, gridSize, true\)/)
+  assert.match(template, /aria-label="[^"]*index \+ 1[^"]*item\.urls\.length/)
+  assert.match(template, /lazy-load="true"/)
+})
