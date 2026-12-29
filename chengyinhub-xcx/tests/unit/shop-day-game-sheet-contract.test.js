@@ -72,12 +72,12 @@ function assertBackendHasGameKinds(ctrl) {
 
 test('探店日商家页:扫码后体验层契约(游戏/任务卡两态,进店前不弹)', () => {
   assertGameSheetContract(
-    read('pages/play/merchant/index.js'),
+    read('pages/play/merchant/index.js') + read('subpackagePass/play/lazy/merchant-proof.js'),
     read('pages/play/merchant/index.wxml'))
 })
 
 test('mutation 负控:摘掉进店闸时契约确实变红', () => {
-  const js = read('pages/play/merchant/index.js')
+  const js = (read('pages/play/merchant/index.js') + read('subpackagePass/play/lazy/merchant-proof.js'))
     .replace('if (!node || !node.arrived || node.done) return', 'if (!node) return')
   assert.throws(() => assertGameSheetContract(
     js, read('pages/play/merchant/index.wxml')), assert.AssertionError)
