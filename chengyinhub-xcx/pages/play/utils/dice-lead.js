@@ -51,18 +51,55 @@ function pick(d) {
   if (d.nextNode) return mine.find(n => same(n.nodeId, d.nextNode.nodeId)) || null
   return mine.find(placed) || mine.find(visible) || null
 }
+// 只在等路线底图时记一次露面。底图就绪时重量，测量期间滑入也不再改高度。
+function waitForMap(page, host, m) {
+  const wait = page._bareStation = { host }
+  if (!page.createIntersectionObserver || !page.createSelectorQuery) return
+  const selector = m.lead ? '#diceLead' : '#dc-' + m.id
+  const current = () => page._bareStation === wait && !page._playLeft && !page._playDisposed
+  const start = () => {
+    if (!current()) return
+    const eye = page.createIntersectionObserver({ thresholds: [0, .001] })
+    wait.stop = () => {
+      eye.disconnect()
+      wait.stop = wait.ready = null
+    }
+    eye.relativeToViewport().observe(selector, r => {
+      if (r?.intersectionRatio > 0 || r?.boundingClientRect?.bottom <= 0) wait.stop?.()
+    })
+    wait.ready = () => {
+      if (!current() || !wait.stop) return
+      wait.ready = null
+      page.createSelectorQuery().select(selector).boundingClientRect().exec(rows => {
+        if (!current() || !wait.stop) return
+        wait.stop()
+        const rect = rows?.[0], h = wx.getWindowInfo?.().windowHeight
+        if (!(h > 0 && rect?.top >= h && rect.bottom > rect.top)) return
+        const n = pick(page.data)
+        if (!same(n?.nodeId, m.id) || !same(n.chapterId, m.ch) || pending(page)) return
+        page._bareStation = null
+        page._leadLay()
+      })
+    }
+    if (page._flyLocal) wait.ready()
+  }
+  if (wx.nextTick) wx.nextTick(start)
+  else Promise.resolve().then(start)
+}
+
 // 章首和正文交接只换宿主。图只跟随已公开的当前站，不给往章、完成卡或抽象路线配图。
 function picture(page, m) {
   const d = page.data, L = page._flyLayout, src = page._flyLocal
-  if (!m?.pin || m.done || m.covered || !d.modern || !d.chapterFull || d.diceReview || page._chapterReadCursor) return
-  // 首次排版时还没有可用的本地底图，这张卡就保持原高。
+  if (page._playLeft || page._playDisposed || !m?.pin || m.done || m.covered || !d.modern || !d.chapterFull || d.diceReview || page._chapterReadCursor) return
   const host = [d.topicId, m.ch, m.id, !!m.lead].join('/')
-  if (!L?.baked || !L.img || !L.dll || !src || !same(page._flyFor, d.topicId)) {
-    page._bareStation = host
+  if (page._bareStation?.host === host) return
+  page._bareStation?.stop?.()
+  page._bareStation = null
+  if (!src) {
+    if (!L || L.baked && L.img && L.dll) waitForMap(page, host, m)
     return
   }
-  if (page._bareStation === host) return
-  page._bareStation = null
+  if (!L?.baked || !L.img || !L.dll || !same(page._flyFor, d.topicId)) return
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
   const narrow = !!on && wx.getWindowInfo?.().windowWidth <= 320
   const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
