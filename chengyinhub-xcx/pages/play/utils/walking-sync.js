@@ -48,7 +48,7 @@ function isBearingAligned(heading, targetBearing, tolerance) {
   return angleDiffDeg(h, tb) <= (tol !== null && tol > 0 ? tol : 55);
 }
 
-function parseCorridorBeats(raw) {
+function parseCorridorBeats(raw, includeVoiceSource) {
   let list = raw;
   if (typeof list === 'string') {
     try { list = JSON.parse(list); } catch (e) { list = []; }
@@ -94,6 +94,7 @@ function parseCorridorBeats(raw) {
       cooldownSec: cd !== null && cd >= 0 ? Math.min(cd, 3600) : DEFAULT_COOLDOWN_SEC,
       minAccuracyM: acc !== null && acc > 0 ? acc : DEFAULT_MIN_ACCURACY_M,
       castId: CAST_ID.test(castId) ? castId : '',
+      ...(includeVoiceSource === true && b.aiVoice === true ? { aiVoice: true } : {}),
       once: b.once !== false,
     };
   }).filter(Boolean);
@@ -139,7 +140,7 @@ function inScope(b, target, done) {
 
 function createWalkingSync(opts) {
   const o = opts || {};
-  let beats = parseCorridorBeats(o.beats);
+  let beats = parseCorridorBeats(o.beats, o.includeVoiceSource);
   const fired = new Set((Array.isArray(o.fired) ? o.fired : []).map(String));   // 存档里已播过的(once)
   const inside = new Set();      // once:false 的 beat 播过且人还在圈里:出圈才能再播
   const landIn = new Map();      // LANDMARK + dwellSec:id → { since, n }(连续 2 个读数在圈内且累计够秒数)
@@ -154,7 +155,7 @@ function createWalkingSync(opts) {
   }
 
   function setBeats(raw, firedIds) {
-    beats = parseCorridorBeats(raw);
+    beats = parseCorridorBeats(raw, o.includeVoiceSource);
     fired.clear();
     (Array.isArray(firedIds) ? firedIds : []).forEach((id) => fired.add(String(id)));
     clearRun();

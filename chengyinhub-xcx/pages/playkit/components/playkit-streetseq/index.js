@@ -161,9 +161,10 @@ Component({
       this.setData({ walking: true });
       this._send('submit', D.streetPayload(this._st, this.data.sensor));
     },
-    onHold() {
+    onHold(e) {
       if (!this._got || (this.data.art && (!this.data.sensor || !this.data.show || this._sending ||
           this.data.holding || !this._ready() || this._st.length >= this.data.k.length))) return;
+      this._holdAt = e?.touches?.[0];
       this.setData({ holding: true });
       this._holdT = setTimeout(() => {
         this.setData({ holding: false });
@@ -171,7 +172,15 @@ Component({
         this._push({ deg: this._deg });
       }, (+this.data.k.holdSeconds || 0) * 1000);
     },
-    onRelease() { clearTimeout(this._holdT); if (this.data.holding) this.setData({ holding: false }); },
+    onRelease(e) {
+      if (e?.type === 'touchmove') {
+        const a = this._holdAt, b = e.touches?.[0];
+        if (a && b && Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) <= 10) return;
+      }
+      this._holdAt = null;
+      clearTimeout(this._holdT);
+      if (this.data.holding) this.setData({ holding: false });
+    },
     onCompass() {
       if (!this.data.art || !this.data.show || this.data.k.mode !== 'heading' || this.data.sensor ||
           this._st?.length || this._sending || !this._ready()) return;
