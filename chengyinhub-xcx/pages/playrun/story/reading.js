@@ -36,8 +36,18 @@ function dropHero(page) {
 }
 
 const methods = {
+  _inkPause() {
+    if (this._inkT) { clearInterval(this._inkT); this._inkT = 0; this._inkIdle = true }
+    clearInterval(this._firstT); this._firstT = 0
+  },
+  _inkResume() {
+    if (this._themeHidden || this._playDisposed || this._playLeft || !this.data.chapterFull || this.data.chapterGate?.show) return
+    if (this._firstWait && !this._firstT) this._firstGo(this._firstText)
+    if (this._inkIdle) this._inkWatch()
+  },
   _readingOff() {
-    clearInterval(this._inkT); clearInterval(this._firstT)
+    this._inkPause()
+    this._inkIdle = this._firstWait = false
     clearTimeout(this._penT); clearTimeout(this._narrOnT)
     if (this._inkTimers) { this._inkTimers.forEach(clearTimeout); this._inkTimers.clear() }
     dropHero(this)
@@ -95,13 +105,18 @@ const methods = {
   /** Skyline 的观察器会漏报（story-sky.js 的 z29、z32）：在屏上两秒还没轮到它写、也没有笔在写，就直接给出整段。宁可不演，不能空着 */
   _inkWatch() {
     if (this._inkT) return
+    this._inkIdle = !!this._themeHidden
+    if (this._inkIdle) return
     const age = {}; let blind = 0
     this._inkT = setInterval(() => {
       const d = this.data, L = d.chapterParas || [], left = L.map((p, i) => i).filter((i) => L[i].ink && L[i].chars && !L[i].in)
       if (this._playDisposed || !left.length) { clearInterval(this._inkT); this._inkT = 0; return }
-      if (!d.chapterFull || (d.chapterGate || {}).show || this._firstWait || this._landWait || d.chEnter || Date.now() < (this._penFree || 0)) return
+      if (!d.chapterFull || d.chapterGate?.show) return this._inkPause()
+      if (this._firstWait || this._landWait || d.chEnter || Date.now() < (this._penFree || 0)) return
       const seen = this._skySeen || {}, on = left.filter((i) => seen['chapter-block-' + L[i].i])
       blind = Object.keys(seen).length ? 0 : blind + 1
+      // 还有字，但全在屏外。等观察器或滑停补量再启动，观察器完全漏报时保留三秒兜底。
+      if (!blind && !on.length) { clearInterval(this._inkT); this._inkT = 0; this._inkIdle = true; return }
       const late = blind > 2 ? left : on.filter((i) => (age[L[i].i] = (age[L[i].i] || 0) + 1) > 2)
       if (late.length) this._inkPlain(late)
     }, WATCH_MS)
@@ -111,12 +126,15 @@ const methods = {
     clearInterval(this._firstT)
     let still = 0
     this._firstWait = true
+    this._firstText = text
+    if (this._themeHidden) { this._firstT = 0; return }
     this._firstT = setInterval(() => {
       const d = this.data
       if (this._playDisposed) { clearInterval(this._firstT); return }
-      if (!d.chapterFull || (d.chapterGate || {}).show || this._chEnterPending || d.chEnter === 'hold' || d.chEnter === 'arm') { still = 0; return }
+      if (!d.chapterFull || d.chapterGate?.show) return this._inkPause()
+      if (this._chEnterPending || d.chEnter === 'hold' || d.chEnter === 'arm') { still = 0; return }
       if (!d.chEnter && (still += POLL_MS) < NO_TITLE_MS) return
-      clearInterval(this._firstT); this._firstWait = false
+      clearInterval(this._firstT); this._firstT = 0; this._firstWait = false; this._firstText = null
       const i = d.chapterParas.findIndex((p) => p.routeAfter && p.text === text), p = d.chapterParas[i]
       if (!p || p.in) return
       this._penBusy(p, i, [], {}); if (p.typedKey) this._markTyped(p.typedKey)
