@@ -403,6 +403,7 @@ if (typeof Component === 'function') Component({
       const go = (dx, dy) => { if (this._attached) done('translate(' + (Math.round(dx * 10) / 10) + 'px, ' + (Math.round(dy * 10) / 10) + 'px) rotate(11deg) scale(0.14)'); };
       if (!page || typeof page.createSelectorQuery !== 'function' || typeof this.createSelectorQuery !== 'function') { go(0, -480); return; }
       page.createSelectorQuery().select('.ptb-bag, .dice-ic').boundingClientRect((bag) => {
+        if (!this._attached) return;
         this.createSelectorQuery().select(from).boundingClientRect((card) => {
           if (!bag || !card || !(bag.width > 0) || !(card.width > 0)) { go(0, -480); return; }
           go(bag.left + bag.width / 2 - (card.left + card.width / 2), bag.top + bag.height / 2 - (card.top + card.height / 2));

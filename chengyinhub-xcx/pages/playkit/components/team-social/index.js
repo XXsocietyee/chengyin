@@ -8,6 +8,23 @@ const toast = require('../../../../utils/toast.js');
 const POLL_MS = 6000;
 const JSON_HEADER = { 'content-type': 'application/json' };
 
+// 请求在后台或拆组件后才返回时，不再持有旧组件，也不能停掉新一轮轮询。
+function readTeam(poll, id, data) {
+  getApp().sendRequest({ url: '/api/team/social/state', method: 'GET', data, hideLoading: true, silentError: true,
+    success(r) {
+      const c = poll.owner;
+      if (!c || id !== c.data.activityId) return;
+      if (c.data.offline) c.setData({ offline: false });
+      c._apply(r || {}); c._solo();
+    },
+    fail(r) {
+      const c = poll.owner;
+      if (!c || id !== c.data.activityId) return;
+      if (r && r.code == 404) { c._idle = true; c._stop(); return; }   // 旧服务没有接口，开下一站再问
+      if (!c.data.offline) c.setData({ offline: true });
+    } });
+}
+
 Component({
   properties: {
     activityId: { type: Number, value: 0 },
@@ -30,7 +47,10 @@ Component({
       const layer = layerOf(v, open);
       if (layer !== this._layer) this.triggerEvent('layer', { layer: this._layer = layer });
     },
-    _stop() { if (this._t) { clearInterval(this._t); this._t = null; } },
+    _stop() {
+      if (this._poll) { this._poll.owner = null; this._poll = null; }
+      if (this._t) { clearInterval(this._t); this._t = null; }
+    },
     _restart() {
       this._stop();
       if (!(this.data.activityId > 0)) { this._state = null; this._view({ show: false }); return; }
@@ -52,9 +72,8 @@ Component({
       const id = this.data.activityId;
       // 轮询:不弹 toast(6 秒一次会刷屏),读失败在面板里写一行「队伍状态稍后更新」,下一轮读到就收;不在队伍由回包 available=false 停轮询
       const data = this.data.open ? { activityId: id, progress: 1 } : { activityId: id };
-      getApp().sendRequest({ url: '/api/team/social/state', method: 'GET', data, hideLoading: true, silentError: true,
-        success: (r) => { if (id === this.data.activityId) { if (this.data.offline) this.setData({ offline: false }); this._apply(r || {}); this._solo(); } },
-        fail: (r) => { if (id !== this.data.activityId) return; if (r && r.code == 404) { this._idle = true; this._stop(); return; } /* 后端还没有这个接口(回退到旧 jar):停轮询,开下一站再问一次 */ if (!this.data.offline) this.setData({ offline: true }); } });
+      const poll = this._poll || (this._poll = { owner: this });
+      readTeam(poll, id, data);
     },
     /** 服务端答「不在队伍」就停轮询;请求失败不算 */
     _solo() {

@@ -2233,7 +2233,7 @@ Page({
     const skyIds = this._skyLineIds(lines, chapterFull);   // Skyline:列表项按需渲染,只量在屏的行(story-sky.js);WebView = null
     let sq = wx.createSelectorQuery().in(this).select('.st-scroll').boundingClientRect();
     if (skyIds) skyIds.forEach((id) => { sq = sq.select('#' + id).boundingClientRect(); }); else sq = sq.selectAll('.st-line').boundingClientRect();
-    sq.exec((r) => {
+    playBoot.measure(this, sq, (r) => {
         const box = r && r[0], list = alignRows(lines, skyIds ? (r || []).slice(1).filter(Boolean) : (r && r[1]) || [], chapterFull);
         if (!box || !list.length) return;
         if (chapterFull !== that.data.chapterFull
@@ -5218,9 +5218,10 @@ Page({
   goBackDetail() {
     if (!this.data.nodeFailure && this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
+    const topicId = this.data.topicId;
     releaseNativeBackGuards(() => {
       if (getCurrentPages().length > 1) wx.navigateBack();
-      else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
+      else wx.reLaunch({ url: ticketWalletUrl(topicId) });
     });
     playBoot.leaveAgain(this);
   },
