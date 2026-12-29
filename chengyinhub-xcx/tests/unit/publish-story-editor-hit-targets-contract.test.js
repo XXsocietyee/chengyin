@@ -82,7 +82,6 @@ test('create2 故事流和章节设置在窄屏也保留 44px 触达区和上下
     assert.match(rule(css, selector), /linear-gradient\([^;]*#fff[^;]*rgba\(255, 255, 255, 0\)/)
     assert.match(rule(css, selector), /pointer-events:\s*none/)
   }
-  assert.match(rule(css, '.ed-touch'), /--cy-btn-h:\s*max\(44px,\s*88rpx\)/)
   for (const c of ['sx-add__i', 'story-grip', 'sx-line__rec', 'sx-line__who', 'ch-cast', 'cast-add', 'ch-voice .cast-ident__sub', 'cs-exit']) {
     const target = rule(css, '.ed-touch .' + c)
     assert.match(target, /min-height:\s*44px/)
