@@ -187,6 +187,7 @@ function createAir({ world, page, sky = () => false, bank }) {
       key = next; const id = job, style = String(look.style).toUpperCase(), pen = { ink };
       // 图案种子固定，按绘制输入复用，不把主题中无关的网址交给文件检查。
       const cacheKey = name(JSON.stringify([style, look.palette, !!look.dice, look.seed, kind, ink]));
+      const flashKey = top => cacheKey + '|flash|' + top;
       const old = bank && bank.get(cacheKey);
       if (style === 'PAPER') { const { W, H } = env(); put({ k: 'paper', W, H, light: (world.PAPER[String(look.palette || 'DEFAULT').toUpperCase()] || world.PAPER.WHITE).light }); return; }
       const ok = () => { if (id !== job) throw new Error('换了'); };
@@ -195,7 +196,9 @@ function createAir({ world, page, sky = () => false, bank }) {
         try {
           const air = await (style === 'SURVIVAL' ? weather(look, kind, pen, ok) : stardust(look, pen, ok)); ok();
           put(air); await trim(id).catch(() => {}); ok();
-          if (bank && (!sky() || air.k !== 'sky' || cut)) bank.set(cacheKey, { air: cut ? page.data.dice.air : air, cut, top: pen.top });
+          // 顶栏量框早晚交错时，另一种亮度只存闪电文件，仍占原图池的一个名额。
+          if (pen.reuse && air.flash) bank.set(flashKey(pen.top), air.flash);
+          else if (!pen.reuse && bank && (!sky() || air.k !== 'sky' || cut)) bank.set(cacheKey, { air: cut ? page.data.dice.air : air, cut, top: pen.top });
         } catch (e) { if (id === job) clear(); }   // 画不了：静的那张还在
       };
       if (!old) { fresh(); return; }
@@ -203,8 +206,14 @@ function createAir({ world, page, sky = () => false, bank }) {
         if (id !== job) return;
         // 顶栏高度影响闪电的亮度，天和远近两条云仍可直接用。
         if (!sky() && old.air.flash && old.top !== flashTop(old.air.H)) {
-          pen.reuse = old.air;
-          bake();
+          const top = flashTop(old.air.H), flash = bank.get(flashKey(top));
+          const redraw = () => { if (id === job) { pen.reuse = old.air; bake(); } };
+          if (!flash) return redraw();
+          bank.here(flash, redraw, () => {
+            if (id !== job) return;
+            if (top !== flashTop(old.air.H)) return redraw();
+            put({ ...old.air, flash });
+          });
           return;
         }
         if (sky()) used = { ...old, key: cacheKey, by: [next, look, kind, ink] };
