@@ -2,7 +2,7 @@
 // node chengyinhub-xcx/tests/playrun/guard/hands.test.js —— 真外壳 + 十种真题组件，在无头浏览器里用两根假手指走一遍。每一样是一件活，几个浏览器并着做，约半分钟。
 // XCX=别处的 chengyinhub-xcx：拿那一份代码跑同一套（证明改之前会错）。ONLY=order,match：只跑这几种。JOBS=2：开几个浏览器（不写照核数，最多 4）。PART=1/3：只做三份里的第一份，几份加起来一样不少
 // 每种三样，后两样各带一次再来：长按不动照常在手里；第二根落在题上，手里那一下收回去、两根都不算；第二根落在题外面也一样；抬起一根，再按的那根能接着玩。
-const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const os = require('os'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const X = path.resolve(process.env.XCX || path.join(__dirname, '../../..')), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const { buildPage } = require(path.join(X, 'scripts/dice-shot/page.js'));
@@ -51,7 +51,9 @@ async function one(b, [name, how], html, out) {
   const K = KINDS[name];
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = []; p.on('pageerror', (e) => errs.push(e.stack));
   await p.route(/^https?:/, (r) => (/sample\.test/.test(r.request().url()) ? r.fulfill({ body: PIC, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
-  await p.goto('file://' + html[K.v1 ? 1 : 0]); await p.evaluate(HAND);
+  await p.setContent(html[K.v1 ? 1 : 0]);
+  assert.ok(await p.evaluate(() => location.protocol !== 'file:' && typeof window.SHOT?.open === 'function'), '两指用例应在不读取本地文件的页面加载真实组件');
+  await p.evaluate(HAND);
   let bad = '';
   try {
     bad = await p.evaluate(async ([o, src, how]) => {
@@ -89,7 +91,7 @@ async function one(b, [name, how], html, out) {
   out.push([`${name} · ${how}`, bad]); console.log(bad ? `✗ ${name} · ${how}：${bad}` : `✓ ${name} · ${how}`); await p.close();
 }
 (async () => {
-  const html = ['pages/playrun/components/q-shell', 'tests/playrun/v-1'].map((d, i) => { const f = path.join(os.tmpdir(), `guard-${process.pid}-${i}.html`), h = buildPage(path.join(X, d)); fs.writeFileSync(f, h.html || h); return f; });
+  const html = ['pages/playrun/components/q-shell', 'tests/playrun/v-1'].map((d) => { const h = buildPage(path.join(X, d)); return h.html || h; });
   const [part, parts] = (process.env.PART || '1/1').split('/').map(Number), all = Object.keys(KINDS).filter((k) => !ONLY.length || ONLY.includes(k)).flatMap((k) => HOW.map((how) => [k, how]));
   const mine = all.filter((_, i) => i % parts === part - 1), list = mine.slice(), out = [], jobs = Math.min(+process.env.JOBS || Math.min(4, os.cpus().length), mine.length); assert.ok(mine.length, '一样都没挑中');
   await Promise.all(Array.from({ length: jobs }, async () => {
@@ -97,6 +99,6 @@ async function one(b, [name, how], html, out) {
     for (let k = list.shift(); k; k = list.shift()) await one(b, k, html, out);
     await b.close();
   }));
-  html.forEach((f) => fs.unlinkSync(f)); assert.strictEqual(out.length, mine.length, '有的没跑');
+  assert.strictEqual(out.length, mine.length, '有的没跑');
   const bad = out.filter((x) => x[1]).length; console.log(`${out.length} 样，错 ${bad}`); assert.strictEqual(bad, 0);
 })().catch((e) => { console.error(e.message); process.exit(1); });
