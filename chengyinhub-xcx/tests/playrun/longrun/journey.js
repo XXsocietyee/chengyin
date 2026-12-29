@@ -63,7 +63,7 @@ function mountBook(w) {
   w.page.selectComponent = q => q === '#passBook' ? { marks() {} } : find(q)
 }
 
-for (const style of ['paper', 'cyber', 'survival', 'stardust']) for (const result of ['普通', '赢', '输']) {
+module.exports = style => ['普通', '赢', '输'].forEach(result => {
   test(style + ' ' + result + ' 四章八站七种题，走完回票夹、重开回顾', async t => {
     const dice = result !== '普通'
     let world
@@ -199,4 +199,4 @@ for (const style of ['paper', 'cyber', 'survival', 'stardust']) for (const resul
       await b.until(() => b.page.data.showJournal, '故事回看')
     }
   })
-}
+})
