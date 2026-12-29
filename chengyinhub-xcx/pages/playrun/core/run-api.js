@@ -41,7 +41,9 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     return p;
   };
 
-  const landed = (now, { name, params }) => now.enabled && ACTIONS[name].landed(now, params);
+  // 再掷后补点次数会从头数，新骰的补点或结算不能当作旧请求的回执。
+  const sameRoll = (now, { at, rerolls }) => rerolls == null || now?.[at]?.rerolls === rerolls;
+  const landed = (now, { name, params }) => now.enabled && sameRoll(now, params) && ACTIONS[name].landed(now, params);
 
   // 晚到的旧回应不盖掉新的；同一份回执来两次，只报一次
   const take = (next) => {
@@ -69,14 +71,14 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
       return { ok: false, why, run, msg };
     }
     if (!now || !now.enabled) return { ok: false, why: 'off', run: now };
+    if (!sameRoll(now, step.params)) return { ok: false, why: 'conflict', run: now };
     if (landed(now, step)) return { ok: true, run: now };
     return { ok: false, why, run: now, msg };
   };
 
   const post = async (step) => {
     // 重读时另一台手机已经再掷，旧的补点或认了不能补发。
-    const { at, rerolls } = step.params;
-    if (rerolls != null && (!run || !run[at] || run[at].rerolls !== rerolls)) return { ok: false, why: 'conflict', run };
+    if (!sameRoll(run, step.params)) return { ok: false, why: 'conflict', run };
     let body;
     try {
       body = await send(ACTIONS[step.name].url, 'POST', { ...common(), ...step.params }, step);
@@ -160,6 +162,10 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
       return { ok: false, why: verdict(e) === 'login' ? 'login' : 'net', run };
     }
     if (!now || !step || left !== step) return { ok: true, run: now }; // 没有欠着的，或者重读时已经有下文
+    if (now.enabled && !sameRoll(now, step.params)) {
+      left = null;
+      return { ok: false, why: 'conflict', run: now };
+    }
     if (now.enabled && !ACTIONS[step.name].again) return go(step);
     left = null;
     return { ok: false, why: now.enabled ? 'net' : 'off', run: now };

@@ -211,3 +211,27 @@ test('再掷：交这一颗已经再掷过几次，做没做成也按次数认�
   const run = { heals: { hp: 1, sta: 3 } };
   assert.deepEqual([heal.params(run, 'sta'), heal.params(run, 'all'), heal.params(run, 'sta', 2, 1)], [{ what: 'sta', seq: 3 }, { what: 'all', seq: 4 }, { what: 'sta', seq: 2, ball: 1 }]);
 });
+
+for (const op of ['nudge', 'accept']) {
+  for (const offline of [false, true]) {
+    test('另一台再掷后也' + (op === 'nudge' ? '补点' : '认了') + '，不能算旧请求成功' + (offline ? '（恢复网络）' : '（冲突回读）'), async () => {
+      let writes = 0;
+      const api = createRunApi({ topicId: 4, send: async (url, method, data) => {
+        if (method === 'GET') return { code: 200, data: {
+          enabled: true, sessionId: '1', stateVersion: 1 + writes,
+          mid: { rerolls: writes, nudges: writes, final: writes > 0 && op === 'accept' },
+        } };
+        writes++;
+        assert.equal(data.rerolls, 0);
+        return offline ? { intentNotExecuted: true } : { code: 409, errorCode: 'DR_CONFLICT' };
+      } });
+      await api.state();
+      const first = await api[op]('mid');
+      if (offline) assert.equal(first.why, 'net');
+      const result = offline ? await api.resume() : first;
+      assert.deepEqual([result.ok, result.why, result.run.mid.rerolls], [false, 'conflict', 1]);
+      assert.equal(writes, 1);
+      assert.equal(api.pending(), '');
+    });
+  }
+}
