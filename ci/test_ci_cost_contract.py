@@ -196,6 +196,7 @@ def validate(source: str, backend_script: str | None = None, production_workflow
         assert_contains(backend, path)
 
     backend_job = job_block(source, "backend")
+    assert_contains(backend_job, "\n    timeout-minutes: 45\n")
     backend_step = re.search(
         r"^      - name: Build and test backend\n(.*?)(?=^      - (?:name:|uses:)|\Z)",
         backend_job, re.MULTILINE | re.DOTALL,
