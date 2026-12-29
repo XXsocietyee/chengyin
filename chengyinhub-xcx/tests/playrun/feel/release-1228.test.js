@@ -49,3 +49,29 @@ test('边缘滑走后补来的 tap 不能选中，读屏单点仍可用', async 
   await p.go(500)
   assert.equal(p.s.data.go, '确认')
 })
+
+for (const kind of ['spell', 'sorting']) test(kind + ' 只在松手报告滑走不填字、不换边，下次轻点有效', async t => {
+  const p = await ready(kind, 'paper', 16, { modern: true })
+  t.after(() => p.free())
+  const c = p.kid(), tile = kind === 'spell'
+  const node = p.env.find(c, n => n.on?.touchstart && n.on?.touchend && (tile ? n.on.tap?.fn === 'onTile' : true))[0].n
+  const point = () => {
+    if (tile) return [60, 600]
+    const row = c._e.model.G.L.rows[1]
+    return [92, (row.y0 + row.y1) / 2]
+  }
+  const touch = (event, dx) => {
+    const [x, y] = point(), pt = { identifier: 1, clientX: x + dx, clientY: y }
+    c[node.on[event].fn]({ currentTarget: { dataset: node.data }, changedTouches: [pt], touches: event === 'touchend' ? [] : [pt] })
+  }
+  const edits = () => Object.keys(tile ? c.save().picks : c.save().lines[0]).length
+  touch('touchstart', 0)
+  touch('touchend', 120)
+  await p.go(800)
+  assert.equal(edits(), 0)
+  touch('touchstart', 0)
+  touch('touchend', 0)
+  await p.go(800)
+  assert.equal(edits(), 1)
+  assert.equal(p.asked(), undefined)
+})

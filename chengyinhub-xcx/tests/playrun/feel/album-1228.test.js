@@ -95,3 +95,25 @@ for (const reducedMotion of [true, false]) test('整屏相册同方向连点只�
   tap('onPrev')
   assert.equal(photo(), 'd')
 })
+
+for (const reducedMotion of [true, false]) test('整屏相册侧划被系统取消不退出，再划松手能退出，减弱动态 ' + reducedMotion, t => {
+  const env = createEnv({ root: path.resolve(__dirname, '../../..') })
+  const a = env.make('pages/playkit/components/playkit-album/index', { show: true, reducedMotion })
+  t.after(() => a.destroy())
+  a.self.setData({ fullPlay: true })
+  const layer = a.find(n => n.at['data-glayer'])[0].at
+  const state = {}, calls = [], dataset = {}
+  for (const key in layer) if (key.startsWith('data-')) dataset[key.slice(5)] = layer[key]
+  const ins = { getState: () => state, callMethod: name => calls.push(name), setStyle() {}, getBoundingClientRect: () => ({ width: 390 }) }
+  const fire = (type, x, timeStamp) => {
+    const target = { dataset }
+    layer['bind' + type]({ type, target, currentTarget: target, instance: ins, timeStamp, touches: [{ clientX: x, clientY: 100 }] }, ins)
+  }
+  for (const end of ['touchcancel', 'touchend']) {
+    fire('touchstart', 5, 10)
+    fire('touchmove', 230, 140)
+    fire(end, 230, 170)
+    if (!reducedMotion) fire('transitionend', 230, 600)
+    assert.deepEqual(calls, end === 'touchcancel' ? [] : ['close'])
+  }
+})

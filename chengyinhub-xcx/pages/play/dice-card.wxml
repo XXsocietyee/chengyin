@@ -37,9 +37,11 @@
       </view>
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <!-- 角宠按 .dc-live .dc-field 避让整张图和站名。 -->
-        <view class="dc-copy {{m.picture ? m.picture.src ? 'dc-illustrated' : 'dc-illustrated dc-waiting' : ''}} {{m.picture.narrow ? 'dc-short' : ''}} {{(m.place || m.lead) && !m.done && !past ? 'dc-field' : ''}}">
-          <image wx:if="{{m.picture.src && !m.done && !past}}" class="dc-picture" src="{{m.picture.src}}" mode="scaleToFill" style="{{reducedMotion ? 'animation:none' : ''}}" aria-label="地点地图，© OpenStreetMap 贡献者" />
-          <text class="dc-title" max-lines="{{m.done || m.picture.narrow ? 1 : 2}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>
+        <view class="dc-copy {{m.picture ? 'dc-illustrated' : ''}} {{m.shortTitle || m.picture.narrow ? 'dc-short' : ''}} {{(m.place || m.lead) && !m.done && !past ? 'dc-field' : ''}}">
+          <view wx:if="{{(m.place || m.lead) && !m.done && !past}}" class="dc-slot" style="{{reducedMotion ? 'transition:none' : ''}}">
+            <image wx:if="{{m.picture.src && !m.done && !past}}" class="dc-picture" src="{{m.picture.src}}" mode="scaleToFill" style="{{reducedMotion ? 'animation:none' : ''}}" aria-label="地点地图，© OpenStreetMap 贡献者" />
+          </view>
+          <text class="dc-title" max-lines="{{m.done || m.shortTitle || m.picture.narrow ? 1 : 2}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>
           <text wx:if="{{m.place && !m.done && !m.lead && !past && busy === 'late'}}" class="dc-sub">没确认到站</text>
           <text wx:elif="{{m.addr && !m.mapTitle}}" class="dc-sub" max-lines="2" overflow="ellipsis">{{m.addr}}</text>
           <view wx:if="{{m.line}}" class="dc-result dc-pair">
@@ -49,8 +51,8 @@
           <text wx:elif="{{m.result}}" class="{{m.lead ? 'dc-sub' : 'dc-result'}}" max-lines="2" overflow="ellipsis">{{m.result}}</text>
           <text wx:elif="{{m.doneLabel}}" class="dc-result" max-lines="1" overflow="ellipsis">{{m.doneLabel}}</text>
         </view>
-        <view wx:if="{{(m.lead || m.goMap) && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
-        <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" catchtap="onSeatGo" aria-role="button"
+        <view wx:if="{{(m.lead || m.goMap) && m.pin && !past}}" class="dc-go" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" data-nav="1" bindtouchstart="onStationTouch" bindtouchend="onStationTouch" bindtouchcancel="onStationTouch" catchtap="onDiceLead" aria-role="button" aria-label="查看位置，{{m.mapTitle || m.name}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80"><text>查看位置</text></view>
+        <view wx:if="{{!m.done && !m.lead}}" class="dc-go dc-action" data-nodeid="{{m.id}}" data-ch="{{m.ch}}" bindtouchstart="onStationTouch" bindtouchend="onStationTouch" bindtouchcancel="onStationTouch" catchtap="onSeatGo" aria-role="button"
           aria-label="{{m.mapTitle || m.name}}，{{busy === 'late' ? '再试一次' : busy ? '正在准备' : m.place ? '已到达' : '开始'}}" aria-disabled="{{busy === 'sent' || busy === 'wait'}}"
           style="{{busy === 'sent' ? 'opacity:.65' : ''}}" hover-start-time="0" hover-class="dc-press" hover-stay-time="80">{{busy === 'late' ? '再试一次' : m.place && busy ? '正在准备' : busy === 'wait' ? '…' : m.place ? '已到达' : '开始'}}</view>
       </view>
