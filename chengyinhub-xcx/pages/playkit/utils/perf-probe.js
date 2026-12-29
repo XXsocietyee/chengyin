@@ -17,7 +17,7 @@ function envVersion() {
 function attach(page) {
   if (!page || page._perfProbe) return;
   const env = envVersion();
-  if (env === 'release') return;
+  if (env !== 'develop' && env !== 'trial') return;
   const st = page._perfProbe = { lagMax: 0, lag200: 0, sdN: 0, sdMs: 0, keys: {}, errs: [], t0: Date.now(), seq: 0 };
   let last = Date.now();
   st.tick = setInterval(() => {
