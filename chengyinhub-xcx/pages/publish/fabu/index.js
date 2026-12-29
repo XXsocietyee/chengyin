@@ -9181,11 +9181,15 @@ Page({
     const binding = slots.length ? templateBinding.reconcile(slots, selectedTemplate.id, previous, previousSlots,
       this.data.formData.journeyRules, this.data.formData.themeRuntimeConfig, selectedTemplate) : null;
     const insert = this._pickingStoryGame();
+    // 扫码和 GPS 必须到站，留在节点表单选地点，完成时仍走正式节点校验。
+    const place = insert && Number(this.data.formData.productType) === 1 && !this._storyChapter().opening
+      && [4, 5].includes(Number(selectedTemplate.validationMethod));
     const currentNode = Object.assign({}, this.data.nodesForm, { templateId: selectedTemplate.id });
     this._nodeBindingSlots = slots;
     this._nodeBindingDraft = binding;
     this.setData({
       nodeSheetView: 'detail', nodeSupportReason: '',
+      ...(place ? { 'nodesForm._storyGame': false } : {}),
       'nodesForm.templateId': selectedTemplate.id,
       'nodesForm.templateInfo': selectedTemplate,
       'nodesForm.showTemplate': true,
@@ -9199,7 +9203,7 @@ Page({
     });
     this._openNodePlanEndings(selectedTemplate, previous);
     // 作者已确定模板；需要绑定资源或结局时，仍由原表单收齐再确认。
-    if (insert && !slots.length && !this.data.nodePlanEndingRows.length) this.confirmNode();
+    if (insert && !place && !slots.length && !this.data.nodePlanEndingRows.length) this.confirmNode();
     return 'bound';
   },
   _openNodeBinding(node) {
