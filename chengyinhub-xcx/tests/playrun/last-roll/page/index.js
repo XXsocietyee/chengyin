@@ -16,7 +16,7 @@ const send = (url) => {
   return after(80, { code: 200, data: done ? over() : run('结尾可以掷') })
 }
 const real = dice.methods(send, { toast() {} }), keep = {}
-;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_taleHush', 'onDiceFeel'].forEach((k) => { keep[k] = real[k] })
+;['_diceSet', '_diceVeilSky', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_taleHush', 'onDiceFeel'].forEach((k) => { keep[k] = real[k] })
 Component({
   data: { inkc: '', topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: !!C.calm, chEnter: '', chapterGate: {}, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
     dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', h: 844, page: { ending: { name: '样例路线' } } } },
@@ -27,7 +27,7 @@ Component({
     begin() {
       if (C.calm) wx.setStorageSync('play_reduced_motion', true)
       const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web; if (C.sky) this.data.sky = true   // 手机上：新章落稳以前正文藏着（dice.hush）。dice-run.js 自己读，这张壳不画，不走 setData
-      this._diceG = { p: wx.worklet.shared(0), v: wx.worklet.shared(0), H: { value: h }, hz: { value: hz }, f: { value: f } }; this.setData({ tone: LC.colorsFor(this._look).bg, inkc: LC.colorsFor(this._look).ink })
+      this._diceG = { p: wx.worklet.shared(0), v: wx.worklet.shared(0), on: 0, H: { value: h }, hz: { value: hz }, f: { value: f } }; this.setData({ tone: LC.colorsFor(this._look).bg, inkc: LC.colorsFor(this._look).ink })
       const up = PF.fallUpdater(this._diceG, C.look), paint = () => { const s = up(), d = this.data.dice, inline = d.veil ? 0 : 1; const css = `transform:${s.transform};filter:${s.filter};opacity:${C.web ? Math.min(inline, s.opacity) : s.opacity}`; if (css !== this.data.stage) this.setData({ stage: css }) }   // 手机上动画样式盖过内联的
       setInterval(paint, 16)
       this._diceKit = { asksOf: () => 0, haptic: { play() {} } }; this._diceLook = createLook({ world, page: this }); this._diceLook.laid()
