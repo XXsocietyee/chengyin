@@ -431,22 +431,25 @@ function methods() {
       const d = this.data;
       if (!d.carol && d.order === 'read' && !d.chapterFull && !d.showFinish && (d.chapterParas || []).length) this.openChapterFull();
     },
+    /** 掷骰故事页的上下渐隐遮罩还挂着 */
+    _masked() { const d = this.data; return !!(d.sky && d.chapterFull && d.dice?.on && !d.carol && !d.leavePop.leaving); },
+    /** 退页前先卸遮罩：等视图回执再让一帧才走，别让遮罩跟着页面一起退场。true = 这次先别走 */
+    _unmaskExit() {
+      if (!this._masked()) return false;
+      this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }, () => {
+        // 逻辑层没有帧回调时，按 60Hz 留足 17ms。
+        const back = () => { if (!this._playLeft && !pageGone(this)) this.goBackDetail(); };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(back);
+        else setTimeout(back, 17);
+      });
+      return true;
+    },
     onLeaveConfirm(e) {
       const leave = !!(e && e.detail && Number(e.detail.value) === 1);
-      if (leave && this.data.sky && this.data.chapterFull && this.data.dice?.on && !this.data.carol) {
-        if (this.data.leavePop.leaving) return;
-        if (this._fbLeave) this._fbLeave();
-        this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }, () => {
-          // 等视图回执再让一帧。逻辑层没有帧回调时，按 60Hz 留足 17ms。
-          const back = () => { if (!this._playLeft && !pageGone(this)) this.goBackDetail(); };
-          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(back);
-          else setTimeout(back, 17);
-        });
-        return;
-      }
+      if (leave && this.data.leavePop.leaving) return;
       if (leave && this._fbLeave) this._fbLeave();   // 没走完就离开 = node_abandon{via:'leave'}
       // 选了离开:同一次 setData 标 leaving,故事页返回守卫不在关确认框的那一拍重新挂上去吃掉 navigateBack
-      if (leave) { this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }); } else { this.closeLeaveConfirm(); this._storyAgain(); }
+      if (leave) { if (!this._masked()) this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }); } else { this.closeLeaveConfirm(); this._storyAgain(); }
       if (leave && typeof this.goBackDetail === 'function') this.goBackDetail();
     },
     /** 点一下即走完(2026-11-21 业主「读得快的人会着急」):显形 / 逐字 / 解码途中点正文,

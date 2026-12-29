@@ -30,7 +30,8 @@ test('故事页返回守卫:条件包含返回钮的全部条件,且确认框 / 
 
 test('选「回到主题」:一次 setData 关框 + leaving;goBackDetail 先撤守卫再返回', () => {
   const look = read('pages/play/utils/play-look.js')
-  assert.match(look, /if \(leave\) \{ this\.setData\(\{ 'leavePop\.show': false, 'leavePop\.leaving': true \}\); \}/)
+  assert.match(look, /if \(leave\) \{ if \(!this\._masked\(\)\) this\.setData\(\{ 'leavePop\.show': false, 'leavePop\.leaving': true \}\); \}/)
+  assert.match(look, /_unmaskExit\(\) \{\s*if \(!this\._masked\(\)\) return false;\s*this\.setData\(\{ 'leavePop\.show': false, 'leavePop\.leaving': true \}, /)
   const js = read('pages/play/index.js')
   assert.match(js, /goBackDetail\(\) \{[\s\S]{0,200}releaseNativeBackGuards\(\(\) => \{\s*if \(getCurrentPages\(\)\.length > 1\) wx\.navigateBack\(\);/)
 })

@@ -5216,7 +5216,7 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
-    if (!this.data.nodeFailure && this._enterAway()) return;
+    if (this._unmaskExit() || !this.data.nodeFailure && this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     const topicId = this.data.topicId;
     releaseNativeBackGuards(() => {
