@@ -224,7 +224,7 @@ function methods() {
       this._bareStation = null;
       this._stationPics?.files.clear();
       this._stationPics = null;
-      const dice = this.data.dice;
+      const dice = this.data?.dice;
       for (const group of [dice?.cards, dice?.leads]) {
         for (const m of Object.values(group || {})) if (m?.picture) delete m.picture;
       }
