@@ -64,7 +64,7 @@ function prune(key) {
   const base = key.slice(0, key.lastIndexOf(':r') + 2);
   try {
     const keys = (wx.getStorageInfoSync && wx.getStorageInfoSync().keys) || [];
-    keys.forEach((k) => { if (k !== key && k.indexOf(base) === 0 && k.indexOf(':n', base.length) < 0) wx.removeStorageSync(k); });
+    keys.forEach((k) => { if (k !== key && k !== key + ':q' && k.indexOf(base) === 0 && k.indexOf(':n', base.length) < 0) wx.removeStorageSync(k); });
   } catch (e) { /* 清不掉下次再清 */ }
 }
 
@@ -90,7 +90,7 @@ function clear(scope) {
   const key = keyOf(scope);
   if (!key) return;
   delete pendingPos[key]; clearTimeout(posTimers[key]); delete posTimers[key];
-  try { wx.removeStorageSync(key); } catch (e) { /* 清不掉就算了,下一局的局号对不上也读不到 */ }
+  try { wx.removeStorageSync(key); wx.removeStorageSync(key + ':q'); } catch (e) { /* 清不掉就算了,下一局的局号对不上也读不到 */ }
 }
 
 /** 玩法草稿的 key:同一局同一站一份。没有身份时返回空串,组件据此不存。 */
@@ -100,4 +100,10 @@ function draftKey(scope, nodeId) {
   return key + ':n' + nodeId;
 }
 
-module.exports = { read, patch, clear, draftKey };
+function questionKey(scope) {
+  const key = keyOf(scope);
+  if (key) prune(key);
+  return key && key + ':q';
+}
+
+module.exports = { read, patch, clear, draftKey, questionKey };

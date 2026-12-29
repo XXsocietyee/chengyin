@@ -213,7 +213,7 @@ Component(require('../q-kit/frame.js')({
     onTap(e) { if (this.m) this.m.tap(Number(e.currentTarget.dataset.i)); },
 
     /** 玩家按了返回，外壳来要：停笔，回写到哪。画布还没拿到就把上次那份原样还回去 */
-    save() { return this.m ? this.m.save() : this.data.plain ? null : this.properties.keep; },
+    save(snapshot) { return this.m ? this.m.save(snapshot) : this.data.plain ? null : this.properties.keep; },
     demo() { return !!this.m && this.m.demo(); },
     skip() { if (this.m) this.m.skip(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),

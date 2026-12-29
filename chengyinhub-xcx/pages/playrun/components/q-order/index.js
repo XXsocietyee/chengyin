@@ -86,6 +86,10 @@ Component(require('../q-kit/frame.js')({
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });
+      if (!solved && data.modern && kept && this.data.keep?.moved) {
+        this.game.model.g.moved = true;
+        this.triggerEvent('step', { ready: true });
+      }
       this.game.model.note(this.data.note);
       this.names();
       this.place();
@@ -108,7 +112,7 @@ Component(require('../q-kit/frame.js')({
       }));
       this.setData({ keys, toolKey: { x: 16 + layout.cx - 40, y: model.seat() - (layout.bare ? 44 : 64), h: layout.bare ? 44 : 56 } });
     },
-    save() { return this.game ? { order: this.game.model.order() } : null; },
+    save() { return this.game ? { order: this.game.model.order(), moved: this.game.model.g.moved } : null; },
     hear(name, detail) {
       if (!this.on) return;
       if (name === 'live') {
