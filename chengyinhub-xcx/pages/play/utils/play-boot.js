@@ -7,6 +7,9 @@ function wrapParaLimit(page) {
   let fontFrame = 0;
   page.setData = function (patch, cb) {
     if (patch && (patch.chapterGameAnchor || patch.chapterParas)) {
+      if (page._chapterFont && patch.chapterFull && patch.chapterParas?.length && page.data.dice.on && !page.data.carol) {
+        patch = { ...patch, pfCls: page._chapterFont((patch.chapter || page.data.chapter).id) };
+      }
       const paras = patch.chapterParas || page.data.chapterParas || [];
       let lim = patch.chapterParas ? PARA_STEP : (page.data.paraLimit || PARA_STEP);
       const a = String(patch.chapterGameAnchor || '');

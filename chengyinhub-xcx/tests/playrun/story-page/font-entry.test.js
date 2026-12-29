@@ -8,13 +8,18 @@ async function visit(t, style, resume, block = 0) {
   const mark = k => { if (!marks.has(k)) { events.push(k); marks.add(k) } }
   const w = await open({ rolls: [15], look: { style, palette: 'DEFAULT' }, wx(api) {
     api.env = { USER_DATA_PATH: 'wxfile://usr' }
-    api.loadFontFace = o => o.fail()
+    api.loadFontFace = o => o.family === 'CyWenKai' ? o.success() : o.fail()
     api.downloadFile = o => o.fail()
     api.getFileSystemManager = () => ({
       readFile(o) {
         if (!o.filePath.endsWith('.woff2')) return o.fail()
         events.push(o.filePath.split('/').pop().split('-').slice(1).join('-'))
         if (block) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, block); block = 0 }
+        if (o.filePath.endsWith('lxgw-wenkai.woff2')) {
+          const bytes = Buffer.alloc(815452)
+          bytes.write('wOF2')
+          return o.success({ data: bytes.toString('base64') })
+        }
         o.fail()
       }
     })
@@ -48,4 +53,25 @@ test('新开局不等首行才取毛笔字，字体失败照样能按开局掷�
   assert.ok(!events.includes('firstLine'))
   await w.tap('run-duel')
   await w.until(() => w.run.start, '开局掷出')
+})
+
+test('纸本：文楷晚到本章不换，过章节门再用，不碰作者指定的字体', async t => {
+  const { w, events } = await visit(t, 'PAPER', true)
+  const d = w.page.data
+  await w.until(() => d.dice.kai === 'CyWenKai', '文楷到')
+  assert.ok(events.indexOf('firstLine') < events.indexOf('lxgw-wenkai.woff2'))
+  const before = d.chapter.id
+  const locked = () => /\bpf-wait-kai\b/.test(d.pfCls)
+  assert.ok(locked(), '晚到的字不能换到已铺出的这一章')
+  const read = ext => require('node:fs').readFileSync(require.resolve('../../../pages/play/index.' + ext), 'utf8')
+  assert.match(read('wxml'), /class="chfull [^"]*{{pfCls}}/)
+  assert.match(read('wxss'), /\.story-font--hand [^{]+\.pf-wait-kai \.chfull__para:not\(\.chfull__para--wide\) \{ font-family: "Kaiti SC"/)
+  await w.stop()
+  assert.equal(d.chapter.id, before)
+  assert.ok(locked())
+  await w.stop()
+  await w.until(() => w.page._chapterTrailNext, '下一章')
+  await require('./kit.js').crossChapter(w)
+  assert.notEqual(d.chapter.id, before)
+  assert.equal(locked(), false)
 })

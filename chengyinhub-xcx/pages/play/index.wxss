@@ -2213,6 +2213,11 @@ page { background: var(--cy-color-bg-page); }
 .story-font--hand.look--survival .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand.look--survival .chfull.is-proto .chfull__para.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chfull__para.cy-story-hand { letter-spacing: .02em; }
 .chfull.is-proto .chfull__who { position: relative; left: auto; top: auto; display: block; width: auto; overflow: visible; margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a-text, var(--lk-a)); opacity: 1; } /* ds-ok 原型 .ln .who 12px 600 */
 .chfull.is-proto .chfull__opt-t, .chfull.is-proto .chfull__opt-who, .chfull.is-proto .chfull__opt-p { font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 var(--ui) */
+.play.look--paper .chfull.is-proto.pf-wait-kai .chh__t,
+.play.look--paper .chfull.is-proto.pf-wait-kai .chh__k,
+.play.look--paper .chfull.is-proto.pf-wait-kai .chfull__opt-p,
+.play.look--paper.story-font--hand .chfull.is-proto.pf-wait-kai .chprior__p,
+.play.look--paper.story-font--hand .chfull.is-proto.pf-wait-kai .chfull__para:not(.chfull__para--wide) { font-family: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
 .play.look--paper .chfull.is-proto .chfull__opt-p { font-size: 35rpx; line-height: 1.95; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 */
 .chfull.is-proto .chfull__who::after { content: ""; position: absolute; left: -16rpx; right: -16rpx; top: -33rpx; bottom: -33rpx; } /* 能点开角色卡时命中区仍有 88rpx 高 */
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */

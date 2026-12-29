@@ -107,10 +107,15 @@ const once = (key, make) => {
   }
   return fonts.get(key);
 };
+const registered = new Set();
+const hasFace = family => registered.has(family + '|' + rendererNow());
 const face = (api, family, source, scopes) => new Promise((resolve) => {
   try {
     api.loadFontFace({
-      global: true, family, source: `url("${source}")`, scopes, success: () => resolve(family), fail: () => resolve(null),
+      global: true, family, source: `url("${source}")`, scopes, success: () => {
+        if (scopes.includes('webview')) registered.add(family + '|' + (scopes.includes('skyline') ? 'skyline' : 'webview'));
+        resolve(family);
+      }, fail: () => resolve(null),
     });
   } catch (e) {
     resolve(null);
@@ -214,4 +219,4 @@ function loadFont({ family, path, bytes = 0, base = baseImgUrl, api = typeof wx 
   return done;
 }
 
-module.exports = { createAssets, loadFont, canUnzip };
+module.exports = { createAssets, loadFont, canUnzip, hasFace };
