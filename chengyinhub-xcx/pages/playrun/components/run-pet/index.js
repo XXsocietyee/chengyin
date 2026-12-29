@@ -274,6 +274,11 @@ Component({
           for (const key of Object.keys(page._skySeen || {})) {
             if (key.startsWith('chapter-block-')) one('#' + key);
           }
+          // 做完的站也在正文里，它那一行的结果靠右，正好在角宠落脚的一侧。
+          for (const { nodeId } of page.data.chapterParas || []) {
+            const stop = nodeId && page.data.dice?.cards?.[nodeId];
+            if (stop && stop.done && !stop.covered) one('#echo-' + nodeId);
+          }
         }
         q.exec(relay(mark, 'rows'));
       });
