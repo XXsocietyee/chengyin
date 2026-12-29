@@ -2982,6 +2982,7 @@ Page({
     this.closeChapterFull();
     if (state === 'completed') this._chapterReadCursor = { id: card.id, liveId, key: this._sessionKey(), sessionId: String((this._routeState || {}).sessionId || ''),
       historyKey: history && playHistory.key(history), configVersion: history && history.configVersion };
+    else this._chapterReadCursor = null;
     this.setData({ 'chapterPick.show': false, 'chapterPick.cur': idx, chapter: this._chapterFromCard(card),
       chapterGameAnchor: '', packOpen: true }, () => this.openChapterFull());
     return true;
