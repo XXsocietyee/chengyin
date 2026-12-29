@@ -29,7 +29,12 @@ function setup(look = 'paper') {
   Object.assign(p.data, { chapterFull: true, modern: true, carol: false, topicId: 1, dice,
     chapter: { id: 1 }, nextNode: n, nodes: [n], chapterParas: [] })
   Object.assign(p, { _flyFor: '1', _flyLayout: L, _flyLocal: 'local.jpg', _flyImg: 'base.jpg',
-    setData(v) { Object.assign(this.data, v) },
+    setData(v) {
+      for (const [key, value] of Object.entries(v)) {
+        if (key.startsWith('dice.')) dice[key.slice(5)] = value
+        else this.data[key] = value
+      }
+    },
     _diceSet(v) { Object.assign(dice, v) } })
   const saves = [], canvases = [], ops = []
   wx.createOffscreenCanvas = o => {
@@ -45,10 +50,10 @@ function setup(look = 'paper') {
     return c
   }
   wx.canvasToTempFilePath = o => saves.push(o)
-  const enter = () => p[event]({ detail: { run: { sessionId: '1', enabled: true } } })
+  const enter = () => p[event]({ detail: { run: { sessionId: '1', enabled: dice.on } } })
   function rows() {
     const m = dice.cards?.[4] || dice.leads?.[1]
-    return flat(draw.tree(file, { m, look }, () => null))
+    return flat(draw.tree(file, { m, look, plain: !dice.on }, () => null))
   }
   const pictures = () => rows().filter(r => r[1] === 'img').map(r => r[2].src)
   return { p, dice, n, L, saves, canvases, ops, enter, rows, pictures }
@@ -192,15 +197,45 @@ test('底图迟到不撑开已排好的无图卡，换站再按可用底图出�
   assert.equal(r.dice.cards[5].picture.src, 'new.png')
 })
 
-test('关掉掷骰时，即使已有真实底图，普通故事仍用原来的站卡', async () => {
-  const r = setup()
-  r.dice.on = false
-  r.p.setData = patch => {
-    for (const key of Object.keys(patch)) if (key.startsWith('dice.')) r.dice[key.slice(5)] = patch[key]
+// 走普通故事跳过开场时原有的清单请求和底图预取，保留回调以模拟慢网。
+async function prefetch(r) {
+  const { p, L, dice } = r
+  dice.on = false
+  p._flyFor = null
+  p._look = { style: dice.look.toUpperCase() }
+  p._briefBg = p._maybeLeg = () => {}
+  const images = [], requests = []
+  wx.getImageInfo = o => images.push(o)
+  wx.downloadFile = o => requests.push(o)
+  wx.request = o => {
+    requests.push(o)
+    o.success({ statusCode: 200, data: { ...L, img: { dark: 'base.jpg', light: 'base.jpg' },
+      path: L.path.map(q => [q.x, q.y]), stops: L.stopPts.map(q => [q.x, q.y, q.k]) } })
   }
-  r.p[event]({ detail: { run: { sessionId: '1', enabled: false } } })
+  p._introSkip()
   await tick()
-  assert.equal(r.rows().filter(row => row[2].class?.includes('dc-go')).length, 2)
-  assert.equal(r.canvases.length, 0)
-  assert.equal(r.dice.cards[4].picture, undefined)
+  assert.equal(images.length, 1)
+  return { arrive: () => images[0].success({ path: 'local.jpg' }), images, requests }
+}
+
+test('普通故事四套外观只复用路线预取的底图，缺图时保留紧凑卡', async () => {
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const ready of [false, true]) {
+    const r = setup(look)
+    const { arrive, images, requests } = await prefetch(r)
+    if (ready) arrive()
+    r.enter()
+    await tick()
+    assert.equal(r.rows().filter(row => row[2].class?.includes('dc-go')).length, 2)
+    assert.equal(r.canvases.length, +ready)
+    if (ready) {
+      r.saves[0].success({ tempFilePath: 'ordinary.png' })
+      await tick()
+      r.enter()
+      await tick()
+      assert.deepEqual(r.pictures(), ['ordinary.png'])
+      assert.equal(r.canvases.length, 1)
+    } else assert.equal(r.dice.cards[4].picture, undefined)
+    assert.deepEqual([requests.length, images.length], [1, 1])
+    assert.equal(r.dice.on, false)
+  }
 })
