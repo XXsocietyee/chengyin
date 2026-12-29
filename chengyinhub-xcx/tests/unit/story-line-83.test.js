@@ -161,12 +161,12 @@ test('G11/G12 普通章色、回看切换、逐字保留时序、颂歌原样', 
   p.data.reducedMotion = false;
   p._readStoryMoments({ height: 600 }, []);
   assert.equal(p.data.storyTone, 'atmosphere--blue');
-  p.see({ id: 'chapter-prior-1', intersectionRatio: 1 });
+  p.see({ id: 'chapter-over-1', intersectionRatio: 0 });
   assert.equal(p.data.storyTone, 'atmosphere--default');
   t.mock.timers.tick(34);
   assert.ok(p.data.storyFade.out);
   p.data.chapter.id++;
-  p.see({ id: 'chapter-prior-1', intersectionRatio: 0 });
+  p.see({ id: 'chapter-over-1', intersectionRatio: 1 });
   assert.equal(p.data.storyTone, 'atmosphere--default');
   const text = String(p.data.chapter.id) + '。';
   const row = { kind: 'text', text, chars: Array.from(text, (ch, i) => ({ ch, i })) };

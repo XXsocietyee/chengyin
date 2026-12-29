@@ -58,7 +58,7 @@ test('index.wxml storyNav 优先读 storyBarTitle（仅掷骰非颂歌）且不�
   assert.doesNotMatch(wxml, /chh__t.*storyBarTitle/, '正文当前章标题 chh__t 不得被 storyBarTitle 改写')
 })
 
-test('手滑过两章之间的空处：章名算下一章，不闪回正在走的章；一下跳远仍回当前章', () => {
+test('顶栏章名按章末空档过没过阅读线定：手滑、跳远都对', () => {
   const cs = require(path.join(X, 'pages/play/utils/chapter-switch.js'))
   let fire
   const p = {
@@ -69,11 +69,10 @@ test('手滑过两章之间的空处：章名算下一章，不闪回正在走�
     createIntersectionObserver: () => ({ relativeTo() { return this }, observe(_, f) { fire = f }, disconnect() {} }),
   }
   cs.watch(p, 844)
-  const ev = (id, ratio, top, bottom) => { fire({ id: 'chapter-prior-' + id, intersectionRatio: ratio, boundingClientRect: { top, bottom }, relativeRect: { top: 240, bottom: 241 } }); return p.data.storyBarTitle }
-  assert.equal(ev(1, 0.01, 0, 400), '关门以前')
-  assert.equal(ev(1, 0, -200, 230), '一张车票')      // 往下滑进空处
-  assert.equal(ev(2, 0.01, 238, 900), '一张车票')
-  assert.equal(ev(2, 0, 260, 920), '一张车票')       // 往回滑，章首刚退到线下
-  assert.equal(ev(1, 0.01, 0, 242), '关门以前')
-  assert.equal(ev(1, 0, -2000, -1500), '')           // 直接跳回当前章
+  const ev = (id, top) => { fire({ id: 'chapter-over-' + id, intersectionRatio: 0, boundingClientRect: { top, bottom: top + 32 }, relativeRect: { top: -100000, bottom: 241 } }); return p.data.storyBarTitle }
+  assert.equal(ev(1, -900), ''); assert.equal(ev(2, -300), '')   // 开页停在当前章
+  assert.equal(ev(2, 1100), '一张车票'); assert.equal(ev(1, 500), '关门以前')   // 跳回第一章
+  assert.equal(ev(1, 250), '关门以前')   // 第一章还没读完，第二章章名已经露出来也不换
+  assert.equal(ev(1, 230), '一张车票')
+  assert.equal(ev(2, 230), '')
 })
