@@ -21,12 +21,22 @@ const ENTRY = {
   活动局: { o: { activityId: '31' }, first: ['GET /api/play/nodes', 'GET /api/play/run-session', 'GET /api/club/lead/team-progress', 'GET /api/game/session/view'],
     later: ['GET /api/play/theme/state', 'GET /api/play/history', 'GET /api/play/journey/casebook', 'GET /api/play/character', 'GET /api/orient/scoring/session/N'] },
 };
+// 开骰页的探测等首屏。夹具不挂舞台，4 秒后按钮兜底再读一次 state，单独核对它的顺序。
+const DICE = {
+  主题局: { first: ['GET /api/play/nodes', 'GET /api/play/run-session', 'GET /api/play/theme/state'],
+    later: ['GET /api/play/history', 'GET /api/play/character', 'GET /api/orient/scoring/session/N'] },
+  活动局: { first: ['GET /api/play/nodes', 'GET /api/play/run-session', 'GET /api/club/lead/team-progress', 'GET /api/game/session/view'],
+    later: ['GET /api/play/theme/state', 'GET /api/play/history', 'GET /api/play/character', 'GET /api/orient/scoring/session/N'] },
+};
+const STATE = 'GET /api/play/check/run/state';
 let run = 1000;
-for (const [name, want] of Object.entries(ENTRY)) for (const dice of [false, true]) test(name + (dice ? '(开了掷骰)' : '') + ':进页请求的名单、条数、先后写死', async () => {
-  const w = open({ ...want.o, dice, sessionId: String(++run) });
+for (const [name, entry] of Object.entries(ENTRY)) for (const dice of [false, true]) test(name + (dice ? '(开了掷骰)' : '') + ':进页请求的名单、条数、先后写死', async () => {
+  const want = dice ? DICE[name] : entry;
+  const w = open({ ...entry.o, dice, sessionId: String(++run) });
   try {
     await w.wait(6000);
-    assert.deepEqual(reads(w).filter(n => !/festival|check\/run/.test(n)), want.first.concat(want.later));
+    const expected = want.first.concat(want.later);
+    assert.deepEqual(reads(w), dice ? [expected[0], STATE, ...expected.slice(1), STATE] : expected);
     assert.ok(want.first.length <= 4);
     const rows = w.log.filter(r => want.later.includes(r.method + ' ' + r.url)), lastFirst = Math.max(...w.log.filter(r => want.first.includes(r.method + ' ' + r.url)).map(r => r.end));
     assert.equal(rows[0].at, lastFirst + CALM, '画面稳了才开始');
