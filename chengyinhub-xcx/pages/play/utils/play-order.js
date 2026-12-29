@@ -5,7 +5,7 @@
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
 // 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的：出发页先淡干净再往下走（index.js startStoryIntro）。
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
-const { untilLeft } = require('./play-boot.js')
+const { untilLeft, afterRead } = require('./play-boot.js')
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
@@ -18,7 +18,7 @@ const STEPS = {
   brief: { next: 'dice' },
   dice: { next: 'fly', go: (p) => p._diceOpen() },
   fly: { next: 'gate', go: (p) => p._orderFly() },
-  gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
+  gate: { next: 'read', go: (p) => { p._briefOut(() => p.data.dice?.on && !p.data.carol ? storyResume.duringChapter(() => p.openChapterFull()) : p.openChapterFull()); return true } },
 }
 /* 结局讲完、点了「收下护照」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌不进来。
    看过一次护照的也不走这张表：从票夹点「查看记录」再进来，直接是翻开、盖好章的那一页（run-stage 的 flow.js），「分享」「再走一条线」「这一趟的记录」在它底下，按返回回到故事最后。
@@ -70,12 +70,15 @@ const methods = {
     this._readFrame({ order: 'read' })
   },
   _readFrame(patch) {
+    const book = this._bookAfterRead, session = this._routeState?.sessionId
     this.setData(patch, () => {
       if (this._playDisposed || this._playLeft || !this.data.dice.on || this.data.order !== 'read') return
-      const book = this._bookAfterRead, quiz = this._quizAfterRead
-      this._bookAfterRead = this._quizAfterRead = null
-      if (quiz) this._quizFetch()
-      if (book && book.epoch === this._playLoadEpoch && this._isPlayAccountCurrent()) this._probeCasebook(book)
+      if (this._quizAfterRead) { this._quizAfterRead = null; this._quizFetch() }
+      if (book && book === this._bookAfterRead) {
+        book.painted = true
+        book.session = session
+        afterRead(this)
+      }
     })
   },
   _afterFrom(step) { for (let at = step; AFTER[at] && !this._playDisposed; at = AFTER[at].next) if (AFTER[at].go && AFTER[at].go(this)) return },
@@ -258,7 +261,7 @@ const methods = {
     return true
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
-  _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
+  _orderOpened() { return (this.data.nodes || []).some((n) => n.done) || !!(storyResume.read(this._runSessionScope()).gates || []).length },
   _orderFlies() { return this.data.isPreview || !this._orderOpened() },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {

@@ -25,6 +25,10 @@ test('加入队伍：只接受标准时间串的环境仍显示邀请期限，�
   const pad = n => String(n).padStart(2, '0')
   const expected = (expires.getMonth() + 1) + '月' + expires.getDate() + '日 ' +
     pad(expires.getHours()) + ':' + pad(expires.getMinutes()) + ' 到期'
+  const day = new native('2026-11-12T23:15:00-05:00')
+  const next = (day.getMonth() + 1) + '月' + day.getDate() + '日 ' +
+    pad(day.getHours()) + ':' + pad(day.getMinutes()) + ' 到期'
+  let previous
   page.onLoad({ code: 'sample' })
   for (const [expiresAt, expired, display] of [
     ['2026-11-12T21:01:53.000+08:00', false, expected],
@@ -32,8 +36,14 @@ test('加入队伍：只接受标准时间串的环境仍显示邀请期限，�
     ['2026-11-12 13:01:53Z', false, expected],
     [expires.getTime(), false, expected],
     ['2026-11-12 21:01:53', false, '11月12日 21:01 到期'],
+    ['2026-11-12T21:01:53+0800', false, expected],
+    ['2026/11/12 21:01:53', false, '11月12日 21:01 到期'],
+    ['2026-11-12', false, '11月12日 00:00 到期'],
+    ['2026-11-12T23:15:00-0500', false, next],
     ['bad', false, ''], [expires.getTime(), true, '邀请已失效']
   ]) {
+    assert.notEqual(request, previous)
+    previous = request
     assert.equal(request.url, '/api/team/info')
     request.success({ code: 200, data: { team: { id: 1 }, invite: { expiresAt, expired } } })
     assert.equal(page.data.inviteText, display, String(expiresAt))

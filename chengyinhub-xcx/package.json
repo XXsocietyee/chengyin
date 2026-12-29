@@ -37,5 +37,10 @@
   "devDependencies": {
     "eslint": "10.14.0",
     "miniprogram-automator": "0.12.1"
+  },
+  "overrides": {
+    "mkdirp@0.5.1": {
+      "minimist": "0.2.4"
+    }
   }
 }
