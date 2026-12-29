@@ -115,10 +115,12 @@ test('主题详情 / 广场路线:预览与没设配色原样,玩家按配色换
   assert.equal(mapStyle.paletteForLookJson('not json'), '');
 });
 
-test('接线:play 三张主地图与路线卡、free-map、topic 都把配色交给 map-style', () => {
+test('接线:play 故事大图、完成页回放与路线卡、free-map、topic 都把配色交给 map-style', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.equal((wxml.match(/tone="\{\{fmTone\}\}" palette="\{\{fmPalette\}\}"/g) || []).length, 3);
-  assert.match(wxml, /tone="\{\{routeMap\.tone\}\}" palette="\{\{routeMap\.palette\}\}"/);
+  const maps = wxml.match(/<free-map\b[^>]*>/g) || [];
+  const themed = maps.filter(tag => /tone="\{\{fmTone\}\}" palette="\{\{fmPalette\}\}"/.test(tag));
+  assert.deepEqual(themed.map(tag => tag.match(/class="([^"]+)"/)[1]).sort(), ['finsheet__map-native', 'story-map__map']);
+  assert.match(maps.find(tag => tag.includes('id="routemap"')), /tone="\{\{routeMap\.tone\}\}" palette="\{\{routeMap\.palette\}\}"/);
   assert.match(read('pages/play/utils/play-look.js'), /fmPalette: \(look && !look\.legacy && look\.palette\) \|\| ''/);
   assert.match(read('pages/playkit/utils/route-card-map.js'), /palette: \(look && !look\.legacy && look\.palette\) \|\| ''/);
   assert.match(read('pages/play/index.js'), /tone: st\.tone, palette: st\.palette/);
