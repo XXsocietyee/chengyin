@@ -118,6 +118,20 @@ Page({
     this.setData({ state: 'ready', inviter: null, headline: '朋友邀请你同行', title: '', facts: [],
       primary: pending ? '查询领取结果' : '领取席位' }); this._syncLoops();
     if (this._activityId || this._topicId) this._loadModes({ activityId: this._activityId, topicId: this._activityId ? '' : this._topicId }, epoch);
+    if (this._topicId) this._preloadDice(this._topicId);
+  },
+
+  // 只在这一局开了掷骰时后台提前取 playrun/play，不挡首屏，失败静默。
+  _preloadDice(topicId) {
+    if (!topicId || this._dicePre || typeof require.async !== 'function') return;
+    app.sendRequest({ url: '/api/topic/info-to-user', method: 'POST', data: { id: topicId }, hideLoading: true, autoErrorToast: false,
+      success: res => {
+        const d = res && String(res.code) === '200' && res.data;
+        if (!d || this._unloaded || this._dicePre) return;
+        require.async('../../../pages/topic/utils/dice-ahead.js').then(m => {
+          if (!this._unloaded && !this._dicePre && m) this._dicePre = m.diceAhead(m.diceOn(d));
+        }).catch(() => {});
+      } });
   },
 
   _loadModes(query, epoch) {

@@ -85,6 +85,11 @@ Page({
         success: res => {
           const d = res && String(res.code) === '200' && res.data;
           if (d && d.name) this.setData({ head: { name: d.name, cover: resolveTopicCover(d, path => app.getImgUrl(path)) } });
+          if (d && !this._dicePre && typeof require.async === 'function') {
+            require.async('../../../pages/topic/utils/dice-ahead.js').then(m => {
+              if (!this._unloaded && !this._dicePre && m) this._dicePre = m.diceAhead(m.diceOn(d));
+            }).catch(() => {});
+          }
         } });
       const q = Number(seats.ownerType) === 2 && seats.ownerId ? { activityId: seats.ownerId } : { topicId: seats.topicId };
       api.choices(app, q).then(res => {
