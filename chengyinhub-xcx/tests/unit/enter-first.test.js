@@ -26,6 +26,15 @@ function wallet(t, o = {}) {
   return { P, page, gone, lit, W: m.exports.create(page), go: async (ms) => { for (let n = 0; n < ms; n += 100) { t.mock.timers.tick(100); await tick(3) } } }
 }
 
+test('票夹停好就并行取两个分包，骰子没到也能先拿到正文包', async t => {
+  const w = wallet(t)
+  w.W.arm()
+  assert.deepEqual(w.P.asks, { run: 1, play: 1 })
+  w.P.give.play(true); await tick()
+  assert.equal(w.P.ahead.has('play'), true)
+  assert.equal(w.P.ahead.has('run'), false)
+})
+
 test('分包：正在取的不重复取；没取到隔一会儿自己再取一次；还不行，下次问重新取', async () => {
   const { ahead, give, asks } = packs(), a = ahead.pack('play')
   assert.equal(ahead.pack('play'), a); assert.equal(asks.play, 1); assert.equal(ahead.has('play'), false)
@@ -110,7 +119,9 @@ test('票夹还没打开就先取：骰子的分包、这一套的图、故事�
   const seen = [], req = (p) => (/stuff/.test(p) ? { early: (o) => seen.push('图' + o.style), palOf: () => 'default' } : /pet-choice/.test(p) ? { current: () => 'peng' } : { kit: () => ({}) }), m = { exports: {} }
   req.async = (p) => { seen.push(/playrun/.test(p) ? 'run' : 'play'); return Promise.resolve({}) }
   new Function('module', 'exports', 'require', fs.readFileSync(path.join(E, 'ahead.js'), 'utf8'))(m, m.exports, req)
-  await m.exports.fetch('{"style":"paper"}'); assert.deepEqual(seen, ['图PAPER', 'run', 'play'])
+  const pending = m.exports.fetch('{"style":"paper"}')
+  assert.deepEqual(seen, ['图PAPER', 'run', 'play'], '同一轮就发出，不等骰子回话')
+  await pending
   const js = read('subpackageMember/signup/index.js'), at = js.indexOf('function lookStyle(json)'), look = new Function(js.slice(at, js.indexOf('\n}', at) + 2) + ';return lookStyle')()
   ;['{"style":"cyber"}', '{"style":"旧的"}', '', '坏的', 'null'].forEach((j) => assert.equal(m.exports.lookOf(j), look(j), j))
 })

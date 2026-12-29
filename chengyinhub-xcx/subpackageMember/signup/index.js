@@ -642,8 +642,8 @@ Page({
     const dice = (list || []).some((x) => ((x && x.cmsTopic) || {}).diceOn === true);
     if (!this._playPre && typeof require.async === 'function') {
       this._playPre = true;   // 小程序没有 wx.loadSubpackage;require.async 分包里任一文件即触发整个分包下载
-      const play = () => { require.async('../../pages/play/utils/reading-motion.js').catch(() => {}); require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {}); };
-      if (dice) { this._dicePre = true; require.async('../../pages/playrun/entry.js').then(play, play); } else play();   // 开了掷骰的先下骰子的分包:它到了票就能飞
+      require.async('../../pages/play/utils/reading-motion.js').catch(() => {});
+      require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {});
     }
     // 有开了掷骰的票才取骰子的分包(约 1.6 MB,preloadRule 放不下;wx.preDownloadSubpackage 在小程序里只管 worker 分包)
     if (!this._dicePre && typeof require.async === 'function' && dice) {
