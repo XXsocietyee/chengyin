@@ -15,11 +15,11 @@ function parse(raw) {
 }
 
 /** 写回:空列表删掉键;根为空时补 schemaVersion 1(服务端只认 v1) */
-function serialize(raw, beats) {
+function serialize(raw, beats, { preserveVoiceFlag = false } = {}) {
   const { root } = parse(raw);
   if (!root) throw new Error('剧情配置读不出来，先别改沿途语音');
   const next = Object.assign({}, root);
-  const list = (beats || []).map(clean);
+  const list = (beats || []).map(b => clean(b, preserveVoiceFlag));
   if (list.length) next.corridorBeats = list; else delete next.corridorBeats;
   const keys = Object.keys(next).filter((k) => k !== 'schemaVersion');
   if (!keys.length) return '';
@@ -32,7 +32,7 @@ const PHASES = ['enroute', 'station', 'after', 'approach', 'arrival'];   // appr
  * 编辑器改到的字段按合同规整;编辑器不管的键(cooldownSec / minAccuracyM / progressMin / chapterId / once …)原样保留,
  * 打开再保存不丢 L29 内容稿或别处写进来的字段(自检 2026-12-22)。空值不写键。
  */
-function clean(b) {
+function clean(b, preserveVoiceFlag) {
   const src = b || {};
   const out = {};
   Object.keys(src).forEach((k) => { if (k.charAt(0) !== '_' && src[k] !== undefined && src[k] !== null && src[k] !== '') out[k] = src[k]; });
@@ -51,7 +51,8 @@ function clean(b) {
   delete out.castId; if (str(src.castId)) out.castId = str(src.castId);
   delete out.speaker; if (str(src.speaker).trim() && !/^c_[a-z0-9]{6,12}$/.test(str(src.castId))) out.speaker = str(src.speaker).trim();   // 人物表角色以 Cast 名为准;L29 提议 id(host 等)没有 Cast,靠 speaker 显示
   delete out.audioUrl; if (str(src.audioUrl)) out.audioUrl = str(src.audioUrl);
-  delete out.aiVoice; if (src.aiVoice === true && out.audioUrl) out.aiVoice = true;
+  delete out.aiVoice;
+  if (out.audioUrl && (src.aiVoice === true || (preserveVoiceFlag && src.aiVoice === false))) out.aiVoice = src.aiVoice;
   return out;
 }
 
