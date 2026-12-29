@@ -773,12 +773,14 @@ function methods(req) {
             this._quizNode() !== node || d.playKit.told?.token !== old.token || this._quizRaw !== state) return
         // 后台收到的回执等原章回到前台再落笔，不重发选择。
         if (this._themeHidden) { this._resumeTold = settle; return }
-        if (scope !== toldScope(this, node, true)) return
-        if (this.data.netOff || this._netTypeOff) {
+        if (scope !== toldKey(this, node) || !this._isPlayAccountCurrent() || d.lead?.ended) return
+        // 队长临时收回这一章时保留已经收到的回执，重新放行后再验整套条件。
+        if (this._leadHolds(d.chapter?.id) || d.netOff || this._netTypeOff) {
           clearTimeout(this._toldRetry)
           this._toldRetry = setTimeout(settle, 800)
           return
         }
+        if (scope !== toldScope(this, node)) return
         this.setData({ playKit: this._quizTake(state, true) })
       }
       this._quizT = setTimeout(settle, Math.max(0, old.until - Date.now()))

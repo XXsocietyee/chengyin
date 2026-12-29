@@ -67,19 +67,27 @@ test('两人同时双击签到、一人掉线；已签到的人不回退，重�
 
 test('队伍进度从第二章退回第一章，迟到的旧放行不能重新开放第二章', async t => {
   const m = member(t, 2)
+  const cues = []
+  m.p.diegetic = text => cues.push(text)
   const load = () => m.p.loadTeamProgress()
   const first = load()
   m.polls()[0].success(progress(2))
   await first
   assert.equal(m.p._leadHolds(2), false)
   const stale = load(), now = load()
-  m.polls()[2].success(progress(1))
+  m.polls()[2].success(progress(1, { nextChapterId: 2 }))
   await now
   m.polls()[1].success(progress(2))
   await stale
   assert.equal(m.p.data.lead.currentChapterId, 1)
   assert.ok(m.p._leadHolds(2))
   assert.equal(m.list('unlock-chapter').length, 0)
+  assert.deepEqual(cues, [], '退回上一章不能告诉玩家已放行')
+  const released = load()
+  m.polls()[3].success(progress(2))
+  await released
+  assert.equal(m.p._leadHolds(2), false)
+  assert.deepEqual(cues, ['队长放行了「2」'])
 })
 
 test('轮询切后台停止，旧回应不能放行；前台只恢复一条轮询，掉线后退避再接', async t => {

@@ -161,6 +161,12 @@ for (const scenario of ['断网', '队长收回放行', '切换账号']) {
       row.tap()
       await sleep(150)
       assert.equal(w.kit.told.token, row.token)
+      if (scenario === '队长收回放行') {
+        p.setData({ 'lead.currentChapterId': p.data.chapter.id })
+        await w.until(() => w.kit.told.token > row.token, '重新放行后接回已确认的原选择')
+        assert.equal(w.kit.told.prev.length, 1)
+        assert.ok(options(w).length)
+      }
     }
     assert.equal(w.srv.sent.filter(([op]) => op === 'action').length, 1)
     assert.equal(w.done.size, 0)
