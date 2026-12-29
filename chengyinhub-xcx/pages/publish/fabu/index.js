@@ -9417,10 +9417,10 @@ Page({
     const that = this;
     const owner = memberId(app), scope = this.data.operationScope;
     // 编辑返回会重读同一模板，较早的详情不能覆盖新题面或报错。
-    const reads = this._templateReads || (this._templateReads = new Map());
+    const reads = isCarol(this.data.editingTopicId) ? null : (this._templateReads || (this._templateReads = new Map()));
     const ticket = {};
-    reads.set(id, ticket);
-    const current = () => reads.get(id) === ticket && (batch ? batch.current()
+    if (reads) reads.set(id, ticket);
+    const current = () => (!reads || reads.get(id) === ticket) && (batch ? batch.current()
       : !that._unloaded && owner === memberId(app) && scope === that.data.operationScope);
     app.sendRequest({ url: '/api/template/author-myinfo', method: 'POST', hideLoading: true, silentError: true,
       data: { id, scope: this.data.operationScope },

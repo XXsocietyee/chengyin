@@ -304,3 +304,23 @@ test('F19 主题详情退到下层，掷骰设定独立显示；从入口编辑�
   assert.equal(page.data.diceSheetOpen, false);
   assert.equal(open().data.m[field.match(/value="\{\{m\.(\w+)\}\}"/)[1]], '甲乙');
 });
+
+test('create2 F19 结尾未失焦就切到后台，恢复时只写一次，重开仍能看到', () => {
+  const field = wxml.match(/<textarea [^>]*data-key="sayEnd"[^>]*>/)[0];
+  const input = field.match(/bindinput="(\w+)"/)[1];
+  const { vm, cfg, events, last } = mount(scenes.full.props);
+  cfg.observers.open.call(vm, true);
+  assert.match(field, /auto-height="{{grow}}"/);
+  assert.equal(vm.data.grow, true);
+  const e = at({ key: field.match(/data-key="(\w+)"/)[1] }, { value: '合成结尾' });
+  vm[input](e);
+  cfg.pageLifetimes.hide.call(vm);
+  vm[field.match(/bindblur="(\w+)"/)[1]]();
+  assert.equal(events.filter(evt => evt.name === 'change').length, 1);
+  assert.deepEqual(last(), { ...FULL, sayEnd: '合成结尾' });
+  const again = mount({ ...scenes.full.props, value: last(), readonly: true });
+  assert.equal(again.vm.data.m[field.match(/value="{{m\.(\w+)}}"/)[1]], '合成结尾');
+  again.vm[input](at(e.currentTarget.dataset, { value: '不能覆盖' }));
+  again.cfg.pageLifetimes.hide.call(again.vm);
+  assert.equal(again.events.length, 0);
+});

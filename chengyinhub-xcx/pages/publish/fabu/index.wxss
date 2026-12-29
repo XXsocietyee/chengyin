@@ -3162,3 +3162,27 @@ page { background: var(--cy-btn-solid-bg); }
   animation: chapter-in .32s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes chapter-in { from { transform: translateX(100%); } }
+
+/* 88rpx 在窄屏不足 44px。只扩故事流与本章设置的触达区，图标沿用原尺寸。 */
+.ed-touch { --cy-btn-h: max(44px, 88rpx); }
+.ed-touch .sx-add__i, .ed-touch .story-grip, .ed-touch .sx-line__rec,
+.ed-touch .sx-line__who, .ed-touch .sx-line__reply-in, .ed-touch .ch-cast,
+.ed-touch .cast-add, .ed-touch .cs-exit, .ed-touch .ch-voice .cast-ident__sub,
+.ed-touch .ch-voice .cast-ident__title, .ed-touch .node-card__row {
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.ed-touch .sx-line__rec { justify-content: center; }
+.ed-touch .story-media-block, .ed-touch .story-dream-block, .ed-touch .story-mood-block,
+.ed-touch .story-divider-block, .ed-touch .story-node-block, .ed-touch .story-gallery,
+.ed-touch .story-branch, .ed-touch .sx-line {
+  padding-right: max(44px, 72rpx);
+  min-height: 44px;
+}
+@media (max-width: 374px) {
+  .ed-touch .ed-foot__b { --cy-leading-normal: max(1.6em, calc(45px - 32rpx)); }
+}
+@media (max-width: 330px) {
+  .ed-touch .sx-add { padding-left: var(--cy-space-1); padding-right: var(--cy-space-1); }
+}

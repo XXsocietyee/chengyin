@@ -813,3 +813,263 @@ test('create2 长按换序、删站再撤销，恢复设置和正文序号', t =
   assert.match(topicXml, /{{storyListNo\[blockIndex\]}}/)
   assert.deepEqual(p.data.storyListNo, [1,0,1,0])
 })
+
+test('create2 新主题从故事流完成后云端保存失败，退出再进恢复未确认的两段正文', t => {
+  wx.showLoading = wx.hideLoading = () => {}
+  t.after(() => { delete wx.showLoading; delete wx.hideLoading })
+  const p = mount(t, fabu)
+  p._bootstrapNewLocalDraft({ newDraft: 1 })
+  Object.assign(p.data.formData, { productType: 1, chapters: [], imgUrl: 'media-asset:31' })
+  fire(p, topicXml, 'bindinput="onNameChange"', 'input', { value: '合成主题' })
+  fire(p, topicXml, 'aria-label="添加章节"')
+  fire(p, topicXml, 'bindinput="onStoryChapterNameInput"', 'input', { value: '合成章' })
+  fire(p, topicXml, 'catchtap="onStoryAdd"', 'tap', {}, { item: p.data.storyTools.find(item => item.kind === 'text') })
+  const [block] = p.data.formData.chapters[0].blocks
+  fire(p, topicXml, 'bindinput="onStoryTextInput"', 'input', { value: '甲段\n乙段', cursor: 5 }, { block, blockIndex: 0 })
+  fire(p, topicXml, 'accessibility-label="完成故事流编辑"')
+  assert.equal(p.data.storyEditor.show, false)
+  assert.deepEqual(p.data.formData.chapters[0].blocks.map(b => b.content), ['甲段', '乙段'])
+  fire(p, topicXml, 'bindtap="saveServerDraft"')
+  const write = requests.shift()
+  assert.equal(write?.url, '/api/topic/v2/create')
+  const posted = JSON.parse(write.data)
+  assert.equal(posted.saveDraft, 1)
+  write.fail({ errMsg: 'request:fail timeout' })
+  const uuid = p.data.draftUuid
+  p.onUnload()
+  const next = mount(t, fabu)
+  assert.equal(next._bootstrapNewLocalDraft({ draftUuid: uuid }), true)
+  assert.equal(next.data.formData.name, '合成主题')
+  const [chapter] = next.data.formData.chapters
+  assert.equal(chapter.name, '合成章')
+  assert.deepEqual(chapter.blocks.map(b => b.content), ['甲段', '乙段'])
+  fire(next, topicXml, 'bindtap="saveServerDraft"')
+  const retry = requests.shift()
+  assert.equal(retry.url, write.url)
+  assert.deepEqual(JSON.parse(retry.data), posted)
+  retry.fail({ errMsg: 'request:fail timeout' })
+  next.onUnload()
+})
+
+test('create2 F206 从本人模板改题后丢回包，重试同一笔并重新打开核对', t => {
+  const p = author(t, 'qaText', '合成模板')
+  fields(p, { title: '甲题', answerText: '甲' })
+  const original = roundTrip(t, p, 700)
+  const reopen = row => {
+    const editor = mount(t, temp)
+    editor._templateId = row.id
+    editor.data.isMyScope = true
+    editor.getData()
+    request('author-myinfo').success({ code: 200, data: { ...structuredClone(row), canEdit: true, sysCategoryList: [category] } })
+    return editor
+  }
+  const edit = reopen(original)
+  for (const [key, value] of Object.entries({ title: '乙题', answerText: '乙' })) {
+    fire(edit, template, 'value="{{advanced.qa.' + key + '}}"', 'input', { value })
+  }
+  fire(edit, template, 'bindtap="saveDraft"')
+  const write = request('draft')
+  const changed = JSON.parse(write.data)
+  assert.equal(changed.id, original.id)
+  write.fail({ errMsg: 'request:fail timeout' })
+  assert.ok(edit.data.submitError)
+  assert.equal(edit.data.submitting, false)
+  assert.equal(edit.data.advanced.qa.answerText, '乙')
+  fire(edit, template, 'bind:action="retrySubmit"', 'action')
+  const receipt = requests.shift()
+  assert.equal(receipt.url, '/api/author-write/receipt')
+  assert.deepEqual(receipt.data, { operation: 'TEMPLATE_DRAFT', requestId: changed.requestId })
+  receipt.success({ code: 200, data: { ...receipt.data, state: 'UNKNOWN' } })
+  const retry = request('draft')
+  assert.deepEqual(JSON.parse(retry.data), changed)
+  retry.success({ code: 200, data: { id: changed.id } })
+  assert.equal(edit.data.submitError, '')
+  edit.onUnload()
+  const next = reopen(changed)
+  assert.equal(next.data.advanced.qa.answerText, '乙')
+  fire(next, template, 'bindtap="tryCurrentGame"')
+  assert.equal(next.data.pvKit.title, '乙题')
+  assert.equal(JSON.parse(original.advancedConfigJson).qa.answerText, '甲')
+})
+
+const trial = require('../../pages/publish/temp/preview-verdict')
+const playXml = read('play')
+const stage = require('node:fs').readFileSync(require.resolve('../../pages/play/play-stage.wxml'), 'utf8')
+const playkitXml = read('playkit/components/playkit')
+
+// 用存回的合成配置生成两次独立作答。检查真正发出的动作、参数；判定回包由传输夹具提供。
+function attempts(c) {
+  const both = fn => [false, true].map(fn)
+  if (c.qa?.mode === 'PICK') return both(ok => ({ optionId: c.qa.options.find(o => o.correct === ok).id }))
+  if (c.qa) return [{ input: '错' }, { input: c.qa.answerText }]
+  if (c.hangman) return [{ input: Array.from(c.hangman.answer).reverse().join('') }, { input: c.hangman.answer }]
+  if (c.sort) return both(ok => ({ order: ok ? c.sort.answerOrder : c.sort.answerOrder.slice().reverse() }))
+  if (c.match) return both(ok => ({ pairs: c.match.pairs.map(([left, right], i, a) => [left, ok ? right : a[1 - i][1]]) }))
+  if (c.classify) return both(ok => ({ placement: Object.fromEntries(c.classify.items.map(({ id }, i) =>
+    [id, ok ? c.classify.answer[id] : c.classify.bins[1 - i].id])) }))
+  if (c.branch) return c.branch.steps[0].options.map(o => ({ optionId: o.id }))
+  if (c.estimate) return [{ guess: c.estimate.min }, { guess: c.estimate.answer }]
+  if (c.hiddenObject) {
+    const { x, y } = c.hiddenObject.hotspots[0]
+    return [{ x: 0, y: 0 }, { x: x * 100, y: y * 100 }]
+  }
+  if (c.mixer) return both(ok => {
+    const trackId = c.mixer.tracks.find(r => (r.id === c.mixer.answer) === ok).id
+    return { trackId, unmuted: [trackId] }
+  })
+  if (c.barter) return both(ok => ({ order: [c.barter.offers[ok ? 0 : 1].id] }))
+  if (c.testimony) return both(ok => ({ statementId: c.testimony.accept[0].statement, evidenceId: c.testimony.evidence[ok ? 0 : 1].id }))
+  const seq = c.streetSeq.variants[0].answer
+  return [{ seq: seq.map(() => seq[0]) }, { seq }]
+}
+
+// 单独从存档取公开字段。估数的题干在作者存档叫 title，玩家回包叫 question。
+// 选项顺序使用本组合成局的排列，正式开局由服务端决定。
+function opening(segment, c) {
+  const visible = ({ id, label, img, alt }) => ({ id, label, img, alt })
+  switch (segment) {
+    case 'qa': return { title: c.title, mode: c.mode, options: c.options.map(visible) }
+    case 'hangman': return { title: c.prompt, slots: Array.from(c.answer, () => ({ kind: 'BLANK' })), inputMode: c.inputMode, pool: c.pool }
+    case 'branch': {
+      const { id, body, options } = c.steps[0]
+      return { currentStep: { id, body, options: options.map(visible) } }
+    }
+    case 'sort': return { prompt: c.prompt, hasWord: !!c.word, items: [c.items[1], c.items[2], c.items[0]] }
+    case 'match': return { prompt: c.prompt, left: c.left, right: c.right.slice().reverse() }
+    case 'classify': return { prompt: c.prompt, bins: c.bins, items: c.items }
+    case 'estimate': return { question: c.title, unit: c.unit, min: c.min, max: c.max }
+    case 'hiddenObject': return { title: c.title, hint: c.hint, imageUrl: c.imageUrl, targets: c.hotspots.map(visible), total: c.hotspots.length, maxTries: c.maxTries }
+    case 'mixer': return { title: c.title, tracks: c.tracks, captionBefore: c.captionBefore, captionAfter: c.captionAfter }
+    case 'barter': return { title: c.title, items: c.items, offers: c.offers, goals: c.goals.map(visible), start: c.start }
+    case 'testimony': return { speaker: c.speaker, evidence: c.evidence, statements: c.statements.filter(s => !s.hidden).map(({ id, text }) => ({ id, text })) }
+    case 'streetSeq': return { prompt: c.prompt, mode: c.mode, icons: c.icons, length: c.variants[0].answer.length, pictogram: c.variants[0].pictogram }
+    default: assert.fail(segment)
+  }
+}
+
+const games = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'story', 'C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08']
+for (const [i, id] of games.entries()) {
+  test('create2 F205/F206/F207 存读后玩家提交两种选择 ' + id, async t => {
+    const [, key, inputs, expected, edit] = cases.find(c => c[0] === id)
+    const p = author(t, key, '合成' + id)
+    fields(p, inputs)
+    edit?.(p)
+    if (key === 'qaText') {
+      for (const key of ['pass', 'fail']) {
+        const update = (selector, type, value) => fire(p, template, selector, type, { value },
+          { fb: p.data.r5Editor.fbRows.find(r => r.key === key) })
+        update('bindchange="toggleOutcomeFeedback"', 'change', true)
+        update('aria-label="{{fb.label}}的文字"', 'input', '初稿')
+        update('aria-expanded="{{open}}"', 'tap')
+        update('aria-label="{{fb.label}}的文字"', 'input', '合成' + key)
+        const card = () => p.data.r5Editor.fbRows.find(r => r.key === p.data.fbPreview).preview
+        assert.deepEqual(card(), { text: '合成' + key, images: [] })
+        app.chooseImage = done => done([key === 'pass' ? 'media-asset:51' : 'media-asset:52'])
+        update('aria-label="添加{{fb.label}}配图"', 'tap')
+        assert.equal(card().images.length, 1)
+      }
+    }
+    const row = roundTrip(t, p, 800 + i)
+    const kit = preview(t, row)
+    checkFields(kit, expected, id)
+    const cfg = JSON.parse(row.advancedConfigJson)
+    const answers = attempts(Object.fromEntries(Object.entries(cfg).filter(([, s]) => s?.enabled)))
+    assert.notDeepEqual(answers[0], answers[1])
+    for (const [n, detail] of answers.entries()) {
+      const player = mount(t, play)
+      const node = player.normNode({ nodeId: 1, templateId: row.id }, 0, 1)
+      const g = mount(t, game)
+      const choice = kit.type === 'branch'
+      const segment = ({ hidden: 'hiddenObject', streetseq: 'streetSeq' })[kit.type] || kit.type
+      const publicKit = opening(segment, cfg[segment])
+      const state = { playKit: { [segment]: publicKit }, sessionId: 41 + n, nodeId: node.nodeId, version: 1, status: 'RUNNING', config: choice ? {} : { outcomeRulesVersion: 1 } }
+      player.setData({ isPreview: false, reducedMotion: true, advancedPlay: { show: true, node } })
+      player.selectComponent = sel => sel === '#advancedGame' ? g : null
+      g.setData({ show: true, node, state })
+      g.triggerEvent = (type, data) => fire(player, playXml, 'id="advancedGame"', type, data)
+      const dispatch = mount(t, dispatcher)
+      g.hydrate(structuredClone(state))
+      checkFields(player.data.playKit.kit, expected, id)
+      dispatch.triggerEvent = (type, data) => choice
+        ? fire(player, stage, 'bind:kitaction="onPlayKitAction"', type, data)
+        : fire(player, playXml, 'id="playKit"', type, data)
+      function submit(detail) {
+        dispatch.data.kit = player.data.playKit.kit
+        fire(dispatch, playkitXml, '<cy-playkit-' + kit.type + ' ', choice ? 'choose' : 'submit', detail)
+        assert.equal(requests.length, 1, g.data.error)
+        const r = requests.shift()
+        assert.equal(r.url, '/api/play/advanced/action')
+        const cmd = JSON.parse(r.data)
+        assert.equal(cmd.sessionId, state.sessionId)
+        const special = { streetseq: 'STREET_SEQ', hidden: 'HIDDEN_OBJECT' }
+        assert.equal(cmd.action, choice ? 'CHOOSE' : 'SUBMIT_' + (special[kit.type] || kit.type.toUpperCase()))
+        assert.deepEqual(cmd.payload, kit.type === 'estimate' ? { value: detail.guess }
+          : kit.type === 'hidden' ? { x: detail.x / 100, y: detail.y / 100 } : detail)
+        assert.equal(player.data.r5Verdict.show, false)
+        return r
+      }
+      const data = structuredClone(state)
+      let r
+      if (kit.type === 'hidden') {
+        const map = data.playKit.hiddenObject
+        const spots = cfg.hiddenObject.hotspots
+        const taps = n ? spots.map(s => ({ x: s.x * 100, y: s.y * 100 })) : Array(map.maxTries).fill(detail)
+        map.foundIds = []
+        for (const [index, tap] of taps.entries()) {
+          const hit = trial.hiddenHit(cfg, player.data.playKit.kit, tap)
+          assert.equal(hit, n ? spots[index].id : '')
+          r = submit(tap)
+          if (hit) map.foundIds.push(hit)
+          else map.missCount = index + 1
+          if (index === taps.length - 1) break
+          data.version++
+          r.success({ code: 200, data: structuredClone(data) })
+          await new Promise(resolve => setImmediate(resolve))
+          const current = player.data.playKit.kit
+          assert.equal(n ? current.targets.filter(t => t.found).length : current.used, index + 1)
+        }
+        map.exhausted = !n
+      } else {
+        r = submit(detail)
+      }
+      const outcome = n ? 'PASS' : 'FAIL'
+      const answer = kit.type === 'qa' ? { ...detail, mode: kit.mode } : detail
+      const kind = n ? 'win' : 'fail'
+      if (['qa', 'hangman', 'sort', 'match', 'classify'].includes(kit.type)) {
+        assert.equal(trial.judge(cfg, kit, 'submit', answer), kind)
+      }
+      const feedback = trial.feedback(cfg, kind, answer, kit.type)
+      const reply = feedback.text || '合成反馈' + n
+      if (key === 'qaText') assert.equal(reply, '合成' + outcome.toLowerCase())
+      data.version++
+      data.outcomeFeedback = { outcome, reply, images: feedback.images }
+      if (choice) {
+        const step = cfg.branch.steps.find(s => s.id === cfg.branch.steps[0].options[n].nextStepId)
+        data.playKit = { branch: { currentStep: { id: step.id, body: step.body, terminal: true } } }
+        delete data.outcomeFeedback
+      }
+      r.success({ code: 200, data })
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(g.data.state.version, data.version)
+      if (choice) {
+        assert.equal(player.data.playKit.kit.body, '合成结尾' + ['甲', '乙'][n])
+        continue
+      }
+      const result = player.data.r5Verdict
+      assert.deepEqual([result.show, result.text, result.kind], [true, reply, kind])
+      if (key === 'qaText') assert.deepEqual(result.images, feedback.images)
+    }
+  })
+}
+
+test('create2 排除的旧主题仍能从故事节点回读模板，不加入新请求队列', t => {
+  const p = stationStory(t)
+  p.data.editingTopicId = 9920001
+  fire(p, topicXml, 'accessibility-label="完成故事流编辑"')
+  fire(p, topicXml, 'catchtap="openStoryEditor"', 'tap', {}, { chapterIndex: 0 })
+  assert.equal(p.data.storyCarol, true)
+  fire(p, topicXml, 'bindtap="editStoryNode"', 'tap', {}, { block: p.data.formData.chapters[0].blocks[0] })
+  request('author-myinfo').success({ code: 200, data: { id: 601, title: '合成标题', advancedConfigJson: '{}' } })
+  assert.equal(p.data.nodesForm.templateInfo.title, '合成标题')
+  assert.equal(p._templateReads, undefined)
+})

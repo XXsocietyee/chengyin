@@ -459,7 +459,7 @@
   <!-- 故事流编辑器 = 文章式编辑(2026-11-09 用户:「看一下 x article 是怎么做的…统一顶部标签…添加之后可以拖动」)。
        一章是一篇连续的文章:回车/粘贴多段自动分段;顶部插入栏把玩法/图片/音频/分割线/地点插到光标处;
        任何块(段落也算)长按即可拖动排序。 -->
-  <view class="story-editor {{popChapter ? 'is-stacked' : ''}}" wx:if="{{storyEditor.show && !runtimeEditor.show}}" catchtouchmove="noop">
+  <view class="story-editor {{popChapter ? 'is-stacked' : ''}} {{storyCarol ? '' : 'ed-touch'}}" wx:if="{{storyEditor.show && !runtimeEditor.show}}" catchtouchmove="noop">
     <view class="story-editor__sheet">
     <!-- 顶栏:返回 / 草稿 · 保存状态 / 章节设置;预览、完成在底部 -->
     <view class="sx-top" style="{{!storyCarol && storyBarStyle ? storyBarStyle : 'padding-top:' + chrome.actionTop + 'px'}}">
@@ -1204,7 +1204,7 @@
   </view>
 
   <!-- 章节设置 -->
-  <view style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px);top:{{chrome.sheetTop}}px;max-height:none" class="pop-model pop-temp pop-chapter-settings {{chapterSlide ? 'chapter-slide' : ''}} {{runtimeEditor.show ? 'runtime-parent--stacked' : ''}} {{ popChapter?'show':''}}">
+  <view style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px);top:{{chrome.sheetTop}}px;max-height:none" class="pop-model pop-temp pop-chapter-settings {{storyCarol ? '' : 'ed-touch'}} {{chapterSlide ? 'chapter-slide' : ''}} {{runtimeEditor.show ? 'runtime-parent--stacked' : ''}} {{ popChapter?'show':''}}">
   <block wx:if="{{mounted.chapter}}"><!-- L03-111:第一次打开才建 -->
     <!-- 2026-10-10 主人：所有编辑页头统一「左退出 / 右完成」，✕ 不能代替退出（取代 CU-C-156 的完成在左、✕ 在右）。 -->
     <view class="pop-top flex-cb">

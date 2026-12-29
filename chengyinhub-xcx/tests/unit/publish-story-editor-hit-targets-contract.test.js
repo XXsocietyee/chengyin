@@ -66,3 +66,26 @@ test('负控：章节音频移除键名称丢失会判红', () => {
   const wxml = fs.readFileSync(WXML, 'utf8').replace(' aria-label="移除章节音频"', '')
   assert.throws(() => assertContract({ wxml }), /移除章节音频/)
 })
+
+test('create2 故事流和章节设置在窄屏也保留 44px 触达区和上下白色渐隐', () => {
+  const xml = fs.readFileSync(WXML, 'utf8')
+  const css = fs.readFileSync(WXSS, 'utf8')
+  for (const panel of ['story-editor', 'pop-chapter-settings']) {
+    const start = xml.indexOf(panel + ' ')
+    const end = xml.indexOf('class="ed-foot"', start)
+    assert.ok(start >= 0 && end > start)
+    assert.match(xml.slice(start, xml.indexOf('>', start)), /storyCarol \? '' : 'ed-touch'/)
+    assert.match(xml.slice(end, end + 550), /bindtap="previewStoryChapter"[^>]*>预览<[^]*?bindtap="(?:closeStoryEditor|confirmChapter)"[^>]*>完成</)
+  }
+  assert.match(xml, /bindtap="openChapterSettingsFromStory"[^]*?class="sx-add"[^]*?class="story-editor__scroll/)
+  for (const selector of ['.sx-add::after', '.ed-foot::before']) {
+    assert.match(rule(css, selector), /linear-gradient\([^;]*#fff[^;]*rgba\(255, 255, 255, 0\)/)
+    assert.match(rule(css, selector), /pointer-events:\s*none/)
+  }
+  assert.match(rule(css, '.ed-touch'), /--cy-btn-h:\s*max\(44px,\s*88rpx\)/)
+  for (const c of ['sx-add__i', 'story-grip', 'sx-line__rec', 'sx-line__who', 'ch-cast', 'cast-add', 'ch-voice .cast-ident__sub', 'cs-exit']) {
+    const target = rule(css, '.ed-touch .' + c)
+    assert.match(target, /min-height:\s*44px/)
+    assert.match(target, /min-width:\s*44px/)
+  }
+})
