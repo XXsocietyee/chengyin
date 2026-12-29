@@ -10,6 +10,9 @@ function methods() {
   return {
   /** 订阅网络状态的回调里调:恢复联网且有挂着的重读就补一次 */
   _netBack(off) {
+    if (!off && !this._playDisposed && this.data?.dice?.on && !this.data.carol && this.data.cast?.missingFaces) {
+      this.setData({ 'cast.missingFaces': null });
+    }
     if (!off && !this._playDisposed && this.data?.dice?.on && !this.data.carol && this._picOff) {
       // 断网折起的图等原图已取到才露出来。换章、退出后的回包不能写回旧位置。
       for (const key in this._picOff) if (this._picOff[key] === 2) delete this._picOff[key];
