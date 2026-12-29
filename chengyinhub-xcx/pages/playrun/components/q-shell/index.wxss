@@ -100,7 +100,7 @@
 .qs.is-nod-soft .qs__kid{opacity:.84}
 
 .qs__go.is-confirm{z-index:5;transition:transform 80ms,opacity .13s}
-.qs .qs__go.is-confirm.is-muted{opacity:.28;pointer-events:none}
+.qs .qs__go.is-confirm.is-muted{opacity:.28}
 .qs .qs__go.is-confirm.is-press{transform:scale(.98)}
 .qs__fx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .qs__fx.is-miss{box-shadow:inset 0 0 0 2px #d64940;animation:qs-fade .52s both}

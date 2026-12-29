@@ -95,6 +95,7 @@ Component(require('../q-kit/frame.js')({
       return done.pairs.map((p) => [left.findIndex((x) => x.id === p[0]), right.findIndex((x) => x.id === p[1])]).filter((p) => p[0] >= 0 && p[1] >= 0);
     },
     submit() { if (this.r) this.r.m.submit(this.data.data.step); },
+    nudge() { return !!(this.r && this.r.m.nudge && this.r.m.nudge()); },
     names() {
       if (!this.on || !this.r) return;
       if (this.held) { this.late = true; return; }                // 手还拖着：读屏的按钮和那句话等放下再换
