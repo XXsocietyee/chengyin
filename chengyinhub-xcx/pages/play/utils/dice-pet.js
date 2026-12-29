@@ -319,6 +319,17 @@ function create(page, put, soon) {
     const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(92px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
     put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
   }
+  // 滚停和换站、换章都从这里过。Skyline 列表可能下一拍才挂好，上一站收高还要 24 + 500ms。
+  let recheck
+  function avoid() {
+    if (dead || scene !== 'story' || page.data.carol || !page.data.chapterFull) return
+    pet('avoid', [])
+    drop(recheck)
+    const mine = turn
+    recheck = later(() => {
+      if (mine === turn && !page._playDisposed && !page._themeHidden) pet('avoid', [])
+    }, still() ? 160 : 550)
+  }
   /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */
   function arrive(mine, tries) {
     if (mine !== turn || scene !== 'story' || page._playDisposed) return
@@ -329,6 +340,7 @@ function create(page, put, soon) {
       return
     }
     paper()
+    avoid()
     g.show(false)
     if (first) { first = false; put({ fade: calm() }) }
   }
@@ -473,7 +485,7 @@ function create(page, put, soon) {
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
     page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end || p.go != null) reading = null; if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
-    avoid() { pet('avoid', []) },
+    avoid,
     scroll() { pet('avoid', []); g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
     free() { dead = true; stopItems(); if (page._petLight != null) topBar(false); g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
