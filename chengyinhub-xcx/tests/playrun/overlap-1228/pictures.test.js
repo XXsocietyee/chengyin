@@ -24,7 +24,9 @@ test('滚过前章九宫格，角宠连收起钮一起让开图片和说明，�
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 })
   const queue = [], ticks = [], size = tab.viewportSize()
   wx.worklet = { runOnJS: fn => fn }
-  wx.getWindowInfo = () => ({ windowWidth: size.width, windowHeight: size.height })
+  let inset = 0
+  wx.getWindowInfo = () => ({ windowWidth: size.width, windowHeight: size.height, screenHeight: size.height,
+    safeArea: { bottom: size.height - inset } })
   wx.nextTick = fn => ticks.push(fn)
   const p = H.makePage(H.loadPageConfig(), { topicId: 1 })
   const dice = { on: true, scene: 'story', pet: 'peng', look: 'paper', page: {} }
@@ -53,11 +55,12 @@ test('滚过前章九宫格，角宠连收起钮一起让开图片和说明，�
   file.tree = original
   const paint = () => tab.evaluate(rows => window.PATCH(rows, {}), [
     ['reader', 'div', { class: 'reader chfull is-proto' }, media], ...draw.tree(petPath, pet.data, () => null)])
-  for (const target of ['.story-grid', '.story-grid__caption', 'away']) {
+  for (const target of ['.story-grid', '.story-grid__caption', 'safe', 'away']) {
+    inset = target === 'safe' ? 34 : 0
     await paint()
     const event = await tab.evaluate(sel => {
       const box = document.querySelector('.reader')
-      if (sel === 'away') box.scrollTop = box.scrollHeight
+      if (sel === 'away' || sel === 'safe') box.scrollTop = box.scrollHeight
       else box.scrollTop += document.querySelector(sel).getBoundingClientRect().top - document.querySelector('.rp__hit').getBoundingClientRect().top
       return { detail: { scrollTop: box.scrollTop, scrollHeight: box.scrollHeight } }
     }, target)
@@ -80,6 +83,10 @@ test('滚过前章九宫格，角宠连收起钮一起让开图片和说明，�
       return [document.querySelectorAll('.story-grid__square').length, getComputedStyle(document.querySelector('.rp')).visibility, conflicts]
     })
     assert.deepEqual(state, [9, 'visible', []], target + JSON.stringify(state))
+    if (inset) {
+      const hit = await tab.locator('.rp__hit').boundingBox()
+      assert.ok(hit.y + hit.height <= size.height - inset, JSON.stringify(hit))
+    }
     if (target === 'away') assert.equal(pet.data.clearance, '')
   }
 })

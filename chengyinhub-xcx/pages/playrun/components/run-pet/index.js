@@ -230,7 +230,7 @@ Component({
             : rows.slice(0, sels.length);
           if (blocks.length) measured.push(blocks);
           measured.push(...media);
-          const { windowWidth, windowHeight } = wx.getWindowInfo();
+          const { windowWidth, windowHeight, screenHeight, safeArea } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
           if (this._core) this._core.inline(!!small);
@@ -241,7 +241,7 @@ Component({
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
           const guide = story && poses.some(r => r && r.width && r.height && r.bottom > 0 && r.top < windowHeight && r.right > 0 && r.left < windowWidth);
-          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
+          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding, inset: story && safeArea && screenHeight ? screenHeight - safeArea.bottom : 0 });
           if (clearance !== this.data.clearance) this.setData({ clearance });
         };
         // 前章图片不在 _skySeen 内。单独量图框和框外的说明，避免离屏正文拖住整批查询。

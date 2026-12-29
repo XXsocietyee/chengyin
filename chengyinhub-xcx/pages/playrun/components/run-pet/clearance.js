@@ -1,6 +1,6 @@
 'use strict';
 // 角落画布按 104 / 150 显示，头顶的收起按钮也算在内；气泡最多四行。
-module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh }, scale = 1, { cheer, map, folding } = {}) {
+module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh }, scale = 1, { cheer, map, folding, inset } = {}) {
   const left = tucked ? w - 56 : line ? 0 : w - 122;
   // 欢呼先让出最大起跳幅度，长气泡仍按实际高度算。
   const high = tucked ? 108 : Math.max(158 + (cheer ? 34 : 0), line ? (bubbleHigh || 174) + 8 : 0);
@@ -17,6 +17,8 @@ module.exports = function clearance(rows, w, h, top, { tucked, line, bubbleHigh 
   const pending = cheer && map && (!buttons?.some(r => r && r.width > 0 && r.height > 0) ||
     folding && buttons.some(r => r && r.bottom > h - high));
   let foot = pending ? h - high - Math.max(44, 96.15 * w / 750) - 10 : h;
+  // 角宠站位离底 22px，缩放后的热区向下取整留 21px，其余与正文一起让。
+  if (inset > 21) foot = Math.min(foot, h - inset + 21);
   for (const r of visible.sort((a, b) => b.top - a.top)) {
     if (r.bottom > foot - high && r.top < foot) foot = Math.min(foot, r.top - 10);
   }
