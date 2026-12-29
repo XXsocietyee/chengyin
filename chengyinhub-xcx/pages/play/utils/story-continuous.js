@@ -297,16 +297,18 @@ const methods = {
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     if (cur) {
-      if (this._readBack) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
-      else this.setData({ 'chapterPick.show': false })   // 就在这一章里：只关弹窗，不跳回章首（业主 1.06）
+      const clearBar = this.data.storyBarTitle ? { storyBarTitle: '' } : {}
+      if (this._readBack) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...clearBar }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
+      else this.setData({ 'chapterPick.show': false, ...clearBar })   // 就在这一章里：只关弹窗，不跳回章首（业主 1.06）
       this._readBack = false
       return true
     }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
     if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     this._readBack = true   // 从列表去看了前面的章：再点正在走的这章就带回来
+    const barPatch = this.data.dice && this.data.dice.on && !this.data.carol ? { storyBarTitle: String(card.name || card.t || '') } : {}
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
-    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
+    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...barPatch }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true
   },
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */

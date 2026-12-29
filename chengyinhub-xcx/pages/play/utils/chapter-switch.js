@@ -9,7 +9,13 @@ function paint(p, id) {
   const raw = String(card.storyPalette || card.atmospherePreset || '').toUpperCase();
   const palette = PALETTES.some(pair => pair[0] === raw) ? raw : base.palette || 'DEFAULT';
   const cls = 'atmosphere--' + palette.toLowerCase() + String(card.atmosphereClass || '').replace(/atmosphere--\w+/, '');
-  if (d.storyTone === cls && p._storyBase === base) return;
+  const isCur = String(id) === String((d.chapter || {}).id);
+  const barTitle = d.dice && d.dice.on && !d.carol ? (isCur ? '' : String((card && (card.name || card.t)) || '')) : '';
+  const hasBar = (d.storyBarTitle || '') !== barTitle;
+  if (d.storyTone === cls && p._storyBase === base) {
+    if (hasBar) p.setData({ storyBarTitle: barTitle });
+    return;
+  }
   const old = p._toneTopic === d.topicId && p._storyLook;
   p._toneTopic = d.topicId;
   p._storyBase = base;
@@ -19,7 +25,9 @@ function paint(p, id) {
   clearTimeout(p._fadeT);
   const look = p._storyLook;
   const current = () => !p._playDisposed && !p.data.carol && p._storyLook === look;
-  p.setData({ storyTone: cls, storyFade: layer }, () => {
+  const patch = { storyTone: cls, storyFade: layer };
+  if (hasBar) patch.storyBarTitle = barTitle;
+  p.setData(patch, () => {
     if (!current()) return;
     if (d.dice && d.dice.on && p._diceLook) p._diceLook.laid();
     if (!fade) return;
@@ -34,7 +42,11 @@ function clear(p) {
   clearTimeout(p._fadeT);
   if (p._toneIO) p._toneIO.disconnect();
   p._toneIO = p._toneKey = p._storyBase = p._storyLook = null;
-  if (!p._playDisposed && p.data.storyTone) p.setData({ storyTone: '', storyFade: null });
+  if (!p._playDisposed && (p.data.storyTone || p.data.storyBarTitle)) {
+    const patch = { storyTone: '', storyFade: null };
+    if (p.data.storyBarTitle) patch.storyBarTitle = '';
+    p.setData(patch);
+  }
 }
 function watch(p, height) {
   const d = p.data;
@@ -59,4 +71,4 @@ function watch(p, height) {
     paint(p, at ? at.slice('chapter-prior-'.length) : id);
   });
 }
-module.exports = { watch, clear };
+module.exports = { watch, clear, paint };
