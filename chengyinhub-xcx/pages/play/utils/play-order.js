@@ -18,7 +18,7 @@ const STEPS = {
   brief: { next: 'dice' },
   dice: { next: 'fly', go: (p) => p._diceOpen() },
   fly: { next: 'gate', go: (p) => p._orderFly() },
-  gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
+  gate: { next: 'read', go: (p) => { p._briefOut(() => p.data.dice?.on && !p.data.carol ? storyResume.duringChapter(() => p.openChapterFull()) : p.openChapterFull()); return true } },
 }
 /* 结局讲完、点了「收下护照」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌不进来。
    看过一次护照的也不走这张表：从票夹点「查看记录」再进来，直接是翻开、盖好章的那一页（run-stage 的 flow.js），「分享」「再走一条线」「这一趟的记录」在它底下，按返回回到故事最后。
@@ -261,7 +261,7 @@ const methods = {
     return true
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
-  _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
+  _orderOpened() { return (this.data.nodes || []).some((n) => n.done) || !!(storyResume.read(this._runSessionScope()).gates || []).length },
   _orderFlies() { return this.data.isPreview || !this._orderOpened() },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
