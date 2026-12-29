@@ -4117,7 +4117,7 @@ Page({
     const sig = JSON.stringify([chap && chap.id, list.length, firstId]);
     if (this._walkingSyncSig === sig && this._walkingSync) return;
     this._walkingSyncSig = sig;
-    this._walkingSync = walkingSync.createWalkingSync({ beats: list, fired: this._lvFiredIds() });   // r17-L10:播过的存进 storyResume,重进不重播
+    this._walkingSync = walkingSync.createWalkingSync({ beats: list, fired: this._lvFiredIds(), includeVoiceSource: this.data.carol === false });   // r17-L10:播过的存进 storyResume,重进不重播
   },
   _onWalkingLocation(loc) {
     this._momentTick(loc);   // r17-L10 #15:接近 / 停留 / 走偏的角色反应

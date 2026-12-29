@@ -141,8 +141,7 @@
 .cy-motion-reduced .mp-status { animation: none !important; }
 
 /* 细节打磨二期 L1/L5/L7 */
-.mp-back { transition: var(--cy-tr-press); }
-.mp-addr, .mp-opt__i, .mp-sheet__err, .mp-sheet__btn, .mp-cta__ghost, .mp-cta__main { transition: var(--cy-tr-press); }
+.mp-back, .mp-addr, .mp-opt__i, .mp-sheet__err, .mp-sheet__btn, .mp-cta__ghost, .mp-cta__main,
 .mp-sheet__minor { transition: var(--cy-tr-press); }
 .mp-stat__n,
 .mp-stat__k { font-variant-numeric: tabular-nums; }

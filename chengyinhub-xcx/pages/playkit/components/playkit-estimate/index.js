@@ -222,7 +222,7 @@ Component({
     },
     'show, min, max': function (show, min, max) {
       if (!show && this.data.art) { this._pending = false; clearTimeout(this._sendT); this._endDrag(); }
-      if (!show) { this._begunSig = null; this._rect = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._lastX = this._beforeDrag = null; this._begunSig = null; this._rect = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       const ticks = buildTicks(min, max);
       const sig = min + ':' + max;
       if (this.data.art && this._begunSig !== sig) {
@@ -333,18 +333,27 @@ Component({
       if (this.data.locked || !this._ticks) return;
       this._drag = true; holdBackWhileDragging(true);   // 真机 z36 Q76:从左缘起手的拖动别被安卓认成返回把玩法关掉(utils/native-back-guard.js)
       this._lastX = touchX(e);
+      this._beforeDrag = { index: this._index, blank: this.data.curText === '', moved: this.data.moved };
       if (this.data.art) { this._origin = this._index; this._startX = this._lastX; }
       if (this._rect) this._slideTo(this._lastX); else this._measure();
     },
     onTrackMove(e) {
-      if (this.data.locked || !this._ticks) return;
+      if (!this._drag || this.data.locked || !this._ticks) return;
       this._lastX = touchX(e);
       this._slideTo(this._lastX);
     },
     _endDrag() { if (this._drag) { this._drag = false; holdBackWhileDragging(false); } },
     onTrackEnd(e) {
       this._endDrag();
-      if (this.data.locked || !this._ticks) return;
+      const before = this._beforeDrag;
+      this._beforeDrag = null;
+      if (!before || this.data.locked || !this._ticks) return;
+      if (e.type === 'touchcancel') {
+        this._lastX = null;   // 量尺可能还没回来
+        this._paint(before.index, before.blank);
+        if (before.moved !== this.data.moved) this.setData({ moved: before.moved });
+        return;
+      }
       const x = touchX(e);
       if (Number.isFinite(x)) this._lastX = x;
       this._slideTo(this._lastX);

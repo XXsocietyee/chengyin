@@ -42,6 +42,18 @@ function setup(t, block) {
   return { app, page, wallet, calls, tick, go, release: () => resume() }
 }
 
+test('正文包上次一直没回话：点重试发起新请求，不等旧回调；旧回调不能再开一次', async t => {
+  const { app, page, calls, tick, go, release } = setup(t, 'play')
+  await go(); await tick(20000)
+  assert.deepEqual(calls, ['retry'])
+  await go(); await tick(420)
+  assert.deepEqual(calls, ['retry', 'redirect'])
+  assert.equal(app.globalData.enterTicket.row.id, 31)
+  release(); await tick(1000)
+  assert.deepEqual(calls, ['retry', 'redirect'])
+  assert.equal(page.data.currentSwiperTicket, 0)
+})
+
 // 跑故事页代码没回话：图已经盖上了，照样带着它换页（退回普通开页是「加载中」和黑屏）
 test('票夹短版：warm 无回调，带着盖着的图换页，迟到不再开一次', async t => {
   const { app, page, calls, tick, go, release } = setup(t, 'warm')
