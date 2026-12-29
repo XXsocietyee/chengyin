@@ -121,7 +121,19 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); clearTimeout(this._skipT); this._fxOff = true; if (this._freeFx) this._freeFx(); },
+    detached() {
+      this._gone = true;
+      this._begin = this._vid = this._vLater = null;
+      this._stop(); clearInterval(this._wd); this._vClear();
+      if (this._swap) clearTimeout(this._swap);
+      if (this._riseT) clearTimeout(this._riseT);
+      clearTimeout(this._skipT);
+      if (this._freeFx) this._freeFx();
+      // 中途离开也要停掉视图层的动画，不能走会画终帧、出卡的 _settle。
+      if (this._wk) { FS.stop(this._wk, this._now()); this._wk = null; }
+      else if (this._anim) this._clearAnim();
+      this._anim = false;
+    },
   },
   methods: {
     /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
@@ -176,6 +188,7 @@ Component({
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
+        if (this._gone) return;
         // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
         try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
@@ -259,11 +272,12 @@ Component({
       this._riseT = setTimeout(() => { this._riseT = null; this.setData({ cardPre: false, legUp: true }); }, 34);
     },
     play() {
+      if (this._gone) return;
       this._stop();
       if (this.data.reducedMotion) { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
-        if (this._begun) return; this._begun = true;
+        if (this._gone || this._begun) return; this._begun = true;
         // 第三轮:底图没按时到就这一程不显示(不半路解码上传),终帧再显示
         if (this.data.img && !this._imgReady && !this.data.imgHold) this.setData({ imgHold: true });
         this._ms = motionScale();
@@ -335,6 +349,7 @@ Component({
     },
     /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
     onImgErr() {
+      if (this._gone) return;
       const s = this.data.src || ''; const q = s.indexOf('?x-oss-process'); const r = this._L && this._L.remote;
       if (r && s !== r && !/^https?:/.test(s)) { this.setData({ src: r }); return; }   // 本地预取文件失效:退回网络地址
       if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
@@ -345,7 +360,7 @@ Component({
       if ((this.data.card || {}).dice) { this.setData({ src: '', plain: true, pad: 'background:' + (PAD[this.data.look] || PAD.stardust) }); return; }   // 开了掷骰的:不编街道,一片底色加这一套自己的线和站
       try {
         const p = this._sp || (require.async && (this._sp = require.async('../../utils/fly-street.js')));
-        if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
+        if (p) p.then((x) => { if (this._gone) return; const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
       } catch (e) { /* 分包异步载入不可用:留底色 */ }
     },
     /** 一帧出错不能把整段飞越停在黑幕上:出错就撤黑幕、继续下一帧 */
@@ -355,9 +370,9 @@ Component({
     /** 底图好了(没有底图就是只有底色)、第一格也写好了 */
     _set() { if (this._held && (!this._film || this._first) && (this._imgReady || !(this.data.img || this.data.drawn))) this.triggerEvent('set', {}); },
     /** 真城市的首格解好了;首格、末格有一张坏了,还没开播就整段走动画 */
-    onFilmLoad() { this._first = true; this.setData({ filmUp: true }); this._set(); },
-    onFilmErr() { if (!this._film || this._vPlaying) return; if (this._vid) { this._vFail(); return; } this._film = false; this._vLater = null; this.setData({ film: false, filmA: '', filmB: '' }); this._set(); },
-    onImgLoad() { this._imgReady = true; this._set(); if (this._begin && !this._begun) { this._stop(); this._begin(); } },
+    onFilmLoad() { if (this._gone) return; this._first = true; this.setData({ filmUp: true }); this._set(); },
+    onFilmErr() { if (this._gone) return; if (!this._film || this._vPlaying) return; if (this._vid) { this._vFail(); return; } this._film = false; this._vLater = null; this.setData({ film: false, filmA: '', filmB: '' }); this._set(); },
+    onImgLoad() { if (this._gone) return; this._imgReady = true; this._set(); if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
     seek(t) { if (!this._tl) return; this._fxDone = true; /* 对照截图不放彩纸 */ this._settle(t); },
     /** 跳过 / 截图 / 终帧 / 减弱动效:路线按 --d 落定 */
@@ -388,7 +403,7 @@ Component({
       if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion || this.data.lite) return;
       this._fxDone = true;
       this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
-        if (this._fxOff) return;
+        if (this._gone) return;
         const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width) { this.setData({ fx: false }); return; }
         const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2;
         cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
@@ -404,7 +419,7 @@ Component({
         };
         const t0 = Date.now();
         const frame = () => {
-          if (this._fxOff) return;
+          if (this._gone) return;
           const more = sc.advance(Date.now() - t0); sc.render(ctx, dpr);
           if (more) id = cv.requestAnimationFrame ? cv.requestAnimationFrame(frame) : setTimeout(frame, TICK);
           else { id = null; this._freeFx(); this.setData({ fx: false }); }
