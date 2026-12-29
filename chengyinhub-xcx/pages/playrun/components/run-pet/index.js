@@ -1,6 +1,6 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
 const { createPet, BOX, TALL } = require('./core.js'), { CLIP } = require('./clips.js');
-const { take } = require('./pool.js'), { createSheets } = require('./sheets.js');
+const { take, trim } = require('./pool.js'), { createSheets } = require('./sheets.js');
 const { store } = require('./store.js'), { still } = require('./still.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
@@ -116,7 +116,7 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
-    _drop() { if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _drop() { this._restDue = false; if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
       const measure = this._measuring = {};
@@ -142,6 +142,7 @@ Component({
       // 站着喘气一秒只有十二张图。这一格和上一格一样就歇一小会儿再看：每格都向画布要，整页就跟着每格重铺，放着也发烫
       const clk = this._clk, mark = this._turn = {}, next = () => { if (this._turn === mark) this._raf = clk.raf(tick); }, tick = () => {
         this._raf = 0; this._deep = 0; this._pace().frame(Date.now()); this._frame(); if (this._turn !== mark) return;
+        if (this._restDue && !this._core.pending && (this._last || this._core.away)) { this.restMemory(true); return; }
         if (clk.later && this._quiet()) { this._pace().rest(); this._nap = clk.later(this._still() || NAP, next); } else { if (this._core.actor.want !== 'sleep') this._calmAt = clk.now(); next(); }
       };
       next();
@@ -267,6 +268,15 @@ Component({
     hush() { this._call('hush', []); }, gone() { this._call('gone', []); }, calm() { this._call('calm', []); },
     tucked() { return !!(this._core && this._core.tucked); },
     at() { return this._core ? this._core.at() : { x: 0, near: 1 }; }, box() { if (this._stage && this._onBall() !== this.data.ball) this._build(); return this._core ? this._core.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
+    // 保留最后一帧和动作进度。等调用方正在等的动作完成，下次交互由 _call 唤醒。
+    restMemory(critical) {
+      const c = this._core;
+      if (critical && c && !this.data.ball) {
+        this._restDue = !!c.pending || (!this._last && !c.away);
+        if (!this._restDue) { this._stopped = true; this._halt(); c.pause(); }
+      }
+      trim();
+    },
     stop() { if (!this._core) return; this._stopped = true; this._halt(); this._core.stop(); }
   }
 });

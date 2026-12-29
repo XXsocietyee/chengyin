@@ -63,6 +63,7 @@ function openGl(o) {
     tex(gl, { w: A.w, h: A.h, data: A.data, fmt: LA }),
     tex(gl, { w: 1024, h: 1, data: edges(C.mat, H, R1 + 52), fmt: LA }),
   ];
+  A.data = null;   // 字图已上传，后续绘制只用排字位置
   Tx.forEach((t, i) => t.bind(i));
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
