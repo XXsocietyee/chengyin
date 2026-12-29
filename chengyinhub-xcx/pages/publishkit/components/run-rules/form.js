@@ -226,7 +226,9 @@ function odds(need, plus, again) {
   return Math.round((again ? 1 - (1 - p) * (1 - p) : p) * 100) + '%';
 }
 function chance(m) {
-  const two = (need, plus) => ['小心走 ' + odds(need, plus, true), '随便走 ' + odds(need, 1, true)];
+  // 掷出 20 必过，即使加上加成也够不到门槛。
+  const twice = (need, plus) => odds(Math.min(20, need - plus), 0, true);
+  const two = (need, plus) => ['小心走 ' + twice(need, plus), '随便走 ' + twice(need, 1)];
   return { startNeed: ['一上来就过 ' + odds(m.startNeed, 0)], midNeed: two(m.midNeed, 6), endNeed: two(m.endNeed, 9) };
 }
 

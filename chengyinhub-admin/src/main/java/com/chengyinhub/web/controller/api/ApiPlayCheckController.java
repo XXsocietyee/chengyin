@@ -210,8 +210,10 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:差一点,花 1 点幸运总点数加一")
     @PostMapping("/run/nudge")
-    public AjaxResult runNudge(String topicId, String activityId, String sessionId, String at, String seq) {
-        return run(topicId, activityId, sessionId, "nudge", args().put("at", at).put("seq", number(seq)));
+    public AjaxResult runNudge(String topicId, String activityId, String sessionId, String at, String seq, String rerolls) {
+        ObjectNode args = args().put("at", at).put("seq", number(seq));
+        if (rerolls != null) args.put("rerolls", number(rerolls));
+        return run(topicId, activityId, sessionId, "nudge", args);
     }
 
     @Operation(summary = "掷骰一局:每站摸一件")
@@ -228,8 +230,10 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:不重掷")
     @PostMapping("/run/accept")
-    public AjaxResult runAccept(String topicId, String activityId, String sessionId, String at) {
-        return run(topicId, activityId, sessionId, "accept", args().put("at", at));
+    public AjaxResult runAccept(String topicId, String activityId, String sessionId, String at, String rerolls) {
+        ObjectNode args = args().put("at", at);
+        if (rerolls != null) args.put("rerolls", number(rerolls));
+        return run(topicId, activityId, sessionId, "accept", args);
     }
 
     @Operation(summary = "掷骰一局:归零以后恢复")

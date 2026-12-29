@@ -20,7 +20,7 @@ const ACTIONS = {
   points: { url: '/api/play/check/run/points', params: (run, p) => ({ hp: p.hp, sta: p.sta, luck: p.luck }) },
   roll: { url: '/api/play/check/run/roll', params: (run, at) => ({ at }) },
   reroll: { url: '/api/play/check/run/reroll', params: (run, at) => ({ at, ...((run[at] || {}).rerolls === undefined ? {} : { seq: run[at].rerolls }) }) },
-  accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }) },
+  accept: { url: '/api/play/check/run/accept', params: (run, at) => (run && run[at] && run[at].rerolls != null ? { at, rerolls: run[at].rerolls } : { at }) },
   heal: { url: '/api/play/check/run/heal', params: (run, what, seq, ball) => ({ what, seq: seq !== undefined ? seq : run.heals[what], ...(ball ? { ball } : {}) }) },
   side: { url: '/api/play/check/run/side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
   item: { url: '/api/play/check/run/item', params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }) },
@@ -240,7 +240,8 @@ function methods(req, tools) {
       const s = await this._plainAsk(STATE, 'GET')
       if (p.missing || ['login', 'update', 'off'].includes(s.why)) return s
       if (p !== this._plain) break
-      if (DID[op](p.run, body)) return { why: '', run: p.run }
+      // 另一台手机已再掷，保留新点数和选择按钮，不替它认输。
+      if (DID[op](p.run, body) || (body.rerolls != null && p.run[body.at]?.rerolls !== body.rerolls)) return { why: '', run: p.run }
       if (!s.why && !gone()) r = await post()
     }
     return r

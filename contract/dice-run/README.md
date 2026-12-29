@@ -17,8 +17,8 @@
 | POST | `points` | `hp` `sta` `luck` | 分点 |
 | POST | `roll` | `at=mid\|end` | `canRoll` 等于这个值时 |
 | POST | `reroll` | `at` `seq` | `canReroll=true` 时，花 1 点体力再掷一次，有几点就能再掷几次。`seq` 传这一颗的 `rerolls`；重发只扣一次。没过也不自动定，不想掷了走 `accept`。不传 `seq` 是旧版：只再掷一次，掷完就定 |
-| POST | `nudge` | `at` `seq` | `canNudge=true` 时，花 1 点幸运，这一颗的总点数 +1，可以连着花，够了就算过。`seq` 传这一颗的 `nudges`；重发、连点只扣一次。开局那一掷不能用 |
-| POST | `accept` | `at` | 不重掷，认了 |
+| POST | `nudge` | `at` `seq` `rerolls` | `canNudge=true` 时，花 1 点幸运，这一颗的总点数 +1，可以连着花，够了就算过。`seq` 传这一颗的 `nudges`；重发、连点只扣一次。开局那一掷不能用 |
+| POST | `accept` | `at` `rerolls` | 不重掷，认了 |
 | POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta`。带 `ball=1` 是弹满 `healTo.ball.hits` 下的球：`what` 只收 `hp`、`sta`，一次补 `ball.n` 点，没归零也能补，补到上限为止；离上次补完或归零那一刻不到 `ball.wait` 秒回 `DR_TOO_SOON`，过一秒再交同一个 `seq`。手机收不到晃动数据的带 `ball=2`：不看这个时间，只在那一样归零时收。`healTo` 里没有 `ball` 就是还不认它的后端 |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
 | POST | `touch` | `stop` | 摸一件：花 1 点幸运，随机得一样。只能摸现在该去的那一站或走过的站，每站一次；重发回现在的样子，不再扣、不再掷。摸到什么看 `touched` 里这一站那条 |
@@ -164,6 +164,8 @@
 
 不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal`、`reroll`、`nudge` 和 `side` 用 `seq` 认，`touch`、`take` 一站只认一次。`nudge` 的 `seq` 只在这一颗里数，重掷以后从 0 重新数：重掷的回应到了再发下一次 `nudge`，别把重掷以前没回的那次再发出去。
 收到 409 `DR_CONFLICT`：两边同时改了，重新 GET `state` 再决定，不要自动重发。
+`nudge`、`accept` 带上玩家点按钮时这一颗的 `rerolls`（第一次为 0）。另一台手机已再掷则回 `DR_CONFLICT`，重读显示新结果，等玩家重新选，不把旧决定补到新骰子上。旧客户端省略此字段时沿用原行为。
+
 断网：GET `state`。骰子有结果就演那个结果，没有就让玩家再扔。
 
 ## 5. 错误

@@ -5137,6 +5137,12 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         ObjectNode run = dice.run;
         ObjectNode before = run.deepCopy();
         String at = args.path("at").asText();
+        // 再掷后补点序号从零开始。旧客户端不传，新客户端的决定只对看见的那一掷生效。
+        if (("nudge".equals(op) || "accept".equals(op)) && args.has("rerolls")) {
+            int seen = diceInt(args, "rerolls");
+            if (seen < 0) throw diceBadRequest();
+            if (seen != run.path(at).path("rerolls").asInt()) throw diceRefusal("DR_CONFLICT", "刚刚有别的操作，再看一眼");
+        }
         switch (op) {
             case "start": {
                 String pet = args.path("pet").asText("");

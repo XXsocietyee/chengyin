@@ -96,6 +96,11 @@ function act(g, op, p) {
   if (['roll', 'reroll', 'accept', 'nudge'].includes(op)) o.at = p.at
   if (op === 'reroll') o.seq = p.seq === undefined ? 0 : num(p.seq)
   if (op === 'nudge') o.seq = num(p.seq)
+  if ((op === 'nudge' || op === 'accept') && p.rerolls !== undefined) {
+    const seen = num(p.rerolls)
+    if (!Number.isSafeInteger(seen) || seen < 0) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+    if (seen !== ((g.r[o.at] || {}).rerolls || 0)) throw Object.assign(new Error(), { code: 'DR_CONFLICT' })
+  }
   if (op === 'touch' || op === 'take') o.stop = num(p.stop)
   if (op === 'heal') { o.what = p.what; o.seq = num(p.seq) }
   if (op === 'deed') { o.stop = num(p.stop); o.hint = g.hints.has(o.stop) }

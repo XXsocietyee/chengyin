@@ -12,6 +12,8 @@ const judgeSeq = (run, stop) => {
 const itemAt = (run, stop, from) => (run.items || []).find((i) => i.stop === stop && (i.from || '') === (from || ''));
 // 再掷：交这一颗已经再掷过几次，连点、重发都只算一次。旧后端没有 rerolls，照旧写法
 const again = (run, at, seq) => ((run[at] || {}).rerolls === undefined ? { at } : { at, seq: seq === undefined ? run[at].rerolls : seq });
+// 补点和认了只针对当前这一掷，旧服务器没有再掷次数时保留原参数。
+const decision = (run, at) => (run && run[at] && run[at].rerolls != null ? { at, rerolls: run[at].rerolls } : { at });
 // 支线的提示看过几条就是几，不花幸运；主线的看 swaps
 const hintSeq = (run, stop) => (stop === 0 ? ((run.side || {}).hints || []).length : run.swaps || 0);
 
@@ -23,8 +25,8 @@ const ACTIONS = {
   roll: { url: '/api/play/check/run/roll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!run[p.at] },
   reroll: { url: '/api/play/check/run/reroll', again: true, params: again, landed: (run, p) => !!run[p.at] && (p.seq === undefined ? !!run[p.at].rerolled : run[p.at].rerolls > p.seq) },
   // 补一点：花 1 点幸运，这一颗合计 +1。seq 只在这一颗里数，再掷以后从 0 数
-  nudge: { url: '/api/play/check/run/nudge', again: true, params: (run, at, seq) => ({ at, seq: seq === undefined ? (run[at] || {}).nudges || 0 : seq }), landed: (run, p) => !!run[p.at] && run[p.at].nudges > p.seq },
-  accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].final) },
+  nudge: { url: '/api/play/check/run/nudge', again: true, params: (run, at, seq) => ({ ...decision(run, at), seq: seq === undefined ? (run[at] || {}).nudges || 0 : seq }), landed: (run, p) => !!run[p.at] && run[p.at].nudges > p.seq },
+  accept: { url: '/api/play/check/run/accept', params: decision, landed: (run, p) => !!(run[p.at] && run[p.at].final) },
   heal: {
     url: '/api/play/check/run/heal',
     // ball：1 摇满的，2 摇不了、点按钮的
