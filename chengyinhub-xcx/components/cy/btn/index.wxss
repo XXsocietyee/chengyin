@@ -125,7 +125,6 @@
 
 .btn--reduced-motion .btn__spinner { animation: none; }
 .btn--reduced-motion { transition: none; }
-.btn--reduced-motion.btn--nudge { transform: none; }
 .btn--reduced-motion.btn--press { transform: none; }
 
 /* ═══ qx-u3 成功 morph(ref3「Morph」)· 只在传了 morph 的按钮上生效 ═══
