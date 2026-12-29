@@ -121,7 +121,7 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); clearTimeout(this._skipT); this._fxOff = true; },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); clearTimeout(this._skipT); this._fxOff = true; if (this._freeFx) this._freeFx(); },
   },
   methods: {
     /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
@@ -388,16 +388,26 @@ Component({
       if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion || this.data.lite) return;
       this._fxDone = true;
       this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
-        const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width || this._fxOff) { this.setData({ fx: false }); return; }
+        if (this._fxOff) return;
+        const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width) { this.setData({ fx: false }); return; }
         const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2;
         cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
         const ctx = cv.getContext('2d'); const sc = CF.scene({ w: r.width, h: r.height, glow: this.data.glow, scale: MS.motionScale() });
-        const raf = (fn) => (cv.requestAnimationFrame ? cv.requestAnimationFrame(fn) : setTimeout(fn, TICK));
+        let id = null;
+        this._freeFx = () => {
+          if (id != null) {
+            if (!cv.requestAnimationFrame) clearTimeout(id);
+            else if (cv.cancelAnimationFrame) cv.cancelAnimationFrame(id);
+          }
+          cv.width = cv.height = 1;
+          this._freeFx = null;
+        };
         const t0 = Date.now();
         const frame = () => {
           if (this._fxOff) return;
           const more = sc.advance(Date.now() - t0); sc.render(ctx, dpr);
-          if (more) raf(frame); else this.setData({ fx: false });
+          if (more) id = cv.requestAnimationFrame ? cv.requestAnimationFrame(frame) : setTimeout(frame, TICK);
+          else { id = null; this._freeFx(); this.setData({ fx: false }); }
         };
         frame();
       }));
