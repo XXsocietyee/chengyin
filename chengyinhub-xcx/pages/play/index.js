@@ -5347,7 +5347,7 @@ Page({
         storyExpired: mode === 2 && d.storyTotal != null && d.playable === false,   // FE-STORY 7.4:过期只读,锁卡不出到访按钮
         routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
-        timeBanner: d.playable === false ? (d.timeNote || '') : that._armEndCountdown(d),
+        timeBanner: that._armEndCountdown(d),
         // M2 自玩态:顶部状态条"自由探索中 · 有效期至 M/D"
         selfPlay: !!d.selfPlay,
         selfPlayBanner: d.selfPlay ? ('自由探索中 · 有效期至 ' + that._fmtMD(d.expiresAt)) : '',
@@ -10986,14 +10986,25 @@ Page({
   /* 2026-12-17 业主:不要通关勋章页和横滑「点或拖动切换」—— 所有路线走完直接是完成面板 */
   /** r17 D8:活动局剩 2 小时内在顶栏写「距活动结束 X 分钟」(宽限内写「本局还可玩」),每 30 秒刷新;过点交给服务端判。 */
   _armEndCountdown(d) {
+    const carol = d && (xmasPlay.isCarol(d.topicId) || d.carol === true);
+    if (carol && d.playable === false) return d.timeNote || '';
     if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
     const until = d && !d.selfPlay ? toTimestamp(d.playUntil) : NaN, grace = !!(d && d.playUntilInGrace);
-    if (!(until > 0)) return '';
-    this._endCdT = setInterval(() => {
+    if (d && d.playable === false) return d.timeNote || '';
+    const remaining = until - Date.now();
+    if (!(until > 0) || (!carol && remaining <= 0)) return '';
+    // 最后一轮按服务端截止时刻收表，宽限也只读服务端给的时刻。
+    const tick = () => {
+      const left = until - Date.now();
+      if (!carol && left < 30000) {
+        clearInterval(this._endCdT);
+        this._endCdT = 0;
+        if (left > 0) this._endCdT = setInterval(tick, left);
+      }
       const timeBanner = endCountdown.text(until, grace);
-      if (this.data.carol || timeBanner !== this.data.timeBanner) this.setData({ timeBanner });
-      if (!this.data.carol && Date.now() >= until) { clearInterval(this._endCdT); this._endCdT = 0; }
-    }, 30000);
+      if (carol || timeBanner !== this.data.timeBanner) this.setData({ timeBanner });
+    };
+    this._endCdT = setInterval(tick, carol ? 30000 : Math.min(30000, remaining));
     return endCountdown.text(until, grace);
   },
   _openMedalScreen() {},
