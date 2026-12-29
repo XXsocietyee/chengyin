@@ -15,9 +15,12 @@ module.exports = (v) => {
     for (let i = 0; i < many * 2.4; i++) pit(r() * W, r() * H, .6 + r() * 1.3, .4 + r() * .35);
     /* 风：短短的几道，一深一浅挨着 */
     for (let i = 0; i < many * 1.1; i++) { const X = r() * W, Y = r() * H, l = 2.5 + r() * 6, a = -.32 + (r() - .5) * .3, dx = Math.cos(a) * l, dy = Math.sin(a) * l, q = .16 + r() * .2; for (const [o, c] of [[0, lo], [.5, hi]]) { x.strokeStyle = css(c, o ? q * 1.6 : q); x.lineWidth = .3 + r() * .25; x.beginPath(); x.moveTo(X, Y + o); x.quadraticCurveTo(X + dx * .5, Y + dy * .5 + o - l * .06, X + dx, Y + dy + o); x.stroke(); } }
-    /* 颗粒：一小块铺满，图多密它就多细 */
+    /* 颗粒：一小块铺满，缩采样时保持雪粒在地图上的间距 */
     const T = 160, k = v.keep(() => { const c = v.make(T, T), y = c.getContext('2d'), m = y.createImageData(T, T), q = rng(v.seed + 5); for (let i = 0; i < T * T; i++) { const n = q(), b = n > .5, a = Math.pow(Math.abs(n - .5) * 2, 3); m.data.set(b ? [255, 255, 255, a * 150] : [84, 108, 142, a * 88], i * 4); } y.putImageData(m, 0, 0); return c; });
-    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (let Y = -(v.tile[0] % T); Y < v.tile[1]; Y += T) for (let X = 0; X < W * v.dpr; X += T) x.drawImage(k, X, Y); x.restore();
+    const grain = v.grainScale || 1;
+    x.save(); x.setTransform(grain, 0, 0, grain, 0, 0);
+    if (grain < 1) x.imageSmoothingQuality = 'high';
+    for (let Y = -(v.tile[0] / grain % T); Y < v.tile[1] / grain; Y += T) for (let X = 0; X < W * v.dpr / grain; X += T) x.drawImage(k, X, Y); x.restore();
     if (!lit) return e;   // 还没人走过
     stops.forEach((s, i) => { /* 路牌：杆、一头尖的木板、影子 */ const d = i % 2 ? -1 : 1, X = s.x + 9, Y = s.y; x.strokeStyle = css([60, 80, 112], .45); x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 15, Y + 7); x.stroke(); x.strokeStyle = '#3b2b1f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X, Y - 21); x.stroke(); /* ds-ok 路牌的影子和木杆 */
       x.fillStyle = '#8a6440'; x.beginPath(); x.moveTo(X - 8 * d, Y - 21); x.lineTo(X + 8 * d, Y - 21); x.lineTo(X + 12 * d, Y - 17); x.lineTo(X + 8 * d, Y - 13); x.lineTo(X - 8 * d, Y - 13); x.closePath(); x.fill(); x.fillStyle = css([246, 250, 255], .95); x.fillRect(X - 8.5, Y - 22.4, 17, 1.8); }); /* ds-ok 路牌的木板和积雪 */
