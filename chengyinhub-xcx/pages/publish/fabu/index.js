@@ -1581,6 +1581,7 @@ Page({
   },
 
   closeStoryEditor() {
+    if (!this.data.storyCarol) this._storyArming = null;
     if (typeof this._cleanupStoryScene === 'function') this._cleanupStoryScene();
     if (this.data.storyLineRec) this._stopCastRecording(true);
     const current = (this.data.formData.chapters || [])[this.data.storyEditor.chapterIndex];
@@ -2592,7 +2593,7 @@ Page({
         const bounds = blocks.map((b) => (b && b.type === 'text' && proEditorStory.canSplitParagraphs(b) && b.key !== blockKey)
           ? proEditorStory.sentenceBoundaries(b.content) : []);
         const geo = {
-          key: blockKey, from, y: startY, st: scrollTop, vt: area.top, vb: area.bottom, max,
+          trackRelease: !this.data.storyCarol, key: blockKey, from, y: startY, st: scrollTop, vt: area.top, vb: area.bottom, max,
           top: rects.map((r) => Math.round(r.top)), h: rects.map((r) => Math.round(r.height)),
           kind: bounds.map((list) => (list.length ? 'p' : '')),
           len: blocks.map((b) => String((b && b.content) || '').length),
@@ -2611,7 +2612,13 @@ Page({
       });
   },
 
-  onStoryTouchRelease() {
+  onStoryTouchRelease(arg) {
+    if (arg && arg.cancelled && !this.data.storyCarol) {
+      this._storyArming = null;
+      const drag = this.data.storyDrag;
+      if (drag && drag.key) this.setData({ storyDrag: { key: '', geo: '', epoch: drag.epoch + 1, split: null } });
+      return;
+    }
     if (this._storyArming) this._storyArming.released = true;
   },
 
@@ -2645,6 +2652,7 @@ Page({
 
   // 贴边自动滚屏:渲染层每两帧报一次目标 scrollTop;和 data 里已有的值相同就不写
   onStoryDragScroll(arg) {
+    if (arg && arg.key && arg.key !== this.data.storyDrag.key) return;
     const top = Math.max(0, Number(arg && arg.scrollTop) || 0);
     this._storyScrollNow = top;
     if (this.data.storyScrollTop === top) return;
@@ -3809,6 +3817,7 @@ Page({
   // 页面销毁:让在途发布回调失效,避免 setData / redirect after unload
   onHide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
     if (typeof this._cleanupStoryScene === 'function') this._cleanupStoryScene();
+    if (this._storyArming || this.data.storyDrag?.key) this.onStoryTouchRelease({ cancelled: true });
     this._flushDraftPersist(); // L03-003:切后台/系统弹层前把合并中的编辑落盘
     this._stopCastRecording(false); // L03-203:切后台收掉进行中的录音(已录的照常保存)
     if (this.data.structureSaving) {
