@@ -5,6 +5,7 @@
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
 // 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的：出发页先淡干净再往下走（index.js startStoryIntro）。
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
+const { untilLeft } = require('./play-boot.js')
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
@@ -207,7 +208,7 @@ const methods = {
       }
       this._spotT = setTimeout(() => got(null, true), Math.min(wait, Math.max(0, by - Date.now())))
       wait = SPOT_WAIT
-      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(untilLeft(this, got)).exec()
     }
     ask(null)
   },

@@ -1,6 +1,7 @@
 'use strict'
 // 掷骰这一局接进故事页的全部页面代码。只有 /api/play/nodes 带了 diceRun.enabled 才动：不取分包、不发请求、不放节点。
 // 先后和位置在分包 playrun/story/host.js，流程在 run-stage，这里只搬话。
+const { untilLeft } = require('./play-boot.js')
 const PF = require('./page-fall.js')
 const frame = require('./dice-frame.js')
 const hero = require('./dice-hero.js')
@@ -48,6 +49,7 @@ const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then](); if (this._next && this._next[then]) this._next[then](e) }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
 const CALM = /\/(thought\/sync|team\/|run-session\/|reactive\/|npc\/|topic\/|club\/|run\/profile|tag\/|feedback\/|verify\/)/
+function ignoreFontError() {}
 let live = null     // 正开着的那一页，给 req 用
 
 const lookOf = (cls) => (/\blook--(stardust|paper|survival|cyber)\b/.exec(cls || '') || [0, 'stardust'])[1]
@@ -191,7 +193,7 @@ function methods(req, tools) {
     live = this
     this._tailOn()
     tap.feel(this)
-    require.async('../../playrun/core/fonts.js').then((f) => { if (!diceInactive(this)) return f.loadFonts(this.data.dice.look) }, () => {})   // 出发页还开着就开始下手写字，没到先用系统字
+    require.async('../../playrun/core/fonts.js').then(untilLeft(this, (f) => { if (!diceInactive(this)) return f.loadFonts(this.data.dice.look) }), ignoreFontError)   // 出发页还开着就开始下手写字，没到先用系统字
     const from = this._enterFrom && ((getApp() || {}).globalData || {}).enterTicket
     this._diceRecord = !!(from && from.record && String(from.topicId) === String(this.data.topicId))   // 从票夹「查看记录」来的：护照合上回票夹
     if (this._enterOn) this._diceEarly()
