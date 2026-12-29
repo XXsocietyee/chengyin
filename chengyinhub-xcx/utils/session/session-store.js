@@ -68,15 +68,27 @@ function createSessionStore(options) {
     } catch (e) { return 0; }
   }
 
-  // 仅清离开账号的题面手势和设备诊断，不碰续玩进度、其它会员或待确认请求。
-  function clearPlayDrafts(previous, next) {
+  // 换号、注销或退出时回收设备缓存。续玩进度和待确认请求不在这里删除。
+  function clearPlayCache(previous, next) {
     if (!previous || String(previous) === String(next)) return;
     draftEpoch++;
+    try { if (target._firstClock) target._firstClock.stop(); } catch (ignored) {}
+    delete target._firstClock;
+    delete target.firstOpen;
+    // 设置页可能已经删过索引。只遍历站图专用目录，连同失去索引的裁图一起清掉。
+    try {
+      var dir = storage.env.USER_DATA_PATH + '/cy-station-v1';
+      var fs = storage.getFileSystemManager();
+      fs.readdirSync(dir).forEach(function (name) {
+        if (!/^\d+-\d+\.png$/.test(name)) return;
+        try { fs.unlinkSync(dir + '/' + name); } catch (ignored) {}
+      });
+    } catch (ignored) {}
     var prefix = 'cy_story_resume:play_paused_run_v2:m' + previous + ':';
     try {
       var keys = storage.getStorageInfoSync().keys;
       keys.forEach(function (key) {
-        if (key === 'sky-diag' || (key.indexOf(prefix) === 0 && key.endsWith(':q'))) {
+        if (key === 'cy_first_open' || key === 'cy_station_crops_v1' || key === 'sky-diag' || (key.indexOf(prefix) === 0 && key.endsWith(':q'))) {
           try { storage.removeStorageSync(key); } catch (ignored) {}
         }
       });
@@ -136,7 +148,7 @@ function createSessionStore(options) {
         try { restoreStorageValue(AUTH_EXPIRES_AT_KEY, previousExpiresAt); } catch (ignored) {}
         throw error;
       }
-      clearPlayDrafts(previousTarget.user_id || previousStorage.user_id, next.user_id);
+      clearPlayCache(previousTarget.user_id || previousStorage.user_id, next.user_id);
     },
 
     // 启动恢复:仅在 Storage 值为真时写回,复刻 `if (x = getStorageSync(key)) ...` 的「空值不覆盖」语义。
@@ -178,7 +190,7 @@ function createSessionStore(options) {
     setUserID: function (v) {
       var previous = get('user_id') || storage.getStorageSync('user_id');
       set('user_id', v);
-      clearPlayDrafts(previous, v);
+      clearPlayCache(previous, v);
     },
     getUserID: function () { return get('user_id'); },
     setUserType: function (v) { set('user_type', v); },
@@ -204,7 +216,7 @@ function createSessionStore(options) {
         storage.removeStorageSync(field);
       }
       clearAuthMetadata();
-      clearPlayDrafts(clearedIdentity.userId);
+      clearPlayCache(clearedIdentity.userId);
       if (typeof onClear === 'function') onClear(clearedIdentity);
     },
   };
