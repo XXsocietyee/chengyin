@@ -16,6 +16,11 @@ const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &
 
 // 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
 function paint(page, patch) {
+  if (patch.cards && page.data.dice.on && active(page.data)) {
+    const d = page.data, lead = patch.leads?.[d.chapter?.id]
+    const m = patch.cards[d.nextNode?.nodeId]
+    picture(page, m?.goMap ? m : lead)
+  }
   if (page.data.dice.on) return page._diceSet(patch)
   if (page._playDisposed || !active(page.data)) return
   const diff = {}
@@ -46,6 +51,48 @@ function pick(d) {
   if (d.nextNode) return mine.find(n => same(n.nodeId, d.nextNode.nodeId)) || null
   return mine.find(placed) || mine.find(visible) || null
 }
+// 章首和正文交接只换宿主。图只跟随已公开的当前站，不给往章、完成卡或抽象路线配图。
+function picture(page, m) {
+  const d = page.data, L = page._flyLayout, src = page._flyLocal
+  if (!m?.pin || m.done || m.covered || !d.modern || !d.chapterFull || d.diceReview || page._chapterReadCursor) return
+  // 首次排版时还没有可用的本地底图，这张卡就保持原高。
+  const host = [d.topicId, m.ch, m.id, !!m.lead].join('/')
+  if (!L?.baked || !L.img || !L.dll || !src || !same(page._flyFor, d.topicId)) {
+    page._bareStation = host
+    return
+  }
+  if (page._bareStation === host) return
+  page._bareStation = null
+  const { lng, lat } = m.pin, { look, pal, on } = d.dice
+  const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on])
+  if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
+  const { files } = page._stationPics
+  if (!files.has(key)) {
+    const point = require('./route-fly.js').layoutPx(L, lng, lat)
+    const span = 600 * 2 ** L.z / (156543.03 * Math.cos((lat - L.dll[1]) * Math.PI / 180))
+    if (!(span > 0 && Math.min(point.x, L.W - point.x, point.y, L.H - point.y) >= span / 2 &&
+      L.stopPts.some(p => Math.hypot(point.x - p.x, point.y - p.y) <= 60))) return
+    const { id, ch } = m
+    const live = () => {
+      const n = pick(page.data)
+      return !page._playDisposed && !page._playLeft && page._flyLayout === L && same(page._flyFor, page.data.topicId) &&
+        page.data.chapterFull && !page.data.diceReview && !pending(page) &&
+        !page._chapterReadCursor && same(n?.nodeId, id) && same(n.chapterId, ch) && +n.lat === lat && +n.lng === lng
+    }
+    const colors = require('./look-colors.js').colorsFor({ style: look, palette: pal, dice: on })
+    const { within } = require('./dice-map.js')
+    files.set(key, '')
+    Promise.resolve().then(() => require.async('../../../subpackagePass/play/utils/station-picture.js'))
+      .then(mod => mod.render({ L, src, point, span, look, colors, live, within }))
+      .then(path => {
+        if (!path || !live()) return
+        files.set(key, path)
+        page._leadLay()
+      }, () => {})
+  }
+  m.picture = { src: files.get(key) }
+}
+
 const ARRIVE_VIBRATE = [90, 70, 90, 70, 160]
 function clearLeadTimers(page) {
   if (!page) return
