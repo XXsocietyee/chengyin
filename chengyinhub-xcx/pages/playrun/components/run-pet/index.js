@@ -128,7 +128,11 @@ Component({
       const measure = this._measuring = {};
       measure.receive = (_, r) => {
         this._cancelMeasure();
-        if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
+        // 全屏答题按 q-shell 的窗口坐标站位，进场中量到的局部高度不能覆盖它。
+        if (this.data.mode === 'quiz' && this.data.storyCard) {
+          const { windowWidth, windowHeight } = wx.getWindowInfo();
+          core.resize(windowWidth, windowHeight);
+        } else if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
         this._k = sizePet(cv, this.data, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();
       };

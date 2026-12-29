@@ -10,15 +10,29 @@ const cv = () => ({ getContext: () => ctx, createImage: im, requestAnimationFram
 global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), getAppBaseInfo: () => ({ fontSizeSetting: 16 }), createOffscreenCanvas: cv, nextTick: (f) => next.push(f) }; global.Behavior = (d) => d; global.Component = (d) => { D = d; };
 require(R + 'run-pet/index.js'); const { read } = require(R + '../core/lines.js');   // 说多久照字数（pack-7），不再是死的 2.2 秒
 const flush = async () => { while (next.length) next.shift()(); for (let i = 0; i < 4; i += 1) await null; };
-async function make(x) {
+async function make(x, rect = { width: 390, height: 844 }) {
   const c = Object.create(D.methods), log = []; c.data = { ...D.data, show: true, mode: 'quiz', pet: 'peng', look: 'paper', pal: 'default', data: {}, reduced: false, ...x }; c.setData = (d) => { Object.assign(c.data, d); log.push([T, { ...c.data }]); };
-  c.fireAct = c.fireFeel = c.fireDone = () => {}; const node = cv(); c.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: () => q, node: () => q, exec: (f) => f([{ width: 390, height: 844 }, { node }]) }; return q; };
+  c.fireAct = c.fireFeel = c.fireDone = () => {}; const node = cv(); c.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: () => q, node: () => q, exec: (f) => f([rect, { node }]) }; return q; };
   const go = async (ms, each) => { for (let t = 0; t < ms; t += 16) { T += 16; const l = [...frames.values()]; frames.clear(); l.forEach((f) => f(T)); await flush(); if (each) each(); } };
   D.lifetimes.attached.call(c); await flush(); await go(200); log.length = 0; return { c, d: c.data, log, go };
 }
 const pos = (s) => (/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(s) || []).slice(1).map(Number), pace = (s) => (/transition:(.*)$/.exec(s) || [])[1];
 const KINDS = ['choice', 'dot', 'image', 'spell', 'order', 'match', 'sorting'], AREA = { w: 390, h: 844, top: 180, bottom: 800 }, BOX = { low: 700, floor: 806, top: 311, h: 92, n: 4, sag: 21, bottom: 700, H: 844 };
 (async () => {
+  // 全屏题的按钮按窗口排版，宠物初测到过渡中的矮框时也要和按钮用同一坐标系。
+  const info = wx.getWindowInfo;
+  wx.getWindowInfo = () => ({ windowWidth: 366, windowHeight: 814, pixelRatio: 2 });
+  const seat = require(R + 'q-shell/layout.js').buddy({ w: 366, h: 814, goTop: 730 }, true);
+  for (const action of ['good', 'bad']) {
+    const { c, d, go } = await make({ storyCard: true }, { width: 366, height: 130 });
+    c[action]({ ...seat, line: '试一试', wait: 0, slide: { up: 0, x: 300 } });
+    await go(1100);
+    const [x, y] = pos(d.move);
+    assert.ok(y > 680 && y + 14 * seat.by < 730, action + ' 脚底 ' + y);
+    assert.ok(d.line && Math.abs(366 - parseFloat(d.say.split(':')[1]) - (x - 75 * seat.by)) < 1, action + ' 气泡应指向宠物');
+    c.gone();
+  }
+  wx.getWindowInfo = info;
   for (const k of KINDS) {
     const q = require(`${R}q-${k}/pet.js`), a = { nth: 1, hp: 4, line: '好像差了一笔。', wait: 0, ...(q.slide ? { slide: q.slide } : {}), ...(q.bub ? { bub: q.bub } : {}), ...(q.spot ? q.spot(AREA, BOX) : {}) }, { c, d, log, go } = await make(); c.bad(a);
     let on = 0, off = 0, bye = 0; const t0 = T; await go(read(a.line) + 1200, () => { if (!on && d.line && !d.pre) on = T; if (!bye && /is-bye/.test(d.tail)) bye = T; if (bye && !off && !d.line) off = T; });
