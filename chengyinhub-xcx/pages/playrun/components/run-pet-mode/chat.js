@@ -39,7 +39,7 @@ module.exports = Behavior({
       const lift = Math.max(0, v.hor + (v.foot - v.hor) * 150 / v.tall - (bar - 10));
       const p = stand({ ...v, hor: v.hor - lift, foot: v.foot - lift }, this.data.top + 44, bar);
       p.sink = Math.max(0, Math.ceil(v.hor + (v.foot - v.hor) * p.near - (bar - 10)));
-      this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: -.4, near: p.near }, { land: 1, max: 60, tol: .7 });
+      this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: -.4, near: p.near }, { land: 1, max: 60 });
     }
   }
 });

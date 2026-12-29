@@ -45,6 +45,15 @@ Component({
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pal, pet, reduced'() { if (this.data.on) { if (this.ground && this.ground !== lookOf(this.data.look)) this.quit(); this.paint(); } },
     data(d) { this.syncAsk(); this.pkFail((d || {}).touchFail); if (this.data.on && !this.coming) this.road(); },
+    'run, pet'() {
+      const id = this.petId();
+      if (this.k && this.speaker && this.speaker !== id) {
+        // 换了这一局的伙伴，旧请求和已经排好还没说的后半句一起撤掉。
+        if (this.tk) this.tk.drop();
+        this.talk = (this.talk || 0) + 1; this.tell('hush');
+      }
+      this.speaker = id;
+    },
     run(v) {
       this.syncAsk();
       this.gifted(v); if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); if (this.data.on && this.k) this.pkSee(v);
@@ -352,7 +361,7 @@ Component({
     /* ---------- 问答：只点，不打字 ---------- */
     ask(e) {
       if (!this.k) return; this.wake(); const k = this.k, now = k.now(), id = e.currentTarget.dataset.id; if (id === Q.CHAT) return this.chatOpen(); const r = W.answer(id, this.ctx()); if (!r || this.playing && this.digging === 1 || now - (this.askAt || 0) < 450) return; const d = r.do || {}, ms = d.ms || clamp(r.lines.join('').length * 130, 1200, 3600);
-      this.chatDrop(); this.askAt = now; this.fireFeel('press'); this.speak(['…']); k.after(this.data.reduced ? 0 : 450, () => { if (!this.gs && this.data.face !== 'end') { this.tray(id); this.reply(r, d, ms); } });
+      this.chatDrop(); this.askAt = now; this.fireFeel('press'); this.speak(['…']); const speaker = this.petId(); k.after(this.data.reduced ? 0 : 450, () => { if (this.petId() === speaker && !this.gs && this.data.face !== 'end') { this.tray(id); this.reply(r, d, ms); } });
     },
     /* 在外面就先回来再答 */
     async reply(r, d, ms) {
