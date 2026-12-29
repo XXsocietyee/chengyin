@@ -29,8 +29,14 @@ function load(st, url, job) {
 // 摆的时候用的宽比高：太长太扁的收一收
 const ratio = (im) => clamp((im.width / im.height - 0.45) / 1.75) * 1.75 + 0.45;
 
+function screenScale(w, h) {
+  const info = typeof wx !== 'undefined' && wx.getWindowInfo && wx.getWindowInfo();
+  if (!info || !info.pixelRatio || !info.windowWidth || !info.windowHeight) return Infinity;
+  return Math.min(info.windowWidth * info.pixelRatio / w, info.windowHeight * info.pixelRatio / h);
+}
 function pad(st, ar, side) {
-  const s = Math.max(16, Math.min(MAX, Math.round(side)));
+  const limit = screenScale(Math.min(1, ar), Math.min(1, 1 / ar));
+  const s = Math.max(16, Math.min(MAX, Math.floor(limit), Math.round(side)));
   return st.make2d(ar >= 1 ? s : Math.round(s * ar), ar >= 1 ? Math.round(s / ar) : s);
 }
 // 裁成 ar 那么宽，缩到最长边 side。一次缩太多会毛，分两步
@@ -44,10 +50,13 @@ function crop(st, im, ar, side) {
   const { width: w, height: h } = m.canvas;
   m.ctx.imageSmoothingEnabled = true;
   m.ctx.imageSmoothingQuality = 'high';
-  if (sw > w * 2.5) {
-    const half = st.make2d(w * 2, h * 2);
-    half.ctx.drawImage(im, x, y, sw, sh, 0, 0, w * 2, h * 2);
-    m.ctx.drawImage(half.canvas, 0, 0, w * 2, h * 2, 0, 0, w, h);
+  // 已经到屏幕像素时直接缩，避免再留一张同尺寸或更大的中间图。
+  const scale = Math.min(2, screenScale(w, h));
+  if (sw > w * 2.5 && scale > 1) {
+    const W = Math.round(w * scale), H = Math.round(h * scale);
+    const half = st.make2d(W, H);
+    half.ctx.drawImage(im, x, y, sw, sh, 0, 0, W, H);
+    m.ctx.drawImage(half.canvas, 0, 0, W, H, 0, 0, w, h);
     drop(half.canvas);
   } else m.ctx.drawImage(im, x, y, sw, sh, 0, 0, w, h);
   return m.canvas;
