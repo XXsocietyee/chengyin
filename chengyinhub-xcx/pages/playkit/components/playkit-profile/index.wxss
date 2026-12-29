@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/gmark-press.wxss";
 
 /* cy-playkit-profile · 角色建档(原型 games.css .pf__l / .gin,gameskin 着色;共用零件在 style/gk-kit.wxss) */
 /* 表单紧跟题目往下排(原型建档是内嵌玩法,块高跟内容走),整屏也不把它顶到底 */
@@ -26,13 +27,6 @@
 }
 .pf__ava-img { width: 100%; height: 100%; }
 
-/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
-   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
-.gmark-d { margin: 8rpx 0 19rpx; }
-.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
-.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
-.gk.gk--reduced .sbtn2 { transition: none; }
-.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
 
 /* 整屏把题目和操作区分开，内嵌仍随内容排。 */
 .kit-full .gk__t { margin-bottom: auto; padding: 0 0 18px; }
