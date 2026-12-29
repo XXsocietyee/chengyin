@@ -414,10 +414,12 @@ let legacyCastCleaned = false;   // 旧格式 cast-run:<局号或主题> 每次�
 function methods(req) {
   /* L02-060:本机记录按「人 + 局」分开 —— 同一台手机换账号不共用分支选择与信任;没有局号就只记在内存里。
      最多留 CAST_KEEP 局(按最近写入),旧格式 cast-run:<局号或主题> 的行顺手清掉。 */
+  // 首掷才建局，首次 /nodes 还没有局号。选择和对话从这一刻起就要归到同一局。
+  const castRunId = p => p._routeState?.sessionId || (p.data?.dice?.on && !p.data.carol ? p._serverRunKey : '');
   const storeKey = (page) => {
-    const sid = str((page._routeState || {}).sessionId);
+    const sid = str(castRunId(page));
     if (!sid) return '';
-    const owner = typeof page._boundPlayOwner === 'function' ? str(page._boundPlayOwner()) : '';
+    const owner = str(page._boundPlayOwner?.());
     return owner ? 'cast-run:' + owner + ':' + sid : '';
   };
   const CAST_KEEP = 20, CAST_INDEX = 'cast-run-index';
@@ -436,9 +438,9 @@ function methods(req) {
     try { wx.setStorageSync(CAST_INDEX, list); } catch (e) { /* 索引存不上:下次再清 */ }
   };
   const dialogueStoreKey = (page) => {
-    const sid = str((page._routeState || {}).sessionId) || 'local';
+    const sid = str(castRunId(page)) || 'local';
     const topicId = str((page.data && page.data.topicId) || '');
-    const owner = typeof page._boundPlayOwner === 'function' ? str(page._boundPlayOwner()) : '';
+    const owner = str(page._boundPlayOwner?.());
     if (!owner && !topicId && sid === 'local') return '';
     return 'cast-dlg:' + (owner || 'anon') + ':' + (topicId || '0') + ':' + sid;
   };
@@ -912,7 +914,7 @@ function methods(req) {
       if (item.blockKey === 'carol') { this.carolDoor(index); return; }   // 圣诞颂歌结局章的开门选择(xmas-play)
       const chapter = this.data.chapter || {};
       const block = ((chapter.blocks) || []).find((b) => b && b.type === 'branch' && str(b.key) === item.blockKey);
-      const runId = (this._routeState || {}).sessionId;
+      const runId = castRunId(this);
       if (!block) return;
       const settle = (chosen) => {
         const option = (block.options || [])[chosen];

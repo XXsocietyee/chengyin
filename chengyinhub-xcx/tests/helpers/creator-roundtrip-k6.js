@@ -345,4 +345,7 @@ module.exports = function register({
       for (const index of [0, 1]) await read(t, saved, rows, index)
     } finally { Object.assign(global, globals) }
   })
+
+  require('./creator-roundtrip-k7')({ compose, publish, nodesReply, resolve, active, opening, games,
+    mount, fabu, fire, requests, castXml, topicXml, playXml, game, kindOf, app, checkFields, cases, partial })
 }
