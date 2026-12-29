@@ -27,6 +27,7 @@ function mountKit(kind, wx, props) {
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
     Component(value) { config = value; }, wx, Date, Math, setTimeout, clearTimeout,
     require(name) {
+      if (name === '../../utils/stage-verdict.js') return require('../../pages/playkit/utils/stage-verdict.js');
       if (name.endsWith('/play-shake.js')) return shake;
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic() {} };

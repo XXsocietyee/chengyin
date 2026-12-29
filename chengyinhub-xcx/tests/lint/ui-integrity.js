@@ -32,6 +32,7 @@ const {
 } = require('../../scripts/lib/xcx-scan');
 const { lintRepo: lintWxmlHandlers } = require('../../scripts/wxml-handler-lint');
 const BASELINE = require('./ui-integrity-baseline');
+const { importedHandlers, componentCalls } = require('../../scripts/lib/component-bindings');
 const { stableSiteKey } = require('./stable-site-key');
 const { namespaceDeclarationOffsets, collectBackendMappings } = require('../../../ci/api-existence-gate');
 
@@ -837,6 +838,7 @@ function scanU3(jsFiles, debtBaseline = U3_DEBT_BASELINE) {
   // 2026-10-14(取自 cloud22 归档已审逻辑):Page 工厂(subpackageTools/lib/runtime 等)里的共享方法,
   // 只要挂同一工厂的某个真实页面在 WXML 里绑定了它,就不算孤儿 —— 否则每个工厂页都会把没用到的共享方法报一遍。
   // 只放行「定义在别的文件、且被别页真实绑定」的那一份定义;页面自己文件里的方法仍按原规则判。
+  const calls = componentCalls(jsFiles);
   const sharedBound = new Set();
   const ownDefs = new Map();
   for (const file of jsFiles) {
@@ -861,7 +863,8 @@ function scanU3(jsFiles, debtBaseline = U3_DEBT_BASELINE) {
     });
     const jsScope = maskNonCode([source].concat(spreadSources).join('\n'));
     const wxml = collectWxmlSource(wxmlFile);
-    const bound = new Set();
+    const bound = importedHandlers(wxmlFile, wxml);
+    for (const name of calls.get(file) || []) bound.add(name);
     for (const binding of findEventBindings(wxml)) {
       const names = binding.value.match(/[A-Za-z_$][\w$]*/g) || [];
       names.forEach((name) => bound.add(name));

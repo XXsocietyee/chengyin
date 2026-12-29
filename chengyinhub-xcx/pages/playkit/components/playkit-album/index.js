@@ -3,6 +3,7 @@
 // 一张照片 + 「n / N」+ 「上一张 / 下一张」;翻到最后一张 0.6s 后「看完了」+ 继续(原型 setTimeout 600 → api.ok)。
 // 原来的玻璃筒相册(cy-album-glass,左右滑翻页)换成按钮翻页:业主规则「按钮,不要滑动」,原型就是两颗按钮。
 // 「看完了」只是这一屏的读数:旧相册只展示和关闭,不结算、不发奖励(R5 只发证据事件 shoot / submit)。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -54,8 +55,7 @@ Component({
   },
   methods: {
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },

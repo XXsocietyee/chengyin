@@ -6,10 +6,10 @@
 .draw-key .a {left:20rpx;top:0;width:38rpx;height:38rpx;border-radius:50%}
 .draw-key .b {left:37rpx;top:35rpx;width:4rpx;height:42rpx;border-width:2rpx}
 .draw-key .c {left:38rpx;top:55rpx;width:16rpx;height:18rpx;border-left:0;border-right:0;border-radius:0}
-.draw-umbrella .a,.draw-umbrella .b {top:6rpx;height:36rpx;border-radius:40rpx 40rpx 0 0;border-bottom:0}
+.draw-umbrella .a,.draw-umbrella .b {top:6rpx;height:36rpx;border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0;border-bottom:0}
 .draw-umbrella .a {left:1rpx;width:76rpx}
 .draw-umbrella .b {left:25rpx;width:28rpx}
-.draw-umbrella .scallop {top:30rpx;width:28rpx;height:14rpx;border-radius:16rpx 16rpx 0 0;border-bottom:0}
+.draw-umbrella .scallop {top:30rpx;width:28rpx;height:14rpx;border-radius:var(--cy-radius-sm) var(--cy-radius-sm) 0 0;border-bottom:0}
 .draw-umbrella .c {left:18rpx;top:32rpx;width:23rpx;height:43rpx;border-top:0;border-left:0;border-radius:0 0 14rpx 0}
 .draw-umbrella .hook {left:18rpx;top:61rpx;width:13rpx;height:14rpx;border-top:0;border-right:0;border-radius:0 0 0 14rpx}
 .draw-ticket {transform:rotate(-16deg)}

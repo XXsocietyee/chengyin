@@ -70,8 +70,8 @@
       </view>
 
       <!-- 内嵌(原型 inlineShell):「提交」排在卡里、判定那一块(.gres)在它下面 —— 原型 api.bad 把 .gres 追加在卡的最后,出现 / 淡出都不顶动上面的东西 -->
-      <view wx:if="{{!solved && ((inline && !poolOn && !art) || (art && poolOn))}}" class="g-btn gk-btn hm__cta--in {{off ? 'g-btn--disabled' : ''}}" bindtap="onSubmit"
-            aria-role="button" aria-label="{{spoken}}" aria-disabled="{{off}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{off ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cta}}</view>
+      <view wx:if="{{!solved && ((inline && !poolOn && !art) || (art && poolOn))}}" class="g-btn gk-btn hm__cta--in {{!canSubmit || submitting || !!cooldownLeft ? 'g-btn--disabled' : ''}}" bindtap="onSubmit"
+            aria-role="button" aria-label="{{submitting ? '提交中' : cooldownLeft ? cooldownLeft + ' 秒后可提交' : cta}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{!canSubmit || submitting || !!cooldownLeft ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cta}}</view>
       <!-- 键盘错答就地反馈，字池和旧版保留原判错行。 -->
       <block wx:if="{{kb && !solved}}">
         <view class="hm__reply" wx:if="{{errOn}}" aria-live="polite">
@@ -112,16 +112,16 @@
              bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" confirm-type="done" bindconfirm="onSubmit" />
       <view bindtouchstart="onConfirmDown" bindtouchend="onConfirmUp" bindtouchcancel="onConfirmCancel"
             style="{{keys ? 'padding-top:' + (lift + 8) + 'px' : ''}}">
-        <view class="hm__confirm {{off ? 'hm__confirm--off' : ''}}" bindtap="onSubmit"
-              aria-role="button" aria-label="{{spoken}}"
-              aria-disabled="{{off}}" hover-start-time="0" hover-class="hm__down" hover-stay-time="80"
+        <view class="hm__confirm {{!canSubmit || submitting || !!cooldownLeft ? 'hm__confirm--off' : ''}}" bindtap="onSubmit"
+              aria-role="button" aria-label="{{submitting ? '提交中' : cooldownLeft ? cooldownLeft + ' 秒后可提交' : cta}}"
+              aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" hover-start-time="0" hover-class="hm__down" hover-stay-time="80"
               bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}"
-              data-off="{{off ? 1 : 0}}" data-rm="{{reducedMotion || stillKeys ? 1 : 0}}" data-big="1"
+              data-off="{{!canSubmit || submitting || !!cooldownLeft ? 1 : 0}}" data-rm="{{reducedMotion || stillKeys ? 1 : 0}}" data-big="1"
               style="{{keys ? 'bottom:' + (lift + 8) + 'px' : ''}}">{{submitting ? '提交中…' : '确认'}}</view>
       </view>
     </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{!solved && !inline && !poolOn && !art}}" class="g-btn gk-btn {{off ? 'g-btn--disabled' : ''}}" bindtap="onSubmit"
-        aria-role="button" aria-label="{{spoken}}" aria-disabled="{{off}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{off ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cta}}</view>
+  <view wx:if="{{!solved && !inline && !poolOn && !art}}" class="g-btn gk-btn {{!canSubmit || submitting || !!cooldownLeft ? 'g-btn--disabled' : ''}}" bindtap="onSubmit"
+        aria-role="button" aria-label="{{submitting ? '提交中' : cooldownLeft ? cooldownLeft + ' 秒后可提交' : cta}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{!canSubmit || submitting || !!cooldownLeft ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cta}}</view>
 </cy-play-stage>

@@ -35,6 +35,7 @@ const RESTITUTION = 0.7;       // 原型撞墙 v *= -.7
 const HIT_GAP_MS = 250;        // 原型两次撞击至少隔 250ms
 const HIT_MIN_SPEED = 1.5;     // 原型反弹后速度 > 1.5 才算一次
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../utils/motion-scale.js');
 const motion = require('../../../../utils/motion.js');
@@ -426,8 +427,7 @@ Component({
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
     },
     _setVerdict(next, targetStage) {
-      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next, targetStage);
     },
     onSubmitHits() { if (this.data.running && this.data.sharedChallenge) this._finish(false); },
 

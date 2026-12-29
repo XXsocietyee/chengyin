@@ -6,6 +6,7 @@
 //   · roll 回执有骰子 / 达成值 / DC / success —— 先出结果;
 //   · settle 回执才有 text / failCostLabel —— 结算后才出文案。
 // ★ 失败也推进:结算后照常可以退出,这一屏不拦节点完成(产品口径)。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -231,11 +232,9 @@ Component({
       if (stage && typeof stage.ring === 'function') stage.ring(false);
     },
     _syncOutcome(show, receipt) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (!stage || typeof stage.setData !== 'function') return;
       const r = receipt || null;
       const verdict = show && r && r.settled && !r.pending && typeof r.success === 'boolean' ? (r.success ? 'win' : 'fail') : '';
-      if ((stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+      setStageVerdict(this, verdict);
     },
     /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
     _flash() {

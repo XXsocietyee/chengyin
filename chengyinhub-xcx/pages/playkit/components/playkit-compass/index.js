@@ -18,6 +18,7 @@
 // 手机报不出方向(没罗盘 / 读取失败)时由它们转盘面看方位(manual),对准只亮绿圈,不交方位;罗盘在读时它们压暗。
 // 「已经看到它了」常驻:服务端放行跳过(P-23)就跳;还没放行时,读不到方向就再读一次,读得到就提示转身。
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const motion = require('../../../../utils/motion.js');
 // L02-162: 和其他玩法同一个减少动态效果来源(随系统设置变化,不只在挂载时读一次)
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -522,8 +523,7 @@ Component({
     // 2026-12-10 业主:罗盘不要左转 / 右转按钮,也不拖表盘 —— 对应的 6 个手势处理已删,只跟手机罗盘走
 
     _setVerdict(next, targetStage) {
-      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next, targetStage);
     },
     onVerdict(e) {
       const attempt = this._eventAttempt(e);

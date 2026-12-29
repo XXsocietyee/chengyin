@@ -3,6 +3,7 @@
 // 步数来源是微信运动(wx.getWeRunData),取数与解密归页面/服务端;组件只负责画。
 // 「刷新步数」发事件而不是自己拉:授权弹窗要挂在页面的用户手势上下文里。
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const { groupThousands } = require('../../utils/group-thousands.js');
 // 原型 G:172 步数直接打原数(600 / 6000),不加千分位
 function rawCount(n) { const v = Math.floor(Number(n)); return String(v > 0 ? v : 0); }
@@ -89,9 +90,8 @@ Component({
     _stepPercent: stepPercent,
 
     _syncVerdict(reached) {
-      const stage = typeof this.selectComponent === 'function' && this.selectComponent('#cy-play-stage');
       const verdict = reached ? 'win' : '';
-      if (stage && stage.setData && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+      setStageVerdict(this, verdict);
     },
     onRefresh() {
       if (this.data.refreshing || this.data.reached) return;

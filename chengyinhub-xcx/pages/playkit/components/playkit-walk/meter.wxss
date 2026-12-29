@@ -17,7 +17,7 @@
   flex: 1; font-family: 'Archivo Black',monospace; font-weight: 900; font-size: 108rpx; line-height: 1;
   letter-spacing: .04em; color: #f5a200;
 }
-.meter__digits--long { font-size: 64rpx; }
+.meter__digits--long { font-size: var(--cy-type-data-xl); }
 .meter__pm { flex: none; width: 44px; height: 44px; font-size: 24px; font-weight: 300; }
 .meter__minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background: currentColor; }
 .meter__track { margin-top: 12px; border-radius: 5px; background: rgba(245,159,0,.16); }

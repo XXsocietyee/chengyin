@@ -74,18 +74,8 @@ function buildCrossFileCallNames(jsFiles) {
   return called;
 }
 
-function includedWxml(wxmlFile, seen = new Set()) {
-  const src = S.maskWxmlComments(fs.readFileSync(wxmlFile, 'utf8'));
-  const re = /<include\s+src="([^"]+)"/g;
-  let m;
-  while ((m = re.exec(src))) {
-    const target = path.resolve(path.dirname(wxmlFile), m[1]);
-    if (seen.has(target) || !fs.existsSync(target)) continue;
-    seen.add(target);
-    includedWxml(target, seen);
-  }
-  return [...seen];
-}
+const { includedWxml } = S;
+const { importedHandlers } = require('./lib/component-bindings');
 
 const wxsCallMethodNames = S.wxsCallMethodNames; // 2026-11-10 qx-green:见 lib/xcx-scan.js
 
@@ -129,6 +119,7 @@ function lintRepo() {
         const cls = S.classifyBinding(b.value);
         if (cls.kind === 'identifier') boundNames.add(cls.name);
       });
+      importedHandlers(w, wsrc).forEach(n => boundNames.add(n));
       wxsCallMethodNames(w, wsrc).forEach((n) => boundNames.add(n));
     });
 

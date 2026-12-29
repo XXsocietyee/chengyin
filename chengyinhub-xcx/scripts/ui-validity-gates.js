@@ -8,6 +8,7 @@ const path = require('path')
 
 // 解析层 2026-08-18 搬进 lib/xcx-scan.js(与 U2/U3/U4 共用);本文件只用解析函数,不用判据。
 const handlerLint = require('./lib/xcx-scan')
+const { importedHandlers, componentCalls } = require('./lib/component-bindings')
 const inventory = require('./mini-program-source-inventory')
 const silentErrorAllowlist = require('./ui-silent-error-allowlist')
 const stateVisibilityGate = require('./state-visibility-gate')
@@ -139,10 +140,12 @@ function boundHandlerNames(wxmlSource) {
 
 // jsPath 可选(只在扫当前树时给):有它才能顺着本页 <wxs src> 认 callMethod、顺着 ...x.methods() 认混入模块里的 this.x() 调用,
 // 与 scripts/js-orphan-handler-lint.js 同一口径;基线侧不给,只会让基线多算孤儿、不会放过新增。
-function findU3Names(jsSource, wxmlSource, jsPath) {
+function findU3Names(jsSource, wxmlSource, jsPath, calls) {
   const bindings = boundHandlerNames(wxmlSource)
   let masked = handlerLint.maskNonCode(jsSource)
   if (jsPath) {
+    importedHandlers(jsPath, wxmlSource).forEach(n => bindings.add(n))
+    for (const name of calls?.get(jsPath) || []) bindings.add(name)
     handlerLint.wxsCallMethodNames(jsPath.slice(0, -3) + '.wxml', wxmlSource).forEach((n) => bindings.add(n))
     const spread = [...new Set(handlerLint.resolveSpreadRequireTargets(jsSource))].map((rel) => {
       try { return fs.readFileSync(path.resolve(path.dirname(jsPath), rel), 'utf8') } catch (e) { return '' }
@@ -373,13 +376,14 @@ function gitReadWxmlWithIncludes(base, relativePath, seen, options) {
 function incrementalUiIssues(jsFiles, base, analyzer, options) {
   options = baselineReadOptions(base, options)
   const issues = []
+  const calls = analyzer === findU3Names ? componentCalls(jsFiles) : null
   for (const absolute of jsFiles) {
     const relativeXcx = path.relative(options.xcxRoot || inventory.XCX_ROOT, absolute).split(path.sep).join('/')
     const relativeRepo = `chengyinhub-xcx/${relativeXcx}`
     const currentJs = fs.readFileSync(absolute, 'utf8')
     const currentWxml = readWxmlWithIncludes(absolute.slice(0, -3) + '.wxml')
     if (!currentWxml) continue
-    const current = analyzer(currentJs, currentWxml, absolute)
+    const current = analyzer(currentJs, currentWxml, absolute, calls)
     if (!current.length) continue
     const baseJs = gitShow(base, relativeRepo, options.execFileSync, options)
     const baseWxml = gitReadWxmlWithIncludes(base, relativeRepo.slice(0, -3) + '.wxml', undefined, options)

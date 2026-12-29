@@ -21,7 +21,7 @@ function host(props = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */}), Math: math,
+      Component(value) { def = value; }, require: name => name === '../../utils/stage-verdict.js' ? require('../../pages/playkit/utils/stage-verdict.js') : name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */}), Math: math,
       Date: {now: () => now}, Number,
       setTimeout(fn, ms) { const t = {id:++nextId, fn, due:now + ms}; tasks.set(t.id,t); history.push(t); return t.id; },
       clearTimeout(id) { tasks.delete(id); }, clearInterval(id) { tasks.delete(id); },

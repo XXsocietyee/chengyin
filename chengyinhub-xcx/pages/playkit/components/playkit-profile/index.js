@@ -5,6 +5,7 @@
 // ★ options[].effects 服务端不下发(契约 §2.1)—— 数值加成是暗的,组件也不许自己算:
 //   这里只收「玩家填了什么」,effects 由服务端落到它自己的 state 变量上。
 // ★ 提交一次即锁档(服务端 done 后拒绝改档),组件看到的 done 就是服务端的权威值。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const keyboard = require('../playkit-typein/keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -62,15 +63,13 @@ Component({
     avatarEnabled: false,
     avatarRequired: false,
     ctaLabel: '建档',
-    sending: false,
     gres: null,
     gkWon: '',
     gkFlash: false,
   },
   observers: {
-    'form, questions, avatar, avatarUrl, sending': function () {
-      const ready = !this.data.sending && this._complete(this.data.form);
-      if (ready !== this.data.ready) this.setData({ ready });
+    'form, questions, avatar, avatarUrl': function () {
+      this._syncReady();
     },
     'show, questions, answers, done': function (show, questions, answers, done) { questions = toList(questions);
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
@@ -102,7 +101,7 @@ Component({
         Object.keys(form).forEach((k) => { if (!form[k] && draft.form && draft.form[k]) form[k] = String(draft.form[k]); });
       }
       const avatar = this.data.avatar || {};
-      this.setData({ form, rows, sending: false, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
+      this.setData({ form, rows, avatarEnabled: !!avatar.enabled, avatarRequired: !!avatar.required });
       // 原型 api.ok:落档之后绿勾 + 一句 + 继续;只有刚在这一屏交上去的才震
       if (done) {
         const first = (questions || []).find(q => q && q.key);
@@ -128,6 +127,10 @@ Component({
     _answered: answered,     // 纯算法出口,供单测
 
     /** 整张表齐不齐:每题都答了(空格不算),必填头像已上传 */
+    _syncReady() {
+      const ready = !(this.data.fullPlay && this._sending) && this._complete(this.data.form);
+      if (ready !== this.data.ready) this.setData({ ready });
+    },
     _complete(form) {
       const questions = toList(this.data.questions);
       const avatar = this.data.avatar || {};
@@ -193,8 +196,8 @@ Component({
       if (this.data.fullPlay) {
         keyboard.dismiss(this);
         // 只映射 submit-hold 的等待态。回执提前到时取消，超时后按当前表单重新判断。
-        this.setData({ sending: true });
-        this._busyTimer = setTimeout(() => this.setData({ sending: false }), 8000);
+        this._syncReady();
+        this._busyTimer = setTimeout(() => this._syncReady(), 8000);
       }
       // 档案提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
@@ -205,8 +208,7 @@ Component({
     },
 
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onClose() {
       if (this.data.fullPlay) keyboard.dismiss(this);

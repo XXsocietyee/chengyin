@@ -33,7 +33,7 @@ function component(name, props = {}) {
   const filename = require.resolve('../../pages/' + pkg + '/components/' + name + '/index.js');
   vm.runInNewContext(fs.readFileSync(filename, 'utf8'), {
     Component: value => { spec = value; }, getApp: () => app, wx: global.wx,
-    require: p => p.includes('play-action-key') || p.includes('playkit-view') || p.includes('orient-score-view') ? require(path.resolve(path.dirname(filename), p)) : { haptic() {}, safeUserMessage: (_, fallback) => fallback },
+    require: p => p === '../../utils/stage-verdict.js' ? require('../../pages/playkit/utils/stage-verdict.js') : p.includes('play-action-key') || p.includes('playkit-view') || p.includes('orient-score-view') ? require(path.resolve(path.dirname(filename), p)) : { haptic() {}, safeUserMessage: (_, fallback) => fallback },
     Date, setTimeout, clearTimeout, setInterval, clearInterval,
   });
   const data = { ...spec.data };

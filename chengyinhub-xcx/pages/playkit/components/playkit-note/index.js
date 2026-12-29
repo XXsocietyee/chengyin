@@ -3,6 +3,7 @@
 // 写一句留给后来的人。审核本轮只做长度 + 预设短句两道(机审不接),
 // 组件这边只保证:不超过 maxLength、空句不发、留过之后不再发第二遍。
 // ★ 存哪儿是服务端的事(优先复用 dailySign 那套跨玩家存储),客户端不挑存储。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const keyboard = require('../playkit-typein/keyboard.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -130,8 +131,7 @@ Component({
       this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()
     },
     _setVerdict(next) {
-      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next);
     },
     onClose() {
       if (this.data.fullPlay) keyboard.dismiss(this);

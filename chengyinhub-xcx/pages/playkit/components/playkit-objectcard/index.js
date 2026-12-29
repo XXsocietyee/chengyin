@@ -7,6 +7,7 @@
 // ⚠️ 不用 Behavior(node 单测环境没有全局 Behavior,会拖垮加载本组件的旧测试);
 //    减弱动态效果直接读 motion-preference。不新增 @keyframes:点阵与上移全由 canvas 逐帧画。
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const motionPreference = require('../../../../utils/motion-preference.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -338,8 +339,7 @@ Component({
         if (d.passed && (d.phase === 'info' || d.phase === 'note')) verdict = 'win';
         else if (!d.passed && (d.phase === 'retry' || (d.phase === 'note' && d.flagged))) verdict = 'fail';
       }
-      const stage = this.selectComponent && this.selectComponent('#cy-play-stage');
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== verdict) stage.setData({ verdict });
+      setStageVerdict(this, verdict);
     },
     // ---------------- 结果 ----------------
     _maybeResult() {

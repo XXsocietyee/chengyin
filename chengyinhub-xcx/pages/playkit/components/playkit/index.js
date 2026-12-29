@@ -36,6 +36,7 @@ const KIT_TYPES = [
   'hangman', 'accusation',
 ];
 
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const fallback = require('../../utils/verdict-receipt.js');
 // 新题面自己按回执演一次，台面只给旧题面补结果，切换时清掉上一次快照。
 const verdictReceipt = {
@@ -201,7 +202,7 @@ Component({
           if (k.inputMode === 'keyboard') {
             f.failed = true;
             child.keyboardMiss();
-          } else child.setData({ slots: k.slots });
+          } else child.slotsMiss();
         });
       }
       f.ok = ok; f.n = n;
@@ -378,7 +379,7 @@ Component({
         apply(stage, props);
         // 只补本次回执的展示，不调用 win/fail 二次抛判定，回看不重演。
         const verdict = live && (retryHere ? 'fail' : focus.won || kit.waitContinue && kit.solved ? 'win' : '');
-        if (verdict && stage.data.verdict !== verdict) stage.setData({ verdict });
+        if (verdict) setStageVerdict(this, verdict, stage);
         return props;
       }
       if (show && kit && !this._pkDetached && typeof wx !== 'undefined' && typeof wx.nextTick === 'function' && !this._outcomeTick) {

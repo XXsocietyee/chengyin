@@ -101,7 +101,9 @@ function lintRepo() {
     const refIndex = new Map();
     const scopeNames = new Set();
     const usingByFile = new Map();
-    owned.forEach((w) => {
+    // 同一片段可能被多个宿主 include。每个宿主都要核对它实际渲染的字段。
+    const templates = new Set(owned.flatMap(w => [w, ...S.includedWxml(w)]));
+    templates.forEach((w) => {
       const { refs, scopeNames: sn } = S.extractWxmlRefs(fs.readFileSync(w, 'utf8'));
       sn.forEach((n) => scopeNames.add(n));
       usingByFile.set(w, S.loadUsingComponents(w));

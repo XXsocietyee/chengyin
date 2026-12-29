@@ -15,7 +15,7 @@ function loadSpec(kit, requireStub) {
   let spec;
   vm.runInNewContext(read(kit, 'js'), {
     Component: value => { spec = value; }, Behavior: v => v,
-    require: requireStub, setTimeout, clearTimeout, console,
+    require: name => name === '../../utils/stage-verdict.js' ? require('../../pages/playkit/utils/stage-verdict.js') : requireStub(name), setTimeout, clearTimeout, console,
   });
   return spec;
 }

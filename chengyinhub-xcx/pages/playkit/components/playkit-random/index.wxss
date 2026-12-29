@@ -119,7 +119,7 @@
 .deck--1 { background-color: #f7b326; }
 .deck--2 { background-color: #dd363c; }
 .deck__wash { position: absolute; left: -127%; top: -82%; width: 330%; height: 264%; border-radius: 50%; background-image: radial-gradient(12% 24% at 54% 49%,rgba(255,255,255,.12),transparent 70%); animation: rdSweep .95s cubic-bezier(.62,.02,.3,1); }
-.deck__action { position: relative; min-height: 44px; display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: 40rpx; gap: 18rpx; }
+.deck__action { position: relative; min-height: 44px; display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: var(--cy-font-display); gap: 18rpx; }
 .deck__touch { opacity: .68; }
 .deck__stack { position: relative; width: 412rpx; height: 655rpx; max-height: 49vh; perspective: 2885rpx; }
 .deck__paper { position: absolute; top: 0; bottom: 0; left: 0; right: 0; border-radius: 42rpx; background: #e6e3e4; color: #1f1f1f; box-shadow: 0 30rpx 58rpx rgba(0,0,0,.32); }

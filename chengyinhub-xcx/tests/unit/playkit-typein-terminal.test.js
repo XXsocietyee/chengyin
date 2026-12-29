@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function typein(props) {
   let spec;
   vm.runInNewContext(fs.readFileSync(require.resolve('../../pages/playkit/components/playkit-typein/index.js'), 'utf8'), {
-    Component: value => { spec = value; }, require: () => ({ haptic() {} }),
+    Component: value => { spec = value; }, require: name => name === '../../utils/stage-verdict.js' ? require('../../pages/playkit/utils/stage-verdict.js') : ({ haptic() {} }),
     setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: id => clearTimeout(id),
   });
   const wins = [];

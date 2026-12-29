@@ -1,4 +1,5 @@
 // 本机相对 PCM 峰值持续过线。录音帧仅在内存读取，不上传、不保存文件。
+const setStageVerdict = require('../../utils/stage-verdict.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
@@ -290,8 +291,7 @@ Component({
       this.triggerEvent('submit', withAttempt({ heldMs }, { attemptId: freshAttempt(this.data.attemptId, a.attemptAtRun) }));
     },
     _setVerdict(next, targetStage) {
-      const stage = targetStage || (typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null);
-      if (stage && typeof stage.setData === 'function' && (stage.data || {}).verdict !== next) stage.setData({ verdict: next });
+      setStageVerdict(this, next, targetStage);
     },
     onVerdict(e) { const a = this._stageAttempt(e); if (a && a.phase === 'reporting') this.triggerEvent('verdict', e.detail); },
     /* 跳过由服务端判(次数、拒权限、作者开关或队长放行都在服务端),这里只发请求 */

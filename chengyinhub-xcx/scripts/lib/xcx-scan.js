@@ -796,6 +796,19 @@ function walkFiles(directory, ext) {
   return files;
 }
 
+function includedWxml(wxmlFile, seen = new Set()) {
+  const src = maskWxmlComments(fs.readFileSync(wxmlFile, 'utf8'));
+  const re = /<include\s+src=["']([^"']+)["']/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const target = path.resolve(path.dirname(wxmlFile), m[1]);
+    if (seen.has(target) || !fs.existsSync(target)) continue;
+    seen.add(target);
+    includedWxml(target, seen);
+  }
+  return [...seen];
+}
+
 function buildIncludeParentMap(wxmlFiles) {
   const map = new Map(); // 被包含文件的绝对路径 -> 包含它的 wxml 绝对路径
   wxmlFiles.forEach((file) => {
@@ -999,6 +1012,7 @@ module.exports = {
   extractSetDataFields,
   parseObjectKeySegment,
   walkFiles,
+  includedWxml,
   buildIncludeParentMap,
   companionJs,
   buildJsToWxmlMap,
