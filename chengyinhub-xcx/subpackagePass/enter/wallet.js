@@ -315,9 +315,23 @@ function create(page) {
   const cardOf = () => { const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = w.windowWidth, H = w.windowHeight, r = W / 750; return { x: 86.5 * r, y: Math.max(H / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r, r: 54 * r, W, H } }
   /** 左右两张露出来的那一截。剪不成就不带，换页照走 */
   const beside = async (cv) => { try { const c = cardOf(); return page.data.ticketList.length > 1 ? await save(sidesOf(cv, c.W, c, make)) : '' } catch (e) { return '' } }
+  // 续玩不演开场。趁票停着先启动 Skyline，分片跑正文模块，不提前读会变的进度。
+  let preparing
+  function prepareRead() {
+    const id = target()
+    if (!valid(id) || wait || covering || preparing === id) return
+    ahead()
+    if (A.warmed) return
+    preparing = id
+    const active = () => preparing === id && !wait && !covering && valid(id)
+    pack('play').then(ok => {
+      if (ok && active()) return warm(() => new Promise(resolve => setTimeout(resolve, 16)), active)
+    }).catch(() => {}).then(() => { if (preparing === id) preparing = null })
+  }
   /** 停在一张走完的票上：护照要的两份数先读着，点了不用现等。一分钟里有效，故事页拿走就没了（dice-run.js 的 _diceSoonOf） */
   function peek() {
     const t = item(), app = getApp(), g = app.globalData || {}
+    if (t && t.wSoft && t.wGo === '继续游戏' && t.kind !== 'activity') { prepareRead(); return }
     if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest) return
     const owner = page._walletOwner, previous = g.recordSoon
     const mine = () => owner && owner === page._walletOwner && typeof app.getUserID === 'function' && String(app.getUserID() || '') === owner
@@ -412,6 +426,7 @@ function create(page) {
     go(url, fall) {
       const id = target()
       if (game || wait || lift || !valid(id)) return
+      if (A.warmed) getApp().globalData?._firstClock?.mark('playWarm')
       if (page.data.reduced || (item() || {}).wSoft || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
       if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET, id }), () => missed(url, fall, id)); return }
       stand({ url, fall }, GET, (w) => {
