@@ -2,6 +2,7 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 @import "../playkit-qa/opening.wxss";
+@import "/pages/playkit/style/gmark-press.wxss";
 
 /* cy-playkit-hidden · 找东西(原型 games.css .hd / .hd__img / .hd__ring) */
 /* 整屏:这一格占原型 3:4 框(屏宽减两侧 22px 的 4/3)+ 一行提示(上 6px、下 10px、14.5px × 1.55)的高,
@@ -45,13 +46,6 @@
 .hd--reduced .hd__ring { transition: none; }
 .hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
 
-/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
-   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
-.gmark-d { margin: 8rpx 0 19rpx; }
-.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
-.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
-.gk.gk--reduced .sbtn2 { transition: none; }
-.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
 
 /* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
