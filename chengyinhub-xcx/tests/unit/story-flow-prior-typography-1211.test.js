@@ -81,7 +81,23 @@ test('WXML:前几章的完成卡 / 图片 / 分割线都包在 .chprior__w 里(�
   const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8')
   const at = wxml.indexOf('<view class="chprior ch-li" list-item')
   const block = wxml.slice(at, wxml.indexOf('<view class="chprior__cur ch-li"', at))
-  assert.match(block, /<view wx:if="\{\{item\.kind !== 'text'\}\}" class="chprior__w \{\{modern && item\.kind === 'stopdone' \? 'dc-wide' : ''\}\} \{\{item\.kind === 'image' && lookOn \? 'chprior__w--hero' : ''\}\}">/)
+  const frame = /<view wx:if="\{\{item\.kind !== 'text'\}\}" class="chprior__w \{\{modern && item\.kind === 'stopdone' \? 'dc-wide' : ''\}\} \{\{\(item\.kind === 'image' \|\| item\.kind === 'grid'\) && lookOn \? 'chprior__w--hero' : ''\}\}">/
+  const tags = require('../../scripts/wxml-conditional-lint.js').readTags(block)
+  const start = tags.findIndex(t => frame.test(t.raw))
+  assert.ok(start >= 0, '图片和九宫格共用带外观条件的宽块')
+  const children = []
+  let depth = 1
+  for (const tag of tags.slice(start + 1)) {
+    if (tag.closing) {
+      if (--depth === 0) break
+      continue
+    }
+    if (depth === 1) children.push(tag.raw)
+    if (!tag.selfClosing) depth++
+  }
+  assert.equal(depth, 0, '宽块必须闭合')
+  assert.ok(children.some(tag => /^<template wx:elif="\{\{item\.kind === 'grid'\}\}" is="photoGrid" /.test(tag)))
+  assert.ok(children.some(tag => /^<view wx:elif="\{\{item\.kind === 'image' && lookOn\}\}" class="hero hero--fit" /.test(tag)))
   assert.match(block, /<story-echo wx:elif="\{\{item\.kind === 'stopdone' && dice\.on && \(item\.echo \|\| dice\.echo && dice\.echo\[item\.nodeId\]\)\}\}"[^>]*\/><view wx:elif="\{\{item\.kind === 'stopdone'\}\}" class="nxd"/)
   assert.match(block, /class="hero hero--fit"[^>]*><image class="chfull__cover hero__img"/)
 })
