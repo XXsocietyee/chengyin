@@ -766,6 +766,18 @@ Page({
         isMock: false,
         loading: false, emptyTip: '暂无预览数据', emptyKind: 'preview',
       });
+      // 章节预览先于玩家页入栈时，由本次导航的通道补交一次。
+      const channel = this.getOpenerEventChannel && this.getOpenerEventChannel();
+      if (channel && channel.once) {
+        const receive = d => {
+          this._offChapterPreview = null;
+          if (this._playDisposed || !this.data.isPreview || !d || !d.startStory) return;
+          if (d.castConfig) this._castSet(this._rememberCast('', d.castConfig));
+          this.applyPreviewData(d);
+        };
+        this._offChapterPreview = () => { channel.off('storyChapter', receive); this._offChapterPreview = null; };
+        channel.once('storyChapter', receive);
+      }
       return;
     }
     this._pendingInviteCode = String((options.inviteCode) || '').trim();
@@ -1408,6 +1420,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._offChapterPreview) this._offChapterPreview();
     diceEntry.hide(this);
     if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
     playBoot.left(this); this._diceFree(); this._quizFree();
@@ -5481,6 +5494,7 @@ Page({
 
   // 预览态:把 fabu 产出的 previewData 经现有渲染链归一并落到 data(契约字段已对齐 normNode)
   applyPreviewData(data) {
+    if (this._offChapterPreview) this._offChapterPreview();
     const that = this;
     const d = data || {};
     const raw = d.nodes || [];
