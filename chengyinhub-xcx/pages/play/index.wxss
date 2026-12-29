@@ -275,7 +275,7 @@ page { background: var(--cy-color-bg-page); }
 .play-back--load{ z-index:201; }
 
 /* 非阻断时间横幅 */
-.play-timebar{ z-index:120; margin-top:var(--bar-drop,0px); background-color:var(--notice-bg,var(--cy-color-overlay)); padding:var(--cy-legacy-18) 24rpx; } /* ds-ok 非阻断时间横幅沿用既有字号 */
+.play-timebar{ z-index:120; display:var(--story-notices,block); margin-top:var(--bar-drop,0px); background-color:var(--notice-bg,var(--cy-color-overlay)); padding:var(--cy-legacy-18) 24rpx; } /* ds-ok 非阻断时间横幅沿用既有字号 */
 /* 空态遮罩 */
 .play-empty{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:200; background:rgba(13,13,13,.94); /* ds-ok 刻意:近乎不透的兜底幕布,通用 overlay 太透会漏出半截地图 */ }
 .play-empty-card{ width:560rpx; padding:64rpx 48rpx; }

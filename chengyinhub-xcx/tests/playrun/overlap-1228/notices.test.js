@@ -46,3 +46,20 @@ test('普通阅读时罗盘、横条、对白分行，断网期间不叠第二�
     }
   }
 })
+
+test('对白和倒计时不抢工具、提示、背包的点击，关面板后恢复', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
+  t.after(() => browser.close())
+  const tab = await browser.newPage()
+  for (const on of [true, false]) for (const patch of [{ sessionToolsOpen: true }, { pSheet: 'hints' }, { themeBackpackOpen: true }, {}]) {
+    const d = { nt: nt.exports, chrome: { contentTop: 76, sheetTop: 60 }, chapterFull: true, dice: { on },
+      cast: { on: true, toast: { active: {} } }, playKit: {}, timeBanner: '即将结束', ...patch }
+    const render = s => s.replace(/\{\{(.*?)\}\}/g, (_, expr) => calc(expr, d) || '')
+    await tab.setContent('<style>' + css + '</style><div class="play" style="' + render(root) + '">' +
+      '<div class="play-timebar" style="' + render(bars[1][2]) + '">横条</div>' +
+      '<div class="casttoast" style="' + render(toast) + '">对白</div></div>')
+    for (const sel of ['.casttoast', '.play-timebar']) {
+      assert.equal(await tab.locator(sel).isVisible(), !Object.keys(patch).length, sel + JSON.stringify(patch))
+    }
+  }
+})

@@ -81,7 +81,7 @@
 .castend__foot{ padding:var(--cy-space-3) 0 var(--cy-space-2); font-size:var(--cy-type-label); line-height:1.6; text-align:center; }
 
 /* —— G 故事阅读器对齐 webpage(player.html:25,40,82,96) —— */
-.casttoast{ position:fixed; z-index:120; left:24rpx; right:24rpx; top:var(--story-row,196rpx); margin-top:var(--cast-gap,0px); min-height:112rpx; padding:16rpx 28rpx; display:flex; flex-direction:column; justify-content:center; gap:4rpx; border-radius:52rpx; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); box-shadow:0 32rpx 88rpx rgba(0,0,0,.44); }
+.casttoast{ position:fixed; z-index:120; left:24rpx; right:24rpx; top:var(--story-row,196rpx); margin-top:var(--cast-gap,0px); min-height:112rpx; padding:16rpx 28rpx; display:var(--story-notices,flex); flex-direction:column; justify-content:center; gap:4rpx; border-radius:52rpx; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); box-shadow:0 32rpx 88rpx rgba(0,0,0,.44); }
 /* 窄屏上顶栏下方的消息和断网提示共用一块留白。两条同时出现时再让一行。 */
 .play--offline .chfull.is-proto.is-bar .chh, .play--offline .chfull.is-proto.is-bar .chprior__h,
 .chfull.is-proto.is-cast .chh, .chfull.is-proto.is-cast .chprior__h { padding-top:208rpx; }
