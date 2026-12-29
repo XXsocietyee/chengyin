@@ -28,7 +28,7 @@ test('交接首帧复用等待点，减动静止，不拦点击', () => {
   assert.doesNotMatch(view, /bind|catch|button|canvas/)
   const css = fs.readFileSync(require.resolve('../../pages/play/index.wxss'), 'utf8')
   assert.match(css, /\.chhold--still \.lg-wait__d\s*{\s*animation:none/)
-  assert.match(css, /\.lg-wait__d\s*{[^}]*animation:fade/)
+  assert.match(css, /\.lg-wait__d\s*{[^}]*animation:cy-fade-in/)
 })
 
 test('交接和骰子未出时等，既有进度、错误、重试、角色、首字和其他步骤不叠加', () => {

@@ -47,10 +47,11 @@ function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, ente
 
   // ② closing 类接退场动画,forwards 停在末帧(否则卸载前会闪回)
   for (const kf of exitKeyframes) {
-    const source = kf === 'cy-fade-out' ? read('style/fade-out.wxss') : wxss
-    if (kf === 'cy-fade-out') {
-      assert.ok(wxss.includes('@import "../../../style/fade-out.wxss";'))
-      assert.match(wxss, new RegExp('\\.' + closingClass + '[^{]*\\{[^}]*animation: cy-fade-out '))
+    const file = { 'cy-fade-out': 'fade-out', 'sh-down': 'sheet-down' }[kf]
+    const source = file ? read('style/' + file + '.wxss') : wxss
+    if (file) {
+      assert.ok(wxss.includes('@import "../../../style/' + file + '.wxss";'))
+      assert.match(wxss, new RegExp('\\.' + closingClass + '[^{]*\\{[^}]*animation: ' + kf + ' '))
     }
     assert.match(source, new RegExp('@keyframes ' + kf + '\\b'), `缺 @keyframes ${kf}`)
   }
@@ -123,8 +124,8 @@ function dateSheetArgs(overrides) {
     behavior: read('behaviors/exit-motion.js'),
     tokens: read('style/tokens.wxss'),
     closingClass: 'ds--closing',
-    enterKeyframe: 'ds-up',
-    exitKeyframes: ['ds-down', 'cy-fade-out'],
+    enterKeyframe: 'cy-rise',
+    exitKeyframes: ['sh-down', 'cy-fade-out'],
   }, overrides)
 }
 
@@ -155,7 +156,7 @@ test('cy-modal:关闭先播 mo-pop-out 再卸载,且退场快于进场', () => {
   assertExitMotion(modalArgs())
 })
 
-test('cy-date-sheet:关闭先播 ds-down 再卸载,且退场快于进场', () => {
+test('cy-date-sheet:关闭先播 sh-down 再卸载,且退场快于进场', () => {
   assertExitMotion(dateSheetArgs())
 })
 

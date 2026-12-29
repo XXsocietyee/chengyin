@@ -5,7 +5,7 @@
 .phl__chev.is-open{transform:rotate(-135deg)}
 .play--reduced-motion .phl__chev{transition:none}
 /* a1-v3-21 提示 = 居中弹窗:压暗 + 居中卡片(玩家弹层 token 面 + 发丝描边),最高 80% 屏高,内容多时卡内滚动 */
-.phl-pop{position:fixed;left:0;top:0;right:0;bottom:0;z-index:var(--cy-z-modal);display:flex;align-items:flex-start;padding:46rpx;box-sizing:border-box;animation:fade var(--cy-motion-sheet-in) var(--cy-ease-standard)} /* ds-ok 与站点卡压暗同值 */
+.phl-pop{position:fixed;left:0;top:0;right:0;bottom:0;z-index:var(--cy-z-modal);display:flex;align-items:flex-start;padding:46rpx;box-sizing:border-box;animation:cy-fade-in var(--cy-motion-sheet-in) var(--cy-ease-standard)} /* ds-ok 与站点卡压暗同值 */
 .phl-pop__card{position:relative;width:100%;max-height:80%;margin:auto;box-sizing:border-box;padding:0 var(--cy-space-4);border-radius:var(--cy-radius-xl);background:var(--cy-comp-sheet-player-bg);box-shadow:0 0 0 1rpx var(--cy-comp-sheet-player-border-strong)}
 .phl-pop .tb-sheet{min-height:0;padding-bottom:var(--cy-space-4)}
 .play--reduced-motion .phl-pop{animation:none}
@@ -39,7 +39,7 @@
 .hl__lnk--sm { min-height: 64rpx; font-size: 24rpx; } /* ds-ok */
 .hl__lnk--on { opacity: .6; }
 .play--reduced-motion .hl__row { transition: none; }
-.hl .cy-mm__spin { animation: spin var(--cy-motion-spinner-cycle) linear infinite; } .play--reduced-motion .hl .cy-mm__spin { animation: none; }
+.hl .cy-mm__spin { animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite; } .play--reduced-motion .hl .cy-mm__spin { animation: none; }
 
 /* r17 #10 提示梯 v2:级别 · 分类标签 */
 .hl__tag { opacity: .7; } /* ds-ok */

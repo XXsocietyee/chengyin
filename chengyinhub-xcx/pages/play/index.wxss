@@ -1,5 +1,9 @@
 @import "./nodes-failure.wxss";
 @import "./look-tokens.wxss";
+@import "../../style/celebrate-fall.wxss";
+@import "../../style/sheet-105.wxss";
+@import "../../style/spin.wxss";
+@import "../../style/fade-in.wxss";
 @import "./play-stage.wxss";
 @import "./dice-card.wxss";
 @import "./cy-back.wxss";
@@ -79,10 +83,6 @@ page { background: var(--cy-color-bg-page); }
 @keyframes floatUp{0%{opacity:0;transform:translateY(36rpx)}100%{opacity:1;transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 @keyframes stamp{0%{transform:scale(2.3) rotate(-14deg);opacity:0}55%{transform:scale(.88) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 @keyframes fly{0%{opacity:0;transform:translate(-50%,16rpx) scale(.8)}18%{opacity:1;transform:translate(-50%,0) scale(1.12)}100%{opacity:0;transform:translate(-50%,-340rpx) scale(1)}} /* ds-ok Figma 实测(用户裁决字面值) */
-@keyframes sheetUp{0%{transform:translateY(105%)}100%{transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
-@keyframes fade{0%{opacity:0}100%{opacity:1}} /* ds-ok Figma 实测(用户裁决字面值) */
-@keyframes confetti{0%{transform:translateY(-60rpx) rotate(0);opacity:1}100%{transform:translateY(1280rpx) rotate(560deg);opacity:0}} /* ds-ok Figma 实测(用户裁决字面值) */
-@keyframes spin{100%{transform:rotate(360deg)}}
 /* ===== glass chrome ===== */
 .glass, .finish-stamp, .pref-result { border: 1rpx solid var(--cy-color-play-line); }
 .pov__x, .glass { background: var(--cy-color-play-surface); }
@@ -113,7 +113,7 @@ page { background: var(--cy-color-bg-page); }
 .fest-line, .nighthint { padding: var(--cy-space-2) var(--cy-space-4); border-radius: var(--cy-radius-pill); text-align: center; pointer-events: none; }
 .nighthint, .gp2__cd, .fd-ritual__btn { border: 1rpx solid var(--cy-color-border-strong); }
 .nighthint{ position:absolute; left:50%; top:760rpx; transform:translateX(-50%); z-index:60; max-width:600rpx;
-  background: var(--cy-color-bg-elevated); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); animation:fade var(--cy-motion-standard) var(--cy-ease-out); }
+  background: var(--cy-color-bg-elevated); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); animation:cy-fade-in var(--cy-motion-standard) var(--cy-ease-out); }
 
 /* ===== node sheet ===== */
 /* ★ 半屏与压暗层逐条照原型 .sheet / .dim 抄
@@ -126,12 +126,12 @@ page { background: var(--cy-color-bg-page); }
 .mask.mask--story{z-index:108;} /* ds-ok 地点详情覆盖故事层106 */
 .sheet.sheet--story{z-index:109;} /* ds-ok 地点详情位于遮罩上 */
 .mask, .phl-pop-mask { background: rgba(0,0,0,.62); /* ds-ok 原处已标 */ }
-.mask{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:108; animation:fade var(--cy-motion-sheet-full-in) var(--cy-ease-standard); } /* ds-ok 原型 .dim;2026-10-23 与面板同档同曲线(原 .25s) */
+.mask{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:108; animation:cy-fade-in var(--cy-motion-sheet-full-in) var(--cy-ease-standard); } /* ds-ok 原型 .dim;2026-10-23 与面板同档同曲线(原 .25s) */
 .sheet{ position:absolute; left:0; right:0; bottom:0; z-index:109; background:var(--cy-comp-sheet-player-glass); /* V3-18 纯黑 → 弹层抬升灰 */
   border-radius:var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; /* ds-ok 原型 28px */
   /* 88% 在刘海机上顶边会落进胶囊行(12% 高≈101px vs 胶囊底≈103px)——与 .psheet 同法,页面根给实测值,取两者较小 */
   /* C-12(2026-11-02 用户):站点卡内容短时整张撑到 full 档,下面空出一大块黑底。改为 half 档起步、随内容长到 full 档封顶 */
-  min-height:min(var(--cy-comp-sheet-half), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); max-height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); overflow-y:auto; animation:sheetUp var(--cy-motion-sheet-full-in) var(--cy-ease-standard); }
+  min-height:min(var(--cy-comp-sheet-half), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); max-height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); overflow-y:auto; animation:cy-sheet-105 var(--cy-motion-sheet-full-in) var(--cy-ease-standard); }
 /* 2026-10-23 弹层动效:手动关闭先播退场再卸载(index.js 的 _outThen);面板 full 档 280ms,遮罩同档 */
 .mask.is-out{ animation:none; opacity:0; transition:opacity var(--cy-motion-sheet-full-out) var(--cy-ease-standard); pointer-events:none; }
 .sheet.is-out{ animation:none; transform:translateY(105%); transition:transform var(--cy-motion-sheet-full-out) var(--cy-ease-standard); pointer-events:none; }
@@ -255,8 +255,8 @@ page { background: var(--cy-color-bg-page); }
    2026-09-10 随「照原型 journalScreen 重做成半屏 + .kv 行」一起删干净 ——
    留着就是读不到的死 CSS,下一个人会以为它还在用。新皮肤见上面 .jkv 那一组。 */
 
-/* M11 券掉落彩带沿用既有 confetti keyframe，但语义与完成庆祝分开。 */
-.cft{ top:0; width:16rpx; height:var(--cy-space-3-5); border-radius:3rpx; animation:confetti linear forwards; } /* ds-ok */
+/* M11 券掉落彩带沿用既有 cy-celebrate-fall 关键帧，但语义与完成庆祝分开。 */
+.cft{ top:0; width:16rpx; height:var(--cy-space-3-5); border-radius:3rpx; animation:cy-celebrate-fall linear forwards; } /* ds-ok */
 /* M11 券掉落彩带层:盖过任务浮层,不挡点击 */
 .couponburst, .fx-bg, .st-intro__bg { pointer-events: none; overflow: hidden; }
 .couponburst{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:210; }
@@ -318,9 +318,9 @@ page { background: var(--cy-color-bg-page); }
 .flow-legtoggle, .finsheet__cta, .lg-status { font-size: var(--cy-type-button); }
 .lg-status{ margin-top:var(--cy-space-6); max-width:560rpx; height:var(--cy-btn-h); background:var(--cy-color-action-secondary-bg); color:var(--cy-color-play-accent); /* ds-ok Figma 实测(用户裁决字面值) */ font-weight:700; }
 .lg-hint{ margin-top:var(--cy-space-3-5); font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
-/* P-13 集合等待:三颗点依次缓慢明暗(复用既有 fade 关键帧来回播,只动透明度,不位移不缩放;不新增 keyframes);减弱动态时静止常亮 */
+/* P-13 集合等待:三颗点依次缓慢明暗(复用既有 cy-fade-in 关键帧来回播,只动透明度,不位移不缩放;不新增 keyframes);减弱动态时静止常亮 */
 .lg-wait{ display:flex; gap:18rpx; margin-bottom:var(--cy-space-4); }
-.lg-wait__d{ width:14rpx; height:14rpx; border-radius:50%; background:var(--cy-color-text-tertiary); animation:fade .9s ease-in-out infinite alternate; }
+.lg-wait__d{ width:14rpx; height:14rpx; border-radius:50%; background:var(--cy-color-text-tertiary); animation:cy-fade-in .9s ease-in-out infinite alternate; }
 .lg-wait__d:nth-child(2){ animation-delay:.3s; }
 .lg-wait__d:nth-child(3){ animation-delay:.6s; }
 .play--reduced-motion .lg-wait__d{ animation:none; opacity:.6; }
@@ -560,7 +560,7 @@ page { background: var(--cy-color-bg-page); }
 /* ===================== 勋章颁发(Figma 3964:17047)=====================
  * 顶部「徽章」标题齐胶囊行;金奖杯主视觉 + 名称;底部滑动确认条(绿,爆点在组件内)。 */
 .woo{ position:absolute; top:0; right:0; bottom:0; left:0; z-index:121; background:rgba(6,8,14,.92); /* ds-ok Figma 实测(用户裁决字面值) */
-  display:flex; flex-direction:column; align-items:center; justify-content:center; animation:fade var(--cy-motion-standard) var(--cy-ease-out) both; } /* ds-ok 颁发时刻的加深遮罩 */
+  display:flex; flex-direction:column; align-items:center; justify-content:center; animation:cy-fade-in var(--cy-motion-standard) var(--cy-ease-out) both; } /* ds-ok 颁发时刻的加深遮罩 */
 .woo__title{ top:0;
   font-size:46rpx; } /* ds-ok Figma 实测(用户裁决字面值) */
 .woo__hero{ gap:31rpx; } /* ds-ok Figma 实测 gap(用户裁决字面值) */
@@ -1054,7 +1054,7 @@ page { background: var(--cy-color-bg-page); }
    又被庆祝层压住,两头都不是有意设计。居中卡 = modal 档;本页其它浮层最高 210,顺序不变。 */
 .gp2mask, .finmask { background: rgba(0,0,0,.55); /* ds-ok 原处已标 */ }
 .play-timebar, .fx, .rolemask { left: 0; right: 0; top: 0; }
-.rolemask { background: rgba(0,0,0,.55); /* ds-ok 弹窗 scrim */ position: fixed; bottom:0; z-index: var(--cy-z-modal); /* ds-ok 弹窗 scrim */ animation: fade var(--cy-motion-standard) var(--cy-ease-out) both; }
+.rolemask { background: rgba(0,0,0,.55); /* ds-ok 弹窗 scrim */ position: fixed; bottom:0; z-index: var(--cy-z-modal); /* ds-ok 弹窗 scrim */ animation: cy-fade-in var(--cy-motion-standard) var(--cy-ease-out) both; }
 .rolecard, .wfx__p { transform: translate(-50%, -50%); }
 .tb-button, .rolecard, .fx-npc__hello, .pv-ending__body--real { box-sizing: border-box; text-align: center; }
 .fx-bloom, .fx-ray, .fx-shard, .rolecard, .fx-npc__ring { left: 50%; top: 50%; }
@@ -2652,7 +2652,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
 /* ===== 按下去就有反应（utils/act.js） ===== */
 /* 等着时半圈挨着字转，前后边距加起来是零，按钮不变大；又点了晃一下。写法同 cy-btn 的 sk */
-.act-w { flex-shrink: 0; width: 28rpx; height: 14rpx; margin: 0 -36rpx 14rpx 8rpx; overflow: hidden; transform-origin: 50% 100%; animation: spin var(--cy-motion-spinner-cycle) linear infinite; }
+.act-w { flex-shrink: 0; width: 28rpx; height: 14rpx; margin: 0 -36rpx 14rpx 8rpx; overflow: hidden; transform-origin: 50% 100%; animation: cy-spin var(--cy-motion-spinner-cycle) linear infinite; }
 .act-w::before { content: ''; display: block; height: 28rpx; box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
 .act-no { transform: translateX(8rpx); }
 .play--reduced-motion .act-w { animation: none; }

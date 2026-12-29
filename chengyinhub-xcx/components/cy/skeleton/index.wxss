@@ -1,3 +1,4 @@
+@import "../../../style/shimmer.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-skeleton · 统一加载骨架(走 token,双主题自适配)。
  * shimmer 用 skeleton-base → -highlight → -base 的横向流光(DS §2.3/§2.4 独立骨架 token,
@@ -18,10 +19,6 @@
   border-radius: var(--cy-radius-sm);
 }
 
-@keyframes cy-sk {
-  0%   { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
 
 /* 减少动态效果:保留块位和明暗层级，只去掉横向扫光。 */
 .sk--static .sk-bar {

@@ -1,3 +1,4 @@
+@import "../../../../style/result-mark.wxss";
 :host { display:block; }
 .cs { position:fixed; inset:0; z-index:var(--cy-z-modal); overflow:hidden; box-sizing:border-box; padding:calc(env(safe-area-inset-top) + 154rpx) 48rpx calc(env(safe-area-inset-bottom) + 48rpx); color:var(--cy-color-text-primary); background:var(--cy-color-bg-page); text-align:center; }
 /* top/right 由 JS 按胶囊实测下发(见 index.js 的 chrome),这里只留兜底 */
@@ -5,7 +6,7 @@
 .cs__close-glyph { width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; box-sizing:border-box; } /* ✕纯字形无圆底无描边环(2026-09-18 终裁) */
 /* 徽章底改成十二齿花边圆(result-sheet 同一识别符号),走 cy-icon 的 CSS-mask 通道 ——
    位图不随主题走,所以不用 PNG。glyph 色由 .cs__mark 的 color 继承。 */
-.cs__mark { position:relative; z-index:2; width:112rpx; height:112rpx; margin:0 auto; color:var(--cy-comp-success-mark-fg); display:flex; align-items:center; justify-content:center; font-size:var(--cy-comp-success-mark-icon-size); font-weight:700; line-height:1; animation:cs-mark var(--cy-motion-celebrate) var(--cy-ease-out) both; }
+.cs__mark { position:relative; z-index:2; width:112rpx; height:112rpx; margin:0 auto; color:var(--cy-comp-success-mark-fg); display:flex; align-items:center; justify-content:center; font-size:var(--cy-comp-success-mark-icon-size); font-weight:700; line-height:1; animation:rs-pop var(--cy-motion-celebrate) var(--cy-ease-out) both; }
 /* 2026-09-23 用户:节点玩法保存成功页「太高了、图标应该是相机」—— 给了 icon 的这一档内容整体竖向居中,图标用圆形实底 */
 .cs--centered { display:flex; flex-direction:column; justify-content:center; padding-top:0; padding-bottom:calc(env(safe-area-inset-bottom) + 220rpx); }
 .cs__mark--icon { width:128rpx; height:128rpx; border-radius:50%; background:var(--cy-color-bg-elevated); box-shadow:0 0 0 2rpx var(--cy-color-border-strong); color:var(--cy-color-text-primary); }
@@ -24,7 +25,6 @@
 .cs__primary { color:var(--cy-color-action-primary-fg); background:var(--cy-color-action-primary-bg); }
 .cs__secondary { color:var(--cy-color-text-primary); border:2rpx solid var(--cy-color-border-strong); }
 .cs--reduced-motion,.cs--reduced-motion .cs__mark,.cs--reduced-motion .cs__copy,.cs--reduced-motion .cs__facts,.cs--reduced-motion .cs__actions { animation:none !important; }
-@keyframes cs-mark { 0% { opacity:0; transform:scale(.24); } 28% { opacity:1; transform:scale(1.12); } 40%,100% { opacity:1; transform:scale(1); } }
 @keyframes cs-copy { 0%,28% { opacity:0; transform:translateY(20rpx); } 46%,100% { opacity:1; transform:translateY(0); } }
 @keyframes cs-facts { 0%,46% { opacity:0; transform:translateY(18rpx); } 64%,100% { opacity:1; transform:translateY(0); } }
 @keyframes cs-actions { 0%,62% { opacity:0; transform:translateY(28rpx); } 82%,100% { opacity:1; transform:translateY(0); } }

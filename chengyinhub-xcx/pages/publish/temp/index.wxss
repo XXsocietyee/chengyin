@@ -1,3 +1,5 @@
+@import "../../../style/rise-16.wxss";
+@import "../../../style/rise-20.wxss";
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cy-spr:not(.cy-pressed),
 .cg-beat-del:not(.cy-pressed),
@@ -47,16 +49,12 @@ page {
   top: 0; left: 0; right: 0; bottom: 0;
   box-sizing: border-box;
   /* fill 用 backwards 不用 both：both 会常驻 100% 帧的 transform，给 fixed 后代（cy-sheet）建 containing block 把弹层裁进本页容器 */
-  animation: cg-rise var(--cy-motion-slow) var(--cy-ease-out) var(--cy-motion-fast) backwards;
+  animation: cy-rise-16 var(--cy-motion-slow) var(--cy-ease-out) var(--cy-motion-fast) backwards;
 }
 .cg-scroll-pad { height: calc(260rpx + env(safe-area-inset-bottom)); } /* 固定底栏 + 失败说明条之上要能把最后一行滚出来 */
 /* 失败说明条浮在底栏上方(bottom 160rpx)期间,尾部再让出说明条的高度,最后一行不被它盖住 */
 .cg-scroll-pad--err { height: calc(260rpx + var(--cy-space-8) + env(safe-area-inset-bottom)); } /* ds-ok: 260rpx 同上一行 */
 
-@keyframes cg-rise {
-  0% { opacity: 0; transform: translateY(16rpx); }
-  100% { opacity: 1; transform: translateY(0); }
-}
 
 /* 通用 */
 .cg-ph { color: var(--cy-text-secondary); }
@@ -527,7 +525,7 @@ page {
 .cg-ios-hd,
 .cg-ios-ft { font-size: var(--cy-font-label); color: var(--cy-color-text-tertiary); }
 .cg-pv-step { padding: var(--cy-space-3) var(--cy-legacy-36) var(--cy-space-4); }
-.cg-pv-panel { animation: cg-pv-panel-in var(--cy-motion-slow) var(--cy-ease-out) both; }
+.cg-pv-panel { animation: cy-rise-20 var(--cy-motion-slow) var(--cy-ease-out) both; }
 
 /* 到达 */
 .cg-pv-cover {
@@ -667,10 +665,6 @@ page {
   text-align: center; color: #9fb3dd; font-size: var(--cy-font-body); /* ds-ok: 预览态深色场景既有次要文字色 */
 }
 
-@keyframes cg-pv-panel-in {
-  0% { opacity: 0; transform: translateY(20rpx); }
-  100% { opacity: 1; transform: translateY(0); }
-}
 @keyframes cg-reveal {
   0% { opacity: 0; transform: translateY(-12rpx); }
   100% { opacity: 1; transform: translateY(0); }

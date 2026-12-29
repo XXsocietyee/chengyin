@@ -1,3 +1,5 @@
+@import "../../../style/result-mark.wxss";
+@import "../../../style/result-spin.wxss";
 @import "../../../style/reduced-motion.wxss";
 /* cy-result-sheet · 结果面板内容层。壳(遮罩/上滑/退场/安全区/主题 role)在 cy-sheet。
  * 色一律走语义 token:徽章 = status-success / result-fail-badge(稿色 #F94D5C),转圈 = 本主题的 brand accent。
@@ -209,9 +211,7 @@
 /* cy-btn 是 isolated 组件,宽度只能从宿主节点给 */
 .rs__act { flex: 1; min-width: 0; }
 
-@keyframes rs-pop { 0% { opacity: 0; transform: scale(.24); } 28% { opacity: 1; transform: scale(1.12); } 40%, 100% { opacity: 1; transform: scale(1); } }
 @keyframes rs-ring { 0%, 18% { opacity: 0; transform: scale(.4); } 32% { opacity: .62; transform: scale(1); } 52%, 100% { opacity: 0; transform: scale(1.22); } }
 @keyframes rs-spark { 0%, 22% { opacity: 0; transform: scale(.4); } 36% { opacity: 1; transform: scale(1.18); } 64%, 100% { opacity: 0; transform: scale(1.32); } }
 @keyframes rs-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes rs-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @supports (display: block) { .rs__spinner { border: 9rpx solid var(--cy-color-border-subtle); border-top-color: var(--cy-comp-result-spinner); } }

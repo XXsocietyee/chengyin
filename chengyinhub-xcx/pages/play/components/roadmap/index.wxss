@@ -19,7 +19,6 @@
   min-height: calc(var(--cy-space-8) * 3);
   padding: var(--cy-space-2) var(--cy-page-x) 0 calc(var(--cy-page-x) + var(--cy-space-5));
   box-sizing: border-box;
-  animation: roadmap-title-in var(--cy-motion-slow) var(--cy-ease-out) both;
 }
 .roadmap__progress {
   width: fit-content;
@@ -68,7 +67,6 @@
   border-radius: var(--cy-radius-pill);
   background: var(--cy-comp-play-roadmap-accent);
   transform-origin: top;
-  animation: roadmap-path-in var(--cy-motion-slow) var(--cy-ease-out) both;
 }
 .roadmap__path-tail {
   position: absolute;
@@ -88,9 +86,6 @@
      space-5,圆点在 page-x+72rpx,比卡片左缘(space-5)偏右 24rpx。 */
   grid-template-columns: var(--cy-space-4) var(--cy-space-4) minmax(0, 1fr);
   min-height: calc(var(--cy-space-8) * 2);
-  opacity: 0;
-  transform: translateY(var(--cy-space-2));
-  animation: roadmap-node-in var(--cy-motion-standard) var(--cy-ease-out) both;
 }
 .roadmap__number {
   padding-top: var(--cy-space-1);
@@ -155,7 +150,6 @@
 }
 .roadmap__node--active .roadmap__marker {
   box-shadow: 0 0 0 var(--cy-space-1) var(--cy-comp-play-roadmap-accent-soft);
-  animation: roadmap-current-in var(--cy-motion-celebrate) var(--cy-ease-out) both;
 }
 .roadmap__node--active .roadmap__marker-core,
 .roadmap__node--done .roadmap__marker-core {
@@ -177,19 +171,6 @@
   background: linear-gradient(to bottom, transparent, var(--cy-comp-play-roadmap-accent), transparent);
   opacity: 0;
 }
-/* 自己一个循环节奏:借 --cy-motion-flight-cycle(FocusFlight 单轮时间轴)会把两个
-   不相干功能的节奏焊死,以后改 FocusFlight 会连带改流光速度 */
-.roadmap__node--done .roadmap__shimmer,
-.roadmap__node--active .roadmap__shimmer {
-  opacity: 1;
-  animation: roadmap-shimmer var(--roadmap-shimmer-cycle, 5200ms) var(--cy-ease-out) infinite;
-}
-@keyframes roadmap-shimmer {
-  0%   { transform: translateY(-56rpx); opacity: 0; }
-  18%  { opacity: 1; }
-  82%  { opacity: 1; }
-  100% { transform: translateY(100%); opacity: 0; }
-}
 .roadmap__node--locked { opacity: .55; }
 .roadmap__end-space { height: calc(var(--cy-btn-h) + var(--cy-space-8)); }
 
@@ -200,9 +181,6 @@
   bottom: 0;
   padding: var(--cy-space-6) var(--cy-page-x) calc(var(--cy-space-3) + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--cy-comp-play-roadmap-bg) var(--cy-space-6));
-  opacity: 0;
-  transform: translateY(var(--cy-space-2));
-  animation: roadmap-node-in var(--cy-motion-standard) var(--cy-ease-out) both;
 }
 .roadmap__cta {
   min-height: var(--cy-btn-h);
@@ -230,22 +208,6 @@
 .roadmap--reduced-motion .roadmap__cta { transition: none; }
 /* 减动效:流光整条撤掉。它是纯装饰,没有"降级版"可留 */
 .roadmap--reduced-motion .roadmap__shimmer { animation: none; opacity: 0; }
-
-@keyframes roadmap-title-in {
-  from { opacity: 0; transform: translateY(var(--cy-space-2)); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes roadmap-path-in {
-  from { opacity: 0; transform: scaleY(0); }
-  to { opacity: 1; transform: scaleY(1); }
-}
-@keyframes roadmap-node-in {
-  to { opacity: 1; transform: none; }
-}
-@keyframes roadmap-current-in {
-  from { box-shadow: 0 0 0 0 var(--cy-comp-play-roadmap-accent-soft); }
-  to { box-shadow: 0 0 0 var(--cy-space-1) var(--cy-comp-play-roadmap-accent-soft); }
-}
 
 /* 细节打磨二期 L1/L5/L7 */
 .roadmap__number { font-variant-numeric: tabular-nums; }

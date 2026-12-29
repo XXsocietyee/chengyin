@@ -1,3 +1,4 @@
+@import "sheet-rise.wxss";
 /* ============================================================
  * 城瘾 组件库 components.wxss —— 依赖 tokens.wxss(《城瘾设计系统.md》§4)
  *
@@ -115,7 +116,6 @@
   padding: var(--cy-space-4) var(--cy-page-x) calc(var(--cy-space-5) + env(safe-area-inset-bottom));
   animation: cy-rise var(--cy-dur) var(--cy-ease);
 }
-@keyframes cy-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* —— 表单 + 内联 AI 按钮 —— */
 .cy-field { margin-bottom: var(--cy-space-3); }                                                          /* "✨AI 帮我写" 放 label 右侧 */

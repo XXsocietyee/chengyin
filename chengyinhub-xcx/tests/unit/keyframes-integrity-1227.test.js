@@ -18,13 +18,18 @@ function stripComments(css) {
 test('craft / q-shell / dice-card 每个动画都有真实的 @keyframes 起止帧，且减弱动态不会藏成 opacity:0', () => {
   const expected = {
     'pages/play/dice-card.wxss': ['dcLeadJump'],
-    'pages/playkit/components/playkit/craft.wxss': ['scatter', 'dip', 'lift', 'sweep', 'bloom', 'flip', 'reel'],
+    'pages/playkit/components/playkit/craft.wxss': ['scatter', 'dip', 'lift', 'sweep', 'bloom', 'flip', 'cy-spin'],
     'pages/playrun/components/q-shell/index.wxss': ['qs-pass', 'qs-lift', 'qs-sink', 'qs-fade', 'qs-fall'],
   };
   for (const rel of TARGETS) {
     const css = stripComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+    let source = css;
+    if (rel.endsWith('/craft.wxss')) {
+      assert.ok(css.includes('@import "../../../../style/spin.wxss";'));
+      source += stripComments(fs.readFileSync(path.join(ROOT, 'style/spin.wxss'), 'utf8'));
+    }
     const defs = new Map();
-    for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)) {
+    for (const m of source.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)) {
       defs.set(m[1], m[2]);
     }
     for (const name of expected[rel]) {
