@@ -11,7 +11,7 @@ function render(look, h, top, patch = {}, sky = true) {
 }
 
 test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', () => {
-  const css = style()
+  const css = style(), masks = new Set()
   // 真机不认后加的遮罩：没开始淡之前就得挂着一张全实的
   assert.match(css, /\n\.chfull__stage \{ --mask-full: url\("data:image\/svg\+xml,[^"]+"\); mask-image: var\(--mask-full\); mask-size: 100% 100%; mask-repeat: no-repeat;/)
   assert.match(css, /\n\.chfull\.is-trim \.chfull__stage \{ mask-image: var\(--read-mask, var\(--mask-full\)\);/)
@@ -23,8 +23,17 @@ test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', ()
       const html = render(look, height, top, { air: look === 'survival' ? { k: 'sky', flash: {} } : null })
       const svg = decodeURIComponent(/--read-mask:url\(&quot;data:image\/svg\+xml,(.*?)&quot;\)/.exec(html)[1])
       const h = height - top - 12
-      const stops = Array.from(svg.matchAll(/<stop offset='([^']+)'(?: stop-opacity='([^']+)')?\/>/g),
-        m => [Math.round(Number(m[1]) * h), Number(m[2] ?? 1)])
+      masks.add(svg)
+      assert.match(svg, /width='100%' height='100%' preserveAspectRatio='none'/)
+      // 上下两段共享一张图。把组的平移还原到实际屏幕坐标，再核原来的四个端点。
+      const dy = Number(/translate\(0 (-\d+)\)/.exec(svg)[1])
+      const [, y1, y2] = /gradientUnits='userSpaceOnUse' x2='0' y1='(\d+)' y2='(\d+)'/.exec(svg)
+      const depth = Number(/<rect y='100%' width='100%' height='(\d+)' fill='url\(#b\)'/.exec(svg)[1])
+      assert.match(svg, /<rect width='100%' height='100%' fill='url\(#t\)'/)
+      assert.match(svg, /id='b' x2='0' y2='1'/)
+      const pos = [+y1 + dy, +y2 + dy, h + dy, h + dy + depth]
+      const stops = Array.from(svg.matchAll(/<stop offset='([01])'(?: stop-opacity='([01])')?\/>/g),
+        (m, i) => { assert.equal(+m[1], i % 2); return [pos[i], Number(m[2] ?? 1)] })
       assert.deepEqual(stops, [[0, 0], [FADE - 12, 1], [h - FADE, 1], [h, 0]])
       assert.match(html, /data-tag="view" class="chfull__edge chfull__edge--bottom" style="--edge:0px"/)
       const [, strength, inset] = /--edge-strength:([\d.]+);--edge-inset:([\d.]+)px/.exec(html)
@@ -33,6 +42,7 @@ test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', ()
       if (look === 'survival') assert.equal(html.match(/data-tag="story-air"/g).length, 1)
     }
   }
+  assert.equal(masks.size, 1)
 })
 
 test('只在掷骰故事里淡字，倒下期间不裁，测量不足时保留原收边', () => {
