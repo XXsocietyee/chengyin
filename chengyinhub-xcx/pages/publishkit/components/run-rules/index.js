@@ -1,5 +1,6 @@
 // 掷骰一局(发布者填的表):主题详情里一行开关,打开后下面一行进半屏。字段见合同 contract/dice-run 第 6 节。
 // 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关只把 enabled 写成 false,内容全留着,再打开原样回来。不发网络请求。
+//   entry     主题详情只显示入口；表单放在同级，开关状态由页面的 diceSheetOpen 传给 open
 //   value     合同第 6 节的对象,或 null
 //   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文块(一个换行算一段,选得到每一段),由 pages/publish/fabu/theme-dice-stops.js 算;cap = 章末结语,能放但不占序号
 //   endings   [{code, name}] 这条主题现有的结局
@@ -14,6 +15,8 @@ const form = require('./form.js');
 Component({
   options: { styleIsolation: 'apply-shared', multipleSlots: true },
   properties: {
+    entry: Boolean,
+    open: Boolean,
     value: { type: Object, value: null },
     stops: { type: Array, value: [] },
     endings: { type: Array, value: [] },
@@ -25,7 +28,7 @@ Component({
     readonly: { type: Boolean, value: false },
   },
   data: {
-    preview: null, on: false, open: false, grow: false, fold: '', m: null,
+    preview: null, on: false, grow: false, fold: '', m: null,
     err: {}, issues: 0, summary: '', needs: [], groups: [], fields: [], choice: '', stopName: '', stopRows: [], lineText: '', lineRows: [], hasWord: false, bads: [], sets: [],
   },
   observers: {
@@ -38,6 +41,9 @@ Component({
       }
       this._paint(!!value && value.enabled !== false);
     },
+    open(show) {
+      if (show) this.setData({ fold: '', choice: '', fields: [], grow: false }, () => this.setData({ grow: true })); // 打开后再量一次多行框
+    },
   },
   pageLifetimes: { hide() { this._commit(); } },
   methods: {
@@ -46,6 +52,10 @@ Component({
       if (!this._m) { this.setData({ on, m: null, groups: [], fields: [] }); return; }
       const v = form.view(this._m, this._stops(), this.data.endings || []);
       const problems = Object.assign({}, v.err, this.data.problems);
+      if (this.data.entry) {
+        this.setData({ on, issues: Object.keys(problems).length, summary: v.summary });
+        return;
+      }
       this.setData({
         groups: extras.groups(this._m, this._stops(), problems),
         fields: extras.fields(this._m.rest, this.data.fold, this.data.pics),
@@ -90,13 +100,11 @@ Component({
       this._edit(() => {});
     },
     onOpen() {
-      this.setData({ open: true, fold: '', choice: '', fields: [], grow: false }, () => this.setData({ grow: true })); // 多行框第一次量高不准,打开后再量一次
       this.triggerEvent('sheetchange', { open: true });
     },
     onClose() {
       if (this.data.preview) { this.onPetDone(); return; }
       this._commit();
-      this.setData({ open: false });
       this.triggerEvent('sheetchange', { open: false });
     },
     onFold(e) {

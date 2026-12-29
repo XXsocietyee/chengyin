@@ -9220,6 +9220,11 @@ Page({
       + '&runtimeEndings=' + encodeURIComponent(JSON.stringify((this._runtimeConfig().endings || []).map(row => ({ id: row.id, title: row.title })))) + checkContext.query(this.data.formData.journeyRules)
       + (this.data.supportMatrix ? '&supportContext=' + encodeURIComponent(JSON.stringify(this._nodeSupportContext())) : '') + focusQuery
       + storyCast.castQuery(this.data.formData.castConfig),
+      events: {
+        templateCreated: tpl => {
+          if (!this._unloaded && tpl && templateAdoption.id(tpl.id) === id) this._tempListStale = true;
+        },
+      },
       complete: () => { this._navigating = false; } });
   },
   onCopyBoundTemplate() {
@@ -9472,7 +9477,7 @@ Page({
     }
     if (!this._publicTempListToken || switched || this.data.publicTempState === 'error'
       || (this.data.publicTempState === 'loading' && !this._publicTempListLive)) this.getPublicTempList();
-    if (!this._tempListReadEpoch || this.data.tempListState === 'error') this.getTempList();
+    if (!this._tempListReadEpoch || this._tempListStale || this.data.tempListState === 'error') this.getTempList();
     const info = this.data.nodesForm && this.data.nodesForm.templateInfo;
     const that = this;
     this.setData({
@@ -9519,6 +9524,8 @@ Page({
       events: {
         templateCreated(tpl) {
           if (!targetCurrent() || !tpl || !templateAdoption.id(tpl.id)) return;
+          // 「保存并绑定」发生在首次读库之后。下次打开再读本人列表，沿用服务端的草稿和审核状态。
+          that._tempListStale = true;
           if (that._insertAlbumTemplate(tpl)) return;
           const templateInfo = Object.assign({}, tpl, {
             title: tpl.title || '',
@@ -9697,6 +9704,7 @@ Page({
     const scope = this.data.operationScope;
     const epoch = (this._tempListReadEpoch || 0) + 1;
     this._tempListReadEpoch = epoch;
+    this._tempListStale = false;
     const isCurrent = () => !that._unloaded
       && epoch === that._tempListReadEpoch
       && owner === memberId(app) && scope === that.data.operationScope;
