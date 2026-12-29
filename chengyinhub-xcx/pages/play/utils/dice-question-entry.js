@@ -311,6 +311,11 @@ function bind(live, req) {
     const q = this._quizNow
     if (q && q.up && !q.done && type === 'check' && !q.stop && scope(this) &&
         (q.type === 'hangman' || q.kit.letterPool)) q.tileIds = pickedTiles(this, q)
+    // 原答案正在重发，沿用这一份回执。再排队会把旧答案交到下一版。
+    if (type === 'kitaction' && p.action === 'submit' && q && !q.done) {
+      const game = this._advancedGameComponent?.()?.data
+      if (game?.acting && game.unknown) return
+    }
     if (q && q.up && !q.done && type === 'kitaction' && scope(this)) {
       const k = q.kit
       if (p.action === 'retry') { q.retryVersion = k.version; this._entryReopen = q.nodeId }
