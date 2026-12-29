@@ -10,7 +10,7 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', back: false, mode: '', lead: [], leadSize: 34, low: false, bye: false, paper: null, dust: [], btn: '', hot: false },
+  data: { vars: '', back: false, mode: '', lead: [], leadSize: 34, low: false, bye: false, paper: null, sparks: [], dust: [], btn: '', hot: false },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
@@ -41,8 +41,9 @@ Component({
     _ui(q) {
       const k = Object.keys(q), only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
       if (only('paper')) this.setData({ paper: v.paper });
+      else if (only('sparks')) this.setData({ sparks: v.sparks });
       else if (only('dust')) this.setData({ dust: v.dust });
-      else this.setData({ back: v.back, mode: v.mode, lead: v.lead, leadSize: v.leadSize, bye: v.bye, paper: v.paper, dust: v.dust, btn: v.btn, hot: v.hot });
+      else this.setData({ back: v.back, mode: v.mode, lead: v.lead, leadSize: v.leadSize, bye: v.bye, paper: v.paper, sparks: v.sparks, dust: v.dust, btn: v.btn, hot: v.hot });
     },
     _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     onKeep() { if (this._flow) this._flow.keep(); },
