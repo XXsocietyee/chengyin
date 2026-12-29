@@ -57,7 +57,12 @@ const methods = {
     if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
     if (this.data.order) return   // 已经在走了：重读一次不从头来
     this.setData({ kitGrace: true, storyIntro: this._introSkip() })   // 骰子用不着玩法那个分包，不等它
-    const go = () => { if (!this.data.order) this._orderFrom(this._enterOn ? 'enter' : 'dice') }
+    const go = () => {
+      if (this.data.order || this._playDisposed || this._playLeft) return
+      // 直达详情没有票夹交接。节点、角色都已核过，让本局读取与掷骰分包重叠，仍由 _diceSend 核对请求再用。
+      if (!this._enterOn && !this._diceSoon && this._diceP && !this.data.dice.ready && !this._plain && !this._kitTurn) this._diceEarly()
+      this._orderFrom(this._enterOn ? 'enter' : 'dice')
+    }
     if (!this._castGate(go)) go()
   },
   /** 票夹留的口信（subpackagePass/enter/wallet.js）：交接那一格的图 */

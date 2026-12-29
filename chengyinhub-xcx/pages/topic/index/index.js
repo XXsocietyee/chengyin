@@ -820,9 +820,11 @@ Page({
   startPrepPlay() {
     const info = this.data.info || {}; const prep = this.data.prep || {};
     if (!prep.ready || prep.refused || this.data.prepBusy || !info.id) return;
+    const clock = wx.getAccountInfoSync && !xmasGate.isCarol(info.id) && require('../../../utils/first-open.js').start('detail');
     this.setData({ prepBusy: true });
     const done = () => { if (!this._unloaded) this.setData({ prepBusy: false }); };
     const go = () => {
+      if (clock) clock.mark('navigate');
       this.setData({ prepShow: false });
       const name = info.name ? '&topicName=' + encodeURIComponent(info.name) : '';
       wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + info.id + name }));
@@ -1339,6 +1341,7 @@ Page({
     const topicId = this._revealTopicId || (this.data.info && this.data.info.id) || this.data.id;
     const regId = this._revealRegId; if (this._navigating) return; this._navigating = true;
     if (kind === 'play' && regId && topicId && !xmasGate.closed(topicId)) { // 圣诞颂歌没到开放日:「开始游戏」也去票夹,那里置灰倒计时
+      if (wx.getAccountInfoSync && !xmasGate.isCarol(topicId)) require('../../../utils/first-open.js').start('reveal');
       const name = this.data.info && this.data.info.name ? '&topicName=' + encodeURIComponent(this.data.info.name) : '';
       wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } }));
       return;

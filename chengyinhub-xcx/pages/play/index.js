@@ -747,6 +747,7 @@ Page({
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
+      gridSize: (win.windowWidth || 375) * (750 - 2 * 58 - 2 * 4) / 2250, // 正文两侧各 58rpx，两条 4rpx 缝
     });
     if (this._carolLead) this._narration().reveal([this._leadClip(options.topicId)]);
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
@@ -4480,8 +4481,11 @@ Page({
           const lines = String(b.content).split(/\n+/).map((x) => applyStoryVars(x.trim(), vars)).filter(Boolean);
           if (lines.length) items.push({ kind: 'reveal', who: String(b.who || ''), lines, mood: curMood, odd: curOdd });
         } else if (b.type === 'gallery') {
-          // 图片组(2026-11-10 l-editor,编辑器原型 v2):作者按 1–4 格版式配的一组图。这里先按每张一段图落地
-          // (与 image 块同一个渲染分支,layout / altText 原样带着);主题内的整组网格由 l-play 接手。
+          if (!this.data.carol && b.layout === 9) {
+            const grid = storyContinuous.storyGrid(b);
+            if (grid) items.push({ ...grid, mood: curMood, odd: curOdd });
+            continue;
+          }
           (b.images || []).filter((im) => im && im.url).forEach((im, i) => {
             items.push({ kind: 'image', text: '', url: String(im.url), altText: i === 0 && typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd });
           });
@@ -8414,9 +8418,11 @@ Page({
     const node = nodes.find((n) => String(n.nodeId) === String(nodeId)) || {};
     if (node.done && !(completionNode && completionNode.done) && !node.skipped && !(data && data.skipped)) this.issueThemeCollectible(node);
     const score = Number(data && (data.xp != null ? data.xp : data.score));
-    // M8 到达双震:两次短震间隔 ~120ms,只强化到达这一处;彩蛋(light)/券(heavy)分级不动
-    if (!diceRun.ping.came()) motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 stop.js 答对 [15,40,25]:一短、停 40ms、一稍长;走 haptic() 以尊重减少动态效果
-    setTimeout(() => { if (effectsCurrent() && !diceRun.ping.came()) motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion }); }, 55);
+    // 掷骰到站已经排好两下，页面不能再排一个可能晚于去重窗口执行的尾震。
+    if (!diceRun.ping.came()) {
+      motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
+      setTimeout(() => { if (effectsCurrent() && !diceRun.ping.came()) motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion }); }, 55);
+    }
     // 飞字(双轨文案:探索值升等级,区别于可抵现积分)
     if (Number.isFinite(score) && score > 0 && data.firstTime !== false) {
       this.setData({ flyScore: true, flyText: '+' + score + ' 探索值' });
