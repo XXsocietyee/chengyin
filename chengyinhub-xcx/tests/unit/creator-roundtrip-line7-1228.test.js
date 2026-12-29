@@ -1232,3 +1232,8 @@ test('沿途语音在预览、草稿、发布和重开时区分明确的真假�
   assert.deepEqual(p.data.corridorView.rows.map(row => row.ai), [true, false, false])
   check(p._corridor)
 })
+
+require('../helpers/creator-roundtrip-k6')({
+  play, playkitXml, mount, fire, fabu, app, topicXml, partial, requests, castXml, voiceXml, cases,
+  author, fields, roundTrip, games, opening, checkFields, game, playXml, kindOf,
+})
