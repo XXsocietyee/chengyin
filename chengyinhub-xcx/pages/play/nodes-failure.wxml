@@ -2,7 +2,7 @@
   <scroll-view wx:if="{{nodeFailure.chapters.length}}" class="nodes-failure__read" scroll-y type="list" show-scrollbar="{{false}}">
     <view class="nodes-failure__chapter" wx:for="{{nodeFailure.chapters}}" wx:key="id" list-item>
       <view wx:if="{{item.name}}" class="nodes-failure__name">{{item.name}}</view>
-      <view class="nodes-failure__line">{{item.text}}</view>
+      <view class="nodes-failure__line"><text>{{item.text}}</text></view>
     </view>
   </scroll-view>
   <view wx:else class="nodes-failure__name" aria-live="polite">{{emptyTip}}</view>
