@@ -118,10 +118,17 @@ function methods() {
       const d = this.data, { windowWidth: w, windowHeight: h } = wx.getWindowInfo(), top = ((d.chrome || {}).contentTop || 0) + 48
       const key = JSON.stringify([d.topicId, stops, d.dice.look, d.dice.pal, w, h, top])
       if (key === this._flatKey) return
+      this._flatJob?.free()
       this._flatKey = key; this._flat = null
       const job = this._flatJob = {}, live = () => !this._playDisposed && this._flatJob === job && this._flatKey === key
       const box = (s) => `left:${s.x - s.r}px;top:${s.y - s.r}px;width:${s.r * 2}px;height:${s.r * 2}px`
-      let cv, pic
+      let cv, pic, finish
+      job.free = () => {
+        if (this._flatJob === job) this._flatJob = null
+        if (finish) finish(null)
+        if (pic) { pic.onload = pic.onerror = null; pic.src = ''; pic = null }
+        if (cv) { cv.width = cv.height = 0; cv = null }
+      }
       try {
         const still = await within(Promise.resolve().then(() => require.async('../../playkit/utils/route-still.js')), 5000)
         if (!live()) return
@@ -129,11 +136,15 @@ function methods() {
         const dpr = stillScale(w, h), far = this._flyUnder().far || {}, src = far.src || far.tiny
         cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) })
         const bg = src ? await within(new Promise((ok) => {
+          finish = ok
           pic = cv.createImage(); pic.onload = () => ok(pic); pic.onerror = () => ok(null); pic.src = src
         }), 1500, null) : null
         if (!live()) return
         const { spots } = still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: d.dice.look, pal: d.dice.pal, project: true, stops, bg, pad: { top, bottom: 200 } })
-        const art = await within(new Promise((ok, no) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => ok(r && r.tempFilePath), fail: no })), 3000)
+        const art = await within(new Promise((ok, no) => {
+          finish = ok
+          wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => ok(r && r.tempFilePath), fail: no })
+        }), 3000)
         if (!live()) return
         if (!art) throw new Error('route-export')
         this._flat = { art, spots: spots.map((s) => ({ id: stops[s.i].id, name: stops[s.i].name, css: box(s) })) }
@@ -146,8 +157,7 @@ function methods() {
           if (!(d.chapterGate || {}).held) this.openMapPopup()
         }
       } finally {
-        if (cv) cv.width = cv.height = 0
-        if (pic) pic.src = ''
+        job.free()
       }
     },
     _diceMapNow(keepFlat) {
@@ -156,6 +166,7 @@ function methods() {
         this._diceFlatPaint(walk(d, to))
         return Object.assign({ flat: true }, this._flat, card(d, this._loc, this._mapPick))
       }
+      this._flatJob?.free()
       this._flatKey = ''; this._flat = null
       const target = placed(to) ? { nodeId: to.nodeId, lat: to.lat, lng: to.lng } : null
       return Object.assign({ to: target, fit: d.nodes.filter(placed).map(at), lines: lines(d.nodes, to, (d.fmPolyline || [])[0]) }, card(d, this._loc, this._mapPick))

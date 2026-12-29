@@ -104,7 +104,9 @@ test('同一故事页从站卡开题、返回 30 次，第三次后不再多留�
   }
   await w.enter()
   await w.ready(1)
-  await w.until(() => w.up().seat && p._flyLocal, '站卡和底图')
+  await w.until(() => w.up().seat, '站卡')
+  assert.equal(p._orderFlies(), false)
+  assert.ok(!p._flyDrawn && !p._flyLocal, '续玩站卡不预烘路线底图')
   const stage = w.stage.c, samples = []
   for (let i = 1; i <= 30; i++) {
     await w.until(() => w.up().seat, '站卡')
