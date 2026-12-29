@@ -73,9 +73,11 @@ const methods = {
     app.enter = null
     this._enterOn = this._enterFrom = true
     this.setData({ enterIn: { on: true, cv: !was.short, short: !!was.short, pic: was.pic, tint: was.tint || '', fade: 1 } })
-    require.async('../../../subpackagePass/enter/game.js').then((g) => {
-      const note = g.take()
+    // 交接图还盖着时重试一次。分包无回调也要退出 enter，迟到不能取走下一次的口信。
+    const load = () => require('./dice-map.js').within(require.async('../../../subpackagePass/enter/game.js'), 3500).catch(() => null)
+    load().then(g => g || (!this._playDisposed && load())).then(g => {
       if (this._playDisposed) return
+      const note = g && g.take()
       if (!note) { drop(); return }
       this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: (ticket) => {
         if (ticket.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放

@@ -4,7 +4,6 @@
 /* 地图档:圆盘放大成 GTA III 式雷达,黑描边,人在正中,北针贴边,下一站超出范围时边上一枚指针 */
 .radar__disc.radar__disc--big{ position:relative; width:264rpx; height:264rpx; border-radius:50%; overflow:hidden;
   box-shadow:0 0 0 6rpx #0A0A0A, 0 0 0 8rpx rgba(255,255,255,.22); } /* ds-ok 雷达描边 = 原型 */
-.radar__disc.radar__disc--big .fx-story__radar-map{ position:absolute; left:-50%; top:-50%; width:200%; height:200%; }
 /* 地图档雷达变大时右上角按钮留在顶上(原型 .hd 顶对齐),不跟着雷达下移 */
 .chfull.is-navmap .fx-story__hd{ align-items:flex-start; }
 .radar__me{ position:absolute; left:50%; top:50%; z-index:2; width:0; height:0; margin:-14rpx 0 0 -11rpx;
@@ -36,7 +35,6 @@
 /* a1-v3-13-14 左上角地图放大(地图档)时顶部数据行(生命值 / 背包 / 属性)让开,收回罗盘再出现;只走 opacity + transform */
 .chfull .hud2{ transition:opacity var(--cy-motion-fast) var(--cy-ease-standard), transform var(--cy-motion-fast) var(--cy-ease-standard); }
 .chfull.is-navmap .hud2{ opacity:0; transform:translateY(-12rpx); pointer-events:none; }
-.play--reduced-motion .chfull .hud2{transition:none;}
 /* a1-v3-15(2026-11-10 业主「UI要改 看起来不像是游戏」「这种灰色的弹窗看起来还是看不太清」):
    入口行加任务旗标、描边与按压微缩;半屏里每站一张任务卡(配图或序号徽章 + 名字 + 地址)。颜色只用玩家弹层 token。 */
 .chfull__tasks, .chfull__opt { box-shadow: 0 0 0 1rpx var(--cy-comp-sheet-player-border-strong); }
@@ -54,14 +52,16 @@
 .chfull__opt-b{ padding-bottom:var(--cy-space-4); }
 .chfull__opt-p{ font-size:var(--cy-type-body); line-height:1.85; }
 .chfull__opt-p + .chfull__opt-p{ margin-top:var(--cy-space-3); }
-.play--reduced-motion .chfull__opt-chev{transition:none;}
 .chfull__tasks-ico, .nxd__ok, .fhex { flex: none; justify-content: center; }
 .chfull__tasks-ico{ width:72rpx; height:72rpx; border-radius:50%;
   background:var(--cy-color-play-accent-soft); color:var(--cy-color-play-accent); }
 .tb-meter-fill, .chfull__tasks-n { background: var(--cy-comp-sheet-player-text); }
 .chfull__tasks-n{ min-width:44rpx; height:44rpx; padding:0 var(--cy-space-2); border-radius:var(--cy-radius-pill); justify-content:center; color:var(--cy-comp-sheet-player-page); font-size:var(--cy-type-label); font-weight:700; }
 /* L02-021(业主 2026-11-24 默认 A):翻页卡不再挂旧的 stq__card / stq__no,翻转与淡入回到 play-stage.wxss 的 .xd__c 定稿 */
-.play--reduced-motion .chfull__tasks{transition:none;} .play--reduced-motion .chfull__tasks--press{transform:none;}
+.play--reduced-motion .chfull__tasks,
+.play--reduced-motion .chfull__opt-chev,
+.play--reduced-motion .chfull .hud2{transition:none;}
+.play--reduced-motion .chfull__tasks--press{transform:none;}
 /* qx-final:延伸任务翻页卡按压反馈。原写在 play-stage.wxss 的 .xd__c--press 被 .xd__c.is-on{opacity:1} 压过、按下无反应;
    挪到本 partial 的样式表并提到同等特异度(本表经 index.wxss @import 生效)。 */
 .xd__c.is-on.xd__c--press { opacity: .92; }

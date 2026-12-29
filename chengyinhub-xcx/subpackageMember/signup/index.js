@@ -1254,10 +1254,11 @@ Page({
     };
     if (this._enter) { go(); return; }
     if (typeof require.async !== 'function') { plain(); return; }
-    this._enterGoing = true;
+    const request = this._enterGoing = {};
     this._enterLift();   // 进场的分包还在路上:票先浮起来等
-    const late = setTimeout(() => { if (this._enterGoing) { this._enterGoing = false; this._enterDrop(true); } }, 20000);
-    this._enterLoad().then(() => { clearTimeout(late); if (this._enterGoing) go(); }, () => { clearTimeout(late); if (this._enterGoing) { this._enterGoing = false; this._enterDrop(true); } });
+    const retry = () => { if (this._enterGoing === request) { this._enterGoing = false; this._enterDrop(true); } };
+    const late = setTimeout(retry, 20000);
+    this._enterLoad().then(() => { clearTimeout(late); if (this._enterGoing === request) go(); }, () => { clearTimeout(late); retry(); });
   },
   /* 点了、还在等:票浮起来轻轻上下(rise 一下子起来,然后 dn / up 来回),按钮换成一根走着的条。不等的时候这几样都不在页面上 */
   _enterLift() {

@@ -71,6 +71,34 @@ function game(t, raf) {
   return m.exports
 }
 
+test('后半段第一帧一直没回话：交接图盖到可以落地，迟到的帧不能重新挂住', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
+  const frames = [], enter = game(t, f => frames.push(f)), data = first()
+  let landed = 0
+  const page = {
+    data, selectComponent: () => null,
+    setData(patch) {
+      for (const [k, v] of Object.entries(patch)) {
+        if (k.startsWith('enterIn.')) data.enterIn[k.slice(8)] = v
+        else data[k] = v
+      }
+    }
+  }
+  data.order = 'enter'
+  enter.create(page, { note: { look: 'STARDUST', pic: 'sample' }, done() { landed++; data.order = 'read'; data.chapterParas = [{}] } })
+  await new Promise(setImmediate)
+  assert.ok(frames.length)
+  t.mock.timers.tick(5000)
+  assert.ok(shows(data))
+  data.loading = false
+  for (let i = 0; i < 100; i++) t.mock.timers.tick(50)
+  assert.equal(landed, 1)
+  assert.equal(data.enterIn.on, false)
+  frames.forEach(f => f())
+  assert.equal(landed, 1)
+  assert.equal(shows(data), false)
+})
+
 for (const retry of ['', 'nodes', 'state']) test('星尘首进每次 300ms，' + (retry ? retry + ' 断一次再读' : '一次成功'), async t => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
   const raf = fn => setTimeout(fn, 20)
