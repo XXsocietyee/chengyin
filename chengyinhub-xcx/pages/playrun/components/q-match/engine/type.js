@@ -168,13 +168,14 @@ function atlas(make, T, N, mat, half, H, face, side) {
     return r ? -7 * D - (x - cw - 19 * D) : Math.max(0, Math.round(lw * D) - 17 * D - mw - x);
   });
   const d = g.getImageData(0, 0, w, h).data;   // 只有字，没有别的域名的图
-  const a = new Float32Array(w * h);
-  for (let i = 0; i < a.length; i += 1) a[i] = d[i * 4 + 3] / 255;
-  const b = blur(a.slice(), w, h, mat === 'paper' ? 2 : 5, 2);
-  const o = new Uint8Array(w * h * 2);
-  for (let i = 0; i < a.length; i += 1) { o[i * 2] = a[i] * 255; o[i * 2 + 1] = Math.min(255, b[i] * (mat === 'paper' ? 300 : 480)); }
   m.canvas.width = 1;
   m.canvas.height = 1;
+  // 每个 RGBA 像素读完透明度就不再用。原地改存一个浮点数，模糊前先写好字形通道。
+  const a = d.buffer && d.byteOffset % 4 === 0 ? new Float32Array(d.buffer, d.byteOffset, w * h) : new Float32Array(w * h);
+  const o = new Uint8Array(w * h * 2);
+  for (let i = 0; i < a.length; i += 1) { a[i] = d[i * 4 + 3] / 255; o[i * 2] = a[i] * 255; }
+  const b = blur(a, w, h, mat === 'paper' ? 2 : 5, 2);
+  for (let i = 0; i < a.length; i += 1) o[i * 2 + 1] = Math.min(255, b[i] * (mat === 'paper' ? 300 : 480));
   return { data: o, w, h, cw, sh, F };
 }
 

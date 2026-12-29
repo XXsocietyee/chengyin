@@ -1,0 +1,15 @@
+Base: 91b2174d9c36f40c24db4b641c616734af340e01
+diff --git a/chengyinhub-xcx/pages/playrun/story/backdrop.js b/chengyinhub-xcx/pages/playrun/story/backdrop.js
+--- a/chengyinhub-xcx/pages/playrun/story/backdrop.js
++++ b/chengyinhub-xcx/pages/playrun/story/backdrop.js
+@@ -62,2 +62,10 @@
+       if (done[key]) { cancel(); put(done[key]); return; }
++      // 单独跳过静底及导出，仍把原配色和天气交给动层。
++      if (ground && then && !page.data.carol) {
++        const sample = world.create(look, 1, 1, { weather });
++        const info = { key, look, url: '', ink: sample.C.ink, weather: sample.weather };
++        world.free(sample);
++        put(done[key] = info);
++        return;
++      }
+       if (job && job.key === key) return;

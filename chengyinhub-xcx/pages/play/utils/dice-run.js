@@ -326,6 +326,7 @@ function methods(req, tools) {
   _diceRetry() {
     if (this._dice || this._diceTrying) return
     this._diceTrying = this._diceWant = true
+    this._diceSoon = null   // 进门先读的那一份停在开局，按钮版已经往前走了，重连要重新读
     this._diceSet({ lost: false })
     this._diceBy = Date.now() + WAIT
     this._diceTryT = setTimeout(() => this._diceFail(), WAIT)

@@ -222,14 +222,44 @@ public class UmsMemberServiceImpl implements IUmsMemberService
     @Override
     public String selectPetById(Long id)
     {
-        String pet = id == null ? null : umsMemberMapper.selectPetById(id);
-        return pet != null && PETS.contains(pet) ? pet : null;
+        if (id == null) return null;
+        try
+        {
+            String pet = umsMemberMapper.selectPetById(id);
+            return pet != null && PETS.contains(pet) ? pet : null;
+        }
+        catch (RuntimeException e)
+        {
+            if (missingPetColumn(e)) return null;
+            throw e;
+        }
     }
 
     @Override
     public boolean updatePet(Long id, String pet)
     {
-        return id != null && pet != null && PETS.contains(pet) && umsMemberMapper.updatePet(id, pet) > 0;
+        if (id == null || pet == null || !PETS.contains(pet)) return false;
+        try
+        {
+            return umsMemberMapper.updatePet(id, pet) > 0;
+        }
+        catch (RuntimeException e)
+        {
+            if (missingPetColumn(e)) throw new ServiceException("伙伴暂未保存，请稍后重试", 503);
+            throw e;
+        }
+    }
+
+    // 仅兼容滚动上线期间缺少的可选列，不能吞掉其它 SQL 错误或缓存迁移状态。
+    private static boolean missingPetColumn(RuntimeException e)
+    {
+        for (Throwable cause = e; cause != null; cause = cause.getCause())
+        {
+            if (cause instanceof SQLException sql && sql.getErrorCode() == 1054
+                    && "42S22".equals(sql.getSQLState()) && sql.getMessage() != null
+                    && sql.getMessage().contains("'pet'")) return true;
+        }
+        return false;
     }
 
     @Override

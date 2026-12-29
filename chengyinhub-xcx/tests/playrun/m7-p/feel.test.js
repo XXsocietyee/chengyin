@@ -35,6 +35,18 @@ test('走到了震 arrive，原来到站那一下不叠上去；没到、别的�
   ping('/api/play/arrive', { code: 409 }); ping('/api/play/arrive', { netFail: true }); ping('/api/play/advanced/submit', { code: 200 }); assert.deepEqual(h.names, [])
   await arrive(w); assert.deepEqual(h.names, ['arrive']); await sleep(40); assert.deepEqual(h.beats, TABLE.arrive.map((b) => b.type))
 })
+test('到站后页面定时器晚于一秒才执行，不能补出第三下震动', async (t) => {
+  const w = await open({ rolls: [15] }); t.after(() => { if (w.off) w.off(); w.close() })
+  await w.enter(); await w.until(() => w.scene === 'open', '开局'); await sleep(60)
+  const h = hear(w), now = Date.now
+  const pending = arrive(w) // 到站回执和 onComplete 已同步执行，定时器还没执行
+  const clock = t.mock.method(Date, 'now', () => now() + 1200)
+  try {
+    await pending
+    assert.deepEqual(h.names, ['arrive'])
+    assert.deepEqual(h.beats, ['medium', 'medium'])
+  } finally { clock.mock.restore() }
+})
 test('没开掷骰：到站还是原来那一轻一重', async (t) => {
   const w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter(); const h = hear(w); await arrive(w); assert.deepEqual(h.beats, ['light', 'medium'])
 })

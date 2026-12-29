@@ -35,7 +35,9 @@ Component({
       this._halt()
       this._unseat()
       this._unbindWins()
-      this._host = this._g = null
+      this._stopDrift()
+      if (this._host && this._host._picAll) this._host._picAll = this._host._picAll.filter(c => c !== this)
+      this._host = this._g = this._top = null
     },
   },
   methods: {
@@ -157,7 +159,13 @@ Component({
       if (!this._g) this._g = { top: this._top, y0: W.shared(0), H: W.shared(0), h: W.shared(0), p: W.shared(0), fin: W.shared(0) }
       const g = this._g
       g.y0.value = y0; g.h.value = h; g.H.value = H
-      if (!this.properties.reduced && !this.data.fit && !this._drifting) { this._drifting = true; this.applyAnimatedStyle('.sp__im', SKY.driftUpdater(g), { immediate: true }, (r) => { this._driftId = r && r.styleId }) }
+      if (!this.properties.reduced && !this.data.fit && !this._drifting) {
+        const turn = this._drifting = {}
+        this.applyAnimatedStyle('.sp__im', SKY.driftUpdater(g), { immediate: true }, (r) => {
+          if (this._drifting === turn) turn.id = r && r.styleId
+          else if (r && r.styleId != null) this.clearAnimatedStyle('.sp__im', [r.styleId], () => {})
+        })
+      }
       if (this.data.open) return
       if (this._fresh) this._sit(); else this._wait()
       if (this._wins) return
@@ -172,7 +180,7 @@ Component({
     },
     _stopDrift() {
       if (this._driftKey && this._host && this._host.clearAnimation) this._host.clearAnimation('#' + this.id + ' >>> .sp__im')
-      if (this._drifting && this._driftId != null) this.clearAnimatedStyle('.sp__im', [this._driftId], () => {})
+      if (this._drifting && this._drifting.id != null) this.clearAnimatedStyle('.sp__im', [this._drifting.id], () => {})
       this._driftKey = ''
       this._drifting = false
     },
