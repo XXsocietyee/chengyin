@@ -162,6 +162,12 @@ const methods = {
     if (this._playDisposed || !same(ch, (d.chapter || {}).id) || !same(nodeid, (d.nextNode || {}).nodeId) || this._chapterReadCursor || this._chapterTrailNext || this._themeHidden) return
     const n = (d.nodes || []).find(x => same(x.nodeId, nodeid))
     if (!n || n.done || n.locked || n.skipped || n.completionMode === 'SKIPPED') return
+    // 入屏时对白已经存档。点站卡直接落袋，不能让旧消息盖住题面或接走下一次点按。
+    if (d.storyCue?.kind === 'notice') {
+      clearTimeout(this._cueTimer)
+      this.setData({ storyCue: null })
+      this.setData(require('./cast-play.js').badgePatch(d, this._castBadge()))
+    }
     if (!d.dice.on) {
       if (this._isStoryGame(n)) return this.startStoryGame(e)
       if (same((this._arriveTarget() || {}).nodeId, nodeid)) this.onArriveTap()
