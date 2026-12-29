@@ -27,6 +27,14 @@ function playIn(ctx, target) {
   try { ctx.play(); } catch (e) { /* 交给 onError */ }
   fadeTo(ctx, target, FADE_IN_MS);
 }
-function stopOut(ctx) { if (ctx) fadeTo(ctx, 0, FADE_OUT_MS, () => { try { ctx.stop(); ctx.destroy(); } catch (e) { /* noop */ } }); }
+function stopOut(ctx) {
+  if (!ctx) return;
+  // 底乐已从会话注销，淡出期间不再经重试回调持有页面。
+  try { if (ctx.offError) ctx.offError(); } catch (e) { /* 旧版不支持 */ }
+  fadeTo(ctx, 0, FADE_OUT_MS, () => {
+    try { ctx.stop(); } catch (e) { /* 仍需销毁 */ }
+    try { ctx.destroy(); } catch (e) { /* 已销毁 */ }
+  });
+}
 
 module.exports = { FADE_IN_MS, FADE_OUT_MS, fadePlan, fadeTo, setVolume, playIn, stopOut };
