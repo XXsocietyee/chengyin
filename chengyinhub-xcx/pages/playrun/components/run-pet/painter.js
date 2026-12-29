@@ -37,11 +37,21 @@ function layer(ctx, im, l, s, alpha, base) {
 const PAD = [2.2, 1.9, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
 /* 从头到尾就这一张，只往大了换：它走近走远时身高每格都变，跟着换就每格重开一次 */
 function roomy(pad, W, H) { const c = pad.c; if (c && c.width >= W && c.height >= H) return; if (c) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); } else pad.c = pad.make(W, H); pad.x = pad.c.getContext('2d'); }
+// 预热和切换帧用相同的采样率。限制的是像素数，宠物身高和落点不变。
+function padSize(pad, tall) {
+  const limit = Math.min(1300, pad.limit || 1300);
+  const k = Math.min(pad.k || 1, limit / (PAD[0] * tall));
+  return { k, W: Math.min(limit, Math.ceil(PAD[0] * tall * k)), H: Math.ceil(PAD[1] * tall * k) };
+}
 /** 先开好：不等到它动起来才开。tall 是最近的时候多高 */
-function ready(pad, tall) { const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)); roomy(pad, Math.ceil(PAD[0] * tall * k), Math.ceil(PAD[1] * tall * k)); }
+function ready(pad, tall) {
+  const { W, H } = padSize(pad, tall);
+  if (pad.c && pad.c.width > pad.limit) { pad.c.width = W; pad.c.height = H; }
+  roomy(pad, W, H);
+}
 function through(ctx, pad, tall, alpha, parts, draw) {
   if (alpha >= 1) return draw(ctx);   // 已经是实的，直接画
-  const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)), W = Math.ceil(PAD[0] * tall * k), H = Math.ceil(PAD[1] * tall * k);
+  const { k, W, H } = padSize(pad, tall);
   roomy(pad, W, H);
   const x = pad.x, w = W / k, h = H / k, y = h - PAD[2] * tall; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(k, 0, 0, k, w / 2 * k, y * k); draw(x);
   const a = ctx.globalAlpha; /* 只贴有东西的那一块，空的地方不费劲 */

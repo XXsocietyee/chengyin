@@ -38,7 +38,7 @@ function createScene(o) {
   const actor = createActor({ clock: now, sheets, idleFirst: petMode(), standIn: petMode(), reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
   let flat = 0, lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top, crown = size.top / .98;   // 这一只的个头
-  let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
+  let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale, get limit() { return Math.floor(Math.min(W, H) * scale); } };   // 手里拎着它、把它扔出去了、晃了多少
   const seat = () => { const q = viewOf(typing && petMode() ? 'chat' : mode, W, H, petMode()), t = mode === 'duel' && o.data && o.data.tall; return t ? { ...q, tall: t } : q; };   // data.tall：掷骰时站在最近处有多高
   let goal = seat(), v = { ...goal }, T = theme(look, pal, mode, o.scene), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
