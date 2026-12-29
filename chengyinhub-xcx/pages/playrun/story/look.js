@@ -16,6 +16,7 @@ const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
 const LAND = 0.58;      // 末世倒到这里落地
 const TITLE = 280;      // 标题到了以后多久写正文
 const RISE = 2600;      // 这么久以内章首入场不再从黑里浮出来
+const PET_LOW = 26;     // 宠物落回屏底时离底多少，同 play/utils/dice-pet.js 的 LOW
 const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
 const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.net-bar', '.play-timebar', '.dice-lost'];   // 后三样是顶栏下面的提示条：正文从它下面开始
 
@@ -43,7 +44,11 @@ function createLook({ world, page }) {
     if (!box || !box.height || !d.dice.on) return;
     const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
     const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
-    const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: pet, pill });
+    // 宠物会坐到章名旁边，往下读才回到屏底：底下只按它落回屏底时的高度留，不然多垫出一整屏空白
+    const shown = pet.filter((r) => r && r.width > 0 && r.height > 0);
+    const off = shown.length ? box.top + box.height - PET_LOW - Math.max(...shown.map((r) => r.bottom)) : 0;
+    const drop = off > PET_LOW ? off : 0;   // 已经在屏底、只差几像素的，照量到的
+    const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: shown.map((r) => Object.assign({}, r, { top: r.top + drop, bottom: r.bottom + drop })), pill });
     air.ends(d.dice.scene === 'story' ? { top: e.top, bottom: 0 } : e);   // 故事页底下只淡一小条；正文垫多高照旧按宠物算
     page._diceSet({ edge: { top: e.top, bottom: e.bottom } }); follow();   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }

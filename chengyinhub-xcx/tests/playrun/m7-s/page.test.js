@@ -18,7 +18,7 @@ function rig(t, look, o = {}) {
   const box = (top, height, width = 40) => ({ top, height, width, bottom: top + height })
   const rects = Object.assign({ '.chfull': box(0, 844, 390), '.fx-story__compass': box(100, 62), '.theme-story-hud': box(102, 30), '.fx-story__acts': box(98, 44) }, o.rects)
   const q = (map) => () => { const got = []; const s = { select: (sel) => { got.push(map[sel] || null); return s }, boundingClientRect: () => s, exec: (cb) => cb(got) }; return s }
-  const pet = { createSelectorQuery: q({ '.rp__hit': box(720, 90), '.rp__fold': box(698, 26) }) }
+  const pet = { createSelectorQuery: q({ '.rp__hit': box(o.pet || 720, 90), '.rp__fold': box((o.pet || 720) - 22, 26) }) }
   global.wx = Object.assign({}, global.wx, { createVideoContext: (id) => ({ play: () => log.push(['play', id]), pause: () => log.push(['pause', id]) }) })
   const page = {
     data: Object.assign({ chapterFull: true, reducedMotion: false, lookCityVideo: 'a.mp4', dice: { on: true, look, scene: 'story' }, walkPill: { voice: true }, themeBgmOn: true, playKit: {}, worldBg: '' }, o.data),
@@ -28,6 +28,11 @@ function rig(t, look, o = {}) {
   }
   return { page, log, go, look: createLook({ world: {}, page }), of: (k) => log.filter((x) => x[0] === k) }
 }
+
+test('底下留多少只看宠物落在屏底时的高：坐到章名旁边也不垫出一整屏空白', (t) => {
+  const foot = (pet) => { const a = rig(t, 'paper', { pet }); a.look.view(); a.go(3500); return a.page.data.dice.edge.bottom }
+  assert.equal(foot(720), 149); for (const top of [140, 260, 480]) assert.equal(foot(top), 141, '宠物在 ' + top)
+})
 
 test('001 末世：倒到 58% 落地，两圈水纹、震一下；减弱动态、别的主题没有；中途立起来就不落地', (t) => {
   const a = rig(t, 'survival'); a.look.fall('down#1'); a.go(324); assert.equal(a.of('ripple').length, 0)
