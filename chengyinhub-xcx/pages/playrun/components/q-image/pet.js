@@ -14,5 +14,6 @@ module.exports = {
   },
   // 一次答对：你画了一圈，它也原地转一圈，方向跟你画的一样（settle 的 box.cw）。
   // 只有半圈的图，另外半圈左右翻过来，在背对着的那一格翻
+  hop: { once: true, ms: 560, frames: [[0, 1, 1, 0], [0.2, 1.12, 0.82, 0], [0.55, 0.96, 1.06, -14, 'out'], [1, 1, 1, 0, 'in']], low: -6 },
   spin: { once: true, after: 1.25, ms: 105, acts: ['walkf', 'walk', 'walks', 'walkq', 'walkb', 'walkq', 'walks', 'walk', 'walkf'] },
 };
