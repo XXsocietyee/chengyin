@@ -1,6 +1,6 @@
 <!-- 背包外壳是 proto-bag 里的 proto-sheet:从顶栏背包按钮长出来,材质跟外观。线索 / 任务 / 提示仍经具名 slot 进来。
      cy-read-big 挂在页面上,大字号把阅读段升到已有的标题档。 -->
-<view class="tb-root {{readingBig ? 'is-read-big' : ''}}">
+<view class="tb-root {{readingBig ? 'is-read-big' : ''}}{{chapterFull && !carol ? ' tb-story' : ''}}">
 <view class="cy-read-big" wx:if="{{readingBig}}" aria-hidden="true"></view>
 <proto-bag wx:if="{{kitReady}}" bag="{{themeBag}}" drop="{{dice.on && rewardDrop.show && !(sessionToolsOpen || themeBackpackOpen || startModeSheetShow || showFinish) ? rewardDrop : null}}" bind:dropopen="openRewardCollection" bind:dropnext="closeRewardDrop" bind:camera="onBagCamera" id="tb-sheet" show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" tab="{{themeBackpackTab}}" tabs="{{themeBagTabs}}" look-class="{{lookOn ? lookClass : ''}}" nodes="{{themeBackpackOpen ? (dice.on === true && !carol && !isPreview && !isMock ? { diceActive: true, list: nodes } : nodes) : []}}" city="{{topicCity || (topicId == '9920001' ? '上海' : '')}}" busy="{{themeBagBusy}}" reduced-motion="{{reducedMotion}}" sheet-top="{{chrome.sheetTop}}" anchor=".ptb-bag" carol="{{carol && carolBag || null}}" bind:carol="onCarolDrop" bind:stats="openCharOverlay" bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">
 <view slot="notice">

@@ -17,7 +17,7 @@ test('护照重开，返回、保存和分享热区不小于 44px，两排互不
     const low = Math.max(...[-1, 1].map(k => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + h / 2 + F.open[1]
     for (const r of [back, ...buttons]) {
       if (Math.min(r.height, r.width) < 44 || r.x < 0 || r.right > w || !r.hit || r.overflow ||
-        r.bottom > h - (w === 430 ? 34 : 0) || (r !== back && r.y < low)) bad.push([screen, look, r])
+        r.bottom > h - (w >= 430 ? 34 : 0) || (r !== back && r.y < low)) bad.push([screen, look, r])
     }
     assert.ok(buttons[0].bottom <= buttons.at(-1).y)
     if (pair) assert.ok(buttons[0].right <= buttons[1].x)

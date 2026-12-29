@@ -8,6 +8,7 @@
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
 .tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5)}
+.tb-story { --pb-touch: 44px; }
 .tb-title, .tb-total, .tb-name, .tb-purpose, .tb-heading, .po-proof, .hl__p { display: block; overflow-wrap: anywhere; }
 .tb-title{line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5)}
 .tb-close{margin-left:auto;width:var(--cy-btn-h);height:var(--cy-btn-h)}
