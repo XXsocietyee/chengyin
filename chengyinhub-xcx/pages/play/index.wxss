@@ -2606,6 +2606,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-carol .chfull__stage { mask-image: none; }
 .chfull.is-trim .chfull__stage { mask-image: var(--read-mask, var(--mask-full)); }
 .chfull__edges .chfull__edge { left: var(--edge-inset, 0); right: var(--edge-inset, 0); opacity: var(--edge-strength, 1); }
+.chfull__edges .chfull__edge--top { left: 58rpx; right: 58rpx; opacity: .06; } /* 回列表或父层变量未生效时，顶边收边也不画整宽暗横带（153/155） */
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
 /* 正文只留贴字的对比色，避免宽阴影随行移动。纸本沿用原来的无阴影。 */

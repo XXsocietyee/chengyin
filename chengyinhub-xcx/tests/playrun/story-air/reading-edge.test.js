@@ -40,3 +40,12 @@ test('收边从实测顶栏下方开始，最深处对齐裁口，滚动区高�
   assert.match(css, /\.chfull\.is-trim \.chfull__scroll \{[^}]*top: var\(--clip-offset\); height: calc\(100% \+ var\(--clip-top\)\)/)
   assert.match(css, /\.look--cyber \.chfull\.is-trim \.fx-story__hd \{ background: none;/)
 })
+
+test('顶边收边不依赖从父层继承变量也能压到正文列弱淡，避免回列表时整宽暗横带（153/155）', () => {
+  const css = style()
+  const rule = /\.chfull__edges \.chfull__edge--top \{([^}]+)\}/.exec(css)
+  assert.ok(rule, '缺少 .chfull__edges .chfull__edge--top 规则')
+  assert.equal(Number(/left:\s*([\d.]+)px/.exec(rule[1])[1]), 58 * 390 / 750)
+  assert.equal(Number(/right:\s*([\d.]+)px/.exec(rule[1])[1]), 58 * 390 / 750)
+  assert.match(rule[1], /opacity:\s*\.06;/)
+})
