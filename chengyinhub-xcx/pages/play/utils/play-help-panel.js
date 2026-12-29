@@ -120,6 +120,7 @@ function methods(send) {
       if (dice) next.rows = dice.mod.pay(next.rows, this._helpDice());
       if (wait && this._helpHold) { this._helpLate = next; return; }
       clearTimeout(this._helpHold); this._helpHold = this._helpLate = null;
+      if (dice && !this.data.carol && JSON.stringify(next) === JSON.stringify(this.data.helpPanel)) return;
       this.setData({ helpPanel: next });
     },
     /* 掷骰局:这一站宠物有没有送提示;没开的主题 _runPanels 一直是空 */
