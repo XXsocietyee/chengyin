@@ -396,7 +396,7 @@ jobs:
           python3 -m unittest discover -s ci/architecture -p 'test_*.py' || failed=1
           python3 ci/test_audit_connector_import.py || failed=1
           bash ci/test_ci_config_guard.sh || failed=1
-          node --test ci/load/guard.test.mjs docs/delivery/architecture-day/D/npc-asr-projection/client-contract.test.cjs || failed=1
+          node --test ci/load/guard.test.mjs scripts/e2e/creator-roundtrip-readback.test.mjs docs/delivery/architecture-day/D/npc-asr-projection/client-contract.test.cjs || failed=1
           python3 -m unittest \
             ci/test_audit_job_registration.py ci/test_bundled_rhythm_media_contract.py ci/test_composite_index_assertion_replacements.py \
             ci/test_official_broadcast_delivery_migration.py ci/test_perf_contract.py ci/test_r17_l10_l11_content_sql.py \
