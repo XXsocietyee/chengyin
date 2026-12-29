@@ -123,3 +123,128 @@ test('拿起后没有中间移动事件也按松手点落位', t => {
   d.touch('touchend', 310)
   assert.equal(d.order(), 'bcadef')
 })
+function writeAt({ fire, page }, key, cursor = 2) {
+  const data = { blockkey: key, index: key.charCodeAt(0) - 97 }
+  const prefix = key === 'a' ? '' : page.data.zw
+  const detail = { value: prefix + key.repeat(6), cursor: prefix.length + cursor }
+  fire('bindfocus="onStoryTextFocus"', data, {}, 'focus')
+  fire('bindinput="onStoryTextInput"', data, detail, 'input')
+  return () => fire('bindblur="onStoryTextBlur"', data, detail, 'blur')
+}
+
+test('第二段先获得焦点，第一段迟到的失焦不能把分割线插回第一段', t => {
+  const d = editor(t)
+  const old = writeAt(d, 'a')
+  writeAt(d, 'b')
+  old()
+  d.fire('catchtap="onStoryAdd"', { kind: 'divider' })
+  assert.deepEqual(d.chapter().blocks.slice(0, 4).map(b => b.content || b.type), ['aaaaaa', 'bb', 'divider', 'bbbb'])
+})
+
+test('加玩法后返回，下一次插入仍在原光标', t => {
+  const d = editor(t)
+  writeAt(d, 'b')()
+  d.fire('catchtap="onStoryAdd"', { kind: 'game' })
+  assert.equal(d.page.data.popChapterNodes, true)
+  assert.equal(d.page.data.nodeSheetView, 'games')
+  d.fire('bind:afterleave="onNativeBackGuard"', {}, {}, 'afterleave')
+  assert.equal(d.page.data.storyEditor.show, true)
+  assert.equal(d.page.data.popChapterNodes, false)
+  d.fire('catchtap="onStoryAdd"', { kind: 'divider' })
+  assert.deepEqual(d.chapter().blocks.slice(0, 4).map(b => b.content || b.type), ['aaaaaa', 'bb', 'divider', 'bbbb'])
+})
+
+test('撤销插入后在同一个段落、同一个字后接着插入', t => {
+  const d = editor(t)
+  writeAt(d, 'b')()
+  d.fire('catchtap="onStoryAdd"', { kind: 'divider' })
+  d.fire('bindtap="undoStoryStep"')
+  assert.equal(d.chapter().blocks[1].content, 'bbbbbb')
+  assert.equal(d.page.data.storyEditor.focusBlockKey, 'b')
+  assert.equal(d.page.data.storyEditor.focusCursor, 2)
+  d.fire('catchtap="onStoryAdd"', { kind: 'divider' })
+  assert.deepEqual(d.chapter().blocks.slice(0, 4).map(b => b.content || b.type), ['aaaaaa', 'bb', 'divider', 'bbbb'])
+})
+
+test('键盘遮挡单行才滚，切段后迟到的测量不滚旧段', t => {
+  const d = editor(t)
+  const { page, fire } = d
+  const queries = []
+  wx.getWindowInfo = () => ({ windowHeight: 700 })
+  wx.createSelectorQuery = () => ({
+    select(sel) { this.sel = sel; return this }, boundingClientRect() { return this },
+    exec(cb) { queries.push({ sel: this.sel, cb }) },
+  })
+  fire('bindscroll="onStoryScroll"', {}, { scrollTop: 210 }, 'scroll')
+  const focus = blockkey => fire('bindfocus="onStoryTextFocus"', { blockkey }, {}, 'focus')
+  focus('a')
+  fire('bindkeyboardheightchange="onStoryKeyboard"', { blockkey: 'a' }, { height: 300 }, 'keyboardheightchange')
+  focus('b')
+  const rect = bottom => [{ top: bottom - 32, bottom, height: 32 }]
+  assert.equal(queries.length, 2)
+  assert.equal(queries[0].sel, '#sb-a')
+  queries[0].cb(rect(530))
+  queries[1].cb(rect(380))
+  assert.equal(page.data.storyScrollTop, 0)
+  focus('c')
+  queries.at(-1).cb(rect(470))
+  assert.ok(page.data.storyScrollTop >= 280 && page.data.storyScrollTop <= 300)
+})
+
+for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) test(style + ' 单章预览返回不离开当前滚动段', t => {
+  const { page, fire, chapter } = editor(t)
+  page.data.formData.look = { style }
+  let data, position = 281, navigations = 0
+  const set = page.setData
+  page.setData = (patch, done) => {
+    if ('storyScrollTop' in patch) position = patch.storyScrollTop
+    set.call(page, patch, done)
+  }
+  fire('bindscroll="onStoryScroll"', {}, { scrollTop: position }, 'scroll')
+  wx.navigateTo = options => {
+    navigations++
+    assert.equal(options.url, '/pages/play/index?preview=1')
+    page.onHide()
+    options.success({ eventChannel: { emit(name, value) { assert.equal(name, 'storyChapter'); data = value } } })
+    options.complete()
+  }
+  fire('bindtap="previewStoryChapter"')
+  assert.equal(navigations, 1)
+  assert.equal(data.look.style, style)
+  assert.ok(data.chapters[0].blocks.some(b => b.content === 'cccccc'))
+  page.onShow()
+  assert.equal(page.data.storyEditor.show, true)
+  assert.equal(chapter().blocks[2].content, 'cccccc')
+  assert.equal(position, 281)
+  assert.equal(page._storyScrollNow, 281)
+  assert.match(xml, /story-editor__scroll[^>]*scroll-top="{{storyScrollTop}}"/)
+})
+
+test('玩法选择器确认一次，插入光标处且不重置滚动', t => {
+  const d = editor(t)
+  const { page, fire, chapter } = d
+  fire('bindscroll="onStoryScroll"', {}, { scrollTop: 137 }, 'scroll')
+  writeAt(d, 'b')()
+  fire('catchtap="onStoryAdd"', { kind: 'node' })
+  fire('catchtap="onStoryAdd"', { kind: 'node' })
+  const row = { id: 601, title: '合成任务', validationMethod: 1, advancedConfigJson: '{}', status: 1, draftStatus: 1 }
+  for (const r of requests.splice(0)) {
+    r.success({ code: 200, data: { rows: r.url.endsWith('/my-list') ? [row] : [], total: 0 } })
+  }
+  fire('data-source="mine"', { id: row.id, source: 'mine' })
+  fire('bindtap="confirmTemp"')
+  assert.equal(chapter().nodes.length, 1)
+  assert.deepEqual(chapter().blocks.slice(0, 4).map(b => b.content || b.type), ['aaaaaa', 'bb', 'node', 'bbbb'])
+  assert.equal(page._storyScrollNow, 137)
+})
+
+test('长段开头仍可见时不能为露出段尾跳过整屏', t => {
+  const { page, fire } = editor(t)
+  wx.getWindowInfo = () => ({ windowHeight: 700 })
+  wx.createSelectorQuery = () => ({
+    select() { return this }, boundingClientRect() { return this },
+    exec(cb) { cb([{ top: 160, bottom: 1640, height: 1480 }]) },
+  })
+  fire('bindfocus="onStoryTextFocus"', { blockkey: 'b' }, { height: 300 }, 'focus')
+  assert.equal(page.data.storyScrollTop, 0)
+})

@@ -1523,6 +1523,7 @@ Page({
       return;
     }
     this._resetStoryCaret();
+    if (!isCarol(this.data.editingTopicId)) this._storyScrollNow = 0;
     const when = this._storyWhenPatch();
     const rolePatch = this._storyRolePatch();
     const derived = this._storyDerived(chapters[chapterIndex], chapterIndex);
@@ -2099,10 +2100,11 @@ Page({
 
   // L03-135:光标只记在 _storyCaret {blockKey, cursor, content} 一处(原 _storyTextCursor/_storySelection 只写不读,已删);
   // _storyPendingCaret 是「添加」栏取走的插入锚点,_storyFocusKey 是当前聚焦块。开/关编辑器统一由这里清
-  _resetStoryCaret() {
-    this._storyCaret = null;
+  _resetStoryCaret(caret) {
+    this._storyCaret = caret ? { ...caret, content: this._storyBlockText(caret.blockKey) } : null;
     this._storyPendingCaret = null;
-    this._storyFocusKey = '';
+    this._storyFocusKey = caret ? caret.blockKey : '';
+    this._storyBlurKey = '';
   },
   onStoryTextInput(e) {
     /* 光标只服务「插入变量」,记在实例上不进 data —— 每敲一个字都 setData 一次
@@ -2120,6 +2122,7 @@ Page({
       });
       this._storyCaret = { blockKey: result.focusBlockKey, cursor: result.focusCursor, content: this._storyBlockText(result.focusBlockKey) };
       if (result.focusBlockKey !== blockKey) {
+        this._storyBlurKey = blockKey;
         this._storyFocusKey = result.focusBlockKey;
         this.setData({
           'storyEditor.focusBlockKey': result.focusBlockKey,
@@ -2170,6 +2173,7 @@ Page({
 
   onStoryTextFocus(e) {
     const blockKey = e.currentTarget.dataset.blockkey;
+    if (this._storyFocusKey !== blockKey) this._storyBlurKey = this._storyFocusKey;
     this._storyFocusKey = blockKey;
     const content = this._storyBlockText(blockKey);
     if (!this._storyCaret || this._storyCaret.blockKey !== blockKey) {
@@ -2177,7 +2181,8 @@ Page({
     }
     // 文章里正在写的那段不挂删除键(会压住正文);删整段 = 长按原地松手选中,或删空后自动收掉
     const height = Number(e.detail && e.detail.height) || 0;
-    this.setData({ 'storyEditor.selectedBlockKey': '', 'storyEditor.kb': height > 0 ? height : this.data.storyEditor.kb });
+    this.setData({ 'storyEditor.selectedBlockKey': '', 'storyEditor.kb': height > 0 ? height : this.data.storyEditor.kb },
+      () => this._revealStoryInput(blockKey));
   },
 
   // 有格式的段平时按格式显示(textarea 画不出局部加粗);点它换成输入框,光标放到段末
@@ -2381,7 +2386,25 @@ Page({
   // 键盘弹起时顶部插入栏贴到键盘上沿;收起后回到标题下方(textarea 关了 adjust-position,由这里接管)
   onStoryKeyboard(e) {
     const height = Math.max(0, Number(e.detail && e.detail.height) || 0);
-    if (height !== this.data.storyEditor.kb) this.setData({ 'storyEditor.kb': height });
+    if (height !== this.data.storyEditor.kb) this.setData({ 'storyEditor.kb': height },
+      () => this._revealStoryInput(this._storyFocusKey));
+  },
+
+  _revealStoryInput(key) {
+    const kb = this.data.storyEditor.kb;
+    if (this.data.storyCarol || !key || !kb || !wx.createSelectorQuery) return;
+    const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const edge = win.windowHeight - kb - 8;
+    if (!(edge > 0)) return;
+    const top = this._storyScrollNow || 0;
+    wx.createSelectorQuery().select('#sb-' + key).boundingClientRect().exec(res => {
+      const box = res && res[0];
+      if (!box || box.bottom <= edge || this._unloaded || this._hidden || this.data.storyDrag.key ||
+          this._storyFocusKey !== key || this.data.storyEditor.kb !== kb || this._storyScrollNow !== top) return;
+      // 超过一屏的段落不能拿段尾当光标，否则点段首会直接跳到末尾。
+      if (box.height >= edge && box.top < edge) return;
+      this.setData({ storyScrollTop: Math.ceil(top + box.bottom - edge) });
+    });
   },
 
   _storyInsertAnchor() {
@@ -2401,6 +2424,7 @@ Page({
   // (光标在段中就把这段拆开),没有光标就插在选中块之后,再没有就插到文末。
   // 「玩法」= 插一个节点块并打开已通过的节点弹窗(名称 / 地点 / 玩法模板 / 到达与引导 / 照片);开局章只能放故事玩法。
   onStoryAdd(e) {
+    if (!this.data.storyCarol && this.data.popChapterNodes) return;
     const kind = e.currentTarget.dataset.kind;
     const anchor = this._storyInsertAnchor();
     const dataset = { currentTarget: { dataset: { index: anchor.index } } };
@@ -2707,12 +2731,18 @@ Page({
     this._collectSetData(() => this._undoStoryStepBatched());
   },
   _undoStoryStepBatched() {
+    let caret = this._undoStack[this._undoStack.length - 1].storyCaret;
     this.undo();
+    if (!this.data.storyCarol) {
+      if (caret && this._storyBlockIndex(caret.blockKey) < 0) caret = null;
+      this._resetStoryCaret(caret);
+    }
     const chapter = this._storyChapter() || {};
     const derived = this._storyDerived(chapter);
     this.setData({
       storyDrag: { key: '', geo: '', epoch: ((this.data.storyDrag && this.data.storyDrag.epoch) || 0) + 1, split: null },
-      'storyEditor.focusBlockKey': '', 'storyEditor.selectedBlockKey': '',
+      'storyEditor.focusBlockKey': caret ? caret.blockKey : '', 'storyEditor.selectedBlockKey': '',
+      ...(caret ? { 'storyEditor.focusCursor': caret.cursor } : {}),
       storySegs: derived.storySegs, storyListNo: derived.storyListNo, storyCover: derived.storyCover, storyScene: derived.storyScene, storySceneView: derived.storySceneView,
       storyCaps: derived.storyCaps, storyGalleryCells: derived.storyGalleryCells, storyBranchToLabel: derived.storyBranchToLabel,
     }, () => this._renderStoryScene('main'));
@@ -2761,7 +2791,10 @@ Page({
     // 点顶部插入栏会先让输入框失焦:这里记下光标,插入就落在它上面(块被删掉时退回它原来的位置)
     const blurRaw = String(e.detail && e.detail.value != null ? e.detail.value : '');
     const blurCursor = Number(e.detail && e.detail.cursor) - (blurRaw.charAt(0) === STORY_SENTINEL ? 1 : 0);
-    this._storyCaret = {
+    // 只忽略切段时明确被替换的焦点，程序设置焦点并不代表新段已经收到 focus。
+    const late = !this.data.storyCarol && this._storyBlurKey === blockKey && this._storyFocusKey !== blockKey;
+    if (late) this._storyBlurKey = '';
+    else this._storyCaret = {
       blockKey,
       cursor: Number.isInteger(blurCursor) ? blurCursor : String(block.content == null ? '' : block.content).length,
       content: String(block.content == null ? '' : block.content),
@@ -4892,6 +4925,10 @@ Page({
     this._nodeBindingSlots = [];
     this._nodeBindingDraft = null;
     this._inlineEdit = null; // L03-047
+    if (!this.data.storyCarol && this.data.storyEditor.show && this._pendingInsertAt != null) {
+      this._storyCaret = this._storyPendingCaret;
+      this._storyPendingCaret = null;
+    }
     this._pendingInsertAt = null;
     this._nodeDraftDestination = 'formal';
     this._editingPendingLocalId = '';
@@ -5363,7 +5400,9 @@ Page({
     // 整页撤销只对应当时的栈顶，不能让旧按钮取走下一次编辑的快照。
     if (!this.data.storyCarol && this.data.pageUndo?.show) this.setData({ 'pageUndo.show': false });
     if (!this._undoStack) this._undoStack = [];
+    const caret = !this.data.storyCarol && this.data.storyEditor?.show && (this._storyCaret || this._storyPendingCaret);
     this._undoStack.push(JSON.parse(JSON.stringify({
+      storyCaret: caret ? { blockKey: caret.blockKey, cursor: caret.cursor } : undefined,
       formData: this.data.formData,
       pendingMaterials: this.data.pendingMaterials || [],
       routeGraph: this._routeGraph,
