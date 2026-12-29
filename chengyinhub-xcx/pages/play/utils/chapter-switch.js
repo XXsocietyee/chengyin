@@ -1,6 +1,7 @@
 'use strict';
 const { colorsFor } = require('./look-colors.js');
 const { PALETTES, isXmas } = require('./theme-look.js');
+const storyPrint = require('./story-print.js');
 
 // 只换阅读面的配色，不改正在玩的章节、地图或题目。上一层等新底铺上再退。
 function paint(p, id) {
@@ -10,7 +11,7 @@ function paint(p, id) {
   const palette = PALETTES.some(pair => pair[0] === raw) ? raw : base.palette || 'DEFAULT';
   const cls = 'atmosphere--' + palette.toLowerCase() + String(card.atmosphereClass || '').replace(/atmosphere--\w+/, '');
   const isCur = String(id) === String((d.chapter || {}).id);
-  const barTitle = d.dice && d.dice.on && !d.carol ? (isCur ? '' : String((card && (card.name || card.t)) || '')) : '';
+  const barTitle = d.dice && d.dice.on && !d.carol ? (isCur ? '' : storyPrint.text(card.title || card.name || '')) : '';
   const hasBar = (d.storyBarTitle || '') !== barTitle;
   if (d.storyTone === cls && p._storyBase === base) {
     if (hasBar) p.setData({ storyBarTitle: barTitle });

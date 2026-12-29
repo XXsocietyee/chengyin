@@ -306,7 +306,7 @@ const methods = {
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
     if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     this._readBack = true   // 从列表去看了前面的章：再点正在走的这章就带回来
-    const barPatch = this.data.dice && this.data.dice.on && !this.data.carol ? { storyBarTitle: String(card.name || card.t || '') } : {}
+    const barPatch = this.data.dice && this.data.dice.on && !this.data.carol ? { storyBarTitle: storyPrint.text(card.title || card.name || '') } : {}
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
     this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...barPatch }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true

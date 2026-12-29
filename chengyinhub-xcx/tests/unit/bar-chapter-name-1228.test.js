@@ -21,7 +21,7 @@ test('chapter-switch: 滚动或切回第一章时更新顶栏 storyBarTitle，�
       reducedMotion: true,
       dice: { on: true, storyTitle: '一张车票' },
       chapter: { id: '2', name: '一张车票' },
-      chapterCards: [{ id: '1', name: '关门以前' }, { id: '2', name: '一张车票' }],
+      chapterCards: [{ id: '1', title: '关门以前。' }, { id: '2', title: '一张车票' }],
       storyTone: '',
       storyBarTitle: '',
     },
