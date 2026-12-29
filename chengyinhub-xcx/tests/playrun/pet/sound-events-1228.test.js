@@ -60,6 +60,13 @@ function check(label, id, run, extra) {
       const e = await open(t, id, muted, extra);
       await run(e, expected => A.deepEqual(e.notes(), muted ? [] : expected), muted);
       if (muted) A.equal(e.f.starts.length, 0);
+      // 每一条都切后台：已经安排的尾音收住，时钟往前走也不能补发声音或震动。
+      const count = e.f.starts.length, beats = e.buzz.length;
+      e.inst.page('hide');
+      A.ok(e.f.notes().every(n => n.to <= e.f.now + .011));
+      await e.wait(6000);
+      A.equal(e.f.starts.length, count);
+      A.equal(e.buzz.length, beats);
     }
   });
 }
@@ -117,7 +124,7 @@ check('599 连喂只吃一块，三口在 520/700/880ms', null, async ({ s, tap,
   A.equal(s.data.snack, n - 1);
 });
 check('568/600/615 喊停一次，赢三音，850ms 盖章重震', 'watch', async ({ s, btn, wait, until, buzz }, expect) => {
-  btn(); await wait(5000); btn();
+  btn(); await wait(5000); btn(true);
   await until(() => s.seal);
   const win = [523, 300, 392, 587, 784];
   await wait(810); expect(win); buzz.length = 0;
@@ -125,7 +132,7 @@ check('568/600/615 喊停一次，赢三音，850ms 盖章重震', 'watch', asyn
   A.deepEqual(buzz.map(b => b[0]), ['heavy']);
 }, { carry: 'card' });
 check('600 提前停只响输，不盖章', 'watch', async ({ btn, wait }, expect) => {
-  btn(); await wait(300); btn(); await wait(2600); expect([523, 220]);
+  btn(); await wait(300); btn(true); await wait(2600); expect([523, 220]);
 }, { carry: 'card' });
 check('601 四垫逐个落地', 'hop', async ({ s, wait }, expect) => {
   s.gs.seq = [0, 1, 2, 3];
