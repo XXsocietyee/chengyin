@@ -101,6 +101,11 @@ test('导入只认实际使用的模板，也追踪模板里再用的模板', t 
   assert.deepEqual(scan(), [])
   fs.writeFileSync(cards, wrap('<template is="other"/>'))
   assert.equal(scan().length, 1)
+  const local = '<import src="cards.wxml"/><template name="local"><template is="part"/></template>'
+  fs.writeFileSync(path.join(dir, 'index.wxml'), local)
+  assert.equal(scan().length, 1, '没实例化的本地模板不能替导入模板作证')
+  fs.writeFileSync(path.join(dir, 'index.wxml'), local + '<template is="local"/>')
+  assert.deepEqual(scan(), [])
 })
 
 test('父页调组件必须有真实选择器、组件声明和调用，别名、空桩与其它组件不算', t => {
@@ -121,6 +126,12 @@ test('父页调组件必须有真实选择器、组件声明和调用，别名�
   assert.equal(count(), 1)
   write('target', 'if (child) child.retryLoad()')
   assert.equal(count(), 0)
+  fs.writeFileSync(p('host.js'), "const work = require('./work.js'); Page({run(work){work.retry(this)}})")
+  assert.equal(count(), 1, '同名形参遮住了导入的 helper')
+  fs.writeFileSync(p('host.js'), "Page({run(){const work = require('./work.js'); work.retry(this)}})")
+  assert.equal(count(), 0, '方法里实际调用的局部导入仍有效')
+  fs.writeFileSync(p('host.js'), "Page({run(){const work = require('./work.js')},other(work){work.retry(this)}})")
+  assert.equal(count(), 1, '另一个方法拿不到局部导入')
   fs.writeFileSync(p('host.js'), "const work = require('./work.js'); Page({run(){}})")
   assert.equal(count(), 1)
 })
