@@ -86,3 +86,52 @@ for (const mode of ['离线', '丢回执', '超时', '服务器错误']) {
     assert.ok(!w.page.data.dice.plain?.some(row => row.btns.some(b => b.op === 'points')))
   })
 }
+
+for (const op of ['start', 'points', 'roll', 'reroll', 'accept', 'heal', 'side']) {
+  test('文字按钮 ' + op + ' 连点后立即离页，回包晚到，重进不会重复发放或扣点', async t => {
+    const done = new Set(['start', 'points'].includes(op) ? [] : [1, 2, 3])
+    const pack = () => Promise.reject(new Error('分包没下来'))
+    const w = await open({ done, pack, rolls: [14, op === 'side' ? 19 : 6, ...Array(12).fill(6)] })
+    t.after(() => { if (!w.page._playDisposed) w.close() })
+    const seed = (name, p) => {
+      const r = w.call('POST', root + name, p)
+      assert.equal(r.code, 200, name)
+      return r.data
+    }
+    if (op !== 'start') {
+      const first = seed('start', { pet: 'peng' })
+      if (op !== 'points') seed('points', first.suggest)
+    }
+    for (const stop of done) w.call('GET', '/dev/stop', { stop, clean: 0 })
+    if (done.size && op !== 'roll') {
+      let r = seed('roll', { at: 'mid' })
+      if (op === 'heal') {
+        for (let left = r.stat.sta; left > 0; left--) r = seed('reroll', { at: 'mid', seq: r.mid.rerolls })
+        assert.equal(r.stat.sta, 0)
+      }
+    }
+    await w.enter()
+    const find = () => w.page.data.dice.plain?.flatMap(b => b.btns).find(b => b.op === op)
+    await w.until(() => find() && !w.page.data.dice.wait, op, 9000)
+    const old = state(w)
+    const tap = capture(w, find().t), pending = [], send = w.app.sendRequest
+    w.app.sendRequest = r => r.url === root + op ? pending.push(r) : send(r)
+    tap()
+    tap()
+    assert.equal(pending.length, 1)
+    const opts = { user: w.user, done, store: w.kept(), pack }
+    w.close()
+    const r = pending[0], receipt = w.call('POST', r.url, r.data)
+    assert.equal(receipt.code, 200)
+    r.success(receipt)
+    const next = await open(opts)
+    t.after(() => next.close())
+    await next.enter()
+    await next.until(() => next.page._plain?.run && !next.page.data.dice.wait, '新页读回', 9000)
+    assert.deepEqual(posts(next), [])
+    assert.equal(receipt.data.stateVersion, (old.stateVersion || 0) + 1)
+    assert.deepEqual(next.page._plain.run, receipt.data)
+    assert.deepEqual(state(next), receipt.data)
+    assert.equal(pending.length, 1)
+  })
+}

@@ -23,6 +23,8 @@ function releaseCue(prevLead, nextLead) {
   const before = prevLead.currentChapterId;
   const after = nextLead.currentChapterId;
   if (before == null || after == null || String(before) === String(after)) return '';
+  // 退回上一章时，刚才所在的章成为下一章。章号本身不代表顺序。
+  if (nextLead.nextChapterId != null && String(nextLead.nextChapterId) === String(before)) return '';
   const name = String(nextLead.chapterName || '').trim();
   return name ? '队长放行了「' + name + '」' : '队长放行了下一章';
 }

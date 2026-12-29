@@ -449,7 +449,8 @@ function armExpiry(page, scope) {
 }
 
 // 迟到的点击和淡出回调不能跨章、换局或替别人落笔。
-function toldKey(page, id, load = page._playLoadEpoch) {
+// 短暂切后台只作废在途请求，没有重载这一章；真正重新加载时才换选择的归属。
+function toldKey(page, id, load = page._playLoadStarted ?? page._playLoadEpoch) {
   const d = page.data
   return JSON.stringify([load, page._playOwner, page._playLoginContext?.generation,
     d.topicId, d.activityId, d.routeSessionId, d.chapter?.id, id])
@@ -767,11 +768,22 @@ function methods(req) {
     if (moved && picked && !settled && !k.terminal) {
       clearTimeout(this._quizT)
       const context = this._advancedSessionContext
-      this._quizT = setTimeout(() => {
-        if (context !== this._advancedSessionContext || scope !== toldScope(this, node) ||
-            !d.advancedPlay.show || this._quizNode() !== node || d.playKit.told?.token !== old.token || this._quizRaw !== state) return
+      const settle = () => {
+        if (this._playDisposed || context !== this._advancedSessionContext || !d.advancedPlay.show ||
+            this._quizNode() !== node || d.playKit.told?.token !== old.token || this._quizRaw !== state) return
+        // 后台收到的回执等原章回到前台再落笔，不重发选择。
+        if (this._themeHidden) { this._resumeTold = settle; return }
+        if (scope !== toldKey(this, node) || !this._isPlayAccountCurrent() || d.lead?.ended) return
+        // 队长临时收回这一章时保留已经收到的回执，重新放行后再验整套条件。
+        if (this._leadHolds(d.chapter?.id) || d.netOff || this._netTypeOff) {
+          clearTimeout(this._toldRetry)
+          this._toldRetry = setTimeout(settle, 800)
+          return
+        }
+        if (scope !== toldScope(this, node)) return
         this.setData({ playKit: this._quizTake(state, true) })
-      }, Math.max(0, old.until - Date.now()))
+      }
+      this._quizT = setTimeout(settle, Math.max(0, old.until - Date.now()))
       return p
     }
     if (k.type !== 'branch') return
@@ -999,7 +1011,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { clearTimeout(this._toldRetry); this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
+  _quizFree() { this._resumeTold = null; clearTimeout(this._toldRetry); this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!this.data.playKit?.told || !!(this.data.dice || {}).on && this._quizOn() },
