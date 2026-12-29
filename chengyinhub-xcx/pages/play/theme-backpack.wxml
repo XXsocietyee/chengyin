@@ -49,7 +49,7 @@
 <view slot="cast" wx:if="{{!carol && cast.on && cast.cards && cast.cards[0]}}" class="{{themeBackpackTab === 'cast' ? 'tb-pane-on' : ''}}">
   <view class="pb-cast">
     <view class="pb-cast__card {{item.met ? 'is-met' : 'is-unmet'}}" wx:for="{{cast.cards}}" wx:key="id" data-id="{{item.met ? item.id : ''}}" bindtap="openCastCardById" aria-role="button" aria-disabled="{{!item.met}}" aria-label="{{item.met ? item.displayName + (item.unread ? '，有未读对话' : '') : '尚未遇见'}}" hover-class="{{item.met ? 'cy-pressed' : 'none'}}" hover-start-time="0" hover-stay-time="80">
-      <image wx:if="{{item.met && item.face.url}}" class="pb-cast__av" src="{{img.first(item.face.url)}}" mode="aspectFill" aria-hidden="true" />
+      <image wx:if="{{item.met && item.face.url && !cast.missingFaces[item.face.url]}}" class="pb-cast__av" data-src="{{item.face.url}}" binderror="onCastFaceError" src="{{img.first(item.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view wx:else class="pb-cast__av pb-cast__av--i" style="{{item.met ? 'background:' + item.face.color : ''}}" aria-hidden="true">{{item.met ? item.displayInitial : ''}}</view>
       <view wx:if="{{item.met}}" class="pb-cast__copy">
         <text class="pb-cast__name">{{item.displayName}}</text>
