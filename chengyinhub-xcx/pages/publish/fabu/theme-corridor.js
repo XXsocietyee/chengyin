@@ -86,7 +86,7 @@ const methods = {
     const list = this._corridorKept() || [];
     if (this._corridorBroken || (!list.length && !this._corridorCount)) return;
     this._corridorCount = list.length;
-    this.setData({ 'formData.journeyStory': storyCorridor.serialize(this.data.formData.journeyStory, list) });
+    this.setData({ 'formData.journeyStory': storyCorridor.serialize(this.data.formData.journeyStory, list, { preserveVoiceFlag: !this.data.storyCarol }) });
   },
   _corridorRender(errs) {
     const stations = this._corridorStations = this._corridorHere();

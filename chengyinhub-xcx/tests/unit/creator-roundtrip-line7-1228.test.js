@@ -1201,3 +1201,34 @@ test('review2 预览未收到章节就关闭，撤掉本次导航的接收函数
   player._disposed = true
   assert.equal(pending.size, 0)
 })
+
+test('沿途语音在预览、草稿、发布和重开时区分明确的真假与旧数据缺省', t => {
+  const p = newStory(t)
+  const chapter = p.data.formData.chapters[0]
+  chapter.id = 1
+  chapter.nodes = [{ id: 1, _localId: 'n1', name: '站', latitude: 1, longitude: 2 }]
+  chapter.blocks = [{ type: 'node', key: 'b1', nodeKey: 'n1' }]
+  const flags = [{ aiVoice: true, once: false }, { aiVoice: false, once: true }, {}]
+  const beats = flags.map((pair, i) => ({
+    ...pair, id: 'b' + i, nodeId: 1, text: String(i), audioUrl: 'media-asset:' + (i + 1)
+  }))
+  p.data.formData.journeyStory = JSON.stringify({ schemaVersion: 1, corridorBeats: beats })
+  const gear = () => fire(p, topicXml, 'aria-label="章节设置"', 'tap', {}, p.data)
+  const check = rows => assert.deepEqual(rows.map(b => Object.fromEntries(
+    Object.entries(b).filter(([key]) => key === 'aiVoice' || key === 'once')
+  )), flags)
+  gear()
+  let preview
+  stack = [p, { route: 'pages/play/index', data: { isPreview: true }, applyPreviewData(d) { preview = d } }]
+  fire(p, topicXml, 'bindtap="previewStoryChapter"')
+  check(preview.chapters[0].corridorBeats)
+  fire(p, topicXml, 'accessibility-label="完成章节设置"')
+  for (const draft of [true, false]) {
+    const payload = p._buildSubmitPayload({ draft })
+    check(JSON.parse(payload.journeyStory).corridorBeats)
+    p.data.formData.journeyStory = payload.journeyStory
+  }
+  gear()
+  assert.deepEqual(p.data.corridorView.rows.map(row => row.ai), [true, false, false])
+  check(p._corridor)
+})
