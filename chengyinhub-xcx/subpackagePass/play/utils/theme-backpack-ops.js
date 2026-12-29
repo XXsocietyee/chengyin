@@ -26,7 +26,7 @@ function methods(deps) {
       }
       this._gains = (this._gains || []).concat(queue);
       if (this._gainTimer || !this._gains.length) return;
-      if (this._gainBusy && this._gainBusy()) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
+      if ((this._gainBusy && this._gainBusy()) || (!this.data.carol && this.data.dice && this.data.dice.on && this._landWait)) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
       const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
       if (!(over && over(card))) this.setData({ pReward: card });
       this._gainOn = true;   // 亮着的时候，飞进背包那一样等它收

@@ -67,6 +67,7 @@ Component({
     look: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
     reward: { type: Object, value: null },   /* 原型 stats.js rewardCard:{ g 字块, t 获得 X, s 效果 · 已装进背包 } */
+    rewardTop: { type: String, value: '' },
   },
   data: { on: '', out: false, v: null, lk: 'base', rough: '', rw: null, rwOn: false },
   observers: {

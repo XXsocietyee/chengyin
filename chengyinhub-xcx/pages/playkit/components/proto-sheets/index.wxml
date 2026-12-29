@@ -51,4 +51,4 @@
   </view>
 </proto-sheet>
 </view>
-<view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><image wx:if="{{rw.art}}" class="rwd__art" src="{{rw.art}}" mode="aspectFit" binderror="onRewardArtErr" aria-hidden="true" /><text wx:else class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>
+<view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="{{rewardTop ? 'top:' + rewardTop : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><image wx:if="{{rw.art}}" class="rwd__art" src="{{rw.art}}" mode="aspectFit" binderror="onRewardArtErr" aria-hidden="true" /><text wx:else class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>
