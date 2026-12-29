@@ -41,7 +41,8 @@ function blocked(root) {
 /** 答一次交出去，等到真的发了 */
 async function send(P, name) {
   const t = (p) => ({ identifier: 1, clientX: p[0], clientY: p[1], pageX: p[0], pageY: p[1] }), ev = (p, up) => ({ touches: up ? [] : [t(p)], changedTouches: [t(p)], currentTarget: { dataset: {} } });
-  const go = (ms) => new Promise((r) => { const end = real.now() + ms, f = () => (real.now() >= end ? r() : real.raf(f)); f(); }), n = P.acts.length;
+  // 手势间隔和等提交按真实毫秒计。并行页面停帧时，不能把 400 次轮询挂在 RAF 上。
+  const go = clock.wait, n = P.acts.length;
   await SEND[name]({ kid: P.kid, go, dn: (p) => P.kid().onDown(ev(p)), mv: (p) => P.kid().onMove(ev(p)), up: (p) => P.kid().onUp(ev(p, true)) });
   for (let i = 0; i < 400 && P.acts.length === n; i += 1) await go(16);
   return P.acts.length > n;

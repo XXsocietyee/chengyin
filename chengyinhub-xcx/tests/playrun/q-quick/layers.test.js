@@ -9,6 +9,10 @@ const look = async (q, name, must) => {
   A.deepStrictEqual(r.out, [], `${name} 被挡住`); A.ok(r.n >= 2, `${name} 只有 ${r.n} 个能按的`); must.forEach((t) => A.ok(r.text.includes(t), `${name} 没有「${t}」`));
 };
 const until = (q, f, ms) => q.p.waitForFunction(f, null, { timeout: ms || 12000 });
+async function send(q, name) {
+  const submitted = await q.p.evaluate((n) => LIVE.send(P, n), name);
+  A.ok(submitted, name + ' 没交出去');
+}
 const kid = '(() => { const k = P.kid(), v = P.s._m.view(); return v.ph === "play" && k && !!(k.m || k.scene || k.r || k.play || k.game || k._e); })()';
 
 test('六种时候，屏上每个能按的都按得到自己', { concurrency: 4 }, async (t) => {
@@ -17,7 +21,7 @@ test('六种时候，屏上每个能按的都按得到自己', { concurrency: 4 
     const story = name === 'story', open = (hp) => page(b, { name, look: ONE[name], stage: !story, more: story ? undefined : null, hp });
     let q = await open(5); await until(q, kid); await q.p.waitForTimeout(2600); await look(q, `${name} 题开着`, ['返回', '提示']);
     if (!story) { await q.p.evaluate(() => P.stage.tell('question-update', { hints: ['看看纸上的线。'] })); await until(q, () => !!P.s.data.st.msg); await q.p.waitForTimeout(300); await look(q, `${name} 提示开着`, ['返回', '提示']); }
-    await q.p.evaluate((n) => LIVE.send(P, n), name); await q.p.waitForTimeout(1000); await look(q, `${name} 在等`, ['返回']);
+    await send(q, name); await q.p.waitForTimeout(1000); await look(q, `${name} 在等`, ['返回']);
     if (!story) { await q.p.evaluate(() => P.judge()); await until(q, () => P.s._m.view().ph === 'play'); await q.p.waitForTimeout(500);
       await until(q, () => [...document.querySelectorAll('.qs__k')].every((e) => !e.style.transform.includes('translate(') && !e.getAnimations().length));   // 选字：放错的字块飞回字盘时正经过空上，电脑忙时半秒还没飞完
       await look(q, `${name} 答错`, ['返回', '提示']); }
@@ -25,7 +29,7 @@ test('六种时候，屏上每个能按的都按得到自己', { concurrency: 4 
     if (await q.p.evaluate(() => P.s._m.view().ph === 'off')) await look(q, `${name} 没交上`, ['返回', '再交一次']); else A.fail(`${name} 没到「没交上」`);
     await q.close(); if (story) return;
 
-    q = await open(1); await until(q, kid); await q.p.waitForTimeout(1500); await q.p.evaluate((n) => LIVE.send(P, n), name); await q.p.evaluate(() => P.judge());
+    q = await open(1); await until(q, kid); await q.p.waitForTimeout(1500); await send(q, name); await q.p.evaluate(() => P.judge());
     await until(q, () => !!document.querySelector('.rb--on')); await q.p.waitForTimeout(600); await look(q, `${name} 补心`, []); await q.close();
 
     q = await open(5); await until(q, kid); await q.p.waitForTimeout(800);
