@@ -75,6 +75,18 @@ class ActivityEditResubmitServiceTest {
         when(ticketMapper.selectOmsTicketList(any())).thenReturn(Collections.singletonList(ticket));
     }
 
+    @Test
+    void oldDescriptionColumnRejectsEditBeforeTicketOrActivityWrites() {
+        CmsActivityPublishRequest request = edit("新名");
+        request.setDescription("字".repeat(501));
+        when(activityMapper.selectDescriptionCapacity()).thenReturn(500L);
+        org.junit.jupiter.api.Assertions.assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.updateActivityByOwner(request, OWNER, "me", true));
+        verify(activityMapper, never()).updateCmsActivityByOwner(any());
+        verify(ticketMapper, never()).updateOmsTicket(any());
+        verify(ticketMapper, never()).insertOmsTicket(any());
+    }
+
     private static CmsActivityPublishRequest edit(String name) {
         CmsActivityPublishRequest r = new CmsActivityPublishRequest();
         r.setId(ACTIVITY);
