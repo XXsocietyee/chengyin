@@ -19,7 +19,14 @@ function paint(page, patch) {
   if (patch.cards && active(page.data)) {
     const d = page.data, lead = patch.leads?.[d.chapter?.id]
     const m = patch.cards[d.nextNode?.nodeId]
-    picture(page, m?.goMap ? m : lead)
+    const current = m?.goMap ? m : lead
+    if (current) {
+      const old = current.lead ? d.dice.leads?.[current.ch] : d.dice.cards?.[current.id]
+      picture(page, current)
+      if (!d.reducedMotion && same(old?.id, current.id) && !!old.picture !== !!current.picture) {
+        page._stationMotion = { id: current.id, until: Date.now() + 400 }
+      }
+    }
   }
   if (page.data.dice.on) return page._diceSet(patch)
   if (page._playDisposed || !active(page.data)) return
@@ -51,57 +58,18 @@ function pick(d) {
   if (d.nextNode) return mine.find(n => same(n.nodeId, d.nextNode.nodeId)) || null
   return mine.find(placed) || mine.find(visible) || null
 }
-// 只在等路线底图时记一次露面。底图就绪时重量，测量期间滑入也不再改高度。
-function waitForMap(page, host, m) {
-  const wait = page._bareStation = { host }
-  if (!page.createIntersectionObserver || !page.createSelectorQuery) return
-  const selector = m.lead ? '#diceLead' : '#dc-' + m.id
-  const current = () => page._bareStation === wait && !page._playLeft && !page._playDisposed
-  const start = () => {
-    if (!current()) return
-    const eye = page.createIntersectionObserver({ thresholds: [0, .001] })
-    wait.stop = () => {
-      eye.disconnect()
-      wait.stop = wait.ready = null
-    }
-    eye.relativeToViewport().observe(selector, r => {
-      if (r?.intersectionRatio > 0 || r?.boundingClientRect?.bottom <= 0) wait.stop?.()
-    })
-    wait.ready = () => {
-      if (!current() || !wait.stop) return
-      wait.ready = null
-      page.createSelectorQuery().select(selector).boundingClientRect().exec(rows => {
-        if (!current() || !wait.stop) return
-        wait.stop()
-        const rect = rows?.[0], h = wx.getWindowInfo?.().windowHeight
-        if (!(h > 0 && rect?.top >= h && rect.bottom > rect.top)) return
-        const n = pick(page.data)
-        if (!same(n?.nodeId, m.id) || !same(n.chapterId, m.ch) || pending(page)) return
-        page._bareStation = null
-        page._leadLay()
-      })
-    }
-    if (page._flyLocal) wait.ready()
-  }
-  if (wx.nextTick) wx.nextTick(start)
-  else Promise.resolve().then(start)
-}
-
-// 章首和正文交接只换宿主。图只跟随已公开的当前站，不给往章、完成卡或抽象路线配图。
+// 清单、底图、卡片谁先来都可以。只刷新当前站，不等滚动或定位。
 function picture(page, m) {
-  const d = page.data, L = page._flyLayout, src = page._flyLocal
-  if (page._playLeft || page._playDisposed || !m?.pin || m.done || m.covered || !d.modern || !d.chapterFull || d.diceReview || page._chapterReadCursor) return
-  const host = [d.topicId, m.ch, m.id, !!m.lead].join('/')
-  if (page._bareStation?.host === host) return
-  page._bareStation?.stop?.()
-  page._bareStation = null
-  if (!src) {
-    if (!L || L.baked && L.img && L.dll) waitForMap(page, host, m)
-    return
-  }
-  if (!L?.baked || !L.img || !L.dll || !same(page._flyFor, d.topicId)) return
+  const d = page.data, map = page._stationMap
+  if (page._playLeft || page._playDisposed || !m.pin || m.done || m.covered || !d.modern || !d.chapterFull || d.diceReview || page._chapterReadCursor) return
+  page._bareStation = { ready() {
+    if (!page._playDisposed && !page._playLeft && !pending(page) && pick(page.data)) page._leadLay()
+  } }
+  const L = map?.layout || page._flyLayout, src = map && L !== page._flyLayout ? map.src : page._flyLocal
+  const narrow = !!d.dice.on && wx.getWindowInfo?.()?.windowWidth <= 320
+  if (narrow && same(page._flyFor, d.topicId) && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
+  if (!L?.baked || !L.img || !L.dll || !same(page._flyFor, d.topicId) || map?.failed) return
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
-  const narrow = !!on && wx.getWindowInfo?.().windowWidth <= 320
   const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
   if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
   const { files } = page._stationPics
@@ -110,10 +78,14 @@ function picture(page, m) {
     const span = 600 * 2 ** L.z / (156543.03 * Math.cos((lat - L.dll[1]) * Math.PI / 180))
     if (!(span > 0 && Math.min(point.x, L.W - point.x, point.y, L.H - point.y) >= span / 2 &&
       L.stopPts.some(p => Math.hypot(point.x - p.x, point.y - p.y) <= 60))) return
+    if (!src) {
+      m.picture = { src: '', narrow }
+      return
+    }
     const { id, ch } = m
     const live = () => {
       const n = pick(page.data)
-      return !page._playDisposed && !page._playLeft && page._flyLayout === L && same(page._flyFor, page.data.topicId) &&
+      return !page._playDisposed && !page._playLeft && (page._stationMap?.layout || page._flyLayout) === L && same(page._flyFor, page.data.topicId) &&
         page.data.chapterFull && !page.data.diceReview && !pending(page) &&
         !page._chapterReadCursor && same(n?.nodeId, id) && same(n.chapterId, ch) && +n.lat === lat && +n.lng === lng
     }
@@ -122,13 +94,14 @@ function picture(page, m) {
     files.set(key, '')
     Promise.resolve().then(() => require.async('../../../subpackagePass/play/utils/station-picture.js'))
       .then(mod => mod.render({ L, src, point, span, look, colors, live, within, narrow }))
+      .catch(() => null)
       .then(path => {
-        if (!path || !live()) return
-        files.set(key, path)
+        if (!live()) { files.delete(key); return }
+        files.set(key, path || null)
         page._leadLay()
-      }, () => {})
+      })
   }
-  m.picture = { src: files.get(key), narrow }
+  if (files.get(key) !== null) m.picture = { src: files.get(key), narrow }
 }
 
 const ARRIVE_VIBRATE = [90, 70, 90, 70, 160]
@@ -513,7 +486,31 @@ function take(page, m, id) {
   page._leadLay()
 }
 
+// 只接管图位变化的这一次按压。原生 tap 仍可用于读屏和静止时的点击。
+function usedPress(page, e) {
+  const press = page._stationUsed
+  return !!press && e?.type === 'tap' && same(press.id, e.currentTarget.dataset.nodeid) && Date.now() < press.until
+}
+
 const methods = {
+  onStationTouch(e) {
+    const { nodeid, nav } = e.currentTarget.dataset
+    if (e.type === 'touchstart') {
+      this._stationUsed = null
+      const pt = e.touches?.[0]
+      this._stationPress = pt && e.touches.length === 1 ? { pt, nav, target: e.currentTarget, at: Date.now() } : null
+      return
+    }
+    const down = this._stationPress, motion = this._stationMotion
+    this._stationPress = null
+    if (!down || e.type !== 'touchend' || !same(motion?.id, nodeid) || down.at > motion.until || !same(down.target.dataset.nodeid, nodeid)) return
+    const pt = e.changedTouches?.[0]
+    if (!pt || pt.identifier !== down.pt.identifier || Math.hypot(pt.clientX - down.pt.clientX, pt.clientY - down.pt.clientY) > 10) return
+    this._stationUsed = { id: nodeid, until: Date.now() + 400 }
+    const event = { ...e, currentTarget: down.target }
+    if (down.nav) this.onDiceLead(event)
+    else this.onSeatGo(event)
+  },
   _refreshDiceReviewCards() {
     if (!this._playDisposed && active(this.data)) paint(this, { cards: cards(this) })
   },
@@ -587,6 +584,7 @@ const methods = {
     if (this._next && this._next.track) this._next.track()
   },
   _leadAct(e) {
+    if (usedPress(this, e)) return
     const d = this.data, { nodeid, ch } = (e.currentTarget || {}).dataset || {}
     if (!active(d) || this._playDisposed || this._themeHidden) return
     const n = find(d, nodeid), lead = (d.dice.leads || {})[ch]
@@ -658,4 +656,4 @@ function track(page, put) {
   }
 }
 
-module.exports = { paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }
+module.exports = { usedPress, paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }
