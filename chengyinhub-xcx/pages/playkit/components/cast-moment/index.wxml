@@ -29,7 +29,7 @@
     </view>
   </view>
 </view>
-<view wx:elif="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" aria-live="polite">
+<view wx:elif="{{moment && moment.show && (moment.name || moment.text)}}" class="cm {{moment.look}} cm-{{moment.kind}}" aria-live="polite">
   <view class="cm-face" style="background-color:{{moment.color}}">
     <image wx:if="{{moment.avatar}}" class="cm-img" src="{{moment.avatar}}" mode="aspectFill"></image>
     <text wx:else class="cm-ini">{{moment.initial}}</text>
