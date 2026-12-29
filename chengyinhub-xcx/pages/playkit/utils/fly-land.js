@@ -45,10 +45,13 @@ async function draw({ L, look, seed, view, make, rest }) {
   await rest(); const paint = LANDS[lk]()(v);
   await rest(); const out = paint(false);   // 没亮的那一张：亮的是走过去的线和站，route-fly 自己画
   await rest(); const base = canvas(W * dpr, H * dpr), g = base.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(out, 0, 0, base.width, base.height);
-  const big = spread(base, L, ring(L, view), make), xs = L.path.map((p) => p.x), ys = L.path.map((p) => p.y), k = u * fine;
+  const xs = L.path.map((p) => p.x), ys = L.path.map((p) => p.y), k = u * fine;
   await rest(); const l = Math.max(0, Math.min(...xs) - ASIDE), t = Math.max(0, Math.min(...ys) - ASIDE), w = Math.min(L.W, Math.max(...xs) + ASIDE) - l, h = Math.min(L.H, Math.max(...ys) + ASIDE) - t;
   const near = make(Math.round(w * k), Math.round(h * k)), n = near.getContext('2d'); n.drawImage(out, -l * k, -t * k);
-  tmp.forEach((c) => { c.width = 1; c.height = 1; });
+  // 裁完近景就不再读双倍源图。扩边只读缩好的底，避免两张大图同时占着。
+  tmp.forEach((c) => { if (c !== base) c.width = c.height = 1; });
+  const big = spread(base, L, ring(L, view), make);
+  base.width = base.height = 1;
   return { ...big, clear: v.clear, near, at: `left:${l}px;top:${t}px;width:${w}px;height:${h}px;` };
 }
 module.exports = { bake, ring, spread };
