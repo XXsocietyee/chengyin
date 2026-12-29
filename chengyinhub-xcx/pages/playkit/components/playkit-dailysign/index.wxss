@@ -184,6 +184,8 @@
 /* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
 .ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
 
+/* Skyline 双层 fixed 会截住撕票手势，整屏只由 play-stage 定位。 */
+.ds--full { position: relative; }
 .ds--full .ds__stage {
   position: var(--pk-col-pos, absolute);
   left: 0; right: 0; top: 0; bottom: 0;
@@ -198,7 +200,7 @@
 .ds--full .ds__hint { color: #535963; flex-wrap: wrap; } /* ds-ok */
 .ds--full .ds__alt { min-height: 44px; line-height: 44px; color: #30343a; } /* ds-ok */
 .ds__album {
-  position: absolute;
+  position: fixed;
   z-index: var(--cy-z-modal);
   right: 42rpx;
   min-height: 44px;

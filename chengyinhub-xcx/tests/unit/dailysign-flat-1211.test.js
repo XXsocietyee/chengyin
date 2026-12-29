@@ -13,6 +13,12 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DIR = 'pages/playkit/components/playkit-dailysign/';
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
+test('整屏签到由玩法台面固定，避免外层拦截撕票，保存按钮仍贴屏', () => {
+  const css = read(DIR + 'index.wxss');
+  assert.match(css, /\.ds--full\s*\{[^}]*position:\s*relative/);
+  assert.match(css, /\.ds__album\s*\{[^}]*position:\s*fixed/);
+});
+
 test('不套玩法卡:没有眉标 / ⚡ 角标 / 卡框;没有第二个「今日城市签 日期」顶栏', () => {
   const w = read(DIR + 'index.wxml').replace(/<!--[\s\S]*?-->/g, '');
   assert.doesNotMatch(w, /gks--card|ds-card|gk__k|gk__ic|gk-badge|gkLook|ds--flat/);
