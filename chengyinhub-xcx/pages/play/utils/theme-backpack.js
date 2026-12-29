@@ -2,15 +2,6 @@
 const STEP_SYNC_MS = 180000;  // L02-013
 const { tabDirection, announceContentChange } = require('../../../behaviors/content-fit.js');
 const { writeReadingBig } = require('./reading-big.js');
-function thoughtRowSignature(route) {
-  try { return JSON.stringify((route && route.thoughts) || []); }
-  catch (e) { return ''; }
-}
-function paintsThoughtRows(patch) {
-  if (!patch || typeof patch !== 'object') return false;
-  return Object.keys(patch).some((key) => key === 'chapterParas' || key === 'chapStory.lines'
-    || key.indexOf('chapterParas[') === 0 || key.indexOf('chapStory.lines[') === 0 || key.indexOf('chapStory.lines.') === 0);
-}
 function illusFor(name) {
   const n = String(name || '');
   if (/钥|匙|锁/.test(n)) return 'key';
@@ -55,8 +46,6 @@ function bagFeedback(operation, view, contentId, reducedMotion) {
   return msg;
 }
 const DICE_FIELDS = ['taskRows', 'healRow'];   // 掷骰局才有(pages/playrun/components/panel-items),没开的主题不出现这两个键
-const GAIN_LOOK = 300;   // 别的还在演,隔这么久再看一眼
-const GAIN_MS = 3200;   // 一张「获得」小卡停 2.6 秒再滑走,下一张等它走完
 function viewBag(source) {
   const bag = {};
   for (const key of BAG_FIELDS) bag[key] = source[key] === undefined ? null : source[key];
@@ -198,9 +187,6 @@ function needsInventory(p) {
 function viewOwner(p, session, view) {
   if (!session && diceBag(p.data) && view && bagId(view.sessionId)) return p._bagRun ? p._bagRun.owner : bagOwner(p, bagId(view.sessionId));
   return bagOwner(p, session);
-}
-function refreshBagRoute(p, bag) {
-  return (!bag || bag.current()) && p.refreshRouteState();
 }
 function inventory(p, redraw, incoming, first) {
   const last = p._inventory, route = bagSession(p), session = route || first || '';
@@ -446,11 +432,10 @@ function opsKit(req, client) {
   const c = client || themeCommand.clientFor(req);
   return {
     req, bagOwner, inventory, needsInventory, bagSession, bagId, bagReads, retainBag,
-    refreshBagRoute, tabsForPage, collectPickedIds, pickupSurprise, viewBag,
+    tabsForPage, pickupSurprise, viewBag,
     writeReadingBig, announceContentChange, tabDirection, rewards, buttonOwner,
     diceBag, retries, bagWrites, bagFeedback, claimKey, client: c, gameplay, coop, trade,
     presentZeroHp, present, viewOwner, gainCards, gainCard, sameTabs,
-    thoughtRowSignature, paintsThoughtRows, GAIN_LOOK, GAIN_MS,
     warmActs: () => acts.warm(),
   };
 }
@@ -482,26 +467,6 @@ function sameTabs(a, b) {
     if (!x || !y || x.key !== y.key || x.label !== y.label || !!x.unread !== !!y.unread) return false;
   }
   return true;
-}
-
-function collectPickedIds(page, opts) {
-  const ids = new Set();
-  const add = (val) => {
-    if (val instanceof Set) val.forEach(add);
-    else if (Array.isArray(val)) val.forEach(add);
-    else if (val != null && String(val).trim() !== '') ids.add(String(val).trim());
-  };
-  if (page) {
-    add(page._storyPickedIds);
-    const road = page._roadPickupState;
-    if (road && typeof road === 'object') {
-      add(road.storyPickedIds);
-      if (road.carrying && road.carrying.id != null) add(road.carrying.id);
-      if (Array.isArray(road.bag)) road.bag.forEach((x) => { if (x && x.id != null) add(x.id); });
-    }
-  }
-  if (opts && opts.pickedIds) add(opts.pickedIds);
-  return ids;
 }
 
 /* 捡到惊喜小物:随机归到玩家或阿鹏名下,并写入背包副本;圣诞颂歌保持原样不触发 */

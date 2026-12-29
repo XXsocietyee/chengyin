@@ -129,7 +129,7 @@ test('类6 · pages/play 里这些行都在根 .play 内(.play--sky 够得到)',
 });
 
 test('类6 · 我的状态:note 只在没有条目(显示规则句)时为真,WXML 不读 .length(#148)', () => {
-  const src = read('pages/play/utils/play-hud-overlays.js');
+  const src = read('subpackagePass/play/utils/play-hud-overlays-acts.js');
   assert.match(src, /log: log\.length \? log : \[CHAR_NOTE\], note: !log\.length \}/);
   assert.doesNotMatch(read('pages/play/play-overlays.wxml'), /\{\{[^}]*\.length/);
 });
