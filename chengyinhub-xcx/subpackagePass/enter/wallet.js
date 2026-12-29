@@ -21,6 +21,7 @@ const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
   let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false, late = false
+  let pending = null
   const hand = Hand.create(), now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   // 追加别的票、队伍信息到了，只需重画，不取消当前票的点击。
@@ -45,6 +46,7 @@ function create(page) {
   function clear() {
     turn += 1
     clearTimeout(timer)
+    pending = null
     if (rest) rest.off()
     if (game) game.stop()
     hand.stop()
@@ -207,8 +209,9 @@ function create(page) {
     const mine = turn, s = item().wEnter
     Promise.all([pack('run'), pack('play')])
     early({ style: s, who: current(), kit: R.kit(s), pal: palOf(item().wLook) })
-    timer = setTimeout(() => {
+    pending = () => {
       if (mine !== turn) return
+      pending = null
       if (!calm()) { doing = ''; arm(); return }
       prepare(mine).catch((e) => {
         if (mine !== turn) return
@@ -218,7 +221,8 @@ function create(page) {
         if (w && e.message !== R.OFF && valid(w.key)) short(w.url, w.fall, w.by)
         else if (w) page._enterDrop()
       })
-    }, IDLE)
+    }
+    timer = setTimeout(pending, IDLE)
   }
   const stay = () => { page.setData({ enterOn: false, enterShow: false }); clear(); arm() }
   /** 换上来：画布先挪到屏上、几乎透明地画满两格，真的出来了才露，票夹这才算撤。不这样，真机上刚挪过来那一格是黑的 */
@@ -416,6 +420,8 @@ function create(page) {
       })
       soon()
       arm()
+      // 空闲等待只给还在滑票的人。票已停稳且按了开始，接着同一次准备，不重取分包。
+      if (pending && calm()) { clearTimeout(timer); pending() }
       begin()
     },
     /** 演着的时候点屏幕：点在返回那儿倒着放回去，别处快进 */
