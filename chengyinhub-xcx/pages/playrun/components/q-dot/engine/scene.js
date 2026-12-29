@@ -41,7 +41,7 @@ function Scene(o) {
   const line = (w) => ({ t: w.t, x: w.x * k, y: w.y * k, z: w.z * k, lh: w.lh * k, col: w.col, sw: S.hv ? w.z * k * S.hv : 0 });
   function keys() {
     const on = g.ph === 'play' || g.ph === 'in';
-    const L = on ? g.live().map((q) => { const p = g.arm === q ? [195, g.C + g.RH, g.r] : g.pos(q); return { i: q.i, x: (p[0] - p[2]) * k, y: (p[1] - p[2]) * k, d: p[2] * 2 * k, t: q.on ? `已选，${q.t}` : q.t, on: g.arm === q }; }) : [];
+    const L = on ? g.live().map((q) => { const p = g.arm === q ? [195, g.C + g.RH, g.r] : g.pos(q); return { i: q.i, x: (p[0] - p[2]) * k, y: (p[1] - p[2]) * k, d: p[2] * 2 * k, t: q.on ? `已选，${q.t}` : q.t, on: g.arm === q || !!q.on }; }) : [];
     const id = L.map((b) => `${b.i}${b.on}${b.t}${Math.round(b.x)}${Math.round(b.y)}`).join();
     if (id !== keysAt) { keysAt = id; o.on('keys', L); }
   }

@@ -1,9 +1,9 @@
 <view wx:if="{{!frame}}" class="qd" style="background:{{bg || 'transparent'}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
-  <canvas wx:if="{{alive}}" type="2d" class="qd__cv" />
+  <canvas wx:if="{{alive}}" type="2d" class="qd__cv" aria-hidden="true" />
   <view class="qd__words {{still ? 'is-on' : ''}}" style="font-family:{{ff}};font-weight:{{fw}}" aria-hidden="true">
     <view wx:for="{{lines}}" wx:key="k" class="qd__line" style="{{item.css}}">{{item.t}}</view>
   </view>
-  <view wx:for="{{keys}}" wx:key="i" class="qd__key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.t}}" />
+  <view wx:for="{{keys}}" wx:key="i" class="qd__key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.t}}" aria-pressed="{{item.on}}" />
 </view>
 <view wx:if="{{frame}}" style="display:flex;align-items:center;margin:{{print.top}}px {{print.left}}px 0;min-height:{{print.height}}px">
   <view style="width:{{print.w}}px;font-family:{{print.font}};font-weight:{{print.weight}};font-size:{{print.size}}px;line-height:{{print.line}}px;color:{{print.ink}}">{{print.text}}</view>
