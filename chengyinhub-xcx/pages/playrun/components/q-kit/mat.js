@@ -229,7 +229,7 @@ function Mat(x, o) {
   const TX = {};
   const put = (n, tw, th, data, fmt) => TX[n].set({ w: tw, h: th, data, fmt }, UNIT[n]);
   Object.keys(UNIT).forEach((n) => {
-    TX[n] = tex(gl, null, { repeat: n === 'N' });
+    TX[n] = tex(gl, null, { repeat: n === 'N', dynamic: n === 'F' || n === 'L' || n === 'G' });
   });
   const q = noise();
   const nd = new Uint8Array(512 * 512 * 2);

@@ -94,8 +94,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     if (plane) return;
     plane = quad(gl);
     X = tex(gl);
-    near = tex(gl);
-    far = tex(gl);
+    near = tex(gl, null, { dynamic: true });
+    far = tex(gl, null, { dynamic: true });
     const q = noise();
     const d = new Uint8Array(512 * 512 * 2);
     for (let i = 0; i < 262144; i += 1) {

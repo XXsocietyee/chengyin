@@ -43,7 +43,7 @@ function createDraw(o) {
   for (let i = 0; i < nz.fb.length; i += 1) { grain[i * 2] = nz.fb[i] * 255; grain[i * 2 + 1] = nz.wn[i] * 255; }
   const N = own(tex(gl, { w: nz.n, h: nz.n, data: grain, fmt: gl.LUMINANCE_ALPHA }, { repeat: true }));
   const page = own(tex(gl));
-  const marks = own(tex(gl, null, { nearest: true }));
+  const marks = own(tex(gl, null, { nearest: true, dynamic: true }));
   const F = target(hw, hh);
   const B0 = target(hw, hh);
   const B = target(hw, hh);

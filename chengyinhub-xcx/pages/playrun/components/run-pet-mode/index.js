@@ -120,7 +120,10 @@ Component({
     /* 叫宠物做事。方法名见 run-pet/API.md */
     tell(m, ...a) { const p = this.selectComponent('#pet'); return p && p[m] ? p[m](...a) : undefined; },
     say(key, line) { const now = this.k ? this.k.now() : 0; if (!FREE.test(key)) { if (key !== 'lift' && now - (this.sayAt || 0) < 700) return; this.sayAt = now; } this.speak([line || W.pick(this.seq, key)]); },
-    speak(lines, o) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = o && o.tag ? lines[i] : speakAs(lines[i], this.petId()), ms = o && o.ms || 1700 + t.length * 90; this.tell('wall', this.data.face === 'arrive' && !this.gs ? this.wallX : 0); const more = this.tell('say', this.data.data?.inStory && !o?.tag ? require('../run-pet/spoken.js')(t) : t, { ms, small: !!this.gs || this.data.face === 'end', tag: o && o.tag }) || 0; if (lines[i + 1]) this.k.after(ms + more, () => go(i + 1)); }; go(0); },
+    speak(lines, o) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = o && o.tag ? lines[i] : speakAs(lines[i], this.petId()), ms = o && o.ms || 1700 + t.length * 90;
+        // 比大小的两边点数在同一深度，给立起、弹跳和气泡尖角留空。只移动这一句。
+        const s = this.gs, floor = s && s.id === 'dice' && s.st === 'show' ? C.px(s.cam, s.D + 14, 0, 11).y - 12 : 0;
+        this.tell('wall', this.data.face === 'arrive' && !this.gs ? this.wallX : 0); const more = this.tell('say', this.data.data?.inStory && !o?.tag ? require('../run-pet/spoken.js')(t) : t, { ms, small: !!this.gs || this.data.face === 'end', tag: o && o.tag, floor }) || 0; if (lines[i + 1]) this.k.after(ms + more, () => go(i + 1)); }; go(0); },
     /* 到了就不再退，定位抖一下、后来才量出米数都一样，照网页；关掉再开重新算。只管这一面，不是到站 */
     leg() {
       const d = this.data.data || {}, raw = !d.over && L.has(d.leg) ? d.leg : null, key = L.keyOf(raw);
