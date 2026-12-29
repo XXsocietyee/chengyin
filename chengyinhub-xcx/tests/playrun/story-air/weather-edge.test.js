@@ -10,7 +10,7 @@ function render(look, h, top, patch = {}, sky = true) {
     lookClass: 'look-dice look--' + look, lookOn: true, sky, dice }, 'chfull')
 }
 
-test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', () => {
+test('四套阅读面共用固定画布淡字，雷雨和底图不跟着变暗', () => {
   const css = style(), masks = new Set()
   // 真机不认后加的遮罩：没开始淡之前就得挂着一张全实的
   assert.match(css, /\n\.chfull__stage \{ --mask-full: url\("data:image\/svg\+xml,[^"]+"\); mask-image: var\(--mask-full\); mask-size: 100% 100%; mask-repeat: no-repeat;/)
@@ -22,10 +22,11 @@ test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', ()
     for (const [height, top] of [[867, 144], [690, 112], [932, 196]]) {
       const html = render(look, height, top, { air: look === 'survival' ? { k: 'sky', flash: {} } : null })
       const svg = decodeURIComponent(/--read-mask:url\(&quot;data:image\/svg\+xml,(.*?)&quot;\)/.exec(html)[1])
-      const h = height - top - 12
+      const h = 660
       masks.add(svg)
-      assert.match(svg, /width='100%' height='100%' preserveAspectRatio='none'/)
-      // 上下两段共享一张图。把组的平移还原到实际屏幕坐标，再核原来的四个端点。
+      // Skyline 需要明确的 SVG 画布，只有百分比宽高会把整张遮罩画成不透明。
+      assert.match(svg, /viewBox='0 0 390 660' preserveAspectRatio='none'/)
+      // 上下两段共享一张图。把组的平移还原到画布坐标，再核原来的四个端点。
       const dy = Number(/translate\(0 (-\d+)\)/.exec(svg)[1])
       const [, y1, y2] = /gradientUnits='userSpaceOnUse' x2='0' y1='(\d+)' y2='(\d+)'/.exec(svg)
       const depth = Number(/<rect y='100%' width='100%' height='(\d+)' fill='url\(#b\)'/.exec(svg)[1])
