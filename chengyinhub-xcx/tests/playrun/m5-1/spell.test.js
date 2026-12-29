@@ -234,6 +234,6 @@ test('包里不写死宠物名，不碰 wx，样子里没有小程序不支持�
     const s = fs.readFileSync(path.join(DIR, f), 'utf8');
     if (f !== 'demo.js') assert.ok(!/阿蓬/.test(s), f);
     if (/\.(js)$/.test(f) && f !== 'index.js') assert.ok(!/\bwx\./.test(s), f);
-    if (/\.wxss$/.test(f)) assert.ok(!/clip-path|backdrop-filter|@keyframes|mix-blend|\*/.test(s), f);
+    if (/\.wxss$/.test(f)) assert.ok(!/clip-path|backdrop-filter|@keyframes|mix-blend|\*/.test(s.replace(/\/\*[\s\S]*?\*\//g, '')), f);
   }
 });
