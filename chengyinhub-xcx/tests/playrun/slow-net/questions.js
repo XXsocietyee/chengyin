@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
 const { open, KINDS } = require('../m7-q/kit.js')
-for (const style of ['paper', 'cyber', 'stardust', 'survival']) for (const kind of Object.keys(KINDS)) test(style + ' ' + kind + ' 断网重试，回执丢失', async t => {
+module.exports = style => Object.keys(KINDS).forEach(kind => test(style + ' ' + kind + ' 断网重试，回执丢失', async t => {
   const w = await open({ kinds: [kind], dice: true, rolls: [15], look: { style: style.toUpperCase(), palette: 'DEFAULT' }, lookClass: 'look--' + style })
   t.after(() => w.close())
   const send = w.app.sendRequest, attempts = []
@@ -46,4 +46,4 @@ for (const style of ['paper', 'cyber', 'stardust', 'survival']) for (const kind 
   await w.until(() => w.done.has(1) && w.page.data.nodes[0].done, '回到正文')
   assert.deepEqual([...w.done], [1])
   assert.equal(w.srv.sessions[9001].version, step ? 2 : 3)
-})
+}))
