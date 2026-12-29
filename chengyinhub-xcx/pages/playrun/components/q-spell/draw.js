@@ -572,6 +572,7 @@ function Play(o) {
   }
 
   // ---------- 每一帧 ----------
+  let developed = 0;
   function loop(dt, t) {
     if (G.dead) return false;
     let on = false;
@@ -597,10 +598,14 @@ function Play(o) {
       on = true;
     }
     m.calm = !!G.wait;
-    const a = m.step(dt, t);
+    const preview = modern && !G.preview && !G.wait && !G.won && (reduced || t - G.t >= .45);
+    // 时钟每帧最多推进 50ms。截匾前补齐显影时间，灯管则按绝对时间点亮。
+    const extra = preview ? Math.max(0, .45 - developed - dt) : 0;
+    developed += dt;
+    const a = m.step(dt + extra, reduced ? t + extra : t);
     if (a) m.draw(t);
     // 原生画布会挡住缺口上的虚线和字块。摆字时只铺一次空匾，确认后再显示动态画布。
-    if (modern && !G.preview && !G.wait && !G.won && (reduced || t - G.t >= .45)) {
+    if (preview) {
       G.preview = true;
       const { at, image } = snap();
       image.then(src => {

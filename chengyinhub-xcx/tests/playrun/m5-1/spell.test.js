@@ -23,7 +23,8 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 
 function open(kit, opt) {
   const o = Object.assign({ look: 'survival', extra: RUN }, opt);
-  const data = contract.question(kit, o.look, o.extra), log = [], ui = {}, clock = Clock();
+  const data = contract.question(kit, o.look, o.extra), log = [], ui = {}, clock = o.clock || Clock();
+  if (o.modern) data.modern = true;
   const play = Play({ canvas: fakeCanvas(10, 10), webgl: false, data, area: AREA, look: o.look, pal: 'default', reduced: !!o.reduced, clock,
     out: { set: (p) => Object.assign(ui, p), fire: (n, d) => log.push([n, d]) } });
   play.apply('play', contract.receipt(kit, data, o.extra));
@@ -40,6 +41,25 @@ function open(kit, opt) {
   t.tapGap = (n) => { const v = play.model.vs[n], x = B.x + (v.x + B.cw * (0.5 + v.o[0])) / 2, y = B.y + (v.y + B.ch * (0.5 + v.o[1])) / 2; play.board.down(x, y); play.board.up(); };
   return t;
 }
+
+for (const look of ['stardust', 'paper']) test(look + ' 静态匾：慢首帧和减弱动态都要等到字和缺口显影', () => {
+  for (const reduced of [false, true]) {
+    let tick, time = 0;
+    const clock = Clock({ now: () => time, raf: fn => { tick = fn; } });
+    const kit = { type: 'hangman', inputMode: 'pool', title: '补字', slots: demo.slotsOf('风吹过', [0, 2]), pool: ['风', '过', '雨'] };
+    const { play } = open(kit, { look, modern: true, reduced, clock });
+    time = reduced ? 16 : 550;
+    tick();
+    const { m, B, G } = play.state();
+    assert.ok(G.preview);
+    for (const col of [0, 1, 2]) {
+      const x = B.px + 36 + (col + .5) * B.cw, y = B.py + 26 + .5 * B.ch;
+      const value = m.R[(y >> 2) * m.gw + (x >> 2)];
+      assert.ok(value > .5, '显影不足 ' + value);
+    }
+    play.free();
+  }
+});
 
 test('候选字：重复的字各算一份，顺序不动，最多用一次', () => {
   const d = contract.question({ type: 'hangman', inputMode: 'pool', title: 't', slots: [{ i: 0, kind: 'BLANK' }, { i: 1, kind: 'SEPARATOR', ch: '·' }, { i: 2, kind: 'BLANK' }], pool: ['口', '山', '口'] }, 'paper', RUN);
