@@ -5,6 +5,7 @@
  *   才 setData 一个 "x,y" 目标;视图层 story-lines.wxs 每帧往它插 0.06(原型 GR),倾章节图、挪各层背景、给漂浮物侧向重力。
  *   减弱动态 / 没有外观 / 切后台 / 离开故事流时不听。
  */
+const { untilLeft } = require('./play-boot.js')
 const TILT_MS = 250
 const PF = require('./perf-flags.js')
 const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v)
@@ -27,7 +28,7 @@ const methods = {
     if (this._tiltCb) { wx.startDeviceMotionListening({ interval: 'ui', fail: () => {} }); return }
     this._tiltRaw = { x: 0, y: 0 }
     this._tiltAt = -TILT_MS
-    const cb = this._tiltCb = (res) => {
+    const cb = this._tiltCb = untilLeft(this, (res) => {
       if (this._tiltCb !== cb || this._playLeft || this._themeHidden) return
       if (this._playDisposed || this.data.reducedMotion || !this.data.chapterFull) { this._tiltStop(); return }
       if ((this.data.dice || {}).calm) return   // 背后已经歇下：手里轻轻晃不叫醒整页重铺，碰一下屏幕再跟
@@ -37,9 +38,9 @@ const methods = {
       this._tiltAt = now
       this.setData({ tilt: s })
       if (this._skyTilt) this._skyTilt(s)   // Skyline:WXS 不插值,目标交给 worklet 共享变量(story-sky.js)
-    }
+    })
     wx.onDeviceMotionChange(this._tiltCb)
-    wx.startDeviceMotionListening({ interval: 'ui', fail: () => { if (this._tiltCb === cb) this._tiltStop() } })
+    wx.startDeviceMotionListening({ interval: 'ui', fail: untilLeft(this, () => { if (this._tiltCb === cb) this._tiltStop() }) })
   },
   _tiltStop() {
     if (!this._tiltCb) return
