@@ -5,6 +5,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const { execFileSync } = require('child_process')
+const { Worker, parentPort, workerData } = require('node:worker_threads')
 const {
   assertNoSensitiveEvidence,
   fixtureDigest,
@@ -31,7 +32,7 @@ const {
   maskJavaScriptComments,
   matchBrace,
   resolveRequireFile,
-  parseJavaScript,
+  parseJavaScript: parseSource,
 } = require('../lib/xcx-scan')
 const { readAppRoutes } = require('./build-route-matrix')
 const { CONTRACT: ROAM_REVOKE_CONTRACT } = require('./roam-revocation-evidence')
@@ -1521,6 +1522,16 @@ function callsNamedHelper(source, externalHelperNames, receiverPattern) {
  */
 let commentMaskFallbacks = 0
 function stripJsCommentsKeepStrings(source) {
+  if (!buildCache) return stripComments(source)
+  const masks = buildCache.comments
+  if (masks.has(source)) return masks.get(source)
+  const before = commentMaskFallbacks
+  const masked = stripComments(source)
+  if (before === commentMaskFallbacks) masks.set(source, masked)
+  return masked
+}
+
+function stripComments(source) {
   const text = String(source || '')
   if (!text.includes('//') && !text.includes('/*')) return text
   try {
@@ -1564,9 +1575,16 @@ function successCapabilitiesFor(capabilities) {
 
 function appHelperCalls(source, helperBodies) {
   const body = String(source || '')
-  return [...(helperBodies || new Map()).entries()].filter(([name]) => new RegExp(
-    `(?:\\bapp|\\bgetApp\\(\\))\\.\\s*${name.replace(/[$]/g, '\\$&')}\\s*\\(`,
-  ).test(body))
+  // 先定位所有接收者，再按原 Map 顺序在每个点号后匹配，保留命名空间和 $ 的原规则。
+  const receivers = [...body.matchAll(/(?:\bapp|\bgetApp\(\))\./g)].map(m => m.index + m[0].length)
+  if (!receivers.length) return []
+  return [...(helperBodies || new Map()).entries()].filter(([name]) => {
+    const call = new RegExp(`\\s*${name.replace(/[$]/g, '\\$&')}\\s*\\(`, 'y')
+    return receivers.some(offset => {
+      call.lastIndex = offset
+      return call.test(body)
+    })
+  })
 }
 
 function inferEffectClasses(handlerName, source, appHelperBodies, targets, directSource) {
@@ -1702,7 +1720,7 @@ function parseAttrs(tagSource) {
 function loadFailureEventVisibility(component, tagSource, attrs) {
   const supported = ['components/cy/error/index', 'components/cy/inline-error/index']
   if (!supported.includes(component)) return { excluded: false, condition: null }
-  const template = fs.readFileSync(path.join(ROOT, component + '.wxml'), 'utf8')
+  const template = readSource(path.join(ROOT, component + '.wxml'))
   const blankTemplate = component === supported[0]
     ? template.includes('wx:if="{{loadFailure}}" aria-hidden="true"')
     : template.includes('wx:if="{{!loadFailure}}"')
@@ -1762,7 +1780,7 @@ function moduleFunctionBodies(file) {
   if (moduleFunctionCache.has(file)) return moduleFunctionCache.get(file)
   const out = new Map()
   try {
-    const src = fs.readFileSync(file, 'utf8')
+    const src = readSource(file)
     const masked = maskNonCodeSafely(src)
     // function f(){} / const f = function(){} / const f = (...) => {}
     const re = /(?:^|[\n;])\s*(?:function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:function\s*\*?\s*\(|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>))/g
@@ -1804,7 +1822,7 @@ function expandModuleFunction(file, name, seen, functionBodies) {
 
 // Narrow only proven flat CommonJS namespaces; unresolved exports/aliases keep the conservative full module.
 function namespaceDependencySource(file, aliases, source, inlineExports) {
-  const full = fs.readFileSync(file, 'utf8')
+  const full = readSource(file)
   const code = maskNonCodeSafely(source)
   const called = new Set(inlineExports || [])
   for (const alias of aliases) {
@@ -1820,7 +1838,7 @@ function namespaceDependencySource(file, aliases, source, inlineExports) {
 
 /** Only direct uses of proven named exports narrow the module; callbacks/aliases stay conservative. */
 function namedDependencySource(file, namedImports, source) {
-  const full = fs.readFileSync(file, 'utf8')
+  const full = readSource(file)
   const code = maskNonCodeSafely(source)
   const called = new Set()
   for (const parts of namedImports) {
@@ -1950,10 +1968,10 @@ function requireBindings(src, dir) {
 // the component's explicit methods.X.call(this, ...) delegates; never add the entire 16KB flow.
 function deregisterDelegates(jsFile, slices) {
   if (rel(jsFile) !== 'pages/deregister/components/scene-settings-deregister/index.js') return
-  const component = fs.readFileSync(jsFile, 'utf8')
+  const component = readSource(jsFile)
   if (!/const\s*\{\s*initialData,\s*methods\s*\}\s*=\s*require\(['"]\.\.\/\.\.\/deregister-flow\.js['"]\)/.test(component))
     throw new Error('注销组件共享 owner 导入不再符合已证明合同')
-  const file = path.join(ROOT, 'pages/deregister/deregister-flow.js'), source = fs.readFileSync(file, 'utf8')
+  const file = path.join(ROOT, 'pages/deregister/deregister-flow.js'), source = readSource(file)
   const ast = parseJavaScript(source)
   const declaration = ast.body.flatMap(node => node.type === 'VariableDeclaration' ? node.declarations : [])
     .find(node => node.id.name === 'methods' && node.init && node.init.type === 'ObjectExpression')
@@ -2016,12 +2034,11 @@ function guestLoginReloadBoundary(jsFile, slices) {
   slices.set('_reloadAfterGuestLogin', '_reloadAfterGuestLogin() { /* 登录生命周期整页重读边界,见 guestLoginReloadBoundary */ }')
 }
 
-function handlerSlices(jsFile) {
+function handlerSlices(jsFile, entries = extractOwnHandlerEntries(jsFile)) {
   const sources = new Map()
-  const entries = extractOwnHandlerEntries(jsFile)
   const slices = new Map()
   entries.forEach((entry) => {
-    if (!sources.has(entry.file)) sources.set(entry.file, fs.readFileSync(entry.file, 'utf8'))
+    if (!sources.has(entry.file)) sources.set(entry.file, readSource(entry.file))
     slices.set(entry.name, sources.get(entry.file).slice(entry.start, entry.end))
   })
   deregisterDelegates(jsFile, slices)
@@ -2029,7 +2046,7 @@ function handlerSlices(jsFile) {
   // [B] 把 require 进来的 helper 按「本地名」和「命名空间.成员」塞进同一张表,
   //   展开时就能跟进去;页面自己的同名方法优先(JS 里本来就是它遮蔽 import)。
   try {
-    const src = fs.readFileSync(jsFile, 'utf8')
+    const src = readSource(jsFile)
     const { named, ns } = requireBindings(src, path.dirname(jsFile))
     named.forEach((target, local) => {
       if (slices.has(local)) return
@@ -2062,30 +2079,32 @@ function handlerSlices(jsFile) {
  */
 function expandHandlerBody(handlerName, slices, seen, opts) {
   seen = seen || new Set()
-  if (seen.has(handlerName)) return ''
-  seen.add(handlerName)
-  const raw = slices.get(handlerName) || ''
-  // [A] 找调用点只看代码:注释里写一句 this.foo() 不该把 foo 的能力算到本控件头上。
-  const body = stripJsCommentsKeepStrings(raw)
-  const nested = []
-  const callRe = /\b(?:this|that|self)\.([A-Za-z_$][\w$]*)\s*\(/g
-  let match
-  while ((match = callRe.exec(body))) {
-    if (slices.has(match[1])) nested.push(expandHandlerBody(match[1], slices, seen, opts))
-  }
-  if (opts && opts.modules) {
-    // [B] 裸调用(require 进来的 helper)与命名空间调用(ns.fn)。
-    const bareRe = /(^|[^\w$.])([A-Za-z_$][\w$]*)\s*\(/g
-    while ((match = bareRe.exec(body))) {
-      if (slices.has(match[2])) nested.push(expandHandlerBody(match[2], slices, seen, opts))
+  // 只复用直接调用点，闭包仍从每个入口独立遍历。重复调用留下原来的空行。
+  const modules = opts && opts.modules
+  const calls = buildCache && (modules ? buildCache.capabilityCalls : buildCache.handlerCalls)
+  const parts = []
+  function visit(name) {
+    if (seen.has(name)) {
+      parts.push('')
+      return
     }
-    const nsRe = /\b([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*\(/g
-    while ((match = nsRe.exec(body))) {
-      const key = `${match[1]}.${match[2]}`
-      if (slices.has(key)) nested.push(expandHandlerBody(key, slices, seen, opts))
+    seen.add(name)
+    const raw = slices.get(name) || ''
+    parts.push(raw)
+    let names = calls && calls.get(raw)
+    if (!names) {
+      const body = stripJsCommentsKeepStrings(raw)
+      names = [...body.matchAll(/\b(?:this|that|self)\.([A-Za-z_$][\w$]*)\s*\(/g)].map(m => m[1])
+      if (modules) {
+        for (const m of body.matchAll(/(^|[^\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) names.push(m[2])
+        for (const m of body.matchAll(/\b([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*\(/g)) names.push(m[1] + '.' + m[2])
+      }
+      if (calls) calls.set(raw, names)
     }
+    for (const next of names) if (slices.has(next)) visit(next)
   }
-  return [raw].concat(nested).join('\n')
+  visit(handlerName)
+  return parts.join('\n')
 }
 
 /** 能力探测专用:跟进模块级 helper(见 expandHandlerBody 的告警)。 */
@@ -2140,7 +2159,7 @@ function routeFor(wxmlFile, jsFile, registeredRoutes) {
 function loadRoles() {
   const byRoute = new Map()
   if (!fs.existsSync(ROUTE_MATRIX)) return byRoute
-  const parsed = JSON.parse(fs.readFileSync(ROUTE_MATRIX, 'utf8'))
+  const parsed = JSON.parse(readSource(ROUTE_MATRIX))
   const rows = Array.isArray(parsed) ? parsed : (parsed.rows || parsed.routes || [])
   rows.forEach((row) => {
     if (row.pagePath && row.role && !byRoute.has(row.pagePath)) byRoute.set(row.pagePath, row.role)
@@ -2253,7 +2272,7 @@ function extractTargets(source) {
 }
 
 function appPageRoutes() {
-  const parsed = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'))
+  const parsed = JSON.parse(readSource(path.join(ROOT, 'app.json')))
   const routes = [...(parsed.pages || [])]
   ;(parsed.subPackages || parsed.subpackages || []).forEach((pkg) => {
     ;(pkg.pages || []).forEach((page) => routes.push(`${String(pkg.root || '').replace(/\/$/, '')}/${page}`))
@@ -2325,10 +2344,10 @@ function discoverComponentHosts() {
     .forEach((name) => walk(path.join(ROOT, name)))
   jsonFiles.forEach((file) => {
     let parsed
-    try { parsed = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (_) { return }
+    try { parsed = JSON.parse(readSource(file)) } catch (_) { return }
     const owner = rel(file).replace(/\.json$/, '')
     const wxmlFile = path.join(ROOT, `${owner}.wxml`)
-    const wxmlSource = fs.existsSync(wxmlFile) ? fs.readFileSync(wxmlFile, 'utf8') : ''
+    const wxmlSource = fs.existsSync(wxmlFile) ? readSource(wxmlFile) : ''
     const dependencies = componentHostDependencies(file, parsed, wxmlSource)
     graph.set(owner, dependencies)
   })
@@ -2512,12 +2531,12 @@ function communityRequestPlan(contracts) {
 }
 
 /** Prove the existing Page/Component _request adapter before binding a literal caller URL to its method. */
-function pageRequestContracts(source, jsFile) {
+function pageRequestContracts(source, jsFile, slices) {
   const code = maskNonCodeSafely(source)
   const calls = [...source.matchAll(/\b(?:this|that|self)\._request\s*\(\s*['"](\/api\/[^'"]+)['"]/g)]
     .filter(call => /^(?:this|that|self)\._request/.test(code.slice(call.index)))
   if (!calls.length) return []
-  const wrapper = handlerSlices(jsFile).get('_request')
+  const wrapper = (slices || handlerSlices(jsFile)).get('_request')
   const signature = wrapper && wrapper.match(/^\s*_request\s*\(\s*([A-Za-z_$][\w$]*)[^)]*\)\s*\{/)
   if (!signature) return []
   const masked = maskNonCodeSafely(wrapper)
@@ -2614,7 +2633,7 @@ function deregisterRequestPlan(relative, handler, contracts) {
     requiredBranches: ['success','duplicate-trigger','blocked','consent-error','verification-error','stale-after-consent','apply-blocked','error','timeout','status-error'] }
 }
 
-function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodies) {
+function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodies, slices) {
   const expandedSource = [source].concat(appHelperCalls(source, appHelperBodies).map(([, body]) => body)).join('\n')
   const targets = extractTargets(expandedSource)
   // The helper contains a conditional roam preflight. Resolve only proven
@@ -2653,7 +2672,7 @@ function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodi
       }
     }
   }
-  const fileSource = fs.readFileSync(jsFile, 'utf8')
+  const fileSource = readSource(jsFile)
   if (rel(jsFile) === 'pages/deregister/components/scene-settings-deregister/index.js') {
     const code = maskNonCodeSafely(source)
     for (const call of source.matchAll(/\bsendUiStateRequest\(app,\s*['"](\/api\/[^'"]+)['"],\s*\{/g)) {
@@ -2664,7 +2683,7 @@ function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodi
       targets.apiContracts.push({ url: call[1], method: method[1], auth: 'authenticated', source: 'deregister-ui-state-call' })
     }
   }
-  const pageRequests = pageRequestContracts(source, jsFile)
+  const pageRequests = pageRequestContracts(source, jsFile, slices)
   targets.apis.push(...pageRequests.map(contract => contract.url))
   targets.apiContracts.push(...pageRequests)
   const communityAliases = communityAliasesForSource(fileSource, jsFile)
@@ -2709,7 +2728,7 @@ function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodi
     if (listName === 'nearbyActivityList' || listName === 'upcomingActivityList') targets.apis.push('/api/activity/list')
   }
   const appendDependencyTargets = (scanFile, inlineSource) => {
-    const jsSource = fs.readFileSync(scanFile, 'utf8')
+    const jsSource = readSource(scanFile)
     const dependencies = []
     for (const match of jsSource.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(['"]([^'"]+)['"]\)/g)) {
       dependencies.push({ names: [match[1]], request: match[2] })
@@ -2741,7 +2760,7 @@ function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodi
       if (['subpackageMember/utils/user-invoice.js', 'subpackageMember/invoice/base.js'].includes(dependency)
           && /^subpackageMember\/invoice(?:-[a-z-]+)?\/index\.js$/.test(rel(scanFile))) {
         // Resolve the page's finite dispatch arguments instead of importing every invoice write.
-        const adapter = fs.readFileSync(path.join(ROOT, 'subpackageMember/utils/user-invoice.js'), 'utf8')
+        const adapter = readSource(path.join(ROOT, 'subpackageMember/utils/user-invoice.js'))
         const endpoints = new Map([...adapter.matchAll(/case '([^']+)':[^\n]+url: '([^']+)'/g)].map(match => [match[1], match[2]]))
         for (const call of expandedSource.matchAll(/this\.(?:read|mutate)\(\s*'([^']+)'|invoice\.send\(\s*app,\s*'([^']+)'/g)) {
           if (!/^(?:this|invoice)\./.test(maskNonCodeSafely(expandedSource).slice(call.index))) continue
@@ -2761,7 +2780,7 @@ function extractHandlerTargets(source, jsFile, handlerName, attrs, appHelperBodi
       }
       if (dependency === 'utils/verification-scan.js' && namedImports && namedImports.length === 1
           && namedImports[0][0] === 'DYN_TTL_MS') {
-        const dependencySource = fs.readFileSync(path.join(ROOT, dependency), 'utf8')
+        const dependencySource = readSource(path.join(ROOT, dependency))
         const ast = parseJavaScript(dependencySource)
         const ttl = ast.body.find(node => node.type === 'VariableDeclaration' && node.kind === 'const'
           && node.declarations.length === 1 && node.declarations[0].id.name === 'DYN_TTL_MS'
@@ -2910,7 +2929,7 @@ function recoveryInstanceTargets(dependency, scanFile, expandedSource, targets) 
   // 只有本页 domain 全是字面量、且只以 this._recovery.<方法>( 静态调用时才按方法取端点；
   // 动态 domain 或 this._recovery[…] 动态调用仍走下面的整份依赖保守扫描。
   if (/(^|\/)shared\/utils\/team-event-command\.js$/.test(dependency)) { // 2026-12-09 主包瘦身:活动 / 队伍 / 漫游各一份副本
-    const rawSource = fs.readFileSync(scanFile, 'utf8')
+    const rawSource = readSource(scanFile)
     const pageSource = maskNonCodeSafely(rawSource)
     const domainExprs = [...rawSource.matchAll(/\bcreateRecovery\(\s*\{[^}]*?\bdomain\s*:\s*([^,}]+)/g)].map(match => match[1].trim())
     // domain 只接受字面量，或「条件 ? 字面量 : 字面量」(两者都列，宿主属性决定实际一条)。
@@ -2967,8 +2986,45 @@ function recoveryInstanceTargets(dependency, scanFile, expandedSource, targets) 
   return false
 }
 
-function buildLedger() {
+// 同一次同步构建共享只读输入。独立调用与下一次构建都要重新读盘。
+let buildCache
+function readSource(file) {
+  if (!buildCache) return fs.readFileSync(file, 'utf8')
+  const files = buildCache.files
+  if (!files.has(file)) files.set(file, fs.readFileSync(file, 'utf8'))
+  return files.get(file)
+}
+
+function parseJavaScript(source) {
+  if (!buildCache) return parseSource(source)
+  const trees = buildCache.trees
+  if (!trees.has(source)) trees.set(source, parseSource(source))
+  return trees.get(source)
+}
+
+function withBuildCache(run) {
   nonCodeMasks.clear()
+  moduleFunctionCache.clear()
+  serverApiContractCache = null
+  buildCache = {
+    files: new Map(), trees: new Map(), comments: new Map(),
+    handlerCalls: new Map(), capabilityCalls: new Map(),
+  }
+  try {
+    return run()
+  } finally {
+    buildCache = null
+    nonCodeMasks.clear()
+    moduleFunctionCache.clear()
+    serverApiContractCache = null
+  }
+}
+
+function buildLedger() {
+  return withBuildCache(() => collectLedger(false))
+}
+
+function collectLedger(parallel) {
   const roles = loadRoles()
   const registeredRoutes = new Set(readAppRoutes().map((route) => route.pagePath))
   const { map } = buildJsToWxmlMap(ROOT)
@@ -2977,16 +3033,45 @@ function buildLedger() {
   const externalHelperNames = discoverExternalHelperNames([appFile])
   const appHelperBodies = discoverAppHelperBodies(appFile)
   const componentHosts = discoverComponentHosts()
-  const controls = []
+  const context = { roles, registeredRoutes, externalHelperNames, appHelperBodies, componentHosts }
+  const owners = [...map.entries()].sort(([a], [b]) => rel(a).localeCompare(rel(b)))
+  if (!parallel || owners.length < 2) return formatLedger(scanOwners(owners, context))
 
-  ;[...map.entries()].sort(([a], [b]) => rel(a).localeCompare(rel(b))).forEach(([jsFile, wxmlFiles]) => {
+  // 同一 JS 的所有模板共享切片。把模板最多的一组交给一个线程，主线程处理其余组。
+  const index = owners.reduce((best, owner, i) => owner[1].length > owners[best][1].length ? i : best, 0)
+  const worker = new Worker(__filename, {
+    workerData: { ledgerOwner: owners[index], context, contracts: serverApiContracts() },
+  })
+  let before, after
+  const result = new Promise((resolve, reject) => {
+    let controls
+    worker.once('message', rows => { controls = rows })
+    worker.once('error', reject)
+    worker.once('exit', code => {
+      if (code || !Array.isArray(controls)) reject(new Error('台账子线程未完成扫描，退出码 ' + code))
+      else resolve(controls)
+    })
+    try {
+      before = scanOwners(owners.slice(0, index), context)
+      after = scanOwners(owners.slice(index + 1), context)
+    } catch (error) {
+      worker.terminate()
+      reject(error)
+    }
+  })
+  return result.then(rows => formatLedger(before.concat(rows, after)))
+}
+
+function scanOwners(owners, { roles, registeredRoutes, externalHelperNames, appHelperBodies, componentHosts }) {
+  const controls = []
+  owners.forEach(([jsFile, wxmlFiles]) => {
     const handlerEntries = extractOwnHandlerEntries(jsFile)
     const handlerSources = new Map(handlerEntries.map((entry) => [entry.name, `${rel(entry.file || jsFile)}:${entry.line}`]))
-    const slices = handlerSlices(jsFile)
+    const slices = handlerSlices(jsFile, handlerEntries)
     const ownerJson = jsFile.replace(/\.js$/, '.json')
-    const ownerConfig = fs.existsSync(ownerJson) ? JSON.parse(fs.readFileSync(ownerJson, 'utf8')) : {}
+    const ownerConfig = fs.existsSync(ownerJson) ? JSON.parse(readSource(ownerJson)) : {}
     wxmlFiles.slice().sort().forEach((wxmlFile) => {
-      const source = fs.readFileSync(wxmlFile, 'utf8')
+      const source = readSource(wxmlFile)
       const tags = scanTags(source)
       const route = routeFor(wxmlFile, jsFile, registeredRoutes)
       if (!route.startsWith('component:') && !roles.has(route)) {
@@ -3015,7 +3100,7 @@ function buildLedger() {
           .filter((variant) => !variant.events || variant.events.includes(binding.attrName))
         variants.forEach((variant) => {
         const body = expandHandlerBody(variant.sourceHandler || variant.handler, slices)
-        const targets = extractHandlerTargets(body, jsFile, variant.handler, attrs, appHelperBodies)
+        const targets = extractHandlerTargets(body, jsFile, variant.handler, attrs, appHelperBodies, slices)
         if (variant.apis) {
           const allowed = new Set(variant.apis)
           const serverContracts = serverApiContracts()
@@ -3199,8 +3284,11 @@ function buildLedger() {
     })
   })
 
+  return controls
+}
+
+function formatLedger(controls) {
   controls.sort((a, b) => a.id.localeCompare(b.id))
-  nonCodeMasks.clear()
   return {
     schemaVersion: 7,
     generatedBy: 'scripts/uiaudit/build-action-ledger.js --write',
@@ -3210,8 +3298,9 @@ function buildLedger() {
   }
 }
 
-function serialized() {
-  return JSON.stringify(buildLedger(), null, 2) + '\n'
+async function serialized() {
+  const ledger = await withBuildCache(() => collectLedger(true))
+  return JSON.stringify(ledger, null, 2) + '\n'
 }
 
 function resolveSourceDependency(fromRelative, request, extensions) {
@@ -3986,9 +4075,9 @@ function selfTest() {
   return 1
 }
 
-function main() {
+async function main() {
   if (process.argv.includes('--selftest')) return selfTest()
-  const current = serialized()
+  const current = await serialized()
   if (process.argv.includes('--write')) {
     fs.writeFileSync(OUTPUT, current)
     console.log(`ACTION-LEDGER WRITE PASS: ${JSON.parse(current).controlCount} controls`)
@@ -4014,7 +4103,19 @@ function main() {
   return 0
 }
 
-if (require.main === module) process.exitCode = main()
+if (require.main === module) {
+  if (parentPort && workerData?.ledgerOwner) {
+    parentPort.postMessage(withBuildCache(() => {
+      serverApiContractCache = workerData.contracts
+      return scanOwners([workerData.ledgerOwner], workerData.context)
+    }))
+  } else {
+    main().then(code => { process.exitCode = code }, error => {
+      console.error(error)
+      process.exitCode = 1
+    })
+  }
+}
 
 module.exports = {
   namespaceDependencySource,
