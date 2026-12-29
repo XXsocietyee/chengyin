@@ -18,7 +18,7 @@
 .tb-total-unit, .sc-r.is-wait .sc-r__v { font-weight: 400; }
 .tb-meter{height:var(--cy-space-1);background:var(--cy-comp-sheet-player-divider);margin:var(--cy-space-3) 0}
 .tb-meter-fill{height:100%;max-width:100%}
-.tb-row + .tb-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
+.tb-detail-row + .tb-detail-row, .tb-row + .tb-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
 .tb-avatar, .tb-number { flex: none; width: var(--cy-space-8); }
 .tb-avatar{height:var(--cy-space-8)}
 .ks__hk, .ks__c, .ks__t, .tb-copy, .tb-button--flex, .ch-name, .hl__btn, .gp2__title, .gp2__opt-v, .gp2__neterr-t, .finish-route-recommendation__body, .fx-meta__row .fx-meta__l, .fx-hero__hdr-c, .fx-hero__li-t, .fx-shop__c, .fx-shop__addr, .fx-perk__c, .fx-npc__inp, .fx-npc__input { flex: 1; min-width: 0; }
@@ -30,7 +30,7 @@
 .tb-outcome .tb-heading{margin-bottom:0}
 .tb-heading{margin-bottom:var(--cy-space-2)}
 .tb-button, .flow-legtoggle, .fx-npc__inp { padding: 0 var(--cy-space-4); }
-.tb-button{min-height:var(--cy-btn-h)}
+.tb-number, .tb-button{min-height:var(--cy-btn-h)}
 .tb-button, .tb-check { background: var(--cy-comp-sheet-player-text); color: var(--cy-comp-sheet-player-page); }
 .tb-button--small{min-height:var(--cy-space-6);padding:var(--cy-space-1) var(--cy-space-3);flex:none;max-width:45%}
 .tb-button--primary{width:100%;min-height:var(--cy-btn-h)}
@@ -43,9 +43,7 @@
 .tb-detail-row{gap:var(--cy-space-4);min-width:0}
 .tb-detail-row>text:first-child{color:var(--cy-comp-sheet-player-muted);flex:1;min-width:0}
 .tb-detail-row>text:last-child{max-width:60%;text-align:right;overflow-wrap:anywhere}
-.tb-detail-row + .tb-detail-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
 .tb-check{width:var(--cy-space-4);height:var(--cy-space-4)}
-.tb-number{min-height:var(--cy-btn-h)}
 .tb-warning{color:var(--cy-color-status-warning)}
 /* V3-21:物品图直接放,不再垫一块灰底(透明底的物品图会露出灰方块) */
 image.tb-avatar{background:transparent}
@@ -57,8 +55,7 @@ image.tb-avatar{background:transparent}
 .ks__hk, .ch-hd, .flow-brief__s, .fx-lhd { display: flex; align-items: baseline; }
 .ch-hd { padding: var(--cy-space-2) 0 var(--cy-space-3); }
 .ch-title { font-size: var(--cy-font-subtitle); font-weight: 800; color: var(--cy-comp-sheet-role-text); }
-.theme-story-hud, .hud2-line, .ch-free { color: var(--cy-comp-sheet-role-text-secondary); }
-.ch-free { font-size: var(--cy-font-label); }
+.ch-empty, .theme-story-hud, .hud2-line, .ch-free { color: var(--cy-comp-sheet-role-text-secondary); }
 .ch-row, .ch-confirm { border-top: 1rpx solid var(--cy-comp-sheet-role-divider); }
 .ch-row { display: flex; align-items: center; min-height: 96rpx; }
 .ch-name, .ch-content { font-size: var(--cy-font-body); color: var(--cy-comp-sheet-role-text); }
@@ -73,9 +70,8 @@ image.tb-avatar{background:transparent}
 .ch-actions, .fx-msg--me, .pref-consent__acts { justify-content: flex-end; }
 .ch-danger { background: var(--cy-danger); color: var(--cy-text-inverse); }
 .ch-err { padding-top: var(--cy-space-2); color: var(--cy-danger); }
-.ch-err, .ch-empty, .fx-tile__lock { font-size: var(--cy-font-label); }
+.ch-free, .ch-err, .ch-empty, .fx-tile__lock { font-size: var(--cy-font-label); }
 .ch-empty, .gmod__node { padding: var(--cy-space-4) 0; }
-.ch-empty { color: var(--cy-comp-sheet-role-text-secondary); }
 /* V3-16:装载一格一块(原型 v103-slots,业主「上面有格」);没有物品时下面是同一张底的空态 */
 .tb-close + .ch-hd{margin-top:calc(-1 * var(--cy-btn-h));min-height:var(--cy-btn-h);align-items:center;padding-right:calc(var(--cy-btn-h) + var(--cy-space-3))} /* a1-v3-21 关闭在右上角,标题同一行 */
 

@@ -1,11 +1,10 @@
 // 故事流顶栏(2026-10-30 业主定稿原型 claude.ai/artifact/KaK7pWb3P2XeSkxs6oc2rh):
 //   左上角两种显示 —— 罗盘 / 地图(GTA III 式雷达:人在正中、地图随朝向转、北针在边上、下一站超出范围钉在边上);
-//     罗盘点一下切地图,地图点一下进大地图(openStoryMap),右下角收回罗盘;选过的显示记在本机。
+//     罗盘点一下切地图,地图点一下进大地图(openStoryMap),右下角收回罗盘;每局从罗盘开始。
 //   右上角:背包(打开既有的定稿背包,不改它)、案件册(主题有内容才出现)、游玩工具。
 //   「…」里新增「各站奖励」:本主题各站的奖励与领取状态。
 // 新接口:GET /api/play/journey/casebook、GET /api/play/journey/backpack(后端早已有,小程序此前没有入口)。
 
-const NAV_KEY = 'cy_play_nav_mode';     // 'compass' | 'map'
 const RIM_METERS = 150;                 // 雷达半径大约覆盖的距离(地图 scale 16 时),下一站更远就钉在边上
 const FAR_METERS = 30000;               // 人离下一站这么远(在家先看、外地打开):圆里以下一站为中心,不然是一片没有路的底
 const HEADING_STEP = 4;                 // 朝向变化小于这个角度不 setData
@@ -165,4 +164,4 @@ function methods(req) {
   return api;
 }
 
-module.exports = { data, methods, rimPointer, bearing, meters, NAV_KEY, RIM_METERS };
+module.exports = { data, methods, rimPointer, bearing, meters, RIM_METERS };

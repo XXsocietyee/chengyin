@@ -179,7 +179,7 @@ function create(page) {
     const near = await beside(pic.canvas)
     if (gone()) return
     // 玩家已经点了在等就不先跑故事页的代码（新装第一次点跑得久，过了 HOLD 会退成短版、进场整段不演）：飞到停下来的地方再跑
-    if (!wait && has('play') && has('run')) { await warm(() => (wait ? Promise.reject(new Error(R.OFF)) : let_())).catch((e) => { if (!wait) throw e }); if (gone()) return }
+    if (!wait && has('play')) warm(() => (gone() || wait || lift || game ? Promise.reject(new Error(R.OFF)) : let_())).catch(() => {})
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
     ready.draw(home ? kit.HAND : 0, now())
@@ -229,14 +229,17 @@ function create(page) {
   /** 画布换不上来：收掉它，这一下照短版进 */
   function missed(url, fall, id, by) { stay(); if (valid(id)) short(url, fall, by) }
   function act(o) {
-    let heat = null, ask = null, bad = false
-    /** 故事页能换过去了没有：分包到了、代码也跑好了。走到快停下来的地方才跑代码，飞着的时候不抢它的时间 */
+    let heatBy = 0, ask = null, bad = false
+    // 正文包到就能交接。骰子和局状态在后半段并行等；预热只借转场的时间。
     const ready = (t) => {
-      if (has('play') && has('run')) {
-        if (!heat && !A.warmed && t > shown.kit.STAY - 400) heat = warm(() => new Promise((f) => raf(f)))
-        return A.warmed
+      if (has('play')) {
+        if (!heatBy && !A.warmed && t > shown.kit.STAY - 400) {
+          heatBy = Math.min(o.by, now() + DISSOLVE)
+          warm(() => new Promise((f) => raf(f))).catch(() => {})
+        }
+        return A.warmed || !!heatBy && now() >= heatBy
       }
-      if (!ask) ask = Promise.all([pack('run'), pack('play')]).then(() => { ask = null })   // 没取到就接着再取
+      if (!ask) ask = pack('play').then(() => { ask = null })
       if (now() > o.by && game && !bad) { bad = true; game.back() }   // 一直没到：票飞回原处
       return false
     }
