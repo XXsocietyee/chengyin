@@ -38,7 +38,7 @@ function mount(props, opts) {
   Object.assign(inst, def.methods); inst._autoplay = false; inst._sp = Promise.resolve({ bake: () => '' }); inst._fxDone = true;
   const si = global.setInterval; global.setInterval = () => 0;
   try { def.lifetimes.attached.call(inst); } finally { global.setInterval = si; }
-  return { inst, sets, styles, animated };
+  return { inst, sets, styles, animated, detach: () => def.lifetimes.detached.call(inst) };
 }
 
 /** 虚拟时钟跑完整段飞越(每拍推进 ms),返回飞行中写过 cam / mvars 的次数 */
@@ -152,4 +152,51 @@ test('fly-sky.js:worklet 函数带指令;at / proj 与 route-fly.js 同式', () 
   const c = { tilt: 50, rot: 0.7, s: 1.4, x: 300, y: 200 }; const q = { x: 340, y: 180 };
   const a = FS.proj([c.tilt, c.rot, c.s, c.x, c.y], q.x, q.y, [390, 844, 0.6]); const b = RF.project(c, q, 390, 844, 0.6);
   assert.ok(Math.abs(a[0] - b.x) < 1e-9 && Math.abs(a[1] - b.y) < 1e-9);
+});
+
+const flyEvents = read('pages/playkit/components/route-fly/index.wxml').match(/class="m3__img"[^>]*bindload="(\w+)" binderror="(\w+)"/);
+for (const renderer of ['skyline', 'webview']) {
+  test(renderer + ' 飞越途中卸载：原有相机和标记都停掉', () => {
+    const W = fakeWorklet(), cleared = [];
+    const m = mount({ layout: RF.layoutFromManifest(MAN) }, { renderer, worklet: W.api, animate: true });
+    m.inst.clearAnimation = s => cleared.push(s);
+    m.inst.play();
+    assert.ok(m.inst._anim);
+    m.detach();
+    if (renderer === 'skyline') {
+      assert.equal(W.log.cancel, 1);
+      assert.equal(m.inst._wk, null);
+    } else {
+      assert.ok(m.animated.length > 0);
+      for (const sel of m.animated) assert.ok(cleared.includes(sel), sel);
+    }
+    assert.ok(!m.inst._timer && !m.inst._anim);
+  });
+}
+for (const event of flyEvents.slice(1)) {
+  test('飞越卸载以后才收到 ' + event + ' 不得重启取图或动画', () => {
+    const W = fakeWorklet();
+    const m = mount({ layout: RF.layoutFromManifest(MAN), img: 'wxfile://fly.jpg' }, { renderer: 'skyline', worklet: W.api });
+    m.inst.play();
+    assert.ok(m.inst._timer && !m.inst._begun);
+    m.detach();
+    const n = m.sets.length;
+    try {
+      m.inst[event]();
+      assert.equal(W.log.timing.length, 0);
+      assert.equal(m.sets.length, n);
+      assert.ok(!m.inst._timer);
+    } finally { clearTimeout(m.inst._timer); }
+  });
+}
+
+test('卸载后才拿到街图模块不再烘图', async () => {
+  const W = fakeWorklet();
+  const m = mount({ layout: RF.layoutFromManifest(MAN) }, { renderer: 'skyline', worklet: W.api });
+  let baked = 0;
+  m.inst._sp = Promise.resolve({ bake: () => { baked++; return 'late'; } });
+  m.inst._street();
+  m.detach();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(baked, 0);
 });
