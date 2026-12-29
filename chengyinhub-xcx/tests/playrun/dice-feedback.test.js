@@ -64,6 +64,22 @@ test('认了还在等回话，收到同一掷已补够的最终状态，不能�
   assert.deepEqual(x.sent.map(a => a.type), ['accept']);
 });
 
+test('开局分点熄光后收走大骰，不打断已经开始的幸运预览', async () => {
+  for (const gl of [true, false]) for (const early of [false, true]) {
+    const x = rig({ kind: 'first', run: run({ phase: 'START' }), gl });
+    const b = x.s.die.flat || x.s.die.body;
+    x.s.cue('die', 'smash', [{ dim: true }]);
+    if (!early) {
+      await x.go(400);
+      assert.equal(b.visible, false);
+    }
+    x.s.cue('die', 'preview', [4]);
+    await x.go(300);
+    assert.equal(b.visible, true);
+    x.free();
+  }
+});
+
 test('L1-081 重新进分点，拖动和点加共用原骰子，连续改幸运以最后一次为准', async () => {
   for (const opt of [{}, { gl: false }, { reduced: true }]) {
     const r = run({ n: 14 }), x = rig({ kind: 'first', run: r, ...opt });

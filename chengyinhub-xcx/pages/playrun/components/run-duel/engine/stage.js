@@ -236,8 +236,10 @@ function createStage({ canvas: initial, ...o }) {
       smash(options) {
         if (broke) return;
         broke = true; lamp.off(); if (past) past.leave(120, true);
-        if (options && options.dim) die.heat(0);
-        else show(die, false);
+        if (options && options.dim) {
+          die.heat(0);
+          later(170, () => { if (!peek) show(die, false); });
+        } else show(die, false);
       },
       face(t, q) { ui.take(); face1 = t; return die.face(t, q); },
       /* 台上的那颗缩到幸运上方。只换一次投影，连续拨动接着上一次转。 */
