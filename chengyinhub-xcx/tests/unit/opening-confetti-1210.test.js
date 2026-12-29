@@ -130,3 +130,43 @@ test('组件:拉回全线结束(tweenEnd)那一帧放,在路线卡之前', () =>
   const pkg = JSON.parse(read('package.json'))
   assert.ok(!Object.keys(Object.assign({}, pkg.dependencies, pkg.devDependencies)).some((k) => /confetti/i.test(k)), '不引 canvas-confetti')
 })
+
+for (const exit of ['放完', '中途走', '量框晚到']) test('路线卡彩纸还掉画布和帧回调：' + exit, t => {
+  const { def, inst } = loadRouteFly()
+  const ctx = fakeCtx()
+  let query, next, cancelled, now = 0
+  t.mock.method(Date, 'now', () => now)
+  const cv = {
+    width: 1, height: 1, getContext: () => ctx,
+    requestAnimationFrame(f) { next = f; return 7 },
+    cancelAnimationFrame(k) { cancelled = k }
+  }
+  const other = inst.createSelectorQuery
+  inst.createSelectorQuery = () => ({
+    select: key => key === '#flyFx' ? { fields: () => ({ exec(f) { query = () => f([{ node: cv, width: 390, height: 844 }]) } }) } : other().select(key)
+  })
+  def.observers.cardOn.call(inst, true)
+  const leave = () => def.lifetimes.detached.call(inst)
+  if (exit === '量框晚到') {
+    leave()
+    const count = inst.sets.length
+    query()
+    assert.equal(inst.sets.length, count)
+    assert.equal(next, undefined)
+  } else {
+    query()
+    assert.deepEqual([cv.width, cv.height], [780, 1688])
+    now = 10000
+    if (exit === '放完') {
+      next()
+      assert.equal(inst.data.fx, false)
+    } else {
+      leave()
+      assert.equal(cancelled, 7)
+      const count = inst.sets.length
+      next()
+      assert.equal(inst.sets.length, count)
+    }
+  }
+  assert.deepEqual([cv.width, cv.height], [1, 1])
+})
