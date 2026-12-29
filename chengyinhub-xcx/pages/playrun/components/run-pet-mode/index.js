@@ -312,8 +312,12 @@ Component({
       await this.tell('to', HOME[this.data.mode], { land: 1, max: 22, tol: 1.65 });   // 离家门口还有一格半就停下举起来，照网页；再远一点 brain 会当它没到家
       if (!live()) return; this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
     },
-    /* 刨到的那块举在手边，不和头顶的气泡叠在一起 */
-    onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
+    /* 回到脚下的位置时可能还在跳，收下的圆钮要对准落地后的零件。 */
+    onHead() {
+      if (!this.data.held) return;
+      const p = space.toScreen(this.view(), this.tell('at') || HOME.free);
+      this.setData({ 'held.st': 'transform:translate3d(' + n1(p.x - 33) + 'px,' + n1(p.y - p.tall * (1.12 + .5 / this.cam().pu) - 33) + 'px,0)' });
+    },
     body() { const b = this.tell('box'); if (b && b.h) return b; const end = this.data.face === 'end', c = end ? this.cam() : C.make(this.w, this.h, this.data.mode), p = this.tell('at') || (end ? { x: 0, near: 1 } : HOME.free), t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
     take() {
       const l = this.leg(); if (this.bg || !this.data.held || !l) return;
@@ -680,7 +684,8 @@ Component({
        this.tell('put', { x: 0, near: 1.01 });   // 原型 near2：Y(.97)
 
       sound.play(win ? 'petWin' : 'petLoss');
-      if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer'); this.tell('hop', 3); this.fireFeel('cheer'); } else this.tell('act', 'sad');   // 网页在玩完那一屏一直做着，不回待机
+      // 星空重力小，举纸时轻跳，850 ms 落章时别把纸顶进天幕。
+      if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer'); this.tell('hop', paper && this.ground === 'stardust' ? 0 : 3); this.fireFeel('cheer'); } else this.tell('act', 'sad');   // 网页在玩完那一屏一直做着，不回待机
       this.scene(); if (paper) { this.seal = k.now(); if (this.src('c:' + l.carry)) this.stamp(); }
       if (paper) k.after(late ? 850 : 0, () => {
         if (this.job !== id) return;
@@ -692,7 +697,7 @@ Component({
     /* 等服务器回话：久了能再点一次，回来了才演；人不在那一屏了就在上面飘一下 */
     pay(r) {
       this.rw = r.mem; if (r.send) { this.fireAct('pet.play', r.send); const k = this.rw.cur; this.k.after(R.LATE, () => this.pay(R.late(this.rw, k))); }
-      const g = r.got, end = this.data.face === 'end'; if (g && g.text) { this.fireFeel('win'); if (!end || this.k.now() - (this.overAt || 0) > 900) this.tell('hop', 2); /* 赢了那三下还没跳完就不打断 */ if (!end || !R.view(this.rw)) this.tip(g.text); }
+      const g = r.got, end = this.data.face === 'end'; if (g && g.text) { this.fireFeel('win'); if (!end || (this.k.now() - (this.overAt || 0) > 900 && !(this.seal && this.ground === 'stardust'))) this.tell('hop', 2); /* 星空举着章时，迟到的奖励不再把它顶上去 */ if (!end || !R.view(this.rw)) this.tip(g.text); }
       const gift = end ? R.view(this.rw) : null, got = gift && gift.st === 'done' && !(this.data.gift && this.data.gift.st === 'done'); this.setData({ gift, bump: false });
       if (got && !this.data.reduced) this.soon(() => { this.setData({ bump: true }); this.k.after(200, () => this.setData({ bump: false })); });
     },
