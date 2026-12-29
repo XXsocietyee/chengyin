@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const E = path.join(__dirname, '../../subpackagePass/enter')
 const tick = async () => { for (let i = 0; i < 4; i += 1) await new Promise((f) => setImmediate(f)) }
 
-function world(t) {
+function world(t, missing) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
   const seen = []
   const cv = () => ({ width: 1, height: 1, getContext: () => gl, requestAnimationFrame: (f) => setTimeout(f, 16), drawImage() {} })
@@ -12,9 +12,9 @@ function world(t) {
   const gl = new Proxy({}, { get: () => () => ({}) })
   const make = () => ({ width: 1, height: 1, getContext: () => two })
   const R = require(path.join(E, 'run.js'))
-  const fakeRun = Object.assign({}, R, { has: () => true, kit: () => ({ HAND: 100, STAY: 50, front: async () => ({ draw() {}, off() {} }) }), play: () => { seen.push('飞'); return { stop() {}, back() {}, fast() {} } } })
+  const fakeRun = Object.assign({}, R, { has: () => true, kit: () => ({ HAND: 100, STAY: 50, front: async () => ({ draw() {}, off() {} }) }), play: o => { seen.push('飞'); seen.ready = o.ready; return { stop() {}, back() {}, fast() {} } } })
   // 故事页的代码：每一份跑 9 毫秒（用真时钟垫），一次只能跑一份
-  const ahead = { pack: async () => true, has: () => true, warm: async (rest) => { for (let i = 0; i < 40; i += 1) { await rest(); seen.push('码') } }, warmed: false }
+  const ahead = { pack: async () => true, has: name => name !== missing, warm: async (rest) => { if (missing) return new Promise(() => {}); for (let i = 0; i < 40; i += 1) { await rest(); seen.push('码') } }, warmed: false }
   const fake = { './run.js': fakeRun, './ahead.js': ahead, './stuff.js': { early() {}, palOf: () => 'default', stuff: async () => ({}) }, './page-shot.js': { MOST: 1365, shot: async () => ({ canvas: cv(), boxes: [{ x: 0, y: 0, w: 10, h: 10 }] }) }, './sides.js': { cut: () => cv() }, './hand.js': { create: () => ({ stop() {}, tilt() {}, touch: {} }) }, '../../utils/pet-choice.js': { current: () => 'peng' } }
   const was = [global.wx, global.getApp]; t.after(() => { [global.wx, global.getApp] = was })
   global.getApp = () => ({ globalData: {} })
@@ -26,6 +26,23 @@ function world(t) {
   const page = { data: { ticketList: [{ wKey: 'a', id: 1, wEnter: 'PAPER', wLook: '{}', ownerId: 1 }], currentSwiperTicket: 0, glassOn: true, glassWant: true, navTop: 0, navH: 0 }, _glass: { dpr: 1 }, setData(o, f) { Object.assign(this.data, o); if (f) f() }, _enterLift() {}, _enterBar() {}, _enterDrop: () => Promise.resolve() }
   return { seen, page, W: m.exports.create(page), go: async (ms) => { for (let n = 0; n < ms; n += 16) { t.mock.timers.tick(16); await tick() } } }
 }
+
+for (const missing of ['run', 'warm', 'play']) test('飞到交接前只需要正文包：挂住的是 ' + missing, async t => {
+  const w = world(t, missing)
+  w.W.go('/play', () => assert.fail('不应退到普通开页'))
+  await w.go(1200)
+  w.seen.ready(50)
+  await w.go(1000)
+  assert.equal(w.seen.ready(50), missing !== 'play')
+})
+
+test('空闲预热不回话也能按开始，完整进场照演', async t => {
+  const w = world(t, 'warm')
+  w.W.arm(); await w.go(1500)
+  w.W.go('/play', () => assert.fail('不应退到普通开页'))
+  await w.go(500)
+  assert.equal(w.seen[0], '飞')
+})
 
 test('点了在等：备好就飞，故事页的代码不挡在起飞前面', async (t) => {
   const w = world(t)

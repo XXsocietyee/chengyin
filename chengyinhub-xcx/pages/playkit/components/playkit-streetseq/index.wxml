@@ -52,7 +52,7 @@
       </view>
       <view wx:if="{{art && sensor && trail.length < k.length}}" class="dk__acts">
         <view class="sbtn2 {{holding || !dir || walking || cooldownLeft ? 'sbtn2--off' : ''}}"
-              bindtouchstart="onHold" bindtouchend="onRelease" bindtouchcancel="onRelease" hover-class="dk--on" hover-start-time="0"
+              bindtouchstart="onHold" bindtouchmove="onRelease" bindtouchend="onRelease" bindtouchcancel="onRelease" hover-class="dk--on" hover-start-time="0"
               aria-role="button" aria-disabled="{{!dir || walking || !!cooldownLeft}}" aria-label="按住记下">按住记下</view>
         <view class="sbtn2" wx:if="{{k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" hover-start-time="0" aria-role="button" aria-label="改用点选">改用点选</view>
       </view>

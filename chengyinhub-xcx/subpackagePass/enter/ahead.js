@@ -9,13 +9,19 @@ const PACKS = {
   warm: () => require.async('../../pages/play/utils/warm.js'),
   run: () => require.async('../../pages/playrun/entry.js'),
 }
-const asked = {}, here = {}
+const asked = {}, here = {}, started = {}
+const STALE = 20000   // 与票夹等分包的时限相同；平台一直不回调，下次点击也要能重新取
 
 /** 取一个分包 → Promise<到了没有>。到了的、正在取的不再取，没取到的下次再问会重新取 */
 function pack(name) {
-  if (asked[name]) return asked[name]
+  if (asked[name] && (here[name] || Date.now() - started[name] < STALE)) return asked[name]
+  started[name] = Date.now()
   const one = () => { try { return PACKS[name]() } catch (e) { return Promise.reject(e) } }
-  return (asked[name] = one().catch(() => new Promise((f) => setTimeout(f, RETRY)).then(one)).then(() => (here[name] = true), () => { asked[name] = null; return false }))
+  const job = one().catch(() => new Promise((f) => setTimeout(f, RETRY)).then(one)).then(() => (here[name] = true), () => {
+    if (asked[name] === job) asked[name] = null
+    return false
+  })
+  return (asked[name] = job)
 }
 /** 故事页的代码先跑好，一次最多占 SLICE 毫秒，rest() 让一帧。跑过的不再跑；哪一份抛错都不管，进了故事页它自己会报 */
 let todo = null, warmed = false

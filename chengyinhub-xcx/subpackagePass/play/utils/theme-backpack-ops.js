@@ -1,15 +1,51 @@
 'use strict';
-// Late-used theme-backpack refresh / command / gameplay / chapter actions loaded on demand from playkit.
+// Late-used theme-backpack refresh / command / gameplay / chapter actions loaded on demand from subpackagePass.
 const toast = require('../../../utils/toast.js');
+
+function thoughtRowSignature(route) {
+  try { return JSON.stringify((route && route.thoughts) || []); }
+  catch (e) { return ''; }
+}
+function paintsThoughtRows(patch) {
+  if (!patch || typeof patch !== 'object') return false;
+  return Object.keys(patch).some((key) => key === 'chapterParas' || key === 'chapStory.lines'
+    || key.indexOf('chapterParas[') === 0 || key.indexOf('chapStory.lines[') === 0 || key.indexOf('chapStory.lines.') === 0);
+}
+
+const GAIN_LOOK = 300;   // 别的还在演,隔这么久再看一眼
+const GAIN_MS = 3200;   // 一张「获得」小卡停 2.6 秒再滑走,下一张等它走完
+
+function refreshBagRoute(p, bag) {
+  return (!bag || bag.current()) && p.refreshRouteState();
+}
+
+function collectPickedIds(page, opts) {
+  const ids = new Set();
+  const add = (val) => {
+    if (val instanceof Set) val.forEach(add);
+    else if (Array.isArray(val)) val.forEach(add);
+    else if (val != null && String(val).trim() !== '') ids.add(String(val).trim());
+  };
+  if (page) {
+    add(page._storyPickedIds);
+    const road = page._roadPickupState;
+    if (road && typeof road === 'object') {
+      add(road.storyPickedIds);
+      if (road.carrying && road.carrying.id != null) add(road.carrying.id);
+      if (Array.isArray(road.bag)) road.bag.forEach((x) => { if (x && x.id != null) add(x.id); });
+    }
+  }
+  if (opts && opts.pickedIds) add(opts.pickedIds);
+  return ids;
+}
 
 function methods(deps) {
   const {
     req, bagOwner, inventory, needsInventory, bagSession, bagId, bagReads, retainBag,
-    refreshBagRoute, tabsForPage, collectPickedIds, pickupSurprise, viewBag,
+    tabsForPage, pickupSurprise, viewBag,
     writeReadingBig, announceContentChange, tabDirection, rewards, buttonOwner,
     diceBag, retries, bagWrites, bagFeedback, claimKey, client, gameplay, coop, trade,
     presentZeroHp, present, viewOwner, gainCards, gainCard, sameTabs,
-    thoughtRowSignature, paintsThoughtRows, GAIN_LOOK, GAIN_MS,
   } = deps;
   const api = {
     _showGains(cards) {
