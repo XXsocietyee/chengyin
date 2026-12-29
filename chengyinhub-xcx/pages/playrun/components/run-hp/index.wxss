@@ -9,7 +9,7 @@
 .hp__beat--luck { animation: hp-turn 3.6s ease-in-out infinite; }
 .hp__beat--luck.is-more { animation: hp-spin .7s ease-in-out, hp-turn 3.6s ease-in-out .7s infinite; }
 .hp__beat--sta { animation: hp-blink 2.8s ease-in-out infinite; }
-.hp__beat.is-last { animation: hp-last .62s ease-in-out infinite; }
+.hp__beat.is-last { animation: hp-last 1.05s ease-in-out infinite; }
 .hp__beat.is-out { animation: none; }
 .hp__beat.is-dim { opacity: .3; }
 .hp__i { position: absolute; left: 0; top: 0; width: 70px; height: 70px; background-repeat: no-repeat; background-size: 100% 100%; }

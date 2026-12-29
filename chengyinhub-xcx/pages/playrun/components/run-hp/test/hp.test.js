@@ -42,6 +42,15 @@ test('掷骰分包里给人看的字没有「生命」「一颗心」；归 run-
     fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').split('\n').forEach((l, i) => { if (/生命|颗心|没心了/.test(l.replace(/(^|\s)\/\/.*$/, '').replace('/^(生命值?)?$/', ''))) bad.push(path.relative(X, f) + ':' + (i + 1)); }); });
   walk(RUN); A.deepEqual(bad, []);
 });
+test('L2-062 只剩 1 颗心时周期为 1050ms，模板挂 is-last 且 calm 时不加速', () => {
+  const w = world(), m = put(w, { k: 'hp', n: 1, max: 5, calm: false });
+  A.equal(one(m).n, 1);
+  const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
+  A.match(wxml, /k === 'hp' && item\.n === 1 && !calm \? 'is-last' : ''/);
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8');
+  A.match(css, /\.hp__beat\.is-last\s*\{\s*animation:\s*hp-last\s+1\.05s\s+ease-in-out\s+infinite;\s*\}/);
+  w.end();
+});
 test('没开掷骰的主题一个字不变', () => {
   const gp = require(path.join(X, 'pages/play/utils/theme-gameplay.js')); A.equal(gp.labels({}).hp, '生命值'); A.equal(gp.labels({ hpName: '保温储备' }).hp, '保温储备');
   A.match(read('pages/play/utils/theme-trade.js'), /hpName = '生命值'/); A.match(read('pages/play/utils/play-topbar.js'), /names\.hp \|\| '生命'/); A.match(read('pages/playkit/components/proto-bag/index.js'), /n\.hp \|\| '生命值'/); A.match(read('pages/playkit/components/proto-sheets/build.js'), /s\.hpFull \? '生命值全满'/);
