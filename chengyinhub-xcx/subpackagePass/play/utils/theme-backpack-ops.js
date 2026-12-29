@@ -45,7 +45,7 @@ function methods(deps) {
       }
       this._zeroHpClock = zero && Number.isFinite(zero.serverNow) && Number.isFinite(zero.deadlineAt)
         ? { receivedAt: Date.now(), serverNow: zero.serverNow, deadlineAt: zero.deadlineAt } : null;
-      this.setData({ zeroHpView: zero, zeroHpCountdown: '' });
+      if (!diceBag(this.data) || zero || this.data.zeroHpView || this.data.zeroHpCountdown) this.setData({ zeroHpView: zero, zeroHpCountdown: '' });
       this._stopZeroHpTimer(); this._startZeroHpTimer();
       if ((view.result || view.resultCard || {}).reason === 'HP_ZERO' && this._zeroHpResultSession !== view.sessionId && !this._themeHidden) {
         this._zeroHpResultSession = view.sessionId;
@@ -129,6 +129,7 @@ function methods(deps) {
       }
       if (deps.warmActs) deps.warmActs();
       if (session || !(this._inventory && this._inventory.command)) this._themeOwner = viewOwner(this, session, view);
+      const redraw = dice && view === this._themeRaw;
       this._themeRaw = view;
       if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });
       const previous = this.data.themeBag;
@@ -148,7 +149,13 @@ function methods(deps) {
       const nextTabs = tabsForPage(this);
       const viewPatch = { themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: retry && this.data.themeBagUnknown ? this.data.themeBagError : '' };
       if (!sameTabs(this.data.themeBagTabs, nextTabs)) viewPatch.themeBagTabs = nextTabs;
-      this.setData(viewPatch);
+      // 同一份回执重排也可能换了章节任务。只略过完全相同的画面，新回执仍要更新逻辑层的非枚举字段。
+      if (redraw && !this._themePending && !this._gameplayPending &&
+          JSON.stringify(previous) === JSON.stringify(viewPatch.themeBag)) delete viewPatch.themeBag;
+      if (dice && JSON.stringify(this.data.themePlanAcceptKeys) === JSON.stringify(acceptKeys)) delete viewPatch.themePlanAcceptKeys;
+      if (dice && this.data.themeBagError === viewPatch.themeBagError) delete viewPatch.themeBagError;
+      if (Object.keys(viewPatch).length) this.setData(viewPatch);
+      if (!viewPatch.themeBag && this._moments) this._resumeStoryMoments();
       if (this._itemListener) {
         const bag = this._inventory, raw = this._themeRaw;
         const ok = bag && bag.confirmed === raw && bag.accepts(raw) && !this._themePending && !this.data.themeBagUnknown &&
