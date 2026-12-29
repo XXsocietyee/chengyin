@@ -5,4 +5,10 @@ function top(y, dice, map, reading) {
   if (dice && dice.on && dice.scene === 'pet') return (y + 112) + 'px';
   return 'calc(' + y + 'px + ' + (map ? 304 : 152) + 'rpx)';
 }
-module.exports = { top: top };
+// 普通正文的时间和路线条原本从 sheetTop + 8rpx 起，移到罗盘下，与断网条共用一行。
+function stack(chrome, map, busy) {
+  var row = top(chrome.contentTop, null, map, true);
+  return '--notice-bg:var(--cy-color-bg-page);--story-row:' + row + ';--bar-drop:calc(' + row + ' - ' + chrome.sheetTop + 'px - 8rpx)' +
+    (busy ? ';--cast-gap:112rpx;' : ';');
+}
+module.exports = { top: top, stack: stack };

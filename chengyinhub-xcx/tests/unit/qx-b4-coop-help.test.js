@@ -3,7 +3,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const c = require('../../pages/play/utils/coop-help.js');
+const shared = require('../../pages/play/utils/coop-help.js');
+const c = require('../../subpackagePass/play/utils/coop-help-acts.js').rules(shared);
 
 const cooperation = { version: 1, gameSessionId: 50, authorityEpoch: 1, questions: [
   { runtimeInstance: 'inst-old', questKey: 'q1', nodeId: 11, completedAt: 100 },
@@ -51,7 +52,7 @@ test('回包:网络失败是未知,服务端拒绝保留原文', () => {
 });
 
 test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共享计时/全队分数', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/coop-help-acts.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../../subpackagePass/play/utils/coop-help-acts.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8');
   const bag = ['play/utils/theme-backpack.js', 'playkit/utils/theme-backpack-acts.js', '../subpackagePass/play/utils/theme-backpack-ops.js'].map((f) => fs.readFileSync(path.join(__dirname, '../../pages', f), 'utf8')).join('\n');
   assert.match(js, /sheet\.unknown\.operation === 'USE' && sheet\.unknown\.level === level \? sheet\.unknown\.requestId/);
@@ -62,7 +63,7 @@ test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共�
 
 // r17-L18(cloud-2 IMPROVE-4):全队共用提示冷却 —— 只显示服务端给的剩余秒数,0 / 没给不出
 test('r17-L18 cooldownText 只读服务端 helpCooldownLeftSec', () => {
-  const coopRules = require('../../pages/play/utils/coop-help.js')
+  const coopRules = c
   assert.equal(coopRules.cooldownText({ helpCooldownSec: 30, helpCooldownLeftSec: 12 }), '全队冷却 12 秒')
   assert.equal(coopRules.cooldownText({ helpCooldownSec: 30, helpCooldownLeftSec: 0 }), '')
   assert.equal(coopRules.cooldownText({}), '')

@@ -8,6 +8,7 @@ const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('./handoff.js');
 const touched = require('./touched.js');
 const { lines: wrap } = require('../../run-duel/engine/bubble.js');
+const { path } = require('../../run-duel/engine/path.js');
 const { home, BACK, FADE, keep } = require('../../run-duel/engine/ease.js');
 
 const ease = u => u * u * (3 - 2 * u);
@@ -71,7 +72,7 @@ function createOpen(o) {
     if (played === key) return;                    // 同一份回执来两次，第二次不再演
     played = key;
     L.clear(); calm();
-    undo = null; set({ mode: '', lead: [], bye: false, hot: false });
+    undo = null; set({ mode: '', lead: [], bye: false, sparks: [], hot: false });
     if (s.ok && r.clue) return clue(r.clue, key);
     if (s.extra > 0) return share(r);
     const hasClue = !(p.data && p.data.hasClue === false);
@@ -212,12 +213,23 @@ function createOpen(o) {
   function share(r) {
     const k = r.start.extra;
     st = 'share';
-    set({ mode: 'share' });
+    set({ mode: 'share', sparks: [] });
+    const fly = path(p.look);
     say('share', 1900, k); pet('act', 'poke', 1000);
     let n = r.start.base - k, left = k;
-    for (let i = 0; i < k; i++) L.later(260 + i * 130, () => {      // 路上不画光点，只看两颗骰子一暗一亮
+    for (let i = 0; i < k; i++) L.later(260 + i * 130, () => {
       pet('squash', -2.4); cue('rival', 'heat', 0.8 - 0.5 * (i + 1) / k);
-      L.tween(300, () => {}, () => {
+      // 出发时量两颗骰子，重叠在途的点按原编号更新。
+      const { rival, die } = geo();
+      L.tween(300, u => {
+        if (p.reduced) return;
+        const [x, y] = fly(u, die.x - rival.x, die.y - rival.y);
+        const scale = 1 + Math.sin(u * Math.PI) * .22 - .5 * u * u * u;
+        const css = centered(rival.x + x, rival.y + y) + ' scale(' + n2(scale) + ')';
+        const sparks = ui.sparks.filter(a => a.id !== i);
+        if (u < 1) sparks.push({ id: i, css });
+        set({ sparks });
+      }, () => {
         n++; left--;
         cue('die', 'face', String(n), { ms: 90 }); cue('die', 'heat', 1); io.feel('tick');
         if (!left) L.later(260, () => { st = 'done'; set({ mode: '' }); done(); });
@@ -229,7 +241,7 @@ function createOpen(o) {
   function quit() {
     if (st === 'back') return;
     const go = undo && undo(); st = 'back'; bag = undo = null; L.clear(); calm(); handoff.reset();
-    set({ back: true, dust: [], hot: false });
+    set({ back: true, sparks: [], dust: [], hot: false });
     if (go && !p.reduced) L.tween(BACK, u => go(home(u)));
     L.later(p.reduced ? FADE : BACK, () => set({ mode: '', lead: [], paper: null, btn: '' }), true);
   }
@@ -261,7 +273,7 @@ function createOpen(o) {
     keep() { if (bag) bag(); flush(); },
     /** 点一下快进：还在演就赶到下一个落点 */
     hurry() { if (/^(clue|stow|share|tuck)$/.test(st)) L.hurry(); },
-    stop() { L.clear(); calm(); st = ''; bag = undo = null; played = ''; seen = 0; ui = {}; set({ back: false, mode: '', lead: [], bye: false, paper: null, dust: [], btn: '', hot: false }); flush(); },
+    stop() { L.clear(); calm(); st = ''; bag = undo = null; played = ''; seen = 0; ui = {}; set({ back: false, mode: '', lead: [], bye: false, paper: null, sparks: [], dust: [], btn: '', hot: false }); flush(); },
     free() { deaf(); L.free(); calm(); bag = undo = null; st = 'free'; },
   };
 }

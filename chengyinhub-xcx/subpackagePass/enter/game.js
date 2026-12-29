@@ -61,6 +61,7 @@ function create(page, { note, done, away }) {
     if (d.emptyTip || d.showFinish || casting()) return true
     if (d.loading || (!d.order && d.bootHold)) return false
     const run = page._diceSoon   // 这一局趁路上先读着：等它回来才落地，不然落地以后底下还没有东西，停在那儿不动
+    if (note.short && d.order === 'read' && !d.chWait && d.chapterParas?.length && !d1.veil) return true
     return !d1.on || !!d1.plain || d1.ready && !(run && !run.over)
   }
   /** 断了一下：自己再读。登录过期、没报名那些不是断网，直接露出来 */

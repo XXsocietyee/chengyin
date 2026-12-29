@@ -4,8 +4,12 @@ const PARA_STEP = 16;
 
 function wrapParaLimit(page) {
   const raw = page.setData;
+  let fontFrame = 0;
   page.setData = function (patch, cb) {
     if (patch && (patch.chapterGameAnchor || patch.chapterParas)) {
+      if (page._chapterFont && patch.chapterFull && patch.chapterParas?.length && page.data.dice.on && !page.data.carol) {
+        patch = { ...patch, pfCls: page._chapterFont((patch.chapter || page.data.chapter).id) };
+      }
       const paras = patch.chapterParas || page.data.chapterParas || [];
       let lim = patch.chapterParas ? PARA_STEP : (page.data.paraLimit || PARA_STEP);
       const a = String(patch.chapterGameAnchor || '');
@@ -28,7 +32,23 @@ function wrapParaLimit(page) {
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
     const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
-    const out = raw.call(page, patch, cb);
+    // 开局、续玩由总控按服务端状态决定。等对应画面真正交付再放行手写字。
+    const wake = page._fontFrame;
+    const frame = (wake || page._mapAfterRead) && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
+    const out = raw.call(page, patch, frame ? function () {
+      if (cb) cb.call(page);
+      if (frame !== fontFrame) return;
+      if (wake && wake === page._fontFrame) wake();
+      // 不让开场底和首行争线程。读到正文、舞台接回后，仍给换章保留断网时的备用底。
+      const id = page._mapAfterRead, d = page.data;
+      if (id && d.order === 'read' && d.chapterFull && !d.chWait && !d.enterIn?.on && d.dice.scene !== 'boot') {
+        page._mapAfterRead = null;
+        const pending = () => !page._playLeft && !page._playDisposed && page._flyFor === id && !page._flyTold;
+        if (pending()) page._flyLate = setTimeout(() => {
+          if (pending()) { page._flyWhy = 'manifest slow'; page._flyDraw(); }
+        }, 2000);
+      }
+    } : cb);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
     return out;
@@ -73,7 +93,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
-  if (page._firstClock) page._firstClock.stop();
+  if (page._firstClock) { clearTimeout(page._firstPulse); page._firstClock.stop(); }
   clearTimeout(page._kitLoadT); clearTimeout(page._kitGraceT); clearTimeout(page._bootHoldT);
   if (page._enter && page._enter.off) {
     try { page._enter.off(); } catch (e) { /* 进场画布已拆 */ }
@@ -93,11 +113,28 @@ function watch(page, clock) {
   const { mark } = clock
   page._firstClock = clock
   mark('playBoot')
-  for (const [key, label] of [['loadData', 'nodes'], ['_applyStoryVars', 'nodesReady'], ['_flyPrep', 'map'], ['_flyDraw', 'mapFallback'], ['_maybeLeg', 'mapReady']]) {
+  let done = false, frame = 0
+  // 定时器晚醒能说明回调排队，不能单靠它归因给某个函数。
+  function pulse() {
+    const due = Date.now() + 50
+    page._firstPulse = setTimeout(() => {
+      if (done || page._playDisposed || page._playLeft || getApp().globalData._firstClock !== clock) return
+      const late = Date.now() - due
+      if (late >= 80) mark('loopLag', late)
+      pulse()
+    }, 50)
+  }
+  pulse()
+  for (const [key, label] of [['loadData', 'nodes'], ['_applyStoryVars', 'nodesReady'], ['_flyPrep', 'map'], ['_flyDraw', 'mapFallback'], ['_maybeLeg', 'mapReady'],
+    ['_diceGot', 'dicePack'], ['_diceSend', 'stageSend'], ['onDiceView', 'stageView'],
+    ['openChapterFull', 'chapterBuild'], ['_landCurrent', 'land'], ['_diceLaid', 'cardLay'], ['_orderSpot', 'spot']]) {
     const fn = page[key]
     if (fn) page[key] = function (...args) {
+      if (done && key !== '_maybeLeg' && key !== '_flyDraw' && key !== '_diceGot' && key !== '_diceSend' && key !== 'onDiceView') return fn.apply(this, args)
       if (key !== '_maybeLeg' || page._flyTold) mark(label)
-      return fn.apply(this, args)
+      const start = Date.now(), result = fn.apply(this, args), ms = Date.now() - start
+      if (!done && ms >= 16) mark(label + 'JS', ms)
+      return result
     }
   }
   const read = page._diceRead
@@ -109,13 +146,17 @@ function watch(page, clock) {
     return job
   }
   const set = page.setData
-  let done = false, frame = 0
   page.setData = function (patch, cb) {
-    if (done || page._playDisposed || !patch) return set.call(this, patch, cb)
+    if (page._playDisposed || !patch) return set.call(this, patch, cb)
+    if (patch['dice.ready']) {
+      mark('diceReady')
+      const after = cb
+      cb = function () { mark('diceFrame'); if (after) after.call(page) }
+    }
+    if (done) return set.call(this, patch, cb)
     if (patch.loading === false) mark('nodesApplied')
     if (patch.kitReady) mark('kitReady')
     if (patch.dice?.on) mark('dice')
-    if (patch['dice.ready']) mark('diceReady')
     if (patch['dice.scene'] === 'open') mark('roll')
     if (patch['dice.scene'] === 'points') mark('points')
     if (patch.chapterGate?.show) mark('gate')
@@ -127,6 +168,7 @@ function watch(page, clock) {
     if (!(patch.chapterFull || d.chapterFull) || !Object.keys(patch).some(k => /^(chapter|order|chWait|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k))) return set.call(this, patch, cb)
     const current = ++frame
     return set.call(this, patch, function () {
+      if (patch.chapterParas?.length) mark('paragraphFrame')
       if (current === frame && !done && !page._playDisposed && !d.carol && d.chapterFull && !d.loading && !d.bootHold && (d.kitReady || d.kitGrace) &&
           (!d.order || d.order === 'read') && !d.chWait && !d.enterIn?.on && !d.storyIntro?.show &&
           !d.routeFly?.show && !d.chapterGate?.show && !d.dice?.veil &&

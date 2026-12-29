@@ -23,7 +23,8 @@ function most(base, to, ink, want, top) {
   return a;
 }
 
-function createAir({ world, page, sky, bank }) {
+// sky 只用于上下分层、需要另剪边缘的布局。
+function createAir({ world, page, sky = () => false, bank }) {
   let job = 0, used = null, timer = null, key = '', mine = [], strips = null, edge = null, cut = '';
   const env = () => { const w = wx.getWindowInfo(); return { W: w.windowWidth, H: w.windowHeight }; };
   const canvas = (w, h) => { const c = K.canvasOf(w, h); mine.push(c); return c; };
@@ -55,10 +56,11 @@ function createAir({ world, page, sky, bank }) {
     if (strips && sky()) strips[k] = { c: keep ? c : null, paint, y, h };
     return { u, y, h };
   }
+  const flashTop = H => edge ? edge.top : H * 0.13;
   /** 两张闪电并排：整片亮，加一道分叉的（5506、5511–5514）。读字的那一段压到字还看得清 */
   function lightning(x, cell, W, H, rows, ink) {
     const at = (y) => rows[Math.min(rows.length - 1, Math.max(0, Math.floor(y / H * rows.length)))];
-    const from = edge ? edge.top : H * 0.13;
+    const from = flashTop(H);
     const cap = (y) => { const f = most(at(y), F, ink, PLAIN, 0.62), k = Math.min(1, Math.max(0, (from - y) / 40)); return [f + (0.62 - f) * k, Math.max(k, most(mix(at(y), F, f), WHITE, ink, LINE, 1))]; };   // 顶栏那一条没有正文，照网页那么亮
     const N = 48, stops = Array.from({ length: N + 1 }, (_, i) => cap(i / N * H)), fill = (c, j, w, col) => { const g = c.createLinearGradient(0, 0, 0, H); stops.forEach((s, i) => g.addColorStop(i / N, K.rgba(col, s[j].toFixed(3)))); c.fillStyle = g; c.fillRect(0, 0, w, H); };
     fill(x, 0, cell * 2, F);
@@ -90,6 +92,7 @@ function createAir({ world, page, sky, bank }) {
 
   async function weather(look, kind, me, ok) {
     const { W, H } = env(), P = world.WX[kind] || world.WX.storm, out = { k: 'sky', W, H }, step = async () => { await rest(); ok(); };
+    if (me.reuse) return bolt({ ...me.reuse }, P, kind, me, step);
     const bg = canvas(W, H); K.sky(bg.getContext('2d'), W, H, P, kind, true);
     if (sky()) try { const d = bg.getContext('2d').getImageData(0, 0, 1, H).data; out.col = Array.from({ length: Math.ceil(H / 4) }, (_, i) => '#' + [0, 1, 2].map((j) => d[i * 16 + j].toString(16).padStart(2, '0')).join('')); } catch (e) { /* 读不到像素：两头照旧用图 */ }
     out.bg = await save(bg, true); await step();
@@ -109,10 +112,14 @@ function createAir({ world, page, sky, bank }) {
       }
       out.leaf = 'rgba(153,127,84,.75)';   // 5532 的颜色压上那层纱
     }
-    if (P.bolt) {
-      const cell = Math.min(W + 60, 680), rows = brightest(W, H, P, kind); await step();
-      if (rows.length) { const c = canvas(cell * 2, H); lightning(c.getContext('2d'), cell, W, H, rows, me.ink); out.flash = { u: await save(c), w: cell }; await step(); }
-    }
+    return P.bolt ? bolt(out, P, kind, me, step) : out;
+  }
+  async function bolt(out, P, kind, me, step) {
+    const { W, H } = out;
+    const cell = Math.min(W + 60, 680), rows = brightest(W, H, P, kind); await step();
+    me.top = flashTop(H);
+    delete out.flash;
+    if (rows.length) { const c = canvas(cell * 2, H); lightning(c.getContext('2d'), cell, W, H, rows, me.ink); out.flash = { u: await save(c), w: cell }; await step(); }
     return out;
   }
   async function stardust(look, me, ok) {
@@ -140,7 +147,7 @@ function createAir({ world, page, sky, bank }) {
   /** 盖两头的那几片（Skyline 没有渐变遮罩）：从会动的那几条上剪下来，越往里越透，和 story-veil 那几条同一套深浅 */
   async function trim(id) {
     const air = page.data.dice.air, H = env().H;
-    if (used && edge && used.air.k === 'sky' && used.cut !== edge.top + ',' + edge.bottom) { const [a, b, c, d] = used.by; bank.drop(name(a)); clear(); key = ''; me.sync(a, b, c, d); return; }   // 两头让的变了：剪过的那几片对不上，重来
+    if (used && edge && used.air.k === 'sky' && used.cut !== edge.top + ',' + edge.bottom) { const [a, b, c, d] = used.by; bank.drop(used.key); clear(); key = ''; me.sync(a, b, c, d); return; }   // 两头让的变了：剪过的那几片对不上，重来
     if (!sky() || !strips || !edge || !air || air.k !== 'sky') return;
     const now = edge.top + ',' + edge.bottom; if (now === cut) return; cut = now;
     const sources = Object.values(strips);
@@ -177,7 +184,11 @@ function createAir({ world, page, sky, bank }) {
       if (next === key) return;
       if (key) off();
       if (still) return;
-      key = next; const id = job, style = String(look.style).toUpperCase(), pen = { ink }, old = bank && bank.get(name(next));
+      key = next; const id = job, style = String(look.style).toUpperCase(), pen = { ink };
+      // 图案种子固定，按绘制输入复用，不把主题中无关的网址交给文件检查。
+      const cacheKey = name(JSON.stringify([style, look.palette, !!look.dice, look.seed, kind, ink]));
+      const flashKey = top => cacheKey + '|flash|' + top;
+      const old = bank && bank.get(cacheKey);
       if (style === 'PAPER') { const { W, H } = env(); put({ k: 'paper', W, H, light: (world.PAPER[String(look.palette || 'DEFAULT').toUpperCase()] || world.PAPER.WHITE).light }); return; }
       const ok = () => { if (id !== job) throw new Error('换了'); };
       const fresh = () => { strips = {}; timer = setTimeout(bake, WAIT); };
@@ -185,11 +196,29 @@ function createAir({ world, page, sky, bank }) {
         try {
           const air = await (style === 'SURVIVAL' ? weather(look, kind, pen, ok) : stardust(look, pen, ok)); ok();
           put(air); await trim(id).catch(() => {}); ok();
-          if (bank && (!sky() || air.k !== 'sky' || cut)) bank.set(name(next), { air: page.data.dice.air, cut, by: [next, look, kind, ink] });
+          // 顶栏量框早晚交错时，另一种亮度只存闪电文件，仍占原图池的一个名额。
+          if (pen.reuse && air.flash) bank.set(flashKey(pen.top), air.flash);
+          else if (!pen.reuse && bank && (!sky() || air.k !== 'sky' || cut)) bank.set(cacheKey, { air: cut ? page.data.dice.air : air, cut, top: pen.top });
         } catch (e) { if (id === job) clear(); }   // 画不了：静的那张还在
       };
       if (!old) { fresh(); return; }
-      timer = setTimeout(() => bank.here(old, () => { if (id === job) fresh(); }, () => { if (id !== job) return; used = old; put(old.air); trim(id).catch(() => {}); }), WAIT);
+      timer = setTimeout(() => bank.here(old, () => { if (id === job) fresh(); }, () => {
+        if (id !== job) return;
+        // 顶栏高度影响闪电的亮度，天和远近两条云仍可直接用。
+        if (!sky() && old.air.flash && old.top !== flashTop(old.air.H)) {
+          const top = flashTop(old.air.H), flash = bank.get(flashKey(top));
+          const redraw = () => { if (id === job) { pen.reuse = old.air; bake(); } };
+          if (!flash) return redraw();
+          bank.here(flash, redraw, () => {
+            if (id !== job) return;
+            if (top !== flashTop(old.air.H)) return redraw();
+            put({ ...old.air, flash });
+          });
+          return;
+        }
+        if (sky()) used = { ...old, key: cacheKey, by: [next, look, kind, ink] };
+        put(old.air); trim(id).catch(() => {});
+      }), WAIT);
     },
     ends(e) { if (!page) return; edge = e; trim(job).catch(() => {}); },
     off,

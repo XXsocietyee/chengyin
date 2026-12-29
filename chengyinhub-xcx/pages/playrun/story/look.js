@@ -20,7 +20,8 @@ const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
 const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.net-bar', '.play-timebar', '.dice-lost'];   // 后三样是顶栏下面的提示条：正文从它下面开始
 
 function createLook({ world, page }) {
-  const air = createAir({ world, page, sky: () => !!page._sky, bank: AIR });
+  // 正文只挂一层 story-air，Skyline 也用渐隐节点收边，不需要另一层的云带裁图。
+  const air = createAir({ world, page, bank: AIR });
   const back = createBackdrop({ world, page, ground, then: air.sync, bank: BACK });
   let timers = [], again = [], flat = false, dead = false;
   const sq = ['paper', 'cyber'].includes(page.data.dice.look) ? 3 : CARD.RAD[page.data.dice.look] || 19;

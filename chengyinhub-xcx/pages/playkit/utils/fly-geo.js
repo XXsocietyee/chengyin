@@ -20,6 +20,7 @@ function gcjToWgs(lng, lat) {
 
 /** 这条路线的 [dLng, dLat](GCJ − WGS);没有坐标返回 null */
 function offset(coords) {
+  if (typeof getApp === 'function') getApp()?.globalData?._firstClock?.mark('mapGeo');
   const cs = (coords || []).filter((c) => c && isFinite(c[0]) && isFinite(c[1]));
   if (!cs.length) return null;
   const lng = cs.reduce((s, c) => s + c[0], 0) / cs.length; const lat = cs.reduce((s, c) => s + c[1], 0) / cs.length;

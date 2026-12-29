@@ -210,7 +210,7 @@ Component({
         const anchor = card && !card.done && !card.covered ? '#dc-' + id : lead && !lead.covered && !lead.done ? '#diceLead' : '';
         const skyline = page._sky || page.renderer === 'skyline';
         const blocks = [];
-        let rows = [], poses = [];
+        let rows = [], poses = [], media = [];
         const stayOff = !!(page.data.dice?.stay && !page.data.dice.stay.on);
         const sels = ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count', '.dc-body', '.dc-live .dc-field'];
         for (const sel of sels) q.selectAll(sel).boundingClientRect();
@@ -222,13 +222,15 @@ Component({
             if (!result?.[0]?.height) return;
             blocks.push(result[0]);
           } else if (part === 'guide') poses = result?.[0] || [];
+          else if (part === 'media') media = result || [];
           else rows = result || [];
           const stayBox = stayOff ? rows[sels.length] : null;
           const measured = stayBox
             ? rows.slice(0, sels.length).map(list => (Array.isArray(list) ? list.filter(r => !(r && r.top >= stayBox.top - 1 && r.bottom <= stayBox.bottom + 1 && r.left >= stayBox.left - 1 && r.right <= stayBox.right + 1)) : list))
             : rows.slice(0, sels.length);
           if (blocks.length) measured.push(blocks);
-          const { windowWidth, windowHeight } = wx.getWindowInfo();
+          measured.push(...media);
+          const { windowWidth, windowHeight, screenHeight, safeArea } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
           if (this._core) this._core.inline(!!small);
@@ -239,9 +241,15 @@ Component({
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
           const guide = story && poses.some(r => r && r.width && r.height && r.bottom > 0 && r.top < windowHeight && r.right > 0 && r.left < windowWidth);
-          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
+          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding, inset: story && safeArea && screenHeight ? screenHeight - safeArea.bottom : 0 });
           if (clearance !== this.data.clearance) this.setData({ clearance });
         };
+        // 前章图片不在 _skySeen 内。单独量图框和框外的说明，避免离屏正文拖住整批查询。
+        const pictures = page.createSelectorQuery();
+        for (const sel of ['.hero', '.story-grid__caption', '.chfull__img', '.chfull__album', '.chfull__audio']) {
+          pictures.selectAll(sel).boundingClientRect();
+        }
+        pictures.exec(relay(mark, 'media'));
         // 站卡只露出一角时，按带路宠物本身的位置判断，不能等整张卡露够比例。
         if (card?.petLook || lead?.petLook) {
           const guide = page.createSelectorQuery();

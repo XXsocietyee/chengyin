@@ -14,15 +14,23 @@ test('camera 的最后一格：站落在线上、都在画面里才认；坏一�
 
 /** 假的手机：记下要了哪些地址 */
 function phone(t, answer = {}) {
-  const asked = [], was = global.wx, say = (o, k, r) => setTimeout(() => (r ? o.success(r) : o.fail({ errMsg: 'fail' })), 0), at = (u) => { asked.push(u); const k = Object.keys(answer).find((n) => u.endsWith(n)); return k ? answer[k] : 'ok' }
+  const asked = [], was = global.wx, jobs = []
+  // 下载回调还会再读一次临时文件，等这一批触发的回调全部结束。
+  const say = (o, k, r) => jobs.push(new Promise(resolve => setTimeout(() => {
+    if (r) o.success(r)
+    else o.fail({ errMsg: 'fail' })
+    resolve()
+  }, 0)))
+  const drain = async () => { while (jobs.length) await Promise.all(jobs.splice(0)) }
+  const at = (u) => { asked.push(u); const k = Object.keys(answer).find((n) => u.endsWith(n)); return k ? answer[k] : 'ok' }
   global.wx = {
     getImageInfo: (o) => say(o, 0, at(o.src) === 'ok' && { path: 'wx:' + o.src.split('/').pop() }),
     request: (o) => { const a = at(o.url), list = o.url === S.FILM_BASE + '1.json' ? S.filmList() : /1\.json$/.test(o.url) ? S.manifest() : S.camera(); say(o, 0, a !== 'off' && { statusCode: a === 'ok' ? 200 : 404, data: a === 'ok' ? list : 'x' }) },
     downloadFile: (o) => { const a = at(o.url); say(o, 0, a !== 'off' && { statusCode: a === 'ok' || a === 'page' ? 200 : 404, tempFilePath: a === 'page' ? 'tmp-page' : 'tmp-film' }) },
     getFileSystemManager: () => ({ readFile: (o) => say(o, 0, { data: o.filePath === 'tmp-page' ? 'tml>' : MP4 }) }), getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }),
-  }; t.after(() => { global.wx = was }); return asked
+  }; t.after(() => { global.wx = was }); return { asked, drain }
 }
-const get = async (t, look, answer) => { const asked = phone(t, answer), L = RF.layoutFromManifest(S.manifest()); F.fetchFilm(look, L, S.BASE); await wait(15); return { asked, film: L.film } }
+const get = async (t, look, answer) => { const { asked, drain } = phone(t, answer), L = RF.layoutFromManifest(S.manifest()); F.fetchFilm(look, L, S.BASE); await drain(); return { asked, film: L.film } }
 test('外观、配色对得上才去下；对不上一个地址都不要', async (t) => {
   const { asked, film } = await get(t, LOOK); assert.deepEqual(asked.sort(), Object.values(S.FILM).map((n) => S.BASE + n).sort()); assert.deepEqual(Object.keys(film).sort(), ['end', 'first', 'key', 'last', 'map', 'src']); assert.ok(F.ready(film, 'paper', 'blue')); assert.ok(!F.ready(film, 'paper', 'red'))
   for (const look of [{ style: 'PAPER', palette: 'RED' }, { style: 'CYBER', palette: 'BLUE' }, { style: 'PAPER' }, null]) { const r = await get(t, look); assert.deepEqual(r.asked, []); assert.equal(r.film, null) }
@@ -34,7 +42,7 @@ test('片子没有、断网、下来是一页报错的字：不给播；末格�
 })
 test('页面：拿到清单、站点对得上才开始下；站点换过了不下。线路清单没写 film 也照样有片子', async (t) => {
   const page = (nodes) => ({ ...fly, _look: LOOK, _flyBase: S.BASE, _filmBase: S.FILM_BASE, _flyPatchKm() {}, _briefBg() {}, setData(p) { Object.assign(this.data, p) }, data: { topicId: 1, nodes, dice: { on: true }, routeFly: {}, storyIntro: {} } })
-  const run = async (nodes) => { const asked = phone(t), p = page(nodes); p._flyPrep(); await wait(60); clearTimeout(p._flyLate); return { asked, p } }
+  const run = async (nodes) => { const { asked, drain } = phone(t), p = page(nodes); p._flyPrep(); await wait(60); await drain(); clearTimeout(p._flyLate); return { asked, p } }
   // node 的 require 没有 async：自己给一个，把这份页面方法重新跑一遍
   const file = require.resolve(X + '/pages/play/utils/play-fly.js'), src = fs.readFileSync(file, 'utf8'), m = { exports: {} }, req = (k) => require(path.resolve(path.dirname(file), k)); req.async = (k) => Promise.resolve().then(() => req(k)); new Function('require', 'module', 'exports', src)(req, m, m.exports); Object.assign(fly, m.exports.methods())
   const a = await run(S.nodes()); assert.equal(a.asked.filter((u) => /a-/.test(u)).length, 5, a.p._flyWhy); assert.ok(F.ready(a.p._flyLayout.film, 'paper', 'blue')); assert.equal(a.p._flyLayoutFor(a.p._flyLayout).film, a.p._flyLayout.film)
@@ -48,11 +56,11 @@ const OLD_FILM = { 'paper-blue': { video: 'old.mp4', first: 'old-first.jpg', las
 const ok = (data) => ({ statusCode: 200, data }), line = () => ok(S.manifest(OLD_FILM))
 /** 进页，两份清单什么时候回来由用例说；别的请求当场回 */
 async function enter(t, { dice = true, look = LOOK, more = {} } = {}) {
-  const asked = phone(t), was = global.wx.request, held = {}, ready = []
+  const { asked, drain } = phone(t), was = global.wx.request, held = {}, ready = []
   global.wx.request = (o) => { if (o.url !== OLD && o.url !== NEW) return was(o); asked.push(o.url); held[o.url] = o }
   const p = { ...fly, _look: look, _flyBase: S.BASE, _filmBase: S.FILM_BASE, _flyPatchKm() {}, _briefBg() {}, _flyDraw() {}, _maybeLeg() { ready.push(1) }, setData(q) { Object.assign(this.data, q) }, data: { topicId: 1, nodes: S.nodes(), dice: { on: dice }, routeFly: {}, storyIntro: {} }, ...more }
   p._flyPrep(); t.after(() => clearTimeout(p._flyLate))
-  const back = async (u, r) => { if (r) held[u].success(r); else held[u].fail({ errMsg: 'request:fail' }); await wait(30) }
+  const back = async (u, r) => { if (r) held[u].success(r); else held[u].fail({ errMsg: 'request:fail' }); await wait(30); await drain() }
   return { p, asked, held, ready, back, film: () => p._flyLayout && p._flyLayout.film, files: () => asked.filter((u) => u !== OLD && u !== NEW) }
 }
 const WANT = Object.values(S.FILM).map((n) => S.BASE + n).sort()

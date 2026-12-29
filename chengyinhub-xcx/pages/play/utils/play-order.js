@@ -33,6 +33,33 @@ const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒�
 const LEAD = { chEnter: 'hold', chLead: true, chShift: 0 }   // 章名站在最后的位置，别的先藏着
 const SPOT_MS = 40, SPOT_WAIT = 600, SPOT_BARE = 1000, SPOT_COVER = 4000   // 章名的位置：隔多久再量、一次等多久；总共多久：没有封面时、封面盖着时
 
+// 只让本次 nodes 和 state 指向同一局、同一站的续玩直读。仍由总控消费这份 state。
+function resumeRead(p) {
+  const ask = p._diceSoon, r = p._routeState
+  if (!ask?.job || !r?.sessionId || p._diceRecord || p._kitTurn || p._orderFlies()) return
+  const version = ask.route = r.sessionId + ':' + r.version
+  ask.job.then(reply => {
+    const d = p.data, run = reply?.data, road = run?.road, node = d.nextNode
+    if (p._playDisposed || p._playLeft || p._diceSoon !== ask || p._dice || p._plain || !p._isPlayAccountCurrent() ||
+        !d.dice.on || d.carol || d.allDone || d.order !== 'dice' && !(d.order === 'enter' && d.enterIn?.short)) return
+    // 短交接在 nodes 落到页面前就发了 state，必须以返回的局号、章节和站再核一遍。
+    if ((!p._enterFrom && p._diceSeen !== version) || p._routeState !== r || r.sessionId + ':' + r.version !== version ||
+        Number(reply?.code) !== 200 || !run?.enabled || run.phase !== 'PLAY' || !run.stat ||
+        !Array.isArray(run.zero) || run.zero.length || String(run.sessionId) !== String(r.sessionId) ||
+        !node || node.done || node.locked || !road || road.over || String(road.nodeId) !== String(node.nodeId) ||
+        String(road.chapterId) !== String(d.chapter?.id)) return
+    if (d.order === 'enter') p._orderDone('enter')
+    if (d.order !== 'dice' || !p._diceWant) return
+    // 仍在 boot 时只读。总控报出场景后才接收点按。超时沿用可重试的按钮版。
+    clearTimeout(p._diceLate)
+    p._diceLate = setTimeout(() => {
+      if (!p._playLeft && !p._playDisposed && d.dice.on && d.dice.scene === 'boot' && !p._plain) p._diceFail(true)
+    }, Math.max(0, p._diceBy - Date.now()))
+    p._diceSet({ veil: false })
+    p._orderDone('dice')
+  })
+}
+
 const methods = {
   _orderFrom(step) {
     for (let at = step; STEPS[at]; at = STEPS[at].next) {
@@ -54,14 +81,24 @@ const methods = {
   _afterDone(step) { this._afterFrom(AFTER[step].next) },
   /** 开了掷骰的进一局：不出出发页，直接到骰子。起名、人物表配了的照出 */
   _orderBegin() {
+    const soon = this._diceSoon, r = this._routeState
+    if (soon?.route && soon.route !== r?.sessionId + ':' + r?.version) this._diceSoon = null
     if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
     if (this.data.order) return   // 已经在走了：重读一次不从头来
     this.setData({ kitGrace: true, storyIntro: this._introSkip() })   // 骰子用不着玩法那个分包，不等它
+    // _introSkip 也为站卡取清单。续玩不演开场飞越，只撤掉两秒后画备用地面的定时器。
+    if (this._flyLate && this.data.dice.on && !this.data.carol && !this._orderFlies()) {
+      clearTimeout(this._flyLate)
+      this._flyLate = null
+      this._mapAfterRead = this._flyFor
+      this._firstClock?.mark('mapNoFly')
+    }
     const go = () => {
       if (this.data.order || this._playDisposed || this._playLeft) return
       // 直达详情没有票夹交接。节点、角色都已核过，让本局读取与掷骰分包重叠，仍由 _diceSend 核对请求再用。
       if (!this._enterOn && !this._diceSoon && this._diceP && !this.data.dice.ready && !this._plain && !this._kitTurn) this._diceEarly()
       this._orderFrom(this._enterOn ? 'enter' : 'dice')
+      resumeRead(this)
     }
     if (!this._castGate(go)) go()
   },
@@ -154,17 +191,22 @@ const methods = {
   /** 章名落定在哪：隔一会儿量一次，两次一样才算（前几章铺在上面时，正文还在往这一章滚）。量不到给 null；Skyline 里不在屏上的行不回话，不能干等 */
   _orderSpot(then, most) {
     const turn = this._spotN = (this._spotN || 0) + 1, by = Date.now() + most
+    // Skyline 重进有前章时，_landCurrent 在 320ms 改用列表行定位。屏外旧标题可能永远不回。
+    let wait = most === SPOT_BARE && this.data.sky && this.data.chapterPrior?.length ? 320 : SPOT_WAIT
     const ask = (last) => {
       let told = false
-      const got = (r) => {
+      const clock = this._firstClock, start = clock && Date.now()
+      const got = (r, silent) => {
         if (told || this._playDisposed || turn !== this._spotN) return
         told = true; clearTimeout(this._spotT)
         const now = r && r.height ? r : null
-        if (now && last && Math.abs(now.top - last.top) <= 0.5) then(now)
-        else if (Date.now() > by) then(null)
+        if (clock) clock.mark(silent ? 'spotSilent' : now ? 'spotBox' : 'spotEmpty', Date.now() - start)
+        if (now && last && Math.abs(now.top - last.top) <= 0.5) { clock?.mark('spotStable'); then(now) }
+        else if (Date.now() >= by) { clock?.mark('spotLimit'); then(null) }
         else this._spotT = setTimeout(() => ask(now), SPOT_MS)
       }
-      this._spotT = setTimeout(() => got(null), SPOT_WAIT)
+      this._spotT = setTimeout(() => got(null, true), Math.min(wait, Math.max(0, by - Date.now())))
+      wait = SPOT_WAIT
       this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
     }
     ask(null)
