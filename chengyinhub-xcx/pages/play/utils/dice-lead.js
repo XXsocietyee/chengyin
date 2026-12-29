@@ -66,9 +66,10 @@ function picture(page, m) {
     if (!page._playDisposed && !page._playLeft && !pending(page) && pick(page.data)) page._leadLay()
   } }
   const L = map?.layout || page._flyLayout, src = map && L !== page._flyLayout ? map.src : page._flyLocal
+  if (!same(page._flyFor, d.topicId)) return
   const narrow = !!d.dice.on && wx.getWindowInfo?.()?.windowWidth <= 320
-  if (narrow && same(page._flyFor, d.topicId) && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
-  if (!L?.baked || !L.img || !L.dll || !same(page._flyFor, d.topicId) || map?.failed) return
+  if (narrow && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
+  if (!L?.baked || !L.img || !L.dll || map?.failed) return
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
   const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
   if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
