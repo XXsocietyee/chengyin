@@ -1,3 +1,4 @@
+const storyGrid = require('./story-grid.js');
 const { id, integer, precise } = require('./orient-score-view.js');
 
 function scope(owner, activityId, topicId, routeSessionId) {
@@ -52,6 +53,13 @@ function blocks(rows, nodes) {
     if (row.type === 'node') {
       if (!id(row.nodeId) || !nodes.some(node => node.nodeId === id(row.nodeId))) return null;
       out.push({ type: 'node', nodeId: id(row.nodeId) });
+    } else if (row.type === 'gallery') {
+      const grid = storyGrid(row);
+      if (grid) {
+        const block = { type: 'gallery', layout: 9, images: grid.urls.map(url => ({ url })) };
+        text(block, row, ['key', 'altText']);
+        out.push(block);
+      }
     } else if (row.type === 'divider') {
       const block = { type: 'divider' }; text(block, row, ['key']); out.push(block);
     } else if (['text', 'image', 'audio', 'voice', 'dream'].includes(row.type)) {
@@ -126,6 +134,7 @@ function preceding(history, currentId, liveCards) {
     else if (block.type === 'divider') items.push({ kind: 'divider', text: '', history: true, readOnly: true }); // U04-01 同顺序
     else if ((block.type === 'image' || block.type === 'audio') && block.url) items.push({ kind: block.type, text: '', url: block.url,
       altText: block.altText || '', history: true, readOnly: true });
+    else if (block.type === 'gallery') items.push({ ...storyGrid(block), history: true, readOnly: true });
     else if (block.type === 'dream') {
       const images = (block.images || []).filter(image => image.url);
       if (images.length) items.push({ kind: 'dream', title: block.title || '', images,

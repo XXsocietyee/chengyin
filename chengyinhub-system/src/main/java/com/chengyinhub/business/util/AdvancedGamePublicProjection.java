@@ -1137,6 +1137,7 @@ public final class AdvancedGamePublicProjection {
                 if (v.isTextual()) row.put(entry.getKey(), v.asText());
                 else if (v.isIntegralNumber()) row.put(entry.getKey(), v.asLong());
                 else if (v.isNumber()) row.put(entry.getKey(), v.asDouble());
+                else if (v.isBoolean()) row.put(entry.getKey(), v.asBoolean());
             }
             if (!row.isEmpty()) result.add(row);
         }
