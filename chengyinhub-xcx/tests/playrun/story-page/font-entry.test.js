@@ -1,11 +1,15 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
-const { open } = require('./kit.js')
-const boot = require('../../../pages/play/utils/play-boot.js')
+const { open, H } = require('./kit.js')
 
-async function visit(t, style, resume, block = 0) {
+async function visit(t, style, resume, block = 0, hide = false) {
   const events = [], marks = new Set()
   const mark = k => { if (!marks.has(k)) { events.push(k); marks.add(k) } }
+  const mount = H.makePage
+  t.mock.method(H, 'makePage', (...args) => {
+    getApp().globalData._firstClock = { mark, stop() {} }
+    return mount(...args)
+  })
   const w = await open({ rolls: [15], look: { style, palette: 'DEFAULT' }, wx(api) {
     api.env = { USER_DATA_PATH: 'wxfile://usr' }
     api.loadFontFace = o => o.family === 'CyWenKai' ? o.success() : o.fail()
@@ -35,8 +39,16 @@ async function visit(t, style, resume, block = 0) {
     }
   }
   global.getCurrentPages = () => [w.page]
-  w.app.globalData._firstClock = { mark, stop() {} }
-  boot.boot(w.page)   // 挂上手机同一套首行观察器
+  if (hide) {
+    const set = w.page.setData
+    w.page.setData = (patch, cb) => {
+      if (hide && patch.chapterFull && patch.chapterParas?.length) {
+        patch.chapterParas = patch.chapterParas.map(row => ({ ...row, in: false }))
+        hide = false
+      }
+      return set(patch, cb)
+    }
+  }
   await w.enter()
   return { w, events, marks }
 }
@@ -47,6 +59,17 @@ test('星尘第三站续玩：读字阻塞逻辑线程两秒，首行渲染回�
   assert.ok(events.indexOf('firstLine') < events.indexOf(brush), events.join(' '))
   assert.equal(events.filter(k => k === brush).length, 1)
 })
+test('有段落但首行还没露出时，进场动画结束也不能读字体', async t => {
+  const { w, events } = await visit(t, 'STARDUST', true, 0, true)
+  const p = w.page
+  await w.until(() => p.data.order === 'read' && !p.data.chEnter, '进场动画结束')
+  await require('./kit.js').sleep(120)
+  assert.ok(!events.includes(brush), events.join(' '))
+  p.setData({ chapterParas: p.data.chapterParas.map(row => ({ ...row, in: true })) })
+  await w.until(() => events.includes(brush), '真正露出后再读')
+  assert.ok(events.includes('firstLine') && events.indexOf('firstLine') < events.indexOf(brush))
+})
+
 test('新开局不等首行才取毛笔字，字体失败照样能按开局掷骰', async t => {
   const { w, events } = await visit(t, 'STARDUST', false)
   await w.until(() => w.scene === 'open' && events.includes(brush), '开局')
@@ -59,7 +82,7 @@ test('纸本：文楷晚到本章不换，过章节门再用，不碰作者指�
   const { w, events } = await visit(t, 'PAPER', true)
   const d = w.page.data
   await w.until(() => d.dice.kai === 'CyWenKai', '文楷到')
-  assert.ok(events.indexOf('firstLine') < events.indexOf('lxgw-wenkai.woff2'))
+  assert.ok(events.includes('firstLine') && events.indexOf('firstLine') < events.indexOf('lxgw-wenkai.woff2'))
   const before = d.chapter.id
   const locked = () => /\bpf-wait-kai\b/.test(d.pfCls)
   assert.ok(locked(), '晚到的字不能换到已铺出的这一章')

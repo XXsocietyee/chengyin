@@ -32,6 +32,9 @@ function loadFonts(look) {
       if (reading && (d.order !== 'read' || !d.chapterFull || !d.chapterParas?.length ||
           d.chWait || d.chEnter || d.loading || d.bootHold || d.enterIn?.on || d.dice.veil ||
           d.storyIntro?.show || d.routeFly?.show || d.chapterGate?.show || !(d.kitReady || d.kitGrace))) return;
+      // WebView 可能先铺段落，滚到位才由观察器露字。纯图片章没有首行可等。
+      if (reading && d.chapterParas.some(p => p.kind === 'text' && p.text) &&
+          !d.chapterParas.some(p => p.kind === 'text' && p.in && p.text)) return;
       page._fontFrame = null;
       // 续玩等进场动画结束，再让出一帧。开局不等正文。
       setTimeout(resolve, reading ? 32 : 0);
