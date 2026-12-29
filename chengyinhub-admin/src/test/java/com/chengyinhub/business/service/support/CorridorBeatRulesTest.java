@@ -75,10 +75,26 @@ class CorridorBeatRulesTest {
         Map<String, Object> a = rows.get(0);
         assertEquals(5L, a.get("nodeId")); assertEquals("after", a.get("phase")); assertEquals(60L, a.get("cooldownSec"));
         assertEquals(40L, a.get("minAccuracyM")); assertEquals("c_abc123", a.get("castId"));
+        assertEquals(Boolean.FALSE, a.get("once"));
+        assertEquals(Boolean.TRUE, a.get("aiVoice"));
+        assertFalse(rows.get(1).containsKey("once"));
+        assertFalse(rows.get(1).containsKey("aiVoice"));
         assertFalse(a.containsKey("secret"));
         assertFalse(rows.get(1).containsKey("phase")); assertFalse(rows.get(1).containsKey("castId"));
         assertEquals("enroute", rows.get(2).get("phase")); assertEquals("zhongbo", rows.get(2).get("castId"));
         assertEquals("station", rows.get(3).get("phase"));
+    }
+
+    @Test
+    void voiceFlagsSurviveSavingWithoutExposingPrivateFields() throws Exception {
+        String raw = story("\"corridorBeats\":[{\"text\":\"a\",\"once\":true,\"aiVoice\":false},"
+                + "{\"text\":\"b\"}]");
+        var beats = JSON.readTree(validator.validate(raw, null)).get("corridorBeats");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) beats.get(0))
+                .put("answer", true).put("authorNote", "private").put("correctIndex", 1);
+        var rows = AdvancedGamePublicProjection.projectCorridorBeats(beats);
+        assertEquals(List.of(Map.of("text", "a", "once", true, "aiVoice", false),
+                Map.of("text", "b")), rows);
     }
 
     @Test

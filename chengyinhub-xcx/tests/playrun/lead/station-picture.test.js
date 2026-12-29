@@ -53,7 +53,7 @@ function setup(look = 'paper') {
   const enter = () => p[event]({ detail: { run: { sessionId: '1', enabled: dice.on } } })
   function rows() {
     const m = dice.cards?.[4] || dice.leads?.[1]
-    return flat(draw.tree(file, { m, look, plain: !dice.on }, () => null))
+    return flat(draw.tree(file, { m, look, plain: !dice.on, reducedMotion: p.data.reducedMotion }, () => null))
   }
   const pictures = () => rows().filter(r => r[1] === 'img').map(r => r[2].src)
   return { p, dice, n, L, saves, canvases, ops, enter, rows, pictures }
@@ -179,14 +179,16 @@ test('模板从文字切到图片时，卡和两颗按钮的实测矩形不变�
   }
 })
 
-test('底图迟到不撑开已排好的无图卡，换站再按可用底图出图', async () => {
+test('底图迟到时原站已锁不出图，换站再按可用底图出图', async () => {
   const r = setup()
   r.p._flyLocal = ''
   r.enter()
   r.p._flyLocal = 'local.jpg'
+  r.n.locked = true
   r.enter()
   await tick()
   assert.equal(r.canvases.length, 0)
+  r.n.locked = false
   r.n.nodeId = 5
   r.dice.seat.id = 5
   r.enter()
@@ -198,24 +200,27 @@ test('底图迟到不撑开已排好的无图卡，换站再按可用底图出�
 })
 
 // 走普通故事跳过开场时原有的清单请求和底图预取，保留回调以模拟慢网。
-async function prefetch(r, on = false) {
+async function prefetch(r, on = false, hold = false) {
   const { p, L, dice } = r
   dice.on = on
   p._flyFor = null
   p._look = { style: dice.look.toUpperCase() }
   p._briefBg = p._maybeLeg = () => {}
   const images = [], requests = []
+  let manifest
   wx.getImageInfo = o => images.push(o)
   wx.downloadFile = o => requests.push(o)
   wx.request = o => {
     requests.push(o)
-    o.success({ statusCode: 200, data: { ...L, img: { dark: 'base.jpg', light: 'base.jpg' },
-      path: L.path.map(q => [q.x, q.y]), stops: L.stopPts.map(q => [q.x, q.y, q.k]) } })
+    if (on && requests.length === 1) return o.success({ statusCode: 200, data: {} })
+    manifest = (patch = {}) => o.success({ statusCode: 200, data: { ...L, img: { dark: 'base.jpg', light: 'base.jpg' },
+      path: L.path.map(q => [q.x, q.y]), stops: L.stopPts.map(q => [q.x, q.y, q.k]), ...patch } })
+    if (!hold) manifest()
   }
   p._introSkip()
   await tick()
-  assert.equal(images.length, 1)
-  return { arrive: () => images[0].success({ path: 'local.jpg' }), images, requests }
+  if (!hold) assert.equal(images.length, 1)
+  return { manifest, arrive: () => images[0].success({ path: 'local.jpg' }), images, requests }
 }
 
 test('普通故事四套外观只复用路线预取的底图，缺图时保留紧凑卡', async () => {
@@ -234,7 +239,12 @@ test('普通故事四套外观只复用路线预取的底图，缺图时保留�
       await tick()
       assert.deepEqual(r.pictures(), ['ordinary.png'])
       assert.equal(r.canvases.length, 1)
-    } else assert.equal(r.dice.cards[4].picture, undefined)
+    } else {
+      assert.ok(r.dice.cards[4].picture && !r.dice.cards[4].picture.src)
+      images[0].fail()
+      await tick()
+      assert.equal(r.dice.cards[4].picture, undefined)
+    }
     assert.deepEqual([requests.length, images.length], [1, 1])
     assert.equal(r.dice.on, false)
   }
@@ -260,12 +270,12 @@ async function slow(on = false, lead = false) {
   if (lead) r.dice.seat = null
   const { arrive } = await prefetch(r, on)
   const selector = lead ? '#diceLead' : '#dc-4'
-  let eye, measure, disconnected = false
+  let eye, measure, disconnected = true
   wx.nextTick = queueMicrotask
   wx.getWindowInfo = () => ({ windowWidth: 390, windowHeight: 844 })
   r.p.createIntersectionObserver = () => ({
     relativeToViewport() { return this },
-    observe(id, cb) { if (id === selector) eye = cb },
+    observe(id, cb) { if (id === selector) { eye = cb; disconnected = false } },
     disconnect() { disconnected = true }
   })
   r.p.createSelectorQuery = () => ({
@@ -301,12 +311,12 @@ test('迟到的真实底图：两种故事的章首、正文在屏下且没露�
   }
 })
 
-test('迟图不能撑开已露过、测量中滑入、屏上、上方或量不到的站卡', async () => {
-  for (const how of ['seen', 'during', 'partial', 'above', 'unknown', 'lock', 'exit']) {
-    const r = await slow()
+test('清单先到，卡露面后才来图：两种故事都留好位，锁站或退出仍不画', async () => {
+  for (const on of [true, false]) for (const how of ['seen', 'during', 'partial', 'above', 'unknown', 'lock', 'exit']) {
+    const r = await slow(on)
+    assert.ok(r.dice.cards[4].picture)
     if (how === 'seen') r.seen()
     r.arrive()
-    await tick()
     if (how === 'during') r.seen()
     if (how === 'exit') r.p.onUnload()
     if (how === 'lock') r.n.locked = true
@@ -314,8 +324,15 @@ test('迟图不能撑开已露过、测量中滑入、屏上、上方或量不�
     await tick()
     if (how !== 'exit') r.enter()
     await tick()
-    assert.equal(r.canvases.length, 0, how)
-    assert.deepEqual(r.pictures(), [], how)
+    if (how === 'lock' || how === 'exit') {
+      assert.equal(r.canvases.length, 0, how)
+      assert.deepEqual(r.pictures(), [], how)
+    } else {
+      assert.equal(r.saves.length, 1)
+      r.saves[0].success({ tempFilePath: 'late.png' })
+      await tick()
+      assert.deepEqual(r.pictures(), ['late.png'])
+    }
     assert.ok(r.disconnected(), how)
   }
 })
@@ -344,4 +361,88 @@ test('离开主题释放临时文件引用，已排队的预取与导出不能�
     assert.ok(r.canvases.every(c => c.height === 1 && c.width === 1))
     if (how === 'prefetch') assert.ok(r.disconnected())
   }
+})
+
+async function expand(reduced = false) {
+  const r = setup()
+  r.p.data.reducedMotion = reduced
+  const f = await prefetch(r, true, true)
+  r.enter()
+  assert.equal(r.dice.cards[4].picture, undefined)
+  f.manifest()
+  await tick()
+  return { ...r, ...f }
+}
+
+test('先有卡再有清单，底图和导出失败都收回图位，减弱动态不淡入', async () => {
+  for (const how of ['download', 'export', 'ready']) {
+    const r = await expand(true)
+    assert.ok(r.dice.cards[4].picture)
+    if (how === 'download') r.images[0].fail()
+    else {
+      r.arrive()
+      await tick()
+      if (how === 'export') r.saves[0].fail()
+      else r.saves[0].success({ tempFilePath: 'still.png' })
+    }
+    await tick()
+    if (how === 'ready') assert.match(r.rows().find(a => a[1] === 'img')[2].style, /animation:none/)
+    else assert.equal(r.dice.cards[4].picture, undefined)
+    r.p.onUnload()
+  }
+})
+
+test('展开中按下的按钮只办一次，抬手时即使按钮移开也不改目标，划动与取消不算点', async () => {
+  const buttons = fs.readFileSync(file, 'utf8').match(/<view [^>]*class="dc-go[^>]*>/g)
+  for (const i of [0, 1]) for (const mode of ['miss', 'tap', 'scroll', 'cancel']) {
+    const r = await expand(), calls = []
+    wx.openLocation = () => calls.push(0)
+    r.p.goStop = () => calls.push(1)
+    const binding = name => buttons[i].match(new RegExp(name + '="(\\w+)"'))?.[1]
+    const fire = (type, y) => {
+      const name = binding(type === 'tap' ? 'catchtap' : 'bind' + type)
+      assert.equal(typeof r.p[name], 'function', type)
+      const point = { clientX: 70, clientY: y, identifier: 1 }
+      r.p[name]({ type, currentTarget: { dataset: { nodeid: 4, ch: 1, nav: i === 0 ? '1' : '' } },
+        touches: [point], changedTouches: [point] })
+    }
+    fire('touchstart', 260)
+    fire(mode === 'cancel' ? 'touchcancel' : 'touchend', mode === 'scroll' ? 310 : 260)
+    if (mode === 'tap') fire('tap', 260)
+    assert.deepEqual(calls, ['scroll', 'cancel'].includes(mode) ? [] : [i])
+    r.p.onUnload()
+  }
+})
+
+test('飞越先超时改用示意图，迟到的真清单只补站卡，不替换已在播的路线', async () => {
+  const r = setup(), f = await prefetch(r, true, true)
+  const flying = r.p._flyLayout = RF.layoutFromOrder(3)
+  r.p._flyDrawn = true
+  r.p._flyLocal = 'drawn.png'
+  r.enter()
+  f.manifest()
+  await tick()
+  f.arrive()
+  await tick()
+  assert.equal(r.p._flyLayout, flying)
+  assert.equal(r.p._flyLocal, 'drawn.png')
+  assert.equal(r.saves.length, 1)
+  r.saves[0].success({ tempFilePath: 'late.png' })
+  await tick()
+  assert.deepEqual(r.pictures(), ['late.png'])
+  r.p.onUnload()
+})
+
+test('320 长站名先卡后清单，展开前后均只占一行，按钮不先上跳', async () => {
+  const r = setup()
+  r.n.address = '测试站名'.repeat(5)
+  const f = await prefetch(r, true, true)
+  wx.getWindowInfo = () => ({ windowWidth: 320, windowHeight: 568 })
+  r.enter()
+  const short = () => r.rows().some(a => a[2].class?.split(' ').includes('dc-short'))
+  assert.ok(short())
+  f.manifest()
+  await tick()
+  assert.ok(short())
+  r.p.onUnload()
 })

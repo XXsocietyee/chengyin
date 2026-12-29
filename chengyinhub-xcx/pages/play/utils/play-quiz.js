@@ -480,7 +480,10 @@ function methods(req) {
   /* ---------- 分包 ---------- */
   _quizBoot(nodes, response, options) {
     projectReviews(this, nodes, response, options)
-    if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch()
+    const fetch = !this.data.isMock && hasQuiz(nodes)
+    // 回看权限当场核；题面预取让给第一屏。真要开题时 _quizFetch 仍可直接取。
+    this._quizAfterRead = fetch && this.data.dice?.on && this.data.order !== 'read'
+    if (fetch && !this._quizAfterRead) this._quizFetch()
   },
   _bindDiceHistoryReview(raw, history, options) {
     return bindHistory(this, raw, history, options)

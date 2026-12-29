@@ -39,7 +39,16 @@ const methods = {
       this.setData({ order: at })
       if (STEPS[at].go(this)) return
     }
-    this.setData({ order: 'read' })
+    this._readFrame({ order: 'read' })
+  },
+  _readFrame(patch) {
+    this.setData(patch, () => {
+      if (this._playDisposed || this._playLeft || !this.data.dice.on || this.data.order !== 'read') return
+      const book = this._bookAfterRead, quiz = this._quizAfterRead
+      this._bookAfterRead = this._quizAfterRead = null
+      if (quiz) this._quizFetch()
+      if (book && book.epoch === this._playLoadEpoch && this._isPlayAccountCurrent()) this._probeCasebook(book)
+    })
   },
   _afterFrom(step) { for (let at = step; AFTER[at] && !this._playDisposed; at = AFTER[at].next) if (AFTER[at].go && AFTER[at].go(this)) return },
   _afterDone(step) { this._afterFrom(AFTER[step].next) },
@@ -176,7 +185,7 @@ const methods = {
     if (!this._orderLeads() || !this.data.chapterGate.show) return false
     clearTimeout(this._coverT)
     this._lead = !!this._chEnterPending
-    this.setData(Object.assign({ 'chapterGate.show': false }, this.data.order === 'gate' ? { order: 'read', 'routeFly.show': false } : {}, this._lead ? LEAD : {}))
+    this._readFrame(Object.assign({ 'chapterGate.show': false }, this.data.order === 'gate' ? { order: 'read', 'routeFly.show': false } : {}, this._lead ? LEAD : {}))
     return (this._lookQuiet = true)
   },
   /** 章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。没有封面的（重进）先等正文滚到位再露。false = 没开掷骰，照旧 */

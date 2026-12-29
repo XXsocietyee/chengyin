@@ -120,6 +120,7 @@ function methods(req) {
       // x-fix5 R3-7:还没有这一局(路线态没有 sessionId)时后端只会回 500「这一局还没开始」,
       // 每次进页都白打一发。局建起来(下一次读路线)再问;调用方没给路线态(旧入口)时保持原行为。
       if (routeState !== undefined && !(routeState && routeState.sessionId)) return;
+      if (this.data.dice?.on && this.data.order !== 'read') { this._bookAfterRead = { sessionId: routeState?.sessionId, epoch: this._playLoadEpoch }; return; }
       // L02-012
       const probeKey = String(this.data.topicId) + ':' + String((routeState && routeState.sessionId) || '');
       if (routeState && this._casebookProbed === probeKey) return;
