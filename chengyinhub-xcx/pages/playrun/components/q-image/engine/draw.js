@@ -54,7 +54,7 @@ function openGl(st, look, pal, up, top, dice) {
   const q = quad(gl);
   const A = [0, 1, 2, 3].map(() => tex(gl, { w: 1, h: 1, data: new Uint8Array([138, 138, 138, 255]) }));
   const G = tex(gl, { w: 4, h: 1, data: new Uint8Array(16).map((_, i) => [0, 255, 118, 255][i % 4]) });
-  const F = tex(gl);
+  const F = tex(gl, null, { dynamic: true });
   const no = noise();
   const nd = new Uint8Array(no.n * no.n * 4);
   for (let i = 0; i < no.fb.length; i += 1) { nd[i * 4] = no.fb[i] * 255; nd[i * 4 + 1] = no.wn[i] * 255; nd[i * 4 + 3] = 255; }

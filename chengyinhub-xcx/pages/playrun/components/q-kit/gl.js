@@ -75,6 +75,8 @@ const pot = (n) => n > 0 && (n & (n - 1)) === 0;
 // → { t, w, h, set(src), bind(几号), free() }
 function tex(gl, src, opt) {
   const o = opt || {};
+  // 只记逐帧更新的小图。画笔会原地改同一个数组，不能只看引用。
+  let last, format;
   const me = { t: gl.createTexture(), w: 0, h: 0 };
   me.bind = (unit) => {
     gl.activeTexture(gl.TEXTURE0 + (unit || 0));
@@ -86,13 +88,24 @@ function tex(gl, src, opt) {
     const raw = 'data' in s && 'w' in s;
     const w = raw ? s.w : s.width;
     const h = raw ? s.h : s.height;
+    const fmt = s.fmt || gl.RGBA;
+    const data = o.dynamic && raw && s.data;
+    if (data && last && w === me.w && h === me.h && format === fmt && last.length === data.length) {
+      let i = 0;
+      while (i < last.length && last[i] === data[i]) i++;
+      if (i === last.length) return me;
+    }
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!o.flip);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!o.premul);
     if (raw) {
-      const fmt = s.fmt || gl.RGBA;
       gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, s.data);
     } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
+    if (data) {
+      if (!last || last.length !== data.length) last = new Uint8Array(data.length);
+      last.set(data);
+      format = fmt;
+    } else last = null;
     if (w !== me.w || h !== me.h) {
       const wrap = o.repeat && pot(w) && pot(h) ? gl.REPEAT : gl.CLAMP_TO_EDGE;
       const flt = o.nearest ? gl.NEAREST : gl.LINEAR;
@@ -105,7 +118,7 @@ function tex(gl, src, opt) {
     }
     return me;
   };
-  me.free = () => gl.deleteTexture(me.t);
+  me.free = () => { last = null; gl.deleteTexture(me.t); };
   if (src) me.set(src);
   return me;
 }
