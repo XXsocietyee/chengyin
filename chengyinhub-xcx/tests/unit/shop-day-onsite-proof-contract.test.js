@@ -15,7 +15,7 @@ function assertVisibleFailureContract(wxml) {
 }
 
 test('探店日凭证由真实 handler 驱动且失败态被 WXML 消费(F08:「我已到店」→「出示核销码」,扫码与拍照在「更多」)', () => {
-  const js = read('pages/play/merchant/index.js')
+  const js = read('pages/play/merchant/index.js') + read('subpackagePass/play/lazy/merchant-proof.js')
   const wxml = read('pages/play/merchant/index.wxml')
   for (const handler of ['arriveHere', 'scanArrival', 'uploadProof', 'openVerifyCode']) {
     assert.match(js, new RegExp(handler + '\\s*\\('))
