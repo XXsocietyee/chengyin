@@ -1678,8 +1678,13 @@ Page({
   },
 
   _storyTypingPatch() {
-    if (this.data.storyCarol || !this.data.storyUndo || !this.data.storyUndo.canUndo) return {};
-    return { 'storyUndo.show': false, 'storyUndo.canUndo': false };
+    if (this.data.storyCarol) return {};
+    const patch = this.data.pageUndo?.show ? { 'pageUndo.show': false } : {};
+    if (this.data.storyUndo?.canUndo) {
+      patch['storyUndo.show'] = false;
+      patch['storyUndo.canUndo'] = false;
+    }
+    return patch;
   },
   onStoryChapterNameInput(e) {
     const chapterIndex = Number(this.data.storyEditor.chapterIndex);
@@ -2689,7 +2694,7 @@ Page({
   },
   // L03-153:撤销回写(formData/统计)与故事流派生态合成一次 setData
   undoStoryStep() {
-    if (!this.data.storyCarol && !this.data.storyUndo.canUndo) return;
+    if (!this.data.storyCarol && !(this.data.storyUndo.show && this.data.storyUndo.canUndo)) return;
     if (!this._undoStack || !this._undoStack.length) return;
     this._collectSetData(() => this._undoStoryStepBatched());
   },
@@ -5346,6 +5351,8 @@ Page({
   // —— 撤销栈 —— (栈放实例变量 this._undoStack,不进 data 避免渲染开销)
   // 结构性变更前调:formData 与待编排区必须进同一快照，否则“素材归章→撤销”会丢素材。
   _pushUndo() {
+    // 整页撤销只对应当时的栈顶，不能让旧按钮取走下一次编辑的快照。
+    if (!this.data.storyCarol && this.data.pageUndo?.show) this.setData({ 'pageUndo.show': false });
     if (!this._undoStack) this._undoStack = [];
     this._undoStack.push(JSON.parse(JSON.stringify({
       formData: this.data.formData,
@@ -5365,6 +5372,7 @@ Page({
     if (this._pageUndoTimer && typeof this._pageUndoTimer.unref === 'function') this._pageUndoTimer.unref();
   },
   undoPageStep() {
+    if (!this.data.storyCarol && !this.data.pageUndo.show) return;
     clearTimeout(this._pageUndoTimer);
     this._pageUndoTimer = null;
     this.setData({ 'pageUndo.show': false });
