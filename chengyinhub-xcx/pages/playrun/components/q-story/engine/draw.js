@@ -33,8 +33,11 @@ function createDraw(o) {
   const own = (x) => { bag.push(x); return x; };
   const target = (a, b) => { const t = own(tex(gl, { w: a, h: b, data: null })); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.t, 0); own({ free: () => gl.deleteFramebuffer(f) }); return { t, f, w: a, h: b }; };
   const plate = own(quad(gl));
-  const pr = { main: own(program(gl, G.VS, G.frag(o.look))), dot: own(program(gl, G.DOT_VS, G.DOT_FS)), field: own(program(gl, G.FIELD_VS, G.FIELD_FS)), blur: own(program(gl, G.PASS, G.BLUR)) };
-  if (cy) { pr.thin = own(program(gl, G.PASS, G.THIN)); pr.line = own(program(gl, G.PASS, G.LINE)); pr.tube = own(program(gl, G.PASS, G.TUBE)); }
+  let pr;
+  try {
+    pr = { main: own(program(gl, G.VS, G.frag(o.look))), dot: own(program(gl, G.DOT_VS, G.DOT_FS)), field: own(program(gl, G.FIELD_VS, G.FIELD_FS)), blur: own(program(gl, G.PASS, G.BLUR)) };
+    if (cy) { pr.thin = own(program(gl, G.PASS, G.THIN)); pr.line = own(program(gl, G.PASS, G.LINE)); pr.tube = own(program(gl, G.PASS, G.TUBE)); }
+  } catch (err) { bag.forEach((x) => x.free()); throw err; }
   const nz = noise();
   const grain = new Uint8Array(nz.n * nz.n * 2);
   for (let i = 0; i < nz.fb.length; i += 1) { grain[i * 2] = nz.fb[i] * 255; grain[i * 2 + 1] = nz.wn[i] * 255; }

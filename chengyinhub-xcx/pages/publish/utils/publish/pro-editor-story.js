@@ -632,13 +632,15 @@ function paragraphParts(content, cursor) {
     offset += raw.length + 1;
     var keep = index === 0 || index === lines.length - 1 || line !== '';
     if (!keep) return;
+    // 为避开代理对，前一块可能只占 4999 个码元。
+    var chunkStart = start;
     chunkText(line).forEach(function (chunk, chunkIndex, chunks) {
-      var chunkStart = start + chunkIndex * 5000;
       parts.push(chunk);
       starts.push(chunkStart);
       if (!focus && at >= chunkStart && (at <= chunkStart + chunk.length || chunkIndex === chunks.length - 1 && at <= start + raw.length)) {
         focus = { part: parts.length - 1, cursor: Math.min(chunk.length, at - chunkStart) };
       }
+      chunkStart += chunk.length;
     });
   });
   if (!focus) {

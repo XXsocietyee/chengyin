@@ -62,7 +62,7 @@ test('P0-2 清单过期守卫:站数不对、各站离烘图站太远、好几�
 test('P0-3 只有清单写了片子才请求;出发前就预取底图', () => {
   const src = read('pages/play/utils/play-fly.js');
   assert.match(src, /video: \(L\.video && FV\.clip\(/);   // routes16 flow 二轮:没片子给 {}(属性是 Object)
-  assert.match(src, /if \(want && wx\.getImageInfo\) wx\.getImageInfo\(\{ src: want, success: \(r\) => \{ if \(this\._flyImg === want && r && r\.path\) this\._flyLocal = r\.path; \}/);   // 第六轮:开飞用预取的本地文件
+  assert.match(src, /if \(want && wx\.getImageInfo\) wx\.getImageInfo\(\{ src: want, success: \(r\) => \{\s*if \(this\._playDisposed \|\| this\._playLeft \|\| this\._flyLayout !== L \|\| this\._flyImg !== want \|\| !r\?\.path\) return;\s*this\._flyLocal = r\.path;\s*this\._bareStation\?\.ready\?\.\(\);\s*\}/);   // 本页同一底图预取成功才交给开场和待量的站卡
   assert.equal((src.match(/img: this\._flyLocal \|\| this\._flyImg \|\| '',/g) || []).length, 2);
   assert.equal(RF.layoutFromManifest(Object.assign({}, MAN, { video: true })).video, true);
   assert.equal(RF.layoutFromManifest(MAN).video, null);

@@ -73,7 +73,7 @@ Component(require('../q-kit/frame.js')({
         try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
       }
       // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
-      if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
+      if (this.data.gl && !draw) { if (st) st.free(true); this.setData({ gl: false }, () => this.open()); return; }
       const pen = draw ? st.make2d(1, 1).ctx : null;
       const measure = pen ? (t, z, big) => hand.width(pen, t, font(z, big)) : (t, z) => Array.from(t).length * z;
       this.wide = (t) => measure(t, 14.5, 0);

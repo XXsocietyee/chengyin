@@ -905,3 +905,25 @@ test('新版回看普通旧章在换号、换局、换版、换外观及断网�
     assert.equal(clock.size, 0)
   }
 }))
+
+test('A06 选字完成事件留下匾面，普通和掷骰从回看打开', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const tag = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
+  const done = tag.match(/<q-shell\b[^>]*bind:done="(\w+)"/)[1]
+  const image = 'wxfile://tmp/finished.png'
+  for (const dice of [false, true]) {
+    const p = reviewPage('paper', dice, () => {}, samples[3][0])
+    const live = { ...p, ...require('../../pages/playrun/story/quiz').methods({
+      passed: k => k.solved, lookOf: () => 'paper', mineMap: () => ({})
+    }), [done]: require('../../pages/play/utils/dice-run').methods(null, {})[done],
+    _quizNow: { nodeId: '37', laid: true, hints: [], kit: { type: 'hangman', solved: true }, read: { at: { w: 300, h: 180 } } },
+    _runSessionScope: () => ({}), _noteMine() {}, setData() {}, _quizUnder() {}, _quizShow: () => true }
+    live[done]({ detail: { kind: 'spell', image, text: feedback } })
+    p._quizSaid = live._quizSaid
+    assert.ok(p._openDiceReview(37))
+    const env = world({ load }), sh = env.mount(shell, { still: p.data.diceReview, look: 'paper' })
+    assert.deepEqual(env.find(env.insts[1], n => n.tag === 'image').map(x => x.n.at.src), [image])
+    sh.detach()
+    p._clearDiceReview()
+  }
+})
