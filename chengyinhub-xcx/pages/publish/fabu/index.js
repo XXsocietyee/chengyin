@@ -1268,7 +1268,13 @@ Page({
       pendingMaterials: this.data.pendingMaterials || [],
     }, command);
     // 撤销恢复的是整份表单。写入新文字后不能再用输入前的快照覆盖它。
-    if (['splitParagraphs', 'mergeParagraphUp', 'setChapterCap', 'updateLine', 'updateDreamLine', 'updateAlbumTitle'].includes(command.type)) {
+    // 新插入的空图片组仍可整组撤销。已有图或编辑旧组时要保留新图注。
+    const caption = command.type === 'editGalleryCaption' && (
+      chapter.blocks.some(b => b.key === command.blockKey && b.images?.length)
+      || this._undoStack?.[this._undoStack.length - 1]?.formData.chapters[chapterIndex]?.blocks?.some(b => b.key === command.blockKey)
+    );
+    if (caption || ['splitParagraphs', 'mergeParagraphUp', 'setChapterCap', 'updateLine', 'updateDreamLine',
+      'updateAlbumTitle', 'updateBranch', 'updatePlainBlock'].includes(command.type)) {
       uiPatch = Object.assign({}, uiPatch, this._storyTypingPatch());
     }
     // L03-002:打字/改字这类只改某几块内容的命令,只回传变了的块、对应的分段缓存;素材不变就不回传素材

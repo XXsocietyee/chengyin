@@ -99,3 +99,23 @@ for (const method of [4, '5', 1]) {
     assert.equal(chapter().blocks[0].content, '正文')
   })
 }
+
+test('已有图片的说明和分支文案不能被旧撤销覆盖', t => {
+  const { chapter, fire, data } = editor(t)
+  fire('catchtap="onStoryAdd"', { kind: 'gallery' })
+  fire('catchtap="onStoryGalleryLayout"', { n: 1 })
+  const img = chapter().blocks.find(b => b.type === 'gallery')
+  app.chooseImage = done => done(['https://images.invalid/a.png'])
+  t.after(() => { delete app.chooseImage })
+  fire('catchtap="fillStoryGalleryCell"', { blockkey: img.key, index: 0 })
+  assert.ok(chapter().blocks.find(b => b.key === img.key).images.length)
+  fire('bindinput="onStoryGalleryCaptionInput"', { blockkey: img.key }, { value: '图注' })
+  assert.equal(data.storyUndo.canUndo, false)
+  fire('bindtap="undoStoryStep"')
+  assert.equal(chapter().blocks.find(b => b.key === img.key)?.altText, '图注')
+  fire('catchtap="onStoryAdd"', { kind: 'branch' })
+  assert.equal(data.storyUndo.canUndo, true)
+  fire('bindinput="onStoryBranchQuestion"', {}, { value: '选哪边' })
+  fire('bindtap="undoStoryStep"')
+  assert.equal(chapter().blocks.find(b => b.type === 'branch')?.content, '选哪边')
+})
