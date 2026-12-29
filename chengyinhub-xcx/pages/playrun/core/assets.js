@@ -210,7 +210,9 @@ function loadFont({ family, path, bytes = 0, base = baseImgUrl, api = typeof wx 
   const done = once(`${family}|canvas`, async () => {
     const [data] = await Promise.all([file(), word]);
     if (data && canUnzip(api)) await yieldFrame();
-    return await outline(api, family, data).catch(() => false) ? family : face(api, family, url, ['native']);
+    if (await outline(api, family, data).catch(() => false)) return family;
+    // 重试轮廓时，已成功注册的全局字体不再重复装。
+    return once(`${family}|native`, () => face(api, family, url, ['native']));
   });
   Promise.all([word, done]).then(() => {
     fonts.delete(`${family}|file`);   // 一两兆的字，装完就放掉
