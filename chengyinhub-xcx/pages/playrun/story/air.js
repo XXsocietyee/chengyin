@@ -52,7 +52,7 @@ function createAir({ world, page, sky, bank }) {
     }
     const c = paint(), keep = sky() && !!edge;
     const u = await save(c, false, keep);
-    if (sky()) strips[k] = { c: keep ? c : null, paint, y, h };
+    if (strips && sky()) strips[k] = { c: keep ? c : null, paint, y, h };
     return { u, y, h };
   }
   /** 两张闪电并排：整片亮，加一道分叉的（5506、5511–5514）。读字的那一段压到字还看得清 */
@@ -117,7 +117,7 @@ function createAir({ world, page, sky, bank }) {
   }
   async function stardust(look, me, ok) {
     const { W, H } = env(), out = { k: 'star', W, H }, step = async () => { await rest(); ok(); };
-    const base = world.create(look, W, H, {}), C = base.C, day = C.light; world.free(base);
+    const base = world.create(look, W, H, { colorsOnly: true }), C = base.C, day = C.light; world.free(base);
     out.tone = `rgb(${C.bg.join(',')})`; out.star = (day ? [30, 34, 48] : [235, 240, 255]).join(',');
     // 5298–5304：四十团雾。网页那张只有 1.4 屏，转起来会露出四条边；这里往外多画一圈，不切断
     const iw = W * 1.4, ih = H * 1.4, pad = iw * 0.34, w = iw + pad * 2, h = ih + pad * 2, c = canvas(w / 3, h / 3), x = c.getContext('2d'), r = K.rng(3), fog = day ? [60, 66, 80] : [150, 160, 190];
@@ -135,7 +135,7 @@ function createAir({ world, page, sky, bank }) {
 
   const put = (air) => { page._diceSet({ air }); };
   function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; used = null; }
-  function off() { clear(); key = ''; if (page.data.dice.air) put(null); }
+  function off() { clear(); key = ''; if (page && page.data.dice.air) put(null); }
 
   /** 盖两头的那几片（Skyline 没有渐变遮罩）：从会动的那几条上剪下来，越往里越透，和 story-veil 那几条同一套深浅 */
   async function trim(id) {
@@ -172,6 +172,7 @@ function createAir({ world, page, sky, bank }) {
 
   const me = {
     sync(next, look, kind, ink) {
+      if (!page) return;
       const still = page.data.reducedMotion || page.data.liteDevice;
       if (next === key) return;
       if (key) off();
@@ -190,9 +191,10 @@ function createAir({ world, page, sky, bank }) {
       if (!old) { fresh(); return; }
       timer = setTimeout(() => bank.here(old, () => { if (id === job) fresh(); }, () => { if (id !== job) return; used = old; put(old.air); trim(id).catch(() => {}); }), WAIT);
     },
-    ends(e) { edge = e; trim(job).catch(() => {}); },
+    ends(e) { if (!page) return; edge = e; trim(job).catch(() => {}); },
     off,
-    free() { clear(); key = ''; },
+    // 导出和文件检查可能晚回，sky 也是捕获页面的函数。
+    free() { clear(); key = ''; page = sky = null; },
   };
   return me;
 }

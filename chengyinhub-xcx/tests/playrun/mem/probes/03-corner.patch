@@ -2,7 +2,7 @@ Base: 91b2174d9c36f40c24db4b641c616734af340e01
 diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet/index.js b/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
 --- a/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
 +++ b/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
-@@ -63,2 +63,3 @@
+@@ -62,2 +62,3 @@
+       this._stage = d.mode === 'corner' && this.selectOwnerComponent && this.selectOwnerComponent();
++      if (d.mode === 'corner' && d.storyCard && !this._onBall()) { this._drop(); return; }   // 跳过故事角宠的绘制和取图，保留球场
        const ball = this._onBall(), mode = ball ? 'ball' : d.mode;
-+      if (mode === 'corner' && d.storyCard) { this._drop(); return; }   // 跳过故事角宠的绘制和取图，保留球场
-       const key = d.show ? [d.pet, mode].join() : ''; if (key === this._key) return;

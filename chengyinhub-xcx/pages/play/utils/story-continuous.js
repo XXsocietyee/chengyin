@@ -30,6 +30,16 @@ function priorCards(cards, currentId, nodes, history, dice) {
     && (dice || Array.isArray(c.blocks) && c.blocks.length) && chapterTrail.chapterReadState(c, nodes, history) === 'completed')
 }
 
+// 相册占一个段落。照片带补到四格供 swiper 循环，打开时只看原图。
+function storyAlbum(block, vars) {
+  const images = (block.images || []).filter(im => im && im.url)
+    .map(im => ({ url: String(im.url), line: applyStoryVars(im.line || '', vars) }))
+  if (!images.length) return null
+  const strip = []
+  while (strip.length < Math.max(4, images.length)) strip.push({ url: images[strip.length % images.length].url, k: strip.length })
+  return { kind: 'dream', title: block.title || '相册', images, strip }
+}
+
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
 function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn, carol) {
   const items = []
@@ -70,8 +80,13 @@ function chapterItems(card, nodes, vars, mine, bk, after, dice, castOn, carol) {
     else if (!carol && b.type === 'gallery' && b.layout === 9) {
       const grid = storyGrid(b)
       if (grid) items.push(grid)
-    } else if (b.type === 'gallery' || b.type === 'dream') (b.images || []).filter((im) => im && im.url).forEach((im) => items.push({ kind: 'image', url: String(im.url), altText: '' }))
-    else if (b.type === 'divider') items.push({ kind: 'divider' })
+    } else if (!carol && b.type === 'dream') {
+      const album = storyAlbum(b, vars)
+      if (album) items.push(album)
+    } else if (b.type === 'gallery' || b.type === 'dream') {
+      const alt = !carol && b.layout === 1 && typeof b.altText === 'string' ? b.altText.trim() : ''
+      ;(b.images || []).filter(im => im && im.url).forEach((im, j) => items.push({ kind: 'image', url: String(im.url), altText: j ? '' : alt }))
+    } else if (b.type === 'divider') items.push({ kind: 'divider' })
   }
   if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content, '', b.key) })
   sayOnce(items)
@@ -366,4 +381,4 @@ const methods = {
   },
 }
 
-module.exports = { storyGrid, saidParas, sayOnce, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }
+module.exports = { storyGrid, storyAlbum, saidParas, sayOnce, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }

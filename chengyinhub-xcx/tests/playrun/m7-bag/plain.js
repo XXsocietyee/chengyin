@@ -31,6 +31,10 @@ async function walk(o) {
   p.openLeaveConfirm(); await mark('按返回'); w.close(); return out
 }
 const CASES = { 星尘: { style: 'STARDUST' }, 纸本: { style: 'PAPER' }, 末世: { style: 'SURVIVAL' }, 城市: { style: 'CYBER' } }
-const sum = (steps) => Object.fromEntries(steps.map((x) => [x.name, crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16)]))
+// 玩法包放行时机由首次进场测试核对。只在指纹副本上还原旧值。
+const sum = (steps) => Object.fromEntries(steps.map((x) => {
+  const step = { ...x, data: { ...x.data, kitGrace: false } }
+  return [x.name, crypto.createHash('sha256').update(JSON.stringify(step)).digest('hex').slice(0, 16)]
+}))
 module.exports = { walk, CASES, sum }
 if (require.main === module) (async () => { const all = {}; for (const k of Object.keys(CASES)) all[k] = await walk(CASES[k]); const save = process.argv[2] === '--save'; fs.writeFileSync(save ? path.join(__dirname, 'plain.base.json') : process.argv[2], JSON.stringify(save ? Object.fromEntries(Object.entries(all).map(([k, v]) => [k, sum(v)])) : all, null, save ? 1 : 0) + '\n'); process.exit(0) })()

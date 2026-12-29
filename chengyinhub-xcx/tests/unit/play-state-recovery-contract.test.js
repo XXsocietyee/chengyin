@@ -43,6 +43,9 @@ function loadPage(relative, requireMap = {}) {
     getApp: () => app,
     Page(value) { definition = value },
     require(request) {
+      if (request === './legacy.js' && relative === 'pages/play/circle/index.js') {
+        return require('../../subpackagePass/play/lazy/circle-legacy.js')
+      }
       if (requireMap[request]) return requireMap[request]
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')

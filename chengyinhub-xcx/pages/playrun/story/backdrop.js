@@ -25,7 +25,7 @@ function createBackdrop({ world, page, ground, then, bank }) {
     return s.map((v) => Math.round(v / (d.length / 4)));
   };
   const cancel = () => { if (job) { clearTimeout(job.timer); drop(job); job = null; } };
-  const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => page._skyBind()); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
+  const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => { if (!gone) page._skyBind(); }); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
 
   function bake(j, look, weather) {
     const { windowWidth: W, windowHeight: H } = wx.getWindowInfo();
@@ -56,6 +56,7 @@ function createBackdrop({ world, page, ground, then, bank }) {
     mid: null,
     ink: null,
     sync() {
+      if (gone) return;
       const look = page._look;
       if (!look || !look.dice || !world.handles(look)) { cancel(); return; }
       const weather = page._chapterWeather(), key = page._lookKey + '|' + weather;
@@ -67,7 +68,7 @@ function createBackdrop({ world, page, ground, then, bank }) {
       const j = job = { key };
       j.timer = setTimeout(() => { try { bake(j, look, weather); } catch (e) { drop(j); if (job === j) job = null; } }, 0);
     },
-    free() { gone = true; cancel(); },
+    free() { gone = true; cancel(); page = then = null; },
   };
   return me;
 }

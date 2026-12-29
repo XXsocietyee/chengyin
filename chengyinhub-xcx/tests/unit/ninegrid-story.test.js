@@ -97,3 +97,29 @@ test('整组共享一处模板，离屏与断网仍保留方格，读屏逐张�
   assert.match(template, /aria-label="[^"]*index \+ 1[^"]*item\.urls\.length/)
   assert.match(template, /lazy-load="true"/)
 })
+
+test('回翻前章，单图有图说、相册整组可点且不串到当前章、分割线顺序不变', () => {
+  const single = { ...block, layout: 1, images: [photos[0]] }
+  const album = { type: 'dream', title: '图册', images: [{ ...photos[1], line: '一' }, { ...photos[2], line: '二' }] }
+  assert.equal(trail.hasTrailingContent([{ type: 'node', nodeId: 1 }, single]), true)
+  const items = continuous.chapterItems({ blocks: [single, album, { type: 'divider' }] })
+  assert.deepEqual(items.map(it => it.kind), ['image', 'dream', 'divider'])
+  assert.equal(items[0].altText, single.altText)
+  const p = show([{ ...album, title: '现在' }, { ...album, title: '另一本' }], false)
+  p.data.chapterPrior = [{ items }]
+  assert.deepEqual(items[1].strip, p.data.chapterParas[0].strip)
+  const opener = xml.match(/<view [^>]*class="chfull__album"[^>]*>/)[0]
+  assert.match(opener, /data-prior="{{prior}}"/)
+  assert.match(opener, /data-i="{{pos}}"/)
+  assert.match(xml, /is="photoAlbum" data="{{item, prior:ci, pos:index,/)
+  const handler = opener.match(/catchtap="(\w+)"/)[1]
+  const tap = dataset => p[handler]({ currentTarget: { dataset } })
+  tap({ prior: 0, i: 1 })
+  assert.deepEqual(p.data.album.images, album.images)
+  assert.equal(p.data.album.title, album.title)
+  p.closeAlbum()
+  tap({ prior: 1, i: 1 })
+  assert.equal(p.data.album.show, false)
+  tap({ i: 0 })
+  assert.equal(p.data.album.title, '现在')
+})
