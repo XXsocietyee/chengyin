@@ -124,6 +124,7 @@ test('新版选字只在确认时交一次，错字从缩过的缺口飞回上�
       assert.equal(t.answers(), 1)
       const [, y] = t.at(0)
       t.play.apply('wrong', { seq: 1, fail: 0, ok: false, wrong: ['0'] })
+      assert.ok(t.ui.gaps.every(g => !g.rim && g.chip && !g.chip.includes('opacity:0;')))
       t.clock.adv(.72)
       const { L, G } = t.play.state()
       const start = L.at(0).y + L.size / 2 + G.fly.list[0].dy
@@ -134,4 +135,23 @@ test('新版选字只在确认时交一次，错字从缩过的缺口飞回上�
       assert.equal(t.answers(), 1)
     } finally { t.play.free() }
   }
+})
+
+test('B03 星尘没有残笔的空格，匾的毛边留在虚线以内', () => {
+  const data = { ...contract.question(KIT, 'stardust', {}), modern: true }
+  const t = open('stardust', { data, reduced: true })
+  try {
+    const { B, m } = t.play.state()
+    for (const [i, v] of t.m.vs.entries()) {
+      const rim = t.ui.gaps[i].rim
+      const [, w, h] = /width:([\d.]+)px;height:([\d.]+)px/.exec(rim)
+      let holes = 0
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) {
+        if (m.v[(v.y + y) * B.RW + v.x + x] >= 0) continue
+        holes++
+        assert.ok(Math.abs(x - B.cw / 2) < w - 5 && Math.abs(y - B.ch / 2) < h - 5)
+      }
+      assert.ok(holes > 0)
+    }
+  } finally { t.play.free() }
 })

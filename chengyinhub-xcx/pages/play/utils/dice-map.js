@@ -3,6 +3,7 @@
 const next = require('./dice-next.js'), { compassView } = require('./flow-walk.js'), { stillScale } = require('../../../utils/canvas-scale.js')
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const { placed } = next
+const { isStaleFix } = require('./play-location-once.js')
 const { skippedOnly } = require('./run-start-mode.js')
 const visited = (n) => n.done && !skippedOnly(n)
 function targetOf(d) {
@@ -51,6 +52,17 @@ function within(p, ms, fallback) {
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(fallback), ms) })]).finally(() => clearTimeout(timer))
 }
 
+// 只投影当前这一段已经显示的宠物。地图拖动中不沿用上一帧的屏幕坐标。
+function road(page) {
+  const d = page.data, x = d.dice
+  if (!d.storyMap || !x.on || x.map?.flat || d.carol || !d.gpsOk || d.gpsLowAcc || d.netOff || d.diceReview ||
+    page._playLocationDeclined || !page._loc?.capturedAt || isStaleFix(page._loc) ||
+    page._themeHidden || page._playDisposed || page._chapterReadCursor || page._roadMoving ||
+    page._isPlayAccountCurrent && !page._isPlayAccountCurrent()) return
+  const m = x.leads?.[d.chapter?.id], to = next.station(d)
+  if (m?.petLook && to && !to.ahead && same(to.nodeId, m.id)) return m
+}
+
 function methods() {
   // 先写成 const 再返回：动作清单只扫模块里 `const X = {` 的键，直接 return 的点击处理它找不到
   const api = {
@@ -59,11 +71,42 @@ function methods() {
       const d = this.data
       if (!d.dice.on || !(d.nodes || []).length) return false
       if (flat(d)) { this._diceFlatOpen(); return true }
-      this._mapPick = null; this._flyPlan = null
+      this._mapPick = null; this._flyPlan = null; this._roadMoving = false
       const on = d.nodes.filter(placed), mid = (k) => (Math.min(...on.map((n) => Number(n[k]))) + Math.max(...on.map((n) => Number(n[k])))) / 2
-      this.setData({ ...pins(d), 'dice.map': this._diceMapNow(), 'storyLeg.all': true, storyMap: true, storyMapCenter: { lat: mid('lat'), lng: mid('lng') }, sessionToolsOpen: false })
+      this.setData({ ...pins(d), 'dice.pin': null, 'dice.map': this._diceMapNow(), 'storyLeg.all': true, storyMap: true, storyMapCenter: { lat: mid('lat'), lng: mid('lng') }, sessionToolsOpen: false })
       this.onDiceFeel({ detail: { name: 'tap' } }); this._flushTrail(true)
       return true
+    },
+    onRoadRegion(e) {
+      const d = this.data
+      if (!d.storyMap || !d.dice?.on || this._playDisposed) return
+      if (e?.detail?.phase) this._roadMoving = e.detail.phase === 'begin'
+      const m = road(this), job = this._roadJob = {}
+      const clear = () => {
+        if (this._roadJob === job && !this._playDisposed && d.storyMap && d.dice.pin) this.setData({ 'dice.pin': null })
+      }
+      if (!m) return clear()
+      const pet = m.petLook
+      try {
+        const ctx = this.selectComponent('#storyMap')?.getMapContext()
+        if (!ctx?.toScreenLocation) return clear()
+        ctx.toScreenLocation({ latitude: pet.lat, longitude: pet.lng, fail: clear, success: ({ x, y }) => {
+          if (job !== this._roadJob) return
+          if (road(this) !== m) return clear()
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return clear()
+          const item = m.arrived && m.carrying, k = 68 / pet.h
+          const pin = { x, y, id: m.id, jump: m.leadJump && !d.reducedMotion, url: pet.url, item: pet.item,
+            pickup: item ? item.id : null, label: item ? '收下' + item.name : m.leadText,
+            w: pet.w * k, left: -pet.x * k, top: -pet.y * k }
+          if (JSON.stringify(pin) !== JSON.stringify(d.dice.pin)) this.setData({ 'dice.pin': pin })
+        } })
+      } catch (_) { clear() }
+    },
+    onRoadTake(e) {
+      const m = road(this), { nodeid, pickup } = e.currentTarget.dataset
+      if (!m?.arrived || !same(this.data.dice.pin?.id, nodeid) || !same(m.id, nodeid) || !same(m.carrying?.id, pickup)) return
+      this.closeStoryMap()
+      this.onDiceLead({ currentTarget: { dataset: { nodeid, ch: m.ch, pickup } } })
     },
     /** 先把底色和卡给出来，图画好了再盖上 */
     _diceFlatOpen() {

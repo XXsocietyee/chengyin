@@ -366,7 +366,8 @@ function methods(req, tools) {
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
-    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) this._diceVeilSky()
+    if (this.data.storyMap && diff['dice.leads'] !== undefined) this.onRoadRegion()
+    if (this._diceG && (diff['dice.quiet'] !== undefined || diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) this._diceVeilSky()
     if (diff['dice.seatH'] !== undefined) this._seatLay()
     if (this._lostEye && (diff['dice.scene'] || diff['dice.veil'] === false || diff['dice.lock'] === false)) this._watchLostItem()
   },
@@ -785,15 +786,16 @@ function methods(req, tools) {
   _diceFallSky() {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
-    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil ? 1 : 0), on: this.data.dice.veil ? 1 : 0 }
+    const on = this.data.dice.veil || this.data.dice.quiet ? 1 : 0
+    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(on), on }
     bindStyle(this, '.chfull__stage', PF.fallUpdater(this._diceG, look), {}, this._diceG.p)
   },
-  /** 故事页收起、露出来：Skyline 只认共享变量。倒下立起过一次以后，行内的透明度盖不过它，支线题就透出底下的故事（12-28 真机）。支线题收放是 0.3 秒，别的一下子 */
+  /** 故事页收起、露出来：Skyline 只认共享变量。倒下立起过一次以后，行内的透明度盖不过它，支线题就透出底下的故事（12-28 真机）。支线题收放 300ms，归零进恢复球退字 350ms */
   _diceVeilSky() {
-    const g = this._diceG, x = this.data.dice, on = x.veil ? 1 : 0
+    const g = this._diceG, x = this.data.dice, on = x.veil || x.quiet ? 1 : 0
     if (g.on === on) return
     g.on = on
-    g.v.value = x.fold && x.scene !== 'ending' && !this.data.reducedMotion ? wx.worklet.timing(on, { duration: 300, easing: wx.worklet.Easing.linear }) : on
+    g.v.value = (x.quiet || x.fold && x.scene !== 'ending') && !this.data.reducedMotion ? wx.worklet.timing(on, { duration: x.quiet ? 350 : 300, easing: wx.worklet.Easing.linear }) : on
   },
   _diceTip(v) {
     const g = this._diceG
@@ -1031,7 +1033,11 @@ function methods(req, tools) {
     if (this.data.dice.on && !this.data.carol && this._runSessionScope) return pickup.road(this, event, diceUpgrades.roadPickupState)
     const old = this._roadPickupState || {}
     const picked = new Set([...(old.storyPickedIds || []), ...(this._storyPickedIds || [])])
-    for (const row of Object.values((this.data.themeBag || {}).items || {})) picked.add(row.id)
+    const bag = this.data.themeBag || {}
+    for (const row of Object.values(bag.items || {}).concat(bag.pendingRows || [])) {
+      picked.add(row.id)
+      if (row.storyItemId != null) picked.add(row.storyItemId)
+    }
     const next = diceUpgrades.roadPickupState({ ...old, storyPickedIds: picked }, event)
     this._roadPickupState = next
     return next
