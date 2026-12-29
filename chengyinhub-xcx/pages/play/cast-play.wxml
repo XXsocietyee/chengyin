@@ -62,7 +62,7 @@
 </proto-sheet>
 </block>
 <block wx:elif="{{cast.on && cast.card.show && cast.card.met}}">
-  <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log || cast.card.out}}" style="{{cast.card.log || cast.card.out ? 'pointer-events:none' : ''}}" catchtouchmove="noop">
+  <view class="cast-full {{cast.card.in && !cast.card.out ? 'is-in' : ''}}{{carol ? '' : ' cast-touch'}}" aria-role="dialog" aria-label="{{cast.card.name}}" aria-hidden="{{cast.card.log || cast.card.out}}" style="{{cast.card.log || cast.card.out ? 'pointer-events:none' : ''}}" catchtouchmove="noop">
     <scroll-view class="cast-scroll" scroll-y show-scrollbar="{{false}}">
       <image wx:if="{{cast.card.face.url && !cast.missingFaces[cast.card.face.url]}}" class="cast-portrait" data-src="{{cast.card.face.url}}" binderror="onCastFaceError" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view wx:else class="cast-portrait" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>
@@ -77,7 +77,7 @@
     </scroll-view>
     <view wx:if="{{cast.card.conversations[0]}}" class="cast-action" bindtap="openCastLog" aria-role="button" aria-label="{{cast.card.unread ? '看对话，未读' + cast.card.unread + '条' : '看对话'}}" hover-class="cy-pressed" hover-start-time="0">看对话<text wx:if="{{cast.card.unread}}" class="pb-cast__dot">{{cast.card.unread}}</text></view>
   </view>
-  <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
+  <view class="cast-full cast-log {{cast.card.log ? 'is-in' : ''}}{{carol ? '' : ' cast-touch'}}" aria-role="dialog" aria-hidden="{{!cast.card.log}}" aria-label="{{cast.card.name + '的对话'}}" catchtouchmove="noop">
     <block wx:if="{{cast.card.log}}">
       <image wx:if="{{cast.card.face.url && !cast.missingFaces[cast.card.face.url]}}" class="cast-blur" data-src="{{cast.card.face.url}}" binderror="onCastFaceError" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view class="cast-title" style="margin-top:{{chrome.actionTop}}px" bindtap="closeCastLog" hover-class="cy-pressed" hover-start-time="0" aria-role="button" aria-label="{{'查看' + cast.card.name + '的资料'}}">
@@ -103,5 +103,5 @@
       </scroll-view>
     </block>
   </view>
-  <view class="cast-back {{cast.card.log ? 'is-log' : ''}}" style="top:{{chrome.actionTop}}px" bindtap="closeCastCard" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-start-time="0"><cy-icon name="back" size="44" /></view>
+  <view class="cast-back {{cast.card.log ? 'is-log' : ''}}{{carol ? '' : ' cast-touch'}}" style="top:{{chrome.actionTop}}px" bindtap="closeCastCard" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-start-time="0"><cy-icon name="back" size="44" /></view>
 </block>
