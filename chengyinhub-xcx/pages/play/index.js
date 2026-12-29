@@ -5637,7 +5637,7 @@ Page({
       puzzleScoring: !!n.puzzleScoring,
       puzzleHintLevel: Number(n.puzzleHintLevel) || 0,
       puzzleScoreCap: n.puzzleScoreCap == null ? 100 : Number(n.puzzleScoreCap),
-      usedHints: Array.isArray(n.usedHints) ? n.usedHints.filter(Boolean) : [],
+      usedHints: Array.isArray(n.usedHints) ? n.usedHints.filter(Boolean) : null,   // 缺记录不能当作全程没用提示
       puzzleScore: n.puzzleScore == null ? null : Number(n.puzzleScore),
       completionMode: n.completionMode || '',
       // P-10:feedbackText 是模板「文字反馈」= 完成后给的话(编辑器占位就是「恭喜你解开了……」)。

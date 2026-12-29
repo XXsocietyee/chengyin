@@ -85,6 +85,15 @@ test('连续光带每差一点留一个红点，最后一掷保留原带', () =>
   }
 });
 
+test('站点缺提示记录时，规范化后不能发无提示成就', () => {
+  const H = require('../helpers/route-playthrough-page.js');
+  H.installGlobals();
+  const page = H.loadPageConfig();
+  const src = { nodes: [page.normNode({ nodeId: 1, done: true }, 0, 1)], endings: [] };
+  const run = { swaps: 0, answers: [] };
+  assert.ok(!sheet('recap', recapView(src), run, src).chips.includes('没用一条提示'));
+});
+
 test('结算不补造里程和时间，有提示不发无提示成就', () => {
   const node = { done: true, puzzleScore: 100, usedHints: [] };
   const src = { nodes: [node], endings: [] };
