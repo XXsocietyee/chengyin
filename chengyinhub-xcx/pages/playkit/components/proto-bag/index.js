@@ -283,10 +283,20 @@ if (typeof Component === 'function') Component({
       const items = toList(this.data.gridItems).slice();
       const i = items.findIndex((it) => it.id === id && it.fx && (it.image || it.art) === src);
       if (i < 0) return;
+      this._lostArt = this._itemEpoch;
       const item = { ...items[i], image: '', art: '' };
       items[i] = item;
       if (this.data.detail && this.data.detail.id === id) this.setData({ gridItems: items, detail: item });
       else this.setData({ gridItems: items });
+    },
+    retryArt() {
+      if (!this._lostArt || this._lostArt !== this._itemEpoch || !this.data.show || !this._currentItems()) return;
+      this._lostArt = 0;
+      // 只从当前面板的原始物品恢复图片，沿用点击编号，不触发领取。
+      const { bag, detail, pendingRows } = this.data;
+      const gridItems = itemRows(bag.items, this._itemEpoch);
+      this.setData({ gridItems, detail: detail && gridItems.find(it => it.rowKey === detail.rowKey) || null,
+        pendingRows: rewardRows(bag.pendingRows, this._itemEpoch, this._pendingTaps, pendingRows) });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
     onPendingArtError(e) {
@@ -302,6 +312,7 @@ if (typeof Component === 'function') Component({
       const row = Number.isInteger(i) && this.data.pendingRows && this.data.pendingRows[i];
       if (!row || !row.tap || row.tap.epoch !== epoch || !row.artEpoch || row.artEpoch !== ref.artEpoch ||
           !src || (row.image || row.art) !== src) return;
+      this._lostArt = this._itemEpoch;
       this.setData({ ['pendingRows[' + i + '].art']: '', ['pendingRows[' + i + '].image']: '' });
     },   /* 掷骰局待领取的图没取到:回落字块 */
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
