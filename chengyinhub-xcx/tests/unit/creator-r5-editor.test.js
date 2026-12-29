@@ -248,3 +248,265 @@ test('长段开头仍可见时不能为露出段尾跳过整屏', t => {
   fire('bindfocus="onStoryTextFocus"', { blockkey: 'b' }, { height: 300 }, 'focus')
   assert.equal(page.data.storyScrollTop, 0)
 })
+function local(t) {
+  const store = new Map()
+  Object.assign(wx, {
+    getStorageSync: k => structuredClone(store.get(k)),
+    setStorageSync: (k, v) => store.set(k, structuredClone(v)),
+    removeStorageSync: k => store.delete(k), showLoading() {}, hideLoading() {},
+  })
+  const d = editor(t)
+  Object.assign(d.page.data, { draftUuid: 'r5', draftMemberId: 7 })
+  d.page._draftAutosaveReady = true
+  const set = d.page.setData
+  let defer = false
+  d.page.setData = (patch, done) => set.call(d.page, patch, defer ? null : done)
+  d.page._installDraftAutosave()
+  t.after(() => d.page._cancelDraftPersist())
+  const reload = () => {
+    d.page.onHide()
+    d.page.onUnload()
+    const next = editor(t)
+    assert.equal(next.page._bootstrapNewLocalDraft({ draftUuid: 'r5' }), true)
+    next.page.openStoryEditor({ currentTarget: { dataset: { index: 0 } } })
+    return next
+  }
+  return { ...d, reload, pause() { defer = true } }
+}
+
+const gear = d => d.fire('aria-label="章节设置"', { index: 0 })
+const nameChapter = (d, value) => d.fire('bindinput="onChapterNameInputChange"', {}, { value }, 'input')
+const finish = d => d.fire('accessibility-label="完成章节设置"')
+
+test('最后一次输入的视图回调尚未执行就退到后台，重开读到最后一字', t => {
+  const d = local(t)
+  d.fire('data-cap="open"', { cap: 'open' }, { value: '第一行' }, 'input')
+  d.pause()
+  d.fire('bindinput="onStoryTextInput"', { index: 0, blockkey: 'a' }, { value: '最后一字', cursor: 4 }, 'input')
+  assert.equal(d.chapter().blocks[0].content, '最后一字')
+  const next = d.reload()
+  assert.equal(next.page.data.storyCaps.open, '第一行')
+  assert.equal(next.chapter().blocks[0].content, '最后一字')
+})
+
+test('章节设置连点完成只落一次，保留章名和撤销栈', t => {
+  const d = local(t)
+  gear(d)
+  nameChapter(d, '合成章名')
+  const depth = d.page._undoStack?.length || 0
+  finish(d)
+  finish(d)
+  assert.equal(d.page._undoStack.length, depth + 1)
+  assert.equal(d.chapter().name, '合成章名')
+  assert.equal(d.page.data.popChapter, false)
+  assert.equal(d.page.data.storyEditor.show, true)
+  assert.equal(d.reload().chapter().name, '合成章名')
+})
+
+for (const value of ['   ', '长'.repeat(31)]) test('章节名称必填并与故事流的 30 字一致 ' + value.length, t => {
+  const d = editor(t)
+  const old = d.chapter().name
+  gear(d)
+  nameChapter(d, value)
+  finish(d)
+  assert.equal(d.page.data.popChapter, true)
+  assert.equal(d.chapter().name, old)
+  nameChapter(d, '名'.repeat(30))
+  finish(d)
+  assert.equal(d.page.data.popChapter, false)
+  assert.equal(d.chapter().name, '名'.repeat(30))
+})
+
+test('章节设置未完成就退出可接着写，明确取消不会提交或复活修改', t => {
+  const d = local(t)
+  d.fire('data-cap="open"', { cap: 'open' }, { value: '开场' }, 'input')
+  const old = d.chapter().name
+  gear(d)
+  nameChapter(d, '未完成的新章名')
+  const next = d.reload()
+  assert.equal(next.chapter().name, old)
+  gear(next)
+  assert.equal(next.page.data.chapterForm.name, '未完成的新章名')
+  next.fire('aria-label="退出章节设置"')
+  gear(next)
+  assert.equal(next.page.data.chapterForm.name, old)
+  assert.equal(next.page.data.storyCaps.open, '开场')
+})
+
+test('慢网重复点完成和保存只创建一次，只有回读与输入一致才显示成功', t => {
+  const d = local(t)
+  Object.assign(d.page.data.formData, { imgUrl: 'media-asset:31' })
+  gear(d)
+  nameChapter(d, '回读章')
+  finish(d)
+  for (let i = 0; i < 2; i++) d.fire('accessibility-label="完成故事流编辑"')
+  for (let i = 0; i < 2; i++) d.fire('bindtap="saveServerDraft"')
+  assert.deepEqual(requests.map(r => r.url), ['/api/topic/v2/create'])
+  const posted = JSON.parse(requests[0].data)
+  assert.equal(posted.saveDraft, 1)
+  assert.equal(posted.chapters[0].name, '回读章')
+  requests[0].success({ code: 200, data: { topicId: 71, reviewState: 'DRAFT' } })
+  assert.equal(d.page.data.draftSaving, true)
+  assert.deepEqual(requests.map(r => r.url), ['/api/topic/v2/create', '/api/topic/author-saved-detail'])
+  assert.equal(String(requests[1].data.id), '71')
+  const { chapters, ...topic } = posted
+  requests[1].success({ code: 200, data: {
+    ...topic, topic: { ...topic, id: 71, status: 0, configVersion: 1 }, isDraft: true, editScope: 'FULL',
+    chapters: chapters.map((c, i) => ({ ...c, id: i + 1, topicId: 71, cmsTopicNodeList: c.nodes })),
+  } })
+  assert.equal(d.page.data.resultSheet.title, '草稿已保存到云端', d.page.data.resultSheet.why)
+  assert.equal(d.chapter().name, '回读章')
+  assert.equal(d.chapter().blocks[0].content, 'aaaaaa')
+  assert.equal(requests.length, 2)
+})
+
+test('保存一半退出，慢回包不覆盖重开的草稿', t => {
+  const d = local(t)
+  d.page.data.formData.imgUrl = 'media-asset:31'
+  d.fire('accessibility-label="完成故事流编辑"')
+  d.fire('bindtap="saveServerDraft"')
+  assert.equal(requests.length, 1)
+  const [write] = requests
+  const next = d.reload()
+  assert.equal(next.chapter().blocks[0].content, 'aaaaaa')
+  next.fire('bindinput="onStoryTextInput"', { blockkey: 'a', index: 0 }, { value: '接着写', cursor: 3 }, 'input')
+  write.success({ code: 200, data: { topicId: 72, reviewState: 'DRAFT' } })
+  assert.equal(next.chapter().blocks[0].content, '接着写')
+  assert.equal(requests.length, 0)
+})
+
+test('顶图新增替换取消和移除，开场句编辑清空，完成章节设置后立即看到', t => {
+  const d = editor(t)
+  const cap = value => d.fire('data-cap="open"', { cap: 'open' }, { value }, 'input')
+  assert.match(xml, /data-cap="open"[^>]*maxlength="500"/)
+  for (const n of [1, 2, 0]) {
+    const value = String(n).repeat(500)
+    app.chooseImage = done => done(n ? ['media-asset:' + n] : [])
+    d.fire('bindtap="pickStoryCover"')
+    cap(value)
+    gear(d)
+    finish(d)
+    assert.equal(d.page.data.storyCover, 'media-asset:' + (n || 2))
+    assert.equal(d.page.data.storyCaps.open, value)
+  }
+  d.fire('catchtap="removeStoryCover"')
+  cap('')
+  gear(d)
+  finish(d)
+  assert.equal(d.page.data.storyCover, '')
+  assert.equal(d.page.data.storyCaps.open, '')
+})
+
+test('章节设置中断后沿途语音可续写，确认后再关掉不留旧句', t => {
+  const d = local(t)
+  const c = d.chapter()
+  c.id = 1
+  c.nodes = [{ id: 1, _localId: 'n1', name: '合成站' }]
+  c.blocks.push({ type: 'node', key: 'station', nodeKey: 'n1' })
+  const voice = (d, value) => d.fire('accessibility-label="本章沿途语音"', {}, { value }, 'change')
+  const rows = require('node:fs').readFileSync(require.resolve('../../pages/publish/fabu/corridor-rows.wxml'), 'utf8')
+  const line = (d, value) => d.page[rows.match(/bindinput="(\w+)"[^>]*aria-label="台词"/)[1]]({
+    currentTarget: { dataset: { i: 0, field: 'text' } }, detail: { value },
+  })
+  gear(d)
+  voice(d, true)
+  line(d, '重开后续写')
+  const next = d.reload()
+  gear(next)
+  assert.equal(next.page.data.chapterVoiceOn, true)
+  assert.equal(next.page.data.corridorView.rows[0].text, '重开后续写')
+  for (const value of ['', '长'.repeat(501)]) {
+    line(next, value)
+    finish(next)
+    assert.equal(next.page.data.popChapter, true)
+  }
+  line(next, '续写完成')
+  finish(next)
+  assert.equal(JSON.parse(next.page.data.formData.journeyStory).corridorBeats[0].text, '续写完成')
+  gear(next)
+  voice(next, false)
+  finish(next)
+  assert.equal(JSON.parse(next.page.data.formData.journeyStory || '{}').corridorBeats, undefined)
+})
+
+test('改名、删除后补满六人，角色勾选和故事流说话人名单同步', t => {
+  const d = editor(t)
+  const { page, fire } = d
+  const sheet = require('node:fs').readFileSync(require.resolve('../../pages/publish/fabu/cast-sheet.wxml'), 'utf8')
+  const cast = (label, value) => {
+    const tag = sheet.split('\n').find(line => line.includes('aria-label="' + label + '"'))
+    page[tag.match(/bind(?:input|tap)="(\w+)"/)[1]]({ currentTarget: { dataset: { field: 'name' } }, detail: { value } })
+  }
+  wx.showModal = o => o.success({ confirm: true })
+  gear(d)
+  fire('accessibility-label="本章角色"', {}, { value: true }, 'change')
+  const save = name => { cast('名字（必填）', name); cast('完成编辑角色') }
+  for (let i = 0; i < 6; i++) {
+    fire('bindtap="addChapterCast"')
+    if (!i) {
+      for (const bad of ['', '名'.repeat(9)]) {
+        save(bad)
+        assert.ok(page.data.castEdit.show && page.data.castEdit.errMsg)
+      }
+    }
+    save('角色' + i)
+  }
+  const [first, second] = page.data.chapterCast
+  fire('bindtap="editCastMember"', { id: first.id })
+  save('改名')
+  fire('bindtap="editCastMember"', { id: second.id })
+  cast('删除这个角色')
+  assert.equal(page.data.chapterCast.length, 5)
+  fire('bindtap="addChapterCast"')
+  save('补位')
+  assert.equal(page.data.chapterCast.length, 6)
+  const six = page.data.chapterCast.map(m => m.id)
+  fire('aria-label="打开玩家身份与全部角色"')
+  cast('添加角色')
+  save('下章')
+  cast('完成角色')
+  assert.equal(page.data.chapterCast.length, 7)
+  assert.equal(page.data.chapterCast[6].on, false)
+  assert.deepEqual(page.data.chapterForm.castIds, six)
+  assert.deepEqual(page.data.chapterForm.castIds, page.data.chapterCast.filter(m => m.on).map(m => m.id))
+  finish(d)
+  fire('catchtap="onStoryAdd"', { kind: 'line' })
+  assert.deepEqual(page.data.storySpeakers.filter(m => m.color).map(m => m.label), ['改名', '角色2', '角色3', '角色4', '角色5', '补位'])
+})
+
+test('中断后重新进入章节设置还原完成要求', t => {
+  const d = local(t)
+  gear(d)
+  d.fire('accessibility-label="全部完成"', {}, { value: false }, 'change')
+  d.fire('bindinput="onChapterQuantity"', {}, { value: '2' }, 'input')
+  const next = d.reload()
+  gear(next)
+  assert.equal(next.page.data.runtimeChapterRules.completionType, 'ANY_N')
+  assert.equal(next.page.data.runtimeChapterRules.quantity, '2')
+})
+
+test('恢复完成要求不覆盖重进故事流后才改的章名', t => {
+  const d = local(t)
+  gear(d)
+  d.fire('accessibility-label="全部完成"', {}, { value: false }, 'change')
+  const next = d.reload()
+  next.fire('bindinput="onStoryChapterNameInput"', {}, { value: '重进新名' }, 'input')
+  gear(next)
+  assert.equal(next.page.data.chapterForm.name, '重进新名')
+  assert.equal(next.page.data.runtimeChapterRules.completionType, 'ANY_N')
+})
+
+test('中断后已确认保存的章节和未提交的草稿分别恢复', t => {
+  const d = local(t)
+  d.fire('bindinput="onStoryChapterNameInput"', {}, { value: '已确认' }, 'input')
+  gear(d)
+  nameChapter(d, '待确认')
+  const next = d.reload()
+  assert.equal(next.chapter().name, '已确认')
+  gear(next)
+  assert.equal(next.page.data.chapterForm.name, '待确认')
+  finish(next)
+  assert.equal(next.chapter().name, '待确认')
+  gear(next)
+  assert.equal(next.page.data.chapterForm.name, '待确认')
+})
