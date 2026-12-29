@@ -38,6 +38,8 @@ const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 /* 出场前先摆好的那一帧；催你点它的三段，合起来 520 毫秒 */
 const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)'], [130, 'scale(1)']];
+// 离屏列表查询可能一直不返回。换一轮或卸载后，原生回调不再持有页面和宠物。
+const relay = (mark, part) => rows => mark.receive?.(part, rows);
 Component({
   behaviors: [base],
   properties: { storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
@@ -114,7 +116,7 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
-    _drop() { this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _drop() { if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
       const measure = this._measuring = {};
@@ -198,17 +200,29 @@ Component({
       wx.nextTick(() => {
         this._queued = false;
         if (!this._on || this._hid || d.ball || page._playDisposed) return;
+        if (this._mark) this._mark.receive = null;
         const q = page.createSelectorQuery(), mark = this._mark = {};
+        const chapterId = page.data.chapter?.id, id = page.data.nextNode?.nodeId;
+        const card = page.data.dice?.cards?.[id], lead = page.data.dice?.leads?.[chapterId];
+        // Skyline 的 selectAll 可能等不到离屏正文。当前站单独量整个卡框，覆盖地图标识和两颗按钮。
+        const anchor = card && !card.done && !card.covered ? '#dc-' + id : lead && !lead.covered && !lead.done ? '#diceLead' : '';
+        let rows = [], box;
         const stayOff = !!(page.data.dice?.stay && !page.data.dice.stay.on);
         const sels = ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count', '.dc-body', '.dc-live .dc-field'];
         for (const sel of sels) q.selectAll(sel).boundingClientRect();
         if (stayOff) q.select('#dc-stay').boundingClientRect();
-        q.exec(rows => {
+        mark.receive = (part, result) => {
           if (!this._on || this._hid || mark !== this._mark || this.data.ball || page._playDisposed || page !== current()) return;
+          if (!page.data.chapterFull || page.data.carol || id !== page.data.nextNode?.nodeId || chapterId !== page.data.chapter?.id) return;
+          if (part === 'card') {
+            box = result?.[0];
+            if (!box?.height) return;
+          } else rows = result || [];
           const stayBox = stayOff ? rows[sels.length] : null;
           const measured = stayBox
             ? rows.slice(0, sels.length).map(list => (Array.isArray(list) ? list.filter(r => !(r && r.top >= stayBox.top - 1 && r.bottom <= stayBox.bottom + 1 && r.left >= stayBox.left - 1 && r.right <= stayBox.right + 1)) : list))
             : rows.slice(0, sels.length);
+          if (box) measured.push([box]);
           const { windowWidth, windowHeight } = wx.getWindowInfo();
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
@@ -217,12 +231,17 @@ Component({
           // host 在 quiz.leave 已解锁正文，此时角宠也已挂回，不能等 scene 切完。
           const story = dice?.scene === 'story' || (dice?.scene === 'quiz' && dice.lock === false);
           const cheer = story && !small && !this.data.tucked && (!!this._cheer || this._core?.actor.want === 'cheer');
-          const card = dice?.cards?.[page.data.nextNode?.nodeId], lead = dice?.leads?.[page.data.chapter?.id];
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
           const clearance = require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding });
           if (clearance !== this.data.clearance) this.setData({ clearance });
-        });
+        };
+        if (anchor && (page._sky || page.renderer === 'skyline')) {
+          const single = page.createSelectorQuery();
+          single.select(anchor).boundingClientRect();
+          single.exec(relay(mark, 'card'));
+        }
+        q.exec(relay(mark, 'rows'));
       });
     },
     /* ---- 接口 ---- */
