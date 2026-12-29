@@ -13,9 +13,9 @@ const read = (f) => fs.readFileSync(path.join(Q, f), 'utf8');
 
 /* ---------- 一、能点的都有按下样子 ---------- */
 test('外壳每颗按钮：落下就变（不等 50 毫秒）、落下就震', () => {
-  const all = []; const go = (L) => L.forEach((n) => { if (n.at && n.at.bindtap) all.push(n); if (n.kids) go(n.kids); }); go(W.parse(read('q-shell/index.wxml')));
+  const all = []; const go = (L) => L.forEach((n) => { if (n.at && (n.at.bindtap || n.at.catchtap)) all.push(n); if (n.kids) go(n.kids); }); go(W.parse(read('q-shell/index.wxml')));
   A.ok(all.length >= 8, `只找到 ${all.length} 颗`);
-  all.forEach((n) => { const s = `${n.at.bindtap} ${n.at.class}`; A.strictEqual(n.at['hover-class'], 'is-press', s); A.match(String(n.at['hover-start-time']), /^(0|\{\{dice \? 0 : 50\}\})$/, s); A.strictEqual(n.at.bindtouchstart, 'onPress', s); });
+  all.forEach((n) => { const s = `${n.at.bindtap || n.at.catchtap} ${n.at.class}`; A.strictEqual(n.at['hover-class'], 'is-press', s); A.match(String(n.at['hover-start-time']), /^(0|\{\{dice \? 0 : 50\}\})$/, s); A.strictEqual(n.at.bindtouchstart, 'onPress', s); });
   const css = read('q-shell/index.wxss'), press = /([^{}]*is-press[^{}]*)\{([^}]*)\}/.exec(css); A.match(press[2], /opacity:\.6/); A.doesNotMatch(press[2], /transform/);
   ['qs__back', 'qs__hint', 'qs__retry', 'qs__go', 'qs__tip'].forEach((c) => A.ok(press[1].includes(c), c));
 });
