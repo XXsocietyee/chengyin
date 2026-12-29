@@ -9,7 +9,7 @@
  * 关:点遮罩 / ✕ 发 close;按钮发 action(detail.value)。宿主把 show 置 false 后本组件先跑收回动画再卸载。 */
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../utils/motion-scale.js');
-const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
+const { tearUrl, rough, lookKind, lookPal, isDice } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origin.js');
 
 const OUT_MS = 250;   /* 原型 pop() close:250ms 后移除 */
@@ -37,7 +37,7 @@ Component({
     acts(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _acts: a, _has: a.length > 0 }); },
     /* z50 Q108d:同值 setData 也触发观察器,原来每次重跑 _open 把卡藏回去;只认真的开 / 关 */
     show(v) { if (!this._attached || !!v === !!this._shown) return; this._shown = !!v; if (v) this._open(); else this._close(); },
-    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
+    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v), _dice: isDice(v) }); },
   },
   lifetimes: {
     attached() { this._attached = true; this._shown = !!this.data.show; if (this.data.show) this._open(); },
@@ -51,7 +51,7 @@ Component({
       const kind = lookKind(this.data.look);
       const acts = this.data._acts || [];
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
+      this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _dice: isDice(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
         const from = this.data.origin || pressOrigin(this);
         const seq = this._seq;
         const show = (r) => {

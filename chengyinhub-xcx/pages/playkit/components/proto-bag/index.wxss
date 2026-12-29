@@ -245,3 +245,7 @@
 .pb--survival .pb-drop__bg::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; background: var(--lkp-wx, rgba(30,38,48,.62)); } /* ds-ok 一层天气,底下垫实 */
 .pb--cyber .pb-drop__bg { border-radius: 42rpx; background: #17181C; box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok */
 .pb-drop.pb--cyber .pb-fly__mark { display: none; } /* 票上已经打了孔,字不压名字 */
+
+/* 掷骰背包：窄屏下关闭热区和下一行不相交。 */
+.is-dice .pb-top, .is-dice .pb-tab, .is-dice .pb-btn, .is-dice .pb-sbtn, .is-dice .pb-back { min-height: 44px; }
+.is-dice .pb-x::before { min-width: 44px; min-height: 44px; }

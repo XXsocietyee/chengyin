@@ -41,6 +41,18 @@
 /* 原型 .pop--list */
 .pp--list .pp__acts { flex-direction: column; align-items: stretch; gap: 15rpx; max-height: 62vh; overflow-y: auto; } /* ds-ok */
 .pp--list .pp__go { flex: none; width: 100%; box-sizing: border-box; height: 92rpx; padding: 0 35rpx; justify-content: space-between; text-align: left; --pp-fs: 29rpx; font-size: 29rpx; } /* ds-ok */
+/* 掷骰版：小屏保住热区。章名给状态留位，长标题向下长。 */
+.ppw--dice .pp__x::after { min-width: 44px; min-height: 44px; }
+.ppw--dice .pp__go { min-height: 44px; }
+.ppw--dice .pp--list .pp__go { height: auto; min-height: max(44px, 92rpx); padding: 16rpx 35rpx; line-height: 1.35; }
+.ppw--dice .pp__go-t { white-space: normal; word-break: break-all; }
+/* 锁定行的底色仍按原来的 .4 混合，章名和锁定说明单独保持可读。 */
+.ppw--dice .pp--list .pp__go.is-off { opacity: 1; }
+.ppw--dice .pp--stardust.pp--list .pp__go.is-off { background-color: rgba(255,255,255,.04); } /* ds-ok */
+.ppw--dice .pp--paper.pp--list .pp__go.is-off { background-color: rgba(var(--lk-ink-rgb, 238,230,210), .036); } /* ds-ok */
+.ppw--dice .pp--survival.pp--list .pp__go.is-off { background-color: rgba(var(--lkp-ink-rgb, 255,255,255), .06); } /* ds-ok */
+.ppw--dice .pp--cyber.pp--list .pp__go.is-off { background-color: rgba(38,40,48,.4); } /* ds-ok */
+
 /* Skyline(.is-sky):列表滚动容器;多背景只留一层 */
 .is-sky .pp__sv { max-height: 62vh; }
 .pp__svin { display: flex; flex-direction: column; gap: 15rpx; }
