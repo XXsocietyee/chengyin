@@ -141,6 +141,7 @@ function methods() {
       this._flyPlan = d.reducedMotion || d.teamFollowKey || !lat || !lng ? null : { lat, lng };
     },
     onStoryMapUpdated() {
+      if (this.onRoadRegion) this.onRoadRegion();
       const plan = this._flyPlan;
       if (!plan) return;
       this._flyPlan = null;

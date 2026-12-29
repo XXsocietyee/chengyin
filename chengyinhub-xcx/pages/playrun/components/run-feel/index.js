@@ -10,13 +10,15 @@ const { canvasClock } = require('../../core/clock.js');
 const { moveScale, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 
+const { css } = require('../run-points/engine/solid.js');
+const { dress } = require('../run-points/engine/dress.js');
 const NONE = {};
 
 Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, bump: 0, bye: false, box: null, away: false },
+  data: { say: '', drop: '', flash: '', red: '', row: null, bump: 0, bye: false, box: null, away: false },
   observers: { 'show, look, pal, reduced, data, run'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
@@ -70,11 +72,20 @@ Component({
         row: r => {
           if (!r) return this.setData({ row: null, bye: false, flash: '' });
           const { name, caps } = this._now, b = rowBox(r.k, this._view, name, caps[r.k]);
-          this.setData({ row: { k: r.k, n: r.n, max: caps[r.k], name: r.k === 'hp' ? name : '', bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, bump: 0, bye: false, say: r.say });
+          this.setData({ drop: '', row: { k: r.k, n: r.n, max: caps[r.k], name: r.k === 'hp' ? name : '', bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, bump: 0, bye: false, say: r.say });
         },
         icon: m => { if (this.data.row.n === m.n) this.setData({ bump: this.data.bump + 1 }); else this.setData({ 'row.n': m.n }); },
         last: () => {}, bye: () => this.setData({ bye: true }),
-        hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); },
+        hit: () => {
+          const { data, flash } = this.data;
+          this._storyLoss = data && data.quiz === false && !data.kit;
+          this.setData({ flash: flash === 'a' ? 'b' : 'a', red: this._skin.hit });
+        },
+        drop: () => {
+          const { look, pal, data } = this.data;
+          this.setData({ drop: css('hp', this._skin.look, dress(look, pal).light) });
+          if (this._storyLoss && data && data.quiz === false && !data.kit) this.triggerEvent('stage', { type: 'shake' });
+        },
         feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
         open: (b, cb) => this._open({ x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) }, b, cb),
         close: () => { this._drop(); this._try = 0; if (this._on) this.setData({ box: null }); }

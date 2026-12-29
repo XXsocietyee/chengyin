@@ -142,7 +142,7 @@ function createHost({ set, page }) {
     up: () => { if (asking) page.quiz('up'); else if (scene === 'quiz') { fold(true); set({ veil }); } },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     quiet: (p) => set({ quiet: !!p.on }),
-    shake: () => { if (!page.still()) shaker.go(); },
+    shake: () => { if (scene === 'story' && !asking && !page.still()) shaker.go(); },
     drift: () => {},   // 那句话往故事里走：故事页等结局铺好了再露（view 里的 shown）
     share: (p) => page.share(p.path),
     save: (p) => page.save(p.path),

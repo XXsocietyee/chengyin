@@ -165,7 +165,7 @@ Component({
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const spell = v.kind === 'spell', sheet = spell && petOf('spell').sheet(d.area);
       const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, spell ? (d.modern ? { tray: true } : sheet) : v.kind === 'match' && this._kid() && this._kid().seat ? this._kid().seat() : null) : {};
-      const plaque = d.modern && sheet && v.wrongs && v.phase !== 'right' && L.clearSheet(sheet, f, note);
+      const plaque = d.modern && sheet && (v.wrongs || v.ph === 'right') && v.ph !== 'read' && v.ph !== 'fly' && L.clearSheet(sheet, f, note);
       put('squeeze', plaque || (note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 }));
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, re: !!on && !!this._re && busy, want: v.want, ask: v.ask, breath: !!on && !this.properties.reduced && (busy && v.wait || v.wantSlow || v.askSlow), plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over || v.ph === 'read' ? r : '', over: v.over && !BARE(v.kind) });
       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
@@ -242,6 +242,15 @@ Component({
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
+      // 匾合好要等几秒，宠物从判对这一拍就入场。直接进回看的题不演。
+      if (v.ph === 'right' && this.data.modern && v.kind === 'spell' && !v.instant && !v.over) {
+        const pet = this.selectComponent('.qs__pet');
+        if (pet && !(pet.tucked && pet.tucked())) {
+          this._spellGood = v.receipt;
+          const a = cue.good(petOf('spell'), { pet: this.properties.pet, first: v.first, stand: L.buddy(this._f, true) });
+          pet.good({ ...a, first: true, at: this.properties.reduced ? 0 : a.at });   // 重试也跳，但说重试的那句
+        }
+      }
       if (v.ph === 'read') this._read(v);
       if (v.ph === 'read' && v.said && (this.properties.data || {}).stop === 0) this.fireAct('written', { said: v.said });   // 支线：故事趁盖着先把这句摆好，量好位置，飞回去才落得准
       if (v.ph === 'read' && this.data.modern && v.kind === 'story' && !v.over) this._later('story', 0, () => { if (this._m.view().receipt === v.receipt) this.onNext(); });
@@ -407,6 +416,7 @@ Component({
       const kind = this.data.kind || this._m.view().kind, c = petOf(kind, this.data.q), p = this.properties, still = p.reduced, ph = () => this._m.view().ph;
       this._off('pet'); const who = () => this.selectComponent('.qs__pet');
       if (x.m === 'gone') { const q = who(); if (q) q.gone(); return; }
+      if (x.m === 'good' && kind === 'spell' && this._spellGood && this._spellGood === this._m.view().receipt) return;
       if (x.m === 'good') { this._good(x, kind, c, still); return; }
       this._later('pet', ms == null ? cue.delay(c, still) : ms, () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q || (q.tucked && q.tucked())) return;
