@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/gmark-press.wxss";
 
 /* cy-playkit-predict · 预测(原型 games.css .gk .opts 14px 行距;选项行按 .opt) */
 .pd__l { flex: 1; min-width: 0; }
@@ -38,13 +39,6 @@
 .pd.gk--reduced .opt, .pd.gk--reduced .opt__i { transition: none; }
 .pd.gk--reduced .opt--press, .pd.gk--reduced .pd__i--pop { transform: none; }
 
-/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
-   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
-.gmark-d { margin: 8rpx 0 19rpx; }
-.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
-.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
-.gk.gk--reduced .sbtn2 { transition: none; }
-.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
 
 .pd__arc { position: relative; width: 100%; height: 510rpx; overflow: hidden; }
 .pd__card { position: absolute; top: 76rpx; left: 50%; width: 266rpx; height: 358rpx; margin-left: -133rpx; opacity: 0; pointer-events: none; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.2,.9,.3,1), opacity .25s; }
