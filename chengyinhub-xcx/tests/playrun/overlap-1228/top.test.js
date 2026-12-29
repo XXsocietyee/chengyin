@@ -15,6 +15,7 @@ test('普通阅读断网和缓存重试条在指南针、距离和展开雷达�
   for (const navMap of [false, true]) for (const netOff of [false, true]) {
     const bars = bar({ navMap, netOff, routeCopy: true })
     assert.equal(bars.length, 1)
+    assert.match(bars[0][1].style, /background:var\(--cy-color-bg-page\)/, '透出下方正文')
     const pos = bars[0][1].style.match(/top:calc\(76px \+ (\d+)rpx\)/)
     assert.ok(pos && Number(pos[1]) >= (navMap ? 288 : 141), bars[0][1].style)
   }
@@ -54,4 +55,25 @@ test('真断网条点按只复核网络，迟到结果不能覆盖新断网，�
   checks.shift().success({ networkType: 'wifi' })
   assert.equal(page.data.netOff, false)
   assert.equal(bar(page.data).length, 0)
+})
+
+test('打开工具、提示、背包时让前景接管触摸，收回后仍显示真实断网或缓存状态', () => {
+  const root = fs.readFileSync(require.resolve('../../../pages/play/index.wxml'), 'utf8').match(/^<view class="[^"]+" style="([^"]+)"/)[1]
+  const visible = d => {
+    const data = { nt: nt.exports, chrome: {}, chapterFull: true, cast: {}, ...d }
+    const css = root.replace(/\{\{(.*?)\}\}/g, (_, expr) => new Function('d', 'with(d){return (' + expr + ')}')(
+      new Proxy(data, { has: (_, k) => typeof k === 'string' })))
+    const file = require.resolve('../../../pages/play/play-topbar.wxml')
+    const layer = tree(file, data).find(n => n[1]?.style === 'display:var(--story-notices,block)')
+    assert.equal(find([layer], 'net-bar').length, 1)
+    return !css.includes('--story-notices:none;')
+  }
+  for (const dice of [{ on: false }, { on: true }]) for (const netOff of [true, false]) {
+    const d = { dice, netOff, routeCopy: true }
+    for (const layer of [{ sessionToolsOpen: true }, { pSheet: 'hints' }, { themeBackpackOpen: true }]) {
+      assert.equal(visible({ ...d, ...layer }), false)
+      assert.equal(visible({ ...d, ...layer, carol: true }), true)
+    }
+    assert.equal(visible(d), true)
+  }
 })
