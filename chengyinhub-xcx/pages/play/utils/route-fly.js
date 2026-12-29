@@ -47,6 +47,7 @@ function withCum(path) { const cum = [0]; for (let k = 1; k < path.length; k++) 
 
 /** ① 烘图清单 → 布局 */
 function layoutFromManifest(m) {
+  if (typeof getApp === 'function') getApp()?.globalData?._firstClock?.mark(m ? 'mapReply' : 'mapMiss');
   if (!m || !Array.isArray(m.path) || m.path.length < 2) return null;
   const path = m.path.map((p) => ({ x: p[0], y: p[1] }));
   const cum = withCum(path);

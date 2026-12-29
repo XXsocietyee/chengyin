@@ -86,6 +86,13 @@ const methods = {
     if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
     if (this.data.order) return   // 已经在走了：重读一次不从头来
     this.setData({ kitGrace: true, storyIntro: this._introSkip() })   // 骰子用不着玩法那个分包，不等它
+    // _introSkip 也为站卡取清单。续玩不演开场飞越，只撤掉两秒后画备用地面的定时器。
+    if (this._flyLate && this.data.dice.on && !this.data.carol && !this._orderFlies()) {
+      clearTimeout(this._flyLate)
+      this._flyLate = null
+      this._mapAfterRead = this._flyFor
+      this._firstClock?.mark('mapNoFly')
+    }
     const go = () => {
       if (this.data.order || this._playDisposed || this._playLeft) return
       // 直达详情没有票夹交接。节点、角色都已核过，让本局读取与掷骰分包重叠，仍由 _diceSend 核对请求再用。

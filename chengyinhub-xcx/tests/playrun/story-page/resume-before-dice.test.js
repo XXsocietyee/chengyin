@@ -7,7 +7,7 @@ const xml = require('node:fs').readFileSync(require.resolve('../../../pages/play
 const go = /class="dc-go dc-action"[^>]*catchtap="(\w+)"/.exec(xml)[1]
 const state = '/api/play/check/run/state'
 
-async function resume(t, style, change, ticket = false) {
+async function resume(t, style, change, ticket = false, before) {
   let session, release
   const slow = new Promise(resolve => { release = resolve })
   const w = await open({ rolls: [15], look: { style, palette: 'DEFAULT' },
@@ -29,6 +29,7 @@ async function resume(t, style, change, ticket = false) {
     w.call('GET', '/dev/stop', { topicId: 1, stop, kind: 'image' })
     w.done.add(stop)
   }
+  if (before) before(w)
   if (ticket) {
     const note = { look: style, short: true, pic: '/ticket.png', go: { x: 1, y: 2, w: 3, h: 4 } }
     require('../../../subpackagePass/enter/run.js').give(note)
@@ -74,6 +75,47 @@ for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) test(style + ' �
   await w.until(() => w.page.arrivals.length, '接回以后可点')
   await sleep(80)
   assert.deepEqual(w.page.arrivals, [9003])
+})
+
+for (const delay of ['清单回调', '校验分包']) test('续玩不画开场底，首行后仍接回真实清单并区分耗时：' + delay, async t => {
+  let reply, allow, asked = 0
+  const pending = new Promise(resolve => { allow = resolve })
+  t.after(allow)
+  const marks = []
+  const { w, d } = await resume(t, 'STARDUST', null, false, w => {
+    w.app.globalData._firstClock = { mark(k) { marks.push(k) }, stop() {} }
+    // 每例隔离飞越模块缓存，用真正的清单请求回调和校验，仅控制分包何时交付。
+    const file = require.resolve('../../../pages/play/utils/play-fly.js')
+    const req = require('node:module').createRequire(file), m = {}
+    req.async = async id => {
+      if (id.endsWith('/fly-geo.js')) { asked++; await pending }
+      return req(id)
+    }
+    new Function('require', 'module', require('node:fs').readFileSync(file, 'utf8'))(req, m)
+    w.page._flyPrep = m.exports.methods()._flyPrep
+    wx.request = opt => {
+      if (!opt.url.includes('/maps/')) return
+      reply = () => {
+        const path = w.page.data.nodes.map((_, i) => [i * 10, i * 10])
+        opt.success({ statusCode: 200, data: { W: 200, H: 200, path, stops: path.map((p, i) => [...p, i]) } })
+      }
+      if (delay === '校验分包') reply()
+    }
+  })
+  await sleep(260)
+  assert.equal(layerOf(d), 'story')
+  assert.ok(!d.chWait && d.chapterParas.some(p => p.in && p.text))
+  assert.equal(asked, delay === '校验分包' ? 1 : 0)
+  assert.equal(w.page._flyDrawn, false, '超过两秒也不启动开场画布')
+  assert.equal(marks.includes('mapReply'), asked === 1)
+  assert.ok(!marks.includes('mapGeo'))
+  if (!asked) reply()
+  allow()
+  await w.until(() => w.page._stationMap?.layout?.baked, '站卡收到清单')
+  assert.ok(marks.indexOf('mapReply') >= 0 && marks.indexOf('mapGeo') > marks.indexOf('mapReply'))
+  assert.equal(w.page._flyLayout, w.page._stationMap.layout)
+  assert.equal(asked, 1)
+  assert.equal(layerOf(d), 'story')
 })
 
 test('继续游戏短交接：已核局、正文已到，盖图不等骰子', async t => {

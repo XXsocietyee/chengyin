@@ -34,10 +34,20 @@ function wrapParaLimit(page) {
     const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
     // 开局、续玩由总控按服务端状态决定。等对应画面真正交付再放行手写字。
     const wake = page._fontFrame;
-    const frame = wake && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
+    const frame = (wake || page._mapAfterRead) && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
     const out = raw.call(page, patch, frame ? function () {
       if (cb) cb.call(page);
-      if (frame === fontFrame && wake === page._fontFrame) wake();
+      if (frame !== fontFrame) return;
+      if (wake && wake === page._fontFrame) wake();
+      // 不让开场底和首行争线程。读到正文、舞台接回后，仍给换章保留断网时的备用底。
+      const id = page._mapAfterRead, d = page.data;
+      if (id && d.order === 'read' && d.chapterFull && !d.chWait && !d.enterIn?.on && d.dice.scene !== 'boot') {
+        page._mapAfterRead = null;
+        const pending = () => !page._playLeft && !page._playDisposed && page._flyFor === id && !page._flyTold;
+        if (pending()) page._flyLate = setTimeout(() => {
+          if (pending()) { page._flyWhy = 'manifest slow'; page._flyDraw(); }
+        }, 2000);
+      }
     } : cb);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
@@ -120,7 +130,7 @@ function watch(page, clock) {
     ['openChapterFull', 'chapterBuild'], ['_landCurrent', 'land'], ['_diceLaid', 'cardLay'], ['_orderSpot', 'spot']]) {
     const fn = page[key]
     if (fn) page[key] = function (...args) {
-      if (done && key !== '_diceGot' && key !== '_diceSend' && key !== 'onDiceView') return fn.apply(this, args)
+      if (done && key !== '_maybeLeg' && key !== '_flyDraw' && key !== '_diceGot' && key !== '_diceSend' && key !== 'onDiceView') return fn.apply(this, args)
       if (key !== '_maybeLeg' || page._flyTold) mark(label)
       const start = Date.now(), result = fn.apply(this, args), ms = Date.now() - start
       if (!done && ms >= 16) mark(label + 'JS', ms)
