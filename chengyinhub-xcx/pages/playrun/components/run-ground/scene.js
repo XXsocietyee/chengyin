@@ -2,6 +2,7 @@
    const s = createScene({ base 毫秒钟, make(w,h) 离屏画布, sheets(clock) 取图, W, H, pet, look, pal, mode, reduced, data, onView, emit });
    s.frame() → 要不要重画；s.paint(ctx) 画这一帧（ctx 已按清晰度缩放，原点是组件左上角）
    所有等待走自己的钟：页面隐藏就停，回来接着走；收场时一起清掉，没走完的 Promise 都会 resolve。 */
+const { freeImage } = require('../../core/canvas.js');
 const { createClock } = require('../run-pet/core.js');
 const { createActor } = require('../run-pet/actor.js');
 const { createBody, calm } = require('../run-pet/body.js');
@@ -118,9 +119,16 @@ function createScene(o) {
     const go = wait.move; mover.to(outside(side), { run: true }).then(ok => { if (wait.move !== go) return; if (ok) done(); else settle('move', false); }); return p;
   }
 
+  // 两层都到齐才烘光照。旧回调即使已出队，也不能在收场后重建画布。
+  let lighting = null;
+  function dropLight() {
+    const imgs = lighting;
+    lighting = null;
+    if (imgs) imgs.forEach(freeImage);
+  }
   /* ---- 换主题、换镜头 ---- */
   function dress() {
-    const n = theme(look, pal, mode, o.scene); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); pic.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
+    const n = theme(look, pal, mode, o.scene); if (n === T) return; dropLight(); if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); pic.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
   /* 镜头抬高压低要半秒，这半秒里地平线、脚一起挪，东西在地上的位置和大小不跟着变 */
   let shift = null; function turnTo(n) { const a = v.foot - v.hor, b = n.foot - n.hor; goal = n; if (Math.abs(a - b) > .5) v = { ...v, foot: v.hor + b, tall: v.tall * b / a }; shift = { v, t: now() }; }
@@ -275,7 +283,26 @@ function createScene(o) {
     slim() {},
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
     /* 场景图换上了、台上静着：把远骰子照亮的那片路做好。它站的地方是定的（run-duel/engine/stage.js 的 rx、Rd）。srcs 是中、近两层在手机里的地址 */
-    gild(srcs) { const at = T; if (mode !== 'duel' || !at.sunAt || !at.sunAt.far || pic.gilt || !o.load) return; const ims = srcs.map(() => o.load()); let n = 0; if (ims.some(i => !i)) return; ims.forEach((im, i) => { im.onload = () => { if (++n < ims.length) return; if (T === at) { const d = homeLight(goal).pet.d - 5, U = L.pxAt(goal, d); pic.gild(goal, T, { x: W * .75, y: L.yOfD(goal, d), r: 2.75 * U }, ims); ver++; } ims.forEach(k => { k.onload = null; k.src = ''; }); }; im.src = srcs[i]; }); },
+    gild(srcs) {
+      if (mode !== 'duel' || !T.sunAt || !T.sunAt.far || pic.gilt || !o.load) return;
+      dropLight();
+      const ims = lighting = srcs.map(() => o.load());
+      if (ims.some(im => !im)) { dropLight(); return; }
+      let left = ims.length;
+      ims.forEach((im, i) => {
+        if (lighting !== ims) return;
+        im.onerror = () => { if (lighting === ims) dropLight(); };
+        im.onload = () => {
+          if (lighting !== ims || --left) return;
+          try {
+            const d = homeLight(goal).pet.d - 5, U = L.pxAt(goal, d);
+            pic.gild(goal, T, { x: W * .75, y: L.yOfD(goal, d), r: 2.75 * U }, ims);
+            ver++;
+          } finally { dropLight(); }
+        };
+        im.src = srcs[i];
+      });
+    },
     /* 灯收到骰子周围：{x, y, r, g}，g 是 0 就不收 */
     focus(q) { const g = q && q.g > .01 ? q : null; if (!g && !focus || g && focus && Math.abs(g.g - focus.g) + Math.abs(g.x - focus.x) + Math.abs(g.y - focus.y) < .004) return; focus = g; ver++; },
     /* 骰子砸地那一下，地和宠物跟着镜头一沉。n 和骰子那块画布的 view.bob 是同一个数 */
@@ -291,7 +318,7 @@ function createScene(o) {
     soon(fn) { after('soon', 34, fn); },
     /* 气泡淡掉用多久，见 index.wxss 的 is-bye */
     fade(fn) { cancel('fade'); after('fade', 250, fn); },
-    stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); pic.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = pad.x = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } if (glow) { glow.c.width = glow.c.height = 1; glow = null; } last = ''; },
+    stop() { dropLight(); s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); pic.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = pad.x = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } if (glow) { glow.c.width = glow.c.height = 1; glow = null; } last = ''; },
     /* 它有没有得画了；图取不到也算，免得一直等 */
     seen() { return !!actor.state.name || sheets && sheets.failed('idle'); },
     sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }

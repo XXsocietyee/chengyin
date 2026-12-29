@@ -114,13 +114,18 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     glass.made.add(id);
     const [vs, fs] = sources(s.look, s.pal, glass.deriv)[i];
     const p = c.createProgram();
-    [[c.VERTEX_SHADER, vs], [c.FRAGMENT_SHADER, fs]].forEach(([type, src]) => {
-      const x = c.createShader(type);
-      c.shaderSource(x, src);
-      c.compileShader(x);
-      c.attachShader(p, x);
-    });
-    c.linkProgram(p); // 不问编好没有，一问就要等
+    // 这里只预编，不绘制。没有 lose_context 的手机会一直复用这支画笔。
+    try {
+      [[c.VERTEX_SHADER, vs], [c.FRAGMENT_SHADER, fs]].forEach(([type, src]) => {
+        const x = c.createShader(type);
+        try {
+          c.shaderSource(x, src);
+          c.compileShader(x);
+          c.attachShader(p, x);
+        } finally { c.deleteShader(x); } // 已挂上的随程序一起释放
+      });
+      c.linkProgram(p); // 不问编好没有，一问就要等
+    } finally { c.deleteProgram(p); }
   };
 
   // 着色器在后台编，这时去还画布会一直等到编完，所以先空等一阵

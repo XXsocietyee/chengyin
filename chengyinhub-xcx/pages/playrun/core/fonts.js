@@ -20,10 +20,13 @@ const able = () => typeof wx !== 'undefined' && canUnzip(wx);
  * 同一道题只等一回：等到了重排一次；等不到就用后面的字体，这一题里不再换，下一题再用上。
  */
 function hold(ask, look, again) {
-  now.again = again;
-  if (ask === now.ask && look === now.look) return turn;
+  if (ask === now.ask && look === now.look) {
+    if (now.again) now.again = again;
+    return turn;
+  }
   clearTimeout(now.timer);
-  const mine = now = { ask, look, again };
+  now.again = null;
+  const mine = now = { ask, look };
   const lack = () => of(look).map((f) => f.name).filter((n) => !pen.has(n));
   pen.shut([]); pen.wait([]); sub = false;
   if (!lack().length || !able()) return turn;
@@ -32,10 +35,13 @@ function hold(ask, look, again) {
     mine.end = true; clearTimeout(mine.timer);
     const no = lack(), blank = pen.blank();
     pen.wait([]); pen.shut(no); sub = no.includes(fonts[0].name); tired = tired || late;
-    if (blank) { turn += 1; mine.again(); }
+    const redraw = mine.again;
+    mine.again = null;
+    if (blank) { turn += 1; redraw(); }
   };
   loadFonts(look).then(() => end(false));
   if (tired) { mine.end = true; pen.shut(lack()); sub = lack().includes(fonts[0].name); return turn; } // 这次打开已经白等过一回，不再让每道题都等
+  mine.again = again;   // 只在等字时留着重排回调，不能一直挂住上一题
   pen.wait(lack());
   mine.timer = setTimeout(() => end(true), WAIT);
   if (mine.timer.unref) mine.timer.unref();

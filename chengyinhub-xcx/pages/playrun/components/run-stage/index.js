@@ -30,6 +30,9 @@ const TELL = { start: 'run-duel', roll: 'run-duel', reroll: 'run-duel', nudge: '
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
+// Skyline 的屏外查询可能一直不回。原生回调只保留可断开的转发器。
+const relay = job => result => { if (job.receive) job.receive(result); };
+
 Component({
   properties: {
     modern: Boolean,
@@ -61,7 +64,7 @@ Component({
     detached() { this._live = false; this.stop(); if (this._pageId != null) mood.release(this._pageId); this._pageId = null; },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
-    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._dice.pause(); },
+    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._cancelWhere(); this._dice.pause(); },
     show() {
       if (!this._away) return;
       this._away = false;
@@ -115,9 +118,11 @@ Component({
       this._end();
     },
     _end() {
+      this._cancelWhere();
       if (!this._api) return;
       this._quiet();
       this._deaf();
+      if (this._api.free) this._api.free();
       this._api = null;
       this._line = null;
       if (this._duel && this._duel.onFree === this._onFree) this._duel.onFree = null;
@@ -220,7 +225,12 @@ Component({
       else this._dice.drop();
     },
     // 正文里那颗骰子离屏幕几屏、故事在不在滚。量不到就当在眼前、没在滚
+    _cancelWhere() {
+      if (this._whereJob) this._whereJob.receive = null;
+      this._whereJob = null;
+    },
     _where() {
+      this._cancelWhere();
       const run = this._s && this._s.run;
       const page = run && getCurrentPages().pop();
       if (!page || !page.createSelectorQuery) return Promise.resolve({ gap: 0, moving: false });
@@ -229,13 +239,16 @@ Component({
         const q = page.createSelectorQuery();
         q.select('.chfull__scroll').scrollOffset();
         q.select(`.chfull__scroll >>> .sd__die${run.canRoll === 'end' ? '--end' : ''}`).boundingClientRect();
-        q.exec((r) => {
+        const job = this._whereJob = {};
+        job.receive = (r) => {
+          this._cancelWhere();
           const [at, box] = r || [];
           const top = at ? at.scrollTop : 0;
           const moving = this._top !== undefined && top !== this._top;
           this._top = top;
           resolve({ gap: box ? Math.max(0, box.top - h, -box.bottom) / h : 0, moving });
-        });
+        };
+        q.exec(relay(job));
       });
     },
     // 圆形句号：心和星跟着题的字色，翻没翻色都是，网页 feel.js:36 也是。一件事从头到尾用一个颜色
