@@ -145,6 +145,9 @@ const methods = {
   _seatOff(keepWait) {
     if (this._seatT) clearTimeout(this._seatT)
     if (this._seatS) clearTimeout(this._seatS)
+    if (this._seatRevealT) { clearTimeout(this._seatRevealT); this._seatRevealT = null }
+    this._seatRevealPending = ''
+    this._seatRevealedKey = ''
     if (!keepWait && this._seatW) { clearTimeout(this._seatW); this._seatW = null }
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
     this._seatIO = null; this._seatIn = false; this._seatOpen = ''
