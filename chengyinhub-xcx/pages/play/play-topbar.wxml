@@ -1,7 +1,7 @@
 <!-- 故事流顶栏的两张半屏(play-topbar.js):案件册、各站奖励。背包仍是定稿的 theme-backpack,这里不碰。 -->
 <view wx:if="{{netOff || routeCopy}}" style="display:var(--story-notices,block)">
 <!-- 普通正文允许点按复核网络，答题等场景仍让触摸穿透。 -->
-<view wx:if="{{netOff && chapterFull && !carol && !dice.on && !playKit.quiz && !playKit.kit}}" class="net-bar"
+<view wx:if="{{netOff && chapterFull && !carol && !dice.on && !playKit.quiz && !playKit.kit}}" class="net-bar net-tap"
       style="position:fixed;left:var(--cy-space-4);right:var(--cy-space-4);top:{{nt.top(chrome.contentTop, dice, navMap, true)}};z-index:850;background:var(--cy-color-bg-page);border-radius:var(--cy-radius-md)"
       catchtap="checkStoryNetwork" aria-role="button" aria-label="网络断了，联网后再提交" hover-class="cy-pressed" hover-start-time="0" hover-stay-time="80">
   <cy-offline-banner message="网络断了，联网后再提交" />
