@@ -1,0 +1,8 @@
+Base: 91b2174d9c36f40c24db4b641c616734af340e01
+diff --git a/chengyinhub-xcx/pages/playrun/story/air.js b/chengyinhub-xcx/pages/playrun/story/air.js
+--- a/chengyinhub-xcx/pages/playrun/story/air.js
++++ b/chengyinhub-xcx/pages/playrun/story/air.js
+@@ -175,2 +175,3 @@
+       const still = page.data.reducedMotion || page.data.liteDevice;
++      if (page.data.dice && page.data.dice.on && !page.data.carol) return;   // 单独跳过动层的烘图和挂载
+       if (next === key) return;
