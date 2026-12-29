@@ -54,7 +54,7 @@ Component(require('../q-kit/frame.js')({
     start(canvas, top) {
       const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const st = stage(canvas, { w: a.w, h: a.h - top, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
-      const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
+      const flat = () => { this.close(true); this.setData({ gl: false }, () => this.open()); };
       this.top = top;
       this.st = st;
       this.tick = canvasClock(canvas);
@@ -82,11 +82,11 @@ Component(require('../q-kit/frame.js')({
       this.names();
       if (this.want && !r.all) this.demo();
     },
-    close() {
+    close(discard = !this.on) {
       this.key = ''; this.held = this.late = false; this.word = null;
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
-      if (this.st) this.st.free(!this.on);
+      if (this.st) this.st.free(discard);
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     /** 服务器说已经连上的，换成 [第几行, 第几条] */

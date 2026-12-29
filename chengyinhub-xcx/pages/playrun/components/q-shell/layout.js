@@ -109,7 +109,10 @@ function clearSheet(sheet, f, note) {
   const bottom = f.goTop - require('../q-spell/model.js').clearance(f.h) - (note.push || 0);
   if (!sheet || sheet.foot <= bottom || sheet.foot <= sheet.top) return null;
   const h = sheet.foot - sheet.top, top = sheet.top + (note.fit ? (1 - note.fit.k) * h : 0);
-  const k = clamp((bottom - top) / h, 0.5, 1);
+  // 先用匾上方的留白，最远移到字盘下方；仍然不够再缩。
+  const limit = sheet.tray == null ? top : sheet.tray + 14;
+  const k = Math.min(Math.max(.5, (bottom - top) / h), (bottom - limit) / h);
+  if (k <= 0) return null;
   return { y: (bottom - k * sheet.foot) / (1 - k), k };
 }
 

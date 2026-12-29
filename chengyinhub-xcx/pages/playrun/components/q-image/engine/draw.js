@@ -48,7 +48,9 @@ function openGl(st, look, pal, up, top, dice) {
   const { gl } = st;
   const C = colors(look, pal, dice);
   const prog = program(gl, VS, frag(look));
-  const tone = program(gl, VS, TONE);
+  let tone;
+  try { tone = program(gl, VS, TONE); }
+  catch (err) { prog.free(); throw err; }
   const q = quad(gl);
   const A = [0, 1, 2, 3].map(() => tex(gl, { w: 1, h: 1, data: new Uint8Array([138, 138, 138, 255]) }));
   const G = tex(gl, { w: 4, h: 1, data: new Uint8Array(16).map((_, i) => [0, 255, 118, 255][i % 4]) });
@@ -70,22 +72,26 @@ function openGl(st, look, pal, up, top, dice) {
     pics(list, raw) {
       list.forEach((cv, i) => { if (cv) A[i].set(cv, i); });
       const fb = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.t, 0);
-      tone.use();
-      const s = st.make2d(48, 48);   // 先缩成一小张，细亮的线也算得进去
-      const t = tex(gl);
-      list.forEach((cv, i) => {
-        if (!cv) return;
-        s.ctx.drawImage(raw[i] || cv, 0, 0, 48, 48);
-        t.set(s.canvas, 0);
-        gl.viewport(i, 0, 1, 1);
-        uniforms(gl, tone, { uP: 0 });
-        q.draw();
-      });
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.deleteFramebuffer(fb);
-      t.free();
+      let t;
+      try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.t, 0);
+        tone.use();
+        const s = st.make2d(48, 48);   // 先缩成一小张，细亮的线也算得进去
+        t = tex(gl);
+        list.forEach((cv, i) => {
+          if (!cv) return;
+          s.ctx.drawImage(raw[i] || cv, 0, 0, 48, 48);
+          t.set(s.canvas, 0);
+          gl.viewport(i, 0, 1, 1);
+          uniforms(gl, tone, { uP: 0 });
+          q.draw();
+        });
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(fb);
+        if (t) t.free();
+      }
       const e = gl.getError();
       if (e) throw new Error(`贴图没传上去：${e}`);
     },

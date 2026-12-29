@@ -17,6 +17,7 @@ const { mark } = require('./pet.js');
 
 const D = 2;
 const GX = 96, GY = 48;   // 存抹到哪用的格子
+const rimInset = size => Math.min(10, Math.max(2, size - Math.round(size * .74) - 4));
 const NEAR = 64;    // 字少放大时，笔画离屏边至少多远：再近从那里起手擦会变成返回
 const LEAST = 36;   // 匾上一格最小多大，再小认不清
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
@@ -61,7 +62,7 @@ function Play(o) {
     for (let y = 0; y < B.ch; y += 2) for (let x = 0; x < B.cw; x += 2) if (s[y * B.cw + x] > 0.3 && oval(v, x, y) >= 0.94) n[Math.floor((Math.atan2(y / B.ch - 0.5 - v.o[1], x / B.cw - 0.5 - v.o[0]) / Math.PI + 1) * 4) % 8] += 1;
     return (v.see = n.filter((k) => k > B.cw * 0.06).length >= 2);
   };
-  const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
+  const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14) / v.radius; };
   // 缺口的边：一个毛边的椭圆，和网页同一条。毛边往里缩的地方，残笔由 mat.js 的 stub 顺着续进去，不露白
   const dist = (v, x, y) => oval(v, x - v.x, y - v.y) + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62;
   const inGap = (list) => (x, y) => { const q = y < B.RH && id[(y | 0) * B.RW + (x | 0)]; return !!q && (!list || list.indexOf(m0.vs[q - 1]) >= 0); };
@@ -108,9 +109,16 @@ function Play(o) {
       if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
+      // 新版空格有虚线边。无残笔时居中，毛边最远处也给两侧的线各留 3px；有残笔仍要和服务端轮廓接上。
+      v.radius = 1;
+      if (modern && !v.stub) {
+        v.o = [0, 0];
+        const size = Math.min(B.cw, B.ch) / D;
+        v.radius = Math.max(1, size - rimInset(size) - 6) / (2 * Math.sqrt(.152) * 1.31 * size);
+      }
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few, modern);
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { tray: L.y + L.h, top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few, modern);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -444,12 +452,14 @@ function Play(o) {
       p.gaps.forEach((g, k) => {
         const v = m0.vs[k];
         if (!v.tile && v.srv) return;
-        const inset = Math.min(10, Math.max(2, Math.min(w, h) - size - 4));
-        g.rim = S.rim(C, w - inset, h - inset);
-        if (!v.tile || (hand && hand.on && hand.grab === v)) return;
+        const inset = rimInset(Math.min(w, h));
+        if (!v.tile || (hand && hand.on && hand.grab === v)) {
+          g.rim = S.rim(C, w - inset, h - inset);
+          return;
+        }
         g.text = v.tile.t;
         g.chip = S.tile(C, m, size, m0.abc);
-        if (p.locked) g.chip += reduced ? 'opacity:0;transition:none;' : 'opacity:0;transition-delay:' + Math.min(330, 50 + 280 * k) + 'ms;';
+        if (p.locked && !G.hurt) g.chip += reduced ? 'opacity:0;transition:none;' : 'opacity:0;transition-delay:' + Math.min(330, 50 + 280 * k) + 'ms;';
       });
     }
     const key = JSON.stringify(p);
@@ -656,8 +666,21 @@ function Play(o) {
     image.then((src) => { if (!G.dead) out.fire('settle', { seq, image: src || '', at }); });
   }
 
+  // 初始化抛错时组件还没拿到 play，换到二维之前要在这里收掉旧画布。
+  function dispose(gone) {
+    if (G.dead) return;
+    G.dead = true;
+    clock.stop();
+    if (m) m.free();
+    if (st) st.free(gone);
+    id = null;
+    G.gl = {};
+  }
+  let ok;
+  try { ok = build(); }
+  catch (err) { dispose(true); throw err; }
   const me = {
-    ok: build(),
+    ok,
     demo,
     nudge,
     board: board_,
@@ -713,7 +736,7 @@ function Play(o) {
       paint();
       end();
     },
-    free(gone) { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(gone); id = null; G.gl = {}; },
+    free: dispose,
   };
   if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!modern && !K && !reduced && m0.blank()) shows.did(); if (!modern && !K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;

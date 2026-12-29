@@ -18,6 +18,8 @@
   pointer-events: none;
 }
 
+.q-order__key.is-reader { pointer-events: auto; }
+
 .q-order__tool {
   right: auto;
   width: 80px;

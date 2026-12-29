@@ -6,7 +6,9 @@
 .rf__at.is-under { opacity: 0; transition: opacity .35s; }
 .rf__row { position: absolute; display: flex; flex-direction: row; opacity: 1; pointer-events: none; transition: opacity .3s; animation: rf-in .2s ease-out; }
 .rf__row--bye { opacity: 0; }
-.rf__hp { transform-origin: 0 0; pointer-events: none; }
+.rf__hp { position: relative; transform-origin: 0 0; pointer-events: none; }
+.rf__drop { position: absolute; left: -6px; top: 0; width: 41px; height: 41px; background-size: 100% 100%; opacity: 0; }
+.rf__drop.is-falling { transform: translateY(100px) scale(.6); transition: transform .26s ease-in; animation: rf-hit-a .26s ease-in; }
 .rf__hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
 .rf__hit--a { animation: rf-hit-a .6s ease-out; }
 .rf__hit--b { animation: rf-hit-b .6s ease-out; }

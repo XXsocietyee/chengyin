@@ -13,10 +13,11 @@ const asyncIn = (dir) => Object.assign((id) => { throw new Error('unexpected req
 const vm = require('../helpers/ui-sandbox-vm.js')
 const pause = () => new Promise((r) => setImmediate(r))
 
-function wallet() {
+function wallet(hold) {
   const asks = []; let config
   const box = { getApp: () => ({ globalData: {}, getUserID: () => 'a', getImgUrl: (x) => x, getPageSize: () => 10, getTotalPage: (n, s) => Math.ceil(n / s), getRequestErrorMessage: (r, m) => m, sendRequest: (r) => { if (!/seat-invitations/.test(r.url)) asks.push(r) } }),
     Page: (p) => { config = p }, setTimeout: () => 1, require: asyncIn('subpackageMember/signup'), wx: { showToast() {}, navigateTo() {} }, console }
+  if (hold) box.require.async = hold
   vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(X, 'subpackageMember/signup/index.js'), 'utf8'), box)
   const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)) }); page.setData = (p) => Object.assign(page.data, p)
   const give = (from, topics) => asks.slice(from).forEach((r) => { r.success({ code: 200, data: r.url === '/api/team/my' ? [] : { rows: /list/.test(r.url) && r === asks[from + 1] ? topics : [], total: 1 } }); if (r.complete) r.complete() })
@@ -34,6 +35,15 @@ test('票夹：没有这种票不取；回来以后多了一张才取', async ()
   const n = w.asks.length; w.page.onHide(); w.page.onShow(); w.give(n, [ticket(1), ticket(3, true)]); await pause(); assert.deepEqual(got, [ENTRY])
 })
 
+test('票夹列表已到：骰子分包没回话，正文和玩法也已经开始取', () => {
+  const seen = []
+  const w = wallet(id => { seen.push(path.join(X, 'subpackageMember/signup', id)); return new Promise(() => {}) })
+  w.page.onLoad({}); w.give(0, [ticket(1, true)])
+  for (const file of [ENTRY, path.join(X, 'pages/play/utils/reading-motion.js'), path.join(X, 'pages/playkit/utils/reading-motion.js')]) {
+    assert.equal(seen.filter(x => x === file).length, 1, file)
+  }
+})
+
 function detail() {
   const asks = [], file = path.join(X, 'pages/topic/index/index.js'); let config
   global.wx = new Proxy({ getStorageSync: () => '', createSelectorQuery: () => { const q = { in: () => q, select: () => q, selectAll: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec() {} }; return q } }, { get: (o, k) => (k in o ? o[k] : () => {}) })
@@ -46,6 +56,17 @@ function detail() {
 test('主题详情：这条主题开了掷骰才取，刷新不再取', async () => {
   got.length = 0; const a = detail(); a.load('{"schemaVersion":1,"diceRun":{"enabled":true,"v":1}}'); await pause(); assert.equal(a.page.data.topicLoaded, true); assert.deepEqual(got, [ENTRY]); a.load('{"diceRun":{"enabled":true,"v":1}}'); assert.equal(got.length, 1)
   for (const rules of [undefined, null, '', '{"schemaVersion":1}', '{"diceRun":{"enabled":false}}', '不是 JSON']) { got.length = 0; const b = detail(); b.load(rules); await pause(); assert.equal(b.page.data.topicLoaded, true, String(rules)); assert.deepEqual(got, [], String(rules)) }
+})
+
+test('掷骰主题直达详情：只在 Wi-Fi 上并行预热正文，刷新不重复取', async () => {
+  for (const networkType of ['wifi', '4g']) {
+    got.length = 0
+    const a = detail()
+    global.wx.getNetworkType = o => o.success({ networkType })
+    a.load({ diceRun: { enabled: true } }); a.load({ diceRun: { enabled: true } })
+    await pause()
+    assert.deepEqual(got, networkType === 'wifi' ? [ENTRY, path.join(X, 'pages/play/utils/reading-motion.js')] : [ENTRY])
+  }
 })
 
 const ahead = () => { const f = path.join(X, 'pages/topic/utils/dice-ahead.js'); delete require.cache[f]; return require(f) }

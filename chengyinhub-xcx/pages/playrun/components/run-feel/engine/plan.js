@@ -33,10 +33,11 @@ function plan(ev, { view, skin, reduced, name, caps }) {
   const called = nameOf(k, name), last = k === 'hp' && to === 1, one = n => ({ k, n, say: type === 'gain' ? called + ' ' + to : hpLine('{hp}还剩 ' + to, called) });
   if (type === 'last') { marks.push({ at: 0, do: 'row', row: one(to) }); return out(0, { last: k === 'hp' && to > 0, hold: HOLD.lose, k }); }
 
-  /* 掉的、补的都由那一颗自己演，这里只定哪一刻换数。没有第二颗，没有散点。一次变几点：一点接一点，每次快一点；已经满了：胀一下，不多给 */
+  /* 数字在原位翻，裂口打开时掉心。一次变几点：一点接一点，每次快一点；已经满了：胀一下，不多给 */
   const n = Math.abs(from - to), q = n > 1 ? 1 / Math.sqrt(n) : 1, d = to < from ? -1 : 1, each = (d < 0 ? HP.LOSE : HP.GAIN) * q, feel = d < 0 ? 'crack' : 'gain';
   marks.push({ at: 0, do: 'row', row: one(from) });
   if (d < 0) marks.push({ at: 0, do: 'hit' }, { at: 0, do: 'feel', name: 'loss' });
+  if (d < 0 && k === 'hp' && !still) marks.push({ at: 330, do: 'drop' });
   for (let i = 0; i < Math.max(1, n); i++) marks.push({ at: LEAD + i * each, do: 'icon', n: n ? from + d * (i + 1) : to }, { at: LEAD + i * each, do: 'feel', name: feel });
   return out(LEAD + Math.max(1, n) * each, { last, hold: HOLD[type], k });
 }

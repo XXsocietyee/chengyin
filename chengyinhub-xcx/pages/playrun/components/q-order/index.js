@@ -18,7 +18,7 @@ Component(require('../q-kit/frame.js')({
     dice: { type: Boolean, value: true },
     note: { type: Number, value: 0 },
   },
-  data: { zone: null, keys: [], toolKey: null, over: false, live: '' },
+  data: { zone: null, reader: false, keys: [], toolKey: null, over: false, live: '' },
   observers: {
     'show, look, pal, dice, reduced, data, area': function () { this.build().catch(() => dead(this)); },
     'phase, receipt, data': function () { this.follow(); },
@@ -33,6 +33,7 @@ Component(require('../q-kit/frame.js')({
     attached() {
       this.seen = { seq: 0, fail: 0 };
       this.on = true;
+      if (wx.checkIsOpenAccessibility) wx.checkIsOpenAccessibility({ success: (r) => { if (this.on && r.open) this.setData({ reader: true }); } });
       this.build().catch(() => dead(this));
     },
     detached() {
@@ -156,6 +157,7 @@ Component(require('../q-kit/frame.js')({
       game.kick();
     },
     onDown(e) {
+      if (this.data.reader && this.data.data && this.data.data.modern) return false;
       if (!this.game || !this.rect || !this.game.model.down(point(e, this.rect))) return false;
       this.game.kick();
       return true;
@@ -183,9 +185,11 @@ Component(require('../q-kit/frame.js')({
       this.place();
     },
     onKey(e) {
-      if (this.data.data.modern) return;
-      if (!this.game) return;
-      this.game.model.tap(Number(e.currentTarget.dataset.slot));
+      // 读屏用两次点按代替拖动；普通拖动结束后补发的 tap 不再选一次。
+      if (!this.game || (this.data.data.modern && !this.data.reader)) return;
+      const { model } = this.game;
+      model.tap(Number(e.currentTarget.dataset.slot));
+      if (model.g.modern && !model.g.sel) this.triggerEvent('step', { ready: model.g.moved });
       this.names();
       this.game.kick();
     },

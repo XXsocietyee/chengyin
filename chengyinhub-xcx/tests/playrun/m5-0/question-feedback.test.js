@@ -119,3 +119,40 @@ test('答对在回执后至少停半秒才扫光，重复收场只亮一次', ()
   next();
   assert.deepEqual(marks, [[550, at], [1170, null], '读回复']);
 });
+
+test('B03 矮屏匾较高时，答错缩在原顶边和宠物之间', () => {
+  const f = L.frame({ w: 320, h: 568, safe: 0 }, { actionTop: 45, contentTop: 89, actionRight: 100 });
+  const top = f.goTop - 110, foot = f.goTop - 4;
+  const fit = L.clearSheet({ top, foot }, f, {});
+  const y = v => v * fit.k + fit.y * (1 - fit.k);
+  assert.ok(y(top) >= top - .01);
+  const room = L.clearSheet({ top, foot, tray: top - 52 }, f, {});
+  assert.ok(room.k >= .5 && room.y + (top - room.y) * room.k > top - 52);
+  assert.ok(y(foot) <= f.goTop - require('../../../pages/playrun/components/q-spell/model').clearance(f.h) + .01);
+});
+
+test('B03 选字答对回执一到宠物就来，成品读完不再来一次', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const shell = 'pages/playrun/components/q-shell', got = [], good = [];
+  const env = world({
+    load: d => load(d === shell ? d : d.endsWith('/run-pet') ? shell + '/pet-ph' : shell + '/ph'),
+    measure: () => ({ width: 334, height: 64, left: 0, top: 0 }),
+    before(i) { i._qsClock = { now: Date.now, after(ms, fn) { const id = setTimeout(fn, ms); return () => clearTimeout(id); } }; }
+  });
+  const data = { kit: clone(KITS.spell.kit), noEntry: true };
+  const s = env.mount(shell, { modern: true, show: true, look: 'paper', pal: 'default', data, pet: 'peng' },
+    { act: e => { if (e.detail.type === 'kitaction') got.push(e.detail.payload.detail); }, feel() {}, done() {} });
+  try {
+    s.selectComponent('.qs__pet').good = a => good.push(a);
+    for (const label of ['渡', '口']) assert.ok(env.tap(s.selectComponent('.qs__kid'), n => n.at['aria-label'] === label));
+    assert.equal(got.length, 1);
+    assert.equal(good.length, 0);
+    s.setProps({ data: { ...data, kit: require('./kits').whole('spell', data.kit, got[0]) } });
+    assert.equal(s.data.phase, 'right');
+    t.mock.timers.tick(200);
+    assert.equal(good.length, 1);
+    assert.equal(good[0].first, true);
+    t.mock.timers.tick(3000);
+    assert.equal(good.length, 1);
+  } finally { s.detach(); }
+});
