@@ -180,5 +180,8 @@
 }
 .bt__confirm--off { opacity: .5; }
 .bt__confirm--press { background: #191919; }
+.bt__opts--nudge .bt__opt-k, .bt__opts--nudge .bt__opt-t { transform: translateX(10rpx); color: #ededed; }
+.bt--reduced .bt__opts--nudge .bt__opt-k, .bt--reduced .bt__opts--nudge .bt__opt-t { transform: none; }
+.bt--reduced .bt__opts--nudge .bt__opt { background: rgba(255,255,255,.06); }
 .bt--full .bt__opts--picked .bt__opt { color: #828282; }
 .bt--full .bt__foot { color: #999; font-size: 23rpx; }

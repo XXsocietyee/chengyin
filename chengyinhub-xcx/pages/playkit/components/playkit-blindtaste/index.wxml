@@ -33,7 +33,7 @@
     </view>
 
     <!-- 睁眼作答:细线行,先选、可以换,按「确认选择」才作答(不可撤销,所以确认后锁住) -->
-    <view class="bt__opts {{full && (selectedKey || chosenKey) ? 'bt__opts--picked' : ''}} {{opened ? 'is-open' : ''}} {{selectedKey || locked ? 'is-lock' : ''}}" wx:if="{{stage === 2}}">
+    <view class="bt__opts {{full && (selectedKey || chosenKey) ? 'bt__opts--picked' : ''}} {{nudgeOpts ? 'bt__opts--nudge' : ''}} {{opened ? 'is-open' : ''}} {{selectedKey || locked ? 'is-lock' : ''}}" wx:if="{{stage === 2}}">
       <view wx:if="{{!full}}" class="bt__hint bt__hint--q">刚才那杯是哪一种？</view>
       <view class="bt__opt {{selectedKey === item.key || (!selectedKey && chosenKey === item.key) ? 'is-on' : ''}} {{selectedKey === item.key ? 'is-right' : ''}} {{index === 0 ? 'bt__opt--first' : ''}}"
             wx:for="{{optionList}}" wx:key="key" data-key="{{item.key}}" bindtap="onPick"
