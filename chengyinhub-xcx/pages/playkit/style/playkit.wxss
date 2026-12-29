@@ -34,24 +34,6 @@
   line-height: 1;
 }
 
-/* 胶囊小标(到点 / 新! / 分类 chip) */
-.pk-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--cy-space-1) var(--cy-space-2);
-  border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-type-caption);
-  font-weight: 700;
-  background: var(--cy-color-play-surface-subtle);
-  border: 2rpx solid var(--cy-color-play-accent-soft);
-  color: var(--cy-color-text-secondary);
-}
-.pk-pill--ok {
-  background: var(--cy-color-status-success-soft);
-  border-color: var(--cy-color-status-success);
-  color: var(--cy-color-status-success);
-}
-
 /* isolated 组件内全局 .cy-pressed 进不来,与 cy-sheet 同样在本地补一份(只减淡不位移) */
 .cy-pressed { opacity: .88; }
 
