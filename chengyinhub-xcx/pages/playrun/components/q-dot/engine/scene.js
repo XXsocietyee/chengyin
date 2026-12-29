@@ -88,6 +88,7 @@ function Scene(o) {
     tap: act((i) => g.tap(i)),
     choose: act((i) => g.choose(i)),
     demo: act(() => g.demo()),
+    nudge: act(() => (g.many && g.many.nudge ? g.many.nudge() : g.demo())),
     submit: act(() => { if (g.many) g.many.submit(); }),
     skip: act(() => { g.skip(); g.moving = true; }),
     receipt: act((r, phase) => g.receipt(r, phase)),

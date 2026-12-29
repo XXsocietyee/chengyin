@@ -204,6 +204,7 @@ function createModel(o) {
       tell();
     },
     demo() { if (busy() || held || demo || still || !shows.can()) return; const f = g.rows.map((r, i) => i).filter((i) => !g.rows[i].struck && !g.rows[i].bad && i !== g.sel && L.rows[i].y >= g.y && L.rows[i].y + L.rows[i].h <= g.y + L.view + 1); if (f.length) shows.did(); if (f.length) demo = { i: f[turn % f.length], t: 0, k: turn % 2 ? 'on' : 'cut' }; },
+    nudge() { if (busy() || held || demo || still) return false; const f = g.rows.map((r, i) => i).filter((i) => !g.rows[i].struck && !g.rows[i].bad && i !== g.sel && L.rows[i].y >= g.y && L.rows[i].y + L.rows[i].h <= g.y + L.view + 1); if (!f.length) return false; demo = { i: f[turn % f.length], t: 0, k: 'on' }; return true; },
     /** {right:id} 已经答对；{wrong:[id], rule, sel:id} 重进、换配色以前的样子 */
     restore({ right, wrong, rule: hot, sel }) {
       const find = (id) => g.rows.findIndex((r) => r.id === id);

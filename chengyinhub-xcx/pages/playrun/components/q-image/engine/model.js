@@ -434,6 +434,12 @@ function createModel(o) {
     if (g.ph === 'play') first = false;
     o.kick();
   }
+  function nudge() {
+    if (g.ph === 'load' || from || st || dm || g.ph !== 'play') return false;
+    dm = { k: 'ring', t: T, at: 0, i: free(half >= 0 ? half : cyc % n), all: half >= 0 };
+    o.kick();
+    return true;
+  }
   // 示范找一张还没圈的
   function free(i) { for (let k = 0; many && k < n; k += 1) if (!rings.some((r) => r.i === (i + k) % n)) return (i + k) % n; return i; }
   function stopDemo() { owed = false; if (!dm) return; if (dm.k === 'gap') slipTo = GAP; else { g.lens.to = 0; fade = dm.k === 'ring'; if (dm.k === 'ring') cyc += 1; } dm = null; }
@@ -566,7 +572,7 @@ function createModel(o) {
   const fresh = (fn) => (...a) => { if (o.now && born != null) T = Math.max(T, o.now()); return fn(...a); };
   g.R = place(new Array(n).fill(o.dice ? 4 / 3 : 1));   // 图还没到的占位
   const lines = () => rings.map((r) => r.Q).concat([line()]);
-  return { g, cw, line, lines, picks, submit: fresh(submit), place, part: fresh(part), ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  return { g, cw, line, lines, picks, submit: fresh(submit), place, part: fresh(part), ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), nudge: fresh(nudge), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS, TILT };

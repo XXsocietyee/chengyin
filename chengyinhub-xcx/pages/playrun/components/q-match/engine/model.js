@@ -384,7 +384,7 @@ function createModel(o) {
     if (R.some((r) => r.t && r.sent && !r.tv && !r.hold)) for (let i = 3; i < 32; i += 4) g.dr[i] *= Math.exp(-dt * 10);   // 在等：手带起来的水纹赶紧平
     if (hand && hand.s) go = true;
     if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
-    if (nud) { if (nud.t == null) nud.t = T + nud.sec; if (nud.rm && nud.r) nud.r.near = Math.max(nud.r.near, 0.85); if (T > nud.t) nud = null; go = true; }
+    if (nud) { if (nud.t == null) nud.t = T + nud.sec; if (nud.r) nud.r.near = Math.max(nud.r.near, 0.85); if (T > nud.t) nud = null; g.nud = nud; go = true; } else if (g.nud) g.nud = null;
     if (g.fin) { finale(); return !g.end; }
     return go;
   }
@@ -498,8 +498,10 @@ function createModel(o) {
       if (!r) return false;
       const s = at(r.k) || S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
       if (!s) return false;
-      const tx = s.x > 0 ? Math.max(0, s.x - 10) : 0;
+      // draft 底部行裂口收窄到约 1.2px；太贴近时向右弹开 14px 再弹回，否则向左靠 12px
+      const tx = s.x >= 8 ? Math.max(0, s.x - 12) : s.x + 14;
       nud = { s, r, t: null, x: rm ? s.x : tx, sec: 0.4, rm };
+      g.nud = nud;
       o.kick();
       return true;
     },

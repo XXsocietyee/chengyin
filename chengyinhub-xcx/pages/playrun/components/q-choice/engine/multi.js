@@ -228,6 +228,7 @@ function createMulti(o) {
       tell();
     },
     demo() { if (busy() || held || still || demo || !shows.can()) return; fresh(); const L = g.rows.filter((q) => !q.on); if (L.length) shows.did(); if (L.length) demo = { i: L[turn % L.length].i, at: Math.max(now, (t0 || 0) + 1) }; },
+    nudge() { if (busy() || held || still || demo) return false; fresh(); const L = g.rows.filter((q) => !q.on); if (!L.length) return false; demo = { i: L[turn % L.length].i, at: now }; return true; },
     /** {right:[id]} 已经答对；{on:[第几句]} 换配色、转屏以前抽着的 */
     restore({ right, on }) {
       if (right) { g.rows.forEach((q) => { q.on = right.indexOf(q.id) >= 0; }); finish(); return; }

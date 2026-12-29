@@ -110,7 +110,7 @@ function openGl(o) {
       });
       piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
-        const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
+        const v = (s.on && z[s.on.k]) || (g.nud && g.nud.s === s && z[g.nud.r.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
         const q = nb[s.i];
         rows([v], [A.sh[N + s.i]]);
         const near = v.near > 0 ? 66 * D : 30 * D;
@@ -169,7 +169,7 @@ function openFlat(o) {
       });
       piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
-        const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
+        const v = (s.on && z[s.on.k]) || (g.nud && g.nud.s === s && z[g.nud.r.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0)) * (1 - 0.2 * (v.dim || 0));
         c.fillStyle = s.up > 0.05 ? mixHex(P.pp, P.ci, 0.12 * s.up) : P.pp;
         piece(o.xs + s.x, X0 + o.sw + s.x, s.y, -1);

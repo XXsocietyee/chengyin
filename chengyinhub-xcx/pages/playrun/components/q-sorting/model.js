@@ -620,6 +620,14 @@ function createModel(o) {
     G.demo = { t: 0, raw: G.raw.slice(), row, end: steps && !row };
     kick();
   }
+  function nudge() {
+    if (!G || G.dn || G.asked || G.ph !== 'draw') return false;
+    const row = rows().find((r, i) => i >= G.lock && !r.side);
+    if (!row && !steps) return false;
+    G.demo = { t: 0, raw: G.raw.slice(), row, end: steps && !row };
+    kick();
+    return true;
+  }
   function undemo() {
     const d = G && G.demo;
     if (!d) return;
@@ -925,7 +933,7 @@ function createModel(o) {
   return {
     get G() { return G; },
     keep, kept, leave,
-    down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
+    down, move, up, tap, hits, pins, demo, nudge, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },
   };

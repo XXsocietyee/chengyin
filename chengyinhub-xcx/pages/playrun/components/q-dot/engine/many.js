@@ -82,6 +82,14 @@ function many(g, o, api) {
     wake();
     return true;
   };
+  m.nudge = () => {
+    if (closed() || g.held || m.demo || still) return false;
+    const L = g.o.filter((q) => !q.on);
+    if (!L.length) return false;
+    m.demo = { q: L[turn++ % L.length], t: 0 };
+    wake();
+    return true;
+  };
   m.submit = () => {
     if (closed() || !lit().length) return;
     m.demo = null; g.held = null; verdict = null; m.lost = false; api.shows.done();

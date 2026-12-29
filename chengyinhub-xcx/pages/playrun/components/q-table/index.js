@@ -149,7 +149,7 @@ Component(require('../q-kit/frame.js')({
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
-    nudge() { if (this.can() && this.m && this.m.demo) { this.m.demo(); this.kick(); return true; } return false; },
+    nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
     skip() { if (this.m) { this.hear(this.data.receipt); this.m.skip(); this.kick(); } },
     submit() { if (this.can()) { this.m.submit(); this.kick(); } },
     save() { return { bad: this.bad, sel: this.sel, rule: this.rule }; },

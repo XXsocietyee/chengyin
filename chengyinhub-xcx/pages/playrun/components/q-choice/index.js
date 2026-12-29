@@ -181,7 +181,7 @@ Component(require('../q-kit/frame.js')({
       return { at, image: shot(this.st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h }).catch(() => '') };
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
-    nudge() { if (this.can() && this.m && this.m.demo) { this.m.demo(); this.kick(); return true; } return false; },
+    nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
     skip() {
       if (!this.m) return;
       const { all, pick } = this.data.receipt || {};

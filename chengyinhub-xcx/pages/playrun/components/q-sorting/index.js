@@ -153,7 +153,7 @@ Component(require('../q-kit/frame.js')({
     keep() { return this._e ? this._e.model.keep() : null; },
     save() { return this._e ? this._e.model.leave() : null; },
     demo() { if (this._e) this._e.model.demo(); },
-    nudge() { if (this._e && this._e.model.demo) { this._e.model.demo(); return true; } return false; },
+    nudge() { return !!(this._e && this._e.model.nudge && this._e.model.nudge()); },
     skip() { if (this._e) this._e.model.finish(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
 }, 'sorting', true));
