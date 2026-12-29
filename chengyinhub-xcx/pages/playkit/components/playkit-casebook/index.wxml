@@ -1,7 +1,7 @@
 <!-- cy-playkit-casebook · 卷宗(r17 #18,G2 kit A):前几站拿到的词卡填进句子;没到手的卡是「?」卡,只给传闻。
      判定在服务端(SUBMIT_CASEBOOK),答对的句子定稿成永久铅字。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" style="--pk-tries-x:42rpx" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
   <view class="gk {{gkInl ? 'gk--inl' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__k">卷宗</view>
     <view class="gk__t">{{k.title}}</view>

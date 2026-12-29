@@ -2,7 +2,7 @@
      眉题 + 题目 + 2×2 方图;点一张就交 —— 对了绿圈放大 + 「就是这里」+ 继续,错了那张变淡缩小 + 红叉一句)。
      正确项不下发,判定在服务端。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" style="--pk-tries-x:42rpx" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk{{_sky ? ' k--sky' : ''}} {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced pp--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">

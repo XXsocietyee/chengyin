@@ -90,7 +90,7 @@
   transition: transform 1s linear;
 }
 
-/* 「还能错几次」挂在右上角,不横跨整屏。
+/* 旧版「还能错几次」挂在右上角,不横跨整屏。
    ⚠️ 别钉一个固定的 top 再居中:各玩法的内容起点不一样,钉死会压到内容上 ——
    找东西那屏的场景是撑开的,居中的次数条直接盖在图上了。
    靠右上角与返回按钮同一行,任何一屏都不会撞。 */
@@ -109,6 +109,16 @@
   background: var(--ink);
 }
 .st__tries-dot--used { background: var(--soft); }
+/* 故事整屏里次数独占一行，跟随题干缩进。旧版和内嵌台面仍靠右。 */
+.st--modern .st__tries {
+  left: var(--pk-tries-x, 38rpx);
+  right: auto;
+  justify-content: flex-start;
+  gap: 0;
+}
+.st--modern .st__tries-t { font-size: 14px; margin-right: 6rpx; }
+.st--modern .st__tries-dot { margin-left: 6rpx; }
+.st--modern.st--stopwatch .st__tries { left: 42rpx; }
 /* 浅色玻璃上 14rpx 的点压不住背景光,放大一档 */
 .skin-glass .st__tries-dot { width: 18rpx; height: 18rpx; }    /* ds-ok */
 

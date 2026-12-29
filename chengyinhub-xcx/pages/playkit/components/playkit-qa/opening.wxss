@@ -9,7 +9,9 @@
   --gk-hi:var(--action);--gk-on:var(--on);
 }
 .crafted.gk,.crafted.g-col,.qa__entry.tag-dock.crafted {background:var(--night);color:var(--line)}
-.gk.opening {min-height:100vh;padding:250rpx 38rpx 77rpx;--gkb-tmb:16rpx;--gkb-tpb:12rpx}
+.gk.opening {min-height:100vh;padding:var(--pk-tries-top,250rpx) 38rpx 77rpx;--gkb-tmb:16rpx;--gkb-tpb:12rpx}
+/* 还有次数时，题干不能钻到独占一行的次数条下面。 */
+.crafted.g-col.opening {padding-top:var(--pk-tries-top,250rpx)}
 .opening .gk__t {padding-right:0}
 /* Skyline 台面把独立按钮放回文档流，上方题面给它留出高度。 */
 .g-col.opening {min-height:calc(100vh - 201rpx)}

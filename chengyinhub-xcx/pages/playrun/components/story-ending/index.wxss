@@ -8,7 +8,7 @@
 .se__ink { transition: transform 420ms ease-out; }
 .se__ink.is-nudge { transform: translateY(-14px); }
 .se__cv { display: block; }
-.se__plain { display: block; text-align: center; white-space: pre-wrap; font-family: "STKaiti", "KaiTi", "Kaiti SC", serif; }
+.se__plain { display: block; text-align: center; white-space: pre-wrap; font-family: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif CJK SC", "Noto Serif SC", serif; }
 .se__last { position: absolute; left: 0; top: 0; right: 0; opacity: 0; pointer-events: none; }
 .se__last.is-on { opacity: 1; pointer-events: auto; }
 .se__body { position: absolute; transition: transform .69s var(--cy-ease-ending-page), opacity .3s; }
@@ -20,7 +20,7 @@
 .se__body.is-won .se__row { justify-content: center; }
 .se__t, .se__c { flex: none; display: block; white-space: pre; }
 .se__die { flex: none; display: block; }
-.se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", serif; }
 
 /* 星尘：一行一行对上焦 */
 .se__t { opacity: 0; filter: blur(10px); transition: opacity 900ms var(--cy-ease-story-focus), filter 900ms var(--cy-ease-story-focus); }
