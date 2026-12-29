@@ -68,7 +68,7 @@
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
 
-.crafted .acts {margin-top:2vh;padding-top:6rpx}
+.crafted .acts {margin-top:2vh;padding-top:6rpx;padding-bottom:env(safe-area-inset-bottom)}
 .crafted .tapes {gap:20rpx;margin:auto 0;padding:0;background:transparent;box-shadow:none;flex-direction:column;flex-wrap:nowrap}
 .crafted .tape {display:flex;align-items:center;justify-content:center;position:relative;flex:none;padding:8rpx 25%;min-height:204rpx;background:var(--face);border-color:var(--inset);transition:opacity .35s}
 .crafted .tape.chosen,.crafted .tape.yes {border-color:var(--hi);box-shadow:inset 0 0 0 2rpx var(--hi)}

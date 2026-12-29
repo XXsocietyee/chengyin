@@ -184,7 +184,7 @@
 .still .scale .arm,.still .scale .pan,.crafted.still .load {transition:none;animation:none}
 
 .bt.opening {padding-top:250rpx;padding-left:38rpx;padding-right:38rpx}
-.g-btn.gk-btn.scale-confirm {height:100rpx}
+.g-btn.gk-btn.scale-confirm {height:100rpx;margin-bottom:env(safe-area-inset-bottom)}
 .crafted.bt .bt__title { padding-right: 0; }
 .crafted.bt .bt__undo, .crafted.bt .bt__offer, .scale-confirm { min-height: 44px; }
 .crafted.bt .pan { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
