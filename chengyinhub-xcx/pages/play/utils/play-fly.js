@@ -212,7 +212,7 @@ function methods() {
     },
     /** 代码画的底摆在哪;星尘、城市再垫一张掷骰场景的远景:只用已经下好的,没有就是包里那张 */
     _flyUnder() { const l = this._look || {}, k = this._diceKit, far = k && k.behind && k.behind(String(l.style || 'STARDUST').toLowerCase(), String(l.palette || 'DEFAULT').toLowerCase()); return Object.assign({}, this._flyBleed, far ? { far } : {}); },
-    _flyView() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return [w.windowWidth || 390, w.windowHeight || 844]; },
+    _flyView() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return [w.windowWidth || 390, w.windowHeight || 844, w.pixelRatio || 2]; },
     _flyPatchKm() {
       const km = this._routeKm(); const si = this.data.storyIntro;
       if (!km || !si || !si.brief || !Array.isArray(si.stats)) return;
