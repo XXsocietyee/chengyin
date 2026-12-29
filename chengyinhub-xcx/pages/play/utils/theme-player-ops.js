@@ -34,7 +34,10 @@ const acts = clickMixin(() => require.async('../../playkit/utils/theme-player-op
 ]);
 const views = {
   _applyPlayerOpsView(view) {
-    this.setData({ playerOperationRows: rows(view), playerManualRows: manualRows(view.run && view.run.manual), playerExitText: exitText(view), playerRunText: runText(view), playerOperationAvailable: !!this.data.playerOperationForm && rows(view).some(row => row.action === this.data.playerOperationForm.action) });
+    const ops = rows(view);
+    const patch = { playerOperationRows: ops, playerManualRows: manualRows(view.run && view.run.manual), playerExitText: exitText(view), playerRunText: runText(view), playerOperationAvailable: !!this.data.playerOperationForm && ops.some(row => row.action === this.data.playerOperationForm.action) };
+    const d = this.data;
+    if (!d.dice?.on || d.carol || Object.keys(patch).some(k => Array.isArray(patch[k]) ? patch[k].length || d[k]?.length : d[k] !== patch[k])) this.setData(patch);
     if (this.data.playerArrivalProof && this.data.playerArrivalProof.sessionId !== view.sessionId) this.setData({ playerArrivalProof: null });
     if (this._playerOpsPending && this._playerOpsPendingSessionId !== view.sessionId) this.setData({ playerOperationForm: null, playerOperationUnknown: true, playerOperationError: '上一局操作尚未确认，请先确认原操作结果' });
   },
