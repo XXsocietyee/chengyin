@@ -7,6 +7,8 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
+import com.chengyinhub.framework.web.idempotency.IdempotencyStore;
+import com.chengyinhub.framework.web.idempotency.RedisIdempotencyStore;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +18,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.data.redis.core.StringRedisTemplate;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -27,6 +38,29 @@ public class ApiSupportController extends BaseController {
 
     @Autowired
     private ICmsSupportTicketService supportTicketService;
+
+    private IdempotencyStore ticketClaims;
+
+    @Autowired
+    void ticketStore(StringRedisTemplate redis) {
+        ticketClaims = new RedisIdempotencyStore(redis);
+    }
+
+    // 匿名提交按来源和联系方式区分，会员换网络也认同一笔。键中不放联系方式、订单或正文原文。
+    private static String ticketKey(Long member, String ip, String type, String contact, String order, String content) {
+        try {
+            MessageDigest hash = MessageDigest.getInstance("SHA-256");
+            for (String field : new String[]{member.toString(), member == 0 ? ip : "",
+                    type == null ? "" : type.toLowerCase(Locale.ROOT), contact, order, content}) {
+                byte[] bytes = (field == null ? "" : field.trim()).getBytes(StandardCharsets.UTF_8);
+                hash.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array());
+                hash.update(bytes);
+            }
+            return "support:posting:" + HexFormat.of().formatHex(hash.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Operation(summary = "提交客服/投诉/举报工单")
     // r17-L22:游玩页「遇到问题 → 联系客服」接上这个接口后多了一个调用方;匿名也能写,按 IP 限流。
@@ -43,14 +77,26 @@ public class ApiSupportController extends BaseController {
         } catch (Exception ignored) {
             // 匿名访客允许提交投诉/举报工单
         }
+        String ip = TrustedProxyIpResolver.resolve(request);
+        String key = ticketKey(memberId, ip, type, contact, orderId, content);
+        String claim = UUID.randomUUID().toString();
+        // 只挡正在提交的同一笔。正常退出立即释放，进程中断才靠租期回收。
+        if (ticketClaims.putIfAbsent(key, claim, Duration.ofMinutes(2)) != null) {
+            return AjaxResult.error(409, "该工单正在提交");
+        }
         try {
-            String ip = TrustedProxyIpResolver.resolve(request);
             CmsSupportTicket saved = supportTicketService.createTicket(memberId, type, contact, orderId, content, ip);
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("ticketNo", saved.getTicketNo());
             return AjaxResult.success("工单提交成功", data);
         } catch (IllegalArgumentException e) {
             return error(e.getMessage());
+        } finally {
+            try {
+                ticketClaims.removeIfEquals(key, claim);
+            } catch (RuntimeException ex) {
+                logger.warn("工单占位未能立即释放，等待自动过期");
+            }
         }
     }
     /** iOS SupportTicketReadReader 认这个 409 文案为「读取能力已收回」。 */

@@ -80,6 +80,7 @@ class CoopComplaintServiceImplTest {
     void create_setsAcceptedStatus() {
         CoopComplaint c = new CoopComplaint();
         c.setTopicId(700L); c.setReporterMemberId(100L);
+        when(umsMemberService.lockMemberById(100L)).thenReturn(100L);
         svc.create(c);
         assertEquals(Integer.valueOf(CoopComplaint.STATUS_ACCEPTED), c.getStatus(), "受理即 ACCEPTED(冻结)");
         verify(mapper).insertCoopComplaint(c);

@@ -8,6 +8,7 @@ import com.chengyinhub.business.service.ICoopComplaintService;
 import com.chengyinhub.business.service.IUmsMemberBalanceDetailService;
 import com.chengyinhub.business.service.IPlayerWithdrawalCooldownService;
 import com.chengyinhub.business.service.IUmsMemberService;
+import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,7 +43,19 @@ public class CoopComplaintServiceImpl implements ICoopComplaintService {
     private com.chengyinhub.business.service.support.SettlementDebtLedger settlementDebtLedger;
 
     @Override
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Long create(CoopComplaint c) {
+        // 入口预检和写入之间另一台手机也可能已受理。先锁本人，再读已提交的未结单。
+        Long reporter = c.getReporterMemberId();
+        if (reporter == null || c.getTopicId() == null || !reporter.equals(umsMemberService.lockMemberById(reporter))) {
+            throw new ServiceException("投诉信息无效");
+        }
+        for (CoopComplaint prior : listByTopic(c.getTopicId())) {
+            if (reporter.equals(prior.getReporterMemberId()) && prior.getStatus() != null
+                    && prior.getStatus() < CoopComplaint.STATUS_CLOSED) {
+                throw new ServiceException("你对该主题已有处理中的投诉");
+            }
+        }
         c.setStatus(CoopComplaint.STATUS_ACCEPTED);
         if (c.getDelFlag() == null) c.setDelFlag(0);
         c.setCreateTime(DateUtils.getNowDate());

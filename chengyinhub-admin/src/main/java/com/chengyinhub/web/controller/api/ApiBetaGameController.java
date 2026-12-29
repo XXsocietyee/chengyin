@@ -13,6 +13,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +36,9 @@ public class ApiBetaGameController extends BaseController {
 
     @Autowired
     private ICmsBetaGameService cmsBetaGameService;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     @Autowired
     private ICmsBetaGameVoteService cmsBetaGameVoteService;
@@ -149,6 +154,12 @@ public class ApiBetaGameController extends BaseController {
             return error("请选择评分");
         }
 
+        // 内容安全请求在事务外。投票、加分、流水共用同一把会员行锁和同一次提交。
+        return new TransactionTemplate(transactions).execute(status -> saveVote(member_id, gameId, cmsBetaGameVote));
+    }
+
+    private AjaxResult saveVote(Long member_id, Long gameId, CmsBetaGameVote cmsBetaGameVote) {
+        if (!member_id.equals(umsMemberService.lockMemberById(member_id))) return error("请先登录");
         //查询游戏存在不
         CmsBetaGame cmsBetaGame = cmsBetaGameService.selectCmsBetaGameById(gameId);
         if (cmsBetaGame == null) {
@@ -186,7 +197,9 @@ public class ApiBetaGameController extends BaseController {
                 int points = com.chengyinhub.business.service.support.PointsRuleSwitch.activeValue(
                         cmsPointsSettingService.selectCmsPointsSettingById(4L));
                 if (points > 0) {
-                umsMemberService.addPoints(umsMember.getId(), points);
+                if (!umsMemberService.addPoints(umsMember.getId(), points)) {
+                    throw new IllegalStateException("投票积分未入账");
+                }
 
                 //赠送积分
                 UmsMemberPointsDetail    umsMemberPointsDetail = new UmsMemberPointsDetail();
@@ -200,7 +213,9 @@ public class ApiBetaGameController extends BaseController {
                 umsMemberPointsDetail.setChangeType(1L);
                 umsMemberPointsDetail.setDelFlag(0);
                 umsMemberPointsDetail.setCreateTime(new Date());
-                umsMemberPointsDetailService.insertUmsMemberPointsDetail(umsMemberPointsDetail);
+                if (umsMemberPointsDetailService.insertUmsMemberPointsDetail(umsMemberPointsDetail) != 1) {
+                    throw new IllegalStateException("投票积分流水未写入");
+                }
                 }
             }
 
