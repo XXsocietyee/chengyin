@@ -225,7 +225,7 @@ function methods() {
     },
     /** 续玩只取清单。真正要飞时才为这一段画底，不让超时回调在正文后面补画。 */
     _flyDraw(leg) {
-      if (this._flyDrawn || this._playDisposed || this._playLeft || this._isPlayAccountCurrent?.() === false) return;
+      if ((this._flyDrawn && !leg) || this._playDisposed || this._playLeft || this._isPlayAccountCurrent?.() === false) return;
       this._flyTold = true; clearTimeout(this._flyLate);
       if (!leg && this.data.dice?.on && !this.data.carol && this._orderFlies?.() === false) return;
       this._flyDrawn = true;

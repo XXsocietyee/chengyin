@@ -174,3 +174,22 @@ test('两页同时要同一份，排队者复用刚导出的图；排队时退�
   assert.ok(a._flyLocal && a._flyLocal === b._flyLocal && !c._flyLocal)
   assert.equal(w.left(), 0)
 })
+
+for (const how of ['内存告警', '近景被清']) test('同一页' + how + '后断网换章，重新核文件再交给飞越', async () => {
+  const w = phone(), p = story(++topic, false)
+  p._flyDraw()
+  await p._flyDrew
+  const img = p._flyLocal, close = p._flyBleed.near
+  p.data.nodes[0].done = true
+  p.data.netOff = true
+  if (how === '内存告警') {
+    require('../../pages/playkit/utils/play-memory.js').relieve(p, 10, true)
+    assert.equal(p._flyLocal, '')
+  } else w.gone.add(close)
+  assert.ok(p._beginChapterLeg())
+  await p._flyDrew
+  const f = p.data.routeFly
+  assert.ok(f.img && f.bleed.near)
+  if (how === '内存告警') { assert.equal(f.img, img); assert.equal(w.shots, 2) }
+  else { assert.notEqual(f.bleed.near, close); assert.equal(w.shots, 4) }
+})
