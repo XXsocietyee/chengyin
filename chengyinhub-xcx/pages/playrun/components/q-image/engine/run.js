@@ -84,8 +84,12 @@ function open(o) {
     m.ready(ar, plain, o.dice ? R : null);
     if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() });
   }
+  const pending = new Set();
   options.slice(0, n).forEach((q, i) => {
-    P.take(st, q.img).then((im) => {
+    const job = {};
+    pending.add(job);
+    P.take(st, q.img, job).then((im) => {
+      pending.delete(job);
       if (dead) { freeImage(im); return; }
       left -= 1;
       if (im && im.width && im.height) imgs[i] = im;
@@ -105,7 +109,12 @@ function open(o) {
   clock.after(LATE, start);
   if (!st.gl) pen.pics(options.slice(0, n).map(() => P.blank(st)));
   kick();
-  return { m, kick, free() { dead = true; imgs.forEach(freeImage); imgs.fill(null); pen.free(); } };
+  return { m, kick, free() {
+    dead = true;
+    pending.forEach(job => { job.dead = true; if (job.quit) job.quit(); });
+    pending.clear();
+    imgs.forEach(freeImage); imgs.fill(null); pen.free();
+  } };
 }
 
 module.exports = { open, ROOM };

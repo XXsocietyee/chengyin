@@ -8,18 +8,21 @@ const { freeImage } = require('../../../core/canvas.js');
 const MAX = 1024;   // 一张贴图最长边
 
 // 取一张，故事里先取好的直接拿。没取到给 null
-function take(st, url) {
+function take(st, url, job = {}) {
   const got = ahead.take(url);
-  return got ? got.then((im) => im || load(st, url)) : load(st, url);
+  if (!got) return load(st, url, job);
+  job.quit = got.quit;
+  // 预取交给题后，退出时由题取消，取消不能当作失败再取一次。
+  return got.then((im) => im || (job.dead ? null : load(st, url, job)));
 }
 // 用离屏画布自己的 createImage，画到它上面才稳
-function load(st, url) {
+function load(st, url, job) {
   const pad = st.make2d(1, 1);
   if (!pad || typeof pad.canvas.createImage !== 'function') return st.image(url).catch(() => null);
   return new Promise((ok) => {
     const im = pad.canvas.createImage();
     im.onload = () => ok(im);
-    im.onerror = () => { freeImage(im); ok(null); };
+    job.quit = im.onerror = () => { freeImage(im); ok(null); };
     im.src = url;
   });
 }

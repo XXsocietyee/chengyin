@@ -5,12 +5,29 @@ const SEL = '.qs__stem', LOW = 0.2, MS = 250;
 
 function createDim() {
   let on = null;
+  const clear = slot => {
+    if (slot.id == null || !slot.c.clearAnimatedStyle) return;
+    try { slot.c.clearAnimatedStyle(SEL, [slot.id], () => {}); } catch (_) { /* 题壳已经拆掉 */ }
+  };
+  const free = () => {
+    if (!on) return;
+    const old = on;
+    on = null;
+    clearTimeout(old.off);
+    try { if (wx.worklet.cancelAnimation) wx.worklet.cancelAnimation(old.v); } catch (_) { /* 页面已卸载 */ }
+    old.v.value = 1;
+    clear(old);
+  };
   const sky = (c, ms) => {
     const { shared, timing } = wx.worklet;
     if (!on || on.c !== c) {
+      free();
       const v = shared(1);
-      on = { c, v, off: null };
-      c.applyAnimatedStyle(SEL, () => { 'worklet'; return { opacity: v.value }; });
+      const slot = on = { c, v, off: null };
+      c.applyAnimatedStyle(SEL, () => { 'worklet'; return { opacity: v.value }; }, {}, r => {
+        slot.id = r && r.styleId;
+        if (on !== slot) clear(slot);
+      });
     }
     clearTimeout(on.off);
     on.v.value = timing(LOW, { duration: MS });
@@ -27,7 +44,7 @@ function createDim() {
         if (c.renderer === 'skyline') { if (wx.worklet && c.applyAnimatedStyle) sky(c, ms); } else if (c.animate) web(c, ms);
       } catch (e) { /* 老基础库没有：题面不让，别的照演 */ }
     },
-    free() { if (on) clearTimeout(on.off); on = null; },
+    free,
   };
 }
 
