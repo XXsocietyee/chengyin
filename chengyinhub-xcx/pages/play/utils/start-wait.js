@@ -16,6 +16,8 @@ const methods = {
     const at = () => { const d = this.data; return JSON.stringify([this._playLoadEpoch, (d.chapter || {}).id, d.sheet.show && d.sheet.node.nodeId, d.kitStart.show && d.kitStart.nodeId, d.advancedPlay.show]) }
     const was = at()
     this._startId = id
+    // 跳过滚动预取直接点进来的，趁等开局先取本站已下发的题图。
+    if (this._quizPics) this._quizPics(node)
     act.run(this, key(id), { mute: !!auto, again: true, send: () => g.open(node), done: (r) => {
       if (this._playDisposed || this._startId !== id || at() !== was) return   // 关掉了、走开了、点了别的站
       if (r && r.refused) { toast(r.refused); return }
