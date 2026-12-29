@@ -30,7 +30,8 @@ const PACE = { 'choice-dot': [3400, 5200], sorting: [2400, 7800, 5000], match: [
 const STOP = 3000, DOT = 2000;   // 开着掷骰的：手停这么久就示范下一步，隔多久再来照 PACE。句号的圆要长一秒才好，早一秒叫，也是能动以后 3 秒内
 const TRY = 260;                 // 按钮自己按一下：按下、松开各多久
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
-const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
+const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-k-dim:${rgba(c.k, 0.14)};--qs-ink-dim:${rgba(c.ink, 0.85)};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 // 开着掷骰的：按下去 0.1 秒内一定有反应，等服务器时只有明暗。没开的一处不变
 const NOD = 90, BREATH = 800, STILL = 120;   // 等着时又点：暗一下多久；一明一暗半程多久（和 index.wxss 的过渡一样长）；手停下这么久才发不急的 setData
