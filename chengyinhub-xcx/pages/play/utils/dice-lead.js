@@ -16,7 +16,7 @@ const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &
 
 // 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
 function paint(page, patch) {
-  if (patch.cards && page.data.dice.on && active(page.data)) {
+  if (patch.cards && active(page.data)) {
     const d = page.data, lead = patch.leads?.[d.chapter?.id]
     const m = patch.cards[d.nextNode?.nodeId]
     picture(page, m?.goMap ? m : lead)
@@ -64,7 +64,8 @@ function picture(page, m) {
   if (page._bareStation === host) return
   page._bareStation = null
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
-  const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on])
+  const narrow = !!on && wx.getWindowInfo?.().windowWidth <= 320
+  const key = JSON.stringify([m.ch, m.id, lng, lat, look, pal, on, narrow])
   if (page._stationPics?.layout !== L) page._stationPics = { layout: L, files: new Map() }
   const { files } = page._stationPics
   if (!files.has(key)) {
@@ -83,14 +84,14 @@ function picture(page, m) {
     const { within } = require('./dice-map.js')
     files.set(key, '')
     Promise.resolve().then(() => require.async('../../../subpackagePass/play/utils/station-picture.js'))
-      .then(mod => mod.render({ L, src, point, span, look, colors, live, within }))
+      .then(mod => mod.render({ L, src, point, span, look, colors, live, within, narrow }))
       .then(path => {
         if (!path || !live()) return
         files.set(key, path)
         page._leadLay()
       }, () => {})
   }
-  m.picture = { src: files.get(key) }
+  m.picture = { src: files.get(key), narrow }
 }
 
 const ARRIVE_VIBRATE = [90, 70, 90, 70, 160]

@@ -33,7 +33,7 @@ async function viewport(width, height) {
 }
 test.after(async () => { await browser?.close() })
 
-async function setup(t, look, reduced = true, screen) {
+async function setup(t, look, reduced = true, screen, photo) {
   await viewport(...(screen || [390, 844]))
   H.installGlobals()
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 })
@@ -89,6 +89,15 @@ async function setup(t, look, reduced = true, screen) {
       d.gpsOk = guide
       p._loc = guide ? { latitude: 1.002, longitude: 1, accuracy: 5, capturedAt: Date.now() } : null
     }
+    if (photo) {
+      const rf = require('../../../pages/play/utils/route-fly.js')
+      const q = rf.mercPx(17, 1, 1)
+      p._flyFor = '1'
+      p._flyLocal = 'local.jpg'
+      p._flyLayout = rf.layoutFromManifest({ W: 1200, H: 1200, x0: q.x - 600, y0: q.y - 600,
+        path: [[600, 600], [650, 650]], stops: [[600, 600, 0]], img: { dark: 'base.jpg' } })
+      p._flyLayout.dll = [0, 0]
+    }
     const node = { nodeId, chapterId, name: (screen ? '测试站名'.repeat(4) : '站 ') + nodeId, lat: 1, lng: 1 }
     Object.assign(d, { chapter: { id: chapterId }, nodes: [node], nextNode: node,
       chapterParas: [{ kind: 'text', i: 0 }, { kind: 'game', i: 1, nodeId }] })
@@ -98,7 +107,9 @@ async function setup(t, look, reduced = true, screen) {
     block.setData({ data: dice.cards[nodeId] })
   }
   async function drawAt(bottom) {
-    const m = block.data.data
+    const data = block.data.data
+    // 用入口算出的站卡和宽度，只代入已导出的图片路径。
+    const m = photo && data.picture ? { ...data, picture: { ...data.picture, src: 'station.png' } } : data
     const anchor = draw.tree(stop, block.data, () => null)[0]
     anchor[3] = draw.tree(card, { m, look, mapOn: false }, () => null)[0][3]
     const content = [anchor]
@@ -203,9 +214,9 @@ test('正常动效：上一站迟回不能盖过下一站，卡滚走后回到�
 
 // 老用例保留 390 宽三种卡底位置。这里再量真实正文、长站名和已出现的带路宠物。
 for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
-  for (const screen of [[320, 568], [360, 780], [390, 844], [430, 932]]) {
-    test(look + ' ' + screen[0] + '：正文、长站名、两颗按钮和带路宠物', async t => {
-      const r = await setup(t, look, true, screen)
+  for (const screen of [[320, 568], [320, 568, true], [360, 780], [390, 844], [430, 932]]) {
+    test(look + ' ' + screen[0] + (screen[2] ? ' 有图' : '') + '：正文、长站名、两颗按钮和带路宠物', async t => {
+      const r = await setup(t, look, true, screen.slice(0, 2), screen[2])
       const h = screen[1]
       r.station(4, 1)
       r.enter()
@@ -218,7 +229,7 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
           const all = s => [...document.querySelectorAll(s)]
           const rect = n => n.getBoundingClientRect()
           const visible = n => getComputedStyle(n).visibility !== 'hidden' && rect(n).bottom > 0 && rect(n).top < innerHeight
-          const targets = all('.dc-title,.dc-sub,.dc-result,.dc-go,.dc-body')
+          const targets = all('.dc-picture,.dc-title,.dc-sub,.dc-result,.dc-go,.dc-body')
           const hits = []
           for (const a of all('.rp__hit,.rp__fold,.rp__cv,.rp__say').filter(visible)) {
             for (const b of targets.filter(visible)) {
@@ -226,7 +237,7 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
               if (p.bottom > q.top && p.top < q.bottom && p.right > q.left && p.left < q.right) hits.push(a.className + ' × ' + b.className)
             }
           }
-          return { hits, guide: all('.dc-pose').filter(visible).length, corner: all('.rp__cv').filter(visible).length,
+          return { hits, pictures: all('.dc-picture').length, buttonHeights: all('.dc-go').map(n => rect(n).height), guide: all('.dc-pose').filter(visible).length, corner: all('.rp__cv').filter(visible).length,
             bubbles: all('.rp__say').filter(visible).length, fold: all('.rp__fold').length,
             text: all('.dc-body').filter(visible).length, buttons: all('.dc-go').length, title: rect(all('.dc-title')[0]).height,
             height: rect(all('.dc')[0]).height }
@@ -236,6 +247,10 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
         for (const stall of [true, false]) {
           const q = await measure(bottom, stall)
           assert.ok(q.title > 0 && q.buttons === 2 && q.text === 1, JSON.stringify(q))
+          if (screen[2]) {
+            assert.equal(q.pictures, 1)
+            assert.deepEqual(q.buttonHeights, [44, 44])
+          }
           assert.deepEqual(q.hits, [], JSON.stringify({ bottom, stall, q }))
           if (bottom === h + 60) assert.equal(q.corner, 1)
         }
