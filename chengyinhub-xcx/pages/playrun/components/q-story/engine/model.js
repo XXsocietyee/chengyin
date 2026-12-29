@@ -184,12 +184,12 @@ function Model(o) {
     return Math.max(r.s0, l.a0 + q.x);
   }
   /** 玩家按了返回：笔停在这一刻，后面收回去那一小段不再往下写，也不会交。回写到哪；已经交出去的、没动过笔的回 null */
-  function save() {
+  function save(snapshot) {
     if (!free()) return null;
     const far = (x) => (x === z.cur && !z.lure ? Math.max(x.s, x.lo) : Math.max(x.lo, x.keep));   // 示范时自己探出去的那一截不算
     const r = [z.cur, z.m.o.find((x) => x.keep), z.half, z.lost].find((x) => x && far(x) > x.s0 + 1);
     const at = r ? far(r) : 0;
-    Object.assign(z, { left: true, dn: false, auto: null, lure: null });
+    if (!snapshot) Object.assign(z, { left: true, dn: false, auto: null, lure: null });
     if (!r) return null;
     const s = Math.min(at, tail(r));
     return { stepId: z.data.stepId, id: r.id, at: s / r.L, dwell: Array.from(r.dw.slice(0, Math.ceil(s / BIN) + 1), (v) => Math.round(clamp(v) * 9)).join('') };

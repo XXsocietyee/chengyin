@@ -67,6 +67,9 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
       const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), hintLeft: !!this._quizHintRow(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !this.data.modern && !(this.data.dice || {}).on }, from.length ? { from } : null)
+      if (!this.data.carol && !this.data.isPreview && !this.data.isMock && resume && resume.questionKey) {
+        d.draftKey = resume.questionKey(this._runSessionScope())
+      }
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
