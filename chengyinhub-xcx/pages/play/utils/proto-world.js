@@ -82,7 +82,7 @@ function create(look, W, H, o) {
     C: { bg: rgbOf(col.bg), ink: rgbOf(col.ink), acc: rgbOf(col.a), light: LC.luminance(col.bg) > LC.luminance(col.ink) },
     weather: (o && o.weather && WX[String(o.weather).toLowerCase()]) ? String(o.weather).toLowerCase() : (WEATHER_OF[pal] || 'storm') };   // 末世:本章设了天气用本章的天色
   if (fam === 'paper') w.C.bg = sheet.base;
-  init(w); prep(w);
+  init(w); if (!o || !o.colorsOnly) prep(w);
   return w;
 }
 
