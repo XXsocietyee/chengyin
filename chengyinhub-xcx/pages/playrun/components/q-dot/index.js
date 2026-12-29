@@ -88,6 +88,7 @@ Component(require('../q-kit/frame.js')({
 
     // 外壳刚进来就叫，画布可能还没好：记着，好了马上演
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
+    nudge() { if (this.scene && this.properties.phase === 'play' && this.scene.demo) return !!this.scene.demo(); return false; },
     skip() { if (this.scene) this.scene.skip(); },
     submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),

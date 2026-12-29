@@ -537,6 +537,11 @@ function createModel(o) {
       g.demo = steps && (g.moved || begun()) ? { t: null, tool: true } : { t: null, slot: g.sel ? g.sel.slot : n > 2 ? 1 : 0 };
       return true;
     },
+    nudge() {
+      if (reduced || !free() || g.hold || g.demo || g.over || g.ph !== 'play' || g.clr || g.moved) return false;
+      g.demo = { t: null, slot: g.sel ? g.sel.slot : n > 2 ? 1 : 0 };
+      return true;
+    },
     // 收尾演完了，画面那边调
     done() {
       g.ph = 'done';

@@ -480,7 +480,13 @@ Component({
       if (go !== this.data.go) this.setData({ go });
     },
     onGo() {
-      if (this.data.q && this.data.q.modern && (!this.data.go || this._ph !== 'play' || this._moving())) return;
+      if (this.data.q && this.data.q.modern && (!this.data.go || this._ph !== 'play' || this._moving())) {
+        if (!this.data.go && this._ph === 'play' && !this._moving()) {
+          const q = this._kid();
+          if (q && q.nudge) q.nudge();
+        }
+        return;
+      }
       if (this.data.goWait) { this._nod(); return; }
       const q = this._kid(); this._poke(); this._going = true; if (q && q.submit) q.submit(); this._going = false; if (this._goNext != null) this._flush();
     },

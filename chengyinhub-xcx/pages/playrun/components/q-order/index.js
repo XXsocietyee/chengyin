@@ -194,6 +194,10 @@ Component(require('../q-kit/frame.js')({
     demo() {
       if (this.game && this.game.model.demo()) this.game.kick();
     },
+    nudge() {
+      if (this.game && this.game.model.nudge && this.game.model.nudge()) { this.game.kick(); return true; }
+      return false;
+    },
     skip() {
       if (this.game) this.game.skip();
     },

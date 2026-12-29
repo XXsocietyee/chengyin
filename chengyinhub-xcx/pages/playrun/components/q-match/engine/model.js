@@ -306,7 +306,7 @@ function createModel(o) {
     const { s } = r;
     const gap = s ? Math.max(0, s.x) : 0;
     const z = { dim: 0, R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, fl: 1, cy: r.cy, mode: 0 };
-    if (!s) return z;
+    if (!s) return r.near > 0 ? Object.assign(z, { near: r.near }) : z;
     if (!r.t) {
       z.near = r.near;
       if (mat === 'paper') { z.wet = 34 * z.near; z.bl = Math.min(gap * D * 0.46, 13) * z.near * (0.8 + 0.2 * Math.sin(T * 5)); }
@@ -384,7 +384,7 @@ function createModel(o) {
     if (R.some((r) => r.t && r.sent && !r.tv && !r.hold)) for (let i = 3; i < 32; i += 4) g.dr[i] *= Math.exp(-dt * 10);   // 在等：手带起来的水纹赶紧平
     if (hand && hand.s) go = true;
     if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
-    if (nud) { if (nud.t == null) nud.t = T + nud.sec; if (T > nud.t) nud = null; go = true; }
+    if (nud) { if (nud.t == null) nud.t = T + nud.sec; if (nud.rm && nud.r) nud.r.near = Math.max(nud.r.near, 0.85); if (T > nud.t) nud = null; go = true; }
     if (g.fin) { finale(); return !g.end; }
     return go;
   }
@@ -491,6 +491,17 @@ function createModel(o) {
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
       if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !want && (!sel || big)) nud = { s: sel || s, t: null, x: 5, sec: big ? 0.7 : 0.38 };   // 画面闲着时钟没走，从醒来那一帧起算
       o.kick();
+    },
+    nudge() {
+      if (hand || g.fin || g.end || !g.split || checking()) return false;
+      const r = R.find((q) => !q.t || q.off);
+      if (!r) return false;
+      const s = at(r.k) || S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
+      if (!s) return false;
+      const tx = s.x > 0 ? Math.max(0, s.x - 10) : 0;
+      nud = { s, r, t: null, x: rm ? s.x : tx, sec: 0.4, rm };
+      o.kick();
+      return true;
     },
     /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */
     skip(pairs) {

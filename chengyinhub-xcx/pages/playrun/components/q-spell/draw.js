@@ -468,6 +468,14 @@ function Play(o) {
     G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: bad || m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
+  function nudge() {
+    if (!free() || G.down || tile) return false;
+    const v = m0.vs.find((x) => !m0.char(x));
+    if (!v) return false;
+    G.demo = { t: now(), kind: 'put', v, k: m0.tiles.findIndex((b) => !b.v), p: null };
+    clock.kick(loop);
+    return true;
+  }
   function stopDemo() { if (!G.demo) return; G.demo = null; pad(0, 0, false); ghost(-1); }
   function runDemo(t) {
     const d = G.demo;
@@ -651,6 +659,7 @@ function Play(o) {
   const me = {
     ok: build(),
     demo,
+    nudge,
     board: board_,
     tiles,
     tapGap,

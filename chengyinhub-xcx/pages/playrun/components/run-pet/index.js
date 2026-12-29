@@ -199,7 +199,7 @@ Component({
         this._queued = false;
         if (!this._on || this._hid || d.ball || page._playDisposed) return;
         const q = page.createSelectorQuery(), mark = this._mark = {};
-        for (const sel of ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext']) q.selectAll(sel).boundingClientRect();
+        for (const sel of ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count']) q.selectAll(sel).boundingClientRect();
         q.exec(rows => {
           if (!this._on || this._hid || mark !== this._mark || this.data.ball || page._playDisposed || page !== current()) return;
           const { windowWidth, windowHeight } = wx.getWindowInfo();

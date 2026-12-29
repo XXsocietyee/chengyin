@@ -171,6 +171,7 @@ Component(require('../q-kit/frame.js')({
     },
     // 外壳一出题就叫，画布可能还没到、字体到了又重开：记着，开好就演，不等下一轮
     demo() { this.want = this.data.dice; if (this.r) this.r.m.demo(); },
+    nudge() { if (this.r && this.data.phase === 'play' && this.r.m.demo) { this.r.m.demo(); return true; } return false; },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成圈好的样子，再说一声演完
     skip() { if (this.r) { this.hear(this.data.receipt); this.r.m.skip(); } },
     save() { return { bad: this.bad, on: this.kept }; },

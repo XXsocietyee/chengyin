@@ -119,6 +119,7 @@ Component(require('../q-kit/frame.js')({
       return { picks, wet: s.wet.filter((i) => s.bad.indexOf(i) < 0), said: s.said && !s.bad.length, bad: [], off: false, wait: false, hurt: false, seen: null, rub: s.rub };
     },
     demo() { if (this.play) this.play.demo(); },
+    nudge() { return !!(this.play && this.play.nudge && this.play.nudge()); },
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
