@@ -23,7 +23,7 @@ function tool() {
   const shotDir = path.join(root, 'scripts/dice-shot');
   fs.mkdirSync(path.join(host, 'none'), { recursive: true });
   fs.cpSync(path.join(XCX, 'scripts/dice-shot'), shotDir, { recursive: true });
-  ['pages', 'components', 'utils', 'style', 'behaviors'].forEach((x) => fs.symlinkSync(path.join(XCX, x), path.join(root, x)));
+  ['pages', 'components', 'utils', 'style', 'behaviors', 'subpackagePass'].forEach((x) => fs.symlinkSync(path.join(XCX, x), path.join(root, x)));
   fs.symlinkSync(path.join(XCX, '../contract'), path.join(top, 'contract'));
   fs.copyFileSync(path.join(__dirname, 'story.js'), path.join(host, '../story.js'));
   fs.readdirSync(HOST).forEach((f) => fs.copyFileSync(path.join(HOST, f), path.join(host, f.replace(/\.txt$/, ''))));
