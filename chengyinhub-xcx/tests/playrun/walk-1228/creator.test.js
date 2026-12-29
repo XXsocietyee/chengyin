@@ -20,6 +20,8 @@ function editor(t, value, stops = []) {
     setData(patch, cb) { Object.assign(this.data, patch); if (cb) cb() },
     triggerEvent(name, detail) {
       if (name === 'change') { this.sent.push(detail.value); receive(detail.value) }
+      // 开关由页面的 onDiceSheet 存着，再传回 open
+      if (name === 'sheetchange') { this.data.open = detail.open; def.observers.open.call(this, detail.open) }
     },
   }
   function receive(v) {
