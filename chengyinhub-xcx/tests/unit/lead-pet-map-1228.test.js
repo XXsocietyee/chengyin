@@ -1,5 +1,5 @@
 'use strict'
-// E01–E03：带路的宠物画在站卡地图上，到站卡接管地图时一起交过去。
+// E01–E03：带路的宠物画在站卡上，到站卡接替章首卡时一起交过去。
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const X = path.join(__dirname, '../..'), L = require('../../pages/play/utils/dice-lead.js'), U = require('../../pages/play/utils/dice-upgrades.js')
 const art = require('../../pages/playrun/skins/assets-manifest.js')
@@ -48,7 +48,7 @@ test('到站卡拿到定位、宠物和米数；离站 20 米内算到了，叼�
   A.equal(p.data.dice.cards[1].petLook, undefined)
 })
 
-test('同屏一只宠物：地图上的露出来，角落的让开；卡没了就回来', (t) => {
+test('同屏一只宠物：站卡上的露出来，角落的让开；卡没了就回来', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const p = page(); p.fix(200)
   A.equal(p.eyes.length, 1); A.equal(p.eyes[0].id, '#dc-1')
@@ -59,29 +59,24 @@ test('同屏一只宠物：地图上的露出来，角落的让开；卡没了�
   p.eyes[0].f({ intersectionRatio: .6 }); A.equal(p.data.dice.petAway, false)
 })
 
-test('地图画宠物：图好了才放标记，动作换了先留着上一张', async () => {
-  let def
-  global.Component = (o) => { def = o }
-  global.getApp = () => ({ globalData: {} })
-  const shots = [], g = new Proxy({}, { get: () => () => {}, set: () => true })
-  global.wx = { getWindowInfo: () => ({}), getAppBaseInfo: () => ({}), canIUse: () => false, createOffscreenCanvas: () => ({ getContext: () => g, createImage() { const im = { width: 10, height: 10 }; Object.defineProperty(im, 'src', { set() { setImmediate(() => im.onload()) } }); return im } }),
-    canvasToTempFilePath(o) { shots.push(1); o.success({ tempFilePath: 'pet' + shots.length }) } }
-  const f = path.join(X, 'components/cy/free-map/index.js'); delete require.cache[f]; require(f)
-  const c = Object.assign({ _icons: { target: 't', player: 'p' }, _numIcons: {}, _fit() {}, _ensureNumIcons() {} }, def.methods)
-  c._fit = () => {}; c._ensureNumIcons = () => {}
-  c.setData = function (o) { Object.assign(this.data, o) }
-  const pet = { lat: 1, lng: 1, url: 'a', x: 0, y: 0, w: 280, h: 280, item: '', top: false }
-  c.data = { stopLook: 'paper', target: null, nodes: [], player: { lat: 1, lng: 1 }, pet }
-  const icon = () => (c.data.markers.find((m) => m.height === 150) || {}).iconPath, wait = () => new Promise((r) => setTimeout(r, 20))
-  c._rebuild(); A.equal(icon(), undefined)
-  await wait(); A.equal(icon(), 'pet1')
-  c.data.pet = { ...pet, url: 'b', item: 'k' }; c._rebuild(); A.equal(icon(), 'pet1')
-  await wait(); A.equal(icon(), 'pet2')
-  c.data.pet = null; c._rebuild(); A.equal(icon(), undefined)
+test('没有活地图也能看见宠物和叼着的物品，动作更新不留在旧站', () => {
+  const draw = require('../playrun/story-page/film-draw.js')
+  const card = path.join(X, 'pages/play/dice-card.wxml')
+  draw.load(card).tree = draw.load(card).tpl.stopCard
+  const flat = rows => rows.flatMap(r => [r, ...flat(r[3] || [])])
+  const p = page()
+  const images = m => flat(draw.tree(card, { m }, () => null)).filter(n => n[1] === 'img').map(n => n[2].src)
+  A.ok(images(p.fix(200)).some(s => s.includes('/idle@small')))
+  const sniff = images(p.fix(80))
+  A.ok(sniff.some(s => s.includes('/sniff@small')))
+  A.ok(sniff.includes('k.webp'))
+  p.data.gpsOk = false
+  p._leadLay()
+  A.deepEqual(images(p.data.dice.cards[1]), [])
 })
 
-test('站卡把宠物交给地图，到站后点它收东西，平时点它进宠物页', () => {
+test('站卡直接画宠物，到站后点它收东西，平时点它进宠物页', () => {
   const w = fs.readFileSync(path.join(X, 'pages/play/dice-card.wxml'), 'utf8')
-  A.match(w, /pet="\{\{small \? null : m\.petLook\}\}"/)
+  A.match(w, /src="\{\{m\.petLook\.url\}\}"/)
   A.match(w, /class="dc-petap"[^>]*data-pickup="\{\{m\.carrying && m\.arrived \? m\.carrying\.id : null\}\}" catchtap="\{\{m\.carrying && m\.arrived \? 'onDiceLead' : 'onDicePet'\}\}"/)
 })

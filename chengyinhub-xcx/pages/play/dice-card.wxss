@@ -27,24 +27,7 @@
 }
 .play.look-dice .dc-survival.dc-plain { --line:#a99bff; --glow:#2a2f48; }
 .play.look-dice .dc-any { background:radial-gradient(500rpx 384.62rpx at 50% 34%,var(--glow),var(--stage)); }
-.play.look-dice .dc-field,.play.look-dice .dc-fade,.play.look-dice .dc-art { position:absolute; left:0; right:0; pointer-events:none; }
-.play.look-dice .dc-field { top:0; height:808rpx; }
-.play.look-dice .dc-lead .dc-field { height:831rpx; }
-/* 原生地图的底边留在文字和按钮上方，露出腾讯标识。图没到之前只有同色的底和那枚针，不画假的路。 */
-.play.look-dice .dc-live .dc-field { height:640rpx; overflow:hidden; }
-.play.look-dice .dc-pin {
-  position:absolute; left:50%; bottom:50%; margin:0 0 18rpx -44rpx; width:88rpx; height:88rpx;
-  display:flex; align-items:center; justify-content:center; background:#ffc46b;
-  border-radius:50% 50% 0 50%; transform:rotate(45deg); pointer-events:none;
-}
-.play.look-dice .dc-eye { width:30rpx; height:30rpx; border-radius:50%; background:#241400; }
-.play.look-dice .dc-paper .dc-pin { background:#9e2c1e; }
-.play.look-dice .dc-paper .dc-eye { background:#fff6e4; }
-.play.look-dice .dc-survival .dc-pin { background:#ff8a3c; }
-.play.look-dice .dc-cyber .dc-pin { background:#f4e800; }
-.play.look-dice .dc-live.dc-lead .dc-field { height:556rpx; }
-.play.look-dice .dc-live .dc-go { min-height:44px; transition-duration:.08s; }
-.play.look-dice .dc-done .dc-field { top:-119.23rpx; }
+.play.look-dice .dc-fade,.play.look-dice .dc-art { position:absolute; left:0; right:0; pointer-events:none; }
 .play.look-dice .dc-fade {
   bottom:0; height:288.46rpx;
   background:linear-gradient(180deg,rgba(var(--rgb),0) 0%,rgba(var(--rgb),.04) 8%,rgba(var(--rgb),.12) 17%,rgba(var(--rgb),.28) 28%,rgba(var(--rgb),.5) 39%,rgba(var(--rgb),.72) 50%,rgba(var(--rgb),.88) 61%,rgba(var(--rgb),.96) 72%,var(--base) 84%);
@@ -54,7 +37,6 @@
 .play.look-dice .dc-place .dc-fade { height:326.92rpx; }
 .play.look-dice .dc-place.dc-done .dc-fade { height:115.38rpx; }
 .play.look-dice .dc-place .dc-top,.play.look-dice .dc-place.dc-done .dc-top { top:0; bottom:auto; height:365.38rpx; transform:rotate(180deg); }
-.play.look-dice .dc-live.dc-place .dc-top { height:210rpx; }
 .play.look-dice .dc-place.dc-done .dc-top { height:288.46rpx; }
 .play.look-dice .dc-row { position:absolute; left:46.15rpx; right:38.46rpx; bottom:38.46rpx; display:flex; flex-direction:row; align-items:flex-end; }
 .play.look-dice .dc-head { top:38.46rpx; left:38.46rpx; align-items:flex-start; }
@@ -113,7 +95,7 @@
 .play.look-dice .dc-spell .dc-p1,.play.look-dice .dc-spell .dc-p5 { margin-top:296.15rpx; transform:rotate(4deg); }
 .play.look-dice .dc-spell .dc-p2,.play.look-dice .dc-spell .dc-p6 { transform:rotate(-3deg); }
 .play.look-dice .dc-spell .dc-p3 { margin-top:296.15rpx; transform:rotate(8deg); }
-.play.look-dice .dc-lead-meta { position:absolute; top:26rpx; left:26rpx; z-index:4; display:flex; flex-direction:row; align-items:center; gap:12rpx; pointer-events:none; }
+.play.look-dice .dc-lead-meta { margin-bottom:16rpx; display:flex; flex-direction:row; align-items:center; gap:12rpx; pointer-events:none; }
 .play.look-dice .dc-lead-badge,.play.look-dice .dc-pickup-badge { display:inline-flex; align-items:center; height:52rpx; padding:0 20rpx; border-radius:var(--a); font-size:24rpx; font-weight:var(--weight); background:rgba(var(--rgb),.86); color:var(--fg); border:1px solid rgba(255,255,255,.18); }
 .play.look-dice .dc-lead-arrived .dc-lead-badge,.play.look-dice .dc-pickup-badge { background:var(--btn); color:var(--on); border-color:transparent; }
 .play.look-dice .dc-lead-jump { animation:dcLeadJump .42s ease-out; }
@@ -138,9 +120,17 @@
   background: none;
 }
 
-/* 背包占着前景时，白色动作钮不从格子里透出；保留卡片尺寸与地图实例。 */
+/* 背包占着前景时，白色动作钮不从格子里透出；保留卡片尺寸。 */
 .play .chfull.dc-bag-open .dc-go,
 .play .chfull.dc-bag-open .nxd { visibility:hidden; pointer-events:none; }
-.play.look-dice .dc-petap { position:absolute; left:0; right:0; top:210rpx; height:400rpx; }
-.play.look-dice .dc-lead .dc-petap { top:90rpx; }
+/* 无图站卡按内容撑高。断网时站名的避让也参与排版，两颗按钮不会压住长站名。 */
+.play.look-dice .dc-bare { height:auto; padding:38rpx; }
+.play.look-dice .dc-bare .dc-row { position:relative; top:auto; bottom:auto; left:auto; right:auto; flex-wrap:wrap; align-items:center; }
+.play.look-dice .dc-bare .dc-copy { flex:none; width:100%; margin:0 0 28rpx; }
+.play.look-dice .dc-bare .dc-go { flex:1; min-height:44px; margin:0; padding:0 12rpx; transition-duration:.08s; }
+.play.look-dice .dc-bare .dc-action { position:relative; }
+.play.look-dice .dc-bare .dc-go + .dc-action { margin-left:20rpx; }
+.play.look-dice .dc-petap { position:relative; margin:0 auto 20rpx; width:176rpx; height:176rpx; }
+.play.look-dice .dc-pose { position:relative; width:100%; height:100%; overflow:hidden; }
+.play.look-dice .dc-carry { position:absolute; top:0; right:0; width:60rpx; height:60rpx; border-radius:50%; background:var(--btn); }
 .dc-petap--on { background: rgba(255, 255, 255, .28); border-radius: 50%; }

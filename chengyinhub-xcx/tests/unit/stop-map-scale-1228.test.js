@@ -3,7 +3,7 @@ require('../helpers/route-playthrough-page.js').installGlobals()
 const { component } = require('../playrun/story-page/mount.js')
 const map = require.resolve('../../components/cy/free-map/index.js').slice(0, -3)
 async function run(actual) {
-  const c = component(map, { stopCard: 'arrival', tone: 'paper', scale: 16, center: { lat: 31, lng: 121 } })
+  const c = component(map, { tone: 'paper', scale: 16, center: { lat: 1, lng: 2 } })
   c._genIcons = async () => {}; c.up()
   const set = [], old = wx.createMapContext, raw = c.setData.bind(c)
   wx.createMapContext = () => ({ getScale: ({ success }) => success({ scale: actual }) })
@@ -13,5 +13,5 @@ async function run(actual) {
   c.gone(); wx.createMapContext = old
   return set
 }
-test('真机没认比例：画完拨回街区，最多三次', async () => assert.deepEqual(await run(12.6), [17, 16, 17, 16, 17, 16]))
+test('用户缩放后不再被站卡纠偏逻辑强制拨回街区', async () => assert.deepEqual(await run(12.6), []))
 test('比例对的不动', async () => assert.deepEqual(await run(16.02), []))

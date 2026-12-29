@@ -28,7 +28,7 @@ test('角落连同气泡避开可见选项，空间不够才暂藏，滚走复�
   assert.equal(move([[rect(-60), rect(720)]]), '')
 })
 
-for (const on of [false, true]) test('地图只留当前一张，选项接手时收空位，保留完成卡 ' + on, () => {
+for (const on of [false, true]) test('当前站不挂地图，选项接手时收空位，保留完成卡 ' + on, () => {
   const node = i => ({ nodeId: i, chapterId: i, name: String(i), lat: i, lng: i, done: i === 1 })
   const prior = node(1), next = node(2), dice = { on, seat: { id: 2, see: true, h: 100 } }
   const data = { dice, modern: true, chapterFull: true, topicId: 1, carol: false, chapter: { id: 2 },
@@ -40,7 +40,8 @@ for (const on of [false, true]) test('地图只留当前一张，选项接手时
   page._leadLay()
   const maps = () => [...Object.values(dice.leads), ...Object.values(dice.cards)]
     .flatMap(m => render(card, { m, mapOn: true })('dc-map')).length
-  assert.equal(maps(), 1)
+  assert.equal(maps(), 0)
+  assert.equal(dice.cards[2].goMap, true)
   assert.equal(render(card, { m: dice.cards[2], mapOn: true })('dc-go').length, 2)
   assert.equal(dice.cards[1].done, true)
   assert.equal(dice.cards[1].review, false)
@@ -60,7 +61,8 @@ for (const on of [false, true]) test('地图只留当前一张，选项接手时
   assert.equal(next.done, false)
   data.playKit = {}
   page._leadLay({ id: 2, see: true })
-  assert.equal(maps(), 1)
+  assert.equal(maps(), 0)
+  assert.equal(dice.cards[2].goMap, true)
   data.carol = true
   assert.equal(lead.active(data), false)
 })

@@ -51,7 +51,7 @@ test('手指只到空位这一层：按点在哪替卡说', () => {
   const nav = []; p.data.dice.inn = null; p.selectComponent = (s) => (s === '#diceNav' ? { hit: (x) => nav.push(x) } : null); p._seatTap({ currentTarget: { dataset: { card: 'diceNav' } }, detail: { x: 5, y: 6 } }); assert.deepEqual(nav, [5], '顶栏那颗罗盘也一样')
 })
 test('没开掷骰的：空位不画；「去起点」卡、章末那一行、站卡的灰底还是原来那几样', () => {
-  const w = read('pages/play/index.wxml'); assert.match(w, /<view wx:if="\{\{dice\.seat && \(dice\.on \|\| modern && dice\.cards\[dice\.seat\.id\]\) \|\| modern && dice\.stay\}\}" id="nextSeat"/); assert.match(w, /item\.kind === 'gostart'\}\}" class="nxd"><text class="nxd__k">去起点/); assert.equal((w.match(/wx:elif="\{\{!dice\.on\}\}" class="sheet-(cover__ss|kit__img) photo-tex"/g) || []).length, 2)
+  const w = read('pages/play/index.wxml'); assert.match(w, /<view wx:if="\{\{dice\.seat && \(dice\.on \|\| modern && dice\.cards\[dice\.seat\.id\]\)\}\}" id="nextSeat"/); assert.doesNotMatch(w, /dice\.stay/); assert.match(w, /item\.kind === 'gostart'\}\}" class="nxd"><text class="nxd__k">去起点/); assert.equal((w.match(/wx:elif="\{\{!dice\.on\}\}" class="sheet-(cover__ss|kit__img) photo-tex"/g) || []).length, 2)
   const s = require('../../../pages/play/utils/run-start-mode.js').methods(), items = [], p = Object.assign({}, s, { data: { dice: { on: true }, nextNode: N(1), nodes: [N(1, { lat: 1, lng: 1 })], chapter: { id: 7 } }, _savedStart() { this.saved = 1 } }); p._placeGoStart(items, false); assert.deepEqual([items.length, p.saved], [0, 1])
 })
 test('剧情题：描满后 0.6 秒没回才出三个点，轮着亮；回来就收；减弱动态只停在那里；没开掷骰的不画', async (t) => {

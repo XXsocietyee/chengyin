@@ -69,6 +69,13 @@ function methods(req) {
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
+      const d = this.data;
+      // 正文雷达不能用原生地图兜底。没有平面图时，点罗盘直接走原来的路线入口。
+      if (d.chapterFull && !d.carol && !d.radarImg && !this._flyLayout?.img) {
+        if (d.dice?.on || !d.lookOn && placed(d)) this.openStoryMap();
+        else this.openMapPopup();
+        return;
+      }
       if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) { if ((this.data.dice || {}).on) this.openStoryMap(); else this.openMapPopup(); } return; }   // 雷达开不出:出导航卡;掷骰的直接开大地图
       if ((this.data.dice || {}).on) { this.openStoryMap(); return; }   // 业主 1224:掷骰的小地图点开就是整条路线
       if (this.openMapPopup && (this.data.radarImg || !placed(this.data))) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)

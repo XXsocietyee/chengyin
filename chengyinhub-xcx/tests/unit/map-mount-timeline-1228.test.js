@@ -1,110 +1,30 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const draw = require('../playrun/story-page/film-draw.js')
+const page = draw.load(draw.PLAY)
+const card = draw.load(require.resolve('../../pages/play/dice-card.wxml'))
+const all = nodes => nodes.flatMap(n => [n, ...all(n.kids || [])])
+const native = n => n.tag === 'free-map' || n.tag === 'map'
 
-const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+test('正文所有模板、顶栏小图与雷达都没有活地图，显式打开的大地图和完成页保留', () => {
+  assert.deepEqual(all(card.tree).filter(native), [])
+  const maps = all(page.tree).filter(native)
+  assert.deepEqual(maps.map(m => m.attrs.class), ['story-map__map', 'finsheet__routemap', 'finsheet__map-native'])
+  assert.equal(maps[0].attrs['wx:elif'], '{{storyMap}}')
+})
 
-function extractMapOn(marker) {
-  const i = wxml.indexOf(marker);
-  assert.ok(i > 0, '未找到挂载点: ' + marker);
-  const m = /mapOn:(.*?)(?:,busy:|,small:|\}\}")/s.exec(wxml.slice(i));
-  assert.ok(m, '未解析到 mapOn: ' + marker);
-  return m[1].trim();
+for (const name of ['diceLead', 'nextSeat', 'game', 'stopdone', 'prior', 'mini']) {
+  test('不论旧地图是否忙碌都不再给 ' + name + ' 传地图挂载参数', () => {
+    const nodes = all(page.tree)
+    const host = name === 'mini' ? nodes.find(n => n.attrs?.['data-mini'])
+      : name === 'game' || name === 'stopdone' ? nodes.find(n => n.attrs?.['wx:elif']?.includes("item.kind === '" + name + "' && modern") && (name === 'game' || n.attrs.data?.includes('subject:')))
+      : name === 'prior' ? nodes.find(n => n.attrs?.data?.includes('m:dice.leads[c.id]'))
+      : nodes.find(n => n.attrs?.id === name)
+    assert.ok(host)
+    const inside = all([host])
+    assert.equal(inside.filter(native).length, 0)
+    assert.ok(inside.some(n => name === 'mini' ? n.attrs?.catchtap === 'onDiceLead' : n.attrs?.is === 'stopCard'))
+    assert.doesNotMatch(JSON.stringify(inside), /mapOn:|mapBusy|keepPin|dice\.stay|fmSubkey/)
+  })
 }
-
-function evalExpr(expr, scope) {
-  return new Function('d', 'with(d){return !!(' + expr + ')}')(scope);
-}
-
-const mapOnStopdone = (() => {
-  const i = wxml.indexOf(`is="stopCard" wx:elif="{{item.kind === 'stopdone' && modern}}" data="{{subject`);
-  assert.ok(i > 0);
-  return /mapOn:(.*?)\}\}"/s.exec(wxml.slice(i))[1].trim();
-})();
-const mapOnGame = extractMapOn(`is="stopCard" wx:if="{{dice.cards[item.nodeId] && !(dice.seat.see && dice.seat.id == item.nodeId)}}"`);
-const mapOnLead = extractMapOn(`id="diceLead"`);
-const mapOnSeat = extractMapOn(`id="nextSeat"`);
-const mapOnMini = extractMapOn(`class="fx-story__compass dc-mini"`);
-
-function baseState(over = {}) {
-  return Object.assign({
-    modern: true,
-    carol: false,
-    chapter: { id: 101 },
-    item: { nodeId: 7, kind: 'game', done: false },
-    dice: {
-      on: true, maps: true, veil: false, lock: false,
-      mini: null,
-      seat: { id: 7, see: true },
-      leads: { 101: { id: 7, ch: 101, pin: { lat: 31.23, lng: 121.49 }, covered: false, done: false } },
-      cards: { 7: { id: 7, ch: 101, pin: { lat: 31.23, lng: 121.49 }, done: false } },
-    },
-    mapBusy: false, storyMap: false, chapterGate: {}, advancedPlay: {}, playKit: {},
-    sessionToolsOpen: false, themeBackpackOpen: false, quiz: {},
-  }, over);
-}
-
-test('时间线：答完一站回到故事，dice.seat 先切到下一站而 item.done=true / card.done=false 时，game 行不许闪挂活地图', () => {
-  const s = baseState({
-    item: { nodeId: 7, kind: 'game', done: true },
-    dice: {
-      on: true, maps: true, veil: false, lock: false,
-      seat: { id: 8, see: true }, // 已切到第 8 站
-      leads: {},
-      cards: {
-        7: { id: 7, ch: 101, pin: { lat: 31.23, lng: 121.49 }, done: false }, // 第 7 站 card.done 还没翻
-        8: { id: 8, ch: 101, pin: { lat: 31.24, lng: 121.49 }, done: false },
-      },
-    },
-  });
-  assert.equal(evalExpr(mapOnGame, s), false, 'game 行在 item.done=true 时不得闪挂活地图');
-});
-
-test('时间线：stopdone 行在 dice.cards[id].done 翻真前不挂活地图（c0e6d40ac 回归保护）', () => {
-  const s = baseState({
-    item: { nodeId: 7, kind: 'stopdone', done: true },
-    dice: { on: true, maps: true, veil: false, lock: false, seat: { id: 8, see: true }, leads: {}, cards: { 7: { done: false } } },
-  });
-  assert.equal(evalExpr(mapOnStopdone, s), false);
-  s.dice.cards[7].done = true;
-  assert.equal(evalExpr(mapOnStopdone, s), true);
-});
-
-test('时间线：diceLead 已 covered 或 done 时 mapOn 必须为 false', () => {
-  const s = baseState();
-  assert.equal(evalExpr(mapOnLead, s), true);
-  s.dice.leads[101].covered = true;
-  assert.equal(evalExpr(mapOnLead, s), false, 'diceLead covered=true 时不应挂活地图');
-  s.dice.leads[101].covered = false;
-  s.dice.leads[101].done = true;
-  assert.equal(evalExpr(mapOnLead, s), false, 'diceLead done=true 时不应挂活地图');
-});
-
-test('时间线：fd8091a0e 规矩 — 题目盖上且 mapBusy=true 时，nextSeat 和 dc-mini 保持挂载不撤图', () => {
-  const s = baseState({ mapBusy: true, quiz: { show: true }, playKit: { show: true }, advancedPlay: { show: true } });
-  assert.equal(evalExpr(mapOnSeat, s), true, 'nextSeat 在 mapBusy=true 时必须保留');
-  assert.equal(evalExpr(mapOnMini, s), true, 'dc-mini 在 mapBusy=true 时必须保留');
-});
-
-test('时间线：背包开合 / 支线骰子 / 断网 / 换章 8 场景挂载点互斥', () => {
-  // 背包打开（mapBusy=false）：所有活地图均关闭
-  const bag = baseState({ themeBackpackOpen: true });
-  assert.equal(evalExpr(mapOnSeat, bag), false);
-  assert.equal(evalExpr(mapOnLead, bag), false);
-  assert.equal(evalExpr(mapOnMini, bag), false);
-
-  // 支线骰子 lock=true（mapBusy=false）：所有活地图均关闭
-  const lock = baseState({ dice: Object.assign(baseState().dice, { lock: true }) });
-  assert.equal(evalExpr(mapOnSeat, lock), false);
-  assert.equal(evalExpr(mapOnLead, lock), false);
-  assert.equal(evalExpr(mapOnMini, lock), false);
-
-  // 断网重连/慢网晚到：game 行已 done 时不闪挂
-  const late = baseState({
-    item: { nodeId: 7, kind: 'game', done: true },
-    dice: Object.assign(baseState().dice, { seat: { id: 8, see: true }, cards: { 7: { id: 7, ch: 101, pin: { lat: 31.23, lng: 121.49 }, done: false } } }),
-  });
-  assert.equal(evalExpr(mapOnGame, late), false);
-});

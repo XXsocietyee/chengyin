@@ -28,7 +28,7 @@ Component({
         if (same && this._done === card.done && this.data.compact === compact && this._reduced === reduced) return;
         const fold = card.fold && !reduced;
         const collapse = compact && !reduced && (card.fold || same && !this._done) && !(same && this.data.compact);
-        const height = same && this.data.small ? 454 : card.place ? 808 : 715;
+        const height = same && this.data.small ? 454 : card.place ? 400 : 715;
         const small = !!card.done && (!fold || !!(same && this.data.small));
         this._card = card.id; this._done = card.done; this._reduced = reduced;
         clearTimeout(this._t);

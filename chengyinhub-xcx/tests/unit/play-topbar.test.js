@@ -34,7 +34,9 @@ test('人离下一站很远：圆里以下一站为中心，不画「我」也�
   page.data.fmPlayer = { lat: 31.2304, lng: 121.4737 }; page._refreshNavRim(); assert.equal(page.data.navFar, false); assert.notEqual(page.data.navRim, null)
   page.data.dice = { on: false }; page.data.fmPlayer = { lat: 40, lng: -74 }; page._refreshNavRim(); assert.deepEqual([page.data.navFar, page.data.navRim === null], [false, false], '没开掷骰的照旧：以人为中心，边上有指针')
   const x = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar && !dice.on\}\}"/)
+  assert.doesNotMatch(x, /<free-map[^>]*fx-story__radar-map/)
+  assert.match(x, /class="radar__rim" wx:if="\{\{navRim !== null\}\}"/)
+  assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar && !dice.on\}\}"/)
 })
 
 test('案件册:有内容才在顶栏放这颗;打开时关系与日志按主题叫法排好', async () => {

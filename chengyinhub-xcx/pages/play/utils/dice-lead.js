@@ -15,17 +15,8 @@ const active = d => !!(d.dice && (d.dice.on || d.topicId && d.carol === false) &
   !d.carol && !isCarol(d.topicId) && !d.isMock && !d.isPreview)
 
 // 普通故事只写卡片视图，不能启动掷骰或借用它的运行对象。
-/** 站卡的地图进门挂一次就不撤：换站只换目的地，没有站可去时藏起来。撤过一张活地图以后，再开题时真机会整页锁死 */
-function keepMap(d, patch) {
-  if (!d.modern || d.carol || !('cards' in patch) && !('seat' in patch)) return patch
-  const x = Object.assign({}, d.dice, patch), was = d.dice.stay, seat = x.seat, m = seat && seat.see && (x.cards || {})[seat.id]
-  const on = !!m && !m.done && same(m.ch, (d.chapter || {}).id), pin = on && m.pin || was && was.pin
-  if (!pin) return patch
-  return Object.assign({}, patch, { stay: on ? { on, pin, m } : { on, pin, m: Object.assign({}, was.m, { id: 'stay' }) } })
-}
 function paint(page, patch) {
   if (page.data.dice.on) return page._diceSet(patch)
-  patch = keepMap(page.data, patch)
   if (page._playDisposed || !active(page.data)) return
   const diff = {}
   for (const k of Object.keys(patch)) {
@@ -314,16 +305,16 @@ function revoke(page) {
 }
 
 const HERE = 20   // 定位有误差，量不到 0 米。离站这么近就算走到
-const POSE = { idle: 12, walk: 4, walkr: 4, sniff: 12, cheer: 5 }   // 地图上只画一格，各取最像的那一格
-/** 地图上那只宠物画哪一格、叼着什么 */
+const POSE = { idle: 12, walk: 4, walkr: 4, sniff: 12, cheer: 5 }   // 站卡上只画一格，各取最像的那一格
+/** 站卡上的宠物画哪一格、叼着什么 */
 function petLook(page, m) {
   const kit = (page._diceKit || {}).petKit
   if (!kit || !kit.art || !kit.art.petArt || !m.pet) return null
   const act = m.sniff ? 'sniff' : m.leadJump || m.arrived && m.carrying ? 'cheer' : m.arrived || !(m.u > 0) ? 'idle' : m.pet.lng > m.player.lng ? 'walkr' : 'walk'
-  const { url, cols, w, h } = kit.art.petArt(kit.pets.idOf(page.data.dice.who || page.data.dice.pet), act, 'small'), f = POSE[act]
-  return { lat: m.pet.lat, lng: m.pet.lng, url, x: f % cols * w, y: Math.floor(f / cols) * h, w, h, item: m.carrying && m.carrying.img || '', top: !!m.arrived }
+  const { url, cols, frames } = kit.art.petArt(kit.pets.idOf(page.data.dice.who || page.data.dice.pet), act, 'small'), f = POSE[act]
+  return { url, cols, rows: Math.ceil(frames / cols), x: f % cols, y: Math.floor(f / cols), item: m.carrying && m.carrying.img || '', top: !!m.arrived }
 }
-// 到站卡接管地图时，把走到哪、宠物和叼着的东西一起交给它
+// 到站卡接替章首卡时，把走到哪、宠物和叼着的东西一起交给它
 const WALK = ['player', 'path', 'pet', 'petLook', 'leadText', 'arrived', 'leadJump', 'sniff', 'carrying', 'u']
 
 // 轨迹只来自本段有效定位，不把目的地方向画成路线。
@@ -496,7 +487,7 @@ const methods = {
     const patch = { leads, cards: cards(this, seat) }
     const lead = leads[ch], current = lead && patch.cards[lead.id]
     if (current?.goMap) {
-      // 到站卡接管这一站的地图，步行时间保留在标题下。完成卡没有 goMap，拿不到定位和步行线。
+      // 到站卡接替这一站的章首卡，步行时间保留在标题下。完成卡没有 goMap，拿不到定位和步行线。
       lead.covered = true
       if (lead.player) {
         WALK.forEach(k => { if (lead[k] !== undefined) current[k] = lead[k] })
@@ -533,7 +524,7 @@ const methods = {
   },
 }
 
-// 同屏只有一只宠物：地图上那只露出来时，角落里的先让开
+// 同屏只有一只宠物：卡上那只露出来时，角落里的先让开
 function watchPet(page, m) {
   const id = m && m.petLook && !m.done && page.createIntersectionObserver ? (m.lead ? 'diceLead' : 'dc-' + m.id) : ''
   if ((page._petEyeId || '') === id) return
@@ -546,7 +537,7 @@ function watchPet(page, m) {
   })
 }
 
-// 观察章首本身，换章后旧回调失效。只有向上滚出才把图交给顶栏。
+// 观察章首本身，换章后旧回调失效。只有向上滚出才在顶栏保留路线入口。
 function track(page, put) {
   let io, previousStation, dead = false, above = false
   function sync() {
@@ -571,7 +562,7 @@ function track(page, put) {
       }
     }
     const maps = !!(!d.diceReview && !page._chapterReadCursor && d.fmStyleReady && clear(d, true) && !d.navMap && !(d.previewEnding || {}).show && d.screen !== 'gamePlay')
-    put({ maps: maps || !!(d.mapBusy && d.dice.maps), mini: maps && above && observedStation ? lead : null })
+    put({ maps, mini: maps && above && observedStation ? { id: lead.id, ch: lead.ch } : null })
   }
   let timer = null
   if (page.data.dice.on) timer = setInterval(sync, 100)
@@ -582,4 +573,4 @@ function track(page, put) {
   }
 }
 
-module.exports = { keepMap, paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }
+module.exports = { paint, track, methods, pick, minutes, active, cardReviewState, current, revoke, cards, preview, projection }

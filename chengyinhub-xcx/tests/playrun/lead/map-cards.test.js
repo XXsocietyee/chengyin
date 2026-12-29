@@ -10,12 +10,12 @@ const map = path.join(draw.X, 'components/cy/free-map/index')
 const tpl = draw.load(card)
 tpl.tree = tpl.tpl.stopCard
 const flatten = rows => rows.flatMap(r => [r, ...flatten(r[3] || [])])
-function render(m, mapOn) {
-  const rows = flatten(draw.tree(card, { m, mapOn, look: 'stardust', reducedMotion: true }, () => null))
+function render(m, mapOn, look = 'stardust') {
+  const rows = flatten(draw.tree(card, { m, mapOn, look, reducedMotion: true }, () => null))
   return name => rows.filter(r => (r[2].class || '').split(' ').includes(name))
 }
 
-test('两卡只提升公开地点，隐藏或空白时回退且不重复', () => {
+test('无图卡只显示站名，导航只用公开地址', () => {
   for (const on of [false, true]) {
     const nodeId = 1, chapterId = 2
     const n = { nodeId, chapterId, lat: nodeId, lng: chapterId, name: String(nodeId) }
@@ -29,7 +29,8 @@ test('两卡只提升公开地点，隐藏或空白时回退且不重复', () =>
       lead.methods._leadLay.call(p)
       for (const m of [dice.leads[chapterId], dice.cards[nodeId]]) {
         const find = render(m, true)
-        assert.equal(find('dc-title')[0][3][0][2], title)
+        assert.equal(find('dc-title')[0][3][0][2], n.name)
+        assert.equal(m.mapTitle || m.name, title)
         assert.equal(find('dc-sub').length, 0)
         assert.equal(m.name, n.name)
       }
@@ -37,36 +38,31 @@ test('两卡只提升公开地点，隐藏或空白时回退且不重复', () =>
   }
 })
 
-test('到站针先于地图，底下不画假路网，挂载后仍只有一枚', () => {
+test('四套外观没有地图时都不画假路、图钉或空白占位', () => {
   const pin = { lat: 1, lng: 2 }
-  for (const ready of [false, true]) {
-    const find = render({ place: true, pin }, ready)
-    assert.equal(find('dc-grid').length, 0)
-    assert.equal(find('dc-pin').length, 1)
-    assert.equal(find('dc-map').length, Number(ready))
-    assert.equal(render({ lead: true, pin }, ready)('dc-pin').length, 0)
+  for (const look of ['paper', 'survival', 'cyber', 'stardust']) for (const ready of [false, true]) {
+    const find = render({ place: true, pin, goMap: true }, ready, look)
+    assert.deepEqual(find('dc-live'), find('dc-bare'))
+    assert.equal(find('dc-field').length, 1)
+    assert.deepEqual(find('dc-field'), find('dc-copy'), '角宠避让的是站名，没有另占一块空位')
+    for (const name of ['dc-map', 'dc-grid', 'dc-pin']) assert.equal(find(name).length, 0)
+    assert.equal(find('dc-go').length, 2)
+    assert.equal(find('dc-' + look).length, 1)
   }
-  const attrs = draw.load(map).tree[0].kids.find(n => n.tag === 'map').attrs
-  assert.match(attrs.markers, /stopCard === 'arrival' \? \[\]/)
-  assert.match(attrs.polygons, /stopShade \|\| mapPolygons/)
 })
 
-test('原生暗面只在深色故事地图下层，保留步行点列', () => {
-  const target = { lat: 1, lng: 2 }
+test('大图保留主题和步行点列，不再注入站卡遮罩', () => {
   const points = [0, 1, 2].map(i => ({ latitude: i, longitude: i }))
   const line = { points, width: 4 }
-  for (const stopCard of ['lead', 'arrival', '']) {
-    for (const tone of ['black', '2077', 'paper', 'white', '']) {
-      const c = component(map, { target, stopCard, tone, stopLook: 'stardust', mapPolyline: [line] })
-      c._mergeLines()
-      const dark = !!stopCard && !['white', 'paper'].includes(tone)
-      assert.equal(!!c.data.stopShade, dark && !tone)   // 主题自己的深色底图不再压暗
-      assert.deepEqual(c.data.lines[0].points, points)
-      if (dark) assert.equal(c.data.lines[0].zIndex, 5)
-      c.setData({ stopCard: '' })
-      assert.ok(!c.data.stopShade)
-      assert.equal(line.zIndex, undefined)
-      c.gone()
-    }
+  const attrs = draw.load(map).tree[0].kids.find(n => n.tag === 'map').attrs
+  assert.equal(attrs.polygons, '{{mapPolygons}}')
+  assert.equal(attrs['layer-style'], '{{layerStyle}}')
+  for (const tone of ['black', '2077', 'paper', 'white', '']) {
+    const c = component(map, { tone, mapPolyline: [line] })
+    c._mergeLines()
+    assert.deepEqual(c.data.lines[0].points, points)
+    assert.equal(c.data.stopShade, undefined)
+    assert.equal(line.zIndex, undefined)
+    c.gone()
   }
 })

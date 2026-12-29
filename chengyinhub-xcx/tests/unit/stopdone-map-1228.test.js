@@ -4,10 +4,9 @@ const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml')
 test('刚做完的卡在记成做完以前不挂地图', () => {
   const i = wxml.indexOf(`is="stopCard" wx:elif="{{item.kind === 'stopdone' && modern}}" data="{{subject`)
   assert.ok(i > 0)
-  const on = /mapOn:(.*?)\}\}"/s.exec(wxml.slice(i))[1]
-  const run = (done) => new Function('d', 'with(d){return !!(' + on + ')}')({
-    dice: { cards: { 7: { done } }, maps: true, veil: false, lock: false }, item: { nodeId: 7 }, mapBusy: true, storyMap: false,
-    chapterGate: {}, advancedPlay: {}, playKit: {}, sessionToolsOpen: false, themeBackpackOpen: false, quiz: {} })
-  assert.equal(run(false), false)
-  assert.equal(run(true), true)
+  const tags = wxml.match(/<template is="stopCard" wx:elif="[^"]*item.kind === 'stopdone'[^"]*"[^>]+>/g)
+  assert.equal(tags.length, 2)
+  for (const tag of tags) assert.doesNotMatch(tag, /mapOn:|fmSubkey|keepPin/)
+  const card = fs.readFileSync(path.join(__dirname, '../../pages/play/dice-card.wxml'), 'utf8')
+  assert.doesNotMatch(card, /<(?:free-)?map\b/)
 })

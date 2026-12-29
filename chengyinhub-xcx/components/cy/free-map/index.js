@@ -3,7 +3,7 @@ const BRAND = ROUTE_COLORS[0];
 const { getPlayMapState } = require('../../../utils/play-state-contract.js');
 const { readFontScale, mapFontSize } = require('../../../utils/font-scale.js');
 const { drawPlayStateMarker, drawNumberedMarker } = require('../../../utils/play-marker-draw.js');
-const { toneLines, toneCircle, ROAM_3D, paletteAccent } = require('../../../utils/map-style.js');
+const { toneLines, toneCircle, ROAM_3D } = require('../../../utils/map-style.js');
 const TEAM_PIN_NEAR_NODE_M = 40;
 const TEAM_PIN_NUDGE_PX = 42;
 function nearM(lat1, lng1, lat2, lng2) {
@@ -13,7 +13,6 @@ function nearM(lat1, lng1, lat2, lng2) {
 }
 // 保留 marker id(非真实 nodeId),onMarkerTap 需一并过滤,避免撞上真实 nodeId 误触发 pintap
 const PLAYER_MARKER_ID = 99999;
-const PET_MARKER_ID = 900003;
 const ARROW_MARKER_ID = 99998;
 
 // S2 前往中陪伴态:玩家→目标方位角(0~360,正北=0,顺时针),与微信 marker.rotate 语义一致,可裸跑单测
@@ -43,68 +42,23 @@ function _batchByDistance(markers, refLat, refLng, size) {
 }
 
 // L10-139:进程内共用的地图图标临时文件(基础 8 张 + 按需生成的序号图标)。
-const SHARED_ICONS = { base: null, num: {}, stops: {}, pets: {} };
-// 故事站卡的目的地和当前位置。其余地图继续用站点状态图标。
-const STOP_COLORS = {
-  stardust: ['#ffc46b', '#241400'], paper: ['#9e2c1e', '#fff6e4'],
-  survival: ['#ff8a3c', '#241000'], cyber: ['#f4e800', '#0a0a0a']
-};
-// 站卡上带路的宠物：从动作图里取一格，叼着东西时旁边加一枚圆底。脚踩在 (60,144)，整张 120×150。
-const PET = { w: 120, h: 150, x: 60, y: 144, px: 3 };
-const picture = (cv, src) => new Promise((ok, no) => { const im = cv.createImage(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
-async function petIcon(p, look) {
-  const cv = wx.createOffscreenCanvas({ type: '2d', width: PET.w * PET.px, height: PET.h * PET.px }), g = cv.getContext('2d');
-  const [sheet, item] = await Promise.all([picture(cv, p.url), p.item ? picture(cv, p.item).catch(() => null) : null]);
-  const wide = p.w / p.h > .97, k = 78 / 480, dw = (wide ? 560 : 480) * k, dh = (wide ? 560 : 508) * k, foot = (wide ? 496 : 470) * k;
-  g.scale(PET.px, PET.px);
-  g.drawImage(sheet, p.x, p.y, p.w, p.h, PET.x - dw / 2, PET.y - foot, dw, dh);
-  if (item) {
-    const x = p.top ? PET.x : PET.x + 26, y = p.top ? 33 : PET.y - 62, s = 46 / Math.max(item.width, item.height), w = item.width * s, h = item.height * s;
-    g.beginPath(); g.arc(x, y, 31, 0, 7); g.fillStyle = (STOP_COLORS[look] || STOP_COLORS.stardust)[0]; g.fill();
-    g.drawImage(item, x - w / 2, y - h / 2, w, h);
-  }
-  return new Promise((ok, no) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: r => ok(r.tempFilePath), fail: no }));
-}
-async function stopIcons(g, save, look) {
-  const [pin, ink] = STOP_COLORS[look];
-  g.save();
-  g.translate(54, 108); g.scale(1.8, 1.8);
-  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-15, -20, -23, -28, -23, -37);
-  g.arc(0, -37, 23, Math.PI, 0); g.bezierCurveTo(23, -28, 15, -20, 0, 0);
-  g.fillStyle = pin; g.fill();
-  g.beginPath(); g.arc(0, -37, 8, 0, 7); g.fillStyle = ink; g.fill();
-  g.restore();
-  const target = await save();
-  g.clearRect(0, 0, 108, 108);
-  g.beginPath(); g.arc(54, 54, 52, 0, 7); g.fillStyle = '#2f7bff'; g.fill();
-  g.beginPath(); g.arc(54, 54, 30, 0, 7); g.fillStyle = BRAND; g.fill();
-  return { target, player: await save() };
-}
-
-// 站卡上每次挂原生图都有独立编号，不能用上次的 updated 放行。
-let stopSerial = 0;
-function stopStyle(d) { return { subkey: d.subkey, layerStyle: d.layerStyle, tone: d.tone }; }
+const SHARED_ICONS = { base: null, num: {} };
 
 Component({
   properties: {
     scene:  { type: String, value: 'route' },
     nodes:  { type: Array,  value: [] },
     player: { type: Object, value: null },
-    pet: { type: Object, value: null },
     // S2:{lat,lng,nodeId}|null。非空时目标 marker 放大+光晕,并在玩家位置画方向箭头(rotate=bearing)。
     // target=null(默认)时 _rebuild 里所有相关分支都不触发,行为与改动前完全一致(回归安全)。
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
-    stopLook: { type: String, value: '' },
-    stopCard: { type: String, value: '' },
     compact: { type: Boolean, value: false },
     picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上
     // 视野自动框住所有点(含「我」);fitPadding = [上,右,下,左] px。
     // 雷达小地图要它:以前固定 scale=16 以我为中心,下一站在 3km 外时圆里只有街道(2026-10-27 实测)。
-    fit: { type: Boolean, value: false, observer(next, prev) {
-      if (prev && !next && this.data.stopCard) this._resetView(this.data.center, this.data.scale || 16);
-    } },
+    fit: { type: Boolean, value: false },
     fitPadding: { type: Array, value: [40, 40, 40, 40] },
     // 非空时视野只框这些点 [{latitude,longitude}](路线卡底图快照用)
     fitPoints: { type: Array, value: [], observer() { this._fit([]); } },
@@ -147,7 +101,7 @@ Component({
     // 第九轮 m4 第 2 项:底图是哪一套(black / white / paper / 2077;'' = 没配 key 的官方默认底图)。
     // 浅底上把白线白圈换成墨色,见 utils/map-style.js toneLines / toneCircle。
     tone: { type: String, value: '', observer(next, previous) {
-      if (!this.data.stopCard && next !== previous && (next === '2077' || previous === '2077')) {
+      if (next !== previous && (next === '2077' || previous === '2077')) {
         const generation = this._mapGeneration = (this._mapGeneration || 0) + 1;
         this._fitRendered = false;
         clearTimeout(this._styleLoadTimer);
@@ -169,101 +123,32 @@ Component({
   data: { _center: { lat: 31.2304, lng: 121.4737 }, _scale: 16, markers: [], circles: [], photoCallouts: [], teamCallouts: [], lines: [], skew3d: ROAM_3D.skew, mapLoaded: false, mapInstances: [{ generation: 0 }] },
   // L10-034:页面一次 setData 同时改 nodes/player/target/compact 时只重建一次(原来每个属性各自重建)。
   observers: {
-    'subkey, layerStyle, tone': function () {
-      if (this.data.stopCard && this.data.stopStyle) this._stopRestyle();
-    },
-    'stopCard, stopLook, target': function () {
-      if (this.data.stopCard || this.data.stopShade) this._mergeLines();
-    },
-    'nodes, player, target, compact, pet': function () { this._rebuild(); },
+    'nodes, player, target, compact': function () { this._rebuild(); },
     // L10-141:center / scale 是调用方的属性;组件自己的移动 / 缩放只写内部 _center / _scale,调用方再设一次即同步回来。
     center(v) { if (v) this.setData({ _center: v }); },
     scale(v) { if (v) this.setData({ _scale: v }); },
   },
   lifetimes: {
     attached() {
-      if (this.data.stopCard) {
-        this._stopLock();
-        this.setData({ stopStyle: stopStyle(this.data) });
-        if (this._styled()) this._styleVisibleAt = Date.now() + 3500;
-      }
       // 首值不只靠 observer:挂上时按调用方的 center / scale 对齐内部副本(2026-11-24 复核 #947,非上海城市首屏不能停在上海)
       if (this.data.center || this.data.scale) {
         this.setData({ _center: this.data.center || this.data._center, _scale: this.data.scale || this.data._scale });
       }
       if (this.data.tone === '2077' && !this._styleVisibleAt) this._styleVisibleAt = Date.now() + 3500;
       if (this.data.scene === 'explore') { this._icons = {}; return; }
-      if (this.data.stopCard) this._mergeLines();
       this._genIcons().then(() => { if (!this._mapGone) this._rebuild(); });
     },
     // 卸载时清掉 dropIn 挂起的定时器,避免组件销毁后 setTimeout 仍触发 setData
-    ready() { if (this.data.stopCard) this._stopMounted(this._stopToken); },
     detached() {
       this._mapGone = true;
-      clearTimeout(this._stopTimer);
       clearTimeout(this._styleLoadTimer);
       if (this._dropTimers) { this._dropTimers.forEach((t) => clearTimeout(t)); this._dropTimers = []; }
-      if (this._stopHeld) this.triggerEvent('stopguard', { token: this._stopHeld, hold: false });
-      this._stopToken = 0;
     }
   },
   methods: {
-    /* 换了样式的底图会先露一下官方那张；样式到了（onStyleReady）再化出来，等不到回话最多 3.5 秒 */
-    _styled() { const s = this.data.stopStyle; return this.data.tone === '2077' || !!(this.data.stopCard && s && s.subkey); },
-    _stopLock() {
-      clearTimeout(this._stopTimer);
-      this._stopToken = ++stopSerial;
-      if (this._stopHeld) return;
-      this._stopHeld = this._stopToken;
-      this.triggerEvent('stopguard', { token: this._stopHeld, hold: true });
-    },
-    _stopMounted(token) {
-      // 首次从 ready 起算，换代从新 map 已写到视图层起算。
-      if (!token || this._mapGone || token !== this._stopToken) return;
-      clearTimeout(this._stopTimer);
-      this._stopTimer = setTimeout(() => this._stopRelease(token), 3000);
-    },
-    _stopRelease(token) {
-      if (!token || this._mapGone || token !== this._stopToken) return;
-      clearTimeout(this._stopTimer);
-      this._stopToken = 0;   // 只放开换样式；图留到站卡自己撤走（真机：盖上题目就撤图，画面会整页锁死）
-      this._stopRestyle();
-    },
-    _stopRestyle() {
-      const d = this.data, old = d.stopStyle;
-      if (!old || this._mapGone || this._stopToken || !d.mapInstances.length) return;
-      if (old.subkey === d.subkey && old.layerStyle === d.layerStyle && old.tone === d.tone) return;
-      const generation = this._mapGeneration = (this._mapGeneration || 0) + 1;
-      this._fitRendered = false;
-      clearTimeout(this._styleLoadTimer);
-      this.setData({ mapInstances: [], mapLoaded: false }, () => wx.nextTick(() => {
-        if (this._mapGone || generation !== this._mapGeneration) return;
-        this._stopLock();
-        const token = this._stopToken;
-        this._styleVisibleAt = this.data.tone === '2077' || this.data.subkey ? Date.now() + 3500 : 0;
-        this.setData({ stopStyle: stopStyle(this.data), mapInstances: [{ generation }] }, () => this._stopMounted(token));
-      }));
-    },
     onExitTap() { this.triggerEvent('exit'); },
     _mergeLines() {
       const base = this.data.mapPolyline || [], trail = this.data.trailPolyline || [];
-      const { stopCard, stopLook, tone, palette, target } = this.data;
-      const dark = tone ? tone === 'black' || tone === '2077' : stopLook !== 'paper' && palette !== 'WHITE';
-      if (stopCard && dark && target) {
-        // 原生面压暗底图，路线、标记和腾讯标识仍在上层。范围覆盖本章步行缩放。
-        const points = [[-1,-1],[-1,1],[1,1],[1,-1]].map(([x, y]) => ({
-          latitude: Math.max(-90, Math.min(90, target.lat + y)),
-          longitude: Math.max(-180, Math.min(180, target.lng + x))
-        }));
-        const route = paletteAccent(palette, tone) || '#fff6d8';
-        const lines = base.concat(trail).map(line => ({
-          ...line, zIndex: 5, color: line.color === '#2f7bff' ? '#529aff' : route
-        }));
-        // 主题自己的深色底图已经够暗，再压一层就看不清路
-        this.setData({ lines, stopShade: tone ? null : [{ points, fillColor: '#090e1cb8', strokeWidth: 0, strokeColor: '#00000000', zIndex: 0 }] });
-        return;
-      }
-      if (this.data.stopShade) this.setData({ stopShade: null });
       this.setData({ lines: toneLines(trail.length ? base.concat(trail) : base, this.data.tone, this.data.palette) });
     },
     // 五种点位态 + 玩家图标离屏生成；定位/离线/打卡失败由地图外的状态卡承载。
@@ -279,12 +164,6 @@ Component({
         const g = cv.getContext('2d');
         const save = () => new Promise((res, rej) =>
           wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: r => res(r.tempFilePath), fail: rej }));
-        const look = this.data.stopLook;
-        if (STOP_COLORS[look]) {
-          this._icons = SHARED_ICONS.stops[look] || await stopIcons(g, save, look);
-          SHARED_ICONS.stops[look] = this._icons;
-          return;
-        }
         if (SHARED_ICONS.base) {
           this._icons = Object.assign({}, SHARED_ICONS.base);
           this._iconCanvas = { g, S, save };
@@ -332,27 +211,8 @@ Component({
         if (!this._mapGone) this._rebuild();
       })();
     },
-    _resetView(center, scale) {
-      const targetCenter = center && center.lat && center.lng ? { lat: Number(center.lat), lng: Number(center.lng) } : this.data.center;
-      const targetScale = Math.max(12, Math.min(19, Number(scale) || this.data.scale || 16));
-      this._fitPts = null;
-      this._fitKey = '';
-      this._fitRendered = false;
-      if (this._cameraFitted) {
-        this._cameraFitted = false;
-        const bump = targetScale >= 19 ? targetScale - 1 : targetScale + 1;
-        this.setData({ _center: targetCenter, _scale: bump }, () => {
-          if (!this._mapGone) this.setData({ _scale: targetScale });
-        });
-      } else {
-        this.setData({ _center: targetCenter, _scale: targetScale });
-      }
-    },
     _fit(mk) {
-      if (!this.data.fit) {
-        if (this._cameraFitted && this.data.stopCard) this._resetView(this.data.center, this.data.scale || 16);
-        return;
-      }
+      if (!this.data.fit) return;
       const fp = this.data.fitPoints || [];
       if (fp.length) {
         this._fitPts = fp;
@@ -379,27 +239,10 @@ Component({
       if (this._mapGone) return;
       const pts = this._fitPts;
       if (!pts || !pts.length) return;
-      if (this.data.stopCard && pts.length > 1) {
-        let span = 0;
-        for (let i = 0; i < pts.length; i += 1) {
-          for (let j = i + 1; j < pts.length; j += 1) {
-            span = Math.max(span, nearM(pts[i].latitude, pts[i].longitude, pts[j].latitude, pts[j].longitude));
-          }
-        }
-        // 站卡宽约 330px，两点隔开 1200m 以上就框不住街区了：只看目的地，和别的站卡一样大
-        if (span > 1200) {
-          const t = this.data.target || this.data.center;
-          this._resetView(t, this.data.scale);
-          return;
-        }
-      }
       try {
         const ctx = wx.createMapContext('fmap', this);
         if (pts.length === 1) this.setData({ _center: { lat: pts[0].latitude, lng: pts[0].longitude } });
-        else if (ctx && ctx.includePoints) {
-          ctx.includePoints({ points: pts, padding: this.data.fitPadding });
-          this._cameraFitted = true;
-        }
+        else if (ctx && ctx.includePoints) ctx.includePoints({ points: pts, padding: this.data.fitPadding });
       } catch (e) { console.warn('fit fail'); }
     },
     _rebuild() {
@@ -419,12 +262,6 @@ Component({
         if (!n.lat || !n.lng) return;
         const isTarget = !!(t && t.nodeId != null && String(t.nodeId) === String(n.nodeId));
         if (this.data.compact && !isTarget) return;
-        if (isTarget && this.data.stopLook) {
-          const size = this.data.compact ? 32 : 60;
-          if (this._icons.target) mk.push({ id: Number(n.nodeId), latitude: n.lat, longitude: n.lng,
-            iconPath: this._icons.target, width: size, height: size, anchor: { x: .5, y: 1 }, zIndex: 12 });
-          return;
-        }
         const state = getPlayMapState(n.state, isTarget);
         // 用户裁决:目标点不再叠黑色靶心大图 —— 「第 N 站」白标与图钉重合很花。
         // target 与普通待办同用白色小点,身份由白底高亮 callout(序号胶囊)单独承担。
@@ -458,24 +295,9 @@ Component({
       });
       const p = this.data.player;
       if (p && p.lat && p.lng && this._icons.player) {
-        const psz = this.data.compact ? 20 : this.data.stopLook ? 26 : 30;
+        const psz = this.data.compact ? 20 : 30;
         mk.push({ id: PLAYER_MARKER_ID, latitude: p.lat, longitude: p.lng, width: psz, height: psz,
           anchor: { x: .5, y: .5 }, iconPath: this._icons.player, zIndex: 10 });
-      }
-      const pet = this.data.pet;
-      if (pet && this.data.stopLook) {
-        const key = [this.data.stopLook, pet.url, pet.x, pet.y, pet.item, pet.top].join('|');
-        const icon = SHARED_ICONS.pets[key] || this._petShown;
-        if (icon) mk.push({ id: PET_MARKER_ID, latitude: pet.lat, longitude: pet.lng, width: PET.w, height: PET.h,
-          anchor: { x: .5, y: PET.y / PET.h }, iconPath: icon, zIndex: 13 });
-        if (SHARED_ICONS.pets[key]) this._petShown = icon;
-        else if (this._petJob !== key) {
-          this._petJob = key;
-          petIcon(pet, this.data.stopLook).then((path) => {
-            SHARED_ICONS.pets[key] = path;
-            if (!this._mapGone && this._petJob === key) this._rebuild();
-          }, () => { if (this._petJob === key) this._petJob = ''; });
-        }
       }
       // S2 方向箭头:target 非空且玩家位置有效时,在玩家位置放一个 rotate=bearing(玩家→目标) 的箭头 marker
       if (t && t.lat && t.lng && p && p.lat && p.lng && this._icons.arrow) {
@@ -504,7 +326,7 @@ Component({
         }
       });
       // 目标光晕:选中目标放大并加高亮外圈
-      if (!this.data.stopLook && t && t.lat && t.lng) {
+      if (t && t.lat && t.lng) {
         circles.push(Object.assign({ latitude: t.lat, longitude: t.lng, radius: 34, strokeWidth: 2 }, toneCircle('target', this.data.tone, this.data.palette)));
       }
       this.setData({ markers: mk, circles, photoCallouts, teamCallouts });
@@ -556,10 +378,9 @@ Component({
     onUpdated(e) {
       if (this._mapGone) return;
       const generation = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.generation;
-      if (this.data.stopCard && (generation == null || generation === '')) return;
       if (!this.data.mapInstances.length || (generation != null && Number(generation) !== (this._mapGeneration || 0))) return;
       if (!this.data.mapLoaded) {
-        const remaining = this._styled() ? Math.max(0, (this._styleVisibleAt || 0) - Date.now()) : 0;
+        const remaining = this.data.tone === '2077' ? Math.max(0, (this._styleVisibleAt || 0) - Date.now()) : 0;
         clearTimeout(this._styleLoadTimer);
         // shortcut: runtimes without layer-style readiness retain the measured 3.5s fallback.
         if (remaining) this._styleLoadTimer = setTimeout(() => {
@@ -568,22 +389,7 @@ Component({
         else this.setData({ mapLoaded: true });
       }
       if (this.data.fit && this._fitKey && !this._fitRendered) { this._fitRendered = true; this._applyFit(); }
-      this._holdScale();
       this.triggerEvent('updated', e.detail);
-      if (this.data.stopCard) this._stopRelease(this._stopToken);
-    },
-    /* 真机偶尔不认刚挂上时给的 scale，整张卡缩成全城。画完问一次实际比例，不对就拨回来 */
-    _holdScale() {
-      const want = Number(this.data._scale), left = this._scaleTries == null ? 3 : this._scaleTries;
-      if (!this.data.stopCard || this._cameraFitted || this._scaling || !want || !left) return;
-      const ctx = wx.createMapContext && wx.createMapContext('fmap', this);
-      if (!ctx || !ctx.getScale) return;
-      this._scaleTries = left - 1;
-      ctx.getScale({ success: (r) => {
-        if (this._mapGone || this._cameraFitted || !(r && r.scale) || Math.abs(r.scale - want) < 0.5 || Number(this.data._scale) !== want) return;
-        this._scaling = true;
-        this.setData({ _scale: want >= 19 ? want - 1 : want + 1 }, () => { this._scaling = false; if (!this._mapGone) this.setData({ _scale: want }); });
-      } });
     },
     onRegionChange(e) {
       this.triggerEvent('regionchange', Object.assign({}, e.detail || {}, {

@@ -443,7 +443,8 @@ test('罗盘点开小地图;没有带坐标的地点时故事不关;导航交给
   // kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时小地图收成罗盘小钮(原型玩法进行中只有 N 小钮),所以「大圆地图」多了这两个条件
   assert.match(wxml, /class="fx-story__compass \{\{\(navMap && !playKit\.kit && !journeyCheck\.show\) \? 'fx-story__radar is-big' : ''\}\}" style="\{\{dice\.next \&\& \!\(timeBanner \&\& dice\.next\.off\) \|\| dice\.on \&\& \(dice\.walked \&\& \!navMap \|\| advancedPlay\.show \&\& \!advancedPlay\.err\) \? 'visibility:hidden' : ''\}\}" bindtap="onNavTap"/,
     '掷骰的下一站卡自己带罗盘，它在场时这颗让开；别的时候照旧能点')
-  assert.match(wxml, /<free-map class="fx-story__radar-map"[^>]*rotate="\{\{navHeading\}\}"/, '雷达跟朝向转')
+  assert.doesNotMatch(wxml, /<free-map[^>]*fx-story__radar-map/)
+  assert.match(wxml, /class="radar__img"[^>]*src="\{\{radarImg\}\}"/)
   assert.match(wxml, /class="radar__fold" wx:if="\{\{\(navMap && !playKit\.kit && !journeyCheck\.show\)\}\}"[^>]*catchtap="foldNavMap"/)
   // 有坐标的走真地图；掷骰、又一站坐标都没有的，走画出来的那张
   assert.match(wxml, /<view wx:if="\{\{dice\.map\.flat\}\}" class="story-map__map" bindtap="onDiceMapBlank" /)

@@ -29,15 +29,15 @@ test('续玩本章、往章只有站名与完成标记时合成一行', () => {
   }
 })
 
-test('图片、回看、题面、本站与回落仍走原插槽和原高度', () => {
+test('本站无地图时随内容撑开，回落从短卡起步，图片、回看、题面保留原高度', () => {
   const m = card(false)
   for (const data of [card(true, { mineImg: '1' }), card(false, { mine: '1' }),
     { ...m, review: true }, { ...m, type: 'spell', bits: ['1'] }]) {
     assert.equal(anchor(data)[2].style, 'height:236.080px;')
   }
   const live = { ...m, done: false, place: true }, fold = { ...m, fold: true }
-  assert.equal(anchor(live)[2].style, 'height:420.160px;')
-  assert.match(anchor(fold)[2].style, /^height:420\.160px;transition:/)
+  assert.equal(anchor(live)[2].style, 'height:auto;')
+  assert.match(anchor(fold)[2].style, /^height:208\.000px;transition:/)
   assert.match(anchor(fold, false, true)[2].style, /^height:236\.080px;transition:/)
   assert.equal(anchor(fold, true)[2].style, 'height:236.080px;')
 })
