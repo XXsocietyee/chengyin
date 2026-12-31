@@ -205,3 +205,21 @@ test('让路必须等原生撤下回执，800ms 后不复活已经卸载的总�
   assert.deepEqual(writes, [['总1', true], ['总1', false]])
   assert.equal(guard._stack.length, 0)
 })
+
+test('WebView 从确认层逐层退到正文，每次只有最上层接到一次返回', t => {
+  const { mount, wait, hits } = scene(t, 'webview')
+  const names = ['正文', '题面', '背包', '详情', '确认']
+  const stack = names.map(name => mount(name, { show: true }))
+  const expected = []
+  while (stack.length) {
+    wait(); wait()
+    const top = stack.pop()
+    assert.equal(top.data._backGuard, true)
+    assert.ok(stack.every(vm => !vm.data._backGuard))
+    top.back()
+    wait()
+    expected.push([names[stack.length], 'back'])
+    assert.deepEqual(hits, expected)
+    top.show(false)
+  }
+})

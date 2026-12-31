@@ -668,6 +668,8 @@ function methods(req) {
     storyResume.patch(this._runSessionScope(), { openNodeId: id, placed: this._startPassed === this._sessionKey() + ':' + id ? id : '' })   // placed：这一站是定位核过才开的
     this._storyOpenNode = true
     if (!this.data.chapterFull) return
+    // WebView 插入玩法、锁滚动后可能报 0。未答返回用插入前的读点。
+    if (!this.data.sky) this._quizOrigin = { id, top, chapter: this.data.chapter?.id }
     this._flowInlineOpen = id
     clearTimeout(this._quizN)
     this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
@@ -977,7 +979,14 @@ function methods(req) {
     this._kitStartFull = ''
     const ready = this.data.playKit.readyForBase
     if (!ready && this.data.chapterFull && this._quizWaits()) { this._quizPark(); return }
+    const q = this._quizNow, from = this._quizOrigin
+    this._quizOrigin = null
     this._quizDrop()
+    if (!ready && q?.folded && !q.done && from?.id === q.nodeId && from.top > 2 && this.data.chapterFull && this.data.chapter?.id === from.chapter) {
+      // closePlayKit 可能紧接着重铺正文，不能再拿锁滚动时的偏移覆盖读点。
+      this._storyTop = from.top
+      this._quizStay(from.top, true)
+    }
     if (ready) this._quizRest(); else if (!(this.data.dice.on && this.data.chapterFull && this.data.advancedPlay.node)) this.setData({ 'playKit.quiz': '' })   // 开了掷骰的：页面接着就把 kit 收掉，中间不露老面板
   },
   /** 题过了，外壳收掉（按了返回、画不出来）：故事摆成做完的样子，接着等 */

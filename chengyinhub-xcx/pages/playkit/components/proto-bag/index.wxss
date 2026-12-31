@@ -20,7 +20,7 @@
 
 /* statsStrip 在弹层里:三格读数卡 */
 .pb-stats { gap: 15rpx; margin: 4rpx 0 27rpx; }
-.pb-st, .pb-kv__c { width: calc(33.33% - 10rpx); }
+.pb-st, .pb-kv__c { width: calc((100% - 2 * 15rpx) / 3); }
 .pb-st, .pb-kv__c { background: rgba(var(--pb-grey), .12); }
 .pb-st { flex-wrap: wrap; column-gap: 12rpx; row-gap: 4rpx; min-height: 112rpx; padding: 17rpx 23rpx 23rpx; border-radius: 31rpx; } /* ds-ok 原型 .sh .stats__c 16px */
 .pb-st__ic { flex: none; width: 33rpx; height: 33rpx; }
@@ -107,7 +107,7 @@
 .pb-pips { gap: 8rpx; }
 .pb-pip { width: 27rpx; height: 12rpx; border-radius: 6rpx; background: rgba(var(--pb-grey), .3); } /* ds-ok 原型 .bag2__pips i */
 .pb-pip.on { background: var(--pb-acc); }
-.pb-slot { box-sizing: border-box; width: calc(33.33% - 12.67rpx); }
+.pb-slot { box-sizing: border-box; width: calc((100% - 2 * 19rpx) / 3); }
 .pb-grid { display: flex; flex-wrap: wrap; gap: 19rpx; }
 .pb-slot { aspect-ratio: 1; display: flex; justify-content: center; gap: 12rpx; min-width: 0; border-radius: 35rpx; background: rgba(var(--pb-grey), .1); box-shadow: inset 0 0 0 2rpx rgba(var(--pb-grey), .14); transition: transform .12s; } /* ds-ok 原型 .bag2__slot 18px */
 .pb-slot.has { background: rgba(var(--pb-grey), .16); }

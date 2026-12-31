@@ -53,3 +53,24 @@ test('票夹上我的队伍和开始游戏可点，大字号不截字', async t 
   }
   assert.deepEqual(bad.slice(0, 3), [])
 })
+
+test('WebView 按整像素换算 rpx 后，六个读数和六个背包格仍各排两行', async t => {
+  const p = await open(t)
+  const stats = ['HP', '体力', '幸运', '行动', '线索', '金币'].map((name, key) => ({ key, name, value: 2, ratio: .5 }))
+  const tabs = require('../../../pages/play/utils/theme-backpack').bagTabsFor([], {})
+  for (const width of [320, 360, 390, 412, 430]) for (const look of looks) {
+    await show(p, [width, 850, 1], 'pages/playkit/components/proto-bag/index', {
+      sheetOn: true, reducedMotion: true, diceCls: ' is-dice look-dice pb--' + look, stats, tabs, tabIndex: 0,
+      counts: { empty: true }, bag: { used: 0, capacity: 6 }, empties: [1, 2, 3, 4, 5, 6]
+    }, 'webview', look)
+    const rows = await p.evaluate(() => {
+      const style = document.querySelector('style')
+      style.textContent = style.textContent.replace(/([\d.]+)px/g, (_, n) => Math.floor(n) + 'px')
+      return ['.pb-st', '.pb-slot'].map(s => {
+        const y = Array.from(document.querySelectorAll(s), n => n.offsetTop)
+        return y.map(t => y.indexOf(t))
+      })
+    })
+    for (const row of rows) assert.deepEqual(row, [0, 0, 0, 3, 3, 3], look + width)
+  }
+})

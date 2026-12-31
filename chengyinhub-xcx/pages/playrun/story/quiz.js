@@ -499,7 +499,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     return true
   },
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
-  _quizStay(top) {
+  _quizStay(top, restore) {
     if (!this.data.dice.on) return
     const land = this.data.quiz.land, next = this.data.nextNode   // 重读完了、下一站要走过去的：正文里本来就没有它的卡，不等
     if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
@@ -509,10 +509,12 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     const look = (left) => this._quizRects([], (box) => {
       if (n !== this._quizStayN || this._playDisposed || !box || ch !== str((this.data.chapter || {}).id)) return
       if (box.node) this._quizBox = box.node
-      this._quizLost(box, top)
+      if (restore && this._quizNow) return
+      if (restore && left === 3 && box.node) this._storyTo(box.node, { top, animated: false })
+      else this._quizLost(box, top)
       if (left) later(this, () => look(left - 1), TRY_MS)
     })
-    if (this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
+    if (!restore && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
     look(3)
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */
