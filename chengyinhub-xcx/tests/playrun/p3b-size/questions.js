@@ -1,5 +1,6 @@
 'use strict'
 const assert = require('node:assert/strict')
+const { contrast } = require('../../../pages/playrun/skins')
 const { pickPlayKit } = require('../../../pages/play/utils/playkit-view')
 const { KITS } = require('../m5-0/kits')
 const { buildPage } = require('../../../scripts/dice-shot/page')
@@ -26,6 +27,14 @@ const rounds = {
 }
 const pets = ['peng', 'mian', 'mashu', 'douya', 'gudu']
 
+function moveRow(c, from, to) {
+  const model = c.game.model
+  const point = i => [innerWidth / 2, model.at(i).y + 10]
+  model.down(point(from))
+  if (!model.drag(point(to))) throw new Error('没有拖起排序行')
+  c.onUp()
+}
+
 async function select(kind) {
   const P = SHOT.live, c = P.kid()
   if (kind === 'spell') {
@@ -33,7 +42,7 @@ async function select(kind) {
     t.tiles.tap(t.model.tiles.findIndex(b => b.t === '渡'))
   } else if (kind === 'match') c.r.m.tap(1)
   else if (kind === 'sorting') c._e.model.tap(0)
-  else if (kind === 'order') { c.game.model.tap(0); c.game.model.tap(1) }
+  else if (kind === 'order') { window.moveRow(c, 0, 1) }
   else P.tapAt(0)
   await SHOT.run(420)
 }
@@ -50,12 +59,11 @@ async function answer(ok) {
     }
     P.s.onGo()
   } else if (input.order) {
-    const ids = r.kit.items.map(x => x.id)
+    const ids = c.game.model.order()
     for (const [slot, id] of input.order.entries()) {
       const i = ids.indexOf(id)
       if (i === slot) continue
-      c.game.model.tap(i)
-      c.game.model.tap(slot)
+      window.moveRow(c, i, slot)
       ids.splice(slot, 0, ids.splice(i, 1)[0])
       await SHOT.run(500)
     }
@@ -70,8 +78,12 @@ async function answer(ok) {
     await SHOT.run(900)
     P.s.onGo()
   } else if (input.picks) {
-    P.tap(...Object.values(input.picks))
-    await SHOT.run(600)
+    for (const text of Object.values(input.picks)) {
+      const k = c.play.model.tiles.findIndex(b => b.t === text)
+      if (k < 0) throw new Error('找不到字块')
+      c.play.tiles.tap(k, true)
+      await SHOT.run(500)
+    }
     P.s.onGo()
   } else if (r.kit.type === 'branch') P.tapAt(input.index)
   else P.answer(input)
@@ -84,6 +96,27 @@ async function answer(ok) {
   return [P.s.data.phase, !!(P.kit.ended || P.kit.passed || P.kit.solved)]
 }
 
+// 只计算有实色背景的按钮。渐变、图片和半透明底色在截图复核。
+async function checkInk(page) {
+  const buttons = await page.evaluate(() => {
+    const hex = rgb => '#' + rgb.match(/\d+/g).map(x => Number(x).toString(16).padStart(2, '0')).join('')
+    const rows = []
+    for (const el of document.querySelectorAll('.qs__go:not(.is-muted)')) {
+      const s = getComputedStyle(el)
+      if (s.opacity === '1' && s.backgroundImage === 'none' &&
+          s.color.startsWith('rgb(') && s.backgroundColor.startsWith('rgb(')) {
+        rows.push([hex(s.color), hex(s.backgroundColor)])
+      }
+    }
+    return rows
+  })
+  for (const [fg, bg] of buttons) {
+    const ratio = contrast(fg, bg)
+    console.log('确认键对比度', fg, bg, ratio)
+    assert.ok(ratio >= 4.5, '确认键对比度不足 ' + ratio)
+  }
+}
+
 async function questions({ browser, look, w, h, shot, check }) {
   assert.ok(require('../m5-0/gen').fresh(), '题面源码和仓库生成件不同')
   const { html } = buildPage(__dirname)
@@ -92,6 +125,7 @@ async function questions({ browser, look, w, h, shot, check }) {
     const p = view.page
     const open = async () => {
       await p.goto(SITE + '/page')
+      await p.evaluate('window.moveRow = ' + moveRow.toString())
       const phase = await p.evaluate(async ({ round, ...config }) => {
         window.CHROME_BOX = { bar: 47, top: 51, safe: 34 }
         window.round = round
@@ -116,6 +150,12 @@ async function questions({ browser, look, w, h, shot, check }) {
         })
         await save('hint')
         assert.ok(hint)
+        const clipped = await p.evaluate(() => {
+          const a = document.querySelector('.qs__q')
+          if (!a || !a.checkVisibility({ opacityProperty: true })) return false
+          return a.scrollHeight > a.clientHeight && [a.className, a.scrollHeight, a.clientHeight]
+        })
+        if (clipped) console.log('题干首屏未完全显示', kind, clipped)
         const overlap = await p.evaluate(() => {
           const a = document.querySelector('.qs__q')
           const b = document.querySelector('.qs__say')
@@ -130,12 +170,14 @@ async function questions({ browser, look, w, h, shot, check }) {
         await open()
         await p.evaluate(select, kind)
         await save('selected')
+        await checkInk(p)
       })
       for (const ok of round.wrong ? [false, true] : [true]) {
         await check([w, kind, ok], async () => {
           await open()
           const [phase, result] = await p.evaluate(answer, ok)
           await save(ok ? 'right' : 'wrong')
+          await checkInk(p)
           assert.equal(result, ok)
           if (kind === 'story') {
             assert.equal(await p.evaluate(async () => {

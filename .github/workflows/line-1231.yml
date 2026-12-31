@@ -36,6 +36,7 @@ jobs:
           if ! fc-list :lang=zh | grep .; then sudo apt-get install -y fonts-noto-cjk; fi
           node chengyinhub-xcx/tests/playrun/p3b-size/run.js ${{ matrix.look }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
+        id: upload
         if: always()
         with:
           name: p3b-${{ matrix.look }}-${{ matrix.part }}
@@ -44,7 +45,8 @@ jobs:
       - uses: actions/download-artifact@v4
         if: always()
         with:
-          name: p3b-${{ matrix.look }}-${{ matrix.part }}
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          merge-multiple: true
           path: p3b-review/
       - name: 回读原图并生成逐张预览
         if: always()

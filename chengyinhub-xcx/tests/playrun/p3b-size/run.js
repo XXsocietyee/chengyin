@@ -86,6 +86,11 @@ async function component(browser, w, h, key, scene, label, required, controls, p
       }
     }, { exhausted, look, w, h, scene, pal: 'default', pet })
     await shot(p, label, required, controls)
+    if (key === 'story-ending') {
+      assert.equal(await p.locator('.se__take').innerText(), '收下纪念')
+      await p.evaluate(() => SHOT.live.step({ tap: '.se__take' }))
+      await shot(p, 'take-' + label, '.se__take.is-down')
+    }
     assert.deepEqual([...view.errors, ...await p.evaluate(() => SHOT.report().errors)], [])
   } finally { await view.close() }
 }
@@ -96,8 +101,8 @@ async function play(browser, w, h) {
     ['run-duel', 'end-win', 'roll', '.dz', '.dz__quit'],
     ['run-ball', '体力归零', 'zero', '.rb', '.rb__btn'],
     ['run-ball', '摇着', 'ball', '.rb', '.rb__btn'],
-    ['story-ending', '遗憾', 'exhausted', '.se__last.is-on', '.se__p'],
-    ...['圆满', '遗憾', '圆满幸运'].map((scene, i) => ['story-ending', scene, ['win', 'lose', 'lucky'][i], '.se__last.is-on', '.se__p'])
+    ['story-ending', '遗憾', 'exhausted', '.se__last.is-on', '.se__p,.se__take'],
+    ...['圆满', '遗憾', '圆满幸运'].map((scene, i) => ['story-ending', scene, ['win', 'lose', 'lucky'][i], '.se__last.is-on', '.se__p,.se__take'])
   ]) await check([w, row[2]], () => component(browser, w, h, ...row))
 }
 
@@ -105,6 +110,8 @@ async function book(k, w, h) {
   const { p, info } = await k.open({ look, size: [w, h], name: '全有', dpr: 1 })
   try {
     assert.equal(info.error, 0)
+    assert.ok(info.n > 0)
+    for (let i = 0; i < info.n; i++) await p.evaluate(i => fetchSheet(i), i)
     for (const [scene, ms] of [['pass', 5600], ['press', 1100], ['tally', 3420]]) {
       assert.equal(await p.evaluate(([key, time]) => {
         book.scene(key, time)
@@ -113,7 +120,6 @@ async function book(k, w, h) {
       }, [scene, ms]), 0)
       await shot(p, scene, 'canvas', '')
     }
-    assert.ok(info.n > 0)
     await p.evaluate(async () => { await fetchSheet(0) })
     assert.equal(await p.evaluate(() => go(0)), 0)
     await shot(p, 'passport', 'canvas', '')

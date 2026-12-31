@@ -118,7 +118,7 @@ async function story({ browser, look, w, h, shot, check, states }) {
     await check([w, 'first'], async () => {
       await render('first')
       await shot(p, 'chapter', '.chh__t', '.fx-story__t,.chh__t')
-      await p.locator('.dc-action').first().evaluate(e => e.scrollIntoView({ block: 'end' }))
+      await p.locator('.dc-action').first().evaluate(e => e.scrollIntoView({ block: 'center' }))
       await shot(p, 'station', '.dc-title', '.dc-action')
     })
     await check([w, 'done'], async () => {
