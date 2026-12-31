@@ -49,6 +49,35 @@ async function exercise(page, name) {
   }
 }
 
+// 原图与索引同包上传。另为无法打开 ZIP 的只读日志客户端输出分片预览。
+async function preview(browser) {
+  const files = fs.readdirSync(out).filter(n => n.endsWith('.png')).sort()
+  const page = await browser.newPage()
+  for (let i = 0; i < files.length; i += 12) {
+    const batch = files.slice(i, i + 12)
+    const jpg = await page.evaluate(async images => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 4 * 226
+      canvas.height = Math.ceil(images.length / 4) * 428
+      const ctx = canvas.getContext('2d')
+      ctx.font = '14px sans-serif'
+      ctx.fillStyle = 'white'
+      for (const [i, [name, data]] of images.entries()) {
+        const image = new Image()
+        image.src = 'data:image/png;base64,' + data
+        await image.decode()
+        const x = i % 4 * 226, y = Math.floor(i / 4) * 428
+        ctx.fillText(name, x + 5, y + 16)
+        ctx.drawImage(image, x + 4, y + 20, image.width / 2, image.height / 2)
+      }
+      return canvas.toDataURL('image/jpeg', .85).split(',')[1]
+    }, batch.map(n => [n.slice(0, -4), fs.readFileSync(path.join(out, n), 'base64')]))
+    fs.writeFileSync(path.join(out, 'preview-' + i + '.jpg'), Buffer.from(jpg, 'base64'))
+    for (const line of jpg.match(/.{1,6000}/g)) console.log('P4A-' + i + ' ' + line)
+  }
+  await page.close()
+}
+
 async function run() {
   fs.mkdirSync(out, { recursive: true })
   const html = build()
@@ -83,6 +112,7 @@ async function run() {
         for (const error of new Set(v.errors)) failures.push([w, error.slice(0, 500)])
       } finally { await v.close() }
     }
+    await preview(browser)
   } finally { await browser.close() }
   fs.writeFileSync(path.join(out, 'checks.json'), JSON.stringify(failures, null, 2))
   if (failures.length) throw new Error(JSON.stringify(failures))

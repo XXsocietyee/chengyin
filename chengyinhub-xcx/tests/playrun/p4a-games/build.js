@@ -31,15 +31,42 @@ function build() {
       .replace('const LEAF', JSON.stringify(native) + '.forEach(tag => BUILTIN.add(tag));\nconst LEAF')
       .replaceAll('path.resolve(path.dirname(f), n.attrs.src', "path.resolve(path.dirname(f), n.attrs.src?.startsWith('/') ? path.join(__dirname, '../..', n.attrs.src) : n.attrs.src")
       .replaceAll('path.resolve(path.dirname(f), a.src', "path.resolve(path.dirname(f), a.src?.startsWith('/') ? path.join(__dirname, '../..', a.src) : a.src"))
+    // 这批题的 sheet 没有联动页签。遇到真的 relations 目标仍须补实现才能跑。
+    const runtime = path.join(tool, 'runtime.js')
+    const source = fs.readFileSync(runtime, 'utf8')
+      .replace('const take = (d) => {', `const take = (d) => {
+        if (d.relations) {
+          for (const key of Object.keys(d.relations)) {
+            const target = join(pack.dir, key)
+            if (Object.values(PACK.comps).some(c => c.dir + '/index' === target)) throw nope('需要实现组件联动 ' + target)
+          }
+          def.relations = d.relations
+        }`)
+      .replace("['properties', 'data', 'observers'", "['relations', 'properties', 'data', 'observers'")
+      .replace("['animate', 'clearAnimation', 'applyAnimatedStyle'", `const animations = new Map()
+    self.clearAnimation = selector => { for (const a of animations.get(selector) || []) a.cancel(); animations.delete(selector) }
+    self.animate = (selector, frames, duration, done) => {
+      self.clearAnimation(selector)
+      const list = frames.map(({ scale, ...frame }) => scale == null ? frame : { ...frame, transform: 'scale(' + scale + ')' })
+      animations.set(selector, [...el.querySelectorAll(selector)].map(e => e.animate(list, { duration, fill: 'forwards' })))
+      if (done) vt.setTimeout(() => { if (!inst.dead) done() }, duration)
+    }
+    ;['applyAnimatedStyle'`)
+      .replace("if (k === 'class') el.wxClass(x)", `if (v.t === 'textarea' && k === 'fixed') el.dataset.fixed = String(x)
+      else if (v.t === 'page-container' && k === 'custom-style') el.style.cssText = units(x)
+      else if (v.t === 'page-container' && ['show','overlay','duration'].includes(k)) el.setAttribute(k, x)
+      else if (v.t === 'camera' && ['flash','device-position'].includes(k)) el.setAttribute(k, x)
+      else if (k === 'class') el.wxClass(x)`)
+    fs.writeFileSync(runtime, source)
     const scenes = {}
     for (const n of names) for (const reduced of [false, true]) {
       scenes[n + (reduced ? '-still' : '')] = { component: true, props: { ...props(n), reduced } }
     }
     fs.writeFileSync(path.join(host, 'demo.js'), 'const scenes = ' + JSON.stringify(scenes) + '\n' +
-      'for (const s of Object.values(scenes)) s.wx = { setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\nmodule.exports = { scenes }')
+      'for (const s of Object.values(scenes)) s.wx = { isVKSupport() { return false }, setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\nmodule.exports = { scenes }')
     const page = require(path.join(tool, 'page')).buildPage(host, true)
     if (page.problems.length) console.log('Skyline', [...new Set(page.problems)])
-    return page.html
+    return page.html.replaceAll(dir, root)
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
 module.exports = { build }
