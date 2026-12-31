@@ -2,7 +2,7 @@
 const { pickCanvas } = require('../../core/canvas.js');
 
 const dead = (comp) => comp.triggerEvent('dead');
-const pickGL = (comp, selector) => comp.data.shared ? require('./board.js').take(comp) : pickCanvas(comp, selector);
-const pick = (comp, selector, gl) => (gl ? pickGL : pickCanvas)(comp, selector).then((r) => { if (!r) dead(comp); return r; });
+const pickGL = (comp, selector) => comp.data.shared ? require('./board.js').take(comp, selector) : pickCanvas(comp, selector);
+const pick = (comp, selector, gl) => (gl ? pickGL : pickCanvas)(comp, selector).then((r) => { if (r === null) dead(comp); return r; });
 
 module.exports = { pick, pickGL, dead };

@@ -690,7 +690,7 @@ function methods(req) {
   /** 这一站会由新题面接：它自己从正文里长出来，前面不盖外观转场（不然正读着就黑一下） */
   _quizWill(node) {
     if (node && this.data.chapterParas?.some(p => p.told && str(p.nodeId) === str(node.nodeId))) return true
-    return !!this._quizC && this._quizBad !== this._quizRun() && !!node && !!node.advancedConfig && TYPES.some((t) => (node.advancedConfig[t] || {}).enabled)
+    return !!this._quizC && !!node && !!node.advancedConfig && TYPES.some((t) => (node.advancedConfig[t] || {}).enabled)
   },
   _quizNode() { return str((this.data.advancedPlay.node || {}).nodeId) },
   _quizOn() { return !!(this.data.playKit || {}).quiz },
@@ -865,7 +865,7 @@ function methods(req) {
     }
     const idle = this.data.dice.on && this.data.chapterFull && !this.data.isPreview && passed(kit) && this._quizIdle === key
     if (idle && this._quizOld !== key) { if (state.readyForBase) this._quizRest(key, SOON_MS); return Object.assign({}, state, { quiz: 'wait', show: false, card: false, pop: false }) }   // 过了、正停在做完那一屏等：不再开题，也不出老面板
-    if (TYPES.indexOf(kit.type) < 0 || this._quizOld === key || this._quizBad === this._quizRun()) return this._quizPlain(state)
+    if (TYPES.indexOf(kit.type) < 0 || this._quizOld === key) return this._quizPlain(state)
     if (!passed(kit) && (kit.terminal || kit.finished)) return state
     const wait = Object.assign({}, state, { quiz: 'wait', show: !this.data.chapterFull && state.show, card: false, pop: false })
     // 早就做完、只差继续的：页面马上接着走，不把题再打开一遍
@@ -953,15 +953,14 @@ function methods(req) {
   },
   /** 总控里那个外壳没起来：换页面根上那一个再试一次，还不行才退回老面板 */
   _quizFall(q) {
-    if (!q.stop || this._quizLate === q.key || !this._quizOn()) { this._quizBack(true); return }
+    if (!q.stop || this._quizLate === q.key || !this._quizOn()) { this._quizBack(); return }
     this._quizLate = q.key
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  /** 退回现有面板，接着同一个 kit 做。bad = 新题面在这一局里起不来，后面的站也不再试 */
-  _quizBack(bad) {
+  /** 退回现有面板，接着同一个 kit 做，只在这次打开期间保持旧面板 */
+  _quizBack() {
     const now = this.data.playKit || {}, raw = this._quizRaw
-    if (bad) this._quizBad = this._quizRun()
     if (this._quizWaits()) { this._quizPark(); return }
     this._quizDrop()
     if (!now.quiz || !raw) return
@@ -972,6 +971,7 @@ function methods(req) {
   _quizShut() {
     if (this._entryPanel && this._entryPanel.up) this._entryReopen = this._entryPanel.nodeId
     entry.hide(this)
+    this._quizOld = this._quizLate = ''
     if (!this._quizOn()) return
     if (this._quizNow && this._quizNow.up && !this._quizNow.done && (this._entryPlain || (this.data.dice || {}).on)) this._entryReopen = this._quizNow.nodeId
     this._kitStartFull = ''
@@ -995,7 +995,7 @@ function methods(req) {
     this._quizL = setTimeout(() => {
       const k = this.data.playKit || {}
       if (this._playDisposed || !k.quiz || !k.kit || this._quizKey(k.kit) !== key) return
-      if (!this._quizWaits()) { this._quizIdle = ''; this._quizBack(false); return }
+      if (!this._quizWaits()) { this._quizIdle = ''; this._quizBack(); return }
       this._quizRest(key)
       if (k.told && this._toldScope !== toldScope(this, k.told.node)) return
       this._quizPush()

@@ -116,14 +116,14 @@ Component({
     _alive(by) {
       const v = this._m.view(), q = v.open && this._kid();
       if (this._drawn || !v.open) return;
-      if (q && !this._up) { this._up = true; this.fireAct('up'); }
+      if (q && !this._up) { board.trace('up', v.kind); this._up = true; this.fireAct('up'); }
       if (q && (drawn(q) || v.phase === 'right' || v.over)) { this._drawn = true; return; }
       if (this._clk.now() < by) { this._later('alive', 100, () => this._alive(by)); return; }
-      if (q) this.onDead(); else this.fireAct('fallback');
+      if (q) this.onDead(); else { board.trace('no-piece', v.kind); this.fireAct('fallback'); }
     },
     _due() { const now = this._clk.now(); return Math.max((this._openAt || now) + DRAW, now + LATE); },
     // 题组件说画布起不来
-    onDead() { if (this._m.view().open) this.fireAct('fallback'); },
+    onDead(e) { if (this._m.view().open) { board.trace(e ? 'dead' : 'no-frame', this.data.kind); this.fireAct('fallback'); } },
     // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
     _pre(x) { this._more = Object.assign(this._more || {}, x); },
     _measure(dice) {
@@ -199,18 +199,25 @@ Component({
     },
     // 只发变了的。题组件要的几样同一次发，不拆开：先收到「判对」后收到回执，它会照旧的回执演。其余的合成一帧画
     _send(n, done) {
-      const d = this.data, or = (k) => (k in n ? n[k] : d[k]), has = (...ks) => ks.some((k) => k in n), L = [];
-      if (has('f', 'vars')) L.push((cb) => this.setData({ f: or('f'), vars: or('vars') }, cb));
-      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ board: !!(d.board || d.resident && C.usesGL(or('kind'))), on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
-      else if (has('phase', 'receipt')) L.push((cb) => this.setData({ phase: or('phase'), receipt: or('receipt') }, cb));
-      if (has('squeeze')) L.push((cb) => this.setData({ squeeze: n.squeeze }, cb));
-      if (has('st')) L.push((cb) => this.setData({ st: n.st }, cb));
-      if (has('stem')) L.push((cb) => this.setData({ stem: n.stem }, cb));
-      if (has('reply')) L.push((cb) => this.setData({ reply: n.reply }, cb));
-      if (has('img', 'view')) L.push((cb) => this.setData({ img: or('img'), view: or('view') }, cb));
-      if (has('tip')) L.push((cb) => this.setData({ tip: n.tip }, cb));
-      if (!L.length || !d.dice || has('leaving', 'entering', 'inky', 'bare', 'pets', 'won', 'wonce', 'shut', 'go', 'goWait')) L.push((cb) => this.setData({ leaving: or('leaving'), entering: or('entering'), inky: or('inky'), bare: or('bare'), pets: or('pets'), won: or('won'), wonce: or('wonce'), shut: or('shut'), go: or('go'), goWait: or('goWait') }, cb));
-      const all = () => L.forEach((f, i) => f(i === L.length - 1 ? done : undefined));
+      const d = this.data, list = [], changed = k => k in n;
+      const add = keys => {
+        const patch = {};
+        for (const k of keys) patch[k] = changed(k) ? n[k] : d[k];
+        list.push(patch);
+        return patch;
+      };
+      if ('f' in n || 'vars' in n) add(['f', 'vars']);
+      const kid = ['on', 'thin', 'kind', 'keep', 'dice', 'q'], result = ['phase', 'receipt'];
+      if (kid.some(changed)) {
+        const x = add(kid.concat(result));
+        x.board = !!(d.board || d.resident && C.usesGL(x.kind));
+      } else if (result.some(changed)) add(result);
+      for (const k of ['squeeze', 'st', 'stem', 'reply']) if (changed(k)) add([k]);
+      if ('img' in n || 'view' in n) add(['img', 'view']);
+      if ('tip' in n) add(['tip']);
+      const effects = ['leaving', 'entering', 'inky', 'bare', 'pets', 'won', 'wonce', 'shut', 'go', 'goWait'];
+      if (!list.length || !d.dice || effects.some(changed)) add(effects);
+      const all = () => list.forEach((x, i) => this.setData(x, i === list.length - 1 ? done : undefined));
       if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 手指这会儿是不是正在动
@@ -432,7 +439,7 @@ Component({
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
       else if (x.t === 'pet' && x.m === 'bad') { this._bad = x; if (this._hurt) this._badNow(); } else if (x.t === 'pet') { this._bad = this._hold = null; this._hurt = false; this._pet(x); }
     },
-    _kid() { return this.selectComponent('.qs__kid'); },
+    _kid() { return this.selectComponent(this.data.board ? '.qs-part' : '.qs__kid'); },
     // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
     _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
     // 判错的消息可能比东西坏掉早很多（排序捋第一下就问了）。各题的 wait.bad 从坏掉那一刻数；没报坏掉的，从演完数

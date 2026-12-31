@@ -13,6 +13,7 @@ module.exports = (d, own, loose) => {
       if (k === 'created' || k === 'frame') continue;
       const run = group[k];
       group[k] = function (...args) {
+        if (k === 'detached') this._boardJob = null;
         if (!this.data.frame) return run.apply(this, args);
         if (k === 'detached') this._goneFrame = true;
         if (k === 'attached' || k === 'ready' && !d.lifetimes.attached) {

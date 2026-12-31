@@ -1,5 +1,5 @@
 <view wx:if="{{!frame && show && data}}" class="qm">
-  <canvas wx:if="{{gl && !shared}}" type="webgl" class="qm__cv qm__cv--gl" style="{{cv}}" aria-hidden="true" />
+  <canvas wx:if="{{gl && (!shared || own)}}" type="webgl" class="qm__cv qm__cv--gl" style="{{cv}}" aria-hidden="true" />
   <canvas wx:elif="{{!gl}}" type="2d" class="qm__cv qm__cv--2d" style="{{cv}}" aria-hidden="true" />
   <view class="qm__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:for="{{keys}}" wx:key="id" class="qm__key {{reader ? 'is-reader' : ''}}" style="{{item.box}}" data-left="{{item.left}}" data-i="{{item.i}}" bindtap="onKey" aria-role="button" aria-label="{{item.name}}" />

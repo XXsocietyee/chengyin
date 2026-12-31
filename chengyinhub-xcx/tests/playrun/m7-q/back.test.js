@@ -31,12 +31,14 @@ test('分包一直没消息：两个旧面板先不出，到点退回，能做�
   await w.start(2)
 })
 
-test('外壳没画出来：退回，已经答过的不丢，这一局后面的站直接用现有面板', async (t) => {
+test('外壳没画出来：退回，已经答过的不丢，下一站仍先试新题面', async (t) => {
   const w = await open({ noShell: true }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1); await sleep(60); w.page.onStoryTap({})
   await w.until(() => w.kit.quiz === 'on', '打开'); assert.equal(w.page.data.quiz.veil, false, '没画出来就先把故事收了')
   w.page.onPlayKitAction({ detail: { type: 'qa', action: 'submit', detail: { mode: 'pick', index: 0, optionId: 'a' } } }); await w.until(() => w.kit.kit.attempts === 1, '答过一次')
   await w.until(() => w.old(), '退回'); assert.equal(w.kit.kit.attempts, 1); assert.equal(w.page.data.quiz.data, null); assert.equal(w.kit.show, false)
-  await oldWay(w); await w.at(2); w.read(2); await w.until(() => w.kit.kit, '第二站'); assert.equal(w.old(), true)
+  await oldWay(w); await w.at(2); w.read(2); await sleep(60); w.page.onStoryTap({})
+  await w.until(() => w.kit.quiz === 'on', '第二站重试新题面')
+  await w.until(() => w.old(), '第二站仍无题壳才退回')
 })
 
 test('外壳自己说起不来：马上退回；说画出来了：故事马上收', async (t) => {
@@ -92,4 +94,20 @@ for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：一
 test('做题时骰子急停：同一道换到页面根上接着做', async (t) => {
   const w = await open({ dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1); w.page._diceOff()
   await w.until(() => w.root && w.ph === 'play', '换过来'); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完')
+})
+
+test('首进画不出，旧面板内不跳转，退出重开同一局号仍试新题面', async t => {
+  const w = await open()
+  t.after(() => w.close())
+  await w.enter(); await w.start(1)
+  const id = w.kit.kit.sessionId
+  w.page.onQuizAct({ detail: { type: 'fallback' } })
+  assert.ok(w.old())
+  assert.ok(!w.page._quizTake(w.kit).quiz, '同一次开题不能反复切换')
+  w.page.closePlayKit()
+  await w.at(1)
+  w.card(1)
+  await w.until(() => w.ph === 'play', '同题重试新题面')
+  assert.equal(w.kit.kit.sessionId, id)
+  assert.equal(w.kit.quiz, 'on')
 })

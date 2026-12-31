@@ -1,14 +1,15 @@
 'use strict'
-const { pickCanvas, freeCanvas, loseContext } = require('../../core/canvas.js')
+const { query, trace } = require('../../../../utils/quiz-canvas.js')
+const { freeCanvas, loseContext } = require('../../core/canvas.js')
 
 // 画布归题壳，画笔的贴图等只活一题。普通组件和二维退路仍用自己的节点。
 const surfaces = new WeakMap()
 const lost = shell => shell.surface?.gl?.isContextLost?.()
 
 function align(kid) {
-  const shell = kid.selectOwnerComponent()
+  const shell = kid.selectOwnerComponent?.()
   const { cv, canvas, box, squeeze, plated, locked, phase } = kid.data
-  if (!shell?._ready || shell.data.reset) return
+  if (!shell?._ready || shell.data.reset || kid.data.own) return
   const style = cv || canvas || (box && `top:${box.y}px;width:${box.w}px;height:${box.h}px`)
   if (!style) return
   const patch = { boardStyle: style }
@@ -19,26 +20,35 @@ function align(kid) {
   if (Object.keys(patch).some(k => shell.data[k] !== patch[k])) shell.setData(patch)
 }
 
-async function take(kid) {
-  const shell = kid.selectOwnerComponent()
-  if (!shell?._ready || shell.data.reset || shell._kid() !== kid) return null
-  if (lost(shell)) {
-    drop(shell)
-    await new Promise(resolve => shell.setData({ swap: true }, () => shell.setData({ swap: false }, resolve)))
-    if (!shell._ready || shell._kid() !== kid) return null
-  }
-  align(kid)
-  if (!shell.surface) {
-    const r = await pickCanvas(shell, '.qs__board')
-    shell._canvasNode = null // 查询附带的绘制标记只给题组件，题壳只留 surface
-    if (!r || !shell._ready || shell.data.reset || shell._kid() !== kid) return null
-    if (!shell.surface) {
-      shell.surface = { canvas: r.canvas }
-      surfaces.set(r.canvas, shell.surface)
+async function take(kid, selector) {
+  const shell = kid.selectOwnerComponent?.()
+  const job = kid._boardJob = {}
+  const active = () => kid._boardJob === job && !shell?.data.reset
+  if (!kid.data.own && shell?._ready && shell._kid() === kid) {
+    if (lost(shell)) {
+      drop(shell)
+      await new Promise(resolve => shell.setData({ swap: true }, () => shell.setData({ swap: false }, resolve)))
+      if (!active()) return
     }
-  }
-  kid._canvasNode = shell.surface.canvas
-  return shell.surface
+    align(kid)
+    if (!shell.surface) {
+      const r = await query(kid, '.qs__board', shell)
+      if (!active()) return
+      if (r && shell._ready && shell._kid() === kid && !shell.surface) {
+        shell.surface = r
+        surfaces.set(r.canvas, r)
+      }
+    }
+    if (shell.surface) {
+      kid._canvasNode = shell.surface.canvas
+      return shell.surface
+    }
+  } else if (!kid.data.own) trace(shell?._ready ? 'wrong-piece' : 'no-owner', selector)
+  if (!active()) return
+  const r = await query(kid, selector)
+  if (!active()) return
+  kid._canvasNode = r?.canvas
+  return r
 }
 
 function drop(shell) {
@@ -67,4 +77,4 @@ function reset(shell) {
 function resume(shell) {
   if (lost(shell)) reset(shell)()
 }
-module.exports = { surfaces, align, take, drop, reset, resume }
+module.exports = { trace, surfaces, align, take, drop, reset, resume }

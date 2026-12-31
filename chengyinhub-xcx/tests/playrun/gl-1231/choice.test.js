@@ -12,20 +12,22 @@ function probe(t, extension, delay) {
     const q = query(owner), exec = q.exec
     q.exec = cb => exec(rows => {
       for (const { node } of rows) {
-        if (node?.tag !== '.qs__board') continue
-        counts.query++
+        if (!node) continue
+        const shared = node.tag === '.qs__board'
+        if (shared) counts.query++
         const get = node.getContext
         node.getContext = type => {
           const gl = get(type)
           if (type !== 'webgl') return gl
-          counts.context++
           gl.getError = () => 0
+          if (!shared) return gl
+          counts.context++
           gl.getExtension = name => extension && name === 'WEBGL_lose_context' ? { loseContext() { counts.lost++ } } : null
           gl.clear = () => counts.clear++
           return gl
         }
       }
-      if (delay && rows.some(r => r.node?.tag === '.qs__board')) return delay(() => cb(rows))
+      if (delay && rows.some(r => r.node?.tag === '.qs__board')) return delay(() => cb(rows), rows)
       if (cb) cb(rows)
     })
     return q
@@ -82,7 +84,8 @@ test('同一道题关了再开，上一轮的查询迟回不能抢画布', async
   p.s.setProps({ show: false })
   await p.go(1200)
   p.s.setProps(p.props())
-  await p.go(1200)
+  // 第二次查询刚发出就先补回旧回调，随后在借用期限内回本轮。
+  for (let n = 0; n < 120 && pending.length < 2; n++) await p.go(10)
   assert.equal(pending.length, 2)
   pending[0]()
   await p.go(50)
@@ -179,4 +182,68 @@ test('切后台丢上下文，返回原题换节点，不触发提交', async t 
   assert.equal(counts.lost, 0)
   assert.ok(p.draws > before)
   assert.ok(!p.acts.some(([,a]) => a.type === 'kitaction'))
+})
+
+for (const fault of ['查询不回', '查询晚回', '尺寸为零']) test('共用画布' + fault + '，选择题在限时内用自身 WebGL 画出并可点', async t => {
+  let late
+  const { p, counts } = probe(t, true, (reply, rows) => {
+    if (fault === '查询晚回') late = reply
+    if (fault === '尺寸为零') { rows[0].width = 0; reply() }
+  })
+  await p.go(2200)
+  const kid = p.kid()
+  assert.ok(counts.query > 0)
+  assert.equal(kid?.st?.canvas.tag, '.qc__cv')
+  assert.ok(kid.st.gl && p.draws && p.keys().length && p.gpu.size)
+  const own = kid.st.canvas
+  late?.()
+  await p.go(1000)
+  assert.equal(kid.st.canvas, own)
+  assert.equal(kid._canvasNode, own)
+  assert.equal(counts.context, 0)
+  assert.ok(!p.s.surface && !p.acts.some(([,a]) => a.type === 'fallback'))
+  assert.equal(p.acts.filter(([,a]) => a.type === 'up').length, 1)
+  p.s.setProps({ show: false })
+  await p.go(1200)
+  assert.equal(p.gpu.size, 0)
+  assert.equal(own.width, 1)
+  p.s.setProps(p.props())
+  await p.go(3200)
+  assert.ok(p.kid().st.gl && p.kid().st.canvas !== own)
+  p.s.detach()
+})
+
+test('共用画布外层先命中同名样式，也要找到真实题组件', async t => {
+  const { p } = probe(t, true)
+  const select = p.s.selectComponent.bind(p.s)
+  p.s.selectComponent = s => s === '.qs__kid' && p.s.data.board ? null : select(s)
+  await p.go(3200)
+  assert.ok(p.s._kid()?.st?.gl && p.draws > 0)
+  assert.ok(p.acts.some(([,a]) => a.type === 'up'))
+  assert.ok(!p.acts.some(([,a]) => a.type === 'fallback'))
+  p.s.detach()
+})
+
+test('六题轮换三轮，共用板一直不回，各用本题节点绘制和释放', async t => {
+  const { KITS, clone } = require('../m5-0/kits')
+  const { p, counts } = probe(t, true, () => {})
+  const kinds = ['choice', 'match', 'image', 'sorting', 'spell', 'story']
+  for (let i = 0; i < 18; i++) {
+    const kind = kinds[i % kinds.length]
+    if (i) {
+      p.kit = { ...clone(KITS[kind].kit), sessionId: 'own' + i }
+      p.s.setProps(p.props())
+    }
+    const before = p.draws
+    await p.go(3200)
+    const kid = p.s._kid()
+    assert.ok(kid?.data.own && kid._canvasNode && kid._canvasNode.tag !== '.qs__board', kind)
+    assert.ok(p.draws > before && p.gpu.size > 0, kind)
+    assert.ok(!p.acts.some(([, a]) => a.type === 'fallback'), kind)
+    p.s.setProps({ show: false })
+    await p.go(1200)
+    assert.equal(p.gpu.size, 0, kind)
+  }
+  assert.equal(counts.context, 0)
+  p.s.detach()
 })

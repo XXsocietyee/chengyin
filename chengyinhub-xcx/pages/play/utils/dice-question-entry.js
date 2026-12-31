@@ -339,7 +339,7 @@ function tiles(page, kit, payload) {
 function pickedTiles(page, q) {
   const host = q.stop ? page._diceStage : page
   const shell = host && host.selectComponent && host.selectComponent(q.stop ? '#q-shell' : '#qShell')
-  const kid = shell && shell.selectComponent('.qs__kid')
+  const kid = shell && shell.selectComponent('.qs-part')
   const model = kid && kid.play && kid.play.model
   if (!model || !model.tiles || !model.vs || !model.vs.length) return
   const pool = model.tiles.map(b => b.t)
