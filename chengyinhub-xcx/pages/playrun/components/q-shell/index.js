@@ -131,7 +131,17 @@ Component({
     /* ---------- 状态机 → 画面 ---------- */
     _flush() {
       if (this._back) return;
-      const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      const m = this._m, f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      let v = m.view();
+      // 保护计时器先于亮光结束。保留同一回执已交来的图，不延长动画或推迟继续。
+      if (this._litShot && (v.ph !== 'right' || this._lit !== v.receipt)) {
+        const shot = this._litShot;
+        this._litShot = null;
+        if (v.ph === 'read' && this._lit === v.receipt && !v.image) {
+          m.settle(shot, this._clk.now());
+          v = m.view();
+        }
+      }
       if ((d.shine || this._offs.shine) && (v.ph !== 'right' || this._lit !== v.receipt)) {
         this._off('shine');
         this.setData({ shine: null });
@@ -240,7 +250,12 @@ Component({
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w + (this.data.modern && v.kind === 'spell' ? ':' + v.data.pool.length : '') : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
-      if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
+      if (was === v.ph) {
+        if (v.ph === 'read' && this._said !== v.reply) this._read(v);
+        // 保护期已到、读回复期间才拿到成品。只补图，不重发 read 或重演奖励。
+        else if (v.ph === 'read' && v.image && !this._readImage) this._read(v, true);
+        return;
+      }
       if (v.ph === 'enter') this._enter();
       // 匾合好要等几秒，宠物从判对这一拍就入场。直接进回看的题不演。
       if (v.ph === 'right' && this.data.modern && v.kind === 'spell' && !v.instant && !v.over) {
@@ -266,7 +281,7 @@ Component({
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
-    _drop() { Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
+    _drop() { this._litShot = null; Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
 
     /* ---------- 进场：故事里的字变成题 ---------- */
     // 进场那块画布：拿好、定好大小，draw(秒) 画那一刻
@@ -327,8 +342,12 @@ Component({
     _gone() { if (!this._back) return; this._back = false; this.fireAct('gone'); this._m.close(this._clk.now()); this._flush(); },
 
     /* ---------- 答对以后 ---------- */
-    _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
+    _read(v, late) {
+      const turn = this._readTurn = (this._readTurn || 0) + 1;
+      this._readImage = !!v.image;
+      const paras = this.data.reply.length; this._said = v.reply;
+      if (!late) this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null));
+      this._stand = null; const t0 = this._clk.now();
       const buddy = this.data.q.modern && v.kind !== 'story' && !v.over && this.selectComponent('.qs__pet');
       const reserve = buddy && !(buddy.tucked && buddy.tucked());
       const lay = (th, ps) => {
@@ -347,7 +366,7 @@ Component({
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
       const ask = (n) => this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => {
-        if (!this._ready || this._ph !== 'read') return;
+        if (!this._ready || this._ph !== 'read' || this._readTurn !== turn) return;
         if (!a || !a.length) { if (n) this._later('lay', 16, () => ask(n - 1)); else lay(0); return; }
         const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);
       }).exec();
@@ -470,10 +489,12 @@ Component({
       if (this.data.q && this.data.q.modern && !this.data.reduced && !v.instant && v.ph === 'right' && v.kind !== 'story' && at && e.detail.seq === v.receipt.seq) {
         if (this._offs.shine) return;
         this._lit = v.receipt;
+        this._litShot = e.detail.image ? e.detail : null;
         // 题自己收场用掉的时间也算在半秒里。重进和减弱动态不等。
         const show = () => {
           this.setData({ shine: at });
           this._later('shine', 620, () => {
+            this._litShot = null;
             this.setData({ shine: null });
             if (this._m.view().receipt === v.receipt) this._finish(e);
           });
