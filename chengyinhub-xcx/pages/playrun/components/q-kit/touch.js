@@ -95,4 +95,17 @@ function edge(methods, names, taps) {
   return Object.assign(methods, out);
 }
 
-module.exports = { point, edge, EDGE };
+// 选择题与证据表共用，按下和提交仍由各题判断。
+const choiceControls = {
+  demo() { if (this.m) { this.m.demo(); this.kick(); } },
+  nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
+  say(live) { if (this.on) this.setData({ live }); },
+  busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
+  can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
+  onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
+  onUp(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.up(t.identifier)); if (!e.touches.length) this.busy(false); this.kick(); } },
+  onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },
+  onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
+};
+
+module.exports = { point, edge, EDGE, choiceControls };

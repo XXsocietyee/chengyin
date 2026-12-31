@@ -60,7 +60,7 @@ function missing(entry, query = {}, shown) {
   const { app } = launch(api, entry, '9');
   if (shown) app.onShow(shown);
   app.onPageNotFound({ path: entry.path, isEntryPage: true, query });
-  assert.ok(!files.has('cy_play_restart'));
+  assert.equal(files.has('cy_play_restart'), !!app._playRestart?.sent);
   return { routes, app, api, restart };
 }
 

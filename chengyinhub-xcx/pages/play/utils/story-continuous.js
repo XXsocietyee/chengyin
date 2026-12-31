@@ -367,17 +367,18 @@ const methods = {
     this._landT = setTimeout(again, 320)
   },
   /** 滚到某一段:让它落在顶栏 / 罗盘之下(chrome.contentTop + 一档),量不到就退回 scroll-into-view */
-  _landAt(anchor) {
-    const fallback = () => this.setData({ chapterGameAnchor: anchor })
+  _landAt(anchor, landed) {
+    const fallback = () => this.setData({ chapterGameAnchor: anchor }, landed)
     if (typeof this.createSelectorQuery !== 'function') { fallback(); return }
     // Skyline:故事流 type="list" 里不在屏的段不渲染,boundingClientRect 永不回调(真机 z30/z31「不能立即回调」)→ 直接 scroll-into-view。
     // 玩法正开着时不抢:内嵌玩法自己对准 chapter-kit-<id>(kit-aim 换了锚点就放弃,这里再设续读锚点会把玩家带回原段落)
-    if (this.data.sky) { if (!(this.data.advancedPlay && this.data.advancedPlay.show)) this.setData({ landFor: anchor, landTop: this.data.modern && !this.data.carol ? Math.round(wx.getWindowInfo().windowWidth * 315.38 / 750) : 0, chapterGameAnchor: anchor }); return }   // 让出顶栏交给 scroll-into-view-offset；掷骰样式多一行 2/7 和背包，让到 .chfull__pad 那么高，章名才不被渐隐盖住
+    if (this.data.sky) { if (!(this.data.advancedPlay && this.data.advancedPlay.show)) this.setData({ landFor: anchor, landTop: this.data.modern && !this.data.carol ? Math.round(wx.getWindowInfo().windowWidth * 315.38 / 750) : 0, chapterGameAnchor: anchor }, landed); return }   // 让出顶栏交给 scroll-into-view-offset；掷骰样式多一行 2/7 和背包，让到 .chfull__pad 那么高，章名才不被渐隐盖住
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).select('#' + anchor).boundingClientRect().exec((res) => {
       const box = res && res[0]
       const el = res && res[1]
       if (!box || !el || !box.node || typeof box.node.scrollTo !== 'function') { fallback(); return }
       box.node.scrollTo({ top: landTop(box, el, (this.data.chrome || {}).contentTop), animated: false })
+      if (landed) landed()
     })
   },
 }

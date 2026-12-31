@@ -1,6 +1,6 @@
 'use strict'
 
-// 微信有时在重启后落到首页。磁盘交接只在冷启动取一次，不接受外部传来的任意跳转地址。
+// 微信有时在重启后落到首页。磁盘交接最多跨两次冷启动，落站后清除，不接受外部传来的任意跳转地址。
 const KEY = 'cy_play_restart', HOME = 'pages/index/index', PLAY = 'pages/play/index'
 // 有些分享卡和扫码入口没有 query，仍须给新入口让路。
 const externalScenes = new Set([1007, 1008, 1011, 1012, 1013, 1036, 1044, 1047, 1048, 1049, 1073, 1074, 1096, 1154, 1202, 1346])
@@ -20,30 +20,48 @@ function current(app, r) {
   return age >= 0 && age <= 120000 && r.memberId === String(app.getUserID()) && app.getUsageConsent().granted()
 }
 
+function land(wx, r) {
+  try {
+    const disk = wx.getStorageSync(KEY)
+    if (disk && disk.at === r.at && disk.routeSessionId === r.routeSessionId && disk.uses === r.uses) wx.removeStorageSync(KEY)
+  } catch (_) {}
+}
+
+function cancel(app, wx) {
+  if (app._playRestart) land(wx, app._playRestart)
+  app._playRestart = null
+}
+
 function launch(app, wx, e) {
   app._playRestart = null
   let r
   try {
     r = wx.getStorageSync(KEY)
     if (!r) return
-    wx.removeStorageSync(KEY)
   } catch (_) { return }
+  const disk = r
+  r = { ...disk }
   const dest = String(e?.path || HOME).replace(/^\//, '')
   if (dest === PLAY) console.info('[play-restart] launch play')
   else if (dest === HOME) console.info('[play-restart] launch home')
   else console.info('[play-restart] launch other')
-  if (!Number.isSafeInteger(r.at) || !id(r.memberId) || !id(r.routeSessionId) || !id(r.nodeId) || !current(app, r)) return
-  if (app.pendingDoorScene || app.pendingPlayerInvite || external(e, dest === PLAY ? null : r)) return
+  const uses = r.uses ?? 0
+  if (uses !== 0 && uses !== 1) return land(wx, r)
+  if (!Number.isSafeInteger(r.at) || !id(r.memberId) || !id(r.routeSessionId) || !id(r.nodeId) || !current(app, r)) return land(wx, r)
+  if (app.pendingDoorScene || app.pendingPlayerInvite || external(e, dest === PLAY ? null : r)) return land(wx, r)
   const o = r.options
-  if (!o || !id(o.activityId || o.topicId) || (o.registrationId && !id(o.registrationId))) return
-  if (Object.keys(o).some(k => !['activityId', 'topicId', 'registrationId'].includes(k))) return
+  if (!o || !id(o.activityId || o.topicId) || (o.registrationId && !id(o.registrationId))) return land(wx, r)
+  if (Object.keys(o).some(k => !['activityId', 'topicId', 'registrationId'].includes(k))) return land(wx, r)
+  // 只写次数，sceneOnly 和 sent 都是这次启动的临时状态。
+  r.uses = uses + 1
+  try { wx.setStorageSync(KEY, { ...disk, uses: r.uses }) } catch (_) { return }
   app._playRestart = r
   // 实际打开了别的页面时，等首个页面创建后回首页。缺页由 onPageNotFound 同步接走。
   if (dest !== HOME && dest !== PLAY && wx.onAfterPageLoad && wx.offAfterPageLoad) {
     const after = () => {
       wx.offAfterPageLoad(after)
       if (app._playRestart !== r || r.sent) return
-      if (r.sceneOnly || !current(app, r)) { app._playRestart = null; return }
+      if (r.sceneOnly || !current(app, r)) return cancel(app, wx)
       wx.reLaunch({ url: '/' + HOME, fail() { if (app._playRestart === r) app._playRestart = null } })
     }
     wx.onAfterPageLoad(after)
@@ -54,7 +72,7 @@ function forward(app, wx, missing) {
   const r = app._playRestart
   if (!r) return false
   if (r.sent || !current(app, r) || external(missing, r) || (r.sceneOnly && !fresh(r))) {
-    app._playRestart = null
+    cancel(app, wx)
     return false
   }
   r.sent = true
@@ -70,4 +88,4 @@ function forward(app, wx, missing) {
   return true
 }
 
-module.exports = { launch, forward, external, KEY, HOME, current }
+module.exports = { launch, forward, external, land, cancel, KEY, HOME, current }

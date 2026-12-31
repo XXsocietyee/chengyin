@@ -85,7 +85,12 @@ function methods(req) {
       const seat = this.data.dice?.on && String(this.data.nextNode?.nodeId) === id
       if (seat || (this.data.chapterParas || []).some(p => String(p.nodeId) === id)) {
         this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true })
-        this._landAt(seat ? 'nextSeat' : 'chapter-game-' + id)
+        const ticket = this._restartTicket
+        this._landAt(seat ? 'nextSeat' : 'chapter-game-' + id, () => {
+          if (!ticket || this._playDisposed || this._restartTicket !== ticket) return
+          this._restartTicket = null
+          require('../../../utils/play-restart').land(wx, ticket)
+        })
         return true
       }
     }

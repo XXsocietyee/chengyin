@@ -5267,6 +5267,7 @@ Page({
         const saved = that._restartRun;
         that._restartRun = null;
         if (!require('./utils/play-restart.js').matches(saved, res)) { wx.reLaunch({ url: '/pages/index/index' }); return; }
+        that._restartTicket = saved;
         that._restartNode = saved.nodeId;
       }
       if (nodesFailure.receive(that, res)) return; if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本

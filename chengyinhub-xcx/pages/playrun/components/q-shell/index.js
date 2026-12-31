@@ -15,6 +15,7 @@ const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
 const { SAY } = require('../run-pet/pets.js');
+const board = require('../q-kit/board.js');
 const { warm } = require('../q-kit/u.js');
 
 // 题的底子要一张噪声图，手机上算要几百毫秒：外壳的代码一到（玩家还在读故事）就一小段一小段算好，点题时现成
@@ -63,8 +64,8 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  properties: { modern: Boolean, still: Object },
-  data: { squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
+  properties: { modern: Boolean, still: Object, resident: Boolean },
+  data: { board: false, squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -78,10 +79,15 @@ Component({
       }
       this._ready = true; this.sync(); this._font();
     },
-    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
+    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); board.drop(this); this._m.close(); },
   },
-  pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
+  pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; board.resume(this); const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
   methods: {
+    releaseForRestart() {
+      this._drop();
+      this.selectComponent('.qs__pet')?._drop();
+      return board.reset(this);
+    },
     closeFrame() { if (this.properties.still) this.triggerEvent('close'); },
     /* ---------- 页面 → 状态机 ---------- */
     sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样
@@ -195,7 +201,7 @@ Component({
     _send(n, done) {
       const d = this.data, or = (k) => (k in n ? n[k] : d[k]), has = (...ks) => ks.some((k) => k in n), L = [];
       if (has('f', 'vars')) L.push((cb) => this.setData({ f: or('f'), vars: or('vars') }, cb));
-      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
+      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ board: !!(d.board || d.resident && C.usesGL(or('kind'))), on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
       else if (has('phase', 'receipt')) L.push((cb) => this.setData({ phase: or('phase'), receipt: or('receipt') }, cb));
       if (has('squeeze')) L.push((cb) => this.setData({ squeeze: n.squeeze }, cb));
       if (has('st')) L.push((cb) => this.setData({ st: n.st }, cb));

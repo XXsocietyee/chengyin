@@ -1,10 +1,11 @@
 'use strict'
-const { HOME, current } = require('../../../utils/play-restart')
+const { HOME, current, land } = require('../../../utils/play-restart')
 
 function enter(app, wx, options) {
   const r = app._playRestart
   app._playRestart = null
   if (!r || !current(app, r) || (options.playRecovery && options.playRecovery !== String(r.at))) {
+    if (r) land(wx, r)
     wx.reLaunch({ url: '/' + HOME })
     return null
   }

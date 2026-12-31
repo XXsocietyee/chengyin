@@ -120,3 +120,20 @@ test('没有重启接口也落盘，不扣次数，不降级换页。场次只�
   assert.deepEqual(wx.getStorageSync('cy_play_restart').options, { activityId: '5', registrationId: '13' })
   assert.equal(resume.read(scope).rescues.length, 1)
 })
+
+test('内存告警后先把交接写稳，再释放故事图、题面、宠物并重启', t => {
+  const { enter, page, tick, calls, store } = setup(t)
+  const app = { globalData: {} }
+  global.getApp = () => app
+  require('../../../pages/playkit/utils/play-memory').onWarn({ level: 10 })
+  t.after(() => { delete global.getApp })
+  page.selectComponent = () => ({ _snapshot: () => calls.push('draft'), releaseForRestart() { calls.push('shell') } })
+  page._imgSleep = on => { if (on) calls.push('sleep') }
+  page._flyFree = () => { calls.push(store.has('cy_play_restart') ? 'images' : 'too early') }
+  page._quizQuit = () => calls.push('quiz')
+  page._diceStage = { _dice: { drop: () => calls.push('stage') }, selectComponent: sel => sel === '#pet' ? { _drop: () => calls.push('pet') } : null }
+  enter(); tick()
+  assert.deepEqual(calls.slice(0, 2), ['draft', 'clock'])
+  assert.deepEqual(calls.slice(2, -1).sort(), ['images', 'pet', 'quiz', 'shell', 'sleep', 'stage'])
+  assert.equal(calls.at(-1), 'pages/index/index')
+})

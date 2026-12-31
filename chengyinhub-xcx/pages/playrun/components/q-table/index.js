@@ -7,7 +7,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const pen = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
-const { edge } = require('../q-kit/touch.js');
+const { edge, choiceControls } = require('../q-kit/touch.js');
 const { hold } = require('../../core/fonts.js');
 const { layout, FOOT } = require('./engine/layout.js');
 const { createModel } = require('./engine/model.js');
@@ -42,6 +42,7 @@ Component(require('../q-kit/frame.js')({
     show() { this.kick(); },
   },
   methods: edge({
+    ...choiceControls,
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
@@ -148,20 +149,11 @@ Component(require('../q-kit/frame.js')({
       const at = this.pen.box(m);
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
     },
-    demo() { if (this.m) { this.m.demo(); this.kick(); } },
-    nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
     skip() { if (this.m) { this.hear(this.data.receipt); this.m.skip(); this.kick(); } },
     submit() { if (this.can()) { this.m.submit(); this.kick(); } },
     save() { return { bad: this.bad, sel: this.sel, rule: this.rule }; },
-    say(live) { if (this.on) this.setData({ live }); },
-    busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
-    can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
     onDown(e) { const t = e.changedTouches[0]; const took = this.can() && !!this.m.down(t.identifier, t.clientX, t.clientY); if (took) this.busy(true); this.kick(); return took; },
-    onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
-    onUp(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.up(t.identifier)); if (!e.touches.length) this.busy(false); this.kick(); } },
-    onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },
-    onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onCut(e) { if (this.can()) { this.m.strike(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onRule(e) { if (this.can()) { this.m.toggle(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onAll() { if (this.can()) { this.m.restoreAll(); this.kick(); } },

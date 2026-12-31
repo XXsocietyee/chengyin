@@ -23,7 +23,8 @@ function offscreen(w, h) {
 function stage(canvas, opts) {
   const o = Object.assign({ w: 0, h: 0, dpr: 1, type: '2d' }, opts);
   page = canvas.ownerDocument || page;
-  const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr);
+  const shared = o.type === 'webgl' && require('./board.js').surfaces.get(canvas);
+  const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr, false, !!shared);
   let made = [];
   let pics = [];
   let dead = false;
@@ -65,8 +66,16 @@ function stage(canvas, opts) {
       pics.forEach(([img, no]) => { freeImage(img); no(new Error('画布已经放掉')); });
       pics = [];
       if (st.gl) release(st.gl);
-      if (gone) loseContext(st.gl);
-      freeCanvas(canvas);
+      if (shared) {
+        if (st.gl && !st.gl.isContextLost?.()) {
+          st.gl.useProgram(null);
+          st.gl.clearColor(0, 0, 0, 0);
+          st.gl.clear(st.gl.COLOR_BUFFER_BIT);
+        }
+      } else {
+        if (gone) loseContext(st.gl);
+        freeCanvas(canvas);
+      }
       st.ctx = null;
       st.gl = null;
     },
@@ -75,7 +84,10 @@ function stage(canvas, opts) {
     // 题面按绘制顺序叠加，不做深度测试。需要深度的调用者仍可显式开启。
     const attrs = Object.assign({ alpha: true, premultipliedAlpha: true, antialias: false, depth: false }, o.attrs);
     try {
-      st.gl = canvas.getContext('webgl', attrs) || null;
+      if (shared) attrs.preserveDrawingBuffer = true;
+      st.gl = shared && shared.gl || canvas.getContext('webgl', attrs) || null;
+      if (shared) shared.gl = st.gl;
+      if (st.gl?.isContextLost?.()) st.gl = null;
     } catch (_) {
       st.gl = null;
     }
