@@ -57,6 +57,20 @@ function setup() {
     questions[name] = { component: true, props: { modern: true, dice: true, run: require('../m5-0/kits').run(3), data: { kit, stop: 3, hintOn: true } } }
   }
   write(qDir + '/demo.js', 'module.exports = { scenes: ' + JSON.stringify(questions) + ' }')
+  // 截图工具限制画布单边 1365，对应线上 2800 MB 档。保留运行时的其他系统信息。
+  for (const folder of [kitDir, qDir, 'pages/playrun/components/run-ball', 'pages/playrun/components/run-duel']) {
+    fs.appendFileSync(path.join(dir, folder, 'demo.js'), `
+      ;for (const scene of Object.values(module.exports.scenes)) {
+        const device = typeof wx === 'undefined' ? {} : wx.getDeviceInfo()
+        scene.wx = {
+          ...scene.wx,
+          getDeviceInfo: () => ({ ...device, memorySize: '2800' }),
+          setNavigationBarColor({ frontColor }) {
+            if (!['#000000', '#ffffff'].includes(frontColor)) throw new Error('状态栏颜色无效')
+          }
+        }
+      }`)
+  }
 }
 const cache = new Map()
 function build(name) {
@@ -117,6 +131,24 @@ async function take(browser, name, w, reduced) {
     assert.deepEqual([...view.errors, ...report.errors], [])
   } finally { await view.close() }
 }
+// 同一份 PNG 另拼成核对图。构建日志也保留缩略图，方便看不能直接解压的构建。
+async function contacts(browser) {
+  const files = fs.readdirSync(out).filter(f => f.endsWith('.png')).sort()
+  if (!files.length) return
+  const page = await browser.newPage({ viewport: { width: 1040, height: 1210 } })
+  try {
+    for (let i = 0; i < files.length; i += 8) {
+      const items = files.slice(i, i + 8).map(f => '<div>' + f + '<img src="data:image/png;base64,' +
+        fs.readFileSync(path.join(out, f)).toString('base64') + '"></div>').join('')
+      await page.setContent('<style>body{margin:0;background:#888;display:grid;grid-template-columns:repeat(4,260px);font:15px monospace;text-align:center}div{height:605px}img{display:block;max-width:258px;height:580px;object-fit:contain;margin:auto}</style>' + items)
+      const jpg = await page.screenshot({ path: path.join(out, 'sheet-' + i + '.jpg'), type: 'jpeg', quality: 82 })
+      const chunks = jpg.toString('base64').match(/.{1,6000}/g)
+      console.log('::group::核对图 ' + i)
+      chunks.forEach((s, j) => console.log('P4B_JPG', i, j, chunks.length, s))
+      console.log('::endgroup::')
+    }
+  } finally { await page.close() }
+}
 async function main() {
   setup()
   if (process.argv[2] === 'compile') {
@@ -126,7 +158,10 @@ async function main() {
   const browser = await launch()
   const failed = []
   try {
-    for (const name of groups[Number(process.argv[2])]) {
+    const shard = Number(process.argv[2])
+    // 画布题的逐帧渲染耗时较长，按题型分到四份。
+    const list = [...(shard === 3 ? [] : groups[shard]), ...groups[3].filter((_, i) => i % 4 === shard)]
+    for (const name of list) {
       for (const [w, reduced] of [[366, false], [320, false], [430, false], [366, true]]) {
         try { await take(browser, name, w, reduced) } catch (e) {
           console.error(name, w, e.stack.slice(0, 800))
@@ -134,6 +169,7 @@ async function main() {
         }
       }
     }
+    await contacts(browser)
   } finally { await browser.close() }
   assert.deepEqual(failed, [])
 }

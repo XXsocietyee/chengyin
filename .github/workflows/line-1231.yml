@@ -46,9 +46,9 @@ jobs:
         shell: bash
         run: |
           case ${{ matrix.group }} in
-            0) tests=(access-1228/{games,header,order,panels,quiz,reader} attempts-layout/bar) ;;
-            1) tests=(lead/{pet-layout-1228,station-picture} overlap-1228/{notices,pictures} q-edge/die) ;;
-            2) tests=(hidden-layout/frame cmp-image/{joint,ring} cmp-spell/css-clock) ;;
+            0) tests=(access-1228/{games,header,order,panels,quiz,reader} attempts-layout/bar guard/hands) ;;
+            1) tests=(lead/{pet-layout-1228,station-picture} overlap-1228/{notices,pictures} q-edge/die review2/contrast) ;;
+            2) tests=(hidden-layout/frame cmp-image/{joint,ring} cmp-spell/css-clock m5-2/wiring) ;;
             3) tests=(q-quick/layers shut-seam/{shut,shut-2,shut-3} story-loading/width) ;;
           esac
           tests=("${tests[@]/#/tests/playrun/}")
