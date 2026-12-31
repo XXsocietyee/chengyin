@@ -1,10 +1,11 @@
 'use strict';
 // 选图怎么画。openGl 是原型那四种材料；拿不到 webgl、贴图传不上去时用 openFlat，一样能看、能圈、能做完。
-// 两种都是 { pics(画布们), paint(model), shot(框) → 成品图路径, free() }
-const { hex, lum, mix, smooth, noise } = require('../../q-kit/u.js');
+// 两种都是 { pics(贴图或原图), paint(model), shot(框) → 成品图路径, free() }
+const { hex, lum, mixHex, smooth, noise } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot, save } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
+const { center, write } = require('./pics.js');
 const { VS, TONE, frag } = require('./glsl-packed.js');
 
 const rgb = (h) => hex(h).map((v) => v / 255);
@@ -136,6 +137,37 @@ function openFlat(st, look, pal, up, dice) {
   const C = colors(look, pal, dice);
   const ink = pen(C);
   let list = [];
+  // 底片、纸、拓印和城市夜色。只在主画布叠色，不读跨域图片像素。
+  function tone(w, h, amount, i) {
+    if (amount <= 0) return;
+    c.save();
+    const layer = (mode, color, opacity) => {
+      c.globalCompositeOperation = mode;
+      if (c.globalCompositeOperation !== mode) return;
+      c.globalAlpha = amount * opacity;
+      c.fillStyle = color;
+      c.fillRect(-w, -h, w * 2, h * 2);
+    };
+    layer('saturation', '#808080', C.mat === 'paper' ? .55 : 1);
+    if (C.mat === 'stardust') {
+      layer('color-dodge', '#919191', .8);
+      layer('difference', '#ffffff', 1);
+      layer('multiply', '#a1a3a4', 1);
+    } else if (C.mat === 'paper') {
+      layer('source-over', '#eee8db', .34);
+    } else if (C.mat === 'survival') {
+      layer('color-dodge', '#a0a0a0', .8);
+      layer('overlay', '#202020', .85);
+    } else {
+      layer('color-dodge', '#707070', .82);
+      layer('multiply', mixHex('#8fa8d6', C.neon, .3), 1);
+      layer('source-over', C.bg, .28);
+      c.globalAlpha = amount * .12;
+      c.fillRect(w * ((i * .37 + .2) % 1 - .5), -h, 2, h * 2);
+      c.fillRect(-w, h * ((i * .61 + .1) % 1 - .5), w * 2, 2);
+    }
+    c.restore();
+  }
   const tile = (r, f) => { c.save(); c.translate(r.x, r.y); c.rotate(r.a); f(); c.restore(); };
   // 这张看过多少：场里取 25 点的平均
   const seen = (g, r) => {
@@ -148,15 +180,24 @@ function openFlat(st, look, pal, up, dice) {
     g.R.forEach((r, i) => {
       const me = mine(g, i);
       const t = me ? smooth(0, .9, g.badT) : 0;
-      const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
-      const { w, h } = r, edge = g.grid ? 0 : 3;
+      const on = all ? 1 : Math.max(seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
+      const { w, h } = r, edge = !g.grid && C.mat === 'stardust' ? 5 : 0;
       tile(r, () => {
         const base = c.globalAlpha * (me ? 1 : g.oth) * (g.on ? g.on[i] : 1);
         c.globalAlpha = base;
-        c.fillStyle = mixed(C.bg, C.ink, C.lt ? .12 : .16);
+        c.fillStyle = edge ? mixHex('#060607', '#ecece9', me ? smooth(.9, 1.6, g.win) : 0) : mixHex(C.bg, C.ink, C.lt ? .12 : .16);
         c.fillRect(-w - edge, -h - edge, (w + edge) * 2, (h + edge) * 2);
-        c.globalAlpha = base * on * (1 - fadeBad(g, i) * .75);
-        if (list[i]) c.drawImage(list[i], -w, -h, w * 2, h * 2);
+        c.globalAlpha = base * (1 - fadeBad(g, i) * .75);
+        const im = list[i];
+        if (typeof im === 'string') {
+          c.save();
+          c.translate(-w, -h);
+          write(c, im, w * 2, h * 2, C.face);
+          c.restore();
+        } else if (im) {
+          c.drawImage(im, ...center(im, w / h), -w, -h, w * 2, h * 2);
+          tone(w, h, c.globalAlpha * (1 - on), i);
+        }
         if (t) {
           const d = t * Math.min(w, h) * .86;
           c.globalAlpha = base * t * .9;
@@ -181,17 +222,28 @@ function openFlat(st, look, pal, up, dice) {
     c.save();
     c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * 0.45);
     c.translate(0, g.badT * g.badT * 40);
-    c.strokeStyle = ink;
+    const lit = smooth(0, 1, g.win);
+    c.strokeStyle = C.mat === 'survival' ? mixHex(mixHex(C.bg, ink, .62), C.gold, lit) : ink;
     c.lineWidth = P[0][2] * 2;
+    if (C.mat === 'paper' || C.mat === 'cyber' && lit) {
+      c.shadowColor = ink;
+      c.shadowBlur = st.dpr * (C.mat === 'paper' ? 5 : 10 * lit);
+    }
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.beginPath();
     P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+    if (C.mat === 'cyber') {
+      c.strokeStyle = mixHex(mixHex(C.k, C.bg, .44), ink, lit);
+      c.stroke();
+      c.lineWidth = Math.max(1, c.lineWidth - 2 - 2 * lit);
+      c.strokeStyle = mixHex(C.bg, '#fff2ef', lit);
+    }
     c.stroke();
     c.restore();
   };
   return {
-    pics(next) { next.forEach((cv, i) => { if (cv) list[i] = cv; }); },
+    pics(next) { next.forEach((im, i) => { if (im) list[i] = im; }); },
     paint(m) {
       const { g } = m;
       const L = g.lens;
@@ -226,29 +278,36 @@ function openFlat(st, look, pal, up, dice) {
         c.restore();
       }
     },
-    // 整块搬过去，四边化开。不读像素
+    // 成品图也在原画布化边、裁出。截图网页没有微信导出接口，才用中间画布。
     shot(m, box) {
       const k = st.dpr;
-      const off = st.make2d(box.w * k, box.h * k);
-      if (!off) return Promise.resolve('');
-      const { width: w, height: h } = off.canvas;
-      off.ctx.drawImage(st.canvas, box.x * k, (box.y + up) * k, w, h, 0, 0, w, h);
-      off.ctx.globalCompositeOperation = 'destination-in';
+      const x = Math.round(box.x * k), y = Math.round((box.y + up) * k);
+      const w = Math.min(st.canvas.width - x, Math.round(box.w * k));
+      const h = Math.min(st.canvas.height - y, Math.round(box.h * k));
+      c.save();
+      c.setTransform(1, 0, 0, 1, x, y);
+      c.globalCompositeOperation = 'destination-in';
       [[w, 0], [0, h]].forEach(([a, b]) => {
-        const l = off.ctx.createLinearGradient(0, 0, a, b);
+        const l = c.createLinearGradient(0, 0, a, b);
         const f = (16 * k) / (a + b);
         l.addColorStop(0, 'rgba(0,0,0,0)');
         l.addColorStop(f, 'rgb(0,0,0)');
         l.addColorStop(1 - f, 'rgb(0,0,0)');
         l.addColorStop(1, 'rgba(0,0,0,0)');
-        off.ctx.fillStyle = l;
-        off.ctx.fillRect(0, 0, w, h);
+        c.fillStyle = l;
+        c.fillRect(0, 0, w, h);
       });
-      return save(off.canvas);   // 二维画布画过别的域名的图，不能读像素，整张搬过来存
+      c.restore();
+      if (typeof wx !== 'undefined') return new Promise((resolve) => wx.canvasToTempFilePath({
+        canvas: st.canvas, x, y, width: w, height: h, destWidth: w, destHeight: h, fileType: 'png',
+        success: (res) => resolve(res.tempFilePath), fail: () => resolve(''),
+      }));
+      const off = st.make2d(w, h);
+      off.ctx.drawImage(st.canvas, x, y, w, h, 0, 0, w, h);
+      return save(off.canvas);
     },
     free() { list = []; },
   };
 }
-function mixed(a, b, t) { const p = hex(a); const q = hex(b); return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], t))).join(',')})`; }
 
 module.exports = { openGl, openFlat, pen };

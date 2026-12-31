@@ -10,10 +10,23 @@ const MAX = 1024;   // 一张贴图最长边
 // 取一张，故事里先取好的直接拿。没取到给 null
 function take(st, url, job = {}) {
   const got = ahead.take(url);
+  if (st.ctx) {
+    // 二维直接在主画布解码，不把离屏预取的 Image 交给另一块画布。
+    if (got) got.quit();
+    return direct(st, url, job);
+  }
   if (!got) return load(st, url, job);
   job.quit = got.quit;
   // 预取交给题后，退出时由题取消，取消不能当作失败再取一次。
   return got.then((im) => im || (job.dead ? null : load(st, url, job)));
+}
+async function direct(st, url, job) {
+  for (let i = 0; i < 2 && !job.dead; i += 1) {
+    const im = await st.image(url).catch(() => null);
+    if (im && im.width > 0 && im.height > 0) return im;
+    freeImage(im);
+  }
+  return null;
 }
 // 用离屏画布自己的 createImage，画到它上面才稳
 function load(st, url, job) {
@@ -39,14 +52,16 @@ function pad(st, ar, side) {
   const s = Math.max(16, Math.min(MAX, Math.floor(limit), Math.round(side)));
   return st.make2d(ar >= 1 ? s : Math.round(s * ar), ar >= 1 ? Math.round(s / ar) : s);
 }
-// 裁成 ar 那么宽，缩到最长边 side。一次缩太多会毛，分两步
-function crop(st, im, ar, side) {
-  const m = pad(st, ar, side);
+function center(im, ar) {
   const sa = im.width / im.height;
   const sw = sa > ar ? im.height * ar : im.width;
   const sh = sa > ar ? im.height : im.width / ar;
-  const x = (im.width - sw) / 2;
-  const y = (im.height - sh) / 2;
+  return [(im.width - sw) / 2, (im.height - sh) / 2, sw, sh];
+}
+// 裁成 ar 那么宽，缩到最长边 side。一次缩太多会毛，分两步
+function crop(st, im, ar, side) {
+  const m = pad(st, ar, side);
+  const [x, y, sw, sh] = center(im, ar);
   const { width: w, height: h } = m.canvas;
   m.ctx.imageSmoothingEnabled = true;
   m.ctx.imageSmoothingQuality = 'high';
@@ -64,8 +79,10 @@ function crop(st, im, ar, side) {
 // 没取到的那张：一张写着字的卡
 function card(st, text, ar, side, face) {
   const m = pad(st, ar, side);
-  const { ctx } = m;
-  const { width: w, height: h } = m.canvas;
+  write(m.ctx, text, m.canvas.width, m.canvas.height, face);
+  return m.canvas;
+}
+function write(ctx, text, w, h, face) {
   ctx.fillStyle = '#ece8df'; /* ds-ok 一张纸卡，四套主题都是这个颜色 */
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#23201c'; /* ds-ok 纸卡上的字 */
@@ -83,15 +100,7 @@ function card(st, text, ar, side, face) {
   }
   const f = `500 ${z}px ${face}`;
   rows.forEach((t, i) => pen.fill(ctx, t, w / 2, h / 2 + (i - (rows.length - 1) / 2) * z * 1.4, f));
-  return m.canvas;
-}
-// 还没到的图：一张空白的
-function blank(st) {
-  const m = st.make2d(8, 8);
-  m.ctx.fillStyle = '#8a8a8a'; /* ds-ok 还没到的图，材质会再处理 */
-  m.ctx.fillRect(0, 0, 8, 8);
-  return m.canvas;
 }
 function drop(cv) { cv.width = 1; cv.height = 1; }
 
-module.exports = { MAX, take, ratio, crop, card, blank, drop };
+module.exports = { MAX, take, ratio, center, crop, card, write, drop };

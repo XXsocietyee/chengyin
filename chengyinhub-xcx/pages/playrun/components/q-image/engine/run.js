@@ -47,6 +47,7 @@ function open(o) {
   let open_ = false;
   let left = n;
   function put(i, r) {
+    if (!st.gl) return imgs[i] || name(i);
     const ar = r.w / r.h;
     return imgs[i] ? P.crop(st, imgs[i], ar, side(r)) : P.card(st, name(i), ar, side(r), face);
   }
@@ -79,8 +80,8 @@ function open(o) {
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
     const R = m.g.grid ? m.place(ar) : lay();
     if (!give(R.map((r, i) => (size[i] && Math.abs(side(r) / size[i] - 1) < 0.1 ? null : put(i, r))))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
-    imgs.forEach(freeImage);   // 原图用完就放
-    imgs.fill(null);
+    // 纹理上传后可以放掉原图。二维每帧都要画原图，关题时再放。
+    if (st.gl) { imgs.forEach(freeImage); imgs.fill(null); }
     m.ready(ar, plain, o.dice ? R : null);
     if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() });
   }
@@ -101,13 +102,11 @@ function open(o) {
       const list = new Array(n).fill(null);
       list[i] = put(i, m.home()[i]);
       const ok = give(list);
-      freeImage(imgs[i]);
-      imgs[i] = null;
+      if (st.gl) { freeImage(imgs[i]); imgs[i] = null; }
       if (ok) { if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() }); kick(); }
     });
   });
   clock.after(LATE, start);
-  if (!st.gl) pen.pics(options.slice(0, n).map(() => P.blank(st)));
   kick();
   return { m, kick, free() {
     dead = true;
