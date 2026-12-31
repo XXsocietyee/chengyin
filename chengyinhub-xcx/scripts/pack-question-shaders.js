@@ -8,7 +8,7 @@ const assert = require('node:assert/strict')
 const { deflateRawSync } = require('node:zlib')
 const { parseJavaScript } = require('./lib/xcx-scan')
 const root = path.join(__dirname, '../pages/playrun/components')
-const files = ['q-image/engine/glsl', 'q-match/engine/glsl', 'q-sorting/glsl', 'q-story/engine/shaders', 'q-choice/engine/shaders']
+const files = ['q-kit/mat-glsl', 'q-image/engine/glsl', 'q-match/engine/glsl', 'q-sorting/glsl', 'q-story/engine/shaders', 'q-choice/engine/shaders']
 
 function pack(file) {
   const source = fs.readFileSync(file, 'utf8')

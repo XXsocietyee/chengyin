@@ -65,7 +65,7 @@ function openGl(st, look, pal, up, top, dice) {
     uA0: 0, uA1: 1, uA2: 2, uA3: 3, uG: 4, uF: 5, uN: 6,
     uBg: rgb(C.bg), uInk: rgb(C.ink), uK: rgb(C.k), uAcc: rgb(pen(C)), uGold: rgb(C.gold), uLt: C.lt ? 1 : 0,
   });
-  let first = true;
+  let first = true, sample;
 
   return {
     // 一张一张换上去，再让显卡自己量一遍明暗：量的是没裁没缩过的原图 raw，缩过的细线会变淡，量出来和原型差很多。传不上去会抛错，由外面换成平的画法
@@ -77,10 +77,11 @@ function openGl(st, look, pal, up, top, dice) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.t, 0);
         tone.use();
-        const s = st.make2d(48, 48);   // 先缩成一小张，细亮的线也算得进去
+        const s = sample || (sample = st.make2d(48, 48));   // 先缩成一小张，细亮的线也算得进去
         t = tex(gl);
         list.forEach((cv, i) => {
           if (!cv) return;
+          s.ctx.clearRect(0, 0, 48, 48);
           s.ctx.drawImage(raw[i] || cv, 0, 0, 48, 48);
           t.set(s.canvas, 0);
           gl.viewport(i, 0, 1, 1);
@@ -127,7 +128,7 @@ function openGl(st, look, pal, up, top, dice) {
       this.paint(m);
       return image;
     },
-    free() { A.concat(G, F, N).forEach((t) => t.free()); q.free(); prog.free(); tone.free(); },
+    free() { gl.useProgram(null); A.concat(G, F, N).forEach((t) => t.free()); q.free(); prog.free(); tone.free(); },
   };
 }
 

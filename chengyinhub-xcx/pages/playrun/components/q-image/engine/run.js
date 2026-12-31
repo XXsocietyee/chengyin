@@ -32,10 +32,19 @@ function open(o) {
       o.settle({ ok: true, at: d.at, image: pen.shot(m, d.at).catch(() => '') });
     },
   });
+  let painted = false;
   function loop(dt, now) {
     if (dead) return false;
     const go = m.step(dt, now);
-    if (!dead) pen.paint(m);
+    if (dead) return false;
+    try {
+      pen.paint(m);
+      if (!painted && open_ && m.g.inn > .2 && (!m.g.on || m.g.on.every(v => v > .2))) {
+        if (st.gl && (st.gl.isContextLost?.() || st.gl.getError())) { o.flat('draw'); return false; }
+        painted = true;
+        o.painted?.(plain);
+      }
+    } catch (e) { if (!o.flat) throw e; o.flat('draw'); return false; }
     return go;
   }
 
@@ -51,7 +60,7 @@ function open(o) {
     return imgs[i] ? P.crop(st, imgs[i], ar, side(r)) : P.card(st, name(i), ar, side(r), face);
   }
   function give(list) {
-    try { pen.pics(list, imgs); } catch (e) { if (!st.gl) throw e; list.forEach((c) => c && P.drop(c)); o.flat(); return false; }
+    try { pen.pics(list, imgs); } catch (e) { if (!st.gl) throw e; list.forEach((c) => c && P.drop(c)); o.flat('upload'); return false; }
     if (st.gl) list.forEach((c) => c && P.drop(c));   // 已经在显卡里了
     return true;
   }
@@ -96,6 +105,7 @@ function open(o) {
       if (!open_) { if (!left) start(); else if (o.dice) part(i); return; }
       if (!imgs[i]) return;
       // 来晚了：占着原来的位置换上去
+      painted = false;
       plain[i] = false;
       m.light(plain);
       const list = new Array(n).fill(null);
@@ -104,7 +114,7 @@ function open(o) {
       freeImage(imgs[i]);
       imgs[i] = null;
       if (ok) { if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() }); kick(); }
-    });
+    }).catch(() => { if (!dead) o.flat('crop'); });
   });
   clock.after(LATE, start);
   if (!st.gl) pen.pics(options.slice(0, n).map(() => P.blank(st)));

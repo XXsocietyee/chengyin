@@ -1,7 +1,7 @@
 'use strict';
 // 选图。只做接线：手和状态在 engine/model.js，画在 engine/draw.js，取图在 engine/pics.js。接口见 ../q-shell/API.md
 const base = require('../../core/base-behavior.js');
-const { pick, dead } = require('../q-kit/pick.js');
+const { query, imageFault } = require('../../../../utils/quiz-canvas.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
@@ -68,26 +68,56 @@ Component(require('../q-kit/frame.js')({
       const ask = JSON.stringify([q.q, q.multi, q.options]);
       const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
+      if (ask !== this.ask && this.data.plain) this.setData({ plain: false, backup: [] });
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
+      const turn = this.turn;
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
       const up = Math.max(0, top - SKY);
       this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '' }, () => {
-        if (this.key !== key) return;
-        pick(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); }).catch(() => dead(this));
+        if (this.turn !== turn) return;
+        const gl = this.data.gl;
+        query(this, gl ? '.qi__cv--gl' : '.qi__cv--2d').then(canvas => {
+          if (this.turn !== turn) return;
+          if (!canvas && gl) return this.setData({ gl: false }, () => this.open());
+          if (!canvas) return this.triggerEvent('dead');
+          this._canvasNode = canvas;
+          this.start(canvas, top, up);
+        }).catch(() => {
+          if (this.turn === turn) this.triggerEvent('dead');
+        });
       });
     },
+    cover(why, missing) {
+      const R = this.r.m.home();
+      const options = this.data.data.options;
+      imageFault(why);
+      this.setData({ plain: true, backup: R.map((r, i) => ({
+        id: options[i].id, src: !missing || missing[i] ? options[i].img : '',
+        text: options[i].alt || options[i].label || '第 ' + (i + 1) + ' 张',
+        box: `left:${r.x-r.w}px;top:${this.top+r.y-r.h}px;width:${2*r.w}px;height:${2*r.h}px`,
+      })) });
+    },
+    imageError() { console.warn('[q-image] native-error'); },
     start(canvas, top, up) {
       const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const H = foot(a) - top;
       const st = stage(canvas, { w: a.w, h: H + up, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
-      const flat = () => { this.close(true); this.setData({ gl: false }, () => this.open()); };
+      const flat = (why) => {
+        if (this.r) this.cover(why);
+        else imageFault(why);
+        if (!gl) { if (!this.r) this.triggerEvent('dead'); return; }
+        this.close(true);
+        this.setData({ gl: false }, () => this.open());
+      };
       this.top = top;
       this.st = st;
-      this.tick = canvasClock(canvas);
+      this.tick = canvasClock(canvas, !gl);
       this.clk = Clock({ clock: this.tick, reduced });
-      if (gl && !st.gl) { flat(); return; }
+      if (gl && !st.gl) { flat('context'); return; }
+      // 和画布的 RAF 分开走。空画布也会报到，等整题有图的那一帧才撤普通图。
+      let watch = this.tick.later?.(800, () => this.cover('pending'));
       try {
         this.r = open({
           st, clock: this.clk, look, pal, dice, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, floor: a.bottom - 78 - top, room: a.h - 228, flat,
@@ -99,9 +129,18 @@ Component(require('../q-kit/frame.js')({
           feel: (name) => { if (name === 'wrong') this.triggerEvent('feel', { name, box: this.box() }); else this.fireFeel(name); },   // 「错」带上图排到多低：减弱动态的宠物这一刻就来，不等那一圈坏完
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           step: (n) => this.triggerEvent('step', { n, total: 1 }),
-          loaded: (d) => this.rows(d),
+          loaded: (d) => {
+            this.rows(d);
+            watch?.();
+            watch = this.tick.later?.(650, () => flat('raf'));
+          },
+          painted: (plain) => {
+            watch?.();
+            if (plain.some(Boolean)) this.cover('missing', plain);
+            else if (this.data.plain) this.setData({ plain: false, backup: [] });
+          },
         });
-      } catch (_) { if (gl) flat(); return; }   // 着色器没编过
+      } catch (_) { watch?.(); flat('init'); return; }   // 着色器没编过
       const r = this.data.receipt || {};
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       const at = (id) => q.options.findIndex((x) => x.id === id);
@@ -113,10 +152,17 @@ Component(require('../q-kit/frame.js')({
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
     },
     close(discard = !this.on || !this.data.show || !this.data.data) {
+      this.turn = {};
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
+      const gl = this.st?.gl;
       if (this.st) this.st.free(discard);
+      if (gl && discard) {
+        if (gl.isContextLost?.()) console.info('[q-image] lost');
+        else console.info('[q-image] loss-unconfirmed');
+      }
+      this._canvasNode = null;
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     rows({ R }) {

@@ -9,22 +9,63 @@ const MAX = 1024;   // 一张贴图最长边
 
 // 取一张，故事里先取好的直接拿。没取到给 null
 function take(st, url, job = {}) {
+  if (!url) return Promise.resolve(null);
   const got = ahead.take(url);
-  if (!got) return load(st, url, job);
-  job.quit = got.quit;
-  // 预取交给题后，退出时由题取消，取消不能当作失败再取一次。
-  return got.then((im) => im || (job.dead ? null : load(st, url, job)));
-}
-// 用离屏画布自己的 createImage，画到它上面才稳
-function load(st, url, job) {
-  const pad = st.make2d(1, 1);
-  if (!pad || typeof pad.canvas.createImage !== 'function') return st.image(url).catch(() => null);
-  return new Promise((ok) => {
-    const im = pad.canvas.createImage();
-    im.onload = () => ok(im);
-    job.quit = im.onerror = () => { freeImage(im); ok(null); };
-    im.src = url;
-  });
+  // 首次 Image.src 把下载、解码合在一起。重试远程图时分开记，日志不带地址。
+  function attempt(retry) {
+    return new Promise(resolve => {
+      let done = false, cancel, phase = got && !retry ? 'ahead' : 'src';
+      const finish = (im, why) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (why && !job.dead) {
+          if (phase === 'download') console.warn('[q-image] download');
+          else if (phase === 'decode') console.warn('[q-image] decode');
+          else if (phase === 'ahead') console.warn('[q-image] ahead');
+          else console.warn('[q-image] src');
+          if (why === 'timeout') console.warn('[q-image] timeout');
+          if (retry) console.warn('[q-image] failed');
+          else console.warn('[q-image] retry');
+        }
+        if (!im) cancel?.();
+        resolve(im);
+      };
+      const timer = setTimeout(() => finish(null, 'timeout'), retry ? 5500 : 1300);
+      job.quit = () => finish(null);
+      const accept = im => {
+        if (im?.width && im.height && !done) finish(im);
+        else { freeImage(im); fail(); }
+      };
+      const fail = () => finish(null, 'error');
+      function load(src) {
+        if (done) return;
+        try {
+          const pad = st.source || (st.source = st.make2d(1, 1));
+          if (!pad?.canvas.createImage) { st.image(src).then(accept, fail); return; }
+          const im = pad.canvas.createImage();
+          cancel = () => freeImage(im);
+          im.onload = () => accept(im);
+          im.onerror = fail;
+          im.src = src;
+        } catch (_) { fail(); }
+      }
+      if (got && !retry) { cancel = got.quit; got.then(accept, fail); }
+      else if (retry && /^https:\/\//.test(url) && typeof wx !== 'undefined' && wx.downloadFile) {
+        phase = 'download';
+        let task;
+        try {
+          task = wx.downloadFile({ url, fail, success(r) {
+            if (r.statusCode !== 200 || !r.tempFilePath) return fail();
+            phase = 'decode';
+            load(r.tempFilePath);
+          } });
+        } catch (_) { fail(); }
+        if (phase === 'download') cancel = () => task?.abort?.();
+      } else load(url);
+    });
+  }
+  return attempt(false).then(im => im || (job.dead ? null : attempt(true)));
 }
 // 摆的时候用的宽比高：太长太扁的收一收
 const ratio = (im) => clamp((im.width / im.height - 0.45) / 1.75) * 1.75 + 0.45;

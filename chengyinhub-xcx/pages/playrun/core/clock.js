@@ -51,10 +51,10 @@ function build(now, raf, caf, canvas) {
 }
 
 // 真机：用画布自己的 requestAnimationFrame；没有画布时退回 16ms 定时器。later 用单个 setTimeout 等到点，不占帧
-function canvasClock(canvas) {
+function canvasClock(canvas, timer) {
   if (canvas) DREW.delete(canvas); // 常驻节点不能拿上一题的帧报到
   const t0 = Date.now();
-  const has = canvas && typeof canvas.requestAnimationFrame === 'function';
+  const has = !timer && canvas && typeof canvas.requestAnimationFrame === 'function';
   const clk = build(
     () => Date.now() - t0,
     has ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16),

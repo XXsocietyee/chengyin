@@ -5,7 +5,7 @@ const { program, quad, tex, uniforms } = require('./gl.js');
 const { offscreen } = require('./stage.js');
 const pen = require('./pen.js');
 const { NEON } = require('./colors.js');
-const { VS, COM, FS } = require('./mat-glsl.js');
+const { VS, COM, FS } = require('./mat-glsl-packed.js');
 
 const FONT = 'CyMaShan,STKaiti,serif';   // 毛笔字，名字同 skins 的 brush
 

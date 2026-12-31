@@ -15,7 +15,7 @@ let reader = false;
 global.wx = { checkIsOpenAccessibility: (o) => o.success({ open: reader }) };
 global.Behavior = (d) => d;
 global.Component = (d) => { def = d; };
-swap('pages/playrun/core/canvas.js', { pickCanvas: () => Promise.resolve({ canvas: {} }) });
+swap('utils/quiz-canvas.js', { query: () => Promise.resolve({}) });
 swap('pages/playrun/core/clock.js', { canvasClock: () => ({ free() {} }) });
 let gl = true;
 swap('pages/playrun/components/q-kit/stage.js', { stage: (_, o) => ({ gl: o.type === 'webgl' && gl ? {} : null, ctx: {}, dpr: 2, free() {} }) });
