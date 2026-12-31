@@ -26,6 +26,11 @@ module.exports = (d, own, loose) => {
       };
     }
   }
+  // 题壳先收到成品图，节点还在树上时就停帧、取消贴图并释放。
+  // 系统直接拆页仍走同一条清理路径，二次调用不会碰旧节点。
+  d.methods.retireCanvas = function () {
+    if (!this.data.frame) d.lifetimes.detached.call(this);
+  };
   return d;
 };
 

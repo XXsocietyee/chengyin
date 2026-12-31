@@ -50,12 +50,18 @@ Component({
     run() { if (this._on) this._build(); this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._stage = null; this._drop(); } },
+  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this.retireCanvas(); } },
   pageLifetimes: {
     show() { this._hid = false; this.avoid(); if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._halt(); if (this._core) this._core.pause(); },
     resize() { this._measure(); }
   },
   methods: {
+    retireCanvas() {
+      if (!this._on) return;
+      this._on = false;
+      this._stage = null;
+      this._drop();
+    },
     /* 恢复球和故事复用同一块画布。球场保留碰撞和动作，不带角落的收起状态、纸条和按钮。 */
     _onBall() { const s = this._stage; return !!(s && s.data.d && s.data.d['run-ball']); },
     _build() {

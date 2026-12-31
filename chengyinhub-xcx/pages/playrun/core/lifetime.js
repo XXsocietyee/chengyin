@@ -30,4 +30,32 @@ function forget(owner) {
   owner._canvasNode = null;
 }
 
-module.exports = { pending, invalidate, forget };
+// 只在节点仍挂着时排帧。失焦时 canvas RAF 可能停发，沿用题壳的时钟补拍。
+// 取消和正常完成都清空回调，原生层迟来的 RAF 不会再持有组件。
+function afterFrames(clock, canvas, count, done) {
+  let stop, raf, id;
+  let ticket;
+  const drop = () => {
+    if (stop) stop();
+    if (raf && id != null && raf.caf) raf.caf(id);
+    stop = id = null;
+  };
+  const end = () => {
+    ticket.finish = null;
+    drop();
+    if (raf) raf.free();
+  };
+  if (canvas && clock.frames) raf = clock.frames(canvas);
+  const next = () => {
+    drop();
+    if (!count--) { end(); done(); return; }
+    ticket = { finish: next };
+    const tick = relay(ticket);
+    if (raf) id = raf.raf(tick);
+    stop = clock.after(raf ? 48 : 16, tick);
+  };
+  next();
+  return end;
+}
+
+module.exports = { pending, invalidate, forget, afterFrames };
