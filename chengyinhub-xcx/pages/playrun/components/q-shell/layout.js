@@ -50,10 +50,11 @@ function area(f, qh, kind, dice) {
 }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: f.wholeTop, bottom: f.bottom, dpr: f.dpr });
+const dense = q => q && q.kind === 'match' && Math.max(q.left?.length || 0, q.right?.length || 0) >= 4;
 // 正误气泡和确认键共用题面下沿。拼字盘在自己的布局里预留气泡。
 function under(a, f, q) {
   if (!q || !(q.multi || q.kind === 'table' || q.modern && q.kind !== 'story')) return a;
-  const gap = q.modern && q.kind !== 'spell' && q.kind !== 'table' ? require('../q-spell/model.js').clearance(f.h) : 14;
+  const gap = q.modern && dense(q) ? 42 : q.modern && q.kind !== 'spell' && q.kind !== 'table' ? require('../q-spell/model.js').clearance(f.h) : 14;
   return Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - gap) });
 }
 const base = (f, qh) => Math.ceil(f.qTop + Math.min(qh, f.qMax) - 0.01);        // 题面底边，网页是往上取整的
@@ -103,7 +104,10 @@ function whole28(ps, max) {
 }
 
 // 答题宠物的脚和气泡都在按钮上方，留出跳起、转身和两行话的位置。
-function buddy(f) {
+function buddy(f, q) {
+  // 四行以上的配对优先留足行高，气泡在按钮上方单行翻页。
+  if (dense(q)) return { by: .4, right: 22, bottom: f.h - f.goTop + 3,
+    bub: { high: 30, right: 150, bottom: 16, size: 34, max: (f.w - 110) / .4, pad: [9, 20] } };
   const small = f.h < 620, by = small ? 0.58 : 0.72;
   return { by, right: 22, bottom: f.h - f.goTop + 12,
     bub: { high: small ? 50 : 60, right: 150, bottom: small ? 24 : 38, size: small ? 23 : 19, max: (f.w - 158) / by, pad: [9, 16] } };

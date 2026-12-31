@@ -423,7 +423,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const modern = this.data.q.modern;
-        const seat = modern ? { ...c, spot: () => ({ ...L.buddy(this._f, kind === 'spell'), slide: { ...c.slide, up: 0, x: 300, ease: 'glide' } }) } : c;
+        const seat = modern ? { ...c, spot: () => ({ ...L.buddy(this._f, this.data.q), slide: { ...c.slide, up: 0, x: 300, ease: 'glide' } }) } : c;
         const a = cue.bad(seat, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintLeft != null ? p.data.hintLeft : (p.data || {}).hintOn });
         if (!a) return;
         this._tip(a.tip); delete a.tip;

@@ -97,3 +97,21 @@ test('320 圆点题不能把气泡高度扣两次，提示和错答都要露全�
   g.update({ hints: ['仔细看柜台上的标记。'] })
   fits()
 })
+
+test('四行配对保留能放下的原行高，错答翻页时不碰末行或确认键', () => {
+  const { layout } = require('../../../pages/playrun/components/q-match/engine/model')
+  for (const [w,h] of [[320,568], [366,814], [390,844], [430,932]]) {
+    const f = frameAt(w,h), q = { kind: 'match', modern: true, left: Array(4), right: Array(4) }
+    const a = under(area(f,32.4,q.kind),f,q)
+    const board = layout(4,w,a.top,a.bottom)
+    if (w >= 390) assert.equal(board.H, 126)
+    const { by: s, bottom, bub } = buddy(f,q)
+    let text = '它俩好像不熟。'.repeat(5)
+    while (text) {
+      const b = web(text,bub,{ x:w - 22 - 75*s, y:h - bottom - 38*159/508*s,W:w,H:h,s,act:true,safe:34 })
+      assert.ok(h-b.bottom-b.h >= board.y + 4*board.H && h-b.bottom <= f.goTop)
+      assert.ok(b.rest.length < text.length)
+      text = b.rest
+    }
+  }
+})
