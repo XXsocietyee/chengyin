@@ -30,6 +30,7 @@ async function take(kid) {
   align(kid)
   if (!shell.surface) {
     const r = await pickCanvas(shell, '.qs__board')
+    shell._canvasNode = null // 查询附带的绘制标记只给题组件，题壳只留 surface
     if (!r || !shell._ready || shell.data.reset || shell._kid() !== kid) return null
     if (!shell.surface) {
       shell.surface = { canvas: r.canvas }

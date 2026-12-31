@@ -98,6 +98,7 @@ test('告警后不等卸载就能释放常驻画布，随后卸载不重复丢�
   await p.go(2400)
   const kid = p.kid(), node = kid.st.canvas
   p.s.releaseForRestart()
+  assert.ok(p.s._canvasNode !== node, '题壳不能再持有已释放的画布')
   assert.equal(node.width, 1)
   assert.equal(p.gpu.size, 0)
   assert.equal(counts.lost, 1)
