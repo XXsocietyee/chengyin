@@ -1,4 +1,4 @@
-// 按 pages/playkit/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
+// 按 subpackageMember/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // cy-illus 风格 B v2 精致插画(l-iconsB 2026-11-11,业主「both ok」批准)。
 // 下面「原型逐字」一段从 docs/delivery/questo-ui-20261109/proto/icons/icons-b.js(原型分支 claude/questo-ui-brief-20261109)原样拷来,
 // 只去掉两格缩进;改原型就重新拷这一段,别在这里手改图形。

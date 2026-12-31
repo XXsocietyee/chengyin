@@ -12,7 +12,7 @@ const path = require('node:path')
 const copiesGen = require('../../scripts/gen-shared-copies.js')
 const XCX = path.resolve(__dirname, '../..')
 const TOKENS = fs.readFileSync(path.join(XCX, 'pages/play/look-tokens.wxss'), 'utf8')
-const art = require('../../pages/playkit/components/cy-illus/art.js')
+const art = require('../../subpackageMember/components/cy-illus/art.js')
 
 /* xfer-20261207(业主决定 1):配色改用原型 web/src/world/palettes.css,唯一来源是 scripts/gen-look-palettes.js 的 PAL 表
  * (含生成时的对比度修正);这里从生成器取夹具 [bg, ink, mute, a, b],只看 4 × 5 主表。 */
@@ -51,7 +51,7 @@ test('星尘是液态玻璃、末世是磨砂天气玻璃(xfer-20261207 原型 p
 test('玩家页引入外观变量;底座不新增 keyframes、不用 color-mix', () => {
   const idx = fs.readFileSync(path.join(XCX, 'pages/play/index.wxss'), 'utf8')
   assert.ok(/^@import "\.\/nodes-failure\.wxss";\n@import "\.\/look-tokens\.wxss";/.test(idx))
-  const illusCss = fs.readFileSync(path.join(XCX, 'pages/playkit/components/cy-illus/index.wxss'), 'utf8')
+  const illusCss = fs.readFileSync(path.join(XCX, 'subpackageMember/components/cy-illus/index.wxss'), 'utf8')
   for (const css of [TOKENS, illusCss]) {
     assert.doesNotMatch(css, /@keyframes/)
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /color-mix\(/)
@@ -76,7 +76,7 @@ test('cy-illus 插图集与原型同为 25 张,未知名回落线索,章节印�
 // 2026-12-24 减包 size-h:副本改成由 gen-shared-copies 按用到的插画生成 —— 重新生成一遍必须和仓库里的一样,
 // 且每一张用得到的插画,图层 / 时间表 / 样式规则都和规范源一样。
 test('cy-illus 只有一份规范实现;其他分包的副本都登记在案,重新生成一遍和仓库里的一样', () => {
-  const canon = path.join(XCX, 'pages/playkit/components/cy-illus')
+  const canon = path.join(XCX, 'subpackageMember/components/cy-illus')
   const files = ['art.js', 'art-b.js', 'index.js', 'index.json', 'index.wxml', 'index.wxss']
   const copies = []
   ;(function walk(dir) {
@@ -98,7 +98,7 @@ test('cy-illus 只有一份规范实现;其他分包的副本都登记在案,重
 })
 
 test('cy-illus 按名单裁过的副本:宿主用到的每一张(含回落的线索)图层、时间表、样式都和规范源逐项相同', () => {
-  const canonDir = 'pages/playkit/components/cy-illus'
+  const canonDir = 'subpackageMember/components/cy-illus'
   const canon = require(path.join(XCX, canonDir, 'art.js'))
   const canonB = require(path.join(XCX, canonDir, 'art-b.js'))
   const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -108,13 +108,19 @@ test('cy-illus 按名单裁过的副本:宿主用到的每一张(含回落的线
   ]).filter((x) => x[0])
   const canonCss = fs.readFileSync(path.join(XCX, canonDir, 'index.wxss'), 'utf8')
   // 宿主里写到的名字:wxml 的 name="…"、P3 相册分段的 illus: '…'、seats 的 layers('…')
-  const hosts = { subpackageJourney: ['trophy', 'sparkles', 'star', 'envelope'], subpackageP3: ['badge', 'stamp', 'gem'] }
+  const hosts = { 'pages/playkit': ['clue', 'key', 'success', 'sparkles'], subpackageJourney: ['trophy', 'sparkles', 'star', 'envelope'], subpackageP3: ['badge', 'stamp', 'gem'] }
   const read = (dir) => fs.readdirSync(path.join(XCX, dir), { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && /\.(js|wxml)$/.test(e.name) && !path.join(e.parentPath, e.name).includes('cy-illus'))
     .map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n')
   for (const [pkg, names] of Object.entries(hosts)) {
-    const src = read(pkg)
-    const seen = new Set([...src.matchAll(/<cy-illus\b[^>]*?\bname="([^"{]+)"/g), ...src.matchAll(/\billus:\s*'([\w-]+)'/g), ...src.matchAll(/\billus\.layers\('([\w-]+)'\)/g)].map((m) => m[1]))
+    const src = pkg === 'pages/playkit' ? read(pkg) + read('pages/play') : read(pkg)
+    const tags = src.match(/<cy-illus\b[^>]*>/g) || []
+    const seen = new Set(tags.map(tag => /\bname="([^"]+)"/.exec(tag)?.[1] || 'clue').filter(n => !n.startsWith('{{')))
+    if (pkg === 'pages/playkit') {
+      assert.deepEqual(Object.keys(require('../../pages/playkit/components/cy-illus/art-b.js').NAMES).sort(), [...names].sort())
+    } else {
+      for (const m of src.matchAll(/(?:\billus:\s*|\billus\.layers\()'([\w-]+)'/g)) seen.add(m[1])
+    }
     assert.deepEqual([...seen].sort(), [...names].sort(), pkg + ' 用到的插画变了:先改 shared-copies.json 的名单')
     // 名字不是写死的只有 P3 相册那一处(取自上面的 illus: 表);多出别的动态名字要重新核
     const dynamic = [...src.matchAll(/<cy-illus\b[^>]*?\bname="(\{\{[^"]+)"/g)].map((m) => m[1])
@@ -133,7 +139,7 @@ test('cy-illus 按名单裁过的副本:宿主用到的每一张(含回落的线
 test('cy-illus 组件:进场后加 is-on,减少动态效果直接终态且不起计时器', () => {
   let def
   global.Component = (d) => { def = d }
-  const modPath = require.resolve('../../pages/playkit/components/cy-illus/index.js')
+  const modPath = require.resolve('../../subpackageMember/components/cy-illus/index.js')
   delete require.cache[modPath]
   require(modPath)
   delete global.Component

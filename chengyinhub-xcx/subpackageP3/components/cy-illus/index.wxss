@@ -1,4 +1,4 @@
-/* 按 pages/playkit/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write */
+/* 按 subpackageMember/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write */
 /* cy-illus 风格 B:只动 transform / opacity / clip-path(不新增 keyframes)。D-118 起 25 枚全部走这一套,旧 .il 画法的样式已删。 */
 /* ===== 风格 B v2 精致插画(l-iconsB,proto/icons icons-b.js + icons.css .ib--*)=====
    每层是一张 120×120 画布的图,transform-origin / translate 的百分比 = 原型 px ÷ 1.2。

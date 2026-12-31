@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const kitCard = require('../../pages/play/utils/story-kit-card.js')
 const pops = require('../../pages/play/utils/play-stage-pops.js')
 const { buildGateFlip } = require('../../pages/play/utils/chapter-flip-data.js')
-const art = require('../../pages/playkit/components/cy-illus/art.js')
+const art = require('../../subpackageMember/components/cy-illus/art.js')
 
 const cards = [{ id: 1, title: '邮局旧址', cover: 'https://x/a.jpg,https://x/a2.jpg' }, { id: 2, title: '老书店', cover: 'https://x/b.jpg', nodeCount: 2 }]
 const nodes = [{ nodeId: 11, chapterId: 1, done: true, puzzleScore: 80 }, { nodeId: 21, chapterId: 2, done: false, name: '老书店' }]

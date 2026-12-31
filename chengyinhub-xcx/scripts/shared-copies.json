@@ -3,7 +3,7 @@
   "families": [
     {
       "name": "cy-illus",
-      "source": "pages/playkit/components/cy-illus",
+      "source": "subpackageMember/components/cy-illus",
       "files": [
         "art.js",
         "art-b.js",
@@ -14,11 +14,80 @@
       ],
       "rebaseRelativeRequires": true,
       "copies": [
-        "subpackageMember/components/cy-illus",
+        "pages/playkit/components/cy-illus",
         "subpackageP3/components/cy-illus",
         "subpackageJourney/components/cy-illus"
       ],
       "trim": {
+        "pages/playkit/components/cy-illus": {
+          "art-b.js": {
+            "keys": {
+              "D": [
+                "clue",
+                "key",
+                "success"
+              ],
+              "NAMES": [
+                "clue",
+                "key",
+                "success"
+              ],
+              "D2": [
+                "sparkles"
+              ],
+              "NAMES2": [
+                "sparkles"
+              ],
+              "SPLIT": [
+                "clue",
+                "key",
+                "success"
+              ],
+              "MOTION": [
+                "clue",
+                "key",
+                "success"
+              ]
+            },
+            "items": {
+              "LIST": [
+                "clue",
+                "key",
+                "success"
+              ]
+            },
+            "exports": [
+              "NAMES",
+              "has",
+              "split",
+              "MOTION"
+            ]
+          },
+          "art.js": {
+            "items": {
+              "ORDER": [
+                "clue",
+                "key",
+                "success",
+                "sparkles"
+              ]
+            },
+            "exports": [
+              "layers"
+            ]
+          },
+          "index.wxss": {
+            "names": {
+              "prefix": "ib--",
+              "keep": [
+                "clue",
+                "key",
+                "success",
+                "sparkles"
+              ]
+            }
+          }
+        },
         "subpackageP3/components/cy-illus": {
           "art-b.js": {
             "keys": {
@@ -770,7 +839,8 @@
         "components/run-die/engine/view.js",
         "components/run-duel/engine/thud.js",
         "components/run-pet/pets.js",
-        "components/run-pet/clips.js", "components/run-pet/store.js",
+        "components/run-pet/clips.js",
+        "components/run-pet/store.js",
         "core/canvas.js",
         "core/gl.js",
         "core/inflate.js",

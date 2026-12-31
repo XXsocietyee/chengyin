@@ -1,4 +1,4 @@
-// 按 pages/playkit/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
+// 按 subpackageMember/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // cy-illus 插图集(2026-11-10 launch 底座 qx-base)。
 // 逐字移植自 docs/delivery/questo-ui-20261109/proto/game/icons.js(业主批准的原型):
 // 两层 —— 底层白色有机形(blob),上层粗黑描边 + 白填充 + 柠檬绿点缀的手绘物件(figure)。全部原创 SVG。
