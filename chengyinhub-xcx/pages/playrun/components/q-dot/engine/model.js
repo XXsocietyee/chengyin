@@ -76,11 +76,7 @@ function Dot(o) {
     g.RH = v[0];
     g.r = lim ? snug(n, v[0], v[1], lim) : v[1];
     g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
-    if (S.card && g.many && g.said !== undefined) {
-      // 答错后，最下排圆给宠物和话留位置，点击仍用同一套圆心。
-      const floor = g.H - (o.foot || 0) - (o.small ? 110 : 94);
-      g.C = Math.min(g.C, floor - Math.cos(PI / n) * g.RH - g.r);
-    }
+    // 新题壳已在 foot 里留出气泡与确认键，答错时不再把整组圆往上推。
     // 圆收小了字不跟着缩：还按原来那么大的圆排，四角真碰到圆边的才按收小的排
     const put = (q, z) => {
       const f = inside(S, q.t, v[1] * 1.46, v[1] * 1.2, z, 9.5);
@@ -118,7 +114,7 @@ function Dot(o) {
   function arrange(say, dot, keep) {
     const rot = Object.assign({}, g.rot);
     let l;
-    for (let k = 1; k > 0.7; k -= 0.07) { ring(k); l = lay(say, dot); if (l.over < 1) break; }
+    for (let k = 1; k > (S.card && o.small ? 0.6 : 0.7); k -= 0.07) { ring(k); l = lay(say, dot); if (l.over < 1) break; }
     if (keep) g.rot = rot;
     return l;
   }

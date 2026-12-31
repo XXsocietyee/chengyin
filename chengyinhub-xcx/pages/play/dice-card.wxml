@@ -37,11 +37,11 @@
       </view>
       <view class="dc-row {{m.place ? 'dc-head' : ''}}">
         <!-- 角宠按 .dc-live .dc-field 避让整张图和站名。 -->
-        <view class="dc-copy{{!m.place && !m.lead && !m.done && m.name.length > 14 ? ' dc-long' : ''}} {{m.picture ? 'dc-illustrated' : ''}} {{m.shortTitle || m.picture.narrow ? 'dc-short' : ''}} {{(m.place || m.lead) && !m.done && !past ? 'dc-field' : ''}}">
+        <view class="dc-copy{{!m.place && !m.lead && m.name.length > (m.done ? 8 : 14) ? ' dc-long' : ''}} {{m.picture ? 'dc-illustrated' : ''}} {{m.shortTitle || m.picture.narrow ? 'dc-short' : ''}} {{(m.place || m.lead) && !m.done && !past ? 'dc-field' : ''}}">
           <view wx:if="{{(m.place || m.lead) && !m.done && !past}}" class="dc-slot" style="{{reducedMotion ? 'transition:none' : ''}}">
             <image wx:if="{{m.picture.src && !m.done && !past}}" class="dc-picture" data-src="{{m.picture.src}}" data-nodeid="{{m.id}}" binderror="onStationImageError" src="{{m.picture.src}}" mode="scaleToFill" style="{{reducedMotion ? 'animation:none' : ''}}" aria-label="地点地图，© OpenStreetMap 贡献者" />
           </view>
-          <text class="dc-title" max-lines="{{m.done || m.shortTitle || m.picture.narrow ? 1 : (!m.place && !m.lead ? 3 : 2)}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>
+          <text class="dc-title" max-lines="{{!m.place && !m.lead && m.name.length > (m.done ? 8 : 14) ? 3 : m.done || m.shortTitle || m.picture.narrow ? 1 : 2}}" overflow="ellipsis">{{m.mapTitle || m.name}}</text>
           <text wx:if="{{m.place && !m.done && !m.lead && !past && busy === 'late'}}" class="dc-sub">没确认到站</text>
           <text wx:elif="{{m.addr && !m.mapTitle}}" class="dc-sub" max-lines="2" overflow="ellipsis">{{m.addr}}</text>
           <view wx:if="{{m.line}}" class="dc-result dc-pair">

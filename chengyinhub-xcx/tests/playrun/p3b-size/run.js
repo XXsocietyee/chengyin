@@ -46,9 +46,13 @@ async function shot(page, name, required, controls = required) {
       if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
         bad.push(['遮挡', a.top, a.bottom, b.top, b.bottom])
     }
-    if (name === 'station') {
+    if (name === 'station' || name === 'done') {
       const title = document.querySelector('.dc-title')
-      if (title.scrollHeight > title.clientHeight + 1) bad.push(['站名截断', title.scrollHeight, title.clientHeight])
+      if (title.scrollHeight > title.clientHeight + 1 || title.scrollWidth > title.clientWidth + 1) bad.push(['站名截断', title.scrollHeight, title.clientHeight])
+    }
+    if (name === 'items' && document.querySelector('.sh--cyber')) {
+      const sheet = getComputedStyle(document.querySelector('.sh--cyber'))
+      if (sheet.boxShadow.includes('inset') || !sheet.backgroundImage.includes('linear-gradient')) bad.push('背包硬线')
     }
     if (name === 'notice') {
       avoid(rect('.notice'), rect('.chh__t'))
@@ -63,6 +67,11 @@ async function shot(page, name, required, controls = required) {
     if (/^spell-(open|hint)$/.test(name)) {
       const stem = document.querySelector('.qs__q')
       if (stem.scrollHeight > stem.clientHeight + 1) bad.push(['拼字截字', stem.scrollHeight, stem.clientHeight])
+    }
+    if (/^choice-(open|hint|wrong)$/.test(name) && SHOT.live.s.data.kind === 'choice-dot') {
+      const g = SHOT.live.kid().scene.g
+      const top = Math.min(...g.live().map(q => { const [,y,r] = g.pos(q); return y - r }))
+      if (top < g.top + g.lay.q.h) bad.push(['圆点盖题干', top, g.top + g.lay.q.h])
     }
     if (name.endsWith('-wrong') || name.endsWith('-right')) {
       const s = SHOT.live.s.data, bubble = document.querySelector('.rp__say')

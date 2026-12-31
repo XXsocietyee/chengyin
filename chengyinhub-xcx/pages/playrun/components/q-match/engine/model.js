@@ -449,7 +449,7 @@ function createModel(o) {
       }
     }
     const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) || (big && nud && nud.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
-    const wa = g.fin && !s.done ? 0 : s.bad && g.al === 1 ? 0.9 : g.al;     // 多出来的，左边全连上以后自己淡掉
+    const wa = g.fin && !s.done ? 0 : s.bad && g.al === 1 ? (draft ? 0.9 : 0.45) : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
     s.al = g.al < 1 || (rm && g.fin) ? wa : s.al + (wa - s.al) * Math.min(1, dt * 7);

@@ -132,7 +132,9 @@ async function story({ browser, look, w, h, shot, check, states }) {
       const rect = await p.locator('.stop-line__done,.dc-result').first().boundingBox()
       assert.ok(rect?.height > 0 && rect.width > 0)
       const clearance = require('../../../pages/playrun/components/run-pet/clearance')
-      done = { rect, style: clearance([[{ ...rect, left: rect.x, right: rect.x + rect.width, top: rect.y, bottom: rect.y + rect.height }]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 }) }
+      const rows = await p.locator('.dc-done .dc-title,.dc-done .dc-result,.stop-line__done').evaluateAll(es => es.map(e => e.getBoundingClientRect().toJSON()))
+      assert.ok(rows.length >= 2)
+      done = { rect, style: clearance([rows], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 }) }
       for (const top of [h - 136, h - 78]) {
         const row = { ...rect, left: rect.x, right: rect.x + rect.width, top, bottom: top + rect.height }
         const style = clearance([[row]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 })

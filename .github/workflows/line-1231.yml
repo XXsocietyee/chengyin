@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        part: [play430, book, story, quiz320, quiz366, quiz430, play366, play320]
+        part: [story, quiz320, play430, book, quiz366, quiz430, play366, play320]
         look: [survival, cyber]
     env:
       TZ: Asia/Shanghai
@@ -64,7 +64,7 @@ jobs:
           node - <<'JS'
           const fs = require('node:fs')
           const { discover, slice } = require('./ci/playrun-manifest')
-          const rows = discover().filter(r => r.browser && /\/(access-1228|bubble|cmp-image|cmp-spell|fin-gap|fly-film|guard|last-roll|lead|m5-2|m7-b|map-seam|overlap-1228|q-edge|q-quick|screens-r8|shut-seam|story-loading|story-open|story-paper)\//.test(r.file))
+          const rows = discover().filter(r => r.browser && /\/(access-1228|bubble|cmp-image|cmp-spell|fin-gap|fly-film|guard|last-roll|lead|m5-2|m7-b|map-seam|measure|overlap-1228|q-edge|q-quick|review2|screens-r8|shut-seam|story-loading|story-open|story-paper|v-1)\//.test(r.file))
           const files = slice(rows, { kind: 'browser', shard: ${{ strategy.job-index }} + 1, of: ${{ strategy.job-total }} })
           if (!files.length) throw new Error("空分片")
           console.log(files)

@@ -69,3 +69,31 @@ test('整题配对错后，右侧三条仍可读', () => {
     for (const s of m.g.S) assert.ok(s.al >= .8, mat + ' ' + s.al)
   }
 })
+
+test('320 圆点题不能把气泡高度扣两次，提示和错答都要露全题干', () => {
+  const { Dot } = require('../../../pages/playrun/components/q-dot/engine/model')
+  const { pack } = require('../../../pages/playrun/components/q-kit/pack')
+  const { colors } = require('../../../pages/playrun/components/q-kit/colors')
+  const { whole } = require('../../../pages/playrun/components/q-shell/layout')
+  const f = frameAt(320, 568), k = f.w / 390
+  const data = { modern: true, multi: 'one', kind: 'choice', q: '柜台上少了哪一件？看一眼柜台',
+    options: ['钢笔', '铜铃', '怀表'].map((label, i) => ({ id: String(i), label })) }
+  const a = under(whole(f), f, data)
+  const S = pack(colors('survival', 'default', true), 'survival', 2)
+  S.card = true
+  S.mc = { measureText(t) { return { width: Array.from(t).length * Number(/([\d.]+)px/.exec(this.font)[1]) } } }
+  const g = Dot({ S, data, small: true, again: true, reduced: true, H: f.h/k, top: a.top/k, foot: (f.h-a.bottom)/k, edge: 6/k })
+  const fits = () => {
+    const dots = g.live().map(g.pos)
+    assert.ok(g.top + g.lay.q.h <= Math.min(...dots.map(([,y,r]) => y-r)), '圆点盖题干')
+    assert.ok(Math.max(...dots.map(([,y,r]) => y+r))*k <= a.bottom, '圆点进了气泡区')
+  }
+  g.tap(0)
+  g.many.submit()
+  g.receipt({ seq: 1, all: false, text: '铃还在' }, 'play')
+  for (let i = 0; i < 120; i++) g.step(1/60)
+  assert.equal(g.said, '铃还在')
+  fits()
+  g.update({ hints: ['仔细看柜台上的标记。'] })
+  fits()
+})
