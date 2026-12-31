@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.vo.PublicTopicListVO;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.common.utils.PinyinUtils;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -17,6 +18,12 @@ import static org.mockito.Mockito.*;
 
 /** QA-223:拉丁字母关键词的匹配规则(纯内存,不连库)。真 SQL/分页见 PublicTopicLatinSearchMyBatisTest。 */
 class TopicLatinSearchTest {
+
+    @BeforeEach
+    void resetPagination() {
+        // 模拟 Mapper 不经过分页拦截器，每个用例从未分页的请求开始。
+        com.github.pagehelper.PageHelper.clearPage();
+    }
 
     @Test
     void latinQueryNormalizesCaseSpacesAndApostrophesAndRejectsEverythingElse() {

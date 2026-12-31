@@ -17,6 +17,7 @@ import com.chengyinhub.business.service.IWxContentSecurityService;
 import com.chengyinhub.business.service.impl.CreativeSquareCommunityPolicyServiceImpl;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.github.pagehelper.PageHelper;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -43,6 +44,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ApiCreativeSquareReadModelBudgetTest {
+
+    @AfterEach
+    void clearRequestState() {
+        PageHelper.clearPage();
+        RequestContextHolder.resetRequestAttributes();
+    }
 
     private static class StubController extends ApiCreativeSquareController {
         private final Long memberId;
