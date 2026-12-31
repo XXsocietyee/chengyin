@@ -295,7 +295,7 @@ Component({
     _snapshot() {
       if (!this._draft || this._back || this._ph !== 'play') return;
       const kid = this._kid();
-      if (kid && kid.save) this._draft.save(kid.save(true));
+      if (kid && kid.save) return this._draft.save(kid.save(true));
     },
     _changed() {
       if (this._draft && this._ph === 'play') this._later('draft', 0, () => this._snapshot());

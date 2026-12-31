@@ -5,6 +5,7 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
 const { penX: page } = require('../components/q-story/engine/model.js')
+const viewStall = require('./view-stall.js')
 const ahead = require('../components/q-image/engine/ahead.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
@@ -57,7 +58,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   },
   /** 这一站答完了：下一站要是照片题，趁读回复先取 */
   _quizPicsNext(id) { const L = this.data.nodes || [], at = L.findIndex((n) => str(n.nodeId) === id); this._quizPics(L.slice(at + 1).find((n) => !n.done)) },
-  _quizQuit() { ahead.stop() },
+  _quizQuit() { this._stopViewCheck?.(); ahead.stop() },
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
@@ -160,6 +161,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */
   _quizWatch(q) {
+    viewStall.check(this, q, resume)
     clearTimeout(this._quizW)
     const look = () => {
       if (this._quizNow !== q || q.up || this._playDisposed) return
@@ -197,10 +199,12 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!q || q.done) return
     const p = Object.assign({}, patch)
     if ('hintOn' in p) p.hintLeft = !!this._quizHintRow()
+    const right = this.renderer === 'skyline' && q.sent && p.kit && !passed(q.kit) && passed(p.kit)
     if (p.kit) { q.kit = p.kit; p.kit = this._quizFeed(q, p.kit); this._quizLay(q); this._quizSend(q) }
     if (!q.sent) return
-    if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped(); return }
-    this.setData(Object.keys(p).reduce((a, k) => { a['quiz.data.' + k] = p[k]; return a }, {}))
+    if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped() }
+    else this.setData(Object.keys(p).reduce((a, k) => { a['quiz.data.' + k] = p[k]; return a }, {}))
+    if (right) viewStall.check(this, q, resume)
   },
   /** 交题没交出去：页面只在 playKit.kit 上加了次数，也要让外壳知道。
    same：断网根本没发，或者 advanced-game 手里还是原来那一份（同一个编号，服务器只算一次），外壳才自己再发一回；别的认不准，等玩家点。
@@ -241,6 +245,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     clearTimeout(this._quizW)
     if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
+    viewStall.check(this, q, resume)
     if (q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
     this._quizW = setTimeout(() => this._quizFolded(q), FOLD_MS)
     return true
@@ -264,6 +269,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (hi >= lo) this._quizZ = setTimeout(() => this.setData({ 'quiz.lo': 1, 'quiz.hi': 0 }), ms)
     this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': lo, 'quiz.hi': hi, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId && l.top == null) this._quizMark(l, TRIES) })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
     if (this._landGo) this._landGo()
+    viewStall.check(this, q, resume)
     this._quizUnder(q, landed)
     clearTimeout(this._quizF)
     this._quizF = setTimeout(() => {

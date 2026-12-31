@@ -57,14 +57,15 @@ function read(scope) {
   return pendingPos[key] ? Object.assign({}, value, { pos: pendingPos[key] }) : value;
 }
 
-function write(key, runId, fields) {
-  const merged = Object.assign(readStored(key, runId), fields, runId ? { runId } : {});
+function write(key, runId, fields, stored = readStored(key, runId)) {
+  const merged = Object.assign(stored, fields, runId ? { runId } : {});
   if (pendingPos[key] && !('pos' in fields)) merged.pos = pendingPos[key];
+  try { wx.setStorageSync(key, merged); } catch (e) { return false; }
   delete pendingPos[key];
   clearTimeout(posTimers[key]); delete posTimers[key];
   if (chapter) chapter = {};
-  try { wx.setStorageSync(key, merged); } catch (e) { /* 存不上就算了 */ }
   prune(key);
+  return true;
 }
 
 /** L02-106: 换了新一局,同一账号同一路线上一局留下的续玩键清掉(只清一次)。 */
@@ -96,6 +97,18 @@ function patch(scope, fields) {
   write(key, runId, fields);
 }
 
+// 自救不能把读盘失败当成空记录，否则会丢掉未确认的开题和到站。
+function checkpoint(scope, nodeId, reopen) {
+  const key = keyOf(scope), runId = runIdOf(scope), now = Date.now();
+  if (!key || !nodeId) return false;
+  let saved;
+  try { saved = wx.getStorageSync(key) || {}; } catch (_) { return false; }
+  if (typeof saved !== 'object' || (saved.runId && saved.runId !== runId)) return false;
+  const times = (Array.isArray(saved.rescues) ? saved.rescues : []).filter(at => now - at < 600000);
+  const go = reopen && times.length < 2;
+  return write(key, runId, go ? { rescues: times.concat(now), rescueNode: nodeId } : {}, saved) && go;
+}
+
 /** 新一局 / 通关收尾时清掉这一局的续玩状态。 */
 function clear(scope) {
   const key = keyOf(scope);
@@ -118,4 +131,4 @@ function questionKey(scope) {
   return key && key + ':q';
 }
 
-module.exports = { duringChapter, read, patch, clear, draftKey, questionKey };
+module.exports = { duringChapter, read, patch, checkpoint, clear, draftKey, questionKey };

@@ -33,12 +33,13 @@ function open(data, kind, run) {
   try { saved = read().find(r => r.id === id); } catch (_) {}
   function write(state) {
     try {
-      if (session && session.getPlayDraftEpoch() !== epoch) return;
+      if (session && session.getPlayDraftEpoch() !== epoch) return false;
       const rows = read().filter(r => r.id !== id);
       if (state) rows.push({ id, revision, state });
       if (rows.length) wx.setStorageSync(key, rows.slice(-12));
       else wx.removeStorageSync(key);
-    } catch (_) {} // 本机存储不可用也能继续答题
+      return true;
+    } catch (_) { return false; } // 可以继续答题，自救时不能丢稿重开
   }
   if (saved && (saved.revision !== revision || !valid(kind, saved.state))) { write(null); saved = null; }
   let last = saved && JSON.stringify(saved.state);
@@ -54,8 +55,8 @@ function open(data, kind, run) {
           && !Object.keys(state.placed || {}).length) state = null;
       const text = state && JSON.stringify(state);
       if (text === last || (!last && !text)) return;
+      if (!write(state)) return false;
       last = text;
-      write(state);
     },
   };
 }
