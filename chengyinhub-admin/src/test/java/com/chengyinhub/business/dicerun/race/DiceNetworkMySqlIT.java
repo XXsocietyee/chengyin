@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,7 +42,9 @@ class DiceNetworkMySqlIT {
                 @Override public Long getAppUserId() { return phone.member; }
             };
             ReflectionTestUtils.setField(controller, "topicRouteRuntimeService", world.runtime);
-            MockMvc http = MockMvcBuilders.standaloneSetup(controller).build();
+            // 与 application.yml 的 preferred-json-mapper 一致，独立 MockMvc 默认使用 Jackson 3。
+            MockMvc http = MockMvcBuilders.standaloneSetup(controller)
+                    .setMessageConverters(new MappingJackson2HttpMessageConverter()).build();
             Process node = new ProcessBuilder("node", "chengyinhub-xcx/tests/playrun/p2b-net/run-client.js",
                     op, String.valueOf(phone.theme.id), String.valueOf(phone.row().getId()))
                     .directory(RaceWorld.repo().toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
