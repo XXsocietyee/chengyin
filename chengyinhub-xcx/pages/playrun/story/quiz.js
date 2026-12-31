@@ -136,7 +136,10 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       const node = box && box.node
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
-      if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
+      // 列表在量完后可能已卸载。停止惯性滚动失败也要继续开题，否则还没装上绘制超时就锁住了正文。
+      try {
+        if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })
+      } catch (_) { end(false); return }
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
     })
@@ -162,7 +165,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   _quizWatch(q) {
     clearTimeout(this._quizW)
     const look = () => {
-      if (this._quizNow !== q || q.up || this._playDisposed) return
+      if (this._quizNow !== q || q.up || q.fold || this._playDisposed) return
       const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell')
       if (c && c.data && c.data.on === true) {
         if (!q.veil && (q.ink || Date.now() - q.at > 600)) this._quizVeil(q)
@@ -176,7 +179,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
   _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) setTimeout(() => this._quizSeatNow(), 340) },
-  _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
+  _quizUp(q) { if (!q || q.up || q.fold) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
   /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
    只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */
   _quizNet(q) {
@@ -221,7 +224,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (type === 'kitaction') { q.mine = answerOf(q.kit, p.detail, this._quizWord(q)) || q.mine; if (q.moved) this._quizFresh(q).then(() => { if (this._quizNow === q) this.onPlayKitAction({ detail: p }) }); else this.onPlayKitAction({ detail: p }) }
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
-    else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
+    else if (type === 'ink' && !q.fold) { q.ink = true; this._quizVeil(q) }
     else if (type === 'read') { this._quizPicsNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack(true) }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
