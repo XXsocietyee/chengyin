@@ -64,8 +64,6 @@
   color: #111114; /* ds-ok */
 }
 .bg--full .gk__t { text-align: left; padding: 0; color: #111114; margin: 8rpx 0 24rpx; } /* ds-ok */
-/* 连线后棋盘为奖励和宠物上移，标题让出返回键。 */
-.bg--full.bg--reward .gk__t { margin-left: 88rpx; }
 .bg--full .bg { gap: 17rpx; margin: 8rpx 0 27rpx; }
 .bg--full .bg__c {
   width: calc(33.33% - 12rpx);

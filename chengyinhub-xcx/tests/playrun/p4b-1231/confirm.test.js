@@ -64,7 +64,16 @@ test('九宫格连线结果上移到返回行时，标题起点仍在返回键�
   const right = px(nav, /\.cyb--full\.cyb--at\s*\{\s*left:\s*([\d.]+)rpx/) + px(nav, /\.cyb\s*\{[^}]*?width:\s*(\d+)rpx/)
   assert.ok(right > 0)
   const inset = px(css, /\.gk\.bg--full\s*\{[^}]*padding:\s*var\([^)]+\) (\d+)rpx/)
-  const extra = px(css, /\.bg--full\.bg--reward \.gk__t\s*\{\s*margin-left:\s*(\d+)rpx/)
-  assert.ok(inset + extra > right, '标题起点 ' + (inset + extra) + 'rpx，返回键右边 ' + right + 'rpx')
-  assert.match(read('playkit-bingo/index.wxml'), /gk {{full && gres \? 'bg--reward' : ''}}/)
+  const env = createEnv({ root })
+  const kit = SHOTS.find(s => s.data?.kit?.type === 'bingo').data.kit
+  const board = env.make('pages/playkit/components/playkit-bingo/index', { ...kit, show: true, filledPositions: [] })
+  try {
+    const title = () => board.find(n => n.at.class === 'gk__t')[0].at.style || ''
+    assert.equal(title(), '')
+    board.props({ filledPositions: [0, 1, 2] })
+    const extra = px(title(), /margin-left:\s*(\d+)rpx/)
+    assert.ok(inset + extra > right, '标题起点 ' + (inset + extra) + 'rpx，返回键右边 ' + right + 'rpx')
+    board.props({ filledPositions: [] })
+    assert.equal(title(), '')
+  } finally { board.destroy() }
 })
