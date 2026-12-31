@@ -37,7 +37,7 @@ function createSheets(o) {
   };
   const drop = e => {
     e.use = null;
-    if (typeof e.cancel === 'function') e.cancel(o.duel && !!e.name);
+    if (typeof e.cancel === 'function') e.cancel();
     e.cancel = null;
     if (!o.take) { e.im.onload = e.im.onerror = null; e.im.src = ''; }
     e.im = null;
