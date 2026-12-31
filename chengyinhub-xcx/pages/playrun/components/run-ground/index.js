@@ -1,3 +1,4 @@
+const { forget } = require('../../core/lifetime.js');
 /* 地面加上站在上面的宠物，整个组件一块画布。方法和 run-pet 一样，见 ../run-pet/API.md；行为在 scene.js，这里只管画布、setData 和手指。
    比 run-pet 多出来的（都可以不用）：
      things([{id, x, near, src, scale, up, rot, layers}])  放东西，会动的部分用 layers，见 things.js；warm([地址]) 先取着
@@ -64,7 +65,7 @@ Component({
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = this._canvasNode = null; this._key = ''; this._off = this._rest = false; this._bare(); },
+    _drop() { forget(this); this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = this._canvasNode = null; this._key = ''; this._off = this._rest = false; this._bare(); },
     _bare() { this._spot = null; if (this.data.line) this.setData({ line: '', lines: [], bye: false }); },
     /* 只是跟着身子挪：Skyline 在渲染层挪，别处只发位置那两样，不把整句再发一遍 */
     _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || d.bye || v.line !== d.line || a.box !== this._box || (v.tag || '') !== d.tag || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },

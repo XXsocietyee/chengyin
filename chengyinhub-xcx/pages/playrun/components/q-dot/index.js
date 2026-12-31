@@ -2,6 +2,7 @@
 const { pick, dead } = require('../q-kit/pick.js');
 const { point, edge } = require('../q-kit/touch.js');
 const { hold } = require('../../core/fonts.js');
+const { invalidate } = require('../../core/lifetime.js');
 const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
@@ -46,7 +47,7 @@ Component(require('../q-kit/frame.js')({
       }).catch(() => dead(this));
     },
     drop() {
-      if (this.scene) this.scene.free();
+      if (this.scene) { invalidate(this.scene); this.scene.free(); }
       this.scene = null;
       if (this.key) { this.key = ''; if (this.ready) this.setData({ alive: false, still: false, lines: [], keys: [], bg: '' }); }
     },
@@ -65,7 +66,7 @@ Component(require('../q-kit/frame.js')({
       setTimeout(() => {
         if (!scene || this.scene !== scene) return;
         const off = scene.still();
-        (off ? save(off) : Promise.resolve('')).then((image) => { if (this.scene === scene) this.triggerEvent('settle', Object.assign({}, x, { image })); });
+        (off ? save(off, scene) : Promise.resolve('')).then((image) => { if (this.scene === scene) this.triggerEvent('settle', Object.assign({}, x, { image })); });
       }, 0);
     },
 

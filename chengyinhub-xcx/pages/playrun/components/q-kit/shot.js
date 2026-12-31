@@ -2,6 +2,8 @@
 // 成品图：把画布里的一块存成图。八种题共用。
 // wx.canvasToTempFilePath 的 x、y、width、height 官方没写清是页面像素还是画布像素，
 // 所以不用它裁：自己把这一块的像素读出来，放进刚好那么大的离屏画布，整张导出。
+const { pending } = require('../../core/lifetime.js');
+const { freeCanvas } = require('../../core/canvas.js');
 const { offscreen } = require('./stage.js');
 
 /** WebGL 读出来是上下颠倒、颜色乘过透明度的，翻正、除回去。纯函数 */
@@ -28,6 +30,7 @@ function upright(px, w, h) {
  * WebGL 的要在 draw 完的同一刻调，隔一帧画面就没了。
  */
 function shot(st, box) {
+  if (!st.canvas) return Promise.resolve('');
   const k = st.dpr;
   const x = Math.max(0, Math.round(box.x * k));
   const y = Math.max(0, Math.round(box.y * k));
@@ -42,21 +45,24 @@ function shot(st, box) {
     im.data.set(upright(px, w, h));
     off.ctx.putImageData(im, 0, 0);
   } else off.ctx.putImageData(st.ctx.getImageData(x, y, w, h), 0, 0);
-  return save(off.canvas);
+  return save(off.canvas, st);
 }
 
 /** 一整块离屏画布存成图，存完就放掉。返回临时文件路径，存不下来给空串 */
-function save(canvas) {
-  const free = () => { canvas.width = 1; canvas.height = 1; };
+function save(canvas, owner = canvas) {
   return new Promise((resolve) => {
+    const finish = pending(owner, (r) => {
+      freeCanvas(canvas);
+      resolve(r && r.tempFilePath || '');
+    });
     const o = {
       destWidth: canvas.width, destHeight: canvas.height, fileType: 'png',
-      success: (r) => { free(); resolve(r.tempFilePath); },
-      fail: () => { free(); resolve(''); },
+      success: finish, fail: finish,
     };
-    // 离屏画布有自己的导出（印章相机线上就这么用），老版本没有才走全局那个
-    if (typeof canvas.toTempFilePath === 'function') canvas.toTempFilePath(o);
-    else wx.canvasToTempFilePath(Object.assign({ canvas }, o));
+    try {
+      if (typeof canvas.toTempFilePath === 'function') canvas.toTempFilePath(o);
+      else wx.canvasToTempFilePath(Object.assign({ canvas }, o));
+    } catch (_) { finish(); }
   });
 }
 

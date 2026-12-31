@@ -1,4 +1,5 @@
 'use strict'
+const { forget } = require('../../core/lifetime.js')
 /* run-ball · 归零的恢复球：摇手机或在感应不可用时点按，球碰边数到 0 补 1 点。规则和接口：docs/delivery/dice-run/dice-iface.md 第 6、7、11、12 节，接法见 HOOK.md。
    属性 show look pal run reduced data pet petName geo；事件 done / act{type,payload} / feel{name} / cue{who,do,args}。
    act 只有 heal{what,seq,ball}、refresh{}、keep：数到 0 是演出，run 里看到恢复了才 done。组件自己不发请求。
@@ -146,7 +147,7 @@ Component({
     },
     /** 跟不上：画布小一档，画好的小图不动 */
     _size() { const c = this._job && this._job.lay && this._job.lay.canvas, cv = this._cv; if (!c || !cv) return; const k = fitScale(c.width, c.height); cv.width = c.pw = Math.floor(c.width * k); cv.height = c.ph = Math.floor(c.height * k) },
-    _wipe() { if (this._paint) this._paint.free(); freeCanvas(this._cv); this._cv = this._paint = null },
+    _wipe() { forget(this); if (this._paint) this._paint.free(); freeCanvas(this._cv); this._cv = this._paint = null },
     _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
     _quiet(on) { if (!!this._dim === on) return; this._dim = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },

@@ -5,6 +5,7 @@ const { skinVars } = require('../../skins/index.js');
 const { colors: palette } = require('../q-kit/colors.js');
 const { createNudge } = require('../../core/nudge.js');
 const { resolveMenuChrome, cachedWindowInfo } = require('../../../../utils/nav-safe-area.js');
+const { forget } = require('../../core/lifetime.js');
 const { pickCanvas, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const { canvasClock, drew } = require('../../core/clock.js');
 const { Machine, keyOf } = require('./machine.js');
@@ -78,7 +79,7 @@ Component({
       }
       this._ready = true; this.sync(); this._font();
     },
-    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
+    detached() { if (this.properties.still) return; this._ready = false; this._canvasClosed = true; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
   pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
   methods: {
@@ -266,7 +267,7 @@ Component({
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
-    _drop() { Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
+    _drop() { forget(this); this._run = null; Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
 
     /* ---------- 进场：故事里的字变成题 ---------- */
     // 进场那块画布：拿好、定好大小，draw(秒) 画那一刻
@@ -284,7 +285,7 @@ Component({
         if (!this._ready || this._ph !== 'enter' || this._back) return;
         const o = this._paper(c, v, from); if (!o) { done(); return; }
         const { clk } = o, t0 = clk.now(); let open = false;
-        const end = () => { o.free(); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
+        const end = () => { forget(this); o.free(); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { if (this._entry !== end) return; this._ent = (clk.now() - t0) / 1000; const r = o.draw(this._ent); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
         step(); if (this._ready && this._entry === end) this.fireAct('ink');   // 第一帧马上画，不闪空；画好才叫故事页收字
@@ -317,7 +318,7 @@ Component({
       pickCanvas(this, '.qs__entry').then((c) => {
         if (!this._back) return;
         const o = this._paper(c, v, from); if (!o) return;
-        const { clk } = o, t0 = clk.now(), ms = BACK * at / WHOLE(v.kind), free = () => { o.draw(99); o.free(); this._entry = null; };
+        const { clk } = o, t0 = clk.now(), ms = BACK * at / WHOLE(v.kind), free = () => { if (this._ready) o.draw(99); o.free(); this._entry = null; };
         this._entry = free;
         const step = () => { if (this._entry !== free) return; const u = ms > 0 ? Math.min(1, (clk.now() - t0) / ms) : 1; o.draw(at * (0.5 + 0.5 * Math.cos(Math.PI * u))); if (u < 1) clk.raf(step); else end(); };
         step();

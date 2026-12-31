@@ -1,3 +1,4 @@
+const { forget } = require('../../core/lifetime.js');
 // run-points · 分点数：骰子碎成光，飞成心、闪电、星，各配一个数字；下面一根分三段的条，两个把手拨开三份。盖在 run-duel 上面，图形自己有一块二维画布。
 const { createPoints } = require('./engine/flow.js');
 const { dress } = require('./engine/dress.js'), { pics, hand } = require('./engine/dust.js');
@@ -95,7 +96,7 @@ Component({
       if (dust) this._dust = dust;
       if (dust) dust.draw(c, this._k, s.top, s.w, s.h, small, stillScale(64, 64)); else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this._cv.width, this._cv.height); }
     },
-    _drop() { this._turn = (this._turn || 0) + 1; clearTimeout(this._late); if (this._beat) this._beat.use(null); freeCanvas(this._cv); if (this._dust) this._dust.free(); this._cv = this._pen = this._dust = null; },
+    _drop() { forget(this); this._turn = (this._turn || 0) + 1; clearTimeout(this._late); if (this._beat) this._beat.use(null); freeCanvas(this._cv); if (this._dust) this._dust.free(); this._cv = this._pen = this._dust = null; },
     _left() { return (this._win.W - this.data.w) / 2; },
     _x(e) { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]); return t ? t.clientX : this._left(); },
     /* 一次手指挪动：数字、格子归 engine；Skyline 再告诉 UI 线程一声 */

@@ -2,17 +2,18 @@
 const { stillScale, texScale, moveScale, pace, MAX_SIDE } = require('../../../utils/canvas-scale.js');
 
 // 组件里取画布节点。没找到就给 null，由组件走静态画面。
-function pickCanvas(comp, selector) {
+const { pending, forget } = require('./lifetime.js');
+function pickCanvas(comp, selector, missing) {
+  forget(comp);
+  if (comp._canvasClosed) return Promise.resolve(null);
   return new Promise((resolve) => {
-    comp
-      .createSelectorQuery()
-      .select(selector)
-      .fields({ node: true, size: true })
-      .exec((res) => {
-        const r = res && res[0];
-        comp._canvasNode = (r && r.node) || null; // 外壳看它画没画过
-        resolve(r && r.node ? { canvas: r.node, w: r.width, h: r.height } : null);
-      });
+    const finish = pending(comp, (res) => {
+      const r = res && res[0];
+      if (r && r.node) comp._canvasNode = r.node;
+      else if (res !== undefined && missing) missing(comp);
+      resolve(r && r.node ? { canvas: r.node, w: r.width, h: r.height } : null);
+    });
+    comp.createSelectorQuery().select(selector).fields({ node: true, size: true }).exec(finish);
   });
 }
 

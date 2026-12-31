@@ -1,3 +1,4 @@
+const { forget } = require('../../core/lifetime.js');
 /* 宠物模式：盖在故事页上面的一屏。属性、事件、怎么接看 HOOK.md。
    东西都画在地面那块画布里（stage / draw → lay）；骰子、示范、按钮、进度是 wxml。手势交给纯逻辑（leg / games / ball / reward），要问外面的用 act 发出去。
    不定位，不发请求，不加幸运也不加提示。定时都在 this.k 里，收起时一次清干净。 */
@@ -546,7 +547,7 @@ Component({
         if (!this.dz) this.dzWait = 0;
       }));
     },
-    dieOff() { this.dieTurn = this._canvasNode = this.roll = null; if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
+    dieOff() { forget(this); this.dieTurn = this._canvasNode = this.roll = null; if (this.dz) this.dz.free(); this.dz = null; this.dzWait = 0; if (this.data.dieOn) this.setData({ dieOn: false }); },
     dieLost() {
       const roll = this.roll;
       this.dieOff();

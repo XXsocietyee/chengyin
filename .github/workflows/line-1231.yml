@@ -43,3 +43,11 @@ jobs:
           name: P7-${{ matrix.look }}
           path: p7-shots/
           if-no-files-found: error
+      - name: Run related playrun browser tests
+        if: always()
+        run: |
+          node -e "const m=require('./ci/playrun-manifest'); const rows=m.discover().filter(t=>t.browser && t.file.includes('/playrun/')); require('fs').writeFileSync('.ci-impact.json',JSON.stringify({playrun:rows})); console.log(m.matrix(rows))"
+          node ci/run-playrun-tests.js browser "$((${{ strategy.job-index }} + 1))" 8
+      - name: Run second browser partition
+        if: always()
+        run: node ci/run-playrun-tests.js browser "$((${{ strategy.job-index }} + 5))" 8

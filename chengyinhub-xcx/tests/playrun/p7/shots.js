@@ -15,23 +15,38 @@ async function run() {
   const b = await launch()
   fs.mkdirSync('p7-shots', { recursive: true })
   try {
+    const images = []
     for (const w of [366, 320, 430]) {
       const q = await page(b, { name: 'image', look, w, h: 814, more: { entry: true, kit: { options } } })
       const shot = phase => q.p.screenshot({ path: 'p7-shots/' + [look, w, phase].join('-') + '.jpg', quality: 90 })
+      await q.p.evaluate(() => P.s.setProps({ modern: true }))
       await q.p.waitForFunction(() => P.kid()?.data.rows.length === 4 && P.s.data.pets)
       await q.p.waitForTimeout(1700)
       assert.ok(await q.p.evaluate(() => !!P.kid().st.gl))
       await shot('play')
       await q.p.evaluate(() => P.kid().onPick({ currentTarget: { dataset: { i: 2 } } }))
+      await q.p.waitForFunction(() => P.s.data.go)
+      await q.p.evaluate(() => P.s.onGo())
       await q.p.waitForFunction(() => P.acts.length)
       await q.p.evaluate(() => P.judge())
       await q.p.waitForFunction(() => P.s.data.st.read && P.s.data.st.ready)
+      await q.p.waitForFunction(() => P.s.data.img && !P.s.data.img.hold)
+      await q.p.waitForTimeout(900)
       await shot('ready')
       await q.p.evaluate(() => P.s.onNext())
       await q.p.waitForFunction(() => !!P.done)
       assert.deepEqual(q.bad, [])
       await q.close()
+      for (const phase of ['play', 'ready']) {
+        images.push(fs.readFileSync('p7-shots/' + [look, w, phase].join('-') + '.jpg', 'base64'))
+      }
     }
+    // 同一批截图的预览也保存在任务日志里，便于没有 ZIP 读取器的客户端复核。
+    const preview = await b.newPage({ viewport: { width: 1116, height: 1628 } })
+    await preview.setContent('<style>body{margin:0}img{vertical-align:top}</style>' +
+      [0, 2, 4, 1, 3, 5].map(i => '<img src="data:image/jpeg;base64,' + images[i] + '">').join(''))
+    const jpg = await preview.screenshot({ type: 'jpeg', quality: 76 })
+    for (const chunk of jpg.toString('base64').match(/.{1,4096}/g)) console.log('P7JPG ' + chunk)
   } finally { await b.close() }
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })

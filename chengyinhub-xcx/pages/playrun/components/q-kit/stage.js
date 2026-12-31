@@ -1,4 +1,5 @@
 // 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js。
+const { invalidate } = require('../../core/lifetime.js');
 const { sizeCanvas, freeCanvas, freeImage, loseContext } = require('../../core/canvas.js');
 
 // 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
@@ -35,11 +36,13 @@ function stage(canvas, opts) {
     gl: null,
     // 尺寸是实际像素，不再乘倍数
     make2d(w, h) {
+      if (dead) return null;
       const m = offscreen(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
       if (m) made.push(m.canvas);
       return m;
     },
     image(url) {
+      if (dead) return Promise.reject(new Error('画布已经放掉'));
       return new Promise((resolve, reject) => {
         const img = typeof canvas.createImage === 'function' ? canvas.createImage() : page.createElement('img');
         pics.push([img, reject]);
@@ -49,6 +52,7 @@ function stage(canvas, opts) {
       });
     },
     resize(w, h) {
+      if (dead) return;
       st.w = w;
       st.h = h;
       st.dpr = sizeCanvas(canvas, w, h, o.dpr);
@@ -59,12 +63,14 @@ function stage(canvas, opts) {
     free(gone) {
       if (dead) return;
       dead = true;
+      invalidate(st);
       made.forEach(freeCanvas);
       made = [];
       pics.forEach(([img, no]) => { freeImage(img); no(new Error('画布已经放掉')); });
       pics = [];
       if (gone) loseContext(st.gl);
       freeCanvas(canvas);
+      st.canvas = canvas = null;
       st.ctx = null;
       st.gl = null;
     },

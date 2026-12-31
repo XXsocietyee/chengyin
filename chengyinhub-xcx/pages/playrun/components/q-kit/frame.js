@@ -1,4 +1,5 @@
 // frame 与实时题面分开挂载。只有实时题面才连接观察器、画布和页面生命周期。
+const { forget } = require('../../core/lifetime.js');
 module.exports = (d, own, loose) => {
   const field = { type: loose ? null : Object, value: null };
   d.properties = Object.assign({
@@ -13,7 +14,11 @@ module.exports = (d, own, loose) => {
       if (k === 'created' || k === 'frame') continue;
       const run = group[k];
       group[k] = function (...args) {
-        if (!this.data.frame) return run.apply(this, args);
+        if (!this.data.frame) {
+          if (this._canvasClosed) return;
+          if (k === 'detached') { this._canvasClosed = true; forget(this); }
+          return run.apply(this, args);
+        }
         if (k === 'detached') this._goneFrame = true;
         if (k === 'attached' || k === 'ready' && !d.lifetimes.attached) {
           this.setData({ print: layout(this.data.frame) });

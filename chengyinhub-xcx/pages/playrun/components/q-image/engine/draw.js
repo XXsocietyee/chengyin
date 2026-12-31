@@ -244,7 +244,7 @@ function openFlat(st, look, pal, up, dice) {
         off.ctx.fillStyle = l;
         off.ctx.fillRect(0, 0, w, h);
       });
-      return save(off.canvas);   // 二维画布画过别的域名的图，不能读像素，整张搬过来存
+      return save(off.canvas, st);   // 二维画布画过别的域名的图，不能读像素，整张搬过来存
     },
     free() { list = []; },
   };
