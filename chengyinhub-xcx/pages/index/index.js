@@ -450,7 +450,7 @@ Page({
   onLoad(options) {
     if (app._playRestart) {
       const restart = require('../../utils/play-restart.js');
-      if (isMerchantView() || restart.external({ query: options })) app._playRestart = null;
+      if (isMerchantView() || restart.external({ query: options }, app._playRestart)) app._playRestart = null;
       else if (restart.forward(app, wx)) { this._resumingPlay = true; return; }
     }
     this.setData({ imgCtx: imageUrl.wxsContext() });

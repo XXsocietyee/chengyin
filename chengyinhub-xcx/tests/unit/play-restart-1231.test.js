@@ -115,8 +115,9 @@ test('M1b 启动路径 other 仍可由首页接走，仅消费一次', t => {
 for (const e of [{ query: { scene: 'abc' } }, { query: { inviter: '42' } }, { query: { id: '42' } },
   { query: { inviteCode: 'x' } }, { query: { from: 'share' } }, { shareTicket: 't' },
   { scene: 1007 }, { scene: 1008 }, { scene: 1044 }, { scene: 1047 }, { scene: 1154 }]) {
-  test('扫码、邀请或分享不接续 ' + JSON.stringify(e), t => {
+  test('15 秒后扫码、邀请或分享不接续 ' + JSON.stringify(e), t => {
     const s = start(t)
+    t.mock.timers.tick(15001)
     restart.launch(s.app, s.wx, { path: 'pages/index/index', ...e })
     assert.ok(!s.app._playRestart)
     assert.equal(s.files.size, 0)
@@ -147,4 +148,67 @@ test('已发出接续，第二次首页加载不再跳，第一跳迟到的失�
   assert.equal(s.app._playRestart, null)
   s.routes[1].fail()
   assert.equal(s.routes.length, 2)
+})
+
+for (const scene of [1007, 1047]) for (const missing of [false, true]) {
+  test('交接 15 秒整，仅有原 scene ' + scene + (missing ? ' 缺页' : ' 首页') + '仍接续', t => {
+    const s = start(t)
+    t.mock.timers.tick(15000)
+    const path = missing ? 'missing/entry' : 'pages/index/index'
+    restart.launch(s.app, s.wx, { path, scene, query: {}, shareTicket: '' })
+    assert.ok(restart.forward(s.app, s.wx, missing ? { path, query: {} } : undefined))
+    assert.equal(s.routes[1].url, '/pages/play/index')
+    assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+  })
+}
+
+for (const e of [{ query: { scene: 'abc' } }, { query: { inviter: '42' } }, { query: { id: '42' } },
+  { query: { playRecovery: '1000000' } }, { query: { other: '' } }, { shareTicket: 't' }, { referrerInfo: { appId: 'x' } }]) {
+  test('15 秒内仍避让带参、分享票和外部来源 ' + JSON.stringify(e), t => {
+    const s = start(t)
+    restart.launch(s.app, s.wx, { path: 'pages/index/index', scene: 1007, ...e })
+    assert.ok(!restart.forward(s.app, s.wx))
+    assert.equal(s.files.size, 0)
+  })
+}
+
+test('启动时未超 15 秒，真正缺页已超时，按原 scene 让路', t => {
+  const s = start(t)
+  restart.launch(s.app, s.wx, { path: 'gone', scene: 1008 })
+  t.mock.timers.tick(15001)
+  assert.ok(!restart.forward(s.app, s.wx, { path: 'gone' }))
+  assert.equal(s.app._playRestart, null)
+})
+
+test('15 秒内不接管成功打开的分享页', t => {
+  const s = start(t)
+  let after
+  s.wx.onAfterPageLoad = f => { after = f }
+  s.wx.offAfterPageLoad = () => {}
+  restart.launch(s.app, s.wx, { path: 'pages/template/index', scene: 1007 })
+  if (after) after({ path: 'pages/template/index' })
+  assert.equal(s.app._playRestart, null)
+  assert.equal(s.routes.length, 1)
+})
+
+test('直接到游玩页的分享 scene 不享受首页例外', t => {
+  const s = start(t)
+  restart.launch(s.app, s.wx, { path: 'pages/play/index', scene: 1007, query: {} })
+  assert.equal(s.app._playRestart, null)
+  assert.equal(s.files.size, 0)
+})
+
+test('新分享票在缺页事件才到，15 秒内也不跳', t => {
+  const s = start(t)
+  restart.launch(s.app, s.wx, { path: 'gone', scene: 1047 })
+  assert.ok(!restart.forward(s.app, s.wx, { path: 'gone', shareTicket: 'new' }))
+  assert.equal(s.app._playRestart, null)
+  assert.equal(s.routes.length, 1)
+})
+
+test('仅靠原 scene 暂存后，缺页才拿到旧 playRecovery 参数也不适用例外', t => {
+  const s = start(t)
+  restart.launch(s.app, s.wx, { path: 'gone', scene: 1007 })
+  assert.ok(!restart.forward(s.app, s.wx, { path: 'gone', query: { playRecovery: '1000000' } }))
+  assert.equal(s.app._playRestart, null)
 })

@@ -91,3 +91,10 @@ test('冷启动后 onShow 才带出分享票，取消接续并走原来的缺页
   assert.deepEqual(routes.map(o => o.url), ['/pages/index/index']);
   assert.equal(app._playRestart, null);
 });
+
+test('M1b 启动、onShow 都保留扫码 scene，无查询和分享票时仍走缺页接续', () => {
+  const e = { path: 'bad/restart', scene: 1047, query: {} };
+  const { app, routes } = missing(e, {}, e);
+  assert.deepEqual(routes.map(o => o.url), ['/pages/play/index']);
+  assert.ok(app._playRestart.sent);
+});
