@@ -1,0 +1,79 @@
+name: Dice P2b network
+on:
+  push:
+    branches: [feature/dice-1231-P2b-net]
+    paths:
+      - '.github/workflows/dice-p2b-net.yml'
+      - 'chengyinhub-admin/src/test/java/com/chengyinhub/business/dicerun/race/**'
+      - 'chengyinhub-xcx/tests/playrun/p2b-net/**'
+      - 'chengyinhub-xcx/pages/playrun/core/run-api.js'
+permissions:
+  contents: read
+jobs:
+  dice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: RaceWorld on isolated MySQL
+        run: |
+          export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MYSQL_ROOT_PASSWORD"
+          docker run -d --name dice-mysql -e MYSQL_ROOT_PASSWORD -e MYSQL_ROOT_HOST=% \
+            -p 127.0.0.1:33080:3306 mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff
+          trap 'docker rm -f dice-mysql' EXIT
+          export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+          for i in {1..90}; do
+            if mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT 1' 2>/dev/null; then break; fi
+            sleep 1
+          done
+          mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT VERSION()'
+          mvn -B -q -pl chengyinhub-admin -am test -Dsurefire.failIfNoSpecifiedTests=false \
+            "-Drace.mysql=jdbc:mysql://root:$MYSQL_ROOT_PASSWORD@127.0.0.1:33080" \
+            -Dtest=RaceRepeatTest,RaceContractTest,ApiPlayDiceRunTest
+          python3 - <<'PY'
+          from xml.etree import ElementTree
+          from pathlib import Path
+          for name in ('RaceRepeatTest', 'RaceContractTest', 'ApiPlayDiceRunTest'):
+              xml, = Path('chengyinhub-admin/target/surefire-reports').glob(f'TEST-*.{name}.xml')
+              root = ElementTree.parse(xml).getroot()
+              print(name, root.attrib['tests'])
+              assert int(root.attrib['tests']) > 0
+              assert all(root.attrib[k] == '0' for k in ('skipped', 'failures', 'errors'))
+          PY
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium --only-shell
+          sudo apt-get install -y fonts-noto-cjk
+          cd chengyinhub-xcx
+          for width in 366 320 430; do
+            node scripts/dice-shot/shot.js pages/playrun/components/q-shell --look paper \
+              --scene wait,off,handok --size "${width}x814" --out "../shots/$width"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2b-shots
+          path: shots/**/*.png
+          if-no-files-found: error
+          retention-days: 1
