@@ -5,7 +5,9 @@ const { execFileSync } = require('node:child_process')
 const { mkdirSync, readFileSync } = require('node:fs')
 const assert = require('node:assert/strict')
 const look = process.argv[2]
-const html = buildPage(__dirname).html
+const viewport = '<meta name="viewport" content="width=device-width,initial-scale=1">'
+const html = buildPage(__dirname).html.replace('<style>', viewport + '<style>')
+const bag = 'data:image/png;base64,' + readFileSync(require.resolve('../../../pages/play/images/dice/bag.png')).toString('base64')
 const picture = readFileSync(require.resolve('../../../subpackagePass/play/utils/station-picture'), 'utf8')
 
 // 合成明暗纹理走实际站卡裁图和着色，不拉取地图瓦片。
@@ -44,10 +46,12 @@ async function check(browser, mode, props, { width, tree, patch, css }) {
     assert.match(src, /^data:image\/png/)
     await page.addStyleTag({ content: css })
     await page.evaluate('(' + patch + ')()')
-    await page.evaluate(({ tree, src }) => {
+    await page.evaluate(({ tree, src, bag }) => {
       window.PATCH(tree, {})
       document.querySelector('.dc-picture').src = src
-    }, { tree, src })
+      for (const img of document.querySelectorAll('img[src="/pages/play/images/dice/bag.png"]')) img.src = bag
+    }, { tree, src, bag })
+    assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [width, 814])
     await page.locator('.dc-picture').evaluate(e => e.decode())
     const body = page.locator('.chfull__scroll')
     await body.evaluate(e => { e.scrollTop = e.scrollHeight })
@@ -78,6 +82,8 @@ async function check(browser, mode, props, { width, tree, patch, css }) {
       return [ink, s._m.view().ph, !!s._drawn, !!document.querySelector('.qs__entry'), SHOT.live.acts.map(a => a.type)]
     }, { props, width })
     console.log(mode, width, state)
+    assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [width, 814])
+    assert.deepEqual(await page.locator('.qs').boundingBox(), { x: 0, y: 0, width, height: 814 })
     await page.screenshot({ path: name + '-quiz.png' })
     assert.deepEqual(state.slice(0, 4), [true, 'play', true, false])
     assert.ok(state[4].includes('up') && !state[4].includes('fallback'))

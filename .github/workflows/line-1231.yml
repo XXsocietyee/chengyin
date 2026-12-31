@@ -50,3 +50,5 @@ jobs:
           shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
           test -x "$shell"
           CHROME="$shell" DICE_SHOT_BROWSER="$shell" node --test --test-timeout=240000 chengyinhub-xcx/tests/playrun/lead/station-picture.test.js
+      - name: Existing story transitions
+        run: node --test chengyinhub-xcx/tests/playrun/story-open/open-${{ matrix.look }}.test.js

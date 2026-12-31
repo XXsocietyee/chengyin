@@ -16,7 +16,7 @@ test('城市桌面第四站，站图解码超时、迟到回调都不占用正�
   wx.createOffscreenCanvas = create
   const late = image.onload
   assert.equal(typeof late, 'function')
-  w.check()
+  await w.check()
   w.tapCard()
   assert.equal(await task, undefined)
   assert.deepEqual([canvas.width, canvas.height, image.src, image.onload, image.onerror], [1, 1, '', null, null])
@@ -24,5 +24,5 @@ test('城市桌面第四站，站图解码超时、迟到回调都不占用正�
   await w.until(() => w.ph === 'play' && w.page._quizNow?.up, '图没到也能开题')
   w.shell.onClose()
   await w.until(() => w.scene === 'story' && !w.page._quizNow && !w.page.data.advancedPlay.show && !w.shell?.data.on, '收题')
-  w.check()
+  await w.check()
 })

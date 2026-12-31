@@ -35,7 +35,7 @@ async function capture(look, desk) {
     w.shell.onClose()
     await w.until(() => w.scene === 'story' && !w.page._quizNow, '第四站收题')
     await sleep(100)
-    w.check()
+    await w.check()
     return { props, frames }
   } finally { w.close() }
 }

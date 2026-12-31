@@ -43,13 +43,17 @@ async function route(look, desk) {
   p.selectComponent = id => id === '#lookTx' ? tx : find(id)
   w.close = () => { tx.gone(); close() }
   w.tapCard = () => p[tap]({ type: 'tap', currentTarget: { dataset: { ch: d.chapter.id, nodeid: d.nextNode.nodeId } } })
-  w.check = () => {
+  // 借用开局脚本的点击，只检查门已收起，不让辅助脚本直接改 show。
+  w.clear = () => assert.ok(!d.chapterGate.show && !d.storyIntro.show)
+  w.check = async () => {
     assert.equal(p._deskStart(), desk)
     assert.equal(d.dice.look, look)
     assert.equal(w.scene, 'story')
     assert.ok(layers(w).includes('故事') && scroll(d) && !tx.data.phase)
     const blocked = ['lock', 'veil', 'quiet', 'slip', 'rise', 'shade', 'gone', 'ownBack', 'going'].filter(k => d.dice[k])
     assert.deepEqual(blocked, [])
+    assert.ok(!d.diceReview && !w.stage.c.data.still && !d.sheet.show && !d.storyIntro.show)
+    assert.ok(!d.showFinish && !d.showJournal && !d.roleCard.show && !d.sceneCurrent)
     const stage = w.stage.c.data.d
     for (const part of ['run-duel', 'run-points', 'run-ball', 'run-pet-mode', 'run-map', 'run-passport', 'q-shell']) {
       assert.ok(!stage[part], '残留 ' + part)
@@ -68,6 +72,8 @@ async function route(look, desk) {
     p[back]()
     assert.ok(d.leavePop.show)
     p.closeLeaveConfirm()
+    await w.until(() => !d.leavePop.keep, '返回确认退场卸载')
+    assert.ok(!d.leavePop.show && !d.leavePop.closing)
     const y = w.box.top
     w.box.swipe(y > 40 ? -40 : 40)
     assert.notEqual(w.box.top, y)
@@ -76,7 +82,7 @@ async function route(look, desk) {
     if (p._chapterTrailNext) { p.onStoryDone(); await w.until(() => !p._chapterTrailNext, '下一章'); await w.door() }
     await w.until(() => d.nextNode?.nodeId === 9000 + n && d.dice.seat?.see && w.scene === 'story' && !d.chapterGate.show && !d.chEnter && !tx.data.phase, '第' + n + '站')
     await sleep(160)
-    w.check()
+    await w.check()
     assert.ok(d.dice.cards[d.nextNode.nodeId].place)
     w.box.swipe(w.box.most())
   }

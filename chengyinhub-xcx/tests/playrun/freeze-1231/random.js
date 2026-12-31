@@ -27,6 +27,7 @@ async function exercise(w, i, random) {
     if (i === 4 || i === 9) {
       await w.until(() => p._quizNow?.sent, '已发给题壳')
       w.box.swipe(-100)
+      w.shell?.onTouch()
       if (i === 9) { w.hide(); await sleep(10); w.show() }
     }
     await w.until(() => w.ph === 'play' && p._quizNow?.up, '第四站进题')
@@ -60,7 +61,7 @@ async function exercise(w, i, random) {
     }
     await sleep(50)
   }
-  w.check()
+  await w.check()
 }
 module.exports = look => [true, false].forEach(desk => {
   const seed = 123100 + 2 * looks.indexOf(look) + Number(desk)
