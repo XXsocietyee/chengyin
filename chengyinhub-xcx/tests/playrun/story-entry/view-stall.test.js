@@ -39,12 +39,13 @@ test('两轮都不回，断网也先存稿、保留提交编号和欠站，回�
   tick(1); assert.equal(queries.length, 4); tick(2499)
   assert.deepEqual(calls, [])
   tick(1)
-  assert.deepEqual(calls, ['draft', 'clock', 'pages/play/index?topicId=4'])
+  assert.deepEqual(calls, ['draft', 'clock', 'pages/play/index?playRecovery=1005000'])
   const after = resume.read(scope)
   for (const k of Object.keys(saved)) assert.deepEqual(after[k], saved[k])
+  page._restartNode = wx.getStorageSync('cy_play_restart').nodeId
   assert.equal(cover._diceTop.call(page, after), true)
   assert.equal(calls.at(-1), 'chapter-game-12')
-  assert.ok(!resume.read(scope).rescueNode)
+  assert.ok(!page._restartNode)
   queries[0].cb([]); tick()
   assert.equal(calls.length, 4)
 })
@@ -100,7 +101,7 @@ test('草稿写盘失败必须可重试，同一手势不能被当成已保存',
   wx.setStorageSync = write
   enter(); tick()
   assert.deepEqual(store.get('test:q')[0].state.on, [1])
-  assert.equal(calls.at(-1), 'pages/play/index?topicId=4')
+  assert.equal(calls.at(-1), 'pages/play/index?playRecovery=1010000')
 })
 
 test('没有重启接口也落盘，不扣次数，不降级换页。场次只带业务入口', t => {
@@ -115,6 +116,7 @@ test('没有重启接口也落盘，不扣次数，不降级换页。场次只�
   assert.ok(!resume.read(scope).rescues)
   wx.restartMiniProgram = restart
   enter(); tick()
-  assert.equal(calls.at(-1), 'pages/play/index?activityId=5&registrationId=13')
+  assert.equal(calls.at(-1), 'pages/play/index?playRecovery=1010000')
+  assert.deepEqual(wx.getStorageSync('cy_play_restart').options, { activityId: '5', registrationId: '13' })
   assert.equal(resume.read(scope).rescues.length, 1)
 })

@@ -705,10 +705,16 @@ Page({
   },
 
   onReady() {
+    if (this._restartRejected) return;
     // 首屏画完预取背包、面板和宠物游戏。预取失败时由点击入口重试。
     if (require.async && !this.data.carol) require.async('../../subpackagePass/play/utils/theme-backpack-ops.js').catch(() => {});
   },
   onLoad(options) {
+    if (options?.playRecovery || app._playRestart) {
+      this._restartRun = require('../../utils/play-restart.js').enter(app, wx, options || {});
+      if (!this._restartRun) { this._restartRejected = true; return; }
+      options = this._restartRun.options;
+    }
     playBoot.boot(this); this._skyBoot(); if (this._enterNote()) this._enterStart(); /* 从票夹演着进来:先盖上交接那张图,再做别的 */ this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off;
       if (off && typeof this._clearDiceReview === 'function') this._clearDiceReview();
       if (off) diceLead.revoke(this);
@@ -931,6 +937,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
+    if (this._restartRejected) return;
     if (typeof this._checkDiceReview === 'function') this._checkDiceReview();
     if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false); this._readBattery();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
@@ -1422,6 +1429,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._restartRejected) return;
     if (this._offChapterPreview) this._offChapterPreview();
     diceEntry.hide(this);
     if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
@@ -1486,6 +1494,7 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
+    if (this._restartRejected) return;
     if (typeof this._clearDiceReview === 'function') this._clearDiceReview();
     diceLead.revoke(this);
     this._tiltStop();
@@ -5254,6 +5263,12 @@ Page({
     const onNodes = (res) => {
       settled();
       if (!isCurrent()) return;
+      if (that._restartRun) {
+        const saved = that._restartRun;
+        that._restartRun = null;
+        if (!require('../../utils/play-restart.js').matches(saved, res)) { wx.reLaunch({ url: '/pages/index/index' }); return; }
+        that._restartNode = saved.nodeId;
+      }
       if (nodesFailure.receive(that, res)) return; if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
       if (res.code == 402 || res.code == '402') {
         diceEntry.source(that, null, false);
@@ -5444,6 +5459,7 @@ Page({
         console.error('[play] 首屏数据已落地，后处理异常');
         return;
       }
+      if (that._restartRun) { that._restartRun = null; wx.reLaunch({ url: '/pages/index/index' }); return; }
       if (nodesFailure.rejected(that, err, received)) return; if (that._applyFeOfflineCache()) return;
       if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });

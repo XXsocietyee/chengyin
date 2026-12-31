@@ -79,9 +79,9 @@ function methods(req) {
   },
   /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
   _diceTop(saved) {
-    if (saved.rescueNode) {
-      require('./story-resume.js').patch(this._runSessionScope(), { rescueNode: '' })
-      const id = String(saved.rescueNode)
+    if (this._restartNode) {
+      const id = this._restartNode
+      this._restartNode = ''
       const seat = this.data.dice?.on && String(this.data.nextNode?.nodeId) === id
       if (seat || (this.data.chapterParas || []).some(p => String(p.nodeId) === id)) {
         this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true })

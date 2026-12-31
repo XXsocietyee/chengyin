@@ -448,6 +448,11 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    if (app._playRestart && (options?.scene || options?.inviter || isMerchantView())) app._playRestart = null;
+    if (app._playRestart) {
+      this._resumingPlay = require('../../utils/play-restart.js').fromHome(app, wx);
+      if (this._resumingPlay) return;
+    }
     this.setData({ imgCtx: imageUrl.wxsContext() });
     const that = this;
     this._unloaded = false;
@@ -723,6 +728,7 @@ Page({
    * 页面显示时 - 修复返回页面时的问题
    */
   onReady() {
+    if (this._resumingPlay) return;
     // 1.06(业主录屏:进「我的」/ 票夹 / 游戏前都黑屏「正在加载」几秒):首页出来 2.5 秒后后台把常用分包拉下来(require.async 不占 2M 预下载额度)
     if (typeof require.async === 'function') setTimeout(() => {
       require.async('../../subpackageMember/utils/pay-fail-text.js').catch(() => {});
@@ -734,6 +740,7 @@ Page({
   },
 
   onShow() {
+    if (this._resumingPlay) return;
     this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
     if (this._splashPaused) this._resumeSplash();
     // L10-002:切回首页不是定位动作;离开时定位仍在途才续读同意并取城市。

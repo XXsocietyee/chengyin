@@ -1,7 +1,31 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
-const { start, again } = require('../story-gate/kit.js')
+const { start, open } = require('../story-gate/kit.js')
 const resume = require('../../../pages/play/utils/story-resume.js')
+
+const restart = require('../../../utils/play-restart')
+
+// 模拟整个 JS 进程被替换，仅保留磁盘和假服务器。先从首页走接续，再让真实页面读节点。
+async function reboot(t, a, ended = false) {
+  const store = a.kept()
+  a.close()
+  const b = await open({ user: a.user, done: a.done, keys: a.keys, store, body: ended ? d => { d.routeState.status = 'COMPLETED' } : a.body, kinds: a.kinds })
+  t.after(() => b.close())
+  b.srv.sessions = a.srv.sessions; b.srv.seq = a.srv.seq
+  b.app.getUsageConsent = () => ({ granted: () => true })
+  let url
+  wx.redirectTo = o => { url = o.url }
+  wx.reLaunch = o => { url = o.url }
+  restart.launch(b.app, wx, { path: 'pages/index/index' })
+  assert.ok(restart.fromHome(b.app, wx))
+  b.page._restartRun = restart.enter(b.app, wx, { playRecovery: url.split('=')[1] })
+  assert.ok(b.page._restartRun)
+  await b.enter()
+  if (ended) assert.equal(url, '/pages/index/index')
+  else assert.notEqual(url, '/pages/index/index')
+  assert.equal(b.page._restartRun, null)
+  return b
+}
 
 function stall(page, reply) {
   const hits = []
@@ -35,14 +59,14 @@ test('真实页面判对后断网停帧，重进同局只补一次到站，不�
   assert.match(hits.reopen, /^pages\/play\/index\?/)
   assert.equal(resume.read(scope).owe, '9001')
   assert.equal(a.posts.length, 0)
-  const b = await again(t, a, {})
+  const b = await reboot(t, a)
   await b.until(() => b.count() === 1, '同站补交')
   assert.equal(b.page._runSessionScope().routeSessionId, scope.routeSessionId)
   assert.deepEqual(b.posts.map(p => p.nodeId), [9001])
   assert.equal(a.log.filter(x => x.endsWith('/advanced/action')).length, 1)
   assert.deepEqual(b.log.filter(x => /\/(advanced\/action|run\/enter)$/.test(x)), [])
   assert.deepEqual(b.asked, [])
-  assert.ok(!resume.read(scope).rescueNode)
+  assert.ok(!wx.getStorageSync('cy_play_restart'))
 })
 
 test('未作答就停帧，回来在原站，不代替玩家开题', async t => {
@@ -50,7 +74,7 @@ test('未作答就停帧，回来在原站，不代替玩家开题', async t => 
   a.page.onStoryDone()
   await a.until(() => !!hits.reopen, '开题停帧')
   const original = a.srv.sessions[9001].id, run = a.page._runSessionScope().routeSessionId
-  const b = await again(t, a, {})
+  const b = await reboot(t, a)
   await b.ready(1)
   assert.equal(b.page._runSessionScope().routeSessionId, run)
   assert.equal(b.page.data.dice.seat.id, 9001)
@@ -80,4 +104,14 @@ test('继续和退回都探测，任一节点及时返回就不重启', async t 
   await a.until(() => !a.can() && a.up().seat, '退回故事')
   assert.deepEqual(hits.slice(n), ['.play', '#lookTx'])
   assert.ok(!hits.reopen)
+})
+
+test('重启时原局已结束，读完节点即回首页，不开题、不提交、不重试', async t => {
+  const a = await start(t, {}), hits = stall(a.page)
+  a.page.onStoryDone()
+  await a.until(() => !!hits.reopen, '开题停帧')
+  const b = await reboot(t, a, true)
+  assert.ok(!restart.fromHome(b.app, wx))
+  assert.deepEqual(b.log.filter(x => /\/(advanced\/(start|action)|run\/enter)$/.test(x)), [])
+  assert.deepEqual(b.posts, [])
 })

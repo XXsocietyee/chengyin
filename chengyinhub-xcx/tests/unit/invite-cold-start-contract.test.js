@@ -270,3 +270,31 @@ test('r16 B33:畸形邀请人参数不发 setInviter', async () => {
     assert.equal(setInviterRequest(ctx), undefined, inviter);
   }
 });
+
+test('重启丢失 path 时，真实首页先接续，跳过开屏、营销和首屏初始化', () => {
+  const ctx = setupPage({ storage: { user_id: 9 } });
+  const restart = require('../../utils/play-restart');
+  ctx.app.getUsageConsent = () => ({ granted: () => true });
+  const urls = [];
+  wx.restartMiniProgram = () => {};
+  wx.redirectTo = o => urls.push(o.url);
+  restart.save(wx, { memberId: '9', topicId: '3', routeSessionId: '7' }, '21');
+  restart.launch(ctx.app, wx, { path: 'pages/index/index' });
+  ctx.page.onLoad({});
+  ctx.page.onShow();
+  ctx.page.onReady();
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /^\/pages\/play\/index\?playRecovery=\d+$/);
+  assert.ok(!ctx.page.data.splashOn);
+  assert.deepEqual(ctx.calls, []);
+  assert.deepEqual(ctx.requests, []);
+  assert.ok(!ctx.storage.cy_play_restart);
+});
+
+test('首页有新邀请时沿用邀请流程，清掉重启交接', () => {
+  const ctx = setupPage({ storage: { user_id: 9 } });
+  ctx.app._playRestart = { at: Date.now(), memberId: '9' };
+  ctx.page.onLoad({ inviter: '42' });
+  assert.equal(ctx.app._playRestart, null);
+  assert.ok(!ctx.page._resumingPlay);
+});

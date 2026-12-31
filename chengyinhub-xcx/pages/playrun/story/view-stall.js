@@ -48,9 +48,7 @@ function recover(page, q, scope, resume) {
   if (page._runStarted && !page._persistRunSession(true)) return
   // 到站索引、开题编号已在发请求前写盘。只合并续读位置，绝不重放提交或替玩家开题。
   if (!resume.checkpoint(scope, q.nodeId, typeof wx.restartMiniProgram === 'function')) return
-  const target = scope.activityId ? 'activityId=' + scope.activityId : 'topicId=' + scope.topicId
-  const reg = page.data.regId ? '&registrationId=' + encodeURIComponent(page.data.regId) : ''
-  wx.restartMiniProgram({ path: 'pages/play/index?' + target + reg })
+  require('../../../utils/play-restart').save(wx, scope, q.nodeId, page.data.regId)
 }
 
 module.exports = { check }

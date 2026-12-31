@@ -106,7 +106,7 @@ function checkpoint(scope, nodeId, reopen) {
   if (typeof saved !== 'object' || (saved.runId && saved.runId !== runId)) return false;
   const times = (Array.isArray(saved.rescues) ? saved.rescues : []).filter(at => now - at < 600000);
   const go = reopen && times.length < 2;
-  return write(key, runId, go ? { rescues: times.concat(now), rescueNode: nodeId } : {}, saved) && go;
+  return write(key, runId, go ? { rescues: times.concat(now) } : {}, saved) && go;
 }
 
 /** 新一局 / 通关收尾时清掉这一局的续玩状态。 */

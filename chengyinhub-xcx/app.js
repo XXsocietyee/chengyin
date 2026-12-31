@@ -123,6 +123,7 @@ App({
         this.getSession().clearSession();
       }
 
+      require('./utils/play-restart.js').launch(this, wx, e);
       // 初始化并resolve Promise
       this.appInitial(e).then(() => {
         this.isAppReady = true;
