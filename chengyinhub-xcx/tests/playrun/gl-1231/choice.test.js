@@ -12,19 +12,20 @@ function probe(t, extension, delay) {
     const q = query(owner), exec = q.exec
     q.exec = cb => exec(rows => {
       for (const { node } of rows) {
-        if (node?.tag !== '.qc__cv') continue
+        if (node?.tag !== '.qs__board') continue
         counts.query++
         const get = node.getContext
         node.getContext = type => {
           const gl = get(type)
           if (type !== 'webgl') return gl
           counts.context++
+          gl.getError = () => 0
           gl.getExtension = name => extension && name === 'WEBGL_lose_context' ? { loseContext() { counts.lost++ } } : null
           gl.clear = () => counts.clear++
           return gl
         }
       }
-      if (delay && rows.some(r => r.node?.tag === '.qc__cv')) return delay(() => cb(rows))
+      if (delay && rows.some(r => r.node?.tag === '.qs__board')) return delay(() => cb(rows))
       if (cb) cb(rows)
     })
     return q
@@ -48,7 +49,7 @@ test('无释放扩展，城市与纸本选择题交替进退 40 次，同页同�
     await p.go(1200)
     assert.equal(p.s.data.on, false)
     assert.equal(p.gpu.size, 0)
-    assert.equal(p.env.find(kid, n => n.tag === 'canvas').length, 1)
+    assert.equal(p.env.find(p.s, n => n.tag === 'canvas' && n.at.class === 'qs__board').length, 1)
     assert.equal(kid.st, null)
     assert.ok(counts.clear > cleared)
     assert.equal(counts.context, 1)
@@ -103,4 +104,78 @@ test('告警后不等卸载就能释放常驻画布，随后卸载不重复丢�
   p.s.detach()
   await p.go(1200)
   assert.equal(counts.lost, 1)
+})
+
+test('两题之间画笔被系统收走，下一题换节点拿新画笔', async t => {
+  const { p, counts } = probe(t, true)
+  await p.go(2400)
+  const { gl, canvas } = p.kid().st
+  p.s.setProps({ show: false })
+  await p.go(1200)
+  gl.isContextLost = () => true
+  p.s.setProps(p.props())
+  await p.go(2400)
+  assert.notEqual(p.kid().st.gl, gl)
+  assert.notEqual(p.kid().st.canvas, canvas)
+  assert.equal(counts.context, 2)
+  assert.equal(counts.lost, 0)
+})
+
+test('告警后重启失败，原页面再开题可重新画', async t => {
+  const { p, counts } = probe(t, true)
+  await p.go(2400)
+  const node = p.kid().st.canvas
+  const api = { setStorageSync() {}, getStorageSync() {}, restartMiniProgram({ fail }) { fail() } }
+  require('../../../utils/play-restart').save(api, { memberId: 5, routeSessionId: 9, topicId: 7 }, 3, null, () => p.s.releaseForRestart())
+  await p.go(400)
+  p.s.setProps({ show: false })
+  await p.go(1200)
+  p.s.setProps(p.props())
+  await p.go(2400)
+  assert.ok(p.kid()?.st?.gl)
+  assert.notEqual(p.kid().st.canvas, node)
+  assert.equal(counts.context, 2)
+})
+
+test('六种题轮换两遍，只有一个实际绘制的 WebGL 上下文，退题逐次清空', async t => {
+  const { KITS, clone } = require('../m5-0/kits')
+  const { p, counts } = probe(t, true)
+  let node
+  for (let i = 0; i < 12; i++) {
+    const kind = ['choice', 'match', 'image', 'sorting', 'spell', 'story'][i % 6]
+    if (i) {
+      p.kit = { ...clone(KITS[kind].kit), sessionId: 'mix' + i }
+      p.s.setProps(p.props())
+    }
+    const before = p.draws
+    await p.go(3200)
+    assert.equal(p.s.data.kind, kind)
+    assert.ok(p.draws > before && p.gpu.size, kind + ' 必须真正画出')
+    const c = p.kid()._canvasNode
+    node ||= c
+    assert.ok(c === node && c, kind + ' 复用原画布')
+    p.s.setProps({ show: false })
+    await p.go(1200)
+    assert.equal(p.gpu.size, 0, kind)
+    assert.equal(counts.context, 1, kind)
+  }
+  p.s.detach()
+  assert.equal(node.width, 1)
+})
+
+test('切后台丢上下文，返回原题换节点，不触发提交', async t => {
+  const { p, counts } = probe(t, true)
+  await p.go(2400)
+  const { canvas, gl } = p.kid().st
+  const emit = name => p.s._d.page.forEach(h => h[name]?.call(p.s))
+  emit('hide')
+  gl.isContextLost = () => true
+  const before = p.draws
+  emit('show')
+  await p.go(2400)
+  assert.notEqual(p.kid().st.canvas, canvas)
+  assert.equal(counts.context, 2)
+  assert.equal(counts.lost, 0)
+  assert.ok(p.draws > before)
+  assert.ok(!p.acts.some(([,a]) => a.type === 'kitaction'))
 })

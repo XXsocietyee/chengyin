@@ -2,7 +2,7 @@
 module.exports = (d, own, loose) => {
   const field = { type: loose ? null : Object, value: null };
   d.properties = Object.assign({
-    frame: Object, keep: Object,
+    shared: Boolean, frame: Object, keep: Object,
     phase: { type: String, value: 'play' }, receipt: field, area: { ...field },
   }, own && {
     show: Boolean, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },

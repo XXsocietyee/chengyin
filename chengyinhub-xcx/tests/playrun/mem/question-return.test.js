@@ -22,8 +22,8 @@ function trace(book) {
   const count = { contexts: 0, failures: 0, shaders: 0, draws: 0, failAt: 0 }
   book.canvas = (options, name) => {
     const cv = make(options, name), get = cv.getContext
-    if (!name?.startsWith('q-') || name === 'q-shell') return cv
-    let pen, checked = 0
+    if (!name?.startsWith('q-') || name === 'q-shell' && options.type !== 'webgl') return cv
+    let pen
     cv.getContext = (type, attrs) => {
       if (type === 'webgl' && count.unavailable) return null
       const ctx = get(type, attrs)
@@ -32,7 +32,7 @@ function trace(book) {
       pen = new Proxy(ctx, { get(target, key) {
         if (key === 'getExtension' && count.noLoss) return () => null
         if (key === 'getShaderParameter') return (...a) => {
-          if (++checked !== count.failAt) return target[key](...a)
+          if (!count.failAt || --count.failAt) return target[key](...a)
           count.failures++
           return false
         }
@@ -116,7 +116,7 @@ test('同一故事页从站卡开题、返回 30 次，第三次后不再多留�
     p[go]({ currentTarget: { dataset: { nodeid: card.id, ch: card.ch } } })
     await w.until(() => w.can() && !w.shell.data.entry && count.draws > draws, '题已画出')
     assert.equal(w.shell.data.kind, kind)
-    assert.ok(book.list().some(x => x.what === '画布' && x.by === 'q-' + kind))
+    assert.ok(book.list().some(x => x.what === '画布' && x.by === (kind === 'order' || inject && i % 2 === 0 ? 'q-' + kind : 'q-shell')))
     // 等题内宠物的共用图也热好，避免机器快慢决定哪次才读到第二、三张。
     if (i === 1) await w.until(() => book.list().filter(x => x.what === '图' && x.by.includes('run-pet/pool')).length === 3, '共用宠物图')
     w.shell[back]()
@@ -124,18 +124,20 @@ test('同一故事页从站卡开题、返回 30 次，第三次后不再多留�
     await sleep(100)
     assert.equal(w.stage.c, stage)
     const live = book.list()
+    assert.deepEqual(live.filter(x => x.by === 'q-shell').map(x => x.what).sort(), kind === 'order' ? [] : ['WebGL 画笔', '画布'])
     samples.push(live.length)
     if (i === 3 || i % 10 === 0) t.diagnostic(JSON.stringify({ i, kind, live: live.length, ...count }))
   }
-  assert.equal(count.contexts, kind === 'order' ? 0 : 30)
+  assert.equal(count.contexts, kind === 'order' ? 0 : 1)
   assert.equal(count.failures, inject ? 15 : 0)
   assert.ok(samples.slice(3).every(n => n <= samples[2]), samples.join(','))
   assert.equal(count.shaders, 0)
   assert.deepEqual(book.list().map(x => x.what === '图' && x.by.includes('run-pet/pool') ? '共用图' : x.by).sort(),
-    ['run-pet', '共用图', '共用图', '共用图'])
+    [...(kind === 'order' ? [] : ['q-shell', 'q-shell']), 'run-pet', '共用图', '共用图', '共用图'])
   assert.deepEqual(book.used, [])
   p.onUnload()
   stage.gone()
+  assert.ok(!book.list().some(x => x.by === 'q-shell'))
 })
 
 async function failed(t, kind, options) {

@@ -50,7 +50,7 @@ Component(require('../q-kit/frame.js')({
       this.setData({ box: boxOf(a), hits: [], pins: null, live: '' }, () => this._open(key, d).catch(() => dead(this)));
     },
     async _open(key, d) {
-      const c = await pick(this, '.qso__can');
+      const c = await pick(this, '.qso__can', !this.data.flat);
       if (!this._in || key !== this._key || !c) return;
       const p = this.properties;
       this._data = d;

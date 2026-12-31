@@ -38,8 +38,8 @@ function save(wx, scope, nodeId, registrationId, release) {
   const r = { memberId: String(scope.memberId), routeSessionId: String(scope.routeSessionId), nodeId: String(nodeId),
     topicId: String(scope.topicId || ''), options, at: Date.now() }
   try { wx.setStorageSync(KEY, r) } catch (_) { return }
-  if (release) release()
-  const fail = () => land(wx, r)
+  const restore = release && release()
+  const fail = () => { land(wx, r); if (restore) restore() }
   try { wx.restartMiniProgram({ path: HOME, fail }) } catch (_) { fail() }
 }
 

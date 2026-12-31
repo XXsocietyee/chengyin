@@ -53,17 +53,25 @@ function recover(page, q, scope, resume) {
     // 画面已停，不能等 setData 或 detached。先还节点上的画笔，再清共享图。
     const stage = page._diceStage
     const shell = q.stop ? stage?.selectComponent('#q-shell') : page.selectComponent('#qShell')
+    let restore
+    const pet = stage?.selectComponent('#pet')
     for (const free of [
       () => page._imgSleep?.(true),
       () => page._flyFree?.(),
-      () => page._quizFree(),
-      () => shell?.releaseForRestart(),
+      () => page._quizQuit(),
+      () => { restore = shell?.releaseForRestart() },
       () => stage?.selectComponent('#run-feel')?._drop(),
-      () => stage?.selectComponent('#pet')?._drop(),
-      () => page._diceFree(),
+      () => pet?._drop(),
+      () => stage?._dice?.drop(),
       () => require('../components/run-pet/pool').trim()
     ]) {
       try { free() } catch (_) {} // 单个原生对象失效不能挡住后续回收和重启
+    }
+    return () => {
+      if (page._playDisposed) return
+      if (restore) restore()
+      page._imgSleep?.(false)
+      pet?._build?.()
     }
   }))
 }

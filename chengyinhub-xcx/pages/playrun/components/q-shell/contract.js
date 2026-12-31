@@ -244,4 +244,5 @@ function closing(kit, timeUp, said) {
   return [head].concat(body).map(str).filter(Boolean).join('\n') || '本次玩法未通过';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit, refusal, closing };
+const usesGL = kind => ['choice', 'match', 'image', 'sorting', 'spell', 'story'].includes(kind);
+module.exports = { usesGL, KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit, refusal, closing };

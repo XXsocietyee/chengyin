@@ -130,9 +130,8 @@ test('内存告警后先把交接写稳，再释放故事图、题面、宠物�
   page.selectComponent = () => ({ _snapshot: () => calls.push('draft'), releaseForRestart() { calls.push('shell') } })
   page._imgSleep = on => { if (on) calls.push('sleep') }
   page._flyFree = () => { calls.push(store.has('cy_play_restart') ? 'images' : 'too early') }
-  page._quizFree = () => calls.push('quiz')
-  page._diceFree = () => calls.push('stage')
-  page._diceStage = { selectComponent: sel => sel === '#pet' ? { _drop: () => calls.push('pet') } : null }
+  page._quizQuit = () => calls.push('quiz')
+  page._diceStage = { _dice: { drop: () => calls.push('stage') }, selectComponent: sel => sel === '#pet' ? { _drop: () => calls.push('pet') } : null }
   enter(); tick()
   assert.deepEqual(calls.slice(0, 2), ['draft', 'clock'])
   assert.deepEqual(calls.slice(2, -1).sort(), ['images', 'pet', 'quiz', 'shell', 'sleep', 'stage'])

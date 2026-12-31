@@ -1,7 +1,7 @@
 'use strict';
 // 选择题 · 竹简卷轴。只做接线：手和状态在 engine/model.js，画在 engine/draw.js。接口见 ../q-shell/API.md
 const base = require('../../core/base-behavior.js');
-const { pickCanvas, freeCanvas, loseContext } = require('../../core/canvas.js');
+const { pickGL } = require('../q-kit/pick.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
@@ -22,7 +22,6 @@ const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影�
 Component(require('../q-kit/frame.js')({
   behaviors: [base],
   properties: {
-    resident: Boolean,
     dice: { type: Boolean, value: true },
   },
   data: { gl: true, cv: '', rows: [], ink: '', live: '', word: '', plain: '' },
@@ -33,21 +32,13 @@ Component(require('../q-kit/frame.js')({
   lifetimes: {
     created() { this.bad = {}; },
     attached() { this.on = true; this.open(); },
-    detached() { this.releaseForRestart(); },
+    detached() { this.on = false; this.close(); },
   },
   pageLifetimes: {
     hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
     show() { this.kick(); },
   },
   methods: edge({
-    releaseForRestart() {
-      this.on = false; this.close();
-      if (this.surface) {
-        loseContext(this.surface.gl);
-        freeCanvas(this.surface.canvas);
-        this.surface = null;
-      }
-    },
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
@@ -77,8 +68,7 @@ Component(require('../q-kit/frame.js')({
       this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face}${this.data.gl ? `;color:${c.reply}` : ''}`, plain: `top:${a.top - BELOW(a.w) + 10}px;height:${a.bottom - a.top + BELOW(a.w) - 10}px;--qc-side:${a.w < 350 ? 20 : 28}px`, rows: [], live: '', word: '' }, () => {
         if (!this.on || this.turn !== turn) return;
         if (!this.data.gl) { this.start(null, c, top, H); return; }
-        if (this.surface) { this._canvasNode = this.surface.canvas; return this.start(this.surface.canvas, c, top, H); }
-        pickCanvas(this, '.qc__cv').then((r) => {
+        pickGL(this, '.qc__cv').then((r) => {
           if (this.on && this.turn === turn) this.start(r && r.canvas, c, top, H);
         });
       });
@@ -89,12 +79,11 @@ Component(require('../q-kit/frame.js')({
       let st = null;
       let draw = null;
       if (canvas) {
-        st = stage(canvas, { w: a.w, h: H - top, dpr: Math.min(2, a.dpr || 2), type: 'webgl', shared: this.surface });
-        if (this.data.resident && st.gl && !this.surface) this.surface = { canvas, gl: st.gl };
+        st = stage(canvas, { w: a.w, h: H - top, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
         try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
       }
       // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
-      if (this.data.gl && !draw) { if (st) st.free(true); this.surface = null; this.setData({ gl: false }, () => this.open()); return; }
+      if (this.data.gl && !draw) { if (st) st.free(true); this.setData({ gl: false }, () => this.open()); return; }
       const pen = draw ? st.make2d(1, 1).ctx : null;
       const measure = pen ? (t, z, big) => hand.width(pen, t, font(z, big)) : (t, z) => Array.from(t).length * z;
       this.wide = (t) => measure(t, 14.5, 0);
@@ -129,7 +118,7 @@ Component(require('../q-kit/frame.js')({
       this.key = '';
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
-      if (this.st) this.st.free(!this.on || !this.data.show || !this.data.data, !!this.surface);
+      if (this.st) this.st.free(!this.on || !this.data.show || !this.data.data);
       this._canvasNode = null;
       this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napAt = 0; this.unnap = null;
       this.busy(false);
