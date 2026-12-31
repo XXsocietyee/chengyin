@@ -1,0 +1,82 @@
+package com.chengyinhub.business.dicerun.race;
+
+import com.chengyinhub.web.controller.api.ApiPlayCheckController;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 小程序实际构造表单。复用现有 RaceWorld 的事务代理、映射、迁移和测试主题。 */
+class DiceNetworkMySqlIT {
+    @ParameterizedTest
+    @ValueSource(strings = {"roll", "reroll", "accept", "nudge", "heal"})
+    @Timeout(60)
+    void duplicateDeliveryAndLostReplies(String op) throws Exception {
+        assertFalse(RaceWorld.MYSQL.isEmpty(), "必须使用隔离 MySQL");
+        try (RaceWorld world = new RaceWorld()) {
+            String stage = switch (op) {
+                case "roll" -> "路上能掷";
+                case "heal" -> "归零";
+                default -> "路上在问";
+            };
+            Phone phone = RaceStage.open(world, stage).from;
+            int before = phone.written();
+            AtomicInteger rolls = new AtomicInteger();
+            phone.dice(() -> {
+                rolls.incrementAndGet();
+                return "reroll".equals(op) ? 19 : 8;
+            });
+            ApiPlayCheckController controller = new ApiPlayCheckController() {
+                @Override public Long getAppUserId() { return phone.member; }
+            };
+            ReflectionTestUtils.setField(controller, "topicRouteRuntimeService", world.runtime);
+            MockMvc http = MockMvcBuilders.standaloneSetup(controller).build();
+            Process node = new ProcessBuilder("node", "chengyinhub-xcx/tests/playrun/p2b-net/run-client.js",
+                    op, String.valueOf(phone.theme.id), String.valueOf(phone.row().getId()))
+                    .directory(RaceWorld.repo().toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            try (var input = node.inputReader(StandardCharsets.UTF_8);
+                 var output = node.outputWriter(StandardCharsets.UTF_8)) {
+                int posts = 0;
+                for (String line; (line = input.readLine()) != null; ) {
+                    JsonNode message = RaceWorld.JSON.readTree(line);
+                    boolean write = "POST".equals(message.path("method").asText());
+                    if (write) posts++;
+                    String url = message.path("url").asText();
+                    assertEquals("/api/play/check/run/" + (write ? op : "state"), url);
+                    var request = write ? post(url) : get(url);
+                    message.path("data").fields().forEachRemaining(e -> request.param(e.getKey(), e.getValue().asText()));
+                    world.on(phone, () -> {
+                        try {
+                            String json = http.perform(request).andExpect(status().isOk()).andReturn()
+                                    .getResponse().getContentAsString(StandardCharsets.UTF_8);
+                            output.write(json);
+                            output.newLine();
+                            output.flush();
+                        } catch (Exception e) {
+                            throw new AssertionError(e);
+                        }
+                    });
+                }
+                assertTrue(node.waitFor(5, TimeUnit.SECONDS));
+                assertEquals(0, node.exitValue(), op);
+                assertEquals(2, posts);
+            } finally {
+                node.destroyForcibly();
+            }
+            assertEquals(1, phone.rows().size());
+            assertEquals(1, phone.written() - before);
+            assertEquals(op.equals("roll") || op.equals("reroll") ? 1 : 0, rolls.get());
+        }
+    }
+}

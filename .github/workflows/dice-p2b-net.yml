@@ -25,26 +25,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: RaceWorld on isolated MySQL
+      - name: Dice and team replay on isolated MySQL and Redis
         run: |
           export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$MYSQL_ROOT_PASSWORD"
           docker run -d --name dice-mysql -e MYSQL_ROOT_PASSWORD -e MYSQL_ROOT_HOST=% \
-            -p 127.0.0.1:33080:3306 mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff
+            -p 127.0.0.1:33080:3306 mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff --default-time-zone=+08:00
           trap 'docker rm -f dice-mysql' EXIT
+          docker run -d --name dice-redis -p 127.0.0.1:6387:6379 \
+            redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+          trap 'docker rm -f dice-redis dice-mysql' EXIT
+          export CHENGYIN_PRESENCE_REDIS_IT_PORT=6387 CHENGYIN_MYBATIS_IT_PORT=33080
+          export CHENGYIN_MYBATIS_IT_PASSWORD="$MYSQL_ROOT_PASSWORD"
+          export TZ=Asia/Shanghai
           export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
           for i in {1..90}; do
             if mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT 1' 2>/dev/null; then break; fi
             sleep 1
           done
           mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT VERSION()'
+          export TEST_CLASSES=RaceRepeatTest,RaceContractTest,ApiPlayDiceRunTest,DiceNetworkMySqlIT,AdvancedGameRuntimeMySqlIT,PlayOpenTeamMySqlRedisIT,ClubLeadFlowTest
           mvn -B -q -pl chengyinhub-admin -am test -Dsurefire.failIfNoSpecifiedTests=false \
             "-Drace.mysql=jdbc:mysql://root:$MYSQL_ROOT_PASSWORD@127.0.0.1:33080" \
-            -Dtest=RaceRepeatTest,RaceContractTest,ApiPlayDiceRunTest
+            -Dtest="$TEST_CLASSES"
           python3 - <<'PY'
           from xml.etree import ElementTree
           from pathlib import Path
-          for name in ('RaceRepeatTest', 'RaceContractTest', 'ApiPlayDiceRunTest'):
+          import os
+          for name in os.environ['TEST_CLASSES'].split(','):
               xml, = Path('chengyinhub-admin/target/surefire-reports').glob(f'TEST-*.{name}.xml')
               root = ElementTree.parse(xml).getroot()
               print(name, root.attrib['tests'])
@@ -63,7 +71,8 @@ jobs:
           node-version: '22'
       - run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
-          npx playwright install --with-deps chromium --only-shell
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: |
           sudo apt-get install -y fonts-noto-cjk
           cd chengyinhub-xcx
           for width in 366 320 430; do
