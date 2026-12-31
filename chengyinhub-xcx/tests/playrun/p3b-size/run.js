@@ -1,0 +1,130 @@
+'use strict'
+// 在仓库根运行 node chengyinhub-xcx/tests/playrun/p3b-size/run.js survival|cyber play|book
+const fs = require('node:fs')
+const path = require('node:path')
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const { buildPage } = require('../../../scripts/dice-shot/page')
+const { openPage, SITE } = require('../../../scripts/dice-shot/browser')
+const { show } = require('../screens-r8/layout')
+const passport = require('../passport-full/all/kit')
+const [, , look, part] = process.argv
+const failures = [], out = 'p3b-out'
+const screens = [[320, 568], [366, 814], [430, 932]]
+const components = path.resolve(__dirname, '../../../pages/playrun/components')
+fs.mkdirSync(out, { recursive: true })
+assert.ok(['survival', 'cyber'].includes(look) && ['play', 'book'].includes(part))
+async function check(label, run) {
+  try { await run() } catch (e) {
+    console.error(label, e)
+    failures.push([label, e.message])
+  }
+}
+
+// 安全区由小程序 API 和 WXSS 共同提供。黑色刘海、手势条只用于对照截图。
+async function shot(page, name, required, controls = required) {
+  const { width, height } = page.viewportSize()
+  const problems = await page.evaluate(({ required, controls }) => {
+    document.getElementById('hardware')?.remove()
+    const mask = document.createElement('aside')
+    mask.id = 'hardware'
+    mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none'
+    mask.innerHTML = '<div style="margin:auto;background:black;width:128px;height:32px;border-radius:0 0 18px 18px"></div><div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:126px;height:5px;background:black;border-radius:5px;box-shadow:0 0 1px white"></div>'
+    document.body.appendChild(mask)
+    const bad = []
+    const visible = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 0
+    if (![...document.querySelectorAll(required)].some(visible)) bad.push('没有显示 ' + required)
+    if (controls) for (const e of document.querySelectorAll(controls)) {
+      if (!visible(e)) continue
+      const b = e.getBoundingClientRect()
+      if (b.left < 0 || b.right > innerWidth || b.top < 47 || b.bottom > innerHeight - 34)
+        bad.push([e.className, b.toJSON()])
+    }
+    return bad
+  }, { required, controls })
+  await page.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css' })
+  if (problems.length) failures.push([width, height, name, problems])
+}
+
+async function component(browser, w, h, key, scene, label, required, controls) {
+  const pack = buildPage(path.join(components, key))
+  assert.deepEqual(pack.problems, [])
+  const html = pack.html.replace('const tall = H >= 800;', 'const tall = true;')
+  const view = await openPage(browser, { w, h, scale: 1, mounts: { '/page': html, '/fs': '/' } })
+  try {
+    const p = view.page
+    await p.goto(SITE + '/page')
+    await p.evaluate(async o => {
+      await SHOT.open(o)
+      if (o.scene === '开局') await SHOT.to(2300)
+      else if (o.scene === '体力归零' || o.scene === '摇着' || o.scene.startsWith('end-')) {
+        for (let i = 0; i < SHOT.steps.length; i++) {
+          if (SHOT.steps[i].shot) break
+          await SHOT.step(i)
+        }
+      } else {
+        await SHOT.live.step({ props: { part: 'last' } })
+        await SHOT.to(8000)
+      }
+    }, { look, w, h, scene, pal: 'default', pet: 'peng' })
+    await shot(p, label, required, controls)
+    assert.deepEqual([...view.errors, ...await p.evaluate(() => SHOT.report().errors)], [])
+  } finally { await view.close() }
+}
+
+async function play(browser, w, h) {
+  for (const row of [
+    ['run-duel', '开局', 'opening', '.dz', '.dz__quit'],
+    ['run-duel', 'end-win', 'roll', '.dz', '.dz__quit'],
+    ['run-ball', '体力归零', 'zero', '.rb', '.rb__btn'],
+    ['run-ball', '摇着', 'ball', '.rb', '.rb__btn'],
+    ...['圆满', '遗憾', '圆满幸运'].map((scene, i) => ['story-ending', scene, ['win', 'lose', 'lucky'][i], '.se__last.is-on', '.se__p'])
+  ]) await check([w, row[2]], () => component(browser, w, h, ...row))
+}
+
+async function book(k, w, h) {
+  const { p, info } = await k.open({ look, size: [w, h], name: '全有', dpr: 1 })
+  try {
+    assert.equal(info.error, 0)
+    for (const [scene, ms] of [['pass', 5600], ['press', 1100], ['tally', 3420]]) {
+      assert.equal(await p.evaluate(([key, time]) => {
+        book.scene(key, time)
+        gl.finish()
+        return gl.getError()
+      }, [scene, ms]), 0)
+      await shot(p, scene, 'canvas', '')
+    }
+    assert.ok(info.n > 0)
+    await p.evaluate(async () => { await fetchSheet(0) })
+    assert.equal(await p.evaluate(() => go(0)), 0)
+    await shot(p, 'passport', 'canvas', '')
+  } finally { await p.close() }
+}
+
+async function main() {
+  const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+  const k = part === 'book' && await passport.launch()
+  try {
+    for (const [w, h] of screens) {
+      if (part === 'play') await play(browser, w, h)
+      else {
+        await check([w, 'book'], () => book(k, w, h))
+        await check([w, 'wallet'], async () => {
+          const p = await browser.newPage()
+          await show(p, [w, h, 1], 'subpackageMember/signup/index', { navTop: 51, walletState: 'ready', currentSwiperTicket: 0,
+            ticketList: [{ wTitle: '最后一件失物', wSub: '练习场', wKey: 'demo', wGo: '开始游戏' }],
+            currentTeam: { title: '一队', joinedCount: 2, maxMembers: 4 } }, 'wallet', look)
+          await shot(p, 'wallet', '.wl-start', '.wl-start,.team-entry')
+          await p.close()
+        })
+      }
+    }
+    if (k) failures.push(...k.errs)
+  } finally {
+    if (k) await k.close()
+    await browser.close()
+    fs.writeFileSync(out + '/results.json', JSON.stringify(failures, null, 2))
+  }
+  assert.deepEqual(failures, [])
+}
+main().catch(e => { console.error(e); process.exitCode = 1 })
