@@ -66,7 +66,7 @@ Component(require('../q-kit/frame.js')({
       });
       if (!this._e) {                                             // 没有 webgl：换一块二维画布
         if (this.data.flat) dead(this);                           // 二维也拿不到：交回现有画面
-        else this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
+        else this.flatCanvas({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
         return;
       }
       this._where();

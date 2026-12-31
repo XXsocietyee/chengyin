@@ -42,10 +42,10 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 const relay = (mark, part) => rows => mark.receive?.(part, rows);
 Component({
   behaviors: [base],
-  properties: { storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
+  properties: { parked: Boolean, storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
   data: { clearance: '', ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
   observers: {
-    'show, pet, mode': function () { if (this._on) this._build(); },
+    'show, pet, mode, parked': function () { if (this._on) this._build(); },
     storyCard() { if (this._on) this._build(); },
     run() { if (this._on) this._build(); this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -68,7 +68,7 @@ Component({
       const d = this.data;
       this._stage = d.mode === 'corner' && this.selectOwnerComponent && this.selectOwnerComponent();
       const ball = this._onBall(), mode = ball ? 'ball' : d.mode;
-      const key = d.show ? [d.pet, mode, mode === 'corner' && !!d.storyCard].join() : ''; if (key === this._key) return;
+      const key = d.show && !d.parked ? [d.pet, mode, mode === 'corner' && !!d.storyCard].join() : ''; if (key === this._key) return;
       if (ball !== d.ball) this.setData({ ball });
       this._drop(); this._key = key; if (!key) return; readBig();
       const win = wx.getWindowInfo();

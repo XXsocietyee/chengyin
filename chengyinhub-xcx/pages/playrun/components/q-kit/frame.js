@@ -1,5 +1,5 @@
 // frame 与实时题面分开挂载。只有实时题面才连接观察器、画布和页面生命周期。
-const { forget } = require('../../core/lifetime.js');
+const { forget, replaceCanvas } = require('../../core/lifetime.js');
 module.exports = (d, own, loose) => {
   const field = { type: loose ? null : Object, value: null };
   d.properties = Object.assign({
@@ -16,7 +16,7 @@ module.exports = (d, own, loose) => {
       group[k] = function (...args) {
         if (!this.data.frame) {
           if (this._canvasClosed) return;
-          if (k === 'detached') { this._canvasClosed = true; forget(this); }
+          if (k === 'detached') { this._canvasClosed = true; if (this._switch) this._switch(); this._switch = null; forget(this); }
           return run.apply(this, args);
         }
         if (k === 'detached') this._goneFrame = true;
@@ -30,6 +30,18 @@ module.exports = (d, own, loose) => {
   // 系统直接拆页仍走同一条清理路径，二次调用不会碰旧节点。
   d.methods.retireCanvas = function () {
     if (!this.data.frame) d.lifetimes.detached.call(this);
+  };
+  d.methods.flatCanvas = function (patch, open) {
+    if (this._canvasClosed || this._switch) return;
+    const cv = this._canvasNode;
+    forget(this);
+    if (!cv) return this.setData(patch, open);  // 旧节点没取到，没有原生画布等着还
+    this._switch = replaceCanvas(cv,
+      next => this.setData({ switching: true }, next),
+      () => {
+        this._switch = null;
+        this.setData({ ...patch, switching: false }, () => { if (!this._canvasClosed) open(); });
+      });
   };
   return d;
 };

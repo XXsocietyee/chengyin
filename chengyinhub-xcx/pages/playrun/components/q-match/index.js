@@ -54,7 +54,7 @@ Component(require('../q-kit/frame.js')({
     start(canvas, top) {
       const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const st = stage(canvas, { w: a.w, h: a.h - top, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
-      const flat = () => { this.close(true); this.setData({ gl: false }, () => this.open()); };
+      const flat = () => { this.close(true); this.flatCanvas({ gl: false }, () => this.open()); };
       this.top = top;
       this.st = st;
       this.tick = canvasClock(canvas);

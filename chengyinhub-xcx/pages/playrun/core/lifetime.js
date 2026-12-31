@@ -58,4 +58,23 @@ function afterFrames(clock, canvas, count, done) {
   return end;
 }
 
-module.exports = { pending, invalidate, forget, afterFrames };
+const beats = {
+  after(ms, fn) { const id = setTimeout(fn, ms); return () => clearTimeout(id); },
+  frames: require('./clock.js').canvasClock,
+};
+
+// 同一个位置必须换节点时，旧画布已停画、作废并释放。先空出旧槽，再另起一拍挂新节点。
+function replaceCanvas(cv, remove, mount) {
+  let active = true;
+  let stop = afterFrames(beats, cv, 2, () => {
+    remove(() => {
+      if (active) stop = afterFrames(beats, null, 1, () => {
+        active = false;
+        mount();
+      });
+    });
+  });
+  return () => { active = false; stop(); };
+}
+
+module.exports = { pending, invalidate, forget, afterFrames, beats, replaceCanvas };

@@ -177,7 +177,9 @@ Component({
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = !d['run-ball'] ? '' : v.scene !== 'quiz' || this._hush ? 'on' : 'bye';   // 从正文进来的那一场，宠物也要在压暗层上面
       const bookReady = !!(d['run-passport'] && typeof this.selectComponent === 'function' && this.selectComponent('#run-passport'));
-      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!back, bookReady, atop: v.over && (scene !== 'passport' || bookReady) };
+      // 题面接手时，角落宠物只停画、退还位图。保留同一个空节点，回来再启动。
+      const parked = !!(d['q-shell'] && !d['run-pet'] && (this.data.parked || this.data.d['run-pet']));
+      const now = { run, d, parked, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!back, bookReady, atop: v.over && (scene !== 'passport' || bookReady) };
       if (d['story-ending'] && this._thru) d['story-ending'].tap = this._thru;
       if (d['run-passport'] && this._hit) d['run-passport'].hit = this._hit;
       const after = () => { if (this._v === v) this._after(v); };

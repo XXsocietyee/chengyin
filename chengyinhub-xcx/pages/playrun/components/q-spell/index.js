@@ -69,8 +69,8 @@ Component(require('../q-kit/frame.js')({
       }
       // 拿不到 webgl、着色器没编过：换成二维画布再来一次，题照样能做完
       if (!play || !play.ok) {
-        if (play) play.free();
-        if (d.webgl) this.setData({ webgl: false }, () => this.open());
+        if (play) play.free(true);
+        if (d.webgl) this.flatCanvas({ webgl: false }, () => this.open());
         return;
       }
       this.play = play;
