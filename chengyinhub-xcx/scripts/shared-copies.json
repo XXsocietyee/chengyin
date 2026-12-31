@@ -732,7 +732,7 @@
     },
     {
       "name": "timeline",
-      "note": "俱乐部 / 会员只用竖版(从不传 mode)",
+      "note": "俱乐部保留横版；会员只用竖版",
       "source": "pages/merchant/components/cy/timeline",
       "files": [
         "index.wxss"
@@ -742,13 +742,6 @@
         "subpackageMember/components/cy/timeline"
       ],
       "trim": {
-        "pages/club/components/cy/timeline": {
-          "index.wxss": {
-            "dropClasses": [
-              "cyt--horizontal"
-            ]
-          }
-        },
         "subpackageMember/components/cy/timeline": {
           "index.wxss": {
             "dropClasses": [

@@ -12,16 +12,11 @@
 const { open, EXIT } = require('./film.js');
 const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
-const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
-const LIGHT = 1.1;      // 轻一档
-const FRAME = 200;      // 前台掉到每秒 5 帧也能按时演完；切后台由 hide 停表
-const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
-const FADE = 400;       // 减弱动态：淡掉
-const LATE = 5000;      // 先备着的时候：站点图最多等多久
-const WAIT = 6000;      // 点了还没备好：结局那一屏留着，最多等这么久
-const SOLID = 1500;     // 演满这么久才认第二下
-const GAP = 16;         // 先备着的时候，一步和一步之间让出一帧
-const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
+const { MAX_SIDE } = require('../../../../utils/canvas-scale.js');
+const SHARP = 1.5, LIGHT = 1.1; // 同护照，掉帧时降一档
+const FRAME = 200, STILL = 1100, FADE = 400, GAP = 16; // 动画、减弱动态、淡出、预备帧间隔
+const LATE = 5000, WAIT = 6000, SOLID = 1500; // 备图、等待画布、允许第二下
+const PIC = 15000, BASE = 4000; // 站点图、底图超时
 /* 控制台只准固定的字（tests/unit/no-sensitive-console.test.js）：一种情形一句，时间分档 */
 const SKIP = {
   canvas: () => console.warn('[run-map] 跳过：没画布'),
@@ -83,8 +78,13 @@ Component({
         const canvas = await new Promise((ok) => this.createSelectorQuery().select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
         if (!alive()) return;
         if (!canvas) { job.why = 'canvas'; throw new Error('run-map: 没有画布'); }
-        const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (k) => { canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };
-        job.canvas = canvas; job.size = size; size(Math.min(win.pixelRatio || 2, SHARP));
+        const { windowWidth: sw, windowHeight: sh, pixelRatio } = wx.getWindowInfo();
+        job.size = ratio => {
+          const k = Math.min(ratio, MAX_SIDE / Math.max(sw, sh));
+          canvas.width = Math.round(sw * k);
+          canvas.height = Math.round(sh * k);
+        };
+        job.canvas = canvas; job.size(Math.min(pixelRatio || 2, SHARP));
         const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
         if (!gl) { job.why = 'webgl'; throw new Error('run-map: 没有 WebGL'); }
         const make = (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; };

@@ -133,7 +133,7 @@ function createPet(o) {
         after('quiz', Math.max(620, f ? f.ms : 0), () => body.play(jump(low ? 6 : 20), 520));
         if (turning) after('quiz', x.turns.at == null ? 1250 : x.turns.at, () => { if (turns.ready) spin = { t: now(), acts: x.turns.acts, ms: x.turns.ms || 105, cw: !!x.turns.cw }; else turns.free(); });
       } else if (text) { actor.act('talk', 1700); actor.warm(['idle']); }
-      const more = text ? speak(text, hold, { place: low ? 'low' : 'side', box: x.bub }) : 0;
+      const more = text ? speak(text, hold, { place: low && !x.bub?.pad ? 'low' : 'side', box: x.bub }) : 0;
       after('quiz', hold + more, () => { actor.warm([]); settle('quiz', true); });
     };
     const run = () => ready('quiz', 'walk', () => { o.onView({ ride: '' });

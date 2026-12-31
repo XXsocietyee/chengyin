@@ -334,7 +334,7 @@
 /* WXML 卡带(减动效 / 不支持 WebGL 时)的卡面也照参考改:封面铺满,下半截压暗,字居中写在下面,标签在标题上方 */
 .wc__im { top: 0; left: 0; right: 0; bottom: 0; border-radius: 0; }
 .wc__im::after { background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.45) 64%, rgba(0,0,0,.86) 100%); } /* ds-ok */
-.wc__t { top: auto; bottom: 52rpx; z-index: 2; }
+.wc__t { top: auto; bottom: max(52rpx, calc(1329rpx + env(safe-area-inset-bottom) - 100vh)); z-index: 2; }
 .wc__tag { order: -1; margin: 0 0 18rpx; background: rgba(0,0,0,.58); } /* ds-ok */
 .wc__s { color: rgba(255,255,255,.78); } /* ds-ok */
 .wc__go { display: none; }

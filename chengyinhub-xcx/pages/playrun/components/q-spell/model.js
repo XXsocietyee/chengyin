@@ -13,7 +13,7 @@ const clearance = h => h < 620 ? 84 : 108;
 const reserve = h => clearance(h) + 84;
 function stemMax(f, n) {
   const t = tray(n, { w: f.w, h: f.h, top: 0, trayTop: 0, bottom: 0 });
-  return Math.min(f.qMax, Math.max(44, f.goTop - reserve(f.h) - t.h - 56 - f.qTop));
+  return Math.min(f.qMax, Math.max(t.rows <= 2 ? 65 : 44, f.goTop - reserve(f.h) - t.h - 56 - f.qTop));
 }
 function tray(n, area, side, few) {
   if (few && n > 2 && n <= 4) return put(n, area, 2, 12, Math.max(66, Math.min(90, Math.round(76 * (area.h || 844) / 844))));

@@ -102,6 +102,7 @@
 .sh.look-dice.sh--paper::before { left: 6rpx; top: 6rpx; right: 6rpx; bottom: 6rpx; background-color: transparent; -webkit-mask: none; mask: none; } /* ds-ok */
 .sh.look-dice.sh--paper::after { display: none; }
 .sh.look-dice.sh--cyber { background: linear-gradient(180deg, #1C1D22, #131418); } /* ds-ok */
+.sh.look-dice.sh--float.sh--cyber { background: linear-gradient(180deg, #393923, #1C1D22 38rpx, #131418); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.5); }
 
 /* Skyline 彩虹边 */
 .shw.is-sky{position:var(--shw-pos,fixed)}
