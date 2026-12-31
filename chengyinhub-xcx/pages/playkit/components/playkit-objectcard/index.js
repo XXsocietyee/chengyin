@@ -30,12 +30,21 @@ const VF_RADIUS_RPX = 65;
 /** 取景卡落下的时长(ms),与 wxss .oc__vf.is-in 的过渡同长;落稳才挂相机。 */
 const VF_IN_MS = 540;
 
-function loadImage(canvas, src) {
-  return new Promise((resolve, reject) => {
+function loadImage(canvas, src, pending) {
+  return new Promise((resolve) => {
     const img = canvas.createImage();
-    const timer = setTimeout(() => { img.onload = img.onerror = null; img.src = ''; reject(new Error('timeout')); }, 6000);
-    img.onload = () => { clearTimeout(timer); resolve(img); };
-    img.onerror = () => { clearTimeout(timer); reject(new Error('load fail')); };
+    const finish = (ok) => {
+      if (!pending.delete(cancel)) return;
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      if (!ok) img.src = '';
+      resolve(ok ? img : null);
+    };
+    const cancel = () => finish(false);
+    pending.add(cancel);
+    const timer = setTimeout(cancel, 6000);
+    img.onload = () => finish(true);
+    img.onerror = cancel;
     img.src = src;
   });
 }
@@ -179,8 +188,9 @@ Component({
     },
     /** 开发者工具里、或相机权限早已被拒:不挂原生相机,卡里回落到占位图标,快门走相册(utils/live-cam.js) */
     _probeCam() {
+      const visit = this._visit;
       liveCam.checkLiveCam((ok) => {
-        if (ok || !this._shown) return;
+        if (ok || visit !== this._visit || !this._shown) return;
         this._camErr = true;
         if (this.data.phase === 'cam') this.setData({ camOn: false, camSoft: true }); else this.setData({ camSoft: true });
       });
@@ -194,6 +204,9 @@ Component({
     },
     _stopAll() {
       this._dropImgs();
+      this._visit = null;
+      clearTimeout(this._shutter); this._shutter = null;
+      if (this._loading) this._loading.forEach(cancel => cancel());
       this._shown = false;
       this._before = null;
       this._pending = null;
@@ -206,6 +219,7 @@ Component({
     _later(ms, fn) { this._timers.push(setTimeout(fn, ms)); },
 
     _openCam() {
+      this._visit = {};
       (this._timers || []).forEach(clearTimeout);
       this._timers = [];
       this._stopSpin();
@@ -228,16 +242,26 @@ Component({
       if (!this.data.camOn) { this.onAlbum(); return; }
       if (this.data._sky && !this.data.camGo) { this.setData({ camGo: true }); return; }   // Skyline:第一下 = 打开相机
       this.setData({ busy: true });
+      // 和拍照站一样，原生快门没有回调时也能重试。只接收当次快门的第一个结果。
+      const finish = () => {
+        if (this._shutter !== timer) return false;
+        clearTimeout(timer);
+        this._shutter = null;
+        return true;
+      };
+      const fail = () => {
+        if (!finish()) return;
+        this.setData({ busy: false });
+        // 连着两次拍不上:相机被占或机型不兼容,这两种都不触发 binderror —— 改走相册,别把玩家卡在取景器里
+        this._shutterFails = (this._shutterFails || 0) + 1;
+        if (this._shutterFails >= 2) { this.onCamError(); return; }
+        cyToast('这张没拍上，再按一次');
+      };
+      const timer = this._shutter = setTimeout(fail, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => this._shoot(res && res.tempImagePath),
-        fail: () => {
-          this.setData({ busy: false });
-          // 连着两次拍不上:相机被占或机型不兼容,这两种都不触发 binderror —— 改走相册,别把玩家卡在取景器里
-          this._shutterFails = (this._shutterFails || 0) + 1;
-          if (this._shutterFails >= 2) { this.onCamError(); return; }
-          cyToast('这张没拍上，再按一次');
-        },
+        success: (res) => { if (finish()) this._shoot(res && res.tempImagePath); },
+        fail,
       });
     },
     /** 取景卡右下 ⋯:从相册选(系统底部菜单) */
@@ -270,13 +294,18 @@ Component({
       if (this.data.preview) { cyToast('试玩只看样子，不拍照也不判定'); return; }
       if (this.data.busy || (this.data.phase !== 'cam' && this.data.phase !== 'retry')) return;
       this.setData({ busy: true });
-      wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['album'], sizeType: ['compressed'],
+      const visit = this._visit;
+      const callbacks = {
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._shoot(file.tempFilePath, file.size);
         },
         fail: (err) => { this.setData({ busy: false }); mediaDenied.guideIfDenied(err); },   // 相册权限被拒:去设置的引导(同拍照站)
+      };
+      wx.chooseMedia({
+        count: 1, mediaType: ['image'], sourceType: ['album'], sizeType: ['compressed'],
+        success: res => { if (visit === this._visit) callbacks.success(res); },
+        fail: err => { if (visit === this._visit) callbacks.fail(err); },
       });
     },
     onCamError() {
@@ -289,8 +318,9 @@ Component({
       if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
       this.setData({ busy: true, darkNote: false });
       // 真机 1219(K1):全黑 / 几乎一片纯色的一张先在本机拦下(32×32 取平均亮度与起伏),不上传、不让模型兜底放过
+      const visit = this._visit;
       darkFrame(path).then((dark) => {
-        if (!this._shown) return;
+        if (visit !== this._visit || !this._shown) return;
         // 真机 z37 Q77d(乐队重聚 st4,暗场):本机只拦第一张黑照;再黑也交给服务端 —— 本机拦下的不算次数,
         // 一直拦就永远到不了作者配的 maxTries / fallback(pass),路线卡死。服务端照常判、记次数、用完按 fallback 放行
         if (dark && !this._darkSeen) { this._darkSeen = true; this.setData({ busy: false, darkNote: true }); return; }
@@ -390,28 +420,33 @@ Component({
     _playDissolve() {
       if (this.data.reducedMotion) { this._showInfo(true); return; }
       this.setData({ phase: 'reveal', cardView: this.data.card });
+      const visit = this._visit;
+      const pending = this._loading = new Set();
       this._stage().then((stage) => {
+        if (visit !== this._visit) return;
         if (!stage || this.data.phase !== 'reveal') { if (this.data.phase === 'reveal') this._showInfo(true); return; }
         const card = this.data.cardView;
         return Promise.all([
-          loadImage(stage.canvas, this.data.shot).catch(() => null),
-          loadImage(stage.canvas, card.cutoutUrl).catch(() => null),
+          loadImage(stage.canvas, this.data.shot, pending),
+          loadImage(stage.canvas, card.cutoutUrl, pending),
         ]).then(([photo, cut]) => {
           const shut = () => [photo, cut].forEach((im) => { if (im) im.src = ''; });
-          if (this.data.phase !== 'reveal') { shut(); return; }
+          if (visit !== this._visit || this.data.phase !== 'reveal') { shut(); return; }
           // 任何一张没加载出来(例如图床域名没进 downloadFile 白名单):不演,直接出结果
           if (!photo || !cut) { shut(); this._showInfo(true); return; }
           this._animate(stage, photo, cut, card.cutoutBox);
         });
-      }).catch(() => { if (this.data.phase === 'reveal') this._showInfo(true); });
+      }).catch(() => { if (visit === this._visit && this.data.phase === 'reveal') this._showInfo(true); });
     },
     _stage() {
+      const visit = this._visit;
       return new Promise((resolve) => {
         this.createSelectorQuery()
           .select('#ocStage').fields({ node: true, size: true })
           .select('.oc__vf').boundingClientRect()
           .select('.oc__sheet').boundingClientRect()
           .exec((res) => {
+            if (visit !== this._visit) { resolve(null); return; }
             const node = res && res[0] && res[0].node;
             const vfRect = res && res[1];
             const sheet = res && res[2];
