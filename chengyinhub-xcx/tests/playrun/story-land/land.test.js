@@ -2,7 +2,7 @@
 // 第 64 条：按「继续」回故事一次到位。从按下到落稳，每 16 毫秒、每次 setData 各看一眼：顶栏的样子、三颗圆钮、进度、距离、图标、老站卡，从头到尾一格都不变。
 // 没修时：进度、距离等服务器回来才变；点了站、关了题，正文里冒出老站卡；自己按返回以后空屏到外壳收完；返回钮和红印重新挂一遍。
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
-const { road, watch, sleep, X } = require('./kit.js')
+const { road, watch, sleep, now, X } = require('./kit.js')
 const pending = (w) => !!w.page._quizHud && !!(w.page._quizHud() || {}).sum
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], wear = (l) => ({ look: { style: l.toUpperCase(), palette: 'DEFAULT' }, lookClass: 'look--' + l + ' look-dice' })
 /** 一行一格：要一直一样的几样。样式里的过渡是怎么淡，不是样子，去掉 */
@@ -13,9 +13,21 @@ const flat = (l, why) => { const o = line(l); assert.equal(o.length, 1, why + '\
 const bare = (l) => l.forEach((x) => Object.values(x.icons).forEach((k) => assert.doesNotMatch(k, /^cyi--/, x.at + ' 还有遮罩图画的 ' + k)))
 const kept = (l) => { const at = l.findIndex((x) => !/opacity:0/.test(x.style)), was = l[at - 1] || l[at]; l.slice(at).forEach((x) => Object.keys(x.icons).forEach((k) => assert.ok(k in was.icons || x.at > l[at].at + 3000, x.at + ' 又挂了一颗 ' + x.icons[k]))) }
 async function land(t, n, o, lag) {
-  const w = await road(o); t.after(() => w.close()); await w.past(n - 1); await w.go(); await w.give('choice', true); await w.read()
-  w.lag = lag; const f = watch(w); w.shell.onNext(); await w.until(() => w.done.has(n) && w.page.data.nodes[n - 1].done && !pending(w), '服务器回来', 12000); await sleep(60)
-  const l = f.stop(), from = l.findIndex((x) => !/opacity:0/.test(x.style)); assert.ok(from > 0 && l[from].at < 200, '点下去就该露出来'); return { w, l: l.slice(from), all: l }
+  const w = await road(o); t.after(() => w.close()); await w.past(n - 1); await w.go()
+  // 同 film.js，录帧时用原速。十倍钟会把同步点击里的每次页面快照耗时也乘十。
+  const fastNow = Date.now, fastTimer = global.setTimeout, offset = fastNow() - now()
+  t.after(() => { Date.now = fastNow; global.setTimeout = fastTimer })
+  Date.now = () => now() + offset
+  global.setTimeout = require('node:timers').setTimeout
+  w.lag = lag
+  await w.give('choice', true)
+  // 无画布的题组件不会回传收场事件，按本题回执收场，和快速继续用例一致。
+  if (w.ph === 'right') w.shell.onSettle({ detail: { seq: w.shell.data.receipt.seq } })
+  await w.read()
+  if (lag) assert.ok(!w.done.has(n), '点继续时服务器还没收到到站')
+  const f = watch(w); w.shell.onNext(); const framesAtReturn = f.l.length
+  await w.until(() => w.done.has(n) && w.page.data.nodes[n - 1].done && !pending(w), '服务器回来', 12000); await sleep(60)
+  const l = f.stop(), from = l.findIndex((x) => !/opacity:0/.test(x.style)); assert.ok(from > 0 && from < framesAtReturn && l[from].at < 200, '点下去就该露出来，首帧 ' + (l[from]?.at ?? '缺失') + ' ms'); return { w, l: l.slice(from), all: l }
 }
 for (const look of LOOKS) test(`${look}：答对回来，服务器慢一秒，顶上和正文一格不变`, async (t) => {
   const { l, all, w } = await land(t, 1, wear(look), 1000); flat(l, '变了'); kept(all); bare(all); assert.equal(l[0].prog, '1/8'); assert.equal(l[0].dist, ''); assert.equal(l[0].compass, false); assert.deepEqual(l[0].cards, []); assert.doesNotMatch(l[0].page, /has-seals/); assert.equal(w.page.data.sheet.show, false)

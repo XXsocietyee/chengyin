@@ -42,6 +42,10 @@ function matrix(rows) {
 
 /** 某一片跑哪几份 */
 const slice = (rows, { kind, shard, of }) => rows.filter(row => row.browser === (kind === 'browser'))
-  .filter((_, i) => i % of === shard - 1).map(row => row.file)
+  .filter((_, i) => {
+    // 浏览器每发完一轮换下一片起头，拆开排序后等间隔的慢测试。
+    const offset = kind === 'browser' ? Math.floor(i / of) : 0
+    return (i + offset) % of === shard - 1
+  }).map(row => row.file)
 
 module.exports = { GLOBS, MAX_SHARDS, discover, matrix, needsBrowser, slice }
