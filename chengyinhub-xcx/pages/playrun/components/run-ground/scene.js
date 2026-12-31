@@ -194,7 +194,7 @@ function createScene(o) {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(m.c, 0, 0); x.globalCompositeOperation = 'destination-in'; x.setTransform(m.k, 0, 0, m.k, 0, 0); x.fillStyle = g; x.fillRect(0, 0, m.w, m.h); return glow.c;
   }
   const castBuf = r => { const m = s.st && s.st.name && petBuf(r); return m ? { ...m, key: buf.key } : null; };
-  const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
+  const wetPic = () => { if (!T.wet) return null; const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = petMode() ? (reduced ? 0 : T.kind === 'space' ? Math.sin(t / 1900) * .25 : Math.abs(Math.sin(t / 300)) * clamp(speed / 13, 0, 1) * .16) : T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16 + dip, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     

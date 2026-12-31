@@ -66,6 +66,8 @@
 
 /* 确认 / 线索:居中弹窗(原型 .gm-pop .card--center),底、圆角、切角读外观 */
 .ac-cf { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: flex-start; padding: 38rpx; }   /* ds-ok 原型 .mg-popw 四边 20px;面板 margin:auto 居中,放不下贴上沿 */
+/* 全屏台面已经固定，Skyline 的弹层和结论跟随台面。内嵌弹层仍走门户。 */
+.ac-cf--full.k--sky, .ac--full.k--sky .ac__end { position: absolute; }
 .ac-cf--card { position: absolute; }
 .ac-probe { width: 0; height: 0; visibility: hidden;
   background-color: var(--lk-pop, var(--cy-comp-sheet-player-bg)); color: var(--lk-ink, var(--gk-ink, var(--cy-comp-sheet-player-text)));

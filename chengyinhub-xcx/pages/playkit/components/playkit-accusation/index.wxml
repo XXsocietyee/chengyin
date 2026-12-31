@@ -84,7 +84,7 @@
   <view class="ac-probe" wx:if="{{inline}}" aria-hidden="true"></view>
   <!-- k--sky 挂在 .ac-cf 自己身上:门户档(cfVars)把弹窗挪到页面根,根上的 k--sky 管不到它(自检 r17-L11 #2) -->
   <root-portal enable="{{!!cfVars}}" wx:if="{{confirmOpen}}">
-  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}} {{_sky?'k--sky':''}}" style="{{cfVars}}" catchtouchmove="noop">
+  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}} {{!inline ? 'ac-cf--full' : ''}} {{_sky?'k--sky':''}}" style="{{cfVars}}" catchtouchmove="noop">
     <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想" style="--ms:{{cfMs}}"></view>
     <view class="ac-cf__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
@@ -109,7 +109,7 @@
 
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
   <root-portal enable="{{!!cfVars}}" wx:if="{{clueOpen >= 0}}">
-  <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
+  <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}} {{!inline ? 'ac-cf--full' : ''}} {{_sky?'k--sky':''}}" style="{{cfVars}}" catchtouchmove="noop">
     <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索" style="--ms:{{cfMs}}"></view>
     <view class="ac-cf__panel ac-cl__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>

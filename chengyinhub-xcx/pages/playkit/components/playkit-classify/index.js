@@ -134,14 +134,20 @@ Component({
     _paint: paint,              // 纯算法出口,供单测
     _canSubmit: canSubmit,
 
+    _fullPlay() {
+      const host = this.selectOwnerComponent && this.selectOwnerComponent();
+      return !!host?.data?.kit && !host.data.inline && !host.data.carol;
+    },
     /** 点分类箱:把牌堆最上面那张放进去(data-i 缺省时取最上面那张) */
     onDropTop(e) {
       const top = this.data.stack[0];
       if (!top) return;
       const b = e.currentTarget.dataset.b;
       this.onPickBin({ currentTarget: { dataset: { i: top.i, b } } });
-      // 原型 classify next():最后一张放下就判,不另按「分好了」(冷却中交不出去时按钮还在,兜底)
-      if (canSubmit(this.data.placed, this.data.total)) { this.onSubmit(); return; }
+      // 整屏还有「分好了」，最后一张仍能拿回改放。内嵌沿用原来的收牌动作。
+      if (!this._fullPlay()) {
+        if (canSubmit(this.data.placed, this.data.total)) { this.onSubmit(); return; }
+      }
       // 下一张从上面落进来(原型 .cls__item.in dropIn):先摆在起点,下一拍放开让过渡走完
       if (!this.data.reducedMotion && this.data.stack[0]) {
         this.setData({ cardPre: true });
@@ -151,6 +157,8 @@ Component({
     },
     /** 点分类箱里的小标签:拿回牌堆 */
     onTakeBack(e) {
+      // 交出后只显示这一次放法，失败回执或超时释放。
+      if (this._sending && this._fullPlay()) return;
       // L02-157: 过了就不再挪
       if (this.data.passed) return;
       const i = Number(e.currentTarget.dataset.i);
