@@ -3,6 +3,7 @@
 
 const { toTimestamp, chinaDayStart, chinaDayEnd, chinaParts } = require('../../../utils/datetime.js');
 const money = require('../../../utils/money-format.js');
+const { storyCover } = require('./chapter-cards.js');
 
 function text(value) {
   if (value === null || value === undefined) return '';
@@ -80,6 +81,7 @@ function chapterImages(chapter, cover) {
   (Array.isArray(blocks) ? blocks : []).forEach((b) => {
     if (b && b.type === 'image' && b.url) add(b.url);
   });
+  if (chapter) add(storyCover(chapter));
   const nodes = (chapter && chapter.nodes) || [];
   nodes.forEach((n) => {
     add(n && n.photo);

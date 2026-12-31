@@ -1,7 +1,7 @@
 // 城瘾 · 游玩页(深色地图沉浸版)
 // 视觉真值:设计原型工具「城瘾游玩页.dc.html」;对接说明见 docs/游玩页-深色地图沉浸版-对接说明.md
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
-const imageUrl = require('../../utils/image-url.js'), { stillScale } = require('../../utils/canvas-scale.js');
+const imageUrl = require('./utils/story-image-url.js'), { stillScale } = require('../../utils/canvas-scale.js');
 const routeOfflineCache = require('./utils/route-offline-cache.js');   // r17-L21(c5 P1-6)
 const { listPatch } = require('./utils/list-patch.js');   // r17-L21(c5 P2-2)
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
@@ -7021,8 +7021,8 @@ Page({
   },
   // 线索图片：全屏预览同一段的全部图片
   previewThemeClueImage(e) {
-    const urls = e.currentTarget.dataset.urls || [];
-    if (urls.length) wx.previewImage({ current: e.currentTarget.dataset.url || urls[0], urls: urls });
+    const { urls, url } = e.currentTarget.dataset;
+    if (Array.isArray(urls) && urls.length && url !== '') wx.previewImage({ current: url || urls[0], urls: urls.filter(Boolean) });
   },
   // 节点封面点击:多图时全屏预览(单图/无图不弹)
   previewNodeImages(e) {

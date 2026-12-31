@@ -74,6 +74,11 @@ Component({
           this._imgs[url].ok = true;
           this._draw();
         };
+        img.onerror = () => {
+          if (this._gone || !this._imgs[url] || this._imgs[url].img !== img) return;
+          this._imgs[url].failed = true;
+          this._draw();
+        };
         img.src = url;
       }
       return this._imgs[url].ok ? this._imgs[url].img : null;
@@ -101,8 +106,11 @@ Component({
         .filter((c) => Math.abs(c.o) <= HIDE_AT)
         .sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
         .forEach(({ shot, o }) => {
-          const img = this._img(shot.url);
-          if (!img) return;
+          const img = shot.url && this._img(shot.url);
+          if (!img) {
+            if (!shot.url || this._imgs[shot.url].failed) this._paintShadow(this._ctx, cardColumns({ o, ...geom }), u);
+            return;
+          }
           // aspectFill:按卡片比例裁照片中间那块
           const ratio = CARD_W_RPX / CARD_H_RPX;
           const sw = Math.min(img.width, img.height * ratio);

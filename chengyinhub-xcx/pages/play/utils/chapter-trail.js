@@ -9,11 +9,11 @@ const READABLE = ['text', 'image', 'audio', 'reveal', 'voice', 'dream', 'cap']; 
 
 function readable(block) {
   if (block && block.type === 'gallery' && (block.layout === 9 || block.layout === 1)) {
-    return Array.isArray(block.images) && block.images.some(im => im && typeof im.url === 'string' && im.url.trim());
+    return Array.isArray(block.images) && block.images.some(im => im && (block.layout === 9 && im.unavailable === true || typeof im.url === 'string' && im.url.trim()));
   }
   if (!block || READABLE.indexOf(block.type) < 0) return false;
   if (block.type === 'image' || block.type === 'audio') return !!block.url;
-  if (block.type === 'dream') return Array.isArray(block.images) && block.images.some((im) => im && im.url);
+  if (block.type === 'dream') return Array.isArray(block.images) && block.images.some((im) => im && (im.url || im.unavailable === true));
   return String(block.content || '').trim().length > 0;
 }
 

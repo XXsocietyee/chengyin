@@ -37,6 +37,9 @@ import com.chengyinhub.business.mapper.UmsMemberFollowMapper;
 import com.chengyinhub.business.service.*;
 import com.chengyinhub.business.service.support.TopicTextSafety;
 import com.chengyinhub.business.util.ChapterBlockReadSupport;
+import com.chengyinhub.web.service.play.ChapterPictures;
+import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
+import com.chengyinhub.business.service.support.SecondRouteOffer;
 import com.chengyinhub.business.util.JourneyReviewTexts;
 import com.chengyinhub.business.service.support.ClubCoopWindowPolicy;
 import com.chengyinhub.common.annotation.Anonymous;
@@ -88,6 +91,9 @@ import com.chengyinhub.common.enums.LimitType;
 public class ApiTopicController extends BaseController {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper responseObjectMapper;
+
+    @Autowired
+    private AppMediaReferenceGuard mediaReferences;
 
     /** 可信发布者(名单默认空 = 关闭):发布提交后另起事务尝试自动通过立项审核。 */
     @Autowired
@@ -2589,6 +2595,9 @@ public class ApiTopicController extends BaseController {
                     chapterVO.setBlocks(ChapterBlockReadSupport.projectForPlayer(
                             ChapterBlockReadSupport.resolve(chapter, listCmsTopicNode),
                             java.util.Collections.<Long>emptySet()));
+                    if (!SecondRouteOffer.isCarol(topicId)) {
+                        chapterVO.setBlocks(ChapterPictures.project(chapterVO.getBlocks(), memberId, mediaReferences));
+                    }
                 }
                 // 计算沿城市道路的路线坐标（未配置腾讯Key时返回null，前端用节点直连兜底）
                 chapterVO.setRouteGeometry(topicRouteService.buildGeometryJson(listCmsTopicNode));

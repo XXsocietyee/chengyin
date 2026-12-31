@@ -201,17 +201,15 @@ function createUploadClient(deps) {
       if (pendingId) {
         var sender = deps.sendRequest || (typeof getApp === 'function' && getApp().sendRequest.bind(getApp()));
         if (!sender) { settle(index, { status: 'failed', msg: '媒体审核状态暂时无法读取，请重试' }); return; }
-        sender({ url: '/api/media/asset/' + pendingId, method: 'GET', hideLoading: true,
-          success: function (reply) {
-            if (!isCurrentOwner()) return;
-            if (reply && reply.code == 200 && reply.data && ['REJECTED', 'UNAVAILABLE'].indexOf(reply.data.reviewState) !== -1) {
-              sender({ url: '/api/media/asset/' + pendingId + '/retry', method: 'POST', hideLoading: true,
-                success: function (retry) { accept(retry && retry.code == 200 ? Object.assign({ code: 200 }, retry.data) : retry); },
-                fail: function (error) { settle(index, { status: 'failed', msg: safeUserMessage(error, '媒体重新提审失败，请重试') }); } });
-            } else accept(reply && reply.code == 200 ? Object.assign({ code: 200 }, reply.data) : reply);
-          },
-          fail: function (error) { settle(index, { status: 'failed', msg: safeUserMessage(error, '媒体审核状态暂时无法读取，请重试') }); }
-        });
+        readOwnAsset(sender, pendingId, function (reply) {
+          if (!isCurrentOwner()) return;
+          if (reply && reply.code == 200 && reply.data && ['REJECTED', 'UNAVAILABLE'].indexOf(reply.data.reviewState) !== -1) {
+            sender({ url: '/api/media/asset/' + pendingId + '/retry', method: 'POST', hideLoading: true,
+              success: function (retry) { accept(retry && retry.code == 200 ? Object.assign({ code: 200 }, retry.data) : retry); },
+              fail: function (error) { settle(index, { status: 'failed', msg: safeUserMessage(error, '媒体重新提审失败，请重试') }); } });
+          } else accept(reply && reply.code == 200 ? Object.assign({ code: 200 }, reply.data) : reply);
+        },
+          function (error) { settle(index, { status: 'failed', msg: safeUserMessage(error, '媒体审核状态暂时无法读取，请重试') }); });
         return;
       }
 
@@ -393,7 +391,12 @@ function createUploadClient(deps) {
   return { uploadAll: uploadAll, uploadOne: uploadOne };
 }
 
+function readOwnAsset(sender, pendingId, success, fail) {
+  sender({ url: '/api/media/asset/' + pendingId, method: 'GET', hideLoading: true, success: success, fail: fail });
+}
+
 module.exports = {
+  readOwnAsset: readOwnAsset,
   createUploadClient: createUploadClient,
   MAX_UPLOAD_FILE_SIZE: MAX_UPLOAD_FILE_SIZE,
   oversizeMessage: oversizeMessage,
