@@ -45,7 +45,7 @@ function assertNoPlayerQr(source) {
     '关于页不得自绘二维码或另造码卡')
 }
 
-function loadAboutPage(script, version = '9.8.7', playRenderer) {
+function loadAboutPage(script, version = '9.8.7', playRenderer, envVersion = 'develop') {
   let page
   const app = {
     _playRenderer: playRenderer,
@@ -62,7 +62,7 @@ function loadAboutPage(script, version = '9.8.7', playRenderer) {
       throw new Error('unexpected require: ' + id)
     },
     wx: {
-      getAccountInfoSync: () => ({ miniProgram: { version } }),
+      getAccountInfoSync: () => ({ miniProgram: { version, envVersion } }),
       getStorageSync: () => '',
     },
     Page: (definition) => { page = definition },
@@ -118,4 +118,15 @@ test('版本下方显示本进程游玩页的实际渲染器，不拿关于页�
     assert.equal(page.data.version, '开发版本')
   }
   assert.match(SOURCE.aboutWxml, /wx:if="{{playRenderer}}"[^>]*>游玩页 {{playRenderer}}/)
+})
+
+test('正式版和无法确认环境时隐藏游玩页渲染器，体验版可以查看', () => {
+  for (const env of ['release', '', 'trial']) {
+    const page = loadAboutPage(SOURCE.aboutJs, '1.2.3', 'webview', env)
+    page.setData = patch => Object.assign(page.data, patch)
+    page.onLoad()
+    page.onShow()
+    assert.equal(page.data.playRenderer, env === 'trial' ? 'webview' : '')
+    assert.equal(page.data.version, '1.2.3')
+  }
 })

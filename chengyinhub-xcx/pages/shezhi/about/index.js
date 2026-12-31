@@ -5,12 +5,12 @@ const policy = require('../../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
 const aigcLabel = require('../../../utils/aigc-label.js');
 
-function getRuntimeVersion() {
+function getRuntimeInfo() {
   try {
     const accountInfo = wx.getAccountInfoSync();
-    return (accountInfo && accountInfo.miniProgram && accountInfo.miniProgram.version) || '开发版本';
+    return accountInfo?.miniProgram || {};
   } catch (error) {
-    return '开发版本';
+    return {};
   }
 }
 
@@ -26,13 +26,17 @@ Page({
   },
 
   onLoad() {
-    this.setData({ version: getRuntimeVersion() });
+    const { version, envVersion } = getRuntimeInfo();
+    this.setData({
+      version: version || '开发版本',
+      playRenderer: ['develop', 'trial'].includes(envVersion) ? app._playRenderer || '' : '',
+    });
     this.syncViewTheme();
   },
 
   onShow() {
     this.syncViewTheme();
-    this.setData({ aigcFilingNo: aigcLabel.filingNo(app), playRenderer: app._playRenderer || '' });
+    this.setData({ aigcFilingNo: aigcLabel.filingNo(app) });
   },
   onHide() { merchantTheme.merchantPageRestore(); },
   onUnload() { merchantTheme.merchantPageRestore(); },
