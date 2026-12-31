@@ -32,7 +32,7 @@ Page({
 
   onShow() {
     this.syncViewTheme();
-    this.setData({ aigcFilingNo: aigcLabel.filingNo(app) });
+    this.setData({ aigcFilingNo: aigcLabel.filingNo(app), playRenderer: app._playRenderer || '' });
   },
   onHide() { merchantTheme.merchantPageRestore(); },
   onUnload() { merchantTheme.merchantPageRestore(); },

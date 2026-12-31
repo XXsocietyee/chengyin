@@ -45,9 +45,10 @@ function assertNoPlayerQr(source) {
     '关于页不得自绘二维码或另造码卡')
 }
 
-function loadAboutPage(script, version = '9.8.7') {
+function loadAboutPage(script, version = '9.8.7', playRenderer) {
   let page
   const app = {
+    _playRenderer: playRenderer,
     globalData: { statusBarHeight: 20, navBarHeight: 44 },
   }
   vm.runInNewContext(script, {
@@ -104,4 +105,17 @@ test('negative control：关于页把码卡加回来必须判红', () => {
   }
   assert.notEqual(mutated.aboutWxml, SOURCE.aboutWxml, '负控必须真的加回码卡')
   assert.throws(() => assertNoPlayerQr(mutated), assert.AssertionError)
+})
+
+test('版本下方显示本进程游玩页的实际渲染器，不拿关于页的值代替', () => {
+  for (const value of [undefined, 'skyline', 'webview', '未读到']) {
+    const page = loadAboutPage(SOURCE.aboutJs, '', value)
+    page.renderer = 'webview'
+    page.setData = patch => Object.assign(page.data, patch)
+    page.onLoad()
+    page.onShow()
+    assert.equal(page.data.playRenderer, value || '')
+    assert.equal(page.data.version, '开发版本')
+  }
+  assert.match(SOURCE.aboutWxml, /wx:if="{{playRenderer}}"[^>]*>游玩页 {{playRenderer}}/)
 })
