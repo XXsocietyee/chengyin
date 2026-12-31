@@ -488,7 +488,7 @@ for (const on of [false, true]) {
         assert.equal(method, 'GET')
         reads++
         return new Promise(resolve => { finish = resolve })
-      }), { _plainStop() {}, _taleCame() {}, _diceFetch() {}, _diceStopped() {}, _quizMove() {}, _orderDone() {}, _applyRunPanels() {} })
+      }), { _plainStop() {}, _taleCame() {}, _diceFetch() {}, _diceStopped() {}, _quizMove() {}, _quizQuit: require('../../../pages/playrun/story/quiz').methods({})._quizQuit, _orderDone() {}, _applyRunPanels() {} })
       const boot = enabled => p._diceBoot({ diceRun: { enabled } })
       boot(on)
       const old = p.refreshThemeBackpack()
@@ -848,7 +848,7 @@ for (const path of ['开骰', '开骰再关', '关骰再开']) test('路线读�
     const p = again ? rig.page({ dice: { on: false } }) : (await setup(view, null, true)).p
     Object.assign(p, mod.exports.methods(assert.fail, {}), { _isPlayAccountCurrent: () => true,
       _routeState: { sessionId: '11', version: 1 }, _sessionKey: host._sessionKey, _showRouteRetry: host._showRouteRetry,
-      _applyRouteState: () => ++applied, _plainStop() {}, _taleCame() {}, _diceFetch() {}, _quizMove() {}, _orderDone() {}, _applyRunPanels() {} })
+      _applyRouteState: () => ++applied, _plainStop() {}, _taleCame() {}, _diceFetch() {}, _quizMove() {}, _quizQuit: require('../../../pages/playrun/story/quiz').methods({})._quizQuit, _orderDone() {}, _applyRunPanels() {} })
     const boot = () => p._diceBoot({ diceRun: { enabled: true } })
     if (again) boot()
     const old = host.refreshRouteState.call(p)
@@ -885,7 +885,7 @@ test('首次读背包前分包两次失败退回普通，路线重试的旧回�
     const req = bagRequest(r => requests.push(r))
     Object.assign(p, mod.exports.methods(req, {}), plain.methods(req, {}),
       new Function('req', 'return ({' + route + '})')(req), { _isPlayAccountCurrent: () => true,
-        _sessionKey: () => 't', _applyRouteState: () => ++applied, _applyRunPanels() {}, _quizMove() {}, _orderDone() {} })
+        _sessionKey: () => 't', _applyRouteState: () => ++applied, _applyRunPanels() {}, _quizMove() {}, _quizQuit: require('../../../pages/playrun/story/quiz').methods({})._quizQuit, _orderDone() {} })
     p.retryRouteState()
     p._diceBoot({ diceRun: { enabled: true } })
     await new Promise(setImmediate)

@@ -54,8 +54,9 @@ function missing(entry, query = {}, shown) {
     getStorageSync: k => files.get(k), setStorageSync: (k, v) => files.set(k, v), removeStorageSync: k => files.delete(k),
     restartMiniProgram() {}, reLaunch: o => routes.push(o), redirectTo: () => assert.fail('找不到页时不能依赖当前页面'),
   };
-  const restart = require('../../utils/play-restart');
-  restart.save(api, { memberId: '9', routeSessionId: '123', topicId: '7' }, '31');
+  const storyRestart = require('../../pages/playrun/story/restart')
+  const restart = require('../../pages/play/utils/play-restart');
+  storyRestart.save(api, { memberId: '9', routeSessionId: '123', topicId: '7' }, '31');
   const { app } = launch(api, entry, '9');
   if (shown) app.onShow(shown);
   app.onPageNotFound({ path: entry.path, isEntryPage: true, query });

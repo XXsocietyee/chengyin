@@ -1,4 +1,5 @@
 'use strict'
+const { isSkyline } = require('../core/canvas-host.js')
 // 新题面打开以后的那一半：量正文、送题、听外壳说话、收尾、提示、作者的回复。接不接、什么时候开、退回去在 pages/play/utils/play-quiz.js。
 // 跟 q-shell/contract.js 一起取，到了就混进故事页。_quizNow = { key, kit, type, nodeId, stop, at, hints, sent, up, done, tail, more }
 const { current: petNow } = require('../../../utils/pet-choice.js')
@@ -220,7 +221,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (!q || q.done) return
     const p = Object.assign({}, patch)
     if ('hintOn' in p) p.hintLeft = !!this._quizHintRow()
-    const right = this.renderer === 'skyline' && q.sent && p.kit && !passed(q.kit) && passed(p.kit)
+    const right = isSkyline(this) && q.sent && p.kit && !passed(q.kit) && passed(p.kit)
     if (p.kit) { q.kit = p.kit; p.kit = this._quizFeed(q, p.kit); this._quizLay(q); this._quizSend(q) }
     if (!q.sent) return
     if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped() }

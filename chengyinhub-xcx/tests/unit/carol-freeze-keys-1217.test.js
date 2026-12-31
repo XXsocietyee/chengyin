@@ -75,9 +75,14 @@ test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第�
   assert.match(cf, /if \(this\.data\.autoGo && this\.data\.mode === 'gate' && !fromEnd\)/);
 });
 
-test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', () => {
-  const js = read('pages/play/index.js');
-  assert.match(js, /onLoad\(options\) \{\n    playBoot\.boot\(this\);/);
+test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page } = require('../lib/play-page').loadPlay();
+  page.onLoad({ preview: '1' });
+  assert.equal(page.data.kitReady, false);
+  t.mock.timers.tick(0);
+  assert.equal(page.data.kitReady, true);
+  page.onUnload();
   assert.match(read('pages/play/utils/play-boot.js'), /require\.async\('\.\.\/\.\.\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
   const wxml = read('pages/play/index.wxml');
   assert.ok(wxml.includes('wx:for="{{plim.head(chapterParas, paraLimit)}}"'), '1.06:故事流按 paraLimit 分批画');

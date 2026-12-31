@@ -485,6 +485,7 @@ for (const bound of [false, true]) for (const path of ['新点击', '刷新失�
       const f = fixture(() => gate, true), { page, bag, sent } = f;
       const host = definition('Page', 'pages/play/index.js');
       for (const k of ['_diceOff', '_diceFree', '_diceReleaseHost', '_dicePetOff', '_dicePanels', '_applyRunPanels']) page[k] = host[k];
+      page._quizQuit = require('../../../pages/playrun/story/quiz').methods({})._quizQuit;
       for (const k of ['_diceLeft', '_goEnd', '_seatOff', '_diceHush', '_plainStop', '_quizMove', '_orderDone']) page[k] = () => {};
       Object.assign(page, require('../../../pages/playrun/story/bag').methods(panel, { toast: assert.fail }));
       page.data.clueDrawer = {};

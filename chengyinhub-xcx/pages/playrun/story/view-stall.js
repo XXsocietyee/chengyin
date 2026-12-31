@@ -1,11 +1,12 @@
 'use strict'
+const { isSkyline } = require('../core/canvas-host.js')
 
 // 只量页面根和常驻过场组件。列表回收屏外行时，单个查询本来就可能不回。
 const WAIT = 2500
 function check(page, q, resume) {
   page._stopViewCheck?.()
   const d = page.data
-  if (page.renderer !== 'skyline' || d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
+  if (!isSkyline(page) || d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
       typeof page.createSelectorQuery !== 'function' || wx.getDeviceInfo?.().platform !== 'android') return
   const scope = page._runSessionScope()
   if (!scope.routeSessionId || !scope.memberId) return
@@ -48,7 +49,7 @@ function recover(page, q, scope, resume) {
   if (page._runStarted && !page._persistRunSession(true)) return
   // 到站索引、开题编号已在发请求前写盘。只合并续读位置，绝不重放提交或替玩家开题。
   if (!resume.checkpoint(scope, q.nodeId, typeof wx.restartMiniProgram === 'function')) return
-  require('../../../utils/play-restart').save(wx, scope, q.nodeId, page.data.regId)
+  require('./restart').save(wx, scope, q.nodeId, page.data.regId)
 }
 
 module.exports = { check }

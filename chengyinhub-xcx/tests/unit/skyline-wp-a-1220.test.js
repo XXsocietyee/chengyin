@@ -346,7 +346,7 @@ test('Skyline 浮层:absolute 页面层改 fixed(fixed 兄弟总压在 absolute 
   assert.match(wxss, /\.sheet\{ position:absolute;/, 'WebView 源规则不动');
 });
 
-test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 cy-back-guard 排队;beforeleave 也接、开发版打日志', () => {
+test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 cy-back-guard 排队;beforeleave 也接、开发版打日志', t => {
   const wxml = read('pages/play/index.wxml');
   for (const [cond, h] of [['mode==2 && !chapStory.show && !shopNpc.show && hero.show', 'onHeroNativeBack'], ['!shopNpc.show && chapStory.show', 'onStoryNativeBack'], ['shopNpc.show', 'onShopNpcNativeBack']]) {
     const esc = cond.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -354,7 +354,18 @@ test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 
     assert.match(wxml, new RegExp('<cy-back-guard wx:if="\\{\\{sky\\}\\}" show="\\{\\{' + esc + '\\}\\}" bind:back="' + h + '" />'));
   }
   const g = read('utils/native-back-guard.js');
-  assert.match(g, /function onBeforeLeave\(vm\) \{\n  if \(vm\.renderer !== 'skyline'\) return\n  onLeave\(vm, 'beforeleave'\)\n\}/);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const guard = require('../../utils/native-back-guard');
+  for (const renderer of ['webview', 'skyline']) {
+    let backs = 0;
+    const vm = { renderer, data: { _backGuard: true }, _nbgWanted: true, _nbgDepth: 0,
+      setData(p, cb) { Object.assign(this.data, p); cb?.(); }, _onNativeBack() { backs++; } };
+    guard._stack.push(vm);
+    guard.onBackGuardBefore(vm);
+    t.mock.timers.tick(guard.LEAVE_SETTLE_MS);
+    assert.equal(backs, renderer === 'skyline' ? 1 : 0);
+    guard._reset();
+  }
   assert.match(g, /beforeleave: \(\) => console\.info\('\[page-container\] beforeleave'\)/);
   assert.match(g, /envVersion !== 'release'/);
   for (const c of ['back-guard']) {   // 故事页 / 游玩页浮层的返回都经 cy-back-guard;共享弹层守卫不动(体积)

@@ -5,7 +5,7 @@ const KEY = 'dice-canvas-ok';
 
 // page 是故事页。TRY 打开后故事页里要有 <canvas id="diceTry" type="webgl">，1×1
 function pick(page, { device = wx.getDeviceInfo(), sdk = wx.getAppBaseInfo().SDKVersion, tryOut = TRY, ms = 1500 } = {}) {
-  if (page.renderer !== 'skyline') return Promise.resolve('here');
+  if (!isSkyline(page)) return Promise.resolve('here');
   if (device.platform === 'devtools') return Promise.resolve('page'); // 模拟器的 Skyline 不给画布
   if (!tryOut || wx.getStorageSync(KEY) === sdk) return Promise.resolve('here');
   return new Promise((resolve) => {
@@ -19,4 +19,6 @@ function pick(page, { device = wx.getDeviceInfo(), sdk = wx.getAppBaseInfo().SDK
   });
 }
 
-module.exports = { pick };
+function isSkyline(page) { return page.renderer === 'skyline'; }
+
+module.exports = { pick, isSkyline };

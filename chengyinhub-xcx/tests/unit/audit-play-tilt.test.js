@@ -144,11 +144,25 @@ test('视图层:漂浮物侧向重力 GR.x * 14(原型 fx.js:44);模板把节流
   assert.match(read('pages/play/index.wxml'), /bindscroll="\{\{slines\.scroll\}\}" change:tilt="\{\{slines\.tilt\}\}" tilt="\{\{tilt\}\}" data-star/)
 })
 
-test('页面接线:开章 / 门收起 / 回前台开;切后台 / 卸载停', () => {
+test('页面接线:开章 / 门收起 / 回前台开;切后台 / 卸载停', t => {
   const js = read('pages/play/index.js')
   assert.match(js, /if \(!this\.data\.chapterGate\.show\) this\._tiltStart\(\);/)
   assert.match(js, /this\._runChapterEntrance\(\); \} else this\._orderDone\('gate'\);\n\s+this\._tiltStart\(\);/)
-  assert.match(js, /onShow\(\) \{\n[^\n]*_checkDiceReview\(\);\n\s+if \(this\.data\.chapterFull\) this\._tiltStart\(\);/)
-  assert.match(js, /onHide\(\) \{\n[^\n]*_clearDiceReview\(\);\n\s+diceLead\.revoke\(this\);\n\s+this\._tiltStop\(\);/)
-  assert.match(js, /this\._tiltStop\(\);\n\s+this\._stopStationBgm\(\);/)   // 卸载:停传感器排在停配乐前(#188 的起播计时要紧挨着停主题配乐)
+  const { page } = require('../lib/play-page').loadPlay()
+  const calls = []
+  for (const name of ['_checkDiceReview', '_clearDiceReview', '_tiltStart', '_tiltStop', '_stopStationBgm']) page[name] = () => calls.push(name)
+  t.mock.method(require('../../pages/play/utils/dice-lead'), 'revoke', () => calls.push('revoke'))
+  page.data.chapterFull = false
+  page.onShow()
+  assert.ok(!calls.includes('_tiltStart'))
+  calls.length = 0
+  page.data.chapterFull = true
+  page.onShow()
+  assert.deepEqual(calls.slice(0, 2), ['_checkDiceReview', '_tiltStart'])
+  calls.length = 0
+  page.onHide()
+  assert.deepEqual(calls.slice(0, 3), ['_clearDiceReview', 'revoke', '_tiltStop'])
+  calls.length = 0
+  page.onUnload()
+  assert.ok(calls.includes('_tiltStop') && calls.indexOf('_tiltStop') < calls.indexOf('_stopStationBgm'))
 })

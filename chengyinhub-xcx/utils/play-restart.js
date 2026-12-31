@@ -20,18 +20,6 @@ function current(app, r) {
   return age >= 0 && age <= 120000 && r.memberId === String(app.getUserID()) && app.getUsageConsent().granted()
 }
 
-function save(wx, scope, nodeId, registrationId) {
-  const options = scope.activityId ? { activityId: scope.activityId } : { topicId: scope.topicId }
-  if (registrationId) options.registrationId = registrationId
-  const r = { memberId: String(scope.memberId), routeSessionId: String(scope.routeSessionId), nodeId: String(nodeId),
-    topicId: String(scope.topicId || ''), options, at: Date.now() }
-  try { wx.setStorageSync(KEY, r) } catch (_) { return }
-  const fail = () => {
-    try { if (wx.getStorageSync(KEY)?.at === r.at) wx.removeStorageSync(KEY) } catch (_) {}
-  }
-  try { wx.restartMiniProgram({ path: HOME, fail }) } catch (_) { fail() }
-}
-
 function launch(app, wx, e) {
   app._playRestart = null
   let r
@@ -70,7 +58,8 @@ function forward(app, wx, missing) {
     return false
   }
   r.sent = true
-  console.info(missing ? '[play-restart] missing to play' : '[play-restart] home to play')
+  if (missing) console.info('[play-restart] missing to play')
+  else console.info('[play-restart] home to play')
   const request = { url: '/' + PLAY, fail() {
     if (app._playRestart !== r) return
     app._playRestart = null
@@ -81,23 +70,4 @@ function forward(app, wx, missing) {
   return true
 }
 
-function enter(app, wx, options) {
-  const r = app._playRestart
-  app._playRestart = null
-  if (!r || !current(app, r) || (options.playRecovery && options.playRecovery !== String(r.at))) {
-    wx.reLaunch({ url: '/' + HOME })
-    return null
-  }
-  return r
-}
-
-function matches(r, response) {
-  const d = response?.data, state = d?.routeState, a = r.options.activityId
-  return !!(Number(response?.code) === 200 && !response.netFail && !response.httpFail && !response.offlineCopy && !response.obsolete &&
-    d && d.savedAt == null && !d.readOnly && !d.offlineCopy && !d.leadSpectator && d.registered !== false && d.playable !== false &&
-    (!a || d.activityId == null || String(d.activityId) === String(a)) && (!r.topicId || String(d.topicId) === r.topicId) &&
-    state?.status === 'ACTIVE' && String(state.sessionId) === r.routeSessionId && (d.runKey == null || String(d.runKey) === r.routeSessionId) &&
-    Array.isArray(d.nodes) && d.nodes.some(n => n && !n.done))
-}
-
-module.exports = { save, launch, forward, enter, matches, external }
+module.exports = { launch, forward, external, KEY, HOME, current }

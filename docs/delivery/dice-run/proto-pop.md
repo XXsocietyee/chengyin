@@ -18,3 +18,17 @@ proto-pop/sheet:游玩页底部卡(xfer-20261207 POP 车道,原型 stop.js sheet
 内容走插槽。show 置真打开;out 置真先跑收回(宿主随后卸载);点遮罩 / ✕ / 拖拽关发 close。
   <proto-sheet show="{{x}}" out="{{xOut}}" look="{{lookClass}}" kicker="游玩工具" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="…">…</proto-sheet>
 ```
+
+## index.js 和 origin.js
+
+在页面根节点给 press.wxs 委托加上 data-press-origin。按下控件时，onPressOrigin 记录矩形和时间。嵌套弹窗沿组件宿主链查找，最后查当前页。两秒前的触点不参与形变。遮罩和关闭钮发 close，选项发 action，宿主清除 show 后组件才收回。
+
+```xml
+<proto-pop show="{{x.show}}" look="{{lookClass}}" kicker="切换章节" title="跳到哪一章？"
+           acts="{{[{ text: '好的', value: 1 }, { text: '取消', value: 0, ghost: true }]}}"
+           reduced-motion="{{reducedMotion}}" bind:action="onX" bind:close="onXClose">可选插槽内容</proto-pop>
+```
+
+## 原生返回
+
+游玩页的 Skyline 总守卫收取本页返回手势，按优先级及登记先后交给最上层。其他页换顶时等旧容器撤下，再挂新容器。代码主动收起、横拖和离页产生的 leave 不触发关闭。宿主需要直接退页时先调用 releaseNativeBackGuards，等回调再 navigateBack。页面已接管返回的弹层传入 back-guard="{{false}}"。

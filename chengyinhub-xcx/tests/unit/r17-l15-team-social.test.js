@@ -92,7 +92,7 @@ test('投票:公布前只有票数和自己的选择;公布后复盘谁投了谁
   assert.equal(tie.vote.choice, '')
 })
 
-test('接线:encounter 声明 social=1,集合未齐 8 秒重问,卸载清计时器', () => {
+test('接线:encounter 声明 social=1,集合未齐 8 秒重问,卸载清计时器', t => {
   const js = read('pages/play/index.js')
   const probe = js.slice(js.indexOf('  _probeJourneyCheck(node) {'), js.indexOf('  _isJourneyCheckIntentCurrent(intent) {'))
   assert.match(probe, /nodeId: node\.nodeId, social: 1 \}/)
@@ -102,7 +102,14 @@ test('接线:encounter 声明 social=1,集合未齐 8 秒重问,卸载清计时�
   assert.match(probe, /clearTimeout\(this\._meetT\); this\._meetRetry\(node\);/)
   assert.match(probe, /\}\)\.catch\(\(\) => this\._meetRetry\(node\)\);/)
   assert.ok(probe.indexOf('stationMeet') < probe.indexOf('r5PlayerRuntime.isR5(r.data)'), 'R5 主题也出集合卡')
-  assert.match(js.slice(js.indexOf('  onUnload() {'), js.indexOf('  onUnload() {') + 400), /clearTimeout\(this\._meetT\)/)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { page } = require('../lib/play-page').loadPlay()
+  let retried = false
+  page._meetT = setTimeout(() => { retried = true }, 8000)
+  page.onUnload()
+  t.mock.timers.tick(8000)
+  assert.equal(retried, false)
+  assert.equal(page._meetT, null)
 })
 
 test('接线:队伍面板在 playkit 分包异步加载,只在场次局出现;页面接 vote / state / layer 三个事件', () => {

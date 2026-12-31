@@ -1,5 +1,7 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
+const storyRestart = require('../../pages/playrun/story/restart')
+const playRestart = require('../../pages/play/utils/play-restart')
 const restart = require('../../utils/play-restart')
 const run = '9007199254740993'
 function start(t) {
@@ -12,10 +14,10 @@ function start(t) {
   }
   const app = { getUserID: () => '9', getUsageConsent: () => ({ granted: () => true }) }
   const scope = { memberId: '9', activityId: '11', topicId: '2', routeSessionId: run }
-  restart.save(wx, scope, '31', '22')
+  storyRestart.save(wx, scope, '31', '22')
   const request = routes[0]
   const launch = (path = 'pages/index/index') => restart.launch(app, wx, { path })
-  const play = () => restart.enter(app, wx, { playRecovery: '1000000' })
+  const play = () => playRestart.enter(app, wx, { playRecovery: '1000000' })
   return { app, wx, routes, files, request, launch, play }
 }
 
@@ -72,7 +74,7 @@ test('同局有效才接续。结束、换局、断网、未报名均回首页�
   s.launch()
   const saved = s.play()
   const d = { activityId: '11', topicId: '2', runKey: run, routeState: { status: 'ACTIVE', sessionId: run }, nodes: [{ nodeId: 31, done: false }] }
-  const check = data => restart.matches(saved, { code: 200, data })
+  const check = data => playRestart.matches(saved, { code: 200, data })
   assert.equal(check(d), true)
   assert.equal(check({ ...d, routeState: { sessionId: run, status: 'COMPLETED' } }), false)
   assert.equal(check({ ...d, runKey: '4' }), false)
@@ -81,15 +83,15 @@ test('同局有效才接续。结束、换局、断网、未报名均回首页�
   assert.equal(check({ ...d, nodes: [{ nodeId: 31, done: true }] }), false)
   assert.equal(check({ ...d, playable: false }), false)
   assert.equal(check({ ...d, savedAt: 1 }), false)
-  assert.equal(restart.matches(saved, { code: 200, httpFail: true, data: d }), false)
-  assert.equal(restart.matches(saved, { code: 200, netFail: true, data: d }), false)
+  assert.equal(playRestart.matches(saved, { code: 200, httpFail: true, data: d }), false)
+  assert.equal(playRestart.matches(saved, { code: 200, netFail: true, data: d }), false)
 })
 
 test('用户主动打开另一局或收到邀请，旧记录不能截走入口', t => {
   const s = start(t)
   restart.launch(s.app, s.wx, { path: 'pages/play/index', query: { topicId: '3' } })
   assert.equal(s.app._playRestart, null)
-  restart.save(s.wx, { memberId: '9', activityId: '11', routeSessionId: run }, '31')
+  storyRestart.save(s.wx, { memberId: '9', activityId: '11', routeSessionId: run }, '31')
   s.app.pendingPlayerInvite = { topicId: '3' }
   s.launch()
   assert.ok(!restart.forward(s.app, s.wx))
@@ -108,7 +110,7 @@ test('M1b 启动路径 other 仍可由首页接走，仅消费一次', t => {
   assert.equal(s.files.size, 0)
   assert.ok(restart.forward(s.app, s.wx))
   assert.equal(s.routes[1].url, '/pages/play/index')
-  assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+  assert.equal(playRestart.enter(s.app, s.wx, {}).routeSessionId, run)
   assert.ok(!restart.forward(s.app, s.wx))
 })
 
@@ -137,7 +139,7 @@ test('路径 other 实际加载成功也只回首页交接一次', t => {
   assert.equal(s.routes[1].url, '/pages/index/index')
   assert.ok(restart.forward(s.app, s.wx))
   assert.equal(s.routes[2].url, '/pages/play/index')
-  assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+  assert.equal(playRestart.enter(s.app, s.wx, {}).routeSessionId, run)
 })
 
 test('已发出接续，第二次首页加载不再跳，第一跳迟到的失败也不再回首页', t => {
@@ -158,7 +160,7 @@ for (const scene of [1007, 1047]) for (const missing of [false, true]) {
     restart.launch(s.app, s.wx, { path, scene, query: {}, shareTicket: '' })
     assert.ok(restart.forward(s.app, s.wx, missing ? { path, query: {} } : undefined))
     assert.equal(s.routes[1].url, '/pages/play/index')
-    assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+    assert.equal(playRestart.enter(s.app, s.wx, {}).routeSessionId, run)
   })
 }
 

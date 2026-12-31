@@ -3,6 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict')
 const { start, open } = require('../story-gate/kit.js')
 const resume = require('../../../pages/play/utils/story-resume.js')
 
+const playRestart = require('../../../pages/play/utils/play-restart')
 const restart = require('../../../utils/play-restart')
 
 // 模拟整个 JS 进程被替换，仅保留磁盘和假服务器。先从首页走接续，再让真实页面读节点。
@@ -19,7 +20,7 @@ async function reboot(t, a, ended = false) {
   restart.launch(b.app, wx, { path: 'pages/index/index' })
   assert.ok(restart.forward(b.app, wx))
   assert.equal(url, '/pages/play/index')
-  b.page._restartRun = restart.enter(b.app, wx, {})
+  b.page._restartRun = playRestart.enter(b.app, wx, {})
   assert.ok(b.page._restartRun)
   await b.enter()
   if (ended) assert.equal(url, '/pages/index/index')

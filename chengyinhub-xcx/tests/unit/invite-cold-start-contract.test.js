@@ -273,12 +273,13 @@ test('r16 B33:畸形邀请人参数不发 setInviter', async () => {
 
 test('重启丢失 path 时，真实首页先接续，跳过开屏、营销和首屏初始化', () => {
   const ctx = setupPage({ storage: { user_id: 9 } });
+  const storyRestart = require('../../pages/playrun/story/restart')
   const restart = require('../../utils/play-restart');
   ctx.app.getUsageConsent = () => ({ granted: () => true });
   const urls = [];
   wx.restartMiniProgram = () => {};
   wx.redirectTo = o => urls.push(o.url);
-  restart.save(wx, { memberId: '9', topicId: '3', routeSessionId: '7' }, '21');
+  storyRestart.save(wx, { memberId: '9', topicId: '3', routeSessionId: '7' }, '21');
   restart.launch(ctx.app, wx, { path: 'pages/index/index' });
   ctx.page.onLoad({});
   ctx.page.onShow();

@@ -1,8 +1,5 @@
 'use strict';
-/* 弹层的起点 = 刚按下的那个控件(原型 spring.js LAST_PRESS)。页面根节点挂 utils/wxs/press.wxs 的委托并带 data-press-origin,
- * 按下时 press.wxs 调页面 onPressOrigin(rect),页面把它记在 this._pressOrigin = { ...rect, at }。
- * 背包 / 工具单把 proto-sheet 嵌在自己里面,selectOwnerComponent 只到这一层,够不到页面上的按下记录和顶栏按钮。
- * 所以沿宿主链往上找,再看当前页。超过 FRESH_MS 的视为与这次打开无关(比如定时弹出的提示),不用。 */
+// 嵌套弹层取不到页面按钮，沿宿主链向上找。
 const FRESH_MS = 2000;
 
 function ownerChain(comp) {
@@ -36,7 +33,6 @@ function pressOrigin(comp, nowMs) {
   return null;
 }
 
-/* 量页面上的按钮:嵌套组件自己的选择器看不到顶栏。取宿主链上最后一个带 createSelectorQuery 的,跳过弹层自己。 */
 function queryOwner(comp) {
   const chain = ownerChain(comp);
   for (let i = chain.length - 1; i >= 0; i--) {
@@ -56,14 +52,12 @@ function hostPage(comp) {
   return null;
 }
 
-/* 命令串:'open|序号|l,t,w,h'(没有起点时第三段为空)/ 'close|序号' —— 由 morph.wxs 的 change: 观察执行 */
 function openCmd(seq, from) {
   const f = from ? [from.left, from.top, from.width, from.height].map((n) => Math.round(n * 10) / 10).join(',') : '';
   return `open|${seq}|${f}`;
 }
 function closeCmd(seq) { return `close|${seq}`; }
 
-/* 页面侧一行接线:onPressOrigin(r) { recordPressOrigin(this, r) } */
 function recordPressOrigin(page, r) {
   if (!page || !r || !(r.width > 0)) return;
   page._pressOrigin = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now() };
