@@ -53,6 +53,7 @@ class GameplayReskinMySqlIT {
                     "sql/migration_20261012_app_media_asset.sql",
                     "sql/migration_20261012_app_media_asset_namespaces.sql", "sql/migration_20261109_app_media_provenance.sql",
                     "sql/migration_20261112_dec_c_safety.sql",
+                    "sql/migration_20261118_family_ticket.sql",
                     "sql/migration_20261119_topic_cast_config.sql",
                     "sql/migration_audit_level_20261020.sql");
         }
