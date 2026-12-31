@@ -93,12 +93,8 @@ Component({
       if (!this._f) this._measure(dice); else if (dice !== this._by) { this._by = dice; if (this._mid) { this._f = Object.assign({}, this._f, { rowTop: this._f.rowTop + (dice ? L.ROW : -L.ROW) }); this._pre({ f: this._f }); } }   // 量的时候按哪种量的记在 _by；不和 data.dice 比，题没开时 data 还是旧的
       const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
       // 刚按返回就再打开，等旧题真正拆完。相同 kind 不能复用已经归还画笔的组件。
-      if (show && (this._back || this._closing || this._reopen)) {
-        this._reopen = true;
-        if (this._back) this._gone();
-        return;
-      }
-      if (this._back) return;
+      if (this._back) { if (!show) return; this._gone(); }
+      if (show && (this._closing || this._reopen)) { this._reopen = true; return; }
       const lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run, dice });
       this._home = d.home || null;
@@ -140,7 +136,17 @@ Component({
     /* ---------- 状态机 → 画面 ---------- */
     _flush() {
       if (this._back) return;
-      const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      const m = this._m, f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      let v = m.view();
+      // 保护计时器先于亮光结束。保留同一回执已交来的图，不延长动画或推迟继续。
+      if (this._litShot && (v.ph !== 'right' || this._lit !== v.receipt)) {
+        const shot = this._litShot;
+        this._litShot = null;
+        if (v.ph === 'read' && this._lit === v.receipt && !v.image) {
+          m.settle(shot, this._clk.now());
+          v = m.view();
+        }
+      }
       // 无成品图或减弱动态会跳过 fly，先归还仍活着的节点再收整棵子树。
       if (!v.open && d.on) {
         if (this._closing) return;
@@ -318,7 +324,7 @@ Component({
         if (this._ready && this._kid() === kid) this.setData({ retired: true });
       });
     },
-    _drop() { this._cancelHandoff(); forget(this); this._run = null; Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
+    _drop() { this._litShot = null; this._cancelHandoff(); forget(this); this._run = null; Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
 
     /* ---------- 进场：故事里的字变成题 ---------- */
     // 进场那块画布：拿好、定好大小，draw(秒) 画那一刻
@@ -571,10 +577,12 @@ Component({
       if (this.data.q && this.data.q.modern && !this.data.reduced && !v.instant && v.ph === 'right' && v.kind !== 'story' && at && e.detail.seq === v.receipt.seq) {
         if (this._offs.shine) return;
         this._lit = v.receipt;
+        this._litShot = e.detail.image ? e.detail : null;
         // 题自己收场用掉的时间也算在半秒里。重进和减弱动态不等。
         const show = () => {
           this.setData({ shine: at });
           this._later('shine', 620, () => {
+            this._litShot = null;
             this.setData({ shine: null });
             if (this._m.view().receipt === v.receipt) this._finish(e);
           });

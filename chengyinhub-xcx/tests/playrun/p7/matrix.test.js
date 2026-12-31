@@ -227,6 +227,33 @@ for (const reduced of [false, true]) test('题中返回，先还题面和宠物�
   p.s.detach()
 })
 
+test('截图在亮光动画内跨过保护期，不能清掉已经拿到的导出结果', async t => {
+  const p = phone(16)
+  t.after(p.free)
+  const { bad } = instrument(p, false)
+  let exportJob
+  wx.canvasToTempFilePath = o => { exportJob = o }
+  p.open('image', FROM, 'cyber', { modern: true })
+  await p.go(4200)
+  await answer(p, 'image')
+  await until(p, () => exportJob && p.s._ph === 'right', 6000, '等截图')
+  await p.go(p.s._rightAt + 13800 - p.s._clk.now())
+  exportJob.success({ tempFilePath: 'wxfile://shine.png' })
+  await p.go(100)
+  assert.ok(p.s.data.shine)
+  await p.go(900)
+  assert.ok(p.s.data.st.read && p.s.data.st.ready)
+  assert.equal(p.s.data.img?.src, 'wxfile://shine.png')
+  p.s.onPic({ type: 'load' })
+  await p.go(500)
+  assert.ok(!p.s.data.img.hold && !p.kid())
+  p.s.onNext()
+  await until(p, () => p.done && !p.s.data.on, 10000, '交还故事')
+  p.s.detach()
+  assert.deepEqual(bad, [])
+  assert.equal(p.gpu.size, 0)
+})
+
 test('保护期先到，稍后才收截图，已亮继续的题壳也要接图并退画布', async t => {
   const p = phone(16)
   t.after(p.free)

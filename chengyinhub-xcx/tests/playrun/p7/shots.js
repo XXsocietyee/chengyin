@@ -35,10 +35,24 @@ async function run() {
         await q.p.waitForFunction(() => P.s.data.go && !P.s.data.goWait && !P.s._moving())
         await q.p.evaluate(() => P.s.onGo())
         await q.p.waitForFunction(() => P.acts.length)
-        await q.p.evaluate(() => P.judge())
+        await q.p.evaluate(() => {
+          // 只记时点和状态，不输出图像地址、题文或回执正文。
+          const t = performance.now(), mark = () => Math.round(performance.now() - t)
+          const s = P.s, log = window.p7 = {}, settle = s.onSettle, read = s._read
+          s.onSettle = function (e) {
+            log.settle = [mark(), !!e.detail?.image, !!e.detail?.at, this._ph]
+            return settle.call(this, e)
+          }
+          s._read = function (v, late) {
+            log.read = [mark(), !!v.image, !!v.at, !!late]
+            return read.call(this, v, late)
+          }
+          P.judge()
+        })
         await q.p.waitForFunction(() => P.s.data.st.read && P.s.data.st.ready)
         await q.p.waitForFunction(() => P.s.data.img && !P.s.data.img.hold)
         await q.p.waitForTimeout(900)
+        console.log(look, w, await q.p.evaluate(() => window.p7))
         await shot('ready')
         await q.p.evaluate(() => P.s.onNext())
         await q.p.waitForFunction(() => !!P.done)
@@ -47,7 +61,7 @@ async function run() {
         errors.push(error)
         console.error(look, w, error.stack, q.bad)
         console.error(await q.p.evaluate(() => ({
-          phase: P.s._ph, moving: P.s._moving(), ready: P.s.data.st.ready,
+          trace: window.p7, hasResult: !!P.s._m.view().image, phase: P.s._ph, moving: P.s._moving(), ready: P.s.data.st.ready,
           img: !!P.s.data.img, hold: P.s.data.img?.hold, pet: P.s.data.pets,
           go: !!P.s.data.go, wait: P.s.data.goWait, acts: P.acts.length,
           child: P.kid()?.r?.m.g.ph, done: !!P.done
