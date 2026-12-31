@@ -1,0 +1,22 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { component } = require('../story-page/mount')
+const file = require.resolve('../../../pages/play/components/look-transition/index').slice(0, -3)
+
+for (const overlap of [false, true]) test('城市转场换内容抛错，仍揭幕并卸掉触摸层' + (overlap ? '（连点）' : ''), t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const tx = component(file, { kind: 'SURGE', reducedMotion: false })
+  tx.up()
+  t.after(() => tx.gone())
+  tx.run(() => { throw Error('swap interrupted') })
+  t.mock.timers.tick(40)
+  assert.equal(tx.data.phase, 'is-in')
+  assert.throws(() => overlap ? tx.run(() => {}) : t.mock.timers.tick(560), /swap interrupted/)
+  if (overlap) t.mock.timers.tick(560)
+  assert.equal(tx.data.phase, 'is-out')
+  t.mock.timers.tick(660)
+  assert.equal(tx.data.phase, '')
+  t.mock.timers.tick(100000)
+  assert.equal(tx.data.phase, '')
+})

@@ -56,6 +56,7 @@ async function check(browser, mode, props, { width, tree, patch, css }) {
     const back = page.locator('.rd-back'), card = page.locator('.dc-action[data-nodeid="9004"]')
     assert.equal(await card.innerText(), '已到达')
     await back.tap()
+    await page.locator('.gpill-hit').tap()
     const y = await body.evaluate(e => e.scrollTop)
     await page.mouse.move(width / 2, 360)
     await page.mouse.wheel(0, -100)

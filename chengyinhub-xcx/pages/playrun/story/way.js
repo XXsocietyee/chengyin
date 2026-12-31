@@ -65,7 +65,8 @@ function methods({ trail, resume, toast, land }) {
     _wayGo(from) {
       const d = this.data, w = d.dice.way && d.dice.way.way;
       clearTimeout(this._wayC);
-      if (!w || this._wayT || this._playDisposed) return;
+      // 手动翻章已取走下一章，旧章底的位置回调可能在揭幕前才到。
+      if (!w || !this._chapterTrailNext || this._wayT || this._playDisposed) return;
       if (w.slow && d.dice.lock) return;   // 正要掷：掷完再说
       if (covered(d)) {   // 上面还盖着东西：到底那一下只来一次，记着，掀开了、还是这一章的章底就接着走
         const at = [d.chapter.id, this._storyTop].join();

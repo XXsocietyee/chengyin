@@ -44,6 +44,12 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
+// 提示面板挂在页面根上，题壳退场不会带走它。只收当前站的面板，保留提示回执。
+function closeHint(page, q) {
+  const h = page.data.helpPanel
+  if (h?.show && str(h.nodeId) === q.nodeId) page.closeHelpPanel()
+}
+
 /** 参数是故事页那边的。opts 选项里的图变成能显示的地址；resume 本机存的这一局；done(view) 这一站的题都过了没有；isStaleFix、stamp 定位读数过没过期、盖上时刻 */
 function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isStaleFix, stamp, done }) {
   const m = {
@@ -241,6 +247,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!q || !q.sent || q.done || q.folded || passed(q.kit) || !this._quizOn() || !this.data.chapterFull) return false
     if (q.fold) return true
     q.fold = true
+    closeHint(this, q)
     clearTimeout(this._quizW)
     if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
@@ -252,6 +259,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   _quizDone(q, p) {
     if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
+    closeHint(this, q)
     if (this._quizLaid && this._quizLaid.id === q.nodeId) { clearTimeout(this._quizG); this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000) }   // 读回复用掉的不算：不然等服务器的时候正好到点，做完的样子全退回去一下
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）

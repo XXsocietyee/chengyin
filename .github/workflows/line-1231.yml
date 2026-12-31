@@ -38,3 +38,15 @@ jobs:
           name: freeze-${{ matrix.look }}
           path: freeze-shots/
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: freeze-${{ matrix.look }}
+          path: review
+      - name: Review downloaded synthetic frames
+        run: node chengyinhub-xcx/tests/playrun/freeze-1231/review.js ${{ matrix.look }}
+      - name: Station picture regression
+        if: matrix.look == 'cyber'
+        run: |
+          shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
+          test -x "$shell"
+          CHROME="$shell" DICE_SHOT_BROWSER="$shell" node --test --test-timeout=240000 chengyinhub-xcx/tests/playrun/lead/station-picture.test.js
