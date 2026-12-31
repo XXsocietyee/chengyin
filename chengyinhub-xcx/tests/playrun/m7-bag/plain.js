@@ -14,7 +14,8 @@ const VIEW = (n) => ({ sessionId: 's1', version: n, status: 'ACTIVE', inventoryE
 
 async function walk(o) {
   seed = 7; const out = [], toasts = []
-  const body = (d) => d.nodes.forEach((n, i) => { n.passText = i % 2 ? '' : '作者写的第 ' + (i + 1) + ' 句'; if (i === 0) n.picUrl = 'https://x.test/a.jpg' })
+  // 旧指纹记录的是每站均未用提示，缺少记录现在表示未知。
+  const body = (d) => d.nodes.forEach((n, i) => { n.usedHints = []; n.passText = i % 2 ? '' : '作者写的第 ' + (i + 1) + ' 句'; if (i === 0) n.picUrl = 'https://x.test/a.jpg' })
   const w = await kit.open({ user: 'bagtrace', topic: 9, dice: false, body, look: { style: o.style, palette: 'DEFAULT' } }), p = w.page
   p.refreshThemeBackpack = () => Promise.resolve(false)   // kit 把它换成了空的，这里动作没成时要接着它往下走
   global.wx.showToast = (t) => toasts.push(t.title)
