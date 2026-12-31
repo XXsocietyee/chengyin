@@ -82,7 +82,7 @@ Component(require('../q-kit/frame.js')({
     close() {
       this.opening = null;
       this.key = '';
-      if (this.play) this.play.free(!this.live);
+      if (this.play) this.play.free(!this.live || !this.data.show);
       this.play = null;
     },
     // 一帧里的几次改动合成一次 setData

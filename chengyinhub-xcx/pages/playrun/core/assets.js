@@ -69,7 +69,7 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
       const got = load(path);
       const job = got.then((img) => {
         if (!img && held.get(path) === job) held.delete(path); // 失败不记住，下次还能再取
-        return dead ? null : img;
+        return dead && !job.given ? null : img;
       });
       job.quit = got.quit;
       held.set(path, job);
@@ -86,6 +86,7 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
     give(path) {
       const job = held.get(path) || null;
       held.delete(path);
+      if (job) job.given = true;
       return job;
     },
     free() {

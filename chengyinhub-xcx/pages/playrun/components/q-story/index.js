@@ -37,7 +37,7 @@ Component(require('../q-kit/frame.js')({
     sync() {
       const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
-      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = this.wrote = ''; return; }
+      if (!show || !d || !a || !a.w) { this.close(true); this.path = []; this.first = this.wrote = ''; return; }
       const q = norm(d);
       const r = receipt || {};
       const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(`${this.first || (this.first = q.stepId + q.q)}`, look, () => this.sync())].join('|');
@@ -92,17 +92,17 @@ Component(require('../q-kit/frame.js')({
         });
       });
     },
-    close() {
+    close(discard = !this.ready) {
       if (!this.key) return;
       this.key = '';
-      this.free();
+      this.free(discard);
       if (this.ready) this.setData({ on: false, plain: false, step: null, keys: [], armed: -1, sent: -1 });
     },
-    free() {
+    free(discard) {
       this.dots(false);
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
-      if (this.st) this.st.free(!this.ready);
+      if (this.st) this.st.free(discard);
       this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.finger = null;
       this.busy(false);
     },
@@ -160,7 +160,7 @@ Component(require('../q-kit/frame.js')({
     // 从「返回」那一行下面滑起；上一步写的那句放在最上头；来了提示就滑到提示，几句话跟在它下面
     toPlain(q) {
       const last = this.path[this.path.length - 1];
-      this.free();
+      this.free(true);
       this.setData({ plain: true, step: { prev: last ? this.fold(last.text, BIG) : '', q: this.fold(q.q, BIG), body: lines(q.body).map((x, k) => ({ k, t: this.fold(x, MID) })), options: q.options.map((x, k) => ({ k, t: this.fold(x.label, BIG) })) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
     },
     jump(into) { if (this.ready) this.setData({ into: '' }, () => { if (this.ready) this.setData({ into }); }); },

@@ -9,6 +9,7 @@ const { qaOptions, stripLeadingHandMark } = require('./playkit-questo.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard, compassView } = require('./flow-walk.js')
 const entry = require('./dice-question-entry.js')
+const { untilLeft } = require('./play-boot.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 const cyToast = require('../../../utils/toast.js')
@@ -594,7 +595,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, entry.bind(live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) }), req)); this._quizC = c; this._quizP = null
+        Object.assign(this, entry.bind(live.methods({ untilLeft, passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) }), req)); this._quizC = c; this._quizP = null
         if (this._playDisposed || this._playLeft) return
         // 正文先铺时用的是占位方法。分包到后按当前局重新核对欠交站，再预取题图。
         if (this.data.chapterFull) this._quizNodes(this.data.nodes || [])
@@ -1018,7 +1019,16 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { this._resumeTold = null; clearTimeout(this._toldRetry); this._clearDiceReview(); ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
+  _quizFree() {
+    this._resumeTold = null
+    clearTimeout(this._toldRetry)
+    this._clearDiceReview()
+    const keys = ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ', '_quizE']
+    keys.forEach((k) => { if (this[k]) clearTimeout(this[k]) })
+    if (this._quizTimers) { this._quizTimers.forEach(clearTimeout); this._quizTimers.clear() }
+    this._quizNow = null
+    this._quizQuit()
+  },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!this.data.playKit?.told || !!(this.data.dice || {}).on && this._quizOn() },

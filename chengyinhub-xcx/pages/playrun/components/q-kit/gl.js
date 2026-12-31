@@ -7,16 +7,34 @@ const SAFE = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\n
 const LOW = 'precision mediump float;\n';
 const fit = (src, head) => (HIGHP.test(src) ? src.replace(HIGHP, head) : head + src);
 
+// 初始化中途抛错时，调用方还拿不到画笔。按上下文记下尚未归还的对象。
+const live = new WeakMap();
+function own(gl, drop) {
+  if (!live.has(gl)) live.set(gl, new Set());
+  const list = live.get(gl);
+  list.add(drop);
+  return () => { if (list.delete(drop)) drop(); };
+}
+function release(gl) {
+  const list = live.get(gl);
+  if (list) {
+    list.forEach(drop => drop());
+    list.clear();
+    live.delete(gl);
+  }
+}
+
 function compile(gl, type, src) {
   const s = gl.createShader(type);
+  const free = own(gl, () => gl.deleteShader(s));
   gl.shaderSource(s, src);
   gl.compileShader(s);
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(s);
-    gl.deleteShader(s);
+    free();
     throw new Error(`着色器没编过：${log}`);
   }
-  return s;
+  return { s, free };
 }
 
 // → { p, u:{名字:位置}, use(), free() }。顶点里的第一个 attribute 固定在 0 号，和 quad() 对上。
@@ -26,18 +44,19 @@ function program(gl, vs, fs, low) {
   const v = compile(gl, gl.VERTEX_SHADER, fit(vs, head));
   let f;
   try { f = compile(gl, gl.FRAGMENT_SHADER, fit(fs, head)); }
-  catch (err) { gl.deleteShader(v); throw err; }
+  catch (err) { v.free(); throw err; }
   const p = gl.createProgram();
-  gl.attachShader(p, v);
-  gl.attachShader(p, f);
+  const free = own(gl, () => gl.deleteProgram(p));
+  gl.attachShader(p, v.s);
+  gl.attachShader(p, f.s);
   const first = /attribute\s+\w+\s+(\w+)/.exec(vs);
   if (first) gl.bindAttribLocation(p, 0, first[1]);
   gl.linkProgram(p);
-  gl.deleteShader(v);
-  gl.deleteShader(f);
+  v.free();
+  f.free();
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
     const log = gl.getProgramInfoLog(p);
-    gl.deleteProgram(p);
+    free();
     throw new Error(`着色器没连上：${log}`);
   }
   const u = {};
@@ -49,12 +68,13 @@ function program(gl, vs, fs, low) {
     u[name] = gl.getUniformLocation(p, a.name);
     kinds[name] = a.type;
   }
-  return { p, u, kinds, use: () => gl.useProgram(p), free: () => gl.deleteProgram(p) };
+  return { p, u, kinds, use: () => gl.useProgram(p), free };
 }
 
 // 铺满画布的方块，顶点 -1～1，两个数一个点
 function quad(gl) {
   const b = gl.createBuffer();
+  const free = own(gl, () => gl.deleteBuffer(b));
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   return {
@@ -64,7 +84,7 @@ function quad(gl) {
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
-    free: () => gl.deleteBuffer(b),
+    free,
   };
 }
 
@@ -118,7 +138,7 @@ function tex(gl, src, opt) {
     }
     return me;
   };
-  me.free = () => { last = null; gl.deleteTexture(me.t); };
+  me.free = own(gl, () => { last = null; gl.deleteTexture(me.t); });
   if (src) me.set(src);
   return me;
 }
@@ -144,4 +164,4 @@ function uniforms(gl, prog, vals) {
   });
 }
 
-module.exports = { program, quad, tex, uniforms };
+module.exports = { program, quad, tex, uniforms, release };

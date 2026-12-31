@@ -726,7 +726,7 @@ function methods(req, tools) {
   _diceLeft() { if (this._diceHome !== true) return; this._diceHome = 'left'; this._endRunSession() },
   _diceOff() {
     const held = !!this.data.order && this.data.order !== 'read'
-    this._diceFree(); this._dicePanels(null)
+    this._diceFree(); this._quizQuit(); this._dicePanels(null)
     this.setData(this.data.act ? { dice: OFF, act: {} } : { dice: OFF })
     this._quizMove()
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上

@@ -35,13 +35,18 @@ function shot(st, box) {
   const h = Math.min(st.canvas.height - y, Math.round(box.h * k));
   const off = w > 0 && h > 0 ? offscreen(w, h) : null;
   if (!off) return Promise.resolve('');
-  if (st.gl) {
-    const px = new Uint8Array(w * h * 4);
-    st.gl.readPixels(x, st.canvas.height - y - h, w, h, st.gl.RGBA, st.gl.UNSIGNED_BYTE, px);
-    const im = off.ctx.createImageData(w, h);
-    im.data.set(upright(px, w, h));
-    off.ctx.putImageData(im, 0, 0);
-  } else off.ctx.putImageData(st.ctx.getImageData(x, y, w, h), 0, 0);
+  try {
+    if (st.gl) {
+      const px = new Uint8Array(w * h * 4);
+      st.gl.readPixels(x, st.canvas.height - y - h, w, h, st.gl.RGBA, st.gl.UNSIGNED_BYTE, px);
+      const im = off.ctx.createImageData(w, h);
+      im.data.set(upright(px, w, h));
+      off.ctx.putImageData(im, 0, 0);
+    } else off.ctx.putImageData(st.ctx.getImageData(x, y, w, h), 0, 0);
+  } catch (err) {
+    off.canvas.width = off.canvas.height = 1;
+    throw err;
+  }
   return save(off.canvas);
 }
 
