@@ -63,8 +63,8 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  properties: { modern: Boolean, still: Object },
-  data: { squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
+  properties: { modern: Boolean, still: Object, resident: Boolean },
+  data: { board: false, squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -185,7 +185,7 @@ Component({
     _send(n, done) {
       const d = this.data, or = (k) => (k in n ? n[k] : d[k]), has = (...ks) => ks.some((k) => k in n), L = [];
       if (has('f', 'vars')) L.push((cb) => this.setData({ f: or('f'), vars: or('vars') }, cb));
-      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
+      if (has('on', 'thin', 'kind', 'keep', 'q', 'dice')) L.push((cb) => this.setData({ board: !!(d.board || d.resident && or('kind') === 'choice'), on: or('on'), thin: or('thin'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') }, cb));
       else if (has('phase', 'receipt')) L.push((cb) => this.setData({ phase: or('phase'), receipt: or('receipt') }, cb));
       if (has('squeeze')) L.push((cb) => this.setData({ squeeze: n.squeeze }, cb));
       if (has('st')) L.push((cb) => this.setData({ st: n.st }, cb));
@@ -407,7 +407,7 @@ Component({
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
       else if (x.t === 'pet' && x.m === 'bad') { this._bad = x; if (this._hurt) this._badNow(); } else if (x.t === 'pet') { this._bad = this._hold = null; this._hurt = false; this._pet(x); }
     },
-    _kid() { return this.selectComponent('.qs__kid'); },
+    _kid() { return this.selectComponent(this.data.kind === 'choice' && this.data.board ? '#choice' : '.qs__kid'); },
     // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
     _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
     // 判错的消息可能比东西坏掉早很多（排序捋第一下就问了）。各题的 wait.bad 从坏掉那一刻数；没报坏掉的，从演完数

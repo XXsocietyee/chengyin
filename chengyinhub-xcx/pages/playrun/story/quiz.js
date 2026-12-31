@@ -5,6 +5,7 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
 const { penX: page } = require('../components/q-story/engine/model.js')
+const { kindOf } = require('../components/q-shell/contract.js')
 const viewStall = require('./view-stall.js')
 const ahead = require('../components/q-image/engine/ahead.js')
 
@@ -84,7 +85,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
         d.draftKey = resume.questionKey(this._runSessionScope())
       }
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
-      else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
+      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
     this._quizAim(false, (moved) => { if (this._quizNow === q) later(this, () => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : (this.data.dice || {}).on ? OPEN_MS : 0) })

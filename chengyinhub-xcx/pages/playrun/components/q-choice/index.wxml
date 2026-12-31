@@ -1,5 +1,6 @@
-<view wx:if="{{!frame && show && data}}" class="qc {{gl ? '' : 'is-plain'}}" style="{{ink}}">
+<view wx:if="{{!frame && (resident || show && data)}}" class="qc {{gl ? '' : 'is-plain'}}" style="{{ink}}">
   <canvas wx:if="{{gl}}" type="webgl" class="qc__cv" style="{{cv}}" aria-hidden="true" />
+  <block wx:if="{{show && data}}">
   <view wx:if="{{gl}}" class="qc__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <block wx:if="{{gl}}" wx:for="{{rows}}" wx:key="id">
     <view class="qc__key" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" aria-disabled="{{item.gone}}" />
@@ -10,6 +11,7 @@
     <view wx:for="{{rows}}" wx:key="id" class="qc__line {{item.gone ? 'is-gone' : item.on ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onPick" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="{{item.name}}" aria-disabled="{{item.gone}}">{{item.t}}</view>
   </scroll-view>
   <view class="qc__live" aria-live="polite">{{live}}</view>
+  </block>
 </view>
 <view wx:if="{{frame}}" class="qc__plain" style="position:relative;--qc-side:22px">
   <view wx:for="{{frame.rows}}" wx:key="id" class="qc__line {{item.on ? 'is-on' : 'is-gone'}}"

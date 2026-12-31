@@ -23,10 +23,11 @@ function fitScale(w, h, dpr) {
 }
 
 // still：停住的画面，按屏幕真实倍数
-function sizeCanvas(canvas, w, h, dpr, still) {
+function sizeCanvas(canvas, w, h, dpr, still, reuse) {
   const k = still ? stillScale(w, h) : fitScale(w, h, dpr);
-  canvas.width = Math.floor(w * k);
-  canvas.height = Math.floor(h * k);
+  const width = Math.floor(w * k), height = Math.floor(h * k);
+  if (!reuse || canvas.width !== width) canvas.width = width;
+  if (!reuse || canvas.height !== height) canvas.height = height;
   return k;
 }
 
