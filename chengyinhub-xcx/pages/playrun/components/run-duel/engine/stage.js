@@ -30,7 +30,7 @@ function createStage({ canvas: initial, ...o }) {
   };
   const open = canvas => {
     if (low1 || turning) { low1 = turning = false; o.crop(0, H, () => {}); }
-    const q = { canvas, surface: canvas === initial && o.surface, W, H, initialHeight: opening ? part : H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => (pick ? pick.lost() : swap(null)) };
+    const q = { canvas, W, H, initialHeight: opening ? part : H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => (pick ? pick.lost() : swap(null)) };
     scene = canvas && drawn() ? createFlat(Object.assign(q, { film: o.film })) : parts.createScene(q); view = scene.view;
     if (opening && scene.gl) crop(true);
     if (pick && !scene.film && pick.watch(scene) === 'gl' && plain()) pick.none();

@@ -16,17 +16,6 @@ const L = require('./layout.js');
 const cue = require('./cue.js');
 const { SAY } = require('../run-pet/pets.js');
 const board = require('../q-kit/board.js');
-const { warm } = require('../q-kit/u.js');
-
-// 题的底子要一张噪声图，手机上算要几百毫秒：首掷交还画布后（玩家还在读故事）就一小段一小段算好，点题时现成
-const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
-let queued = false;
-function warmBoard() {
-  if (queued) return;
-  queued = true;
-  soon(800)(() => warm(soon(16)));
-}
-
 const HOLD = 300;   // 成品图最多等这么久，还没装好就让题的画布先照同一个位移走
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -69,9 +58,9 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  properties: { modern: Boolean, still: Object, resident: Boolean, rolling: Boolean },
+  properties: { modern: Boolean, still: Object, resident: Boolean },
   data: { board: false, squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
-  observers: { rolling(v) { if (v && !this.data.board) this.setData({ board: true }); if (!v && this._ready) warmBoard(); }, 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
+  observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
     attached() {
@@ -82,7 +71,6 @@ Component({
         this.setData({ dice, vars: vars(look, pal, dice), stem: { fs, lh } });
         return;
       }
-      if (!this.data.rolling) warmBoard();
       this._ready = true; this.sync(); this._font();
     },
     detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); board.drop(this); this._m.close(); },

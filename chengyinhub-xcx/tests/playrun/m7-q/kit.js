@@ -70,7 +70,7 @@ async function open(o) {
     get shell() {
       if (shell.c?.live && shell.c.data.on) return shell.c
       const stage = w.stage.c, c = stage?.kids['q-shell']
-      // 首掷就挂上画布，正文选择期间也在。只排除无题、不可见并已关闭的外壳。
+      // 收题后画布常驻。只排除无题、不可见并已关闭的外壳。
       return c && (stage.data.d['q-shell'] || c.data.on || c._m.view().ph !== 'closed') ? c : null
     }, get root() { return shell.c },
     get kit() { return page.data.playKit || {} }, get ph() { const c = w.shell; return c ? c._m.view().ph : '' },

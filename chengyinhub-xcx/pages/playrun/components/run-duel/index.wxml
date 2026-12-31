@@ -1,11 +1,9 @@
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
-<view wx:if="{{live || hosted}}" class="{{live ? 'dz' : ''}} look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{wait ? 'dz--wait' : ''}} {{out ? 'out' : ''}} {{slow ? 'slow' : ''}} {{swift ? 'swift' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}} {{low ? 'dz--low' : ''}} {{thin ? 'dz--thin' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{wait ? 'dz--wait' : ''}} {{out ? 'out' : ''}} {{slow ? 'slow' : ''}} {{swift ? 'swift' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}} {{low ? 'dz--low' : ''}} {{thin ? 'dz--thin' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view wx:if="{{sky}}" class="dz__sky" style="background-color:{{sky}}" aria-hidden="{{true}}"></view>
-  <view class="{{live ? 'dz__lens' : ''}}" style="{{live ? lens : ''}}">
-    <run-ground id="pet" wx:if="{{live}}" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" veiled="{{wait}}" bind:ground="onGround" />
-    <view class="{{borrow ? 'dz__cv' : ''}}" style="{{borrow ? cv : ''}}"><slot /></view>
-    <block wx:if="{{live}}">
-    <block wx:for="{{borrow ? [] : cvs}}" wx:key="id">
+  <view class="dz__lens" style="{{lens}}">
+    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" veiled="{{wait}}" bind:ground="onGround" />
+    <block wx:for="{{cvs}}" wx:key="id">
       <canvas wx:if="{{film}}" class="dz__cv" type="2d" aria-hidden="{{true}}"></canvas>
       <canvas wx:else class="dz__cv" style="{{cv}}" type="webgl" aria-hidden="{{true}}"></canvas>
     </block>
@@ -13,10 +11,8 @@
       <block wx:for="{{[flatB, flatC, flatA]}}" wx:key="id"><view wx:if="{{item.on}}" class="dz__dot {{item.cls}}" style="{{item.s}}"><image class="dz__d20" src="{{item.src}}" /><text class="dz__num" style="{{item.ink}}">{{item.num}}</text></view></block>
     </block>
     <text wx:if="{{more}}" class="dz__more" style="{{moreAt}}" aria-hidden="{{true}}">{{more}}</text>
-    </block>
   </view>
 
-  <block wx:if="{{live}}">
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
   <view wx:if="{{arrow && !phone}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
   <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
@@ -55,5 +51,4 @@
   <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
   <image wx:for="{{art2}}" wx:key="k" class="dz__pre" src="{{item.src}}" data-k="{{item.k}}" bindload="onLetter" aria-hidden="{{true}}" />
   <view wx:if="{{big}}" class="dz__big {{big.cls}} {{big.still ? 'dz--reduced' : ''}}" style="{{big.css}}" aria-role="alert" aria-label="{{big.say}}"><view class="dz__bigw" style="{{big.a}}"><image wx:if="{{big.src}}" class="dz__art" src="{{big.src}}" style="{{big.at}}" aria-hidden="{{true}}" /><text style="{{big.hide}}">{{big.w}}</text></view><text wx:if="{{big.s}}" class="dz__bign" style="{{big.b}}">{{big.s}}</text></view>
-  </block>
 </view>

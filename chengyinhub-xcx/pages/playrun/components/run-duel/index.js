@@ -34,7 +34,6 @@ Component({
   options: { virtualHost: true },
   behaviors: [base],
   properties: {
-    hosted: Boolean,
     result: { type: Object, value: null }, petName: { type: String, value: '' },
     park: { type: Boolean, value: false },   // 真：挂好、画好、停着，看不见也点不到；改成假的那一下（同时给 data.from）马上开演
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
@@ -43,7 +42,7 @@ Component({
     moreAt: '', big: null, wait: false, sky: '', art2: [], low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, who: '', need: '', body: null, ...blank()
   },
   observers: {
-    show(v) { if (v) this._open(); else if (this.properties.hosted) this._free(); else this._leave(); },
+    show(v) { v ? this._open() : this._leave(); },
     park(v) { if (!v) this._go(); },
     run(v) { if (this._parked) { if (this._key(v) !== this._parked) this._again(); } else if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
@@ -127,8 +126,8 @@ Component({
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
       const wait = p.look === 'paper'; if (wait) this._later(() => this.onGround(), GROUND);   // 纸本小图几乎全黑，等场景图
-      this.setData({ borrow: !!p.hosted && kind === 'first' && !pick, wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
-      const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT; this._via = 'own'; this._attempts = 0; this._rollKind = kind;
+      this.setData({ wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       const ready = pick && film.load();
       this._later(() => {
@@ -136,44 +135,16 @@ Component({
         if (ready) film.expire(ready);
         this._begin(kind, run, box || all, null, win, safe);
       }, WAIT);
-      const own = () => {
-        if (!mine()) return;
-        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
-          const c = r?.[0]?.node;
-          if (!mine()) { if (c && c !== this._cv) freeCanvas(c); return; }
-          if (!c && this._attempts && this._via !== 'own-empty') {
-            this._via = 'own-empty'; this._later(own, 48); return;
-          }
-          this._begin(kind, run, box || all, c || null, win, safe);
-        });
-      };
-      // 插槽和题壳可能晚于首掷挂载。共用节点没回话也要留时间给独立 WebGL。
-      const borrowing = () => mine() && this.data.borrow;
-      const borrow = () => {
-        if (!borrowing()) return;
-        this._attempts++;
-        const shell = this.selectOwnerComponent?.()?.selectComponent?.('#q-shell');
-        if (!shell?._ready || !shell.data.rolling) {
-          this._via = shell ? 'not-ready' : 'no-shell';
-          this._later(borrow, 32); return;
-        }
-        if (this._attempts === 1) this._via = 'query';
-        require('../q-kit/board').acquire(shell, () => borrowing() && shell.data.rolling, why => { this._via = why; }).then(s => {
-          if (!borrowing()) return;
-          if (s) this._begin(kind, run, box || all, s.canvas, win, safe);
-          else this._later(borrow, 32);
-        });
-      };
       const query = () => {
         if (!mine()) return;
         this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => {
           if (r?.[0]?.width && r[0].height) box = r[0];
         });
-        if (!this.data.borrow) return own();
-        this._later(() => {
-          if (borrowing()) this.setData({ borrow: false }, own);
-        }, 400);
-        borrow();
+        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
+          const c = r?.[0]?.node;
+          if (mine()) this._begin(kind, run, box || all, c || null, win, safe);
+          else if (c && c !== this._cv) freeCanvas(c);
+        });
       };
       this._show(this._v, () => {
         if (!ready) return query();
@@ -195,7 +166,8 @@ Component({
         if (this._s && !this._s.flat) this._route(this._s.scene.film ? 'film' : 'webgl');
         if (canvas) this._pulse(() => this._begin(kind, run, box, null, win, safe));
       } catch (e) {
-        this._via = 'start-error'; this._drop(); freeCanvas(canvas); if (canvas) { this._begin(kind, run, box, null, win, safe); return; }
+        if (canvas) console.info('[dice-render] start-error');
+        this._drop(); freeCanvas(canvas); if (canvas) { this._begin(kind, run, box, null, win, safe); return; }
         this._free(); this.setData({ live: false, cvs: [] }); this.fireDone({ kind, blocked: true, broken: true }); throw e;
       }
     },
@@ -208,7 +180,7 @@ Component({
         const timer = setTimeout(() => {
           cancel();
           if (this._s !== s || this._out) return;
-          const c = this._cv; this._via = 'no-frame'; this._drop(); freeCanvas(c); flat();
+          const c = this._cv; console.info('[dice-render] no-frame'); this._drop(); freeCanvas(c); flat();
         }, ms);
         const cancel = () => { clearTimeout(timer); clock.caf(id); this._cancelPulse = null; };
         this._cancelPulse = cancel;
@@ -229,13 +201,17 @@ Component({
       if (c) c.free();
     },
     _route(mode) {
-      console.info('[dice-render]', this._rollKind, mode, this.data.borrow ? 'shared' : 'own', this._via, this._attempts, this._cv?.width || 0, this._cv?.height || 0, Date.now() + WAIT - this._due);
+      if (mode === 'flat-no-canvas') console.info('[dice-render] flat-no-canvas');
+      else if (mode === 'flat-gl') console.info('[dice-render] flat-gl');
+      else if (mode === 'flat-pen') console.info('[dice-render] flat-pen');
+      else if (mode === 'film') console.info('[dice-render] film');
+      else console.info('[dice-render] webgl own');
     },
     _start(kind, run, box, canvas, win, safe) {
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       readBig(); const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts: parts.withCanvas(small), surface: this.data.borrow && require('../q-kit/board').surfaces.get(canvas), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
+        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' && this._thing[b.stop] || this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod', rest: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' ? this.data.art.mod : this.data.art.paw))),
         set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
@@ -291,7 +267,7 @@ Component({
         this._resumeMount = null;
         if (!current()) return;
         if (this._hid) { this._resumeMount = mount; return; }
-        this.setData({ borrow: false, film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
+        this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
           if (!current()) return;
           this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
             const c = r && r[0] && r[0].node;
@@ -358,7 +334,7 @@ Component({
       this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
       this._out = this._bare = false; this._tale = ''; this._drop();
       this._pics = this._thing = this._stone = this._pick = this._v = this._box = null;
-      if (this.data.live) this.setData({ live: false, borrow: false, body: null, lens: '', sky: '', out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
+      if (this.data.live) this.setData({ live: false, body: null, lens: '', sky: '', out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
       if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },

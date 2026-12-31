@@ -18,6 +18,17 @@ const duelParts = require('../run-duel/parts.js');
 const { store } = require('../run-pet/store.js');
 const mood = require('../run-pet/mood.js');
 
+const { warm } = require('../q-kit/u.js');
+
+// 题的底子要一张噪声图，手机上算要几百毫秒：进入正文后就一小段一小段算好，点题时现成
+const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
+let queued = false;
+function warmBoard() {
+  if (queued) return;
+  queued = true;
+  soon(800)(() => warm(soon(16)));
+}
+
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const MAP = 8000; // 路线图在 playkit 分包，轮到它了还没下完，结局那一屏留着等这么久
@@ -171,7 +182,7 @@ Component({
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
       if (this.data.d['run-duel']?.kind === 'first' && !d['run-duel']) this._dice?.drop();
-      const kept = scene !== 'quiz' || !step ? this.data.kept || d['run-duel']?.kind === 'first' : step === 'back' || !!this.selectComponent?.('#q-shell')?.data?.board;   // 同一局复用题壳里的画布，stop 时一起拆
+      const kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back' || !!this.selectComponent?.('#q-shell')?.data?.board;   // 同一局复用题壳里的画布，stop 时一起拆
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = !d['run-ball'] ? '' : v.scene !== 'quiz' || this._hush ? 'on' : 'bye';   // 从正文进来的那一场，宠物也要在压暗层上面
@@ -211,6 +222,7 @@ Component({
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;
+      if (scene === 'story') warmBoard();
       if (scene === 'boot' || scene === 'story') store.warm(this._v ? this._v.pet : this.data.pet, scene === 'boot' ? 'open' : 'story');
       if (['open', 'points', 'duel', 'ball'].includes(scene)) this._dice.pause();
       else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) {

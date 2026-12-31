@@ -24,12 +24,21 @@ function load(dir) {
   assert.ok(source.includes('<include src="./still.wxml"/>'))
   return { ...file, wxml: parse(source.replace('<include src="./still.wxml"/>', still), read) }
 }
-// 模块预热归原题，挂载静帧时不能另起动画、请求或时钟。
+// 模块加载和首掷期间不抢画布，进入正文后才开始预备题面。静帧另由 noEffects 验证。
 const nativeLater = global.setTimeout
 const preheat = []
 global.setTimeout = (fn, delay) => preheat.push(delay)
-try { load(shell) } finally { global.setTimeout = nativeLater }
-assert.deepEqual(preheat, [800])
+try {
+  load(shell)
+  const stage = require('./m5-0/load').bare('pages/playrun/components/run-stage')
+  const host = { _live: true, _v: { scene: 'open' }, _s: { run: {} }, data: {}, _dice: { pause() {}, drop() {} } }
+  stage.methods._warm.call(host)
+  assert.deepEqual(preheat, [])
+  host._v.scene = 'story'
+  stage.methods._warm.call(host)
+  stage.methods._warm.call(host)
+  assert.deepEqual(preheat.filter(ms => ms === 800), [800])
+} finally { global.setTimeout = nativeLater }
 const copy = x => JSON.parse(JSON.stringify(x))
 const item = (id, text = id) => ({ id, text })
 const options = [item('u'), item('v')]
