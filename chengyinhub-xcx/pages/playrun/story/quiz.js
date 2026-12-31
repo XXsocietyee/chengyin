@@ -534,24 +534,40 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const node = this.data.advancedPlay.node, raw = this._quizRaw
     if (q.went || q.more || !passed(q.kit) || !raw || !raw.readyForBase || !this._quizArrives(node)) return
     q.went = true
-    this._keepStart(); resume.patch(this._runSessionScope(), { owe: q.nodeId })
+    const scope = this._runSessionScope()
+    this._keepStart(); resume.patch(scope, { owe: q.nodeId })
     if (!q.laid) this._quizKeep(q, this._quizFeed(q, q.kit).feedback)
     const miss = () => { const n = q.missed || 0; q.missed = n + 1; q.wait = Date.now() + NET_AGAIN[Math.min(n, NET_AGAIN.length - 1)] }   // 还在读回复，网好了自己再交（_quizNet 里看着）
-    setTimeout(() => this._quizPost(node, () => this._quizNow === q && !q.done, null, miss), 0)
+    this._quizPost(node, () => scope.routeSessionId === this._runSessionScope().routeSessionId &&
+      this.data.nodes.some(n => str(n.nodeId) === q.nodeId && !n.done), null, miss)
   },
   /** 交上去：到没到场、路线版本都照原来的先核，核不过就不交，留给「继续」走原来的路。owe(后来怎样) 是重进时补交的：'back' 没连上，'no' 不能替玩家交 */
   _quizPost(node, live, owe, miss) {
-    const key = this._sessionKey(), job = this._quizJob = { owe, miss }
-    const stop = (why) => { if (this._quizJob === job) { this._quizJob = null; if (owe && !this._playDisposed) owe(why); if (miss && why === 'back') miss() } }
-    const ok = () => this._quizJob === job && !this._playDisposed && key === this._sessionKey() && this._isPlayAccountCurrent() && live() && !this._arrivalWriteInFlight && !this._arrivalWriteUnknown
+    if (this._quizJob) return
+    const key = this._sessionKey(), id = str(node.nodeId), job = this._quizJob = { owe, miss }
+    const current = () => !this._playDisposed && key === this._sessionKey() && this._isPlayAccountCurrent() && live()
+    const ok = () => this._quizJob === job && current() && !this._arrivalWriteInFlight && !this._arrivalWriteUnknown
+    const stop = (why) => {
+      if (this._quizJob !== job) return
+      this._quizJob = null
+      if (this._quizSent === id) this._quizSent = ''
+      if (job.open && current()) {
+        if (why === 'location') this._quizCome(node)
+        else this._quizLand(id)
+      }
+      if (owe && !this._playDisposed) owe(why)
+      if (miss && why === 'back') miss()
+    }
     if (!ok()) { stop('no'); return }
     if (this.data.netOff) { stop('back'); return }
+    // 定位和读路线也归本局这次到站。先登记，手快点「继续」只打开回执，不另起一次写入。
+    this._quizSent = id
     this._quizHere(node, (here) => {
-      if (!here || !ok()) { stop('no'); return }
+      if (!ok()) { stop('no'); return }
+      if (!here) { stop('location'); return }
       this.refreshRouteState().then((fresh) => {
         if (!fresh || !ok()) { stop(fresh ? 'no' : 'back'); return }
         clearTimeout(this._diceT)
-        this._quizSent = str(node.nodeId)
         this.arrive(node.nodeId, 'arrive')
       })
     })
