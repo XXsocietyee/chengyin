@@ -50,6 +50,14 @@ async function panel(draw, env, d, tab) {
     if (popup) return tree(pop, host.self.data)
     const shell = [...host.kids.values()].find(c => c.tag === 'proto-sheet')
     const frame = tree(sheet, shell.self.data)
+    // 录像器不派发 change:cmd。交给原 WXS 处理减弱动态的打开指令。
+    const box = byClass(frame, 'sh')[2]
+    draw.load(root + '/' + sheet).mods.mo.sheetCmd(shell.self.data._cmd, '', null, {
+      getState: () => ({}), getDataset: () => ({ rm: true }),
+      addClass: name => { box.class += ' ' + name },
+      setStyle: styles => { box.style += Object.entries(styles).map(([k, v]) => k + ':' + v + ';').join('') }
+    })
+    assert.match(box.class, /shm-in/)
     const body = tree(bag, host.self.data, n => n.tag === 'proto-sheet' ? { data: {}, kids: {} } : null)
     const content = byClass(body, 'pb')
     const slot = tree('pages/play/theme-backpack', { ...d, themeBackpackTab: tab })
@@ -69,7 +77,9 @@ async function story({ browser, look, w, h, shot, check, states }) {
   const env = createEnv({ root, size: { w, h } })
   const p = await browser.newPage({ viewport: { width: w, height: h } })
   await p.route('**/*', r => r.abort())
+  // 站卡是页面插入 story-stop 的 slot，仍由页面的 dice-card.wxss 管理。
   const styles = draw.style([stop, cue].map(f => root + '/' + f))
+    .replace('to (.wxc > *)', 'to (.wxc > *:not(.stop-anchor))')
   const { css } = require('../access-1228/browser')
   const extra = [pop, sheet, bag].map(f => css(root + '/' + f + '.wxss', w)).join('\n')
   const chrome = { ...resolveMenuChrome({ windowWidth: w, statusBarHeight: 47 }, { left: w - 94, top: 51, bottom: 83 }), backMid: 67 }
@@ -114,6 +124,16 @@ async function story({ browser, look, w, h, shot, check, states }) {
     await check([w, 'done'], async () => {
       await render('done')
       await shot(p, 'done', '.stop-line__done,.dc-result', '')
+      // 用这张图量到的行宽、高度和横坐标，滚到与角宠重叠的位置再验让位。
+      const rect = await p.locator('.stop-line__done,.dc-result').first().boundingBox()
+      assert.ok(rect?.height > 0 && rect.width > 0)
+      const clearance = require('../../../pages/playrun/components/run-pet/clearance')
+      for (const top of [h - 136, h - 78]) {
+        const row = { ...rect, left: rect.x, right: rect.x + rect.width, top, bottom: top + rect.height }
+        const style = clearance([[row]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 })
+        const foot = h + Number(/translateY\((-?\d+)px\)/.exec(style)?.[1])
+        assert.ok(foot <= row.top, '已完成和角宠重叠 ' + style)
+      }
     })
     for (const tab of ['items', 'clues', 'game']) await check([w, tab], async () => {
       await render('bag', tab)
@@ -137,9 +157,13 @@ async function story({ browser, look, w, h, shot, check, states }) {
         const n = document.querySelector('.notice')
         n.closest('.cue').classList.add('go')
         n.style.cssText = style
-        for (const anim of n.getAnimations()) { anim.pause(); anim.currentTime = anim.effect.getComputedTiming().endTime / 2 }
+        const anims = n.getAnimations()
+        if (!anims.some(a => a.transitionProperty === 'transform')) throw new Error('没有入袋动画')
+        for (const anim of anims) { anim.pause(); anim.currentTime = 250 }
       }, c.self.data.flight)
       await shot(p, 'flight', '.notice', '')
+      const mid = await p.locator('.notice').boundingBox()
+      assert.ok(mid.width < a.width && mid.width > a.width * .08)
       c.destroy()
     })
     await check([w, 'actor'], async () => {

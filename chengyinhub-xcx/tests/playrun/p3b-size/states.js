@@ -64,6 +64,8 @@ async function run() {
     await w.at(1)
     await sleep(220)
     assert.equal(d.dice.look, look)
+    const card = d.dice.cards[9001]
+    assert.ok(card.name.length > 25 && !card.pin && !card.place && !card.img && !card.actor)
     snapshots.first = copy(d)
     for (let n = 1; n <= 2; n++) {
       w.call('GET', '/dev/stop', { topicId: 1, stop: n, kind: 'choice', clean: 1 })

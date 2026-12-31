@@ -1,5 +1,5 @@
 'use strict'
-// 在仓库根运行 node chengyinhub-xcx/tests/playrun/p3b-size/run.js survival|cyber story|quiz|book|play320|play366|play430
+// 在仓库根运行 node chengyinhub-xcx/tests/playrun/p3b-size/run.js survival|cyber story|quiz320|quiz366|quiz430|book|play320|play366|play430
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
@@ -14,7 +14,7 @@ const failures = [], out = 'p3b-out'
 const screens = [[320, 568], [366, 814], [430, 932]]
 const components = path.resolve(__dirname, '../../../pages/playrun/components')
 fs.mkdirSync(out, { recursive: true })
-assert.ok(['survival', 'cyber'].includes(look) && ['book', 'quiz', 'story', ...screens.map(([w]) => 'play' + w)].includes(part))
+assert.ok(['survival', 'cyber'].includes(look) && ['book', ...screens.map(([w]) => 'quiz' + w), 'story', ...screens.map(([w]) => 'play' + w)].includes(part))
 async function check(label, run) {
   try { await run() } catch (e) {
     console.error(label, e)
@@ -39,7 +39,7 @@ async function shot(page, name, required, controls = required) {
       if (!visible(e)) continue
       const b = e.getBoundingClientRect()
       if (b.left < 0 || b.right > innerWidth || b.top < 47 || b.bottom > innerHeight - 34)
-        bad.push([e.className, b.toJSON()])
+        bad.push([e.className, b.toJSON(), e.style.cssText, e.parentNode.style.cssText])
     }
     return bad
   }, { required, controls })
@@ -55,9 +55,20 @@ async function component(browser, w, h, key, scene, label, required, controls, p
   try {
     const p = view.page
     await p.goto(SITE + '/page')
-    await p.evaluate(async o => {
-      window.routeData = o.routeData
+    let exhausted
+    if (label === 'exhausted') {
+      // 最后一次重掷消耗最后一点体力。接受仍未通过的结果，使用结局组件实际收到的遗憾版本。
+      const demo = require(path.join(components, 'run-duel/demo'))
+      const desk = demo.createServer({ kind: 'end', stat: { sta: 1 }, dice: [5, 6] })
+      desk.act('roll', { at: 'end' })
+      desk.act('reroll', { at: 'end', seq: 0 })
+      const run = desk.act('accept', { at: 'end' })
+      assert.deepEqual([run.stat.sta, run.phase, run.end.ok, run.end.final], [0, 'DONE', false, true])
+      exhausted = { ...require(path.join(components, 'story-ending/demo')).states[scene].data, die: run.end }
+    }
+    await p.evaluate(async ({ exhausted, ...o }) => {
       await SHOT.open(o)
+      if (exhausted) await SHOT.live.step({ props: { data: exhausted } })
       if (o.scene === 'route') await SHOT.to(2400)
       else if (o.scene === 'corner-long') {
         await SHOT.to(400)
@@ -73,7 +84,7 @@ async function component(browser, w, h, key, scene, label, required, controls, p
         await SHOT.live.step({ props: { part: 'last' } })
         await SHOT.to(8000)
       }
-    }, { look, w, h, scene, pal: 'default', pet, routeData: key === 'run-map' ? require('./map').data() : null })
+    }, { exhausted, look, w, h, scene, pal: 'default', pet })
     await shot(p, label, required, controls)
     assert.deepEqual([...view.errors, ...await p.evaluate(() => SHOT.report().errors)], [])
   } finally { await view.close() }
@@ -85,6 +96,7 @@ async function play(browser, w, h) {
     ['run-duel', 'end-win', 'roll', '.dz', '.dz__quit'],
     ['run-ball', '体力归零', 'zero', '.rb', '.rb__btn'],
     ['run-ball', '摇着', 'ball', '.rb', '.rb__btn'],
+    ['story-ending', '遗憾', 'exhausted', '.se__last.is-on', '.se__p'],
     ...['圆满', '遗憾', '圆满幸运'].map((scene, i) => ['story-ending', scene, ['win', 'lose', 'lucky'][i], '.se__last.is-on', '.se__p'])
   ]) await check([w, row[2]], () => component(browser, w, h, ...row))
 }
@@ -120,7 +132,8 @@ async function main() {
   const k = part === 'book' && await passport.launch()
   try {
     for (const [w, h] of screens) {
-      if (part === 'quiz') await check([w, 'quiz'], () => require('./questions').questions({ browser, w, h, look, shot, check }))
+      if (part.startsWith('quiz') && part !== 'quiz' + w) continue
+      if (part === 'quiz' + w) await check([w, 'quiz'], () => require('./questions').questions({ browser, w, h, look, shot, check }))
       else if (part === 'story') {
         await check([w, 'story'], () => require('./story').story({ browser, look, w, h, shot, check, states }))
         for (const pet of ['peng', 'mian', 'mashu', 'douya', 'gudu']) {

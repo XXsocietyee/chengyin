@@ -40,13 +40,47 @@ async function select(kind) {
 
 async function answer(ok) {
   const P = SHOT.live, r = window.round
-  if (!P.acts.some(a => a.type === 'kitaction')) P.answer(ok ? r.right : r.wrong)
-  await SHOT.run(160)
+  const input = ok ? r.right : r.wrong
+  const c = P.kid()
+  if (input.pairs) {
+    for (const [a, b] of input.pairs) {
+      c.r.m.tap(r.kit.right.findIndex(v => v.id === b))
+      c.r.m.tapLeft(r.kit.left.findIndex(v => v.id === a))
+      await SHOT.run(500)
+    }
+    P.s.onGo()
+  } else if (input.order) {
+    const ids = r.kit.items.map(x => x.id)
+    for (const [slot, id] of input.order.entries()) {
+      const i = ids.indexOf(id)
+      if (i === slot) continue
+      c.game.model.tap(i)
+      c.game.model.tap(slot)
+      ids.splice(slot, 0, ids.splice(i, 1)[0])
+      await SHOT.run(500)
+    }
+    P.s.onGo()
+  } else if (input.placement) {
+    const m = c._e.model
+    for (const row of m.G.L.rows) {
+      const x = innerWidth / 2 + (input.placement[row.id] === r.kit.bins[0].id ? -40 : 40)
+      if (!m.down([x, (row.y0 + row.y1) / 2])) throw new Error('未点到分类行')
+      m.up()
+    }
+    await SHOT.run(900)
+    P.s.onGo()
+  } else if (input.picks) {
+    P.tap(...Object.values(input.picks))
+    await SHOT.run(600)
+    P.s.onGo()
+  } else if (r.kit.type === 'branch') P.tapAt(input.index)
+  else P.answer(input)
+  await SHOT.run(1300)
   const action = P.acts.find(a => a.type === 'kitaction')
   if (!action) throw new Error('没有发出整题提交 ' + P.s.data.phase)
   if (r.pass) P.set(ok ? r.pass : r.miss)
   else P.judge() // 图和字池没有对应的整题录制，沿用组件样例的反馈。
-  await SHOT.run(ok ? 2300 : 850)
+  await SHOT.run(r.kit.type === 'branch' ? 60 : ok ? 2300 : 850)
   return [P.s.data.phase, !!(P.kit.ended || P.kit.passed || P.kit.solved)]
 }
 
@@ -82,6 +116,15 @@ async function questions({ browser, look, w, h, shot, check }) {
         })
         await save('hint')
         assert.ok(hint)
+        const overlap = await p.evaluate(() => {
+          const a = document.querySelector('.qs__q')
+          const b = document.querySelector('.qs__say')
+          if (!b || !a || !a.checkVisibility({ opacityProperty: true })) return 0
+          const range = document.createRange()
+          range.selectNodeContents(a)
+          return Math.min(a.getBoundingClientRect().bottom, range.getBoundingClientRect().bottom) - b.getBoundingClientRect().top
+        })
+        assert.ok(overlap <= 0, '提示与题干交叠 ' + overlap)
       })
       await check([w, kind, 'selected'], async () => {
         await open()
@@ -94,6 +137,12 @@ async function questions({ browser, look, w, h, shot, check }) {
           const [phase, result] = await p.evaluate(answer, ok)
           await save(ok ? 'right' : 'wrong')
           assert.equal(result, ok)
+          if (kind === 'story') {
+            assert.equal(await p.evaluate(async () => {
+              await SHOT.run(2300)
+              return !!SHOT.live.done
+            }), true)
+          }
           assert.ok((ok ? ['right', 'read', 'fly'] : ['wrong', 'play']).includes(phase), phase)
         })
       }

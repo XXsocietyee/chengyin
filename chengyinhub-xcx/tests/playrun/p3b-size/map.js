@@ -8,7 +8,7 @@ function route() {
   const read = fs.readFileSync
   try {
     fs.readFileSync = (file, ...args) => file === path.join(dir, 'demo.js')
-      ? 'module.exports={scenes:{route:{component:true,props:()=>({reduced:true,data:window.routeData})}}}'
+      ? 'module.exports={scenes:{route:{component:true,props:{reduced:true,data:' + JSON.stringify(data()) + '}}}}'
       : read(file, ...args)
     return buildPage(dir)
   } finally { fs.readFileSync = read }
@@ -18,4 +18,4 @@ function data() {
   const stops = play.nodes.map(({ name, latitude: lat, longitude: lng }) => ({ name, lat, lng, pic: '' }))
   return { name: play.topicName, stops, art: {} }
 }
-module.exports = { route, data }
+module.exports = { route }
