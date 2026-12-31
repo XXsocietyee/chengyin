@@ -64,9 +64,9 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  properties: { modern: Boolean, still: Object, resident: Boolean },
+  properties: { modern: Boolean, still: Object, resident: Boolean, rolling: Boolean },
   data: { board: false, squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, inky: false, entry: false, won: false, wonce: false, shut: false },
-  observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
+  observers: { rolling(v) { if (v && !this.data.board) this.setData({ board: true }); }, 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
     attached() {

@@ -71,6 +71,8 @@ function stage(canvas, opts) {
           st.gl.useProgram(null);
           st.gl.clearColor(0, 0, 0, 0);
           st.gl.clear(st.gl.COLOR_BUFFER_BIT);
+          // 首掷借来的上下文带深度和多采样。收题后把像素还掉，不和下一次掷骰重叠。
+          if (shared.dice) freeCanvas(canvas);
         }
       } else {
         if (gone) loseContext(st.gl);

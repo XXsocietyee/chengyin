@@ -172,7 +172,8 @@ Component({
       if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
-      const kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back' || !!this.selectComponent?.('#q-shell')?.data?.board;   // 同一局复用题壳里的画布，stop 时一起拆
+      if (this.data.d['run-duel']?.kind === 'first' && !d['run-duel']) this._dice?.drop();
+      const kept = scene !== 'quiz' || !step ? this.data.kept || d['run-duel']?.kind === 'first' : step === 'back' || !!this.selectComponent?.('#q-shell')?.data?.board;   // 同一局复用题壳里的画布，stop 时一起拆
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = !d['run-ball'] ? '' : v.scene !== 'quiz' || this._hush ? 'on' : 'bye';   // 从正文进来的那一场，宠物也要在压暗层上面

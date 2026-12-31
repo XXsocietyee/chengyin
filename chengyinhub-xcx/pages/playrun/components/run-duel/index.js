@@ -34,6 +34,7 @@ Component({
   options: { virtualHost: true },
   behaviors: [base],
   properties: {
+    hosted: Boolean,
     result: { type: Object, value: null }, petName: { type: String, value: '' },
     park: { type: Boolean, value: false },   // 真：挂好、画好、停着，看不见也点不到；改成假的那一下（同时给 data.from）马上开演
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
@@ -42,7 +43,7 @@ Component({
     moreAt: '', big: null, wait: false, sky: '', art2: [], low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, who: '', need: '', body: null, ...blank()
   },
   observers: {
-    show(v) { v ? this._open() : this._leave(); },
+    show(v) { if (v) this._open(); else if (this.properties.hosted) this._free(); else this._leave(); },
     park(v) { if (!v) this._go(); },
     run(v) { if (this._parked) { if (this._key(v) !== this._parked) this._again(); } else if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
@@ -126,7 +127,7 @@ Component({
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
       const wait = p.look === 'paper'; if (wait) this._later(() => this.onGround(), GROUND);   // 纸本小图几乎全黑，等场景图
-      this.setData({ wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ borrow: !!p.hosted && kind === 'first' && !pick, wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       const ready = pick && film.load();
@@ -137,6 +138,12 @@ Component({
       }, WAIT);
       const query = () => {
         if (!mine()) return; this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
+        if (this.data.borrow) {
+          const shell = this.selectOwnerComponent()?.selectComponent('#q-shell');
+          return require('../q-kit/board').acquire(shell, () => mine() && shell.data.rolling).then(s => {
+            if (mine()) this._begin(kind, run, box || all, s?.canvas || null, win, safe);
+          });
+        }
         this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
       };
       this._show(this._v, () => {
@@ -180,6 +187,8 @@ Component({
       check(Math.max(300, this._due - Date.now()));
     },
     _drop() {
+      this._lettersOut?.forEach(d => d.free());
+      this._lettersOut?.clear();
       if (this._cancelPulse) this._cancelPulse();
       this._resumePulse = this._resumeMount = null;
       this._resumeDress = this._resumeLetters = this._resumeWarm = false;
@@ -216,7 +225,10 @@ Component({
       const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look)) return;
       const mine = this._pics, next = () => { if (this._pics === mine && this._s && !this._out) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
       try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
+      const pending = this._lettersOut || (this._lettersOut = new Set());
+      pending.add(d);
       const px = SIZE(this._box.height), end = src => {
+        if (!pending.delete(d)) return;
         d.free();
         if (this._pics !== mine || !this._s || this._out) return;
         if (this._hid) { this._resumeLetters = true; return; }
@@ -244,7 +256,7 @@ Component({
         this._resumeMount = null;
         if (!current()) return;
         if (this._hid) { this._resumeMount = mount; return; }
-        this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
+        this.setData({ borrow: false, film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
           if (!current()) return;
           this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
             const c = r && r[0] && r[0].node;
@@ -311,7 +323,7 @@ Component({
       this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
       this._out = this._bare = false; this._tale = ''; this._drop();
       this._pics = this._thing = this._stone = this._pick = this._v = this._box = null;
-      if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
+      if (this.data.live) this.setData({ live: false, borrow: false, body: null, lens: '', sky: '', out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
       if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },

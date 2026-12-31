@@ -28,16 +28,23 @@ async function take(kid) {
     if (!shell._ready || shell._kid() !== kid) return null
   }
   align(kid)
+  const s = await acquire(shell, () => shell._kid() === kid)
+  if (!s || shell.surface !== s || shell._kid() !== kid) return null
+  kid._canvasNode = s.canvas
+  return s
+}
+
+async function acquire(shell, active) {
+  if (!shell?._ready || shell.data.reset || !active()) return null
   if (!shell.surface) {
     const r = await pickCanvas(shell, '.qs__board')
     shell._canvasNode = null // 查询附带的绘制标记只给题组件，题壳只留 surface
-    if (!r || !shell._ready || shell.data.reset || shell._kid() !== kid) return null
+    if (!r || !shell._ready || shell.data.reset || !active()) return null
     if (!shell.surface) {
       shell.surface = { canvas: r.canvas }
       surfaces.set(r.canvas, shell.surface)
     }
   }
-  kid._canvasNode = shell.surface.canvas
   return shell.surface
 }
 
@@ -67,4 +74,4 @@ function reset(shell) {
 function resume(shell) {
   if (lost(shell)) reset(shell)()
 }
-module.exports = { surfaces, align, take, drop, reset, resume }
+module.exports = { surfaces, align, acquire, take, drop, reset, resume }

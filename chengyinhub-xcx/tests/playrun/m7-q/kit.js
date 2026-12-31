@@ -67,7 +67,12 @@ async function open(o) {
   }
   Object.defineProperties(w, Object.getOwnPropertyDescriptors({
     /** 正开着的那个外壳：页面根上的，或者总控里的 */
-    get shell() { return shell.c && shell.c.live && shell.c.data.on ? shell.c : w.stage.c && w.stage.c.kids['q-shell'] || null }, get root() { return shell.c },
+    get shell() {
+      if (shell.c?.live && shell.c.data.on) return shell.c
+      const stage = w.stage.c, c = stage?.kids['q-shell']
+      // 首掷就挂上画布，正文选择期间也在。只排除无题、不可见并已关闭的外壳。
+      return c && (stage.data.d['q-shell'] || c.data.on || c._m.view().ph !== 'closed') ? c : null
+    }, get root() { return shell.c },
     get kit() { return page.data.playKit || {} }, get ph() { const c = w.shell; return c ? c._m.view().ph : '' },
     old: () => { const k = page.data.playKit || {}; return !!k.kit && !k.quiz },
     read(n) { page._autoInline(9000 + n) }, card(n) { page.openKitStart({ currentTarget: { dataset: { nodeid: 9000 + n, origin: 'story' } } }) },
@@ -122,8 +127,6 @@ async function open(o) {
     },
     get step() { return !!(w.shell && w.shell._m.view().data || {}).step },
     async go() {
-      // 续写末步自行到站，题壳可以仍挂在舞台，但此时没有按钮可点。
-      if (w.scene === 'story' && w.ph === 'closed' && !w.shell.data.on && !w.stage.c.data.d['q-shell']) return
       if (!w.shell) return
       await w.until(() => !w.shell || w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); if (w.shell) w.shell.onNext()
     },
