@@ -21,6 +21,19 @@ const checks = {
   testimony: ['.sbtn2.pri', '.dk__chip'],
 }
 
+async function scanSheet(page, scene, w) {
+  for (const close of ['.sc__x', [w / 2, 120]]) {
+    await page.evaluate(async () => { await SHOT.live.step({ tap: '.sc__go' }); await SHOT.run(700) })
+    const sheet = page.locator('.sc__sheet')
+    assert.equal(await sheet.count(), 1)
+    const positions = await sheet.evaluate(el => ['.sc__cam', '.sc__mask'].map(s => getComputedStyle(el.querySelector(s)).position))
+    assert.deepEqual(positions, ['absolute', 'absolute'])
+    if (typeof close === 'string') await page.screenshot({ path: path.join(out, scene + '-' + w + '-sheet.png') })
+    await page.evaluate(async target => { await SHOT.live.step({ tap: target }); await SHOT.run(600) }, close)
+    assert.equal(await sheet.count(), 0)
+  }
+}
+
 async function exercise(page, name) {
   const [confirm, ...picks] = checks[name]
   const count = () => page.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
@@ -46,6 +59,16 @@ async function exercise(page, name) {
       lastFeedback: passed ? '' : '再仔细看一遍', lastTrackId: passed ? 'c1' : 'c0', lastPickId: passed ? 'b' : 'a', finished: passed })
     await page.evaluate(async p => { await SHOT.live.step({ props: p }); await SHOT.run(1400) }, reply)
     await page.screenshot({ path: path.join(out, name + '-' + page.viewportSize().width + (passed ? '-right.png' : '-wrong.png')) })
+    if (passed && name !== 'pricepair') {
+      // 与台面测量使用同一块宠物活动区，校验勾、结果文案和音轨。
+      const overlap = await page.evaluate(() => {
+        const edge = document.querySelector('.st__stack').getBoundingClientRect().bottom - 128
+        return [...document.querySelectorAll('.gres__t, .gres__m, .trail, .recording')]
+          .map(e => [e.className, Math.round(e.getBoundingClientRect().bottom), edge])
+          .filter(([, bottom, top]) => bottom > top)
+      })
+      assert.deepEqual(overlap, [])
+    }
     if (!passed) {
       await reachable()
       if (name === 'streetseq') await tap('.undo')
@@ -96,15 +119,28 @@ async function run() {
       const v = await openPage(browser, { w, h: 814, scale: 1, mounts: { '/play': html, '/fs': '/' } })
       const page = v.page
       try {
+        await page.route('**/images/cards/*.svg', async route => {
+          await new Promise(resolve => setTimeout(resolve, 800))
+          await route.fallback()
+        })
         await page.goto(SITE + '/play')
         for (const name of groups[group]) for (const reduced of [false, true]) {
           const scene = name + (reduced ? '-still' : '')
           try {
             await page.evaluate(async cfg => { await SHOT.open(cfg); await SHOT.to(2400) },
               { scene, w, h: 814, look: 'stardust', pal: 'default', reduced })
+            if (name === 'pricepair') {
+              const pictures = page.locator('.pp__img img')
+              assert.equal(await pictures.count(), 2)
+              await page.screenshot({ path: path.join(out, scene + '-' + w + '-loading.png') })
+              const before = await page.locator('.pp__go').boundingBox()
+              await pictures.evaluateAll(els => Promise.all(els.map(im => im.decode())))
+              assert.deepEqual(await page.locator('.pp__go').boundingBox(), before)
+            }
             await page.screenshot({ path: path.join(out, scene + '-' + w + '.png') })
             assert.ok(await page.evaluate(n => [...document.querySelectorAll('wx-host')].some(e =>
               e.inst?.def.name.endsWith('playkit-' + n + '/index')), name), '组件未挂载')
+            if (name === 'scan') await scanSheet(page, scene, w)
             if (checks[name] && !reduced) await exercise(page, name)
             await page.evaluate(async () => {
               await SHOT.live.step({ page: 'hide' })

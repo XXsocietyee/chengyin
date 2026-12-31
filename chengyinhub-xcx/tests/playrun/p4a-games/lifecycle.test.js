@@ -301,3 +301,59 @@ for (const ms of [220, 610]) test('反应 ' + ms + 'ms，抢跑不结算，三�
     assert.equal(actions(shell, 'submit').length, i === 2 ? 1 : 0)
   }
 })
+
+test('拍物成卡快门不回话能重拍，旧回话不能解锁下一次', async t => {
+  const { self, env, shell } = open(t, 'objectcard')
+  const shots = []
+  env.wx.createCameraContext = () => ({ takePhoto: o => shots.push(o) })
+  self.setData({ camOn: true })
+  self.onShutter()
+  assert.equal(shots.length, 1)
+  await env.clock.wait(6000)
+  assert.equal(self.data.busy, false)
+  self.onShutter()
+  assert.equal(shots.length, 2)
+  shots[0].fail()
+  assert.equal(self.data.busy, true)
+  shell.destroy()
+  await env.clock.tick(60)
+  assert.equal(env.clock.count(), 0)
+})
+
+test('前一次相机权限探测晚到，不能关掉新相机', t => {
+  const { self, env, child } = open(t, 'objectcard')
+  const probes = []
+  env.wx.getDeviceInfo = () => ({ platform: 'android' })
+  env.wx.getSetting = o => probes.push(o)
+  self._probeCam()
+  child.props({ show: false })
+  child.props({ show: true })
+  assert.equal(probes.length, 2)
+  probes[1].success({ authSetting: { 'scope.camera': true } })
+  probes[0].success({ authSetting: { 'scope.camera': false } })
+  assert.equal(self.data.camOn, true)
+})
+
+test('拍照授权在退出后返回，不得重新挂相机', async t => {
+  const { self, env, shell } = open(t, 'photocheck')
+  let auth
+  env.wx.getDeviceInfo = () => ({ platform: 'android' })
+  env.wx.authorize = o => { auth = o }
+  self._askCam()
+  shell.destroy()
+  const seq = self._camSeq
+  auth.success()
+  await env.clock.wait(750)
+  assert.equal(self._camSeq, seq)
+  assert.equal(env.clock.count(), 0)
+})
+
+test('扫码弹层只有最外层 fixed，安卓遮罩与取景框不能再套 fixed', () => {
+  const read = ext => require('node:fs').readFileSync(root + '/pages/playkit/components/playkit-scan/index.' + ext, 'utf8')
+  assert.match(read('wxml'), /class="sc__sheet [^>]*>\s*<view class="sc__mask"[^>]*><\/view>\s*<view class="sc__cam">/)
+  const css = read('wxss')
+  assert.match(css, /\.sc__sheet\s*\{[^}]*position:\s*fixed/)
+  for (const child of ['mask', 'cam']) {
+    assert.match(css, new RegExp('\\.sc__sheet \\.sc__' + child + '\\s*\\{[^}]*position:\\s*absolute'))
+  }
+})

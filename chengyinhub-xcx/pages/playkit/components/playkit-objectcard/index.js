@@ -188,8 +188,9 @@ Component({
     },
     /** 开发者工具里、或相机权限早已被拒:不挂原生相机,卡里回落到占位图标,快门走相册(utils/live-cam.js) */
     _probeCam() {
+      const visit = this._visit;
       liveCam.checkLiveCam((ok) => {
-        if (ok || !this._shown) return;
+        if (ok || visit !== this._visit || !this._shown) return;
         this._camErr = true;
         if (this.data.phase === 'cam') this.setData({ camOn: false, camSoft: true }); else this.setData({ camSoft: true });
       });
@@ -204,6 +205,7 @@ Component({
     _stopAll() {
       this._dropImgs();
       this._visit = null;
+      clearTimeout(this._shutter); this._shutter = null;
       if (this._loading) this._loading.forEach(cancel => cancel());
       this._shown = false;
       this._before = null;
@@ -240,18 +242,26 @@ Component({
       if (!this.data.camOn) { this.onAlbum(); return; }
       if (this.data._sky && !this.data.camGo) { this.setData({ camGo: true }); return; }   // Skyline:第一下 = 打开相机
       this.setData({ busy: true });
-      const visit = this._visit;
+      // 和拍照站一样，原生快门没有回调时也能重试。只接收当次快门的第一个结果。
+      const finish = () => {
+        if (this._shutter !== timer) return false;
+        clearTimeout(timer);
+        this._shutter = null;
+        return true;
+      };
+      const fail = () => {
+        if (!finish()) return;
+        this.setData({ busy: false });
+        // 连着两次拍不上:相机被占或机型不兼容,这两种都不触发 binderror —— 改走相册,别把玩家卡在取景器里
+        this._shutterFails = (this._shutterFails || 0) + 1;
+        if (this._shutterFails >= 2) { this.onCamError(); return; }
+        cyToast('这张没拍上，再按一次');
+      };
+      const timer = this._shutter = setTimeout(fail, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { if (visit === this._visit) this._shoot(res && res.tempImagePath); },
-        fail: () => {
-          if (visit !== this._visit) return;
-          this.setData({ busy: false });
-          // 连着两次拍不上:相机被占或机型不兼容,这两种都不触发 binderror —— 改走相册,别把玩家卡在取景器里
-          this._shutterFails = (this._shutterFails || 0) + 1;
-          if (this._shutterFails >= 2) { this.onCamError(); return; }
-          cyToast('这张没拍上，再按一次');
-        },
+        success: (res) => { if (finish()) this._shoot(res && res.tempImagePath); },
+        fail,
       });
     },
     /** 取景卡右下 ⋯:从相册选(系统底部菜单) */

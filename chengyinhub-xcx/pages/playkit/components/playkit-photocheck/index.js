@@ -320,15 +320,18 @@ Component({
         只记录站被拒时亮出「不拍照，继续」。永远不开整屏系统相机。 */
     _askCam() {
       if (liveCam.isDevtools() || typeof wx.authorize !== 'function') { this.chooseViaMedia(); return; }
+      const seq = this._camSeq;
       wx.authorize({
         scope: 'scope.camera',
         success: () => {
+          if (seq !== this._camSeq) return;
           if (this._camErr && this._camRetried) { cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张'); return; }
           this._camRetried = !!this._camErr;
           this._camErr = false;
           this._armCam(true, true);
         },
         fail: (err) => {
+          if (seq !== this._camSeq) return;
           if (this.data.recordOnly) { this.setData({ skipOffer: true }); return; }
           if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张');
         },

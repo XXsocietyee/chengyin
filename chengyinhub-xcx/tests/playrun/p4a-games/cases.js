@@ -14,7 +14,7 @@ const segments = {
   objectcard: ['photoCheck', { ...photo, mode: 'CARD' }],
   photocheck: ['photoCheck', { ...photo, mode: 'RECORD' }],
   predict: ['predict', { question: '哪种颜色会胜出？', options, closeAtHour: 18, revealHour: 20, revealDays: 0 }],
-  pricepair: ['pricePair', { title: '哪件价格更高？', items: [{ id: 'a', name: '台灯' }, { id: 'b', name: '时钟' }], maxTries: 3 }],
+  pricepair: ['pricePair', { title: '哪一张是时钟？', items: [{ id: 'a', name: '礼物', imageUrl: '/images/cards/gift.svg' }, { id: 'b', name: '时钟', imageUrl: '/images/cards/clock.svg' }], maxTries: 3 }],
   profile: ['profile', { title: '选出你的颜色', questions: [{ key: 'color', label: '喜欢什么颜色？', kind: 'pick', options }] }],
   qa: ['qa', { mode: 'TYPE', title: '蓝色和黄色调出什么颜色？', maxTries: 3 }],
   quiethold: ['quietHold', { kicker: '保持安静', seconds: 8 }],

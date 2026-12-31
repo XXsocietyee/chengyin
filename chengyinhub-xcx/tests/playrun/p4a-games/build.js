@@ -68,7 +68,8 @@ function build() {
       scenes[n + (reduced ? '-still' : '')] = { component: true, host: n === 'steps' ? inline : undefined, props: { ...props(n), reduced } }
     }
     fs.writeFileSync(path.join(host, 'demo.js'), 'const scenes = ' + JSON.stringify(scenes) + '\n' +
-      'for (const s of Object.values(scenes)) s.wx = { isVKSupport() { return false }, getSetting(o) { o.success({ authSetting: { "scope.camera": false } }) }, setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\nmodule.exports = { scenes }')
+      'for (const s of Object.values(scenes)) s.wx = { isVKSupport() { return false }, getSetting(o) { o.success({ authSetting: { "scope.camera": false } }) }, setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\n' +
+      'for (const s of [scenes.scan, scenes["scan-still"]]) { s.wx.canIUse = key => key === "camera.mode.scanCode"; s.app = { getUserID() { return null }, _loginEpoch: 0 } }\nmodule.exports = { scenes }')
     const page = require(path.join(tool, 'page')).buildPage(host, true)
     if (page.problems.length) console.log('Skyline', [...new Set(page.problems)])
     return page.html.replaceAll(dir, root).replace('<style>', '<style id="p4a-theme"></style><style>')
