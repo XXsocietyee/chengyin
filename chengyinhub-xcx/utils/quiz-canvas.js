@@ -6,33 +6,24 @@ function trace(event, kind) {
 }
 
 // 查询本身不写组件。截止后即使微信补回旧节点，也不能再认领它。
-function query(kid, selector, shell) {
-  const owner = shell || kid
-  const kind = shell ? shell.data.kind : selector
-  const job = kid._boardJob
+function query(kid, selector) {
   return new Promise(resolve => {
-    let timer = setTimeout(() => finish('timeout'), shell ? 300 : 750)
+    let timer = setTimeout(() => finish('timeout'), 750)
     function finish(reason, canvas) {
       if (timer == null) return
       clearTimeout(timer)
       timer = null
-      if (job !== kid._boardJob) return resolve()
-      trace((shell ? 'shared-' : 'own-') + reason, kind)
-      resolve(canvas ? { canvas } : null)
+      trace('own-' + reason, 'choice')
+      resolve(canvas || null)
     }
-    function read() {
-      if (timer == null || job !== kid._boardJob) return
-      try {
-        owner.createSelectorQuery().select(selector).fields({ node: true, size: true }).exec(rows => {
-          const r = rows?.[0]
-          if (!r?.node) finish('missing')
-          else if (!(r.width > 0 && r.height > 0)) finish('zero')
-          else finish('ok', r.node)
-        })
-      } catch (_) { finish('error') }
-    }
-    if (!shell && !kid.data.own) kid.setData({ own: true }, read)
-    else read()
+    try {
+      kid.createSelectorQuery().select(selector).fields({ node: true, size: true }).exec(rows => {
+        const r = rows?.[0]
+        if (!r?.node) finish('missing')
+        else if (!(r.width > 0 && r.height > 0)) finish('zero')
+        else finish('ok', r.node)
+      })
+    } catch (_) { finish('error') }
   })
 }
 

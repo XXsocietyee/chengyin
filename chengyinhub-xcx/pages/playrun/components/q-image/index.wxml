@@ -1,6 +1,6 @@
 <view wx:if="{{!frame && show && data}}" class="qi">
-  <canvas wx:if="{{gl && (!shared || own)}}" type="webgl" class="qi__cv qi__cv--gl" style="{{cv}}" aria-hidden="true" />
-  <canvas wx:elif="{{!gl}}" type="2d" class="qi__cv qi__cv--2d" style="{{cv}}" aria-hidden="true" />
+  <canvas wx:if="{{gl}}" type="webgl" class="qi__cv qi__cv--gl" style="{{cv}}" aria-hidden="true" />
+  <canvas wx:else type="2d" class="qi__cv qi__cv--2d" style="{{cv}}" aria-hidden="true" />
   <view class="qi__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:for="{{rows}}" wx:key="id" class="qi__pick {{reader ? 'is-reader' : ''}}" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" />
   <view class="qi__live" aria-live="polite">{{live}}</view>

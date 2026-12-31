@@ -1,3 +1,4 @@
+const { trace } = require('../../../../utils/quiz-canvas.js');
 // 七种题的外壳：只做接线。什么时候变成什么样在 machine.js，尺寸在 layout.js，宠物在 cue.js。
 const base = require('../../core/base-behavior.js');
 const { readBig } = require('../../core/measure.js');
@@ -15,7 +16,6 @@ const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
 const { SAY } = require('../run-pet/pets.js');
-const board = require('../q-kit/board.js');
 const { warm } = require('../q-kit/u.js');
 
 // 题的底子要一张噪声图，手机上算要几百毫秒：外壳的代码一到（玩家还在读故事）就一小段一小段算好，点题时现成
@@ -79,14 +79,25 @@ Component({
       }
       this._ready = true; this.sync(); this._font();
     },
-    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); board.drop(this); this._m.close(); },
+    detached() { if (this.properties.still) return; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
-  pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; board.resume(this); const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
+  pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
   methods: {
     releaseForRestart() {
       this._drop();
       this.selectComponent('.qs__pet')?._drop();
-      return board.reset(this);
+      const kid = this._kid();
+      const keep = kid?.save?.(true);
+      if (kid && !kid.releaseForRestart) {
+        if (kid.close) kid.close(true);
+        else if (kid.drop) kid.drop();
+        else kid._free?.();
+      }
+      this.selectComponent('#choice')?.releaseForRestart();
+      const gone = new Promise(resolve => this.setData({ reset: true }, resolve));
+      return () => gone.then(() => {
+        if (this._ready) this.setData({ reset: false, keep: keep || this.data.keep });
+      });
     },
     closeFrame() { if (this.properties.still) this.triggerEvent('close'); },
     /* ---------- 页面 → 状态机 ---------- */
@@ -116,14 +127,14 @@ Component({
     _alive(by) {
       const v = this._m.view(), q = v.open && this._kid();
       if (this._drawn || !v.open) return;
-      if (q && !this._up) { board.trace('up', v.kind); this._up = true; this.fireAct('up'); }
+      if (q && !this._up) { trace('up', v.kind); this._up = true; this.fireAct('up'); }
       if (q && (drawn(q) || v.phase === 'right' || v.over)) { this._drawn = true; return; }
       if (this._clk.now() < by) { this._later('alive', 100, () => this._alive(by)); return; }
-      if (q) this.onDead(); else { board.trace('no-piece', v.kind); this.fireAct('fallback'); }
+      if (q) this.onDead(); else { trace('no-piece', v.kind); this.fireAct('fallback'); }
     },
     _due() { const now = this._clk.now(); return Math.max((this._openAt || now) + DRAW, now + LATE); },
     // 题组件说画布起不来
-    onDead(e) { if (this._m.view().open) { board.trace(e ? 'dead' : 'no-frame', this.data.kind); this.fireAct('fallback'); } },
+    onDead(e) { if (this._m.view().open) { trace(e ? 'dead' : 'no-frame', this.data.kind); this.fireAct('fallback'); } },
     // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
     _pre(x) { this._more = Object.assign(this._more || {}, x); },
     _measure(dice) {
@@ -210,7 +221,7 @@ Component({
       const kid = ['on', 'thin', 'kind', 'keep', 'dice', 'q'], result = ['phase', 'receipt'];
       if (kid.some(changed)) {
         const x = add(kid.concat(result));
-        x.board = !!(d.board || d.resident && C.usesGL(x.kind));
+        x.board = !!(d.board || d.resident && x.kind === 'choice');
       } else if (result.some(changed)) add(result);
       for (const k of ['squeeze', 'st', 'stem', 'reply']) if (changed(k)) add([k]);
       if ('img' in n || 'view' in n) add(['img', 'view']);
@@ -439,7 +450,7 @@ Component({
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
       else if (x.t === 'pet' && x.m === 'bad') { this._bad = x; if (this._hurt) this._badNow(); } else if (x.t === 'pet') { this._bad = this._hold = null; this._hurt = false; this._pet(x); }
     },
-    _kid() { return this.selectComponent(this.data.board ? '.qs-part' : '.qs__kid'); },
+    _kid() { return this.selectComponent(this.data.kind === 'choice' && this.data.board ? '#choice' : '.qs__kid'); },
     // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
     _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
     // 判错的消息可能比东西坏掉早很多（排序捋第一下就问了）。各题的 wait.bad 从坏掉那一刻数；没报坏掉的，从演完数

@@ -2,7 +2,7 @@
 module.exports = (d, own, loose) => {
   const field = { type: loose ? null : Object, value: null };
   d.properties = Object.assign({
-    shared: Boolean, frame: Object, keep: Object,
+    frame: Object, keep: Object,
     phase: { type: String, value: 'play' }, receipt: field, area: { ...field },
   }, own && {
     show: Boolean, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
@@ -13,7 +13,6 @@ module.exports = (d, own, loose) => {
       if (k === 'created' || k === 'frame') continue;
       const run = group[k];
       group[k] = function (...args) {
-        if (k === 'detached') this._boardJob = null;
         if (!this.data.frame) return run.apply(this, args);
         if (k === 'detached') this._goneFrame = true;
         if (k === 'attached' || k === 'ready' && !d.lifetimes.attached) {

@@ -17,9 +17,6 @@ Component(require('../q-kit/frame.js')({
   },
   data: { brush: '', webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '', grip: '' },
   observers: {
-    'canvas, plated, locked, phase, squeeze'() {
-      if (this.data.shared && this.data.webgl) require('../q-kit/board.js').align(this);
-    },
     'show, look, pal, dice, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
   },
@@ -51,7 +48,7 @@ Component(require('../q-kit/frame.js')({
       // 手机上没有大小的画布取不到节点：先铺满，画起来再收到该在的地方
       const box = `width:${a.w}px;height:${a.h}px;`;
       this.setData({ box, plate: null, plated: false, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '', brush: brush() }, () => {
-        pick(this, d.webgl ? '#gl' : '#flat', d.webgl).then((r) => {
+        pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;
           if (r) this.start(r.canvas, data, a, keep);

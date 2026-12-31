@@ -75,7 +75,7 @@ Component(require('../q-kit/frame.js')({
       const up = Math.max(0, top - SKY);
       this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '' }, () => {
         if (this.key !== key) return;
-        pick(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d', this.data.gl).then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); }).catch(() => dead(this));
+        pick(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); }).catch(() => dead(this));
       });
     },
     start(canvas, top, up) {

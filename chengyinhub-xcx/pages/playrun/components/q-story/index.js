@@ -1,7 +1,7 @@
 'use strict';
 // 剧情选择 · 接着写。只做接线：手和状态在 engine/model.js，画在 engine/draw.js。接口见 ../q-shell/API.md
 const base = require('../../core/base-behavior.js');
-const { pickGL } = require('../q-kit/pick.js');
+const { pickCanvas } = require('../../core/canvas.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
@@ -65,7 +65,7 @@ Component(require('../q-kit/frame.js')({
       this.seen = r;
       this.told = q.hints.length;
       this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C, dice)};padding:${TOP - a.top}px ${side.r}px ${Math.max(60, a.h - BOT)}px ${side.l}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], MID) }, () => {
-        pickGL(this, '.qst__cv').then((c) => {
+        pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
           let draw = null;

@@ -48,7 +48,7 @@ Component(require('../q-kit/frame.js')({
       const top = Math.max(0, a.top - ROOM);
       this.setData({ cv: `top:${top}px;height:${a.h - top}px`, keys: [], live: '' }, () => {
         if (this.key !== key) return;
-        pick(this, this.data.gl ? '.qm__cv--gl' : '.qm__cv--2d', this.data.gl).then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top); }).catch(() => dead(this));
+        pick(this, this.data.gl ? '.qm__cv--gl' : '.qm__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top); }).catch(() => dead(this));
       });
     },
     start(canvas, top) {

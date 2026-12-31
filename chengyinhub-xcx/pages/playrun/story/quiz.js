@@ -6,7 +6,7 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
 const { penX: page } = require('../components/q-story/engine/model.js')
-const { kindOf, usesGL } = require('../components/q-shell/contract.js')
+const { kindOf } = require('../components/q-shell/contract.js')
 const { trace } = require('../../../utils/quiz-canvas.js')
 const viewStall = require('./view-stall.js')
 const ahead = require('../components/q-image/engine/ahead.js')
@@ -93,7 +93,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
         d.draftKey = resume.questionKey(this._runSessionScope())
       }
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
-      else this.setData({ quizBoard: this.data.quizBoard || usesGL(kindOf(d.kit, lookOf(this.data.lookClass))), quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
+      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
     this._quizAim(false, (moved) => { if (this._quizNow === q) later(this, () => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : (this.data.dice || {}).on ? OPEN_MS : 0) })
@@ -192,7 +192,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell')
       if (c && c.data && c.data.on === true) {
         if (!q.veil && (q.ink || Date.now() - q.at > 600)) this._quizVeil(q)
-        if (q.stop && c.selectComponent('.qs-part')) { this._quizUp(q); return }
+        if (q.stop && c.selectComponent('.qs__kid')) { this._quizUp(q); return }
       }
       if (!c && q.stop && Date.now() - q.at >= BORN_MS) { trace('no-shell', q.type); this._quizFall(q); return }
       if (Date.now() - q.at >= DRAW_MS - (this._quizLate === q.key ? BORN_MS / 2 : 0)) { trace(c?.data?.on ? 'piece-timeout' : 'shell-timeout', q.type); this._quizBack(); return }
