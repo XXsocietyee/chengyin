@@ -18,7 +18,10 @@ async function walk(c, tweak) {
   const setData = page.setData; page.setData = (p, cb) => { out.push('set ' + flat(p)); setData(p, cb) }
   wx.vibrateShort = (o) => { buzz.push(o.type) }; wx.loadFontFace = (o) => { out.push('font ' + o.family) }
   const dr = require('../../../pages/play/utils/dice-run.js'), undo = tweak && tweak(dr)
-  await w.enter(); page.setData({ reducedMotion: false })
+  await w.enter()
+  // 两边都走到正文并发出节日请求后再模拟到站，避免一次还在异步取分包就关页。
+  await w.until(() => page.data.chapterFull && w.log.includes('GET /api/festival/overlay'), '正文和节日覆盖层请求')
+  page.setData({ reducedMotion: false })
   for (let i = 1; i <= 2; i += 1) { dr.ping('/api/play/arrive', { code: 200 }); page.onComplete(9000 + i, { nodeId: 9000 + i, firstTime: true, done: i }); await sleep(30); w.done.add(i); page.loadData(); await sleep(60) }
   page.onDoneStopTap({ currentTarget: { dataset: { nodeid: 9001 } } })
   const r = { set: sorted(out), buzz, log: sorted(w.log), packs: fetched.slice(n), dice: page.data.dice, stage: !!w.stage.c, carol: page.data.carol, paras: page.data.chapterParas.length }

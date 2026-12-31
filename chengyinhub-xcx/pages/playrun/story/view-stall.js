@@ -1,11 +1,12 @@
 'use strict'
 
 // 只量页面根和常驻过场组件。列表回收屏外行时，单个查询本来就可能不回。
+const { isSkyline } = require('../core/canvas-host.js')
 const WAIT = 2500
 function check(page, q, resume) {
   page._stopViewCheck?.()
   const d = page.data
-  if (page.renderer !== 'skyline' || d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
+  if (!isSkyline(page) || d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
       typeof page.createSelectorQuery !== 'function' || wx.getDeviceInfo?.().platform !== 'android') return
   const scope = page._runSessionScope()
   if (!scope.routeSessionId || !scope.memberId) return
