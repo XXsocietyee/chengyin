@@ -5,12 +5,13 @@ const {createView} = require('./view');
 const {skin} = require('./skin');
 const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
-function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
+function createScene({canvas, surface, W, H, initialHeight = H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   let tall = H;   // 画布盖住屏幕最下面多高的一段
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let hid = false, inked = 0;   // 上面盖着：只走不画
   let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false, napping = false;
-  try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
+  try { gl = surface?.gl || canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true, preserveDrawingBuffer: !!surface}) || null; } catch (e) { gl = null; }
+  if (surface) { surface.gl = gl; surface.dice = true; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
   const speed = pace(() => { if (gl) S.crop(tall); });   // 跟不上就降一档，下一笔马上补满
   const own = o => { owned.add(o); const f = o.free; o.free = () => { if (owned.delete(o)) f(); }; return o; };
@@ -137,14 +138,21 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     free(keep) {
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;
-      [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(pad); pad = null; if (!keep) loseContext(gl); freeCanvas(canvas);
+      [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(pad); pad = null;
+      if (surface && gl && !gl.isContextLost()) {
+        // 归还给题面前解除三维状态和最后一个程序的引用。
+        gl.useProgram(null);
+        gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+        gl.depthMask(true); gl.activeTexture(gl.TEXTURE0);
+      } else if (!surface && !keep) loseContext(gl);
+      freeCanvas(canvas);
       S.gl = gl = canvas = onLost = null;
     }
   };
   /* 贴图还没好时先垫一张 1×1 的黑 */
   const blank = () => S.share('blank', () => S.texture({w: 1, h: 1, gray: true}));
   if (gl) blank();   // 先建好：画到一半再建会顶掉已经放好的贴图
-  S.resize(W, H, dpr);
+  S.crop(initialHeight, dpr);
   return S;
 }
 module.exports = {createScene};

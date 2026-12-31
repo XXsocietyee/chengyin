@@ -5,12 +5,11 @@ const {createView} = require('./view');
 const {skin} = require('./skin');
 const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
-function createScene({canvas, W, H, initialHeight = H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
+function createScene({canvas, surface, W, H, initialHeight = H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   let tall = H;   // 画布盖住屏幕最下面多高的一段
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let hid = false, inked = 0;   // 上面盖着：只走不画
   let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false, napping = false;
-  const surface = canvas && require('../../q-kit/board.js').surfaces.get(canvas);
   try { gl = surface?.gl || canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true, preserveDrawingBuffer: !!surface}) || null; } catch (e) { gl = null; }
   if (surface) { surface.gl = gl; surface.dice = true; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));

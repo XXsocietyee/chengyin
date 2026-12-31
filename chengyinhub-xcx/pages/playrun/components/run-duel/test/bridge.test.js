@@ -61,3 +61,46 @@ test('开场先离开，迟到的节点不接管，导出中的字图立即释�
     assert.equal(m.c.data.sky, '')
   } finally { m.detach(); m.w.end() }
 })
+
+for (const mode of ['late', 'empty', 'zero', 'silent', 'missing']) test('城市首掷能用 WebGL 必须画立体骰，题壳 ' + mode, async t => {
+  const cv = require('../../run-die/test/fake').canvas()
+  let picks = 0, draws = 0, reply
+  const gl = cv.getContext()
+  cv.getContext = () => new Proxy(gl, { get(g, k) {
+    return k === 'drawArrays' || k === 'drawElements' ? () => { draws++ } : g[k]
+  } })
+  const owner = { data: { rolling: true }, _ready: mode !== 'late',
+    createSelectorQuery() { return { select() { return this }, fields() { return this }, exec(fn) {
+      picks++
+      if (mode === 'silent') { reply = fn; return }
+      fn(mode === 'empty' && picks === 1 ? [] : [{ node: cv, width: mode === 'zero' && picks === 1 ? 0 : 390, height: 844 }])
+    } } } }
+  const m = shell({ name: 'first-win', props: { hosted: true, look: 'cyber' }, before(c) {
+    c.selectOwnerComponent = () => ({ selectComponent: () => mode === 'missing' ? null : owner })
+  } })
+  t.after(() => { m.detach(); board.drop(owner); m.w.end() })
+  const pen = { measureText: () => ({ width: 64 }), getImageData: (x, y, w, h) => ({ data: new Uint8Array(w * h * 4).fill(255) }) }
+  wx.createOffscreenCanvas = () => ({ getContext: () => new Proxy(pen, { get: (o, k) => o[k] || (() => {}) }) })
+  await m.go(80)
+  owner._ready = true
+  await m.go(1700)
+  reply?.([{ node: cv }])
+  await m.go(64)
+  const shared = mode === 'late' || mode === 'empty' || mode === 'zero'
+  assert.ok(m.c._s?.scene.gl && !m.c._s.flat && !m.data.flat, '能画三维却退成平面')
+  assert.equal(m.c._cv, shared ? cv : m.cvs[0])
+  if (mode === 'zero') assert.equal(picks, 2)
+  if (shared) assert.ok(draws > 0, '画布到手但没画')
+  else assert.equal(owner.surface, undefined)
+})
+
+test('首掷共用和独立节点都拿不到，仍能走二维并记录原因', async t => {
+  const info = t.mock.method(console, 'info', () => {})
+  const m = shell({ name: 'first-win', ask: 'null', props: { hosted: true }, before(c) {
+    c.selectOwnerComponent = () => ({ selectComponent: () => null })
+  } })
+  t.after(() => { m.detach(); m.w.end() })
+  await m.go(1700)
+  assert.ok(m.c._s.flat && m.data.flat)
+  assert.deepEqual(info.mock.calls.at(-1).arguments.slice(0, 5), ['[dice-render]', 'first', 'flat-no-canvas', 'own', 'own-empty'])
+})

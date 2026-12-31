@@ -34,12 +34,16 @@ async function take(kid) {
   return s
 }
 
-async function acquire(shell, active) {
+async function acquire(shell, active, miss) {
   if (!shell?._ready || shell.data.reset || !active()) return null
   if (!shell.surface) {
     const r = await pickCanvas(shell, '.qs__board')
     shell._canvasNode = null // 查询附带的绘制标记只给题组件，题壳只留 surface
-    if (!r || !shell._ready || shell.data.reset || !active()) return null
+    if (!shell._ready || shell.data.reset || !active()) return null
+    if (!r || (miss && (r.w === 0 || r.h === 0))) {
+      miss?.(r ? 'zero-size' : 'empty')
+      return null
+    }
     if (!shell.surface) {
       shell.surface = { canvas: r.canvas }
       surfaces.set(r.canvas, shell.surface)
