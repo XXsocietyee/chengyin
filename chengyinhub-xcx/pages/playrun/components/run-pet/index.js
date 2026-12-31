@@ -262,6 +262,8 @@ Component({
         for (const sel of ['.hero', '.story-grid__caption', '.chfull__img', '.chfull__album', '.chfull__audio']) {
           pictures.selectAll(sel).boundingClientRect();
         }
+        // 收成一行的答案在 story-stop 组件内部，WebView 一次量完当前章和前章的宿主。
+        if (!skyline) pictures.selectAll('.dc-echo').boundingClientRect();
         pictures.exec(relay(mark, 'media'));
         // 站卡只露出一角时，按带路宠物本身的位置判断，不能等整张卡露够比例。
         if (card?.petLook || lead?.petLook) {
