@@ -42,11 +42,13 @@ test('自查(4):「遇到问题」button 行与 .drow 同形 —— 不用 inher
   assert.match(read('pages/play/index.wxss'), /\.drow--btn::after \{ display: none; border: 0; \}/);
 });
 
-test('自查(6):skyline-webview-equiv --base origin/r16-z25 PASS(新增无门样式都在本车道清单里写明理由)', (t) => {
+test('自查(6):skyline-webview-equiv 固定基线 PASS(新增无门样式都在本车道清单里写明理由)', () => {
   const { spawnSync } = require('node:child_process');
-  const ok = spawnSync('git', ['rev-parse', '--verify', '-q', 'origin/r16-z25'], { cwd: ROOT });
-  if (ok.status !== 0) return t.skip('没有 origin/r16-z25');
-  const r = spawnSync(process.execPath, ['scripts/skyline-webview-equiv.js', '--base', 'origin/r16-z25'], { cwd: ROOT, encoding: 'utf8' });
+  // 2026-12-31 业主确认：旧基线的 300 个文件差异已分类（见「结果-Gemini.md」），从本提交起检查新增差异。
+  const base = '6227497fe768f764f75b49abb52221b03697b33f';
+  const ok = spawnSync('git', ['cat-file', '-e', base + '^{commit}'], { cwd: ROOT });
+  assert.equal(ok.status, 0, '无法读取样式基线提交 ' + base);
+  const r = spawnSync(process.execPath, ['scripts/skyline-webview-equiv.js', '--base', base], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /SKYLINE-WEBVIEW-EQUIV PASS/);
 });
