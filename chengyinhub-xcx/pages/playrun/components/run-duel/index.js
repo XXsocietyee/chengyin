@@ -136,15 +136,8 @@ Component({
         this._begin(kind, run, box || all, null, win, safe);
       }, WAIT);
       const query = () => {
-        if (!mine()) return;
-        this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => {
-          if (r?.[0]?.width && r[0].height) box = r[0];
-        });
-        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
-          const c = r?.[0]?.node;
-          if (mine()) this._begin(kind, run, box || all, c || null, win, safe);
-          else if (c && c !== this._cv) freeCanvas(c);
-        });
+        if (!mine()) return; this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
+        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
       };
       this._show(this._v, () => {
         if (!ready) return query();
@@ -189,8 +182,6 @@ Component({
       check(Math.max(300, this._due - Date.now()));
     },
     _drop() {
-      this._lettersOut?.forEach(d => d.free());
-      this._lettersOut?.clear();
       if (this._cancelPulse) this._cancelPulse();
       this._resumePulse = this._resumeMount = null;
       this._resumeDress = this._resumeLetters = this._resumeWarm = false;
@@ -217,7 +208,6 @@ Component({
         set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
         act: (type, payload) => this.fireAct(type, payload), feel: (name, step) => { this.fireFeel(name, step); if (SOUND[name] && (name !== 'tick' || step !== undefined) /* 赢了推光也发 tick，那些不响 */) sound.play(SOUND[name], { step }); },
         flat: drawing => { this._route(drawing ? 'flat-pen' : this._cv ? 'flat-gl' : 'flat-no-canvas'); this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this._route(this._pick?.kind === 'film' ? 'film' : 'webgl'); this.setData({ flat: false }); this._later(() => this._warm(), 60); },
-        onThrow: () => this._later(() => this._letters(), 60),
         prize: d.prize === true, intro: d.kind === 'first' && d.prize == null,
         home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
@@ -225,8 +215,7 @@ Component({
       this._opening = false; if (this._veil) this._cover();
       if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); this._letters(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
-      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
-      if (kind !== 'first' || run.start) this._later(() => this._letters(), 700);
+      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200); this._later(() => this._letters(), 700);
     },
     /* 输赢两个大字的材质：等你掷的时候就画好、取好，赢一张输一张。画不出来、没取到就还是原来的白字 */
     _letters(i) {
@@ -236,10 +225,7 @@ Component({
       const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look)) return;
       const mine = this._pics, next = () => { if (this._pics === mine && this._s && !this._out) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
       try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
-      const pending = this._lettersOut || (this._lettersOut = new Set());
-      pending.add(d);
       const px = SIZE(this._box.height), end = src => {
-        if (!pending.delete(d)) return;
         d.free();
         if (this._pics !== mine || !this._s || this._out) return;
         if (this._hid) { this._resumeLetters = true; return; }
@@ -334,7 +320,7 @@ Component({
       this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
       this._out = this._bare = false; this._tale = ''; this._drop();
       this._pics = this._thing = this._stone = this._pick = this._v = this._box = null;
-      if (this.data.live) this.setData({ live: false, body: null, lens: '', sky: '', out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
+      if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [], art2: [], art: {}, big: null, dotSrc: '', why: [], flatA: {}, flatB: {}, flatC: {} });
       if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },

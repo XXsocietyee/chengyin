@@ -5,7 +5,7 @@ const {createView} = require('./view');
 const {skin} = require('./skin');
 const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
-function createScene({canvas, W, H, initialHeight = H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
+function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   let tall = H;   // 画布盖住屏幕最下面多高的一段
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let hid = false, inked = 0;   // 上面盖着：只走不画
@@ -144,7 +144,7 @@ function createScene({canvas, W, H, initialHeight = H, dpr, look, pal, reduced, 
   /* 贴图还没好时先垫一张 1×1 的黑 */
   const blank = () => S.share('blank', () => S.texture({w: 1, h: 1, gray: true}));
   if (gl) blank();   // 先建好：画到一半再建会顶掉已经放好的贴图
-  S.crop(initialHeight, dpr);
+  S.resize(W, H, dpr);
   return S;
 }
 module.exports = {createScene};

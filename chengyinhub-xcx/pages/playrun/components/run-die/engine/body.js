@@ -1,5 +1,5 @@
 /* 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走。照搬原型 die.js 的 body()，矩阵和贴图换成自己的。 */
-const {PULL} = require('./view'), G = require('./geom'), {VS, fs, GV} = require('./shader-packed'), {GF, cast} = require('./shadow'), {atlas, single} = require('./glyph');
+const {PULL} = require('./view'), G = require('./geom'), {VS, fs, GV} = require('./shader'), {GF, cast} = require('./shadow'), {atlas, single} = require('./glyph');
 const {clamp, ease, VX, FC, INR, NUMF, dot, crs, nrm, qv, qi} = G;
 const RAD = 2.05, FLAT = R => INR * R;
 const col = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);

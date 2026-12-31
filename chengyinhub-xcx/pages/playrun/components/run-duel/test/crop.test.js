@@ -48,21 +48,3 @@ test('组件：老手机画布的位置跟着换，重新打开从整屏开始�
     m.set({ show: false }); await m.go(600); m.set({ show: true }); assert.equal(c.data.cv, ''); m.detach(); m.w.end();
   }
 });
-
-test('开场直接建短缓冲，保持像素密度，出手恢复全屏', async () => {
-  for (const [W,H] of [[320,568],[390,844],[407,904],[430,932]]) {
-    seed(7);
-    const x = desk({ W, H, frame: 16, from: null, case: { kind: 'first', dice: [15] } });
-    try {
-      assert.ok(x.cv.height < H * 3);
-      assert.equal(await x.walk('wait'), 'wait');
-      await x.run(400);
-      assert.equal(x.cv.width, W * 3);
-      assert.equal(x.cv.height, (H - x.top()) * 3);
-      assert.ok(x.top() > 0);
-      x.s.flow.cast([0.15, -1.3]);
-      await x.walk('show');
-      assert.deepEqual([x.top(), x.cv.height], [0, H * 3]);
-    } finally { x.free(); }
-  }
-});

@@ -1,19 +1,13 @@
 /* 宠物模式里会说的每一句。照原型 pet.js 的 SAY / LINE / KNOW 和 legs.js 的 NEAR / VERB。
    不说剧情，不说地点名，不写死是哪一只：名字写 {pet}。气泡最多两行，长的拆成几句，一句一句说。 */
+// 同一句只在 run-pet 维护，保留宠物模式原有的分类和轮播顺序。
+const { walk: chat, near, here, wake, poke, again, lots, head, foot, rub, lift, drop, fly, land,
+  fetch, eat, full, dig, far, found, miss, done, seen, win, lose, stop, shot, oops } = require('../run-pet/pets.js').SAY;
 const SAY = {
-  hello: ['我叫{pet}，跟我走！'], back: ['来啦！'],
-  chat: ['你走前面，我断后。', '脚步声我都记得。', '走累了就叫我。', '前面那个，你看见没？'],
+  hello: ['我叫{pet}，跟我走！'], back: ['来啦！'], chat,
   unheard: ['嗯，我听着呢。', '这个我得边走边想。', '你比上一个跟我走的人会聊天。', '我记住了，回头讲给{friend}听。'],
-  near: ['有味道，就在附近。', '快到了，我的角在发痒。', '往前一点，再往前一点。'],
-  here: ['就是这儿！'], end: ['走完啦，歇会儿？'], wake: ['我没睡。', '到了吗？'],
-  poke: ['痒！', '别戳，刚梳好的毛。', '肚子那块最软。'], again: ['还来！', '再戳我就掉毛了。', '你手好凉。'], lots: ['不理你了。', '……好吧，再摸一下。'],
-  head: ['嘿，别压角。', '头发乱了！'], foot: ['别挠脚！', '痒痒痒！'], rub: ['左边一点……', '别停。', '就这儿，舒服。'],
-  lift: ['飞起来了！', '高一点！'], drop: ['哎哟！', '轻点放。'], fly: ['再来一次！', '我自己跑回来了。'], land: ['落地！', '站稳了。'],
-  fetch: ['接到了！', '再扔远一点。', '给你，有点湿。'], eat: ['还有吗？', '掉渣了，别告诉别人。', '这块最好吃。'], full: ['没有饼干了。赢我就有。'],
-  dig: ['看，我刨到的！', '嘿，这儿有东西！'], far: ['还没到呢，往前走。', '那个？再走走就到了。'],
-  found: ['你怎么知道！', '眼真尖。'], miss: ['我在这儿呢！', '猜错啦。'], done: ['它动了！', '修好了！'],
-  /* 另外八个小游戏（M4-d）用的 */
-  seen: ['看见你了！', '动了动了！'], win: ['我赢了！', '看我的。'], lose: ['再来一把。', '你运气真好。'], stop: ['我数完了。'], shot: ['这张好看！', '再来一张！'], oops: ['还没摆好呢！', '别拍这张！']
+  near, here, end: ['走完啦，歇会儿？'], wake, poke, again, lots, head, foot, rub, lift, drop, fly, land,
+  fetch, eat, full, dig, far, found, miss, done, seen, win, lose, stop, shot, oops
 };
 const ON = { gramo: '留声机', telegraph: '电报机', clock: '大钟', rail: '石桥栏', portico: '石柱廊', camera: '老相机', frame: '画架', mailbox: '绿信筒', sign: '路牌', gate: '大门', tree: '梧桐树', safe: '保险柜', well: '老井', meter: '电表', radio: '收音机', boat: '老船', seal: '大印章', crate: '木箱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' };
 const PN = { crank: '摇把', knob: '电键帽', hand: '指针', rope: '麻绳', wing: '铜翅膀', film: '胶卷', lens: '镜头', stamp: '邮票', key: '铜钥匙', ring: '门环', leaf: '梧桐叶', bulb: '灯泡', bucket: '水桶', brush: '毛笔', coin: '旧硬币', windkey: '发条钥匙', needle: '唱针' };

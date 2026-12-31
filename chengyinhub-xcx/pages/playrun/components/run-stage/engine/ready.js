@@ -8,7 +8,7 @@
 // want 可以反复叫，要的没变就接着做；pause 是点开了，停手，备好的留着；drop 是离开那一段，全放掉。
 const { single } = require('../../run-die/engine/glyph.js');
 const { skin } = require('../../run-die/engine/skin.js');
-const DIE = require('../../run-die/engine/shader-packed.js');
+const DIE = require('../../run-die/engine/shader.js');
 const WIN = require('../../run-win/engine/shaders.js');
 const { lightOf } = require('../../run-win/engine/skin.js');
 const { freeCanvas, loseContext } = require('../../../core/canvas.js');
@@ -59,7 +59,7 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
   let turn = 0; // 换一轮就加一，晚到的回话作废
   let cancel = null;
   let going = false;
-  let pic = null, unwatch = null;
+  let pic = null;
   let brush = null;
   let glass = null; // 编着色器的那块，编完就还
 
@@ -79,13 +79,12 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     loseContext(ctx);
     freeCanvas(canvas);
   };
-  const closePen = () => { freeCanvas(brush && brush.canvas); brush = null; };
   const empty = () => {
     kept.clear();
-    if (unwatch) { unwatch(true); unwatch = null; }
     if (pic) pic.src = '';
     pic = null;
-    closePen();
+    freeCanvas(brush && brush.canvas);
+    brush = null;
     wipe();
   };
 
@@ -133,18 +132,16 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
 
   const plan = (s) => {
     const { kind } = skin(s.look, s.pal);
-    const list = [];
-    if (art) list.push(() => {
+    const list = [() => {
       const src = art(s), { canvas } = open2d();
-      if (take) { if (src) unwatch = take(src, () => {}); return; }
+      if (take) { if (src) take(src, () => {}); return; }   // 共用的那份：解一次，走了也留着
       if (!canvas || !canvas.createImage) return;
       pic = canvas.createImage();
       pic.src = src;
-    });
+    }];
     list.push(open2d, () => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
     for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));
-    list.push(closePen);
-    if (!gl) return list;
+    list.push(() => { freeCanvas(brush && brush.canvas); });
     for (let i = 0; i < sources(s.look, s.pal, true).length; i += 1) list.push(compile(i, s));
     list.push(rest(WAIT), wipe);
     return list;
@@ -188,7 +185,6 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     },
     pause() {
       stop();
-      closePen();
       if (glass) cancel = tick(wipe, 1000); // 点开的这一下不能等显卡
     },
     drop() {

@@ -7,7 +7,7 @@ const fake = require('../../run-die/test/fake')
 test('城市首掷直接画立体骰，退出即还缓冲和贴图，不依赖系统收走上下文', async t => {
   const info = t.mock.method(console, 'info', () => {})
   const cv = fake.canvas(), gl = cv.getContext()
-  let draws = 0, attrs, release = 0
+  let draws = 0, attrs
   cv.getContext = (type, options) => {
     assert.equal(type, 'webgl')
     attrs = options
@@ -29,16 +29,15 @@ test('城市首掷直接画立体骰，退出即还缓冲和贴图，不依赖�
   assert.deepEqual(info.mock.calls.at(-1).arguments, ['[dice-render] webgl own'])
   assert.ok(!('preserveDrawingBuffer' in attrs))
   assert.ok(cv.live.Texture && cv.live.Buffer)
-  assert.ok(cv.height < 844 * 3)
-  m.c._lettersOut = new Set([{ free() { release++ } }])
+  assert.deepEqual([cv.width, cv.height], [390 * 3, 844 * 3], '首掷使用原整屏缓冲')
   m.detach()
   const count = draws
   await m.go(1700)
   assert.equal(draws, count)
-  assert.deepEqual([cv.width, cv.height, release], [1, 1, 1])
+  assert.deepEqual([cv.width, cv.height], [1, 1])
   assert.ok(Object.values(cv.live).every(n => !n), JSON.stringify(cv.live))
-  assert.equal(m.c.data.body, null)
-  assert.equal(m.c.data.sky, '')
+  assert.equal(m.c.data.live, false)
+  assert.deepEqual(m.c.data.cvs, [])
 })
 
 for (const ask of ['null', 'mute-cv', 'late']) test('首掷拿不到 WebGL 节点才走二维，迟到的不能接管 ' + ask, async t => {

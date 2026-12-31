@@ -1,5 +1,5 @@
 'use strict'
-// 只压题目和骰子着色器的常量。原稿留给静态检查，改完运行 node scripts/pack-question-shaders.js。
+// 只压题目着色器的常量。原稿留给静态检查，改完运行 node scripts/pack-question-shaders.js。
 // 用 --check 逐字核对四套外观、排序题两种折叠状态和全部导出常量。
 const fs = require('node:fs')
 const path = require('node:path')
@@ -8,7 +8,7 @@ const assert = require('node:assert/strict')
 const { deflateRawSync } = require('node:zlib')
 const { parseJavaScript } = require('./lib/xcx-scan')
 const root = path.join(__dirname, '../pages/playrun/components')
-const files = ['q-image/engine/glsl', 'q-match/engine/glsl', 'q-sorting/glsl', 'q-story/engine/shaders', 'q-choice/engine/shaders', 'run-die/engine/shader']
+const files = ['q-image/engine/glsl', 'q-match/engine/glsl', 'q-sorting/glsl', 'q-story/engine/shaders', 'q-choice/engine/shaders']
 
 function pack(file) {
   const source = fs.readFileSync(file, 'utf8')
@@ -42,9 +42,7 @@ for (const name of files) {
   assert.deepEqual(Object.keys(actual), Object.keys(original))
   for (const [key, value] of Object.entries(original)) {
     if (typeof value !== 'function') assert.deepEqual(actual[key], value, name + ' ' + key)
-    else if (name === 'run-die/engine/shader' && key === 'fs') {
-      for (const deriv of [true, false]) assert.equal(actual.fs(deriv), value(deriv), name)
-    } else for (const look of ['paper', 'cyber', 'survival', 'stardust']) {
+    else for (const look of ['paper', 'cyber', 'survival', 'stardust']) {
       for (const fold of [false, true]) assert.equal(actual[key](look, fold), value(look, fold), name + ' ' + look)
     }
   }

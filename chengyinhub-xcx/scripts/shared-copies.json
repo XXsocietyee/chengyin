@@ -832,7 +832,7 @@
         "components/run-die/engine/hand.js",
         "components/run-die/engine/roll.js",
         "components/run-die/engine/scene.js",
-        "components/run-die/engine/shader-packed.js",
+        "components/run-die/engine/shader.js",
         "components/run-die/engine/shadow.js",
         "components/run-die/engine/sim.js",
         "components/run-die/engine/skin.js",
