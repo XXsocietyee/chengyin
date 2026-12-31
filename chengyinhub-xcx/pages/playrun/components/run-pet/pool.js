@@ -1,4 +1,4 @@
-/* 宠物的图同一张全程只解一次，故事角落、题里、掷骰、备骰子共用。
+/* 角宠小图全程复用，掷骰大图最后一处放手就还，故事角落、题里、掷骰、备骰子共用。
    12-24 安卓真机：故事页每进一次、每开一题都重解同一张，用完清了 src 内存也没回落（进页每次多 53 兆）；共用以后每次 4 兆。
    take(手机里的地址, 到了(图|null))  图是大家的，用完撒手就行，不许清 src。
    别的平台没量过，take 是 null，照旧各解各的、用完就清。 */
@@ -30,18 +30,18 @@ function take(path, then, hold) {
     e.wait.add(then);
     if (fresh) load(path, e);
   }
-  return () => {
+  return evict => {
     if (hold) { hold = false; e.users--; }
     e.wait.delete(then);
+    if (evict && kept.get(path) === e) discard(e, path);
   };
 }
-function trim() {
-  kept.forEach((e, path) => {
-    if (e.users || e.wait.size) return;
-    kept.delete(path);
-    e.im.onload = e.im.onerror = null;
-    e.im.src = '';
-  });
+function discard(e, path) {
+  if (e.users || e.wait.size) return;
+  kept.delete(path);
+  e.im.onload = e.im.onerror = null;
+  e.im.src = '';
 }
+function trim() { kept.forEach(discard); }
 const on = () => { try { return (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform === 'android'; } catch (e) { return false; } };
 module.exports = { take: typeof wx !== 'undefined' && on() ? take : null, share: take, trim, forget: () => { kept.clear(); pad = null; } };

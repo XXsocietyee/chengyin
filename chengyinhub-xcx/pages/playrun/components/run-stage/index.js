@@ -212,7 +212,7 @@ Component({
         pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
         gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
         take,
-        art: (s) => store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
+        art: (s) => take && (!this._v || this._v.scene === 'boot') && store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;

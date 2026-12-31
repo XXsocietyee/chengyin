@@ -28,3 +28,35 @@ test('安卓：站着的那张也只解一次', async () => {
     const a = mk(); a.still(); await tick(); assert.ok(a.still()); a.clear(); const b = mk(); assert.ok(b.still(), '再进来马上就有'); assert.equal(P.imgs.length, 1); assert.equal(P.imgs[0].src, '/包里/peng.webp')
   } finally { P.free() }
 })
+
+test('掷骰大档只占当前与下一动作，离场清空，小档和同时使用者不受影响', async () => {
+  const p = phone('android')
+  try {
+    const { createActor } = require(path.join(PET, 'actor.js'))
+    const { petArt } = require('../../../pages/playrun/skins/assets-manifest.js')
+    const make = () => createSheets({ take: p.pool.take, store: p.store, pet: 'peng', tier: 'stage', duel: true,
+      resolve: (id, name, tier) => petArt(id, name, tier).url })
+    const live = () => p.imgs.filter(im => im.src?.includes('@stage'))
+    const next = async () => { await tick(); await tick() }
+    const small = p.sheets(), a = make(), other = make()
+    small.keep(['idle'])
+    const actor = createActor({ sheets: a, fade: 0 })
+    actor.step(); other.keep(['idle']); await next()
+    assert.equal(actor.step().name, 'idle')
+    assert.equal(a.get('idle'), other.get('idle'))
+    other.clear()
+    assert.equal(live().length, 1)
+    for (const name of ['talk', 'walk', 'poke', 'sniff', 'cheer', 'sad', 'idle']) {
+      actor.warm([name]); actor.step(); await next()
+      assert.equal(live().length, 2)
+      actor.warm([]); actor.act(name)
+      assert.equal(actor.step().name, name)
+      assert.equal(live().length, 1)
+    }
+    actor.warm(['walk']); actor.step(); await Promise.resolve()
+    a.clear(); await next()
+    assert.equal(live().length, 0)
+    assert.ok(small.get('idle').src)
+    small.clear()
+  } finally { p.free() }
+})

@@ -201,3 +201,13 @@ test('还不掉画布的手机：进几次页都只有一块，编过的那套�
   assert.equal(gls.length, 2);
   assert.equal(gls[1].made, 6);
 });
+
+test('备好的大档待机图在离开时取消订阅，只还一次', async () => {
+  const done = [];
+  const t = table({ take: () => release => done.push(release) });
+  t.r.want(SPEC);
+  await t.run(4);
+  t.r.drop();
+  t.r.drop();
+  assert.deepEqual(done, [true]);
+});
