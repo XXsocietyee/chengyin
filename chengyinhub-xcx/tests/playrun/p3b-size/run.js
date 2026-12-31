@@ -25,7 +25,7 @@ async function check(label, run) {
 // 安全区由小程序 API 和 WXSS 共同提供。黑色刘海、手势条只用于对照截图。
 async function shot(page, name, required, controls = required) {
   const { width, height } = page.viewportSize()
-  const problems = await page.evaluate(({ required, controls }) => {
+  const problems = await page.evaluate(({ required, controls, name }) => {
     document.getElementById('hardware')?.remove()
     const mask = document.createElement('aside')
     mask.id = 'hardware'
@@ -41,8 +41,44 @@ async function shot(page, name, required, controls = required) {
       if (b.left < 0 || b.right > innerWidth || b.top < 47 || b.bottom > innerHeight - 34)
         bad.push([e.className, b.toJSON(), e.style.cssText, e.parentNode.style.cssText])
     }
+    const rect = sel => document.querySelector(sel).getBoundingClientRect()
+    const avoid = (a, b) => {
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+        bad.push(['遮挡', a.top, a.bottom, b.top, b.bottom])
+    }
+    if (name === 'station') {
+      const title = document.querySelector('.dc-title')
+      if (title.scrollHeight > title.clientHeight + 1) bad.push(['站名截断', title.scrollHeight, title.clientHeight])
+    }
+    if (name === 'notice') {
+      avoid(rect('.notice'), rect('.chh__t'))
+      if (getComputedStyle(document.querySelector('.notice')).boxShadow.includes('inset')) bad.push('消息硬线')
+    }
+    if (name === 'wallet') avoid(rect('.wc__s'), rect('.wl-start'))
+    if (name === 'horizontal') {
+      const nodes = [...document.querySelectorAll('.cyt__node')].map(e => e.getBoundingClientRect())
+      if (nodes.length !== 3 || !nodes.every((r, i) => r.top === nodes[0].top && (!i || r.left >= nodes[i-1].right))) bad.push('横向时间线')
+    }
+    if (name === 'agreement' && !document.querySelector('.agr-sheet__meta').innerText.includes('v2.2')) bad.push('注销版本')
+    if (/^spell-(open|hint)$/.test(name)) {
+      const stem = document.querySelector('.qs__q')
+      if (stem.scrollHeight > stem.clientHeight + 1) bad.push(['拼字截字', stem.scrollHeight, stem.clientHeight])
+    }
+    if (name.endsWith('-wrong') || name.endsWith('-right')) {
+      const s = SHOT.live.s.data, bubble = document.querySelector('.rp__say')
+      if (bubble && visible(bubble)) {
+        const r = rect('.rp__say')
+        for (const e of document.querySelectorAll('.qs__go,.qs__hint,.qs__back')) if (visible(e)) avoid(r, e.getBoundingClientRect())
+        if (name.endsWith('-wrong') && s.kind !== 'spell') avoid(r, { ...s.area, left: 0, right: innerWidth })
+      }
+      if (name === 'match-wrong') {
+        const alpha = SHOT.live.kid().r.m.g.S.map(s => s.al)
+        console.log('配对右栏', alpha)
+        if (alpha.some(a => a < .8)) bad.push(['右栏过暗', alpha])
+      }
+    }
     return bad
-  }, { required, controls })
+  }, { required, controls, name })
   await page.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css' })
   if (problems.length) failures.push([width, height, name, problems])
 }
@@ -86,6 +122,8 @@ async function component(browser, w, h, key, scene, label, required, controls, p
       }
     }, { exhausted, look, w, h, scene, pal: 'default', pet })
     await shot(p, label, required, controls)
+    if (key === 'run-map' || key === 'run-duel') console.log(w, label, await p.evaluate(() =>
+      [...document.querySelectorAll('canvas')].map(c => [c.width, c.height, c.clientWidth, c.clientHeight])))
     if (key === 'story-ending') {
       assert.equal(await p.locator('.se__take').innerText(), '收下纪念')
       await p.evaluate(() => SHOT.live.step({ tap: '.se__take' }))
@@ -119,6 +157,21 @@ async function book(k, w, h) {
         return gl.getError()
       }, [scene, ms]), 0)
       await shot(p, scene, 'canvas', '')
+      if (scene === 'tally' && look === 'survival') {
+        const ink = await p.evaluate(() => {
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, bytes = new Uint8Array(w * h * 4)
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
+          let dark = 0
+          for (let y = Math.floor(h * .32); y < h * .55; y++)
+            for (let x = Math.floor(w * .22); x < w * .76; x++)
+              if (bytes[(y*w+x)*4] < 120) dark++
+          return dark / (w*h)
+        })
+        console.log(w, '清点墨迹', ink)
+        if (ink < .005) failures.push([w, '清点空白', ink])
+        assert.equal(await p.evaluate(n => go(n + 1), info.n), 0)
+        await shot(p, 'turn-end', 'canvas', '')
+      }
     }
     await p.evaluate(async () => { await fetchSheet(0) })
     assert.equal(await p.evaluate(() => go(0)), 0)
@@ -151,6 +204,20 @@ async function main() {
       else {
         await check([w, 'route'], () => component(browser, w, h, 'run-map', 'route', 'route', '.rm.is-on .rm__cv', ''))
         await check([w, 'book'], () => book(k, w, h))
+        if (look === 'cyber') for (const mode of ['horizontal', 'vertical', 'agreement']) {
+          await check([w, mode], async () => {
+            const file = mode === 'agreement' ? 'components/cy/agreement-sheet/index' : 'pages/club/components/cy/timeline/index'
+            const nodes = ['申请已提交', '资料审核', '完成'].map((title, i) => ({ title, status: ['done','doing','todo'][i] }))
+            const env = require('../pet/lib/host').createEnv({ root, size: { w, h } })
+            const host = env.make(file, mode === 'agreement' ? { show: true, type: 'deregister' } : { nodes, mode })
+            const p = await browser.newPage()
+            try {
+              await show(p, [w,h], file, host.self.data)
+              if (mode === 'agreement') await p.locator('.agr-sheet__meta').evaluate(e => e.scrollIntoView())
+              await shot(p, mode, mode === 'agreement' ? '.agr-sheet__meta' : '.cyt__node', '')
+            } finally { host.destroy(); await p.close() }
+          })
+        }
         await check([w, 'wallet'], async () => {
           const p = await browser.newPage()
           await show(p, [w, h, 1], 'subpackageMember/signup/index', { navTop: 51, walletState: 'ready', currentSwiperTicket: 0,
@@ -160,6 +227,10 @@ async function main() {
           await p.close()
         })
       }
+    }
+    if (part === 'play430' || part === 'book') {
+      const row = part === 'book' ? ['run-map', 'route', 'route', '.rm.is-on .rm__cv', ''] : ['run-duel', '开局', 'opening', '.dz', '.dz__quit']
+      await check([440, row[2]], () => component(browser, 440, 956, ...row))
     }
     if (k) failures.push(...k.errs)
   } finally {
@@ -173,7 +244,7 @@ main().catch(e => { console.error(e); process.exitCode = 1 })
 
 async function show(p, [w, h], file, data) {
   await p.setViewportSize({ width: w, height: h })
-  const rows = draw.tree(root + '/' + file, data, () => null)
+  const rows = draw.tree(root + '/' + file, data, n => n.tag === 'cy-scene-sheet' ? { data: {}, kids: {} } : null)
   const styles = ['style/tokens', 'style/lib', 'pages/play/look-tokens', file]
     .map(f => css(root + '/' + f + '.wxss', w)).join('\n')
     .replace(/\bpage\s*\{/g, 'body{').replaceAll('env(safe-area-inset-bottom)', '34px')

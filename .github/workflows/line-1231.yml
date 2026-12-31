@@ -1,11 +1,11 @@
-name: P3b 两套外观安全区
+name: P8 版面回归
 on:
   push:
-    branches: [feature/dice-1231-P3b-size]
+    branches: [feature/dice-1231-P8-layout]
 permissions:
   contents: read
 concurrency:
-  group: p3b-size-${{ github.ref }}
+  group: p8-layout-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   size:
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        part: [quiz320, story, book, quiz366, quiz430, play366, play430, play320]
+        part: [play430, book, story, quiz320, quiz366, quiz430, play366, play320]
         look: [survival, cyber]
     env:
       TZ: Asia/Shanghai
@@ -39,7 +39,7 @@ jobs:
         id: upload
         if: always()
         with:
-          name: p3b-${{ matrix.look }}-${{ matrix.part }}
+          name: p8-${{ matrix.look }}-${{ matrix.part }}
           path: p3b-out/
           if-no-files-found: error
       - uses: actions/download-artifact@v4
