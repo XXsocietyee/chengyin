@@ -46,8 +46,30 @@ jobs:
       - name: Run related playrun browser tests
         if: always()
         run: |
-          node -e "const m=require('./ci/playrun-manifest'); const rows=m.discover().filter(t=>t.browser && t.file.includes('/playrun/')); require('fs').writeFileSync('.ci-impact.json',JSON.stringify({playrun:rows})); console.log(m.matrix(rows))"
+          node <<'NODE'
+          const m = require('./ci/playrun-manifest')
+          const rows = m.discover().filter(t => t.browser && t.file.includes('/playrun/'))
+          const layers = 'chengyinhub-xcx/tests/playrun/q-quick/layers.test.js'
+          const index = rows.findIndex(t => t.file === layers)
+          if (index < 0) throw Error('missing ' + layers)
+          // 单独执行内部开四页的用例。末项填回空位，保留其他文件的分片。
+          const total = rows.length
+          const last = rows.pop()
+          if (index < rows.length) rows[index] = last
+          const files = m.matrix(rows).flatMap(part => m.slice(rows, part))
+          if (new Set([...files, layers]).size !== total) throw Error('incomplete browser matrix')
+          require('fs').writeFileSync('.ci-impact.json', JSON.stringify({ playrun: rows }))
+          console.log(files.length, 'partitioned +', layers)
+          NODE
           node ci/run-playrun-tests.js browser "$((${{ strategy.job-index }} + 1))" 8
       - name: Run second browser partition
         if: always()
         run: node ci/run-playrun-tests.js browser "$((${{ strategy.job-index }} + 5))" 8
+      - name: Run all touch layers without competing browser suites
+        if: always() && matrix.look == 'paper'
+        working-directory: chengyinhub-xcx
+        run: |
+          # 沿用完整的玩法表。把耗时最长的选图排在最后，避免它与其他题的补心动画争用绘制线程。
+          export KIND=$(node -p "Object.keys(require('./tests/playrun/q-quick/hands').ONE).sort((a,b)=>Number(a==='image')-Number(b==='image')).join(',')")
+          test -n "$KIND"
+          timeout 240s node --test --test-timeout=240000 tests/playrun/q-quick/layers.test.js
