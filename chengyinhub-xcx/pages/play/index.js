@@ -475,7 +475,15 @@ Page({
     return next;
   },
   ...journeyCheckRecovery.methods(req), ...actionReady.methods((d) => ready.warm(d, askContext)),
-  onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
+  onImgRenditionError(e) {
+    const before = this.data.imgCtx;
+    imageUrl.onImgRenditionError.call(this, e);
+    const ds = e && e.currentTarget && e.currentTarget.dataset;
+    if (!ds || !ds.grid || this.data.imgCtx !== before) return;
+    const item = ds.grid.split(/[.\[\]]/).filter(Boolean).reduce((o, k) => o && o[k], this.data);
+    if (item && item.kind === 'grid' && item.urls[ds.slot] === ds.raw)
+      this.setData({ [ds.grid + '.slots[' + ds.slot + '].failed']: true });
+  },
   ...r5PlayerRuntime.methods(),
   closeR5Verdict() {
     const ending = this._afterR5Verdict; this._afterR5Verdict = null;
@@ -7004,8 +7012,8 @@ Page({
   },
   // 线索图片：全屏预览同一段的全部图片
   previewThemeClueImage(e) {
-    const urls = e.currentTarget.dataset.urls || [];
-    if (urls.length) wx.previewImage({ current: e.currentTarget.dataset.url || urls[0], urls: urls });
+    const { urls, url } = e.currentTarget.dataset;
+    if (Array.isArray(urls) && urls.length && url !== '') wx.previewImage({ current: url || urls[0], urls: urls.filter(Boolean) });
   },
   // 节点封面点击:多图时全屏预览(单图/无图不弹)
   previewNodeImages(e) {

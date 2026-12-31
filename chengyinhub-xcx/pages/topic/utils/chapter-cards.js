@@ -59,6 +59,16 @@ function metaText(chapter) {
   return parts.join(' · ');
 }
 
+function storyCover(chapter) {
+  if (chapter.locked || chapter.chapterLocked || !Array.isArray(chapter.blocks)) return '';
+  for (const block of chapter.blocks) {
+    if (!block || block.beat || block.when || !['gallery', 'dream'].includes(block.type)) continue;
+    const src = firstImage(block.images);
+    if (src) return src;
+  }
+  return '';
+}
+
 function buildChapterCards(chaptersList, topicCover, resolveImg) {
   const resolve = typeof resolveImg === 'function' ? resolveImg : (s) => s;
   const cover = (src) => (src ? resolve(src) : '') || '';
@@ -74,7 +84,7 @@ function buildChapterCards(chaptersList, topicCover, resolveImg) {
   return ordered.filter((c) => !isEnding(c)).map((c, i) => ({
     key: String(c.id != null ? c.id : 'c' + i),
     name: text(c.name),
-    img: cover(firstImage(c.imgArr)) || cover(firstImage(topicCover)) || FALLBACK_COVER,
+    img: cover(firstImage(c.imgArr)) || cover(storyCover(c)) || cover(firstImage(topicCover)) || FALLBACK_COVER,
     meta: metaText(c),
     description: text(c.description),
   }));

@@ -80,3 +80,20 @@ test('卡片软阴影沿透视轮廓一次填充,空轮廓不绘制并恢复画�
   assert.equal(ctx.shadowOffsetY, 48);
   assert.deepEqual(calls, [['save'], ['beginPath'], ['moveTo', 10, 20], ['lineTo', 10, 20], ['lineTo', 11, 18], ['lineTo', 11, 102], ['lineTo', 10, 100], ['closePath'], ['fill'], ['restore']]);
 });
+
+test('坏图保留卡位，迟到的加载失败不覆盖换过的照片', () => {
+  const { c } = glass({ images: imgs, cur: 0 })
+  c._canvas = { createImage: () => ({}) }
+  let draws = 0
+  c._draw = () => { draws++ }
+  c._img('a')
+  const first = c._imgs.a.img
+  first.onerror()
+  assert.equal(draws, 1)
+  assert.equal(c._imgs.a.failed, true)
+  c._imgs = {}
+  c._img('a')
+  first.onerror()
+  assert.equal(draws, 1)
+  assert.ok(!c._imgs.a.failed)
+})

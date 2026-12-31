@@ -983,6 +983,7 @@ public class PlayNodeQueryApplication {
             data.put("storyUnlocked", read.visitedChapterIds.size());
             data.put("storyTotal", read.placeChapterIds.size());
         }
+        ChapterPictures.present(chapters, read.tId, read.memberId, mediaReferences);
         data.put("chapters", chapters);
         Object routeState = com.chengyinhub.business.service.support.SecondRouteOffer.isCarol(read.tId)
                 ? read.routeState : projectDiceCards(read);

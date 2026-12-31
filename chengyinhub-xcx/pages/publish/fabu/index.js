@@ -2257,6 +2257,15 @@ Page({
     };
     this.destroyPreviewAudio();
     this._navigating = true;
+    const owner = memberId(app), epoch = this._loginContinuationEpoch;
+    const currentPreview = () => !this._unloaded && !this._hidden && epoch === this._loginContinuationEpoch && owner === memberId(app);
+    require('../utils/publish/preview-pictures.js')(chapter.blocks, app, currentPreview, () => {
+      if (!currentPreview()) { this._navigating = false; return; }
+      this._openChapterPreview(data);
+    });
+  },
+
+  _openChapterPreview(data) {
     wx.navigateTo({
       url: '/pages/play/index?preview=1',
       success: res => wx.nextTick(() => {

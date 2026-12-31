@@ -56,7 +56,7 @@ function blocks(rows, nodes) {
     } else if (row.type === 'gallery') {
       const grid = storyGrid(row);
       if (grid) {
-        const block = { type: 'gallery', layout: 9, images: grid.urls.map(url => ({ url })) };
+        const block = { type: 'gallery', layout: 9, images: grid.urls.map(url => url ? { url } : { url, unavailable: true }) };
         text(block, row, ['key', 'altText']);
         out.push(block);
       }
@@ -66,7 +66,9 @@ function blocks(rows, nodes) {
       const block = { type: row.type };
       text(block, row, ['key', 'content', 'url', 'altText', 'who', 'title']);
       if (row.type === 'dream' && Array.isArray(row.images)) block.images = row.images.map(image => {
-        const item = {}; text(item, image || {}, ['url', 'line']); return item;
+        const item = {}; text(item, image || {}, ['url', 'line']);
+        if (image && image.unavailable === true) item.unavailable = true;
+        return item;
       });
       out.push(block);
     }
@@ -136,7 +138,7 @@ function preceding(history, currentId, liveCards) {
       altText: block.altText || '', history: true, readOnly: true });
     else if (block.type === 'gallery') items.push({ ...storyGrid(block), history: true, readOnly: true });
     else if (block.type === 'dream') {
-      const images = (block.images || []).filter(image => image.url);
+      const images = storyGrid.photos(block.images || []);
       if (images.length) items.push({ kind: 'dream', title: block.title || '', images,
         strip: images.map((image, k) => ({ url: image.url, k })), history: true, readOnly: true });
     }

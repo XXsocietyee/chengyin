@@ -6,7 +6,7 @@ const sd = require('../../pages/publish/utils/wxs/story-drag.wxs')
 let definition
 global.Page = page => { definition = page }
 const requests = []
-const app = { globalData: {}, getUserID: () => 7, getAuthorization: () => '合成', sendRequest(r) { requests.push(r) } }
+const app = { globalData: {}, getImgUrl: url => url, getUserID: () => 7, getAuthorization: () => '合成', sendRequest(r) { requests.push(r) } }
 global.getApp = () => app
 global.wx = { getStorageSync() {}, setStorageSync() {}, showToast() {}, nextTick: fn => fn(),
   getSystemInfoSync: () => ({ windowWidth: 320 }) }
@@ -509,4 +509,33 @@ test('中断后已确认保存的章节和未提交的草稿分别恢复', t => 
   assert.equal(next.chapter().name, '待确认')
   gear(next)
   assert.equal(next.page.data.chapterForm.name, '待确认')
+})
+
+test('当前章预览按素材号读审核通过的九张图，相册复用同一张，不改稿', async t => {
+  const { page, fire, chapter } = editor(t)
+  const images = Array.from({ length: 9 }, (_, i) => ({ url: 'media-asset:' + (101 + i) }))
+  chapter().blocks.push({ type: 'gallery', key: 'g', layout: 9, images },
+    { type: 'dream', key: 'd', images: [{ ...images[4], line: '五' }] })
+  let preview
+  wx.navigateTo = opts => {
+    opts.success({ eventChannel: { emit(name, data) { preview = data } } })
+    opts.complete()
+  }
+  const before = JSON.stringify(chapter())
+  fire('bindtap="previewStoryChapter"')
+  const ids = []
+  while (requests.length) {
+    assert.ok(requests.length <= 3)
+    const req = requests.pop()
+    const id = req.url.match(/^\/api\/media\/asset\/(\d+)$/)[1]
+    ids.push(id)
+    req.success({ code: 200, data: { assetId: id, mediaType: 'IMAGE', reviewState: 'APPROVED', url: 'https://img.example.test/' + id + '.jpg' } })
+    await new Promise(resolve => setImmediate(resolve))
+  }
+  const blocks = preview.chapters[0].blocks
+  assert.deepEqual(blocks.find(b => b.type === 'gallery').images.map(i => i.url),
+    images.map((_, i) => 'https://img.example.test/' + (101 + i) + '.jpg'))
+  assert.deepEqual(blocks.find(b => b.type === 'dream').images, [{ url: 'https://img.example.test/105.jpg', line: '五' }])
+  assert.equal(ids.length, 9)
+  assert.equal(JSON.stringify(chapter()), before)
 })

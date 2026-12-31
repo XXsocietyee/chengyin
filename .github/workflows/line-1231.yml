@@ -1,0 +1,72 @@
+name: P5 故事图片
+on:
+  push:
+    branches: [feature/dice-1231-P5b-create]
+permissions:
+  contents: read
+concurrency:
+  group: line-1231-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scene: [current, prior, preview, album]
+    env:
+      TZ: Asia/Shanghai
+      P5_SCENE: ${{ matrix.scene }}
+      P5_SHOTS: ${{ github.workspace }}/p5-shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the browser these tests drive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: Select the bundled headless shell
+        run: |
+          shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -executable -print -quit)
+          test -x "$shell"
+          echo "CHROME=$shell" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$shell" >> "$GITHUB_ENV"
+      - name: Story pictures
+        working-directory: chengyinhub-xcx
+        run: node --test --test-timeout=240000 tests/playrun/p5-create/pictures.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p5-${{ matrix.scene }}
+          path: p5-shots/*.png
+          if-no-files-found: error
+      - name: Related browser tests
+        if: always()
+        run: |
+          node <<'JS'
+          const fs = require('node:fs')
+          const { plan } = require('./ci/test-impact')
+          const { execFileSync } = require('node:child_process')
+          const result = plan(['chengyinhub-xcx/pages/play/index.js', 'chengyinhub-xcx/pages/play/index.wxml',
+            'chengyinhub-xcx/pages/play/index.wxss', 'chengyinhub-xcx/pages/play/utils/play-history.js',
+            'chengyinhub-xcx/pages/play/utils/story-grid.js', 'chengyinhub-xcx/pages/play/utils/story-continuous.js',
+            'chengyinhub-xcx/pages/topic/utils/chapter-cards.js', 'chengyinhub-xcx/pages/publish/fabu/index.js',
+            'chengyinhub-xcx/pages/playkit/components/album-glass/index.js'])
+          const i = ['current', 'prior', 'preview', 'album'].indexOf(process.env.P5_SCENE)
+          const rows = result.playrun.filter(row => row.browser && !row.file.includes('/p5-create/')).filter((_, k) => k % 4 === i)
+          fs.writeFileSync('.ci-impact.json', JSON.stringify({ playrun: rows }))
+          const matrix = require('./ci/playrun-manifest').matrix(rows)
+          let failed = false
+          for (const {kind, shard, of} of matrix) {
+            try { execFileSync(process.execPath, ['ci/run-playrun-tests.js', kind, shard, of], { stdio: 'inherit' }) }
+            catch { failed = true }
+          }
+          if (failed) process.exitCode = 1
+          JS

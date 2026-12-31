@@ -4,6 +4,9 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.mapper.GameRuntimeSessionMapper;
+import com.chengyinhub.business.mapper.AppMediaAssetMapper;
+import com.chengyinhub.business.service.impl.AppMediaAssetService;
+import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
 import com.chengyinhub.business.service.ICmsTopicChapterService;
 import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IPlayerNodeProgressService;
@@ -92,6 +95,44 @@ class PlayFrozenChapterProjectionTest {
         chapter.setDescription("实时简介"); chapter.setAudioUrl("live-audio"); chapter.setRequired(1);
         chapter.setBlocksJson("[{\"type\":\"text\",\"content\":\"实时正文\"}]");
         return chapter;
+    }
+
+    @Test
+    void frozenPicturesUseReviewedAddressesBeforeHttpSerialization() {
+        AppMediaAssetMapper registry = mock(AppMediaAssetMapper.class);
+        AppMediaAssetService assets = new AppMediaAssetService(registry, null);
+        ReflectionTestUtils.setField(assets, "publicBaseUrl", "https://img.example.test");
+        AppMediaReferenceGuard media = new AppMediaReferenceGuard();
+        ReflectionTestUtils.setField(media, "mapper", registry);
+        ReflectionTestUtils.setField(media, "assets", assets);
+        PlayNodeQueryApplication query = query(mock(ICmsTopicChapterService.class));
+        ReflectionTestUtils.setField(query, "mediaReferences", media);
+
+        ObjectNode original = snapshot("测试章");
+        var blocks = ((ObjectNode) original.at("/thoughtChapters/0")).putArray("blocks");
+        String prefix = "/profile/upload/2026/12/31/";
+        for (int group = 0; group < 4; group++) {
+            var images = blocks.addObject().put("type", "gallery").put("layout", 9).putArray("images");
+            for (int cell = 1; cell <= 9; cell++) {
+                long id = group * 9L + cell;
+                when(registry.select(id)).thenReturn(Map.of("id", id, "reviewState", "APPROVED",
+                        "storageType", "LOCAL", "objectKey", prefix + String.format("%032x.jpg", id)));
+                images.addObject().put("url", "media-asset:" + id);
+            }
+        }
+        var album = blocks.addObject().put("type", "dream").putArray("images");
+        album.addObject().put("url", "media-asset:5").put("line", "第五张");
+        album.addObject().put("url", "media-asset:37");
+        var data = query.finishNodes(read(original, List.of(node(11L, 20L, 31L))));
+        var shown = json.valueToTree(data.get("chapters")).at("/0/blocks");
+        for (int i = 0; i < 36; i++) {
+            assertEquals("https://img.example.test" + prefix + String.format("%032x.jpg", i + 1),
+                    shown.get(i / 9).path("images").get(i % 9).path("url").asText());
+        }
+        assertEquals(shown.at("/0/images/4/url"), shown.at("/4/images/0/url"));
+        assertEquals("第五张", shown.at("/4/images/0/line").asText());
+        assertEquals("", shown.at("/4/images/1/url").textValue());
+        assertEquals("media-asset:5", blocks.at("/0/images/4/url").asText());
     }
 
     @Test

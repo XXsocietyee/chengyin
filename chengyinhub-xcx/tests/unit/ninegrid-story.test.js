@@ -131,3 +131,40 @@ test('回翻前章，单图有图说、相册整组可点且不串到当前章�
   assert.equal(p.data.album.title, album.title)
   assert.ok(xml.includes('class="chfull__album-tile" mark:shot="{{shot.k}}"'))
 })
+
+test('旧回包中的素材号不进图片组件或原图预览，前章相册也一样', () => {
+  const images = [{ url: 'media-asset:42' }, { url: '/images/home-banner-2.jpg' }]
+  const blocks = [{ ...block, images }, { type: 'dream', images }]
+  for (const rows of [show(blocks, false).data.chapterParas, continuous.chapterItems({ blocks })]) {
+    assert.doesNotMatch(JSON.stringify(rows), /media-asset:/)
+    assert.equal(rows[0].urls[1], images[1].url)
+    assert.equal(rows[1].images[1].url, images[1].url)
+  }
+})
+
+test('公开章卡没有章封面时选可见组图，锁章和未解析引用不入图', () => {
+  const { buildChapterCards } = require('../../pages/topic/utils/chapter-cards')
+  const chapter = { templateCount: 1, name: '练习', blocks: [
+    { type: 'gallery', layout: 9, images: [{ url: 'media-asset:1' }, photos[4]] }] }
+  const card = extra => buildChapterCards([{ ...chapter, ...extra }], '/cover')[0]
+  assert.equal(card({}).img, photos[4].url)
+  assert.equal(card({ locked: true }).img, '/cover')
+  assert.equal(card({ chapterLocked: true }).img, '/cover')
+  assert.equal(card({ blocks: [{ type: 'dream', images: [photos[2]] }] }).img, photos[2].url)
+  assert.equal(card({ imgArr: '/chapter' }).img, '/chapter')
+})
+
+test('坏图只标当前格，换章后旧错误不污染新图，缩略失败先退原图', () => {
+  const p = show([block], false)
+  const item = p.data.chapterParas[0]
+  const fail = raw => p.onImgRenditionError({ currentTarget: { dataset: { raw, grid: 'chapterParas[0]', slot: 4 } } })
+  fail('/old.jpg')
+  assert.ok(!item.slots[4].failed)
+  const original = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/' + 'a'.repeat(32) + '.jpg?Signature=a&Expires=1&OSSAccessKeyId=b'
+  item.urls[4] = original
+  p.data.imgCtx = { base: 'https://img.example.test', skip: {} }
+  fail(original)
+  assert.ok(!item.slots[4].failed)
+  fail(original)
+  assert.deepEqual(item.slots.map(s => !!s.failed), photos.map((_, i) => i === 4))
+})

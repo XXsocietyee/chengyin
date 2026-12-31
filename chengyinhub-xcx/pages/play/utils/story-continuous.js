@@ -32,8 +32,8 @@ function priorCards(cards, currentId, nodes, history, dice) {
 
 // 相册占一个段落。照片带补到四格供 swiper 循环，打开时只看原图。
 function storyAlbum(block, vars) {
-  const images = (block.images || []).filter(im => im && im.url)
-    .map(im => ({ url: String(im.url), line: applyStoryVars(im.line || '', vars) }))
+  const images = storyGrid.photos(block.images || [])
+    .map(im => ({ url: im.url, line: applyStoryVars(im.line || '', vars) }))
   if (!images.length) return null
   const strip = []
   while (strip.length < Math.max(4, images.length)) strip.push({ url: images[strip.length % images.length].url, k: strip.length })

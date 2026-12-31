@@ -207,6 +207,7 @@ public class PlayHistoryQueryApplication {
         }
         if (!nodes.isEmpty() && !com.chengyinhub.business.service.support.SecondRouteOffer.isCarol(topicId))
             projectHistoryDice(session, nodes);
+        ChapterPictures.present(chapters, topicId, memberId, mediaReferences);
         data.put("chapters", chapters); data.put("nodes", new ArrayList<>(nodes.values()));
         return AjaxResult.success(data);
     }
@@ -565,6 +566,7 @@ public class PlayHistoryQueryApplication {
         }
         data.put("storyUnlocked", visitedChapters.size());
         data.put("storyTotal", placeChapters.size());
+        ChapterPictures.present(chapters, topicId, memberId, mediaReferences);
         data.put("chapters", chapters);
         data.put("nodes", nodes);
         return AjaxResult.success(data);
