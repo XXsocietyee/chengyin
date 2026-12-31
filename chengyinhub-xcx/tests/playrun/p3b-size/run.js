@@ -73,6 +73,11 @@ async function shot(page, name, required, controls = required) {
       const top = Math.min(...g.live().map(q => { const [,y,r] = g.pos(q); return y - r }))
       if (top < g.top + g.lay.q.h) bad.push(['圆点盖题干', top, g.top + g.lay.q.h])
     }
+    if (name.endsWith('-hint') && SHOT.live.s.data.area?.compact) {
+      const hint = rect('.qs__say')
+      avoid(hint, { ...SHOT.live.s.data.area, left: 0, right: innerWidth })
+      avoid(hint, rect('.qs__go'))
+    }
     if (name.endsWith('-wrong') || name.endsWith('-right')) {
       const s = SHOT.live.s.data, bubble = document.querySelector('.rp__say')
       if (bubble && visible(bubble)) {
@@ -121,6 +126,7 @@ async function component(browser, w, h, key, scene, label, required, controls, p
       if (exhausted) await SHOT.live.step({ props: { data: exhausted } })
       if (o.scene === 'route') await SHOT.to(2400)
       else if (o.scene === 'corner-long') {
+        await SHOT.live.step({ props: { storyCard: true } })
         await SHOT.to(400)
         await SHOT.step(0)
         await SHOT.to(1500)
@@ -138,13 +144,25 @@ async function component(browser, w, h, key, scene, label, required, controls, p
     if (key === 'run-pet') {
       assert.ok(done)
       const src = fs.readFileSync(out + '/' + w + '-done.png').toString('base64')
-      await p.evaluate(async ({ src, style }) => {
+      const petData = await p.evaluate(() => document.querySelector('wx-host').inst.self.data)
+      assert.ok(petData.line && petData.storyCard, '先让故事角宠开口，再验正文避让')
+      const placement = require('../../../pages/playrun/components/run-pet/clearance').place(
+        [done.rows], done.words, w, h, done.top, petData, 1, { inset: 34 })
+      await p.evaluate(async ({ src, placement }) => {
         const img = new Image()
         img.src = 'data:image/png;base64,' + src
         await img.decode()
         document.querySelector('#phone').style.backgroundImage = 'url(' + img.src + ')'
-        document.querySelector('.rp').style.cssText += ';' + style
-      }, { src, style: done.style })
+        document.querySelector('wx-host').inst.self.setData(placement)
+        await SHOT.run(32)
+      }, { src, placement })
+      if (placement.quiet) {
+        assert.equal(await p.locator('.rp__say').count(), 0)
+        required = '.rp__cv'
+      } else {
+        const b = await p.locator('.rp__say').boundingBox()
+        assert.ok(b && !done.words.some(r => r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y))
+      }
     }
     await shot(p, label, required, controls)
     if (key === 'run-pet') await require('./samples').checkPet(p, done.rect)

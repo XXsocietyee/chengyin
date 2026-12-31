@@ -71,7 +71,8 @@ function layout(labels, area, mat, face, measure, bare, dice, modern) {
   const n = labels.length;
   const W = area.w - LX * 2;
   // 确认键上方外壳已留 14px，补到网页的 20px（844 高时下沿 728）。
-  const room = area.bottom - area.top - HEAD - (modern ? 6 : 0);
+  const head = modern && area.h <= 660 ? 8 : HEAD;
+  const room = area.bottom - area.top - head - (modern ? 6 : 0);
   const bigDice = dice && !modern;
   // 缝裂开要占的地方：底边到屏幕底那一截先用，不够才从条高里匀，每道缝留够 THIN
   const under = Math.max(0, area.h - area.bottom - EDGE) || 0;
@@ -101,7 +102,8 @@ function layout(labels, area, mat, face, measure, bare, dice, modern) {
     [Math.floor(Math.min(250, (room * 0.8) / n) * D) / D, full].forEach((v) => { big(v, 1); big(v, 2); });
     if (!pick) h = Math.max(old, Math.min(full, 90));
   }
-  const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
+  // 无大字栏的票不按栏宽选字号。短票宽度算到 88 以下会跳过正常字号。
+  const wide = modern && bare && area.h <= 660 ? 88 : Math.min(150, Math.round(((h * n) / 3) * 1.12));
   for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {
     for (let cw = wide; cw >= 88 && !pick; cw -= 6) {
       const a = attempt(fs, cw, fs * 1.42, 18);
@@ -123,7 +125,7 @@ function layout(labels, area, mat, face, measure, bare, dice, modern) {
   if (bare) pick.cw = BARE;
   const H = h * n;
   const spare = Math.max(0, room - keep - H);
-  const top = Math.round(area.top + HEAD + (bigDice ? Math.max(0, Math.min(spare, area.h * 0.55 - H / 2 - area.top - HEAD)) : spare * 0.3));
+  const top = Math.round(area.top + head + (bigDice ? Math.max(0, Math.min(spare, area.h * 0.55 - H / 2 - area.top - head)) : spare * 0.3));
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
   return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom, foot: (area.h || area.bottom + 2) + 22,

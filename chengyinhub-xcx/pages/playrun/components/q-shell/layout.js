@@ -54,6 +54,11 @@ const dense = q => q && q.kind === 'match' && Math.max(q.left?.length || 0, q.ri
 // 正误气泡和确认键共用题面下沿。拼字盘在自己的布局里预留气泡。
 function under(a, f, q) {
   if (!q || !(q.multi || q.kind === 'table' || q.modern && q.kind !== 'story')) return a;
+  // 新题型把正误气泡排在底部，矮屏不再在题干下重复预留两行。
+  if (q.modern && f.h <= 660 && OWN[q.kind]) {
+    a.top += 4 - below(f, q.kind);
+    a.compact = true;
+  }
   const gap = q.modern && dense(q) ? 42 : q.modern && q.kind !== 'spell' && q.kind !== 'table' ? require('../q-spell/model.js').clearance(f.h) : 14;
   return Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - gap) });
 }
@@ -64,9 +69,13 @@ const LINE = 21.75;
 const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(Array.from(l).reduce((s, x) => s + (x < '\u2000' ? 0.56 : 1), 0) * fs / w - 0.01)), 0);
 /** 反馈和提示那几行。两行起铺一层底。三行起题往下让 push 这么多（手一碰就收起、题回原位），不许横着切掉半行；
  * 分类的箱名在最上面一条，底板改成往上盖题面。rows 量过就用量的 */
-function note(text, f, qh, kind, real, n, box) {
+function note(text, f, qh, kind, real, n, box, board) {
   if (kind === 'choice-dot' || kind === 'story') return {};   // 这两种自己写那句话、自己让位，外壳一动就让了两遍
   const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = base(f, qh), see = f.qTop + Math.min(qh, f.qMax) + below(f, kind) + (OWN[kind] || 0);
+  if (board?.compact) {
+    const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, 2) * LINE + pad * 2;
+    return { rows, plate: rows > 1, long, top: Math.floor((board.bottom + f.goTop - h) / 2), pad, h, push: 0 };
+  }
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
   let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {

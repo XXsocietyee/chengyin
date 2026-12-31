@@ -36,14 +36,14 @@ async function checkPet(p, done) {
   const result = await p.evaluate(done => {
     const canvas = document.querySelector('.rp__cv canvas,canvas.rp__cv')
     const r = canvas.getBoundingClientRect(), w = canvas.width, h = canvas.height
-    const say = document.querySelector('.rp__say').getBoundingClientRect()
+    const say = document.querySelector('.rp__say')?.getBoundingClientRect()
     const pixels = canvas.getContext('2d').getImageData(0,0,w,h).data
     let color = 0, covered = 0
     for (let i = 0; i < pixels.length; i += 4) {
       if (pixels[i+3] < 160 || pixels[i] < 70) continue
       color++
       const x = r.left + (i/4%w)*r.width/w, y = r.top + Math.floor(i/4/w)*r.height/h
-      if (x >= say.left && x <= say.right && y >= say.top && y <= say.bottom || done &&
+      if (say && x >= say.left && x <= say.right && y >= say.top && y <= say.bottom || done &&
         x >= done.x && x <= done.x+done.width && y >= done.y && y <= done.y+done.height) covered++
     }
     return { color, covered }

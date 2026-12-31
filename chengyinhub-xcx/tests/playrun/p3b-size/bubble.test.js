@@ -115,3 +115,37 @@ test('四行配对保留能放下的原行高，错答翻页时不碰末行或�
     }
   }
 })
+
+test('320 矮屏用题干下的余量放图、排序票和完整的第四件物品', () => {
+  const f = frameAt(320, 568)
+  const box = (kind, h = 33) => under(area(f, h, kind), f, { modern: true, kind })
+  const measure = (font, s) => s.length * parseFloat(font.match(/[\d.]+px/)[0])
+  const { layout } = require('../../../pages/playrun/components/q-order/layout')
+  const { sheet } = require('../../../pages/playrun/components/q-sorting/layout')
+  const order = layout(['晚班车票', '收据', '戏票', '早班车票'], box('order'), 'survival', 'sans-serif', measure, true, true, true)
+  assert.ok(order.fs >= 21 * .85, order.fs)
+  assert.ok(order.top >= f.qTop + 33 && order.top + order.H <= box('order').bottom)
+  const a = box('sorting')
+  const board = sheet({ measure, W: 320, H: 568, face: 'sans-serif', names: ['纸', '铁'], look: 'cyber',
+    items: ['车票', '钥匙', '信封', '发卡'].map((label, id) => ({ id, label })), top: a.top + 10, bot: a.bottom - 6, fold: a.bottom + 14 })
+  assert.equal(board.rows.length, 4)
+  for (const row of board.rows) assert.ok(row.y0 >= a.top && row.y1 <= a.bottom - 6, row.t)
+  const { note } = require('../../../pages/playrun/components/q-shell/layout')
+  for (const kind of ['image', 'order', 'sorting']) for (const rows of [1, 2, 6]) {
+    const board = box(kind), hint = note('提示', f, 33, kind, rows, 0, null, board)
+    assert.ok(hint.top >= board.bottom && hint.top + hint.h < f.goTop)
+    assert.equal(hint.long, rows > 2)
+  }
+  const image = box('image', 65)
+  assert.ok(image.top >= f.qTop + 65 && image.top <= f.qTop + 65 + 10)
+})
+
+test('角宠找不到气泡空间时只收起话，正文滚走后恢复', () => {
+  const { place } = require('../../../pages/playrun/components/run-pet/clearance')
+  const rect = (top, bottom) => ({ left: 18, right: 300, width: 282, top, bottom, height: bottom - top })
+  const at = words => place([[rect(380, 460)]], words, 320, 568, 103, { line: '绕了一大圈' }, 1, { inset: 34 })
+  const crowded = at([rect(170, 330)])
+  assert.ok(crowded.quiet)
+  assert.ok(!crowded.clearance.includes('hidden'))
+  assert.ok(!at([rect(40, 90)]).quiet)
+})

@@ -43,7 +43,7 @@ const relay = (mark, part) => rows => mark.receive?.(part, rows);
 Component({
   behaviors: [base],
   properties: { storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
-  data: { clearance: '', ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
+  data: { quiet: false, clearance: '', ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     storyCard() { if (this._on) this._build(); },
@@ -117,7 +117,7 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) { this.setData({ line: '' }); this.avoid(); } },
-    _drop() { this._cancelMeasure(); this._restDue = false; if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && this.data.clearance) this.setData({ clearance: '' }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
+    _drop() { this._cancelMeasure(); this._restDue = false; if (this._mark) this._mark.receive = null; this._mark = this._cheer = null; if (this._on && (this.data.clearance || this.data.quiet)) this.setData({ clearance: '', quiet: false }); this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _cancelMeasure() {
       if (this._measuring) this._measuring.receive = null;
       this._measuring = null;
@@ -220,7 +220,7 @@ Component({
         // Skyline 的 selectAll 可能等不到离屏正文。当前站单独量整个卡框，覆盖地图标识和两颗按钮。
         const anchor = card && !card.done && !card.covered ? '#dc-' + id : lead && !lead.covered && !lead.done ? '#diceLead' : '';
         const skyline = page._sky || page.renderer === 'skyline';
-        const blocks = [];
+        const blocks = [], text = [];
         let rows = [], poses = [], media = [];
         const stayOff = !!(page.data.dice?.stay && !page.data.dice.stay.on);
         const sels = ['.dc-go', '.tp__option', '.chfull__choice-o', '#diceNext', '.dc-done .dc-title', '.dc-done .dc-result', '.dc-done .dc-arrow', '.dc-done .dc-count', '.dc-body', '.dc-live .dc-field'];
@@ -229,9 +229,9 @@ Component({
         mark.receive = (part, result) => {
           if (!this._on || this._hid || mark !== this._mark || this.data.ball || page._playDisposed || page !== current()) return;
           if (!page.data.chapterFull || page.data.carol || id !== page.data.nextNode?.nodeId || chapterId !== page.data.chapter?.id) return;
-          if (part === 'block') {
+          if (part === 'block' || part === 'text') {
             if (!result?.[0]?.height) return;
-            blocks.push(result[0]);
+            (part === 'text' ? text : blocks).push(result[0]);
           } else if (part === 'guide') poses = result?.[0] || [];
           else if (part === 'media') media = result || [];
           else rows = result || [];
@@ -239,6 +239,7 @@ Component({
           const measured = stayBox
             ? rows.slice(0, sels.length).map(list => (Array.isArray(list) ? list.filter(r => !(r && r.top >= stayBox.top - 1 && r.bottom <= stayBox.bottom + 1 && r.left >= stayBox.left - 1 && r.right <= stayBox.right + 1)) : list))
             : rows.slice(0, sels.length);
+          const words = measured.splice(sels.indexOf('.dc-body'), 1)[0] || [];
           if (blocks.length) measured.push(blocks);
           measured.push(...media);
           const { windowWidth, windowHeight, screenHeight, safeArea } = wx.getWindowInfo();
@@ -252,8 +253,9 @@ Component({
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
           const guide = story && poses.some(r => r && r.width && r.height && r.bottom > 0 && r.top < windowHeight && r.right > 0 && r.left < windowWidth);
-          const clearance = guide ? 'visibility:hidden;pointer-events:none' : require('./clearance.js')(measured, windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding, inset: story && safeArea && screenHeight ? screenHeight - safeArea.bottom : 0 });
-          if (clearance !== this.data.clearance) this.setData({ clearance });
+          const { clearance, quiet } = guide ? { clearance: 'visibility:hidden;pointer-events:none', quiet: true }
+            : require('./clearance.js').place(measured, text.concat(words), windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding, inset: story && safeArea && screenHeight ? screenHeight - safeArea.bottom : 0 });
+          if (clearance !== this.data.clearance || quiet !== this.data.quiet) this.setData({ clearance, quiet });
         };
         // 前章图片不在 _skySeen 内。单独量图框和框外的说明，避免离屏正文拖住整批查询。
         const pictures = page.createSelectorQuery();
@@ -269,14 +271,16 @@ Component({
         }
         if (skyline) {
           // 离屏行会拖住整批查询，复用正文已有的在屏行记录，逐行取实际尺寸。
-          const one = sel => {
+          const one = (sel, part = 'block') => {
             const single = page.createSelectorQuery();
             single.select(sel).boundingClientRect();
-            single.exec(relay(mark, 'block'));
+            single.exec(relay(mark, part));
           };
           if (anchor) one(anchor);
           for (const key of Object.keys(page._skySeen || {})) {
-            if (key.startsWith('chapter-block-')) one('#' + key);
+            if (!key.startsWith('chapter-block-')) continue;
+            const row = page.data.chapterParas?.[Number(key.slice(14))];
+            one('#' + key, row?.kind === 'text' ? 'text' : 'block');
           }
           // 做完的站也在正文里，它那一行的结果靠右，正好在角宠落脚的一侧。
           const doneRow = ({ nodeId }) => {

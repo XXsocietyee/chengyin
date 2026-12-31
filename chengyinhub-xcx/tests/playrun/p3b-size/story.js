@@ -134,7 +134,9 @@ async function story({ browser, look, w, h, shot, check, states }) {
       const clearance = require('../../../pages/playrun/components/run-pet/clearance')
       const rows = await p.locator('.dc-done .dc-title,.dc-done .dc-result,.stop-line__done').evaluateAll(es => es.map(e => e.getBoundingClientRect().toJSON()))
       assert.ok(rows.length >= 2)
-      done = { rect, style: clearance([rows], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 }) }
+      const words = await p.locator('.dc-body').evaluateAll(es => es.map(e => e.getBoundingClientRect().toJSON()))
+      assert.ok(words.length)
+      done = { rect, rows, words, top: chrome.contentTop }
       for (const top of [h - 136, h - 78]) {
         const row = { ...rect, left: rect.x, right: rect.x + rect.width, top, bottom: top + rect.height }
         const style = clearance([[row]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 })
@@ -158,6 +160,11 @@ async function story({ browser, look, w, h, shot, check, states }) {
     await check([w, 'notice'], async () => {
       await render('notice')
       await shot(p, 'notice', '.notice')
+      const drop = p.locator('.chfull__drop').first()
+      if (await drop.count()) {
+        const r = await drop.boundingBox(), next = await p.locator('.dc').first().boundingBox()
+        if (r && next) assert.ok(r.y + r.height <= next.y, '首字下沿被站卡切掉')
+      }
       const a = await p.locator('.notice').boundingBox(), b = await p.locator('#storyBag').boundingBox()
       const m = { ...states.notice.storyCue, target: { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
       const c = env.make(cue, { moment: m })
