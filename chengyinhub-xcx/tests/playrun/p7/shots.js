@@ -15,39 +15,46 @@ async function run() {
   const b = await launch()
   fs.mkdirSync('p7-shots', { recursive: true })
   try {
-    const images = []
+    const images = [], errors = []
     for (const w of [366, 320, 430]) {
       const q = await page(b, { name: 'image', look, w, h: 814, more: { entry: true, kit: { options } } })
       const shot = phase => q.p.screenshot({ path: 'p7-shots/' + [look, w, phase].join('-') + '.jpg', quality: 90 })
-      await q.p.evaluate(() => {
-        P.s.setProps({ modern: true })
-        // 独立挂题壳时缺了故事宿主。透明题壳下方用该题实际收到的主题底色。
-        const bg = getComputedStyle(document.querySelector('.qs')).getPropertyValue('--pr-bg')
-        if (!bg) throw Error('题壳缺少主题底色')
-        document.getElementById('phone').style.backgroundColor = bg
-      })
-      await q.p.waitForFunction(() => P.kid()?.data.rows.length === 4 && P.s.data.pets && P.kid()?.r?.m.g.ph === 'play')
-      await q.p.waitForTimeout(1700)
-      assert.ok(await q.p.evaluate(() => !!P.kid().st.gl))
-      await shot('play')
-      await q.p.evaluate(() => P.kid().onPick({ currentTarget: { dataset: { i: 2 } } }))
-      await q.p.waitForFunction(() => P.s.data.go && !P.s.data.goWait && !P.s._moving())
-      await q.p.evaluate(() => P.s.onGo())
-      await q.p.waitForFunction(() => P.acts.length)
-      await q.p.evaluate(() => P.judge())
-      await q.p.waitForFunction(() => P.s.data.st.read && P.s.data.st.ready)
-      await q.p.waitForFunction(() => P.s.data.img && !P.s.data.img.hold)
-      await q.p.waitForTimeout(900)
-      await shot('ready')
-      await q.p.evaluate(() => P.s.onNext())
-      await q.p.waitForFunction(() => !!P.done)
-      assert.deepEqual(q.bad, [])
-      await q.close()
+      try {
+        await q.p.evaluate(() => {
+          P.s.setProps({ modern: true })
+          // 独立挂题壳时缺了故事宿主。透明题壳下方用该题实际收到的主题底色。
+          const bg = getComputedStyle(document.querySelector('.qs')).getPropertyValue('--pr-bg')
+          if (!bg) throw Error('题壳缺少主题底色')
+          document.getElementById('phone').style.backgroundColor = bg
+        })
+        await q.p.waitForFunction(() => P.kid()?.data.rows.length === 4 && P.s.data.pets && P.kid()?.r?.m.g.ph === 'play')
+        await q.p.waitForTimeout(1700)
+        assert.ok(await q.p.evaluate(() => !!P.kid().st.gl))
+        await shot('play')
+        await q.p.evaluate(() => P.kid().onPick({ currentTarget: { dataset: { i: 2 } } }))
+        await q.p.waitForFunction(() => P.s.data.go && !P.s.data.goWait && !P.s._moving())
+        await q.p.evaluate(() => P.s.onGo())
+        await q.p.waitForFunction(() => P.acts.length)
+        await q.p.evaluate(() => P.judge())
+        await q.p.waitForFunction(() => P.s.data.st.read && P.s.data.st.ready)
+        await q.p.waitForFunction(() => P.s.data.img && !P.s.data.img.hold)
+        await q.p.waitForTimeout(900)
+        await shot('ready')
+        await q.p.evaluate(() => P.s.onNext())
+        await q.p.waitForFunction(() => !!P.done)
+        assert.deepEqual(q.bad, [])
+      } catch (error) {
+        errors.push(error)
+        console.error(look, w, error.message, q.bad)
+        await shot('failed')
+      } finally { await q.close() }
       for (const phase of ['play', 'ready']) {
-        images.push(fs.readFileSync('p7-shots/' + [look, w, phase].join('-') + '.jpg', 'base64'))
+        const file = 'p7-shots/' + [look, w, phase].join('-') + '.jpg'
+        images.push(fs.existsSync(file) ? fs.readFileSync(file, 'base64') : '')
       }
     }
     // 同一批截图的预览也保存在任务日志里，便于没有 ZIP 读取器的客户端复核。
+    if (errors.length) throw new AggregateError(errors, look)
     const preview = await b.newPage({ viewport: { width: 1116, height: 1628 } })
     await preview.setContent('<style>body{margin:0}img{vertical-align:top}</style>' +
       [0, 2, 4, 1, 3, 5].map(i => '<img src="data:image/jpeg;base64,' + images[i] + '">').join(''))

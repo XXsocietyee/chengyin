@@ -13,7 +13,7 @@ const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { readBig } = require('../../core/measure.js');
 const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
-const { pending, invalidate, replaceCanvas } = require('../../core/lifetime.js');
+const { pending, invalidate, replaceCanvas, afterFrames, beats } = require('../../core/lifetime.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
 const sound = require('../../core/sound.js'), SOUND = { slam: 'snap', tick: 'snap', leap: 'snap', win: 'done', big: 'done', close: 'done', luck: 'done' };   // 落定一声，加成一条比一条高，赢了响三下；输了不响
@@ -181,6 +181,9 @@ Component({
       check(Math.max(300, this._due - Date.now()));
     },
     _drop() {
+      if (this._remountWait) this._remountWait();
+      this._remountWait = null;
+      if (this._picking) invalidate(this._picking);
       if (this._retiring) this._retiring();
       this._retiring = null;
       invalidate(this);
@@ -243,7 +246,11 @@ Component({
     },
     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
     _remount() {
-      if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
+      if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null));
+      const old = this._cv, token = this._token;
+      this._cv = null;
+      if (old.width > 1 || old.height > 1) freeCanvas(old);
+      const picking = this._picking = {};
       const current = () => this._token === token && this._s && !this._out;
       const mount = () => {
         this._resumeMount = null;
@@ -251,7 +258,8 @@ Component({
         if (this._hid) { this._resumeMount = mount; return; }
         this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => {
           if (!current()) return;
-          this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
+          this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(pending(picking, r => {
+            if (!r) return;
             const c = r && r[0] && r[0].node;
             if (!current() || this._hid) {
               if (c && c !== this._cv) freeCanvas(c);
@@ -259,10 +267,12 @@ Component({
               return;
             }
             if (c) { this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }
-          });
+          }));
         });
       };
-      this._later(mount, 0);
+      this._remountWait = replaceCanvas(old, next => {
+        if (current()) this.setData({ cvs: [] }, next);
+      }, mount);
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
@@ -304,16 +314,19 @@ Component({
       const s = this._s, c = this._cv;
       if (!s || this._bare) return;
       this._bare = true;
+      if (this._remountWait) this._remountWait();
       if (this._cancelPulse) this._cancelPulse();
       this._resumeMount = this._resumePulse = null;
       s.bare(); this._clock.free(); this._cv = null;
       if (this._lit) { this._lit.free(); this._lit = null; }
       invalidate(this);
       if (c && (c.width !== 1 || c.height !== 1)) freeCanvas(c);
-      this._retiring = replaceCanvas(c, next => this.setData({ cvs: [], flat: false }, next), () => {
+      // 200ms 淡完，显存已经归还，地图可以照原节奏开始。旧空节点再留两帧。
+      this._retiring = afterFrames(beats, null, 2, () => {
         this._retiring = null;
-        this.fireAct('die-canvas-freed');
+        this.setData({ cvs: [], flat: false });
       });
+      this.fireAct('die-canvas-freed');
     },
     _free() {
       this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);

@@ -46,13 +46,18 @@ function afterFrames(clock, canvas, count, done) {
     if (raf) raf.free();
   };
   if (canvas && clock.frames) raf = clock.frames(canvas);
+  if (!raf) {
+    ticket = { finish: done };
+    stop = clock.after(16 * count, relay(ticket));
+    return end;
+  }
   const next = () => {
     drop();
     if (!count--) { end(); done(); return; }
     ticket = { finish: next };
     const tick = relay(ticket);
-    if (raf) id = raf.raf(tick);
-    stop = clock.after(raf ? 48 : 16, tick);
+    id = raf.raf(tick);
+    stop = clock.after(48, tick);
   };
   next();
   return end;
@@ -61,10 +66,10 @@ function afterFrames(clock, canvas, count, done) {
 const beats = {
   after(ms, fn) { const id = setTimeout(fn, ms); return () => clearTimeout(id); },
   frames(canvas) {
-    if (typeof canvas.requestAnimationFrame !== 'function') return null;
+    if (typeof canvas.requestAnimationFrame !== 'function' || typeof canvas.cancelAnimationFrame !== 'function') return null;
     return {
       raf: fn => canvas.requestAnimationFrame(fn),
-      caf: id => canvas.cancelAnimationFrame && canvas.cancelAnimationFrame(id),
+      caf: id => canvas.cancelAnimationFrame(id),
       free() {},
     };
   },
@@ -81,6 +86,17 @@ function replaceCanvas(cv, remove, mount) {
       active = false;
       mount();
     };
+    if (!cv || !beats.frames(cv)) {
+      // 没有可取消的帧回调，等视图层确认撤下，再到下一次渲染调度挂回。
+      remove(() => {
+        if (!active) return;
+        const next = () => { frame = true; start(); };
+        committed = true;
+        if (typeof wx !== 'undefined' && wx.nextTick) wx.nextTick(next);
+        else stop = beats.after(0, next);
+      });
+      return;
+    }
     const ticket = { finish() { cancel(); frame = true; start(); } };
     const tick = relay(ticket);
     const cancel = beats.after(16, tick);

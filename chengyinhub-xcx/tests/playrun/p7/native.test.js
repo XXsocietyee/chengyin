@@ -40,7 +40,7 @@ test('故事回声换行时作废查询，不画旧行也不堵导出队列', as
   assert.ok(!await result)
 })
 
-test('骰子把画布还给地图，先释放再拆再通知', async t => {
+test('骰子先释放再通知地图，空节点至少两帧后才拆', async t => {
   const { c, p } = host(t, 'run-duel')
   const cv = c._cv = wx.createOffscreenCanvas({})
   cv.width = 100
@@ -48,12 +48,14 @@ test('骰子把画布还给地图，先释放再拆再通知', async t => {
   c._clock = { free() {} }
   const marks = []
   c.setData = (d, cb) => { if (d.cvs) marks.push(['拆', p.now(), cv.width]); if (cb) cb() }
-  c.fireAct = type => marks.push([type, p.now()])
+  c.fireAct = type => marks.push([type, p.now(), cv.width])
   c._strip()
   await p.go(120)
-  assert.equal(marks[0][2], 1)
-  assert.ok(marks[0][1] >= 32 && marks[1][1] > marks[0][1])
-  assert.equal(marks[1][0], 'die-canvas-freed')
+  assert.equal(marks.length, 2)
+  assert.deepEqual(marks[0], ['die-canvas-freed', 0, 1])
+  assert.equal(marks[1][2], 1)
+  assert.equal(marks[1][0], '拆')
+  assert.ok(marks[1][1] - marks[0][1] >= 32)
 })
 
 test('护照场景失败时先空出原槽，再开平页的两块二维画布', async t => {
@@ -87,4 +89,40 @@ test('天空静态底换页后，迟到的导出结果不再读取', async t => 
   sky.free()
   assert.equal(shot.canvas.width, 0)
   shot.success({ get tempFilePath() { assert.fail('换页以后还在处理截图') } })
+})
+
+test('骰子丢失画笔，重挂前先空一拍，离开后旧查询不能接管', async t => {
+  const { p, c, query } = host(t, 'run-duel')
+  c._cv = wx.createOffscreenCanvas({})
+  c._lost = 0
+  c._timers = []
+  c._clock = { use() {}, free() {} }
+  c._s = { revive() { assert.fail('旧查询又恢复了绘制') }, free() {} }
+  const events = []
+  c.setData = (x, cb) => { if (x.cvs) events.push([p.now(), x.cvs.length]); if (cb) cb() }
+  c._remount()
+  await p.go(120)
+  assert.equal(events[0][1], 0)
+  assert.ok(events[0][0] >= 32 && events[1][0] > events[0][0])
+  c._free()
+  query[0]([{ node: { set width(w) { assert.fail('离开后还在改原生节点') } } }])
+})
+
+test('结算骰子在导出时退出，立即归还离屏画布，重复回执不再改尺寸', async t => {
+  const { p, c } = host(t, 'run-trio')
+  const spec = bare('pages/playrun/components/run-trio')
+  let pending
+  wx.canvasToTempFilePath = o => { pending = o }
+  c.data = { show: true, look: 'paper', pal: 'default', data: { dice: [{ kind: 'start', n: 12, total: 12, need: 10, ok: true }] } }
+  c._live = true
+  c.triggerEvent = () => assert.fail('退出后才完工')
+  c._sync()
+  assert.ok(pending && pending.canvas.width > 1)
+  c._live = false
+  spec.life.detached.forEach(fn => fn.call(c))
+  assert.equal(pending.canvas.width, 1)
+  Object.defineProperty(pending.canvas, 'width', { set() { assert.fail('退出后还写入离屏画布') } })
+  pending.success({ tempFilePath: 'late' })
+  pending.fail()
+  await p.go(100)
 })

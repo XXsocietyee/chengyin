@@ -6,13 +6,20 @@ const { skin } = require('../../skins/index.js');
 const { stillScale, freeCanvas } = require('../../core/canvas.js');
 
 /* w×h 的透明图，fn(ctx, {scale, off}) 来画 → 本地临时图 */
-function layer(w, h, fn) {
+const { pending, invalidate } = require('../../core/lifetime.js');
+function layer(owner, w, h, fn) {
   return new Promise((ok, no) => {
     const k = stillScale(w, h), make = (a, b) => wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, a), height: Math.max(1, b) }), canvas = make(Math.round(w * k), Math.round(h * k)), ctx = canvas.getContext('2d');
-    ctx.scale(k, k);
-    fn(ctx, { scale: k, off: make });
-    const end = (f) => (r) => { freeCanvas(canvas); f(r); };
-    wx.canvasToTempFilePath({ canvas, fileType: 'png', success: end((r) => (r.tempFilePath ? ok(r.tempFilePath) : no(new Error('empty')))), fail: end(no) });
+    const finish = pending(owner, r => {
+      freeCanvas(canvas);
+      if (r && r.tempFilePath) ok(r.tempFilePath);
+      else no(new Error('empty'));
+    });
+    try {
+      ctx.scale(k, k);
+      fn(ctx, { scale: k, off: make });
+      wx.canvasToTempFilePath({ canvas, fileType: 'png', success: finish, fail: finish });
+    } catch (_) { finish(); }
   });
 }
 
@@ -31,16 +38,17 @@ Component({
   observers: { 'show, look, pal, data, petName'() { this._sync(); } },
   lifetimes: {
     attached() { this._live = true; this._sync(); },
-    detached() { this._live = false; this._job = 0; },
+    detached() { this._live = false; this._job = 0; invalidate(this); },
   },
   methods: {
     _sync() {
       const p = this.data;
       if (!this._live) return;
-      if (!p.show) { this._key = ''; return; }
+      if (!p.show) { this._key = ''; this._job = (this._job || 0) + 1; invalidate(this); return; }
       const plan = draw.layout(p.data, p.petName, p.pet), { h, said, dice } = plan;
       const key = JSON.stringify([plan, p.look, p.pal]);
       if (key === this._key) return;
+      invalidate(this);
       this._key = key;
       const job = this._job = (this._job || 0) + 1;
       const box = (q) => 'left:' + (q.x - q.size / 2).toFixed(2) + 'px;top:' + (q.y - q.size / 2).toFixed(2) + 'px;width:' + q.size + 'px;height:' + q.size + 'px;line-height:' + q.size + 'px;font-size:' + (q.size * 0.36).toFixed(1) + 'px;';
@@ -48,7 +56,7 @@ Component({
       const mine = () => this._live && job === this._job;
       const finish = () => { if (mine() && !this._told) { this._told = true; this.triggerEvent('done', {}); } };
       if (!h) { finish(); return; }
-      layer(draw.W, h, (ctx, tools) => draw.paint(ctx, plan, skin(p.look, p.pal), p.pal, tools)).then((art) => { if (mine()) this.setData({ art }); }, () => { if (mine()) this.setData({ bad: true }); }).then(finish);
+      layer(this, draw.W, h, (ctx, tools) => draw.paint(ctx, plan, skin(p.look, p.pal), p.pal, tools)).then((art) => { if (mine()) this.setData({ art }); }, () => { if (mine()) this.setData({ bad: true }); }).then(finish);
     },
   },
 });
