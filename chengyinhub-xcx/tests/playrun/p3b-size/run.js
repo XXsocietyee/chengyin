@@ -1,19 +1,20 @@
 'use strict'
-// 在仓库根运行 node chengyinhub-xcx/tests/playrun/p3b-size/run.js survival|cyber play|book
+// 在仓库根运行 node chengyinhub-xcx/tests/playrun/p3b-size/run.js survival|cyber story|quiz|book|play320|play366|play430
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const { buildPage } = require('../../../scripts/dice-shot/page')
 const { openPage, SITE } = require('../../../scripts/dice-shot/browser')
-const { show } = require('../screens-r8/layout')
+const { css, root } = require('../access-1228/browser')
+const draw = require('../story-page/film-draw')
 const passport = require('../passport-full/all/kit')
 const [, , look, part] = process.argv
 const failures = [], out = 'p3b-out'
 const screens = [[320, 568], [366, 814], [430, 932]]
 const components = path.resolve(__dirname, '../../../pages/playrun/components')
 fs.mkdirSync(out, { recursive: true })
-assert.ok(['survival', 'cyber'].includes(look) && ['play', 'book'].includes(part))
+assert.ok(['survival', 'cyber'].includes(look) && ['book', 'quiz', 'story', ...screens.map(([w]) => 'play' + w)].includes(part))
 async function check(label, run) {
   try { await run() } catch (e) {
     console.error(label, e)
@@ -46,8 +47,8 @@ async function shot(page, name, required, controls = required) {
   if (problems.length) failures.push([width, height, name, problems])
 }
 
-async function component(browser, w, h, key, scene, label, required, controls) {
-  const pack = buildPage(path.join(components, key))
+async function component(browser, w, h, key, scene, label, required, controls, pet = 'peng') {
+  const pack = key === 'run-map' ? require('./map').route() : buildPage(path.join(components, key))
   assert.deepEqual(pack.problems, [])
   const html = pack.html.replace('const tall = H >= 800;', 'const tall = true;')
   const view = await openPage(browser, { w, h, scale: 1, mounts: { '/page': html, '/fs': '/' } })
@@ -55,8 +56,14 @@ async function component(browser, w, h, key, scene, label, required, controls) {
     const p = view.page
     await p.goto(SITE + '/page')
     await p.evaluate(async o => {
+      window.routeData = o.routeData
       await SHOT.open(o)
-      if (o.scene === '开局') await SHOT.to(2300)
+      if (o.scene === 'route') await SHOT.to(2400)
+      else if (o.scene === 'corner-long') {
+        await SHOT.to(400)
+        await SHOT.step(0)
+        await SHOT.to(1500)
+      } else if (o.scene === '开局') await SHOT.to(2300)
       else if (o.scene === '体力归零' || o.scene === '摇着' || o.scene.startsWith('end-')) {
         for (let i = 0; i < SHOT.steps.length; i++) {
           if (SHOT.steps[i].shot) break
@@ -66,7 +73,7 @@ async function component(browser, w, h, key, scene, label, required, controls) {
         await SHOT.live.step({ props: { part: 'last' } })
         await SHOT.to(8000)
       }
-    }, { look, w, h, scene, pal: 'default', pet: 'peng' })
+    }, { look, w, h, scene, pal: 'default', pet, routeData: key === 'run-map' ? require('./map').data() : null })
     await shot(p, label, required, controls)
     assert.deepEqual([...view.errors, ...await p.evaluate(() => SHOT.report().errors)], [])
   } finally { await view.close() }
@@ -102,12 +109,28 @@ async function book(k, w, h) {
 }
 
 async function main() {
+  let states
+  if (part === 'story') {
+    const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'p3b-'))
+    const file = path.join(tmp, 'states.json')
+    require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'states.js'), look, file])
+    states = JSON.parse(fs.readFileSync(file))
+  }
   const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   const k = part === 'book' && await passport.launch()
   try {
     for (const [w, h] of screens) {
-      if (part === 'play') await play(browser, w, h)
+      if (part === 'quiz') await check([w, 'quiz'], () => require('./questions').questions({ browser, w, h, look, shot, check }))
+      else if (part === 'story') {
+        await check([w, 'story'], () => require('./story').story({ browser, look, w, h, shot, check, states }))
+        for (const pet of ['peng', 'mian', 'mashu', 'douya', 'gudu']) {
+          await check([w, pet], () => component(browser, w, h, 'run-pet', 'corner-long', 'pet-' + pet, '.rp__say', '.rp__say,.rp__fold', pet))
+        }
+      } else if (part.startsWith('play')) {
+        if (part === 'play' + w) await play(browser, w, h)
+      }
       else {
+        await check([w, 'route'], () => component(browser, w, h, 'run-map', 'route', 'route', '.rm.is-on .rm__cv', ''))
         await check([w, 'book'], () => book(k, w, h))
         await check([w, 'wallet'], async () => {
           const p = await browser.newPage()
@@ -128,3 +151,15 @@ async function main() {
   assert.deepEqual(failures, [])
 }
 main().catch(e => { console.error(e); process.exitCode = 1 })
+
+async function show(p, [w, h], file, data) {
+  await p.setViewportSize({ width: w, height: h })
+  const rows = draw.tree(root + '/' + file, data, () => null)
+  const styles = ['style/tokens', 'style/lib', 'pages/play/look-tokens', file]
+    .map(f => css(root + '/' + f + '.wxss', w)).join('\n')
+    .replace(/\bpage\s*\{/g, 'body{').replaceAll('env(safe-area-inset-bottom)', '34px')
+    .replaceAll('env(safe-area-inset-top)', '47px')
+  await p.setContent('<style>body{margin:0}' + styles + '</style><div class="play look--' + look + '" id="app"></div>')
+  await p.evaluate(draw.browser)
+  await p.evaluate(rows => window.PATCH(rows, {}), rows)
+}
