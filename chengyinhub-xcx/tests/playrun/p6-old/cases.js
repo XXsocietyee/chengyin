@@ -11,11 +11,13 @@ const apply = { bootstrapState: 'ready', mode: 'intro' }
 const event = { ...activity, _timeText: date, _statusText: '报名中', participants: 4, _pct: 40, _gapLabel: '剩余', _gapText: '6 人' }
 const badges = ['启程', '探索', '同行', '发现', '相遇', '归来'].map((name, i) =>
   ({ name, pinId: i + 1, _idx: i, monogram: name[0], locked: i > 2, cond: '完成一次活动' }))
+const trees = { inline: true, trees: [...nodes, ...nodes.slice(0, 2)].map((n, id) => ({ id, got: !id })), title: '圣诞树', total: 5, doneCount: 1, pick: -1 }
 const story = {
   kitReady: true, bootHold: false, order: 'read', reducedMotion: true, chapterFull: true, chapter: { id: 1, name: '测试章节' }, mode: 1, lookClass: 'look--stardust',
   chrome: { backMid: 44, contentTop: 72, sheetTop: 72 }, loading: false, paraLimit: 12,
   chapterParas: [{ i: 0, in: true, kind: 'text', text: '这是测试章节。' }, { i: 1, in: true, kind: 'voice', who: '向导', text: '准备好了吗？' }],
-  carol: true, lookOn: true
+  carol: true, lookOn: true, nextNode: { nodeId: 5, name: '测试站' },
+  carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true }
 }
 module.exports = {
   consumer: [
@@ -49,14 +51,23 @@ module.exports = {
     ['roam', 'pages/roam/index', { screen: 'intro' }],
     ['badges', 'subpackageP3/pages/badge-wall/index/index', { badges, badgeGroups: [{ title: '活动', key: 'a', items: badges }], unlockedCount: 3, ringOn: true, loading: false }],
     ['daily', 'pages/playkit/components/playkit-dailysign/index', { show: true, printed: true, dateLabel: date, serialLabel: '0001', address: club.name, lineList: ['测试签到'], revealed: true }],
+    ...[4000, 6000].map(steps => ['walk-' + steps, 'pages/playkit/components/playkit-walk/index',
+      { full: true, show: true, goalLocked: true, steps, goal: 6000, reducedMotion: true }]),
     ['notice', 'pages/agreement/index', {}],
+    ['notice-footer', 'pages/agreement/index', {}],
+    ...['sheet', 'sheet-footer'].map(key => [key, 'pages/deregister/index', {}, {
+      'cy-scene-settings-deregister': { status: 'ELIGIBLE', verificationMethod: 'SMS', showNoticeSheet: true },
+      'cy-scene-sheet': { _render: true, _in: true, panelTopPx: 44 }
+    }]),
     ['consent', 'pages/deregister/index', {}, { 'cy-scene-settings-deregister': { status: 'ELIGIBLE', verificationMethod: 'SMS' } }]
   ],
   carol: [
-    ['bag', 'pages/play/index', { ...story, themeBackpackOpen: true }, {
-      'proto-bag': { sheetOn: true, tabIndex: 0, sheetLook: 'stardust' },
-      'proto-sheet': { _on: true, _kind: 'stardust', _pal: 'default' }
-    }],
+    ...['items', 'clues', 'game'].map((tab, tabIndex) => ['bag-' + tab, 'pages/play/index',
+      { ...story, themeBackpackOpen: true, themeBackpackTab: tab }, {
+        'cy-carol-trees': trees,
+        'proto-bag': { sheetOn: true, tabIndex },
+        'proto-sheet': { _on: true, _ready: true, _kind: 'stardust', _pal: 'default' }
+      }]),
     ...['scan', 'receipt'].map(key => [key, 'pages/playkit/components/playkit-scan/index', {
       show: true, kind: '文字', title: '测试站', carol: true, reducedMotion: true,
       scanned: key === 'receipt', reply: key === 'receipt' ? '扫码成功' : ''
@@ -68,7 +79,7 @@ module.exports = {
         stage: 'pages', inOn: true, navTop: 24, info: { route: '测试场次', date }
       }, { 'cy-carol-end': { pg: msgShow ? 'message' : key, to: key, msgShow, gold: true, landed: true } }]
     }),
-    ['trees', 'pages/playkit/components/carol-trees/index', { inline: true, trees: [...nodes, ...nodes.slice(0, 2)].map((n, id) => ({ id, got: !id })), title: '圣诞树', total: 5, doneCount: 1, pick: -1 }],
+    ['trees', 'pages/playkit/components/carol-trees/index', trees],
     ['arrive', 'pages/play/index', { ...story, sheet: { show: true, node: { nodeId: 5, placeNum: 1, name: '测试站', metaLine: '第一站' } } }],
   ]
 }

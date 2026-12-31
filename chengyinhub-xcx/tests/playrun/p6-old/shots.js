@@ -83,7 +83,7 @@ async function delta(page, images) {
 }
 
 async function main() {
-  const cases = part === 'plain' ? await require('./plain')() : require('./cases')[part]
+  const cases = part === 'plain' ? [...await require('./plain')(), ...await require('./old').frames(roots.master)] : require('./cases')[part]
   assert.ok(cases.length)
   fs.mkdirSync(output, { recursive: true })
   assert.equal(path.basename(process.env.CHROME), 'chrome-headless-shell')
@@ -101,7 +101,9 @@ async function main() {
           await page.setViewportSize({ width, height: 814 })
           const buffers = []
           for (const [version, root] of Object.entries(roots)) {
-            await page.setContent(render(root, test, width, roots.master))
+            const frame = version === 'master' && test[4] ? [name, test[1], test[4]] : test
+            await page.setContent(render(root, frame, width, roots.master))
+            if (name === 'old-8' && version === 'branch') await require('./old').passport(page, test[2].pass.data)
             await page.evaluate(async () => {
               await document.fonts.ready
               for (const a of document.getAnimations()) {
@@ -109,6 +111,37 @@ async function main() {
                 a.currentTime = Math.min(4000, a.effect.getComputedTiming().endTime)
               }
             })
+            if (name.startsWith('bag-')) {
+              // morph.wxs 在展开后添加 shm-in，静态展开器不会运行手势脚本。
+              await page.locator('.sh.is-ready').evaluate(el => {
+                el.classList.add('shm-in')
+                el.getBoundingClientRect()
+                for (const a of el.getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.finish()
+              })
+              const active = await page.locator('.pb-tab.on').innerText()
+              assert.equal(active.trim(), { 'bag-items': '物品', 'bag-clues': '线索', 'bag-game': '任务' }[name])
+              assert.ok(await page.locator('.pb-pane.on').evaluate(el => {
+                const box = el.getBoundingClientRect()
+                return el.checkVisibility({ opacityProperty: true }) && box.top < innerHeight && box.bottom > 0
+              }))
+            }
+            if (name.startsWith('sheet') || name.startsWith('notice')) {
+              const sheet = name.startsWith('sheet')
+              if (sheet) await page.locator('.ss__body').evaluate(el => { el.style.overflowY = 'auto' })
+              const meta = page.locator(sheet ? '.agr-sheet__meta' : '.agr-meta')
+              if (name.endsWith('-footer')) {
+                await meta.evaluate(el => el.scrollIntoView({ block: 'end' }))
+                assert.ok(await meta.evaluate(el => {
+                  const b = el.getBoundingClientRect()
+                  return b.top >= 0 && b.bottom <= innerHeight + 1 && el.checkVisibility({ opacityProperty: true })
+                }))
+              }
+              if (version === 'branch') {
+                const doc = await page.locator(sheet ? '.agr-sheet' : '.agr-page').innerText()
+                assert.match(doc, /15 个工作日/)
+                if (!sheet) assert.match(doc, /版本 v?2\.2/)
+              }
+            }
             const q = version === 'branch' && test[3]?.['q-shell']
             const buffer = q ? await question(browser, q, width, errors) : await page.screenshot()
             fs.writeFileSync(output + '/' + name + '-' + width + '-' + version + '.png', buffer)

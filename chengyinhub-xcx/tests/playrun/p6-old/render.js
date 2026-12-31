@@ -53,7 +53,17 @@ function render(root, [name, route, input, children = {}], width, master) {
       const url = read(base + '.js').match(/farImg\.fill\(this, \{ cover: '([^']+)'/)
       data.far = { cover: url[1] }
     }
-    if (name === 'notice' && !depth) data.doc = require(path.join(root, 'utils/agreement-docs')).getDoc('deregister')
+    if (base.endsWith('/proto-bag/index') && data.show) {
+      const inst = { ...def.methods, data, setData: p => Object.assign(data, p) }
+      def.observers['bag, lookClass, nodes, city'].call(inst, data.bag, data.lookClass, data.nodes, data.city)
+      if (!data.gridItems.some(row => row.id === 'sh-camera')) throw Error('缺少胶片相机')
+      if (data.tabs[data.tabIndex].key !== data.tab) throw Error('背包页签错位')
+    }
+    if (base.endsWith('/cy/agreement-sheet/index') && data.show) {
+      def.observers['show, type'].call({ setData: p => Object.assign(data, p) }, data.show, data.type)
+      if (data.type !== 'deregister') throw Error('协议类型不符')
+    }
+    if (name.startsWith('notice') && !depth) data.doc = require(path.join(root, 'utils/agreement-docs')).getDoc('deregister')
     if (base.endsWith('/timeline/index')) {
       def.observers['nodes, mode'].call({ ...def.methods, setData: p => Object.assign(data, p) }, data.nodes, data.mode)
     }
@@ -63,7 +73,7 @@ function render(root, [name, route, input, children = {}], width, master) {
     const xml = source(base + '.wxml')
     const modules = [...xml.matchAll(/<wxs\b[^>]*\bmodule="(\w+)"/g)].map(m => m[1])
     const scoped = modules.length ? xml.replace(/(<template\s+[^>]*?data="\{\{)/g, '$1' + modules.join(',') + ',') : xml
-    if (/\/playkit-(qa|hangman|sort|match|classify|branch|scan)\/index$/.test(base) && data.show) {
+    if (/\/playkit-(qa|hangman|sort|match|classify|branch|scan|walk)\/index$/.test(base) && data.show) {
       const instance = { ...def.methods, data, properties: data, selectComponent: () => null, setData(patch, done) { Object.assign(data, patch); if (done) done.call(this) } }
       for (const [keys, observe] of Object.entries(def.observers || {})) {
         if (keys.startsWith('show,') && (!base.includes('playkit-scan') || keys === 'show, kind, title')) observe.apply(instance, keys.split(/,\s*/).map(k => data[k]))
