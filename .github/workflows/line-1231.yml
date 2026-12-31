@@ -1,0 +1,45 @@
+name: P7 Skyline canvas
+on:
+  push:
+    branches: [feature/dice-1231-P7-stall]
+permissions:
+  contents: read
+concurrency:
+  group: p7-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        look: [paper, stardust, survival, cyber]
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the browser these tests drive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: Use Playwright headless shell
+        run: |
+          chrome=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
+          test -x "$chrome"
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - run: node chengyinhub-xcx/tests/playrun/p7/shots.js ${{ matrix.look }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P7-${{ matrix.look }}
+          path: p7-shots/
+          if-no-files-found: error
