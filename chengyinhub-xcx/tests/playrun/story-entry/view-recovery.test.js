@@ -39,7 +39,7 @@ function stall(page, reply) {
     q.select = sel => {
       if (!['.play', '#lookTx'].includes(sel)) return select(sel)
       hits.push(sel)
-      return { boundingClientRect: () => ({ exec(cb) { if (reply && sel === '.play') cb([]) } }) }
+      return { boundingClientRect: () => ({ exec(cb) { if (reply && sel === '.play' && !hits.frozen) cb([]) } }) }
     }
     return q
   }
@@ -57,7 +57,9 @@ test('真实页面判对后断网停帧，重进同局只补一次到站，不�
   await a.give('choice', true)
   await a.until(() => a.ph === 'read', '判对')
   await a.until(() => !!hits.reopen, '确认停帧后请求重开', 7000)
-  assert.deepEqual(Array.from(hits), ['.play', '#lookTx', '.play', '#lookTx'])
+  assert.deepEqual(hits.slice(0, 2), ['.play', '#lookTx'])
+  assert.deepEqual(hits.slice(-2), ['.play', '#lookTx'])
+  assert.ok(hits.length >= 4 && hits.slice(2, -2).every(sel => sel === '.play'))
   assert.equal(hits.reopen, 'pages/index/index')
   assert.equal(resume.read(scope).owe, '9001')
   assert.equal(a.posts.length, 0)
@@ -97,7 +99,9 @@ test('继续和退回都探测，任一节点及时返回就不重启', async t 
   await a.give('choice', true)
   await a.go()
   await a.ready(2)
-  assert.deepEqual(Array.from(hits), ['.play', '#lookTx', '.play', '#lookTx'])
+  assert.deepEqual(hits.slice(0, 2), ['.play', '#lookTx'])
+  assert.deepEqual(hits.slice(-2), ['.play', '#lookTx'])
+  assert.ok(hits.length >= 4 && hits.slice(2, -2).every(sel => sel === '.play'))
   assert.ok(!hits.reopen)
   page.goStop(9002)
   await a.until(a.can, '第二题')
@@ -116,4 +120,21 @@ test('重启时原局已结束，读完节点即回首页，不开题、不提�
   assert.ok(!restart.forward(b.app, wx))
   assert.deepEqual(b.log.filter(x => /\/(advanced\/(start|action)|run\/enter)$/.test(x)), [])
   assert.deepEqual(b.posts, [])
+})
+
+test('WebView 进题先回、出题后停，原站接续不重开不代答', async t => {
+  const a = await start(t, {}), hits = stall(a.page, true)
+  a.page.renderer = 'webview'
+  a.page.onStoryDone()
+  await a.until(a.can, '首轮有回调且题已能操作')
+  assert.deepEqual(hits.slice(0, 2), ['.play', '#lookTx'])
+  hits.frozen = true
+  const n = hits.length
+  await a.until(() => !!hits.reopen, '开题后停帧')
+  assert.deepEqual(hits.slice(n), ['.play', '.play'])
+  const b = await reboot(t, a)
+  await b.ready(1)
+  assert.equal(b.page.data.dice.seat.id, 9001)
+  assert.equal(b.srv.seq, a.srv.seq)
+  assert.deepEqual(b.log.filter(x => /\/(advanced\/action|run\/enter)$/.test(x)), [])
 })

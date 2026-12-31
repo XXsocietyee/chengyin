@@ -51,9 +51,11 @@ test('两轮都不回，断网也先存稿、保留提交编号和欠站，回�
 })
 for (const delay of [0, 2000, 3600]) test('一条查询在 ' + delay + 'ms 回来就不自救', t => {
   const { enter, queries, tick, calls } = setup(t)
-  enter(); tick(delay); queries[1].cb(null); tick()
+  enter(); tick(delay); queries[1].cb(null); tick(2999)
   assert.deepEqual(calls, [])
   assert.equal(queries.length, delay < 2500 ? 2 : 4)
+  tick(1); assert.equal(queries.at(-1).sel, '.play')
+  assert.equal(queries.length, delay < 2500 ? 3 : 5)
 })
 test('后台快速往返、换局、脚本卡住、卸载均不算画面停住', t => {
   const { enter, queries, tick, page, calls, scope } = setup(t)
@@ -75,10 +77,9 @@ test('同局十分钟两次，跨实例限次，超出窗口再允许，旧查�
   t.mock.timers.tick(600000); enter(); tick()
   assert.equal(count(), 3)
 })
-test('WebView、非安卓、预览均不发查询，写盘失败不重开', t => {
+test('非安卓、预览均不发查询，写盘失败不重开', t => {
   const { enter, tick, page, queries, calls } = setup(t)
-  page.renderer = 'webview'; enter()
-  page.renderer = 'skyline'; page.data.isPreview = true; enter()
+  page.data.isPreview = true; enter()
   page.data.isPreview = false; wx.getDeviceInfo = () => ({ platform: 'ios' }); enter()
   assert.equal(queries.length, 0)
   wx.getDeviceInfo = () => ({ platform: 'android' })
@@ -95,6 +96,7 @@ test('草稿写盘失败必须可重试，同一手势不能被当成已保存',
   }, 'choice')
   const write = wx.setStorageSync
   wx.setStorageSync = (k, v) => { if (k === 'test:q') throw new Error('full'); write(k, v) }
+  tick(3000) // 已结束的告警仍需在真正重启前释放资源。
   page.selectComponent = () => ({ _snapshot: () => draft.save({ on: [1] }) })
   enter(); tick()
   assert.deepEqual(calls, [])
@@ -127,6 +129,7 @@ test('内存告警后先把交接写稳，再释放故事图、题面、宠物�
   global.getApp = () => app
   require('../../../pages/playkit/utils/play-memory').onWarn({ level: 10 })
   t.after(() => { delete global.getApp })
+  tick(3000) // 已结束的告警仍需在真正重启前释放资源。
   page.selectComponent = () => ({ _snapshot: () => calls.push('draft'), releaseForRestart() { calls.push('shell') } })
   page._imgSleep = on => { if (on) calls.push('sleep') }
   page._flyFree = () => { calls.push(store.has('cy_play_restart') ? 'images' : 'too early') }
@@ -135,5 +138,55 @@ test('内存告警后先把交接写稳，再释放故事图、题面、宠物�
   enter(); tick()
   assert.deepEqual(calls.slice(0, 2), ['draft', 'clock'])
   assert.deepEqual(calls.slice(2, -1).sort(), ['images', 'pet', 'quiz', 'shell', 'sleep', 'stage'])
+  assert.equal(calls.at(-1), 'pages/index/index')
+})
+
+for (const renderer of ['skyline', 'webview']) test(renderer + ' 首查先回后停，每三秒查一次，两次都不回才自救', t => {
+  const { page, enter, tick, calls, queries } = setup(t)
+  page.renderer = renderer
+  enter()
+  queries[0].cb([])
+  tick(2999)
+  assert.equal(queries.length, 2)
+  tick(1)
+  assert.equal(queries.length, 3)
+  tick(3000)
+  assert.equal(queries.length, 4)
+  tick(2999)
+  assert.deepEqual(calls, [])
+  tick(1)
+  assert.deepEqual(calls, ['draft', 'clock', 'pages/index/index'])
+  queries[2].cb([])
+  tick(12000)
+  assert.equal(queries.length, 4)
+})
+
+test('一次未回后恢复，迟到的首查不能替下一轮报平安，退题停止', t => {
+  const { page, enter, tick, calls, queries } = setup(t)
+  enter(); queries[0].cb([]); tick(6000)
+  queries[3].cb([]); tick(3000)
+  queries[1].cb([]); tick(3000)
+  assert.equal(queries.length, 6)
+  assert.deepEqual(calls, [])
+  page._quizNow = null
+  tick(12000)
+  assert.equal(queries.length, 6)
+  assert.deepEqual(calls, [])
+})
+
+test('系统框、内存告警与后台期间不累计超时，解除后仍检测', t => {
+  const { page, enter, tick, calls, queries } = setup(t)
+  const globalData = {}
+  global.getApp = () => ({ globalData })
+  t.after(() => { delete global.getApp })
+  enter(); queries[0].cb([]); tick(6000)
+  page._systemUiCover = 1; tick(9000)
+  assert.equal(queries.length, 4)
+  page._systemUiCover = 0; tick(6000)
+  globalData.memWarn = { at: Date.now(), n: 1 }; tick(6000)
+  assert.deepEqual(calls, [])
+  page._themeHidden = true; tick(12000)
+  assert.deepEqual(calls, [])
+  page._themeHidden = false; enter(); queries.at(-1).cb([]); tick(9000)
   assert.equal(calls.at(-1), 'pages/index/index')
 })

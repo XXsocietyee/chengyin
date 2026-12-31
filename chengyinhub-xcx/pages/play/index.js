@@ -879,12 +879,13 @@ Page({
   _armSystemUiCover() {
     if (this._systemUiRestore || typeof wx === 'undefined' || !wx) return;
     const page = this;
-    const names = ['scanCode', 'chooseImage', 'chooseMedia', 'previewImage', 'previewMedia', 'openLocation', 'openSetting', 'authorize'];
+    const names = ['scanCode', 'chooseImage', 'chooseMedia', 'previewImage', 'previewMedia', 'openLocation', 'openSetting', 'authorize', 'showModal', 'showActionSheet'];
     const restore = [];
     names.forEach((name) => {
       const original = wx[name];
       if (typeof original !== 'function') return;
       const wrapped = function (options) {
+        page._systemUiEpoch = (page._systemUiEpoch || 0) + 1;
         page._systemUiCover = (page._systemUiCover || 0) + 1;
         let ended = false;
         const end = () => {
@@ -963,7 +964,9 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false; this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
+    this._themeHidden = false;
+    if (this._quizNow?.up && !this._quizNow.fold && !this._quizNow.done) this._quizWatch?.(this._quizNow);
+    this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
     else if (this._locAsked && !this.data.gpsOk && !this.data.isPreview && !this.data.isMock) this._recheckLocationSetting();   // E-C5 回前台:系统里已开启就静默定位
     if (this._teamTrail && this._watching) this._teamTrail.start();

@@ -1,40 +1,57 @@
 'use strict'
 
 // 只量页面根和常驻过场组件。列表回收屏外行时，单个查询本来就可能不回。
-const { isSkyline } = require('../core/canvas-host.js')
-const WAIT = 2500
+const WAIT = 2500, PERIOD = 3000
 function check(page, q, resume) {
   page._stopViewCheck?.()
   const d = page.data
-  if (!isSkyline(page) || d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
+  if (d.isPreview || d.isMock || page._themeHidden || page._playDisposed ||
       typeof page.createSelectorQuery !== 'function' || wx.getDeviceInfo?.().platform !== 'android') return
   const scope = page._runSessionScope()
   if (!scope.routeSessionId || !scope.memberId) return
-  let pulse, timer
+  let pulse, timer, watching = false, generation = 0
   function stop() {
     clearTimeout(pulse)
     clearTimeout(timer)
     if (page._stopViewCheck === stop) page._stopViewCheck = null
   }
   page._stopViewCheck = stop
+  const open = () => page._quizNow === q && !q.done && !q.fold && !q.folded
+  const current = () => page._stopViewCheck === stop && !page._themeHidden && !page._playDisposed &&
+    page._isPlayAccountCurrent() && JSON.stringify(scope) === JSON.stringify(page._runSessionScope())
+  const warning = () => typeof getApp === 'function' && getApp()?.globalData?.memWarn
+  const blocked = () => page._systemUiCover || Date.now() - warning()?.at < PERIOD
+  function next() {
+    clearTimeout(timer)
+    clearTimeout(pulse)
+    if (!open()) return stop()
+    watching = true
+    generation++
+    timer = setTimeout(() => round(false), PERIOD)
+  }
   function round(last) {
-    const start = Date.now()
+    if (!current() || watching && !open()) return stop()
+    if (blocked()) return next()
+    const start = Date.now(), wait = watching ? PERIOD : WAIT, id = generation
+    const ui = page._systemUiEpoch, warnings = warning()?.n
     let beat = 0
-    pulse = setTimeout(() => { beat = Date.now() }, WAIT / 2)
+    pulse = setTimeout(() => { beat = Date.now() }, wait / 2)
     timer = setTimeout(function due() {
       const elapsed = Date.now() - start
-      if (elapsed >= 0 && elapsed < WAIT) { timer = setTimeout(due, WAIT - elapsed); return }
-      // 脚本本身被挂起或长时间阻塞，不能把恢复时积压的定时器当作画面停住。
-      if (page._stopViewCheck !== stop || !beat || beat - start > WAIT / 2 + 500 || elapsed < WAIT || elapsed > WAIT + 500 ||
-          page._themeHidden || page._playDisposed || !page._isPlayAccountCurrent() ||
-          JSON.stringify(scope) !== JSON.stringify(page._runSessionScope())) return stop()
+      if (elapsed >= 0 && elapsed < wait) { timer = setTimeout(due, wait - elapsed); return }
+      if (!current() || watching && !open()) return stop()
+      // 系统界面、内存回收和脚本本身停顿都打断计数。
+      if (blocked() || warnings !== warning()?.n || ui !== page._systemUiEpoch || !beat || beat - start > wait / 2 + 500 ||
+          elapsed < wait || elapsed > wait + 500) return next()
       if (!last) return round(true)
       stop()
       recover(page, q, scope, resume)
-    }, WAIT)
+    }, wait)
+    // 进出题沿用双节点快查。首轮有回应后，每三秒只查页面根。
+    const reply = () => { if (page._stopViewCheck === stop && id === generation) next() }
     try {
-      for (const sel of ['.play', '#lookTx']) page.createSelectorQuery().select(sel).boundingClientRect().exec(stop)
-    } catch (_) { stop() } // 查询没发出去，不能据此重开
+      for (const sel of watching ? ['.play'] : ['.play', '#lookTx']) page.createSelectorQuery().select(sel).boundingClientRect().exec(reply)
+    } catch (_) { next() }
   }
   round(false)
 }
