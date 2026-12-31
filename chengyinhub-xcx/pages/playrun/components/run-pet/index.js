@@ -45,7 +45,8 @@ Component({
   properties: { parked: Boolean, storyCard: Boolean, mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
   data: { clearance: '', ball: false, line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, lit: false, names: NAMES },
   observers: {
-    'show, pet, mode, parked': function () { if (this._on) this._build(); },
+    parked() { if (this._on) this._build(); },
+    'show, pet, mode': function () { if (this._on) this._build(); },
     storyCard() { if (this._on) this._build(); },
     run() { if (this._on) this._build(); this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }

@@ -8,6 +8,7 @@
 //     bank  烘好的几张跨页共用（bank.js）：再进来不重烘，手机的图片缓存也不会多记一份
 //     free  离开页面：没导完的不要了，画布缩到 0
 
+const { pending, invalidate } = require('../core/lifetime.js');
 function createBackdrop({ world, page, ground, then, bank }) {
   const done = {}, name = (key) => { const w = wx.getWindowInfo(); return [key, w.windowWidth, w.windowHeight].join('|'); };
   let job = null, gone = false;
@@ -24,7 +25,7 @@ function createBackdrop({ world, page, ground, then, bank }) {
     for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k += 1) s[k] += d[i + k];
     return s.map((v) => Math.round(v / (d.length / 4)));
   };
-  const cancel = () => { if (job) { clearTimeout(job.timer); drop(job); job = null; } };
+  const cancel = () => { if (job) { const old = job; job = null; clearTimeout(old.timer); invalidate(old); drop(old); } };
   const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => { if (!gone) page._skyBind(); }); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
 
   function bake(j, look, weather) {
@@ -48,7 +49,8 @@ function createBackdrop({ world, page, ground, then, bank }) {
       job = null;
       if (path) { const v = done[j.key] = { url: path, top, mid, ink, key: j.key, look, weather: g && g.weather }; if (bank) bank.set(name(j.key), v); put(v); }   // 没导成：留外观底色，下次 sync 再来
     };
-    wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: g ? 0.94 : 0.86, success: (r) => end(r.tempFilePath), fail: () => end('') });
+    const finish = pending(j, r => end(r && r.tempFilePath));
+    wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: g ? 0.94 : 0.86, success: finish, fail: finish });
   }
 
   const me = {

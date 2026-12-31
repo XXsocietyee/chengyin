@@ -13,6 +13,7 @@ const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { readBig } = require('../../core/measure.js');
 const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
+const { pending, invalidate, replaceCanvas } = require('../../core/lifetime.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
 const sound = require('../../core/sound.js'), SOUND = { slam: 'snap', tick: 'snap', leap: 'snap', win: 'done', big: 'done', close: 'done', luck: 'done' };   // 落定一声，加成一条比一条高，赢了响三下；输了不响
@@ -180,6 +181,9 @@ Component({
       check(Math.max(300, this._due - Date.now()));
     },
     _drop() {
+      if (this._retiring) this._retiring();
+      this._retiring = null;
+      invalidate(this);
       if (this._cancelPulse) this._cancelPulse();
       this._resumePulse = this._resumeMount = null;
       this._resumeDress = this._resumeLetters = this._resumeWarm = false;
@@ -213,7 +217,7 @@ Component({
       if (!this._s || this._out) return;
       this._resumeLetters = !!this._hid;
       if (this._hid) return;
-      const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look)) return;
+      const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; invalidate(this); this.setData({ art2: [] }); } if (!k || !letter.has(look)) return;
       const mine = this._pics, next = () => { if (this._pics === mine && this._s && !this._out) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
       try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
       const px = SIZE(this._box.height), end = src => {
@@ -223,7 +227,8 @@ Component({
         if (src) this.setData({ art2: this.data.art2.concat({ k, src, W: d.W, H: d.H, px }) });
         next();
       };
-      try { wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: r => end(r.tempFilePath), fail: () => end('') }); } catch (e) { end(''); }
+      const finish = pending(this, r => { if (r) end(r.tempFilePath); else d.free(); });
+      try { wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: finish, fail: () => finish({ tempFilePath: '' }) }); } catch (e) { finish({ tempFilePath: '' }); }
     },
     onGround() { if (this.data.wait) this.setData({ wait: false }); },
     onLetter(e) { const q = this.data.art2.find(a => a.k === e.currentTarget.dataset.k); if (q && this._pics) this._pics[q.k] = q; },
@@ -303,9 +308,12 @@ Component({
       this._resumeMount = this._resumePulse = null;
       s.bare(); this._clock.free(); this._cv = null;
       if (this._lit) { this._lit.free(); this._lit = null; }
-      this.setData({ cvs: [], flat: false });
+      invalidate(this);
       if (c && (c.width !== 1 || c.height !== 1)) freeCanvas(c);
-      this.fireAct('die-canvas-freed');
+      this._retiring = replaceCanvas(c, next => this.setData({ cvs: [], flat: false }, next), () => {
+        this._retiring = null;
+        this.fireAct('die-canvas-freed');
+      });
     },
     _free() {
       this._resumeOpen = this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);

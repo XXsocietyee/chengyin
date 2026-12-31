@@ -2,6 +2,7 @@
 // 只给开了掷骰的主题；减弱动态、低端机不烘，就停在静的那一张。
 //   sync(key, look, weather)  静的底换了就跟着换；一张一张来，中间让一让
 //   ends({ top, bottom })     Skyline 盖两头的那几片，两头让多少变了重画
+const { pending, invalidate } = require('../core/lifetime.js');
 const { kit: K } = require('./ground.js');
 const M = require('../components/story-air/model.js');
 const { bands } = require('../components/story-veil/model.js');
@@ -29,13 +30,16 @@ function createAir({ world, page, sky = () => false, bank }) {
   const env = () => { const w = wx.getWindowInfo(); return { W: w.windowWidth, H: w.windowHeight }; };
   const canvas = (w, h) => { const c = K.canvasOf(w, h); mine.push(c); return c; };
   const drop = (c) => { K.drop(c); mine = mine.filter((x) => x !== c); };
+  const saves = {};
   const save = (c, jpg, keep) => new Promise((ok, no) => {
     const id = job;
-    wx.canvasToTempFilePath({ canvas: c, fileType: jpg ? 'jpg' : 'png', quality: 0.94, success: (r) => {
+    const finish = pending(saves, r => {
       if (id !== job) { no(new Error('换了')); return; }
+      if (!r || !r.tempFilePath) { drop(c); no(r); return; }
       if (!keep) drop(c);
       ok(r.tempFilePath);
-    }, fail: (e) => { if (id === job) drop(c); no(e); } });
+    });
+    wx.canvasToTempFilePath({ canvas: c, fileType: jpg ? 'jpg' : 'png', quality: 0.94, success: finish, fail: finish });
   });
   const rest = () => new Promise((ok) => { timer = setTimeout(ok, GAP); });
 
@@ -141,7 +145,7 @@ function createAir({ world, page, sky = () => false, bank }) {
   }
 
   const put = (air) => { page._diceSet({ air }); };
-  function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; used = null; }
+  function clear() { job += 1; invalidate(saves); clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; used = null; }
   function off() { clear(); key = ''; if (page && page.data.dice.air) put(null); }
 
   /** 盖两头的那几片（Skyline 没有渐变遮罩）：从会动的那几条上剪下来，越往里越透，和 story-veil 那几条同一套深浅 */

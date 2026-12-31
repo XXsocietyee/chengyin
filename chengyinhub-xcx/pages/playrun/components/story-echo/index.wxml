@@ -15,5 +15,5 @@
       <view class="ec__p" wx:for="{{item.after}}" wx:for-item="t" wx:key="k">{{t.t}}</view>
     </block>
   </view>
-  <canvas class="ec__cv" wx:if="{{busy}}" type="2d" aria-hidden="true"></canvas>
+  <canvas class="ec__cv" wx:if="{{primed}}" type="2d" aria-hidden="true"></canvas>
 </view>

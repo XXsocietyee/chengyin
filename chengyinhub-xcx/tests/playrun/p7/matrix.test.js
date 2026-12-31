@@ -8,6 +8,23 @@ const { KITS: extra } = require('../v-1/kits')
 // 真实 WXML 的节点身份。即便组件 catch 了绘制异常，违规记录也会保留。
 function instrument(p, reverse) {
   const bad = [], shots = [], nodes = [], times = {}
+  const pictures = []
+  const offscreen = wx.createOffscreenCanvas
+  if (reverse) wx.createOffscreenCanvas = opts => {
+    const cv = offscreen(opts), make = cv.createImage
+    cv.createImage = () => {
+      const im = make()
+      return new Proxy(im, { set(o, k, v) {
+        if (k === 'src' && v) {
+          const ready = o.onload
+          pictures.push(ready)
+          setTimeout(ready, 110 - (pictures.length % 5) * 20)
+        } else o[k] = v
+        return true
+      } })
+    }
+    return cv
+  }
   const query = p.env.query
   p.env.query = owner => {
     const q = query(owner), exec = q.exec
@@ -56,7 +73,7 @@ function instrument(p, reverse) {
       set(patch, cb)
     }
   }
-  return { bad, shots, nodes, times }
+  return { bad, shots, nodes, times, pictures }
 }
 
 async function until(p, check, max, label) {
@@ -129,7 +146,7 @@ for (const look of ALL) for (const name of Object.keys(KITS)) for (const reverse
   test([look, name, reverse ? '迟到' : '正常'].join(' '), async t => {
     const p = phone(reverse ? 29 : 16)
     t.after(p.free)
-    const { shots, nodes, times, bad } = instrument(p, reverse)
+    const { shots, nodes, times, bad, pictures } = instrument(p, reverse)
     p.open(name, FROM, look, { modern: true })
     await p.go(4300)
     const kid = p.kid()
@@ -153,6 +170,8 @@ for (const look of ALL) for (const name of Object.keys(KITS)) for (const reverse
     await until(p, () => p.done && !p.s.data.on, 10000, '继续回故事')
     assert.ok(shots.length && p.done.image)
     p.s.detach()
+    if (name === 'image' && reverse) assert.ok(pictures.length >= 4)
+    pictures.reverse().forEach(ready => ready())
     for (const o of shots.reverse()) { o.fail(); o.success({ tempFilePath: 'late.png' }) }
     await p.go(500)
     assert.deepEqual(bad, [])

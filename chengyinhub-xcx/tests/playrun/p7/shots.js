@@ -19,13 +19,19 @@ async function run() {
     for (const w of [366, 320, 430]) {
       const q = await page(b, { name: 'image', look, w, h: 814, more: { entry: true, kit: { options } } })
       const shot = phase => q.p.screenshot({ path: 'p7-shots/' + [look, w, phase].join('-') + '.jpg', quality: 90 })
-      await q.p.evaluate(() => P.s.setProps({ modern: true }))
-      await q.p.waitForFunction(() => P.kid()?.data.rows.length === 4 && P.s.data.pets)
+      await q.p.evaluate(() => {
+        P.s.setProps({ modern: true })
+        // 独立挂题壳时缺了故事宿主。透明题壳下方用该题实际收到的主题底色。
+        const bg = getComputedStyle(document.querySelector('.qs')).getPropertyValue('--pr-bg')
+        if (!bg) throw Error('题壳缺少主题底色')
+        document.getElementById('phone').style.backgroundColor = bg
+      })
+      await q.p.waitForFunction(() => P.kid()?.data.rows.length === 4 && P.s.data.pets && P.kid()?.r?.m.g.ph === 'play')
       await q.p.waitForTimeout(1700)
       assert.ok(await q.p.evaluate(() => !!P.kid().st.gl))
       await shot('play')
       await q.p.evaluate(() => P.kid().onPick({ currentTarget: { dataset: { i: 2 } } }))
-      await q.p.waitForFunction(() => P.s.data.go)
+      await q.p.waitForFunction(() => P.s.data.go && !P.s.data.goWait && !P.s._moving())
       await q.p.evaluate(() => P.s.onGo())
       await q.p.waitForFunction(() => P.acts.length)
       await q.p.evaluate(() => P.judge())

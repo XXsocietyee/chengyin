@@ -7,6 +7,7 @@ const { hpName } = require('../../core/hp.js');
 const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
 const { canvasClock } = require('../../core/clock.js');
+const { invalidate, pending, afterFrames, beats } = require('../../core/lifetime.js');
 const { moveScale, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 
@@ -65,7 +66,15 @@ Component({
       };
       this._ck = hold(both); return this._ck;
     },
-    _drop() { if (this._fast) this._fast.free(); freeCanvas(this._cv); this._cv = this._fast = null; },
+    _drop() {
+      if (this._retiring) this._retiring();
+      this._retiring = null;
+      invalidate(this);
+      this._try = (this._try || 0) + 1;
+      if (this._fast) this._fast.free();
+      freeCanvas(this._cv);
+      this._cv = this._fast = null;
+    },
     _out() {
       const px = v => Math.round(v * this._s * 100) / 100;
       return {
@@ -88,16 +97,26 @@ Component({
         },
         feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
         open: (b, cb) => this._open({ x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) }, b, cb),
-        close: () => { this._drop(); this._try = 0; if (this._on) this.setData({ box: null }); }
+        close: () => {
+          const cv = this._cv;
+          this._drop();
+          if (this._on) this._retiring = afterFrames(beats, cv, 2, () => {
+            this._retiring = null;
+            this.setData({ box: null });
+          });
+        }
       };
     },
     _open(box, b, cb) {
+      if (this._retiring) this._retiring();
+      this._retiring = null;
+      invalidate(this);
       const no = this._try = (this._try || 0) + 1, dpr = moveScale(box.w, box.h);
       const use = cv => { cv.width = Math.floor(box.w * dpr); cv.height = Math.floor(box.h * dpr); if (cv !== this._cv) this._fast = canvasClock(cv); this._cv = cv; cb({ ctx: cv.getContext('2d'), px: this._s * dpr }); };
       this.setData({ box }, () => {
         if (!this._on || no !== this._try) return;
         if (this._cv) return use(this._cv);
-        this.createSelectorQuery().select('#rf-cv').fields({ node: true }).exec(r => { if (!this._on || no !== this._try) return; const cv = r && r[0] && r[0].node; if (cv) use(cv); else cb(null); });
+        this.createSelectorQuery().select('#rf-cv').fields({ node: true }).exec(pending(this, r => { if (!r || !this._on || no !== this._try) return; const cv = r && r[0] && r[0].node; if (cv) use(cv); else cb(null); }));
       });
     }
   }

@@ -17,6 +17,7 @@
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
 const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
+const { pending, invalidate, replaceCanvas } = require('../../utils/canvas-lifetime.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext, stillScale } = require('./lib/core/canvas.js');
 const { faces, contents, late, routeCard } = require('./lib/model.js');
 const { createPics, shows, wants } = require('./pics.js');
@@ -165,7 +166,7 @@ Component({
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
       const plain = flat === 'plain' && !none ? [trips[0].route, trips[0].date, trips[0].serial].filter(Boolean).join('\n') || this._say(job, job.book.view()) : '';
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !flat && !none && !!BOOKS[this.data.look] && !at, ready: !!plain, plain, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: plain && !wait && !seen ? BACK : '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none || this._job !== job) return; if (plain) { job.set = true; this._shown(job); return; } if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job).catch(() => this._fallback(job)); });
+      this.setData({ on: true, switching: false, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !flat && !none && !!BOOKS[this.data.look] && !at, ready: !!plain, plain, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: plain && !wait && !seen ? BACK : '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none || this._job !== job) return; if (plain) { job.set = true; this._shown(job); return; } if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job).catch(() => this._fallback(job)); });
       this._watch(job);
     },
     // 显卡不再回帧时，画布自己的时钟也停了。只等本次可见的第一帧。
@@ -183,11 +184,7 @@ Component({
     },
     // 节点查询可能晚于拆卸或换书，旧回调不能把旧画布写回组件。
     _canvas(job, id) {
-      const host = this;
-      return pickCanvas({
-        createSelectorQuery: () => host.createSelectorQuery(),
-        set _canvasNode(node) { if (host._job === job) host._canvasNode = node; },
-      }, id);
+      return pickCanvas(this, id, null, job);
     },
     async _mount(job, retry = true) {
       if (job.rest) await job.rest;
@@ -198,13 +195,21 @@ Component({
         // 场景初始化失败，平页会申请另一块画布，先还掉这块。
         if (job.hold) job.hold.off();
         if (job.sceneBook) job.sceneBook.off();
+        const cv = job.glCanvas;
         if (job.glCanvas) {
           job.clock.free();
           job.clock = canvasClock(null);
           releaseScreen([job.glCanvas], job.gl);
           job.hold = job.sceneBook = job.gl = job.glCanvas = this._canvasNode = null;
         }
-        this.setData({ scene: false }, () => { if (this._job === job) this._mount(job).catch(() => this._fallback(job)); }); // 画不出来就用翻页那一套
+        const flat = () => {
+          job.retiring = null;
+          if (this._job === job) this.setData({ scene: false, switching: false }, () => {
+            if (this._job === job) this._mount(job).catch(() => this._fallback(job));
+          });
+        };
+        if (cv) job.retiring = replaceCanvas(cv, next => this.setData({ switching: true }, next), flat);
+        else flat();
         return;
       }
       // 失败的显卡可能连翻页画布也不回帧。用平页本身的时钟画章、翻页。
@@ -432,11 +437,11 @@ Component({
         c = poster(flatPen, ticket, Math.round(sw), Math.round(sh), Math.min(job.dpr, 2, stillScale(sw, sh)), this.data.look === 'stardust' ? wall : undefined);
         if (!await wait(job, 1) || this._job !== job) return;
         const path = await new Promise((f) => {
-          job.cancelPoster = () => f('');
-          wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: .92, success: (r) => f(r.tempFilePath), fail: job.cancelPoster });
+          const finish = pending(job, r => f(r && r.tempFilePath || ''));
+          wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: .92, success: finish, fail: finish });
         });
         if (path && this._job === job) job.poster = { path, title: ticket.title, tone: tone(flatPen, ticket.image, slot(sw, sh)) };
-      } catch (e) { /* 照旧换过去 */ } finally { job.cancelPoster = null; if (c) freeCanvas(c); }
+      } catch (e) { /* 照旧换过去 */ } finally { if (c) freeCanvas(c); }
     },
     // 这一局的宠物贴纸。没下来就不贴，不多等；走到一半的那本没有盖章那一页，不贴
     async _pet(job, assets) {
@@ -883,7 +888,8 @@ Component({
       this._job = this._canvasNode = this._key = null;
       job.closed = true;
       clearTimeout(job.first);
-      if (job.cancelPoster) job.cancelPoster();
+      if (job.retiring) job.retiring();
+      invalidate(job);
       resume(job);
       if (job.coming) job.coming.free();
       job.clock.free();

@@ -5,6 +5,7 @@ const ink = require('./ink.js');
 const model = require('./model.js');
 const press = require('./press.js');
 
+const { pending, invalidate } = require('../../core/lifetime.js');
 Component({
   behaviors: [base],
   properties: {
@@ -39,6 +40,7 @@ Component({
       const rows = m.said.map((s, k) => ({ k, text: s.text, after: (s.after || []).map((t, i) => ({ k: i, t })), h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
       const face = press.get(model.dotKey(m, o));   // 画过的一出来就是它；没画过先空着，画不出来才是素圆
       this.setData({ m, lk, pl: pal, rows, dot: face ? face.src : '', bare: false, busy: false, noPic: false }, () => {
+        if (!this._up || this._turn !== turn) return;
         this._mark(m, { look: lk, pal }, turn);
         if (!m.said.length) { this._done(m); return; }
         this._write(m, { look: lk, pal, font: p.font }, turn);
@@ -55,8 +57,8 @@ Component({
         dot.paint(g, { look: o.look, ink: skin(o.look, o.pal).ink, misses: m.misses, clean: m.clean, scale: k });
       }) : null)).then((v) => {
         if (v) press.put(key, v);
-        this._free();   // 换了一轮也先还：下一张还没轮到画
         if (!alive()) return;
+        this._free();
         if (v) this.setData({ busy: false, dot: v.src, bare: false }); else this.setData({ busy: false, bare: true });
       });
     },
@@ -72,7 +74,7 @@ Component({
           if (hit) { this._place(i, hit); next(i + 1); return; }
           press.turn(() => (alive() ? this._draw(i, s, opt) : null)).then((v) => {
             if (v) press.put(key, v);
-            if (!alive()) { this._free(); return; }
+            if (!alive()) return;
             if (v) this._place(i, v); else { this._free(); this.setData({ busy: false }); }
             next(i + 1);
           });
@@ -80,22 +82,28 @@ Component({
         next(0);
       });
     },
-    _place(i, v) { this.setData({ busy: false, ['rows[' + i + '].img']: v.src, ['rows[' + i + '].w']: v.w, ['rows[' + i + '].ih']: v.h, ['rows[' + i + '].h']: v.h - ink.PAD * 2 }); this._free(); },
+    _place(i, v) { this._free(); this.setData({ busy: false, ['rows[' + i + '].img']: v.src, ['rows[' + i + '].w']: v.w, ['rows[' + i + '].ih']: v.h, ['rows[' + i + '].h']: v.h - ink.PAD * 2 }); },
     _dpr() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return Math.max(1, Math.min(Number(w.pixelRatio) || 2, 3)); },
     /* 临时放一张画布，画完存成图。z = { w, h, k 放大几倍 } */
     _shot(z, paint) {
       return new Promise((ok) => {
-        this.setData({ busy: true }, () => {
-          this.createSelectorQuery().select('.ec__cv').fields({ node: true }).exec((res) => {
-            const cv = res && res[0] && res[0].node;
-            if (!cv || !this._up) { ok(null); return; }
-            this._cv = cv;
+        const turn = this._turn;
+        const draw = pending(this, res => {
+          const cv = res && res[0] && res[0].node;
+          if (!cv || !this._up || turn !== this._turn) return ok(null);
+          this._cv = cv;
+          const finish = pending(this, r => ok(r && r.tempFilePath ? { src: r.tempFilePath, w: z.w, h: z.h } : null));
+          try {
             const g = cv.getContext('2d');
             if (typeof z === 'function') z = z(g);
             cv.width = Math.floor(z.w * z.k); cv.height = Math.floor(z.h * z.k);
             paint(g, z.k);
-            wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: (r) => ok({ src: r.tempFilePath, w: z.w, h: z.h }), fail: () => ok(null) }, this);
-          });
+            wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: finish, fail: finish }, this);
+          } catch (_) { finish(); }
+        });
+        this.setData({ busy: true, primed: true }, () => {
+          if (this._up && turn === this._turn) this.createSelectorQuery().select('.ec__cv').fields({ node: true }).exec(draw);
+          else draw();
         });
       });
     },
@@ -110,7 +118,7 @@ Component({
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
     /** 整块的顶边、写的那句的位置，屏幕坐标。画好了就从那张图往里收 PAD：图四边的负边距会把外面那一行也撑高，量行不准 */
     where() { return Promise.all([this._box('.ec'), this._box('.ec__ink'), this._box('.ec__img')]).then(([box, row, img]) => (box && row ? { top: box.top, x: row.left, y: img && img.height > 0 ? img.top + ink.PAD : row.top, w: row.width, drawn: !!(img && img.height > 0) } : null)); },
-    _free() { if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
+    _free() { invalidate(this); if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
     /* 图丢了（临时文件被清）：这一句先显示普通文字，再补画一次 */
     lost(e) {
       const i = Number(e.currentTarget.dataset.i), m = this.data.m, s = m && m.said[i], row = this.data.rows[i];
@@ -123,7 +131,7 @@ Component({
         const o = { look: this.data.lk, pal: model.palOf(p.pal), font: p.font, width: Math.max(120, (r && r.width) || 317) };
         press.drop(model.inkKey(s, o));
         return press.turn(() => (this._up && this._turn === turn ? this._draw(i, s, o) : null)).then((v) => {
-          if (!this._up || this._turn !== turn) { this._free(); return; }
+          if (!this._up || this._turn !== turn) return;
           if (v) { press.put(model.inkKey(s, o), v); this._place(i, v); } else { this._free(); this.setData({ busy: false }); }
         });
       });
