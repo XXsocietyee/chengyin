@@ -22,6 +22,11 @@ async function upgrade(root, count) {
     old.loadData(true)
     await w.until(() => old.data.total === 8 && !old.data.loading, 'master局')
     if (old.data.storyIntro.show) old.startStoryIntro()
+    if (count < 8) {
+      await w.until(() => old.data.chapterGate.show || old.data.chapterFull && old.data.chapterParas.length, 'master章节')
+      if (old.data.chapterGate.show) old.continueChapterGate()
+      await w.until(() => !old.data.chapterGate.show && old.data.chapterFull && old.data.chapterParas.length, 'master正文')
+    }
     await sleep(700)
     before = copy(old.data)
     assert.equal(before.doneCount, count)
@@ -36,6 +41,7 @@ async function upgrade(root, count) {
     await now.until(() => !now.page.data.loading && now.page.data.total === 8, '分支重入')
     await sleep(700)
     const d = copy(now.page.data)
+    assert.ok(!before.chapterGate.show && !d.chapterGate.show, '两侧均已进入正文或结局')
     assert.equal(d.doneCount, before.doneCount)
     assert.equal(d.allDone, before.allDone)
     assert.equal(d.nextNode?.nodeId, before.nextNode?.nodeId)

@@ -148,6 +148,11 @@ async function main() {
             buffers.push(buffer)
             const visible = (await page.locator('body').innerText()).trim()
             if (/undefined|NaN/.test(visible)) errors.push([name, width, version, '字段缺失'])
+            if (name === 'old-0' || name === 'old-2') {
+              const reading = await page.locator('.chfull').evaluateAll(items => items.some(el =>
+                !el.classList.contains('is-gated') && el.checkVisibility({ opacityProperty: true }) && el.innerText.includes('开头')))
+              if (!reading) errors.push([name, width, version, '旧局正文未显现'])
+            }
             if (name === 'dialogue' && (await page.locator('.play-loading').count() || !visible.includes('准备好了吗'))) errors.push([name, width, version, '对白未就绪'])
             if (!visible) errors.push([name, width, version, '没有正文'])
           }
