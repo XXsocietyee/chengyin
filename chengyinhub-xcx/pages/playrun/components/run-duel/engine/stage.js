@@ -16,20 +16,22 @@ function createStage({ canvas: initial, ...o }) {
   let seen0 = !from, wiped = false, gone = null, parts3 = [[], []], lensAt = { x: 0, y: 0, z: 1, up: 0 };   // gone：按了返回，正在缩回去
   /* film: {pick, manifest, base}：没有 WebGL、出错、丢了、太慢，换成预先画好的那颗。没给就还是平面的两颗 */
   const pick = o.film && o.film.pick || null, drawn = () => !!pick && pick.kind === 'film'; let bad = false, spot = null; if (pick) pick.hear(() => { bad = true; });
-  /* 整屏放得下就从头到尾用同一块，一次都不换：换大小那一下手机上会闪。tight：整屏放不下，盖一段才更清楚。low1：现在只盖着下面那一段；turning：框正在换，还没换好 */
-  const part = Math.round(H * LOW), tight = !!o.crop && fitScale(W, part, o.dpr) > fitScale(W, H, o.dpr) + 0.01; let low1 = false, turning = false, dark = 0;
+  // 首掷先从上方落下，长屏也要留出落点。只裁顶端安全区，出手后不再反复重建缓冲。
+  const opening = kind === 'first' && !from && H <= 1024 && !!o.crop && fitScale(W, H, o.dpr) >= Math.min(o.dpr, 2);
+  const part = Math.round(opening ? H - 96 : H * LOW), tight = opening || !!o.crop && fitScale(W, part, o.dpr) > fitScale(W, H, o.dpr) + 0.01; let low1 = false, turning = false, dark = 0;
   /* 框先换，换好的那一拍里画布跟着改大小、马上画新的一格 */
   const crop = on => { const s = scene, h = on ? part : H; turning = true; o.crop(H - h, h, () => { if (off || scene !== s) return; turning = false; low1 = on; s.crop(h); s.draw(); }); };
   /* 一下都不许切掉：骰子出了这一段、输赢的光（整屏）、往正文里缩，都换回整屏；轮到你扔、停稳了再收回来 */
   const fit = () => {
-    if (!tight || turning || !scene.gl) return; const p = die.at(), s = flow.st, out = seenDie && p.y - p.r < H - Math.round(H * LOW) + EDGE;
+    if (!tight || turning || !scene.gl) return; const p = die.at(), s = flow.st, out = seenDie && p.y - p.r < H - part + EDGE;
     const whole = !!win || gone || out || !still && /^(net|roll)$/.test(s) && flow.asking !== 'accept' || s === 'done' || clock.now() < dark, calm = !seenDie || (/^(wait|sum|ask)$/.test(s) && !flow.held && die.state !== 'back');
-    if (low1 ? whole : !whole && calm) crop(!low1);
+    if (low1 ? whole : !opening && !whole && calm) crop(!low1);
   };
   const open = canvas => {
     if (low1 || turning) { low1 = turning = false; o.crop(0, H, () => {}); }
-    const q = { canvas, W, H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => (pick ? pick.lost() : swap(null)) };
+    const q = { canvas, W, H, initialHeight: opening ? part : H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => (pick ? pick.lost() : swap(null)) };
     scene = canvas && drawn() ? createFlat(Object.assign(q, { film: o.film })) : parts.createScene(q); view = scene.view;
+    if (opening && scene.gl) crop(true);
     if (pick && !scene.film && pick.watch(scene) === 'gl' && plain()) pick.none();
   };
   /* 画不了、或者数字写不出来（纸本的字自带，不怕）：换成平面的两颗，数字由普通文字写 */
