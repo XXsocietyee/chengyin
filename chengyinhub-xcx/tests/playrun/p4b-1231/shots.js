@@ -192,6 +192,13 @@ async function take(browser, name, w, reduced) {
       assert.equal(await p.locator('.ds__alt').count(), 0)
       await shot(reduced ? 'torn-still' : 'torn')
     }
+    if (name === 'bingo') {
+      const title = await p.locator('.bg--full .gk__t').boundingBox()
+      const back = await p.locator('.st__back').boundingBox()
+      assert.equal(await p.locator('.bg--full .gres__t').count(), 1)
+      assert.ok(title && back && (title.y >= back.y + back.height || title.x >= back.x + back.width),
+        JSON.stringify({ title, back }))
+    }
     if (name === 'classify') {
       const count = () => p.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
       for (const i of [0, 1, 2, 0]) {

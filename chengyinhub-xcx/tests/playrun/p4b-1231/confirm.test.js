@@ -56,3 +56,15 @@ test('指认整屏安卓 Skyline 的线索、确认、结论不在固定台面�
     assert.match(css.slice(css.indexOf(part)).split('}')[0], /position:\s*absolute/)
   }
 })
+
+test('九宫格连线结果上移到返回行时，标题起点仍在返回键右边', () => {
+  const css = read('playkit-bingo/index.wxss')
+  const nav = read('../style/cy-back.wxss')
+  const px = (s, re) => Number(s.match(re)?.[1] || 0)
+  const right = px(nav, /\.cyb--full\.cyb--at\s*\{\s*left:\s*([\d.]+)rpx/) + px(nav, /\.cyb\s*\{[^}]*?width:\s*(\d+)rpx/)
+  assert.ok(right > 0)
+  const inset = px(css, /\.gk\.bg--full\s*\{[^}]*padding:\s*var\([^)]+\) (\d+)rpx/)
+  const extra = px(css, /\.bg--full\.bg--reward \.gk__t\s*\{\s*margin-left:\s*(\d+)rpx/)
+  assert.ok(inset + extra > right, '标题起点 ' + (inset + extra) + 'rpx，返回键右边 ' + right + 'rpx')
+  assert.match(read('playkit-bingo/index.wxml'), /gk {{full && gres \? 'bg--reward' : ''}}/)
+})
