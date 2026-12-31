@@ -40,6 +40,24 @@ test('故事回声换行时作废查询，不画旧行也不堵导出队列', as
   assert.ok(!await result)
 })
 
+test('回声连画两张，第二张接住同一节点，末张释放两拍后才撤', async t => {
+  const { p, c, query } = host(t, 'story-echo')
+  const cv = wx.createOffscreenCanvas({})
+  for (let i = 0; i < 2; i++) {
+    const result = c._shot({ w: 100, h: 100, k: 1 }, () => {})
+    query.shift()([{ node: cv }])
+    await p.go(60)
+    assert.ok(await result)
+    assert.ok(c.data.primed)
+    c._free()
+    assert.equal(cv.width, 0)
+    await p.go(16)
+    assert.ok(c.data.primed)
+  }
+  await p.go(32)
+  assert.equal(c.data.primed, false)
+})
+
 test('骰子先释放再通知地图，空节点至少两帧后才拆', async t => {
   const { c, p } = host(t, 'run-duel')
   const cv = c._cv = wx.createOffscreenCanvas({})

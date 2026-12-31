@@ -92,7 +92,13 @@ Component({
       const dice = !!(p.run && p.run.enabled) || !!d.dice;   // 开没开掷骰只在这里认一次，题跟着。开了的主题也有不归掷骰局的题，看 d.dice
       if (!this._f) this._measure(dice); else if (dice !== this._by) { this._by = dice; if (this._mid) { this._f = Object.assign({}, this._f, { rowTop: this._f.rowTop + (dice ? L.ROW : -L.ROW) }); this._pre({ f: this._f }); } }   // 量的时候按哪种量的记在 _by；不和 data.dice 比，题没开时 data 还是旧的
       const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
-      if (this._back) { if (!show) return; this._gone(); }          // 正往回收，又点开了
+      // 刚按返回就再打开，等旧题真正拆完。相同 kind 不能复用已经归还画笔的组件。
+      if (show && (this._back || this._closing || this._reopen)) {
+        this._reopen = true;
+        if (this._back) this._gone();
+        return;
+      }
+      if (this._back) return;
       const lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run, dice });
       this._home = d.home || null;
@@ -147,6 +153,9 @@ Component({
             this._closing = null;
             if (this._ready) this._flush();
           });
+          // 只延后撤节点。无图或减弱动态仍在点继续这一拍把完成回执交回故事。
+          if (v.ph === 'done') this._doneKey = this._key;
+          m.drain().forEach(x => this._do(x));
           return;
         }
       }
@@ -254,11 +263,19 @@ Component({
     _poke() { this._tries = 0; if (this._offs.press) { this._off('press'); this.setData({ press: '' }); } this._hand = true; const n = this._nudge; if (n && this._calm) { n.pause(); n.start(this._calm); } },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
-      if (!v.open) { this._up = this._drawn = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._due());
+      if (!v.open) {
+        this._up = this._drawn = this._hand = false;
+        if (this._reopen) this._later('reopen', 16, () => { this._reopen = false; this.sync(); });
+      } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._due());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w + (this.data.modern && v.kind === 'spell' ? ':' + v.data.pool.length : '') : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
-      if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
+      if (was === v.ph) {
+        if (v.ph === 'read' && this._said !== v.reply) this._read(v);
+        // 保护期已到、读回复期间才拿到成品。只补图，不重发 read 或重演奖励。
+        else if (v.ph === 'read' && v.image && !this._readImage) this._read(v, true);
+        return;
+      }
       if (v.ph === 'enter') this._enter();
       // 匾合好要等几秒，宠物从判对这一拍就入场。直接进回看的题不演。
       if (v.ph === 'right' && this.data.modern && v.kind === 'spell' && !v.instant && !v.over) {
@@ -393,8 +410,12 @@ Component({
     _gone() { if (!this._back) return; this._back = false; this.fireAct('gone'); this._m.close(this._clk.now()); this._flush(); },
 
     /* ---------- 答对以后 ---------- */
-    _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
+    _read(v, late) {
+      const turn = this._readTurn = (this._readTurn || 0) + 1;
+      this._readImage = !!v.image;
+      const paras = this.data.reply.length; this._said = v.reply;
+      if (!late) this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null));
+      this._stand = null; const t0 = this._clk.now();
       const buddy = this.data.q.modern && v.kind !== 'story' && !v.over && this.selectComponent('.qs__pet');
       const reserve = buddy && !(buddy.tucked && buddy.tucked());
       const lay = (th, ps) => {
@@ -415,7 +436,7 @@ Component({
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
       const ask = (n) => this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => {
-        if (!this._ready || this._ph !== 'read') return;
+        if (!this._ready || this._ph !== 'read' || this._readTurn !== turn) return;
         if (!a || !a.length) { if (n) this._later('lay', 16, () => ask(n - 1)); else lay(0); return; }
         const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);
       }).exec();

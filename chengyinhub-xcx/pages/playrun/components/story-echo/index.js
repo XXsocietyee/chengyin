@@ -5,7 +5,7 @@ const ink = require('./ink.js');
 const model = require('./model.js');
 const press = require('./press.js');
 
-const { pending, invalidate } = require('../../core/lifetime.js');
+const { pending, invalidate, beats, afterFrames } = require('../../core/lifetime.js');
 Component({
   behaviors: [base],
   properties: {
@@ -13,7 +13,7 @@ Component({
     font: { type: String, value: '' },   // 手写字体名；页面确认字体装好了再传，没装好传空
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', pl: 'default', rows: [], dot: '', bare: false, busy: false, noPic: false },
+  data: { m: null, lk: 'stardust', pl: 'default', rows: [], dot: '', bare: false, busy: false, primed: false, noPic: false },
   observers: {
     'show, look, pal, font, data': function () { this._sync(); },
   },
@@ -57,7 +57,7 @@ Component({
         dot.paint(g, { look: o.look, ink: skin(o.look, o.pal).ink, misses: m.misses, clean: m.clean, scale: k });
       }) : null)).then((v) => {
         if (v) press.put(key, v);
-        if (!alive()) return;
+        if (!alive()) { if (this._turn === turn) this._free(); return; }
         this._free();
         if (v) this.setData({ busy: false, dot: v.src, bare: false }); else this.setData({ busy: false, bare: true });
       });
@@ -86,6 +86,7 @@ Component({
     _dpr() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return Math.max(1, Math.min(Number(w.pixelRatio) || 2, 3)); },
     /* 临时放一张画布，画完存成图。z = { w, h, k 放大几倍 } */
     _shot(z, paint) {
+      if (this._retiring) { this._retiring(); this._retiring = null; }
       return new Promise((ok) => {
         const turn = this._turn;
         const draw = pending(this, res => {
@@ -118,7 +119,17 @@ Component({
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
     /** 整块的顶边、写的那句的位置，屏幕坐标。画好了就从那张图往里收 PAD：图四边的负边距会把外面那一行也撑高，量行不准 */
     where() { return Promise.all([this._box('.ec'), this._box('.ec__ink'), this._box('.ec__img')]).then(([box, row, img]) => (box && row ? { top: box.top, x: row.left, y: img && img.height > 0 ? img.top + ink.PAD : row.top, w: row.width, drawn: !!(img && img.height > 0) } : null)); },
-    _free() { invalidate(this); if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
+    _free() {
+      invalidate(this);
+      if (this._retiring) { this._retiring(); this._retiring = null; }
+      const cv = this._cv;
+      if (cv) { cv.width = cv.height = 0; this._cv = null; }
+      // 同一批的下一句可以接着用这个节点，最后一张导出后才撤。
+      if (this._up && this.data.primed) this._retiring = afterFrames(beats, cv, 2, () => {
+        this._retiring = null;
+        if (this._up) this.setData({ primed: false });
+      });
+    },
     /* 图丢了（临时文件被清）：这一句先显示普通文字，再补画一次 */
     lost(e) {
       const i = Number(e.currentTarget.dataset.i), m = this.data.m, s = m && m.said[i], row = this.data.rows[i];

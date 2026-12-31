@@ -45,7 +45,13 @@ async function run() {
         assert.deepEqual(q.bad, [])
       } catch (error) {
         errors.push(error)
-        console.error(look, w, error.message, q.bad)
+        console.error(look, w, error.stack, q.bad)
+        console.error(await q.p.evaluate(() => ({
+          phase: P.s._ph, moving: P.s._moving(), ready: P.s.data.st.ready,
+          img: !!P.s.data.img, hold: P.s.data.img?.hold, pet: P.s.data.pets,
+          go: !!P.s.data.go, wait: P.s.data.goWait, acts: P.acts.length,
+          child: P.kid()?.r?.m.g.ph, done: !!P.done
+        })))
         await shot('failed')
       } finally { await q.close() }
       for (const phase of ['play', 'ready']) {
@@ -54,12 +60,13 @@ async function run() {
       }
     }
     // 同一批截图的预览也保存在任务日志里，便于没有 ZIP 读取器的客户端复核。
-    if (errors.length) throw new AggregateError(errors, look)
     const preview = await b.newPage({ viewport: { width: 1116, height: 1628 } })
     await preview.setContent('<style>body{margin:0}img{vertical-align:top}</style>' +
-      [0, 2, 4, 1, 3, 5].map(i => '<img src="data:image/jpeg;base64,' + images[i] + '">').join(''))
+      [0, 2, 4, 1, 3, 5].map(i => images[i] ? '<img src="data:image/jpeg;base64,' + images[i] + '">' :
+        '<div style="display:inline-block;vertical-align:top;height:814px;width:' + [366, 320, 430][i >> 1] + 'px">未到达截图步骤</div>').join(''))
     const jpg = await preview.screenshot({ type: 'jpeg', quality: 76 })
     for (const chunk of jpg.toString('base64').match(/.{1,4096}/g)) console.log('P7JPG ' + chunk)
+    if (errors.length) throw new AggregateError(errors, look)
   } finally { await b.close() }
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })
