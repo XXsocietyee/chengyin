@@ -142,7 +142,7 @@ async function run() {
   const browser = await launch()
   const failures = []
   try {
-    for (const w of [366, 320, 430]) {
+    for (const w of [366, 320, 430]) for (const reduced of [false, true]) {
       const v = await openPage(browser, { w, h: 814, scale: 1, mounts: { '/play': html, '/fs': '/' } })
       const page = v.page
       try {
@@ -152,29 +152,30 @@ async function run() {
           await route.fallback()
         })
         await page.goto(SITE + '/play')
-        for (const name of groups[group]) for (const reduced of [false, true]) {
+        for (const name of groups[group]) {
           const scene = name + (reduced ? '-still' : '')
           try {
             const cfg = { scene, w, h: 814, look: 'stardust', pal: 'default', reduced }
             if (name === 'pricepair') {
-              // SHOT.to 会等所有图解码。只推进时钟，拍完未解码的首帧再放行请求。
+              // open 内部首帧就等图片。并行观察挂载，在同一帧量取解码前后的按钮。
               let release, before
               pending = new Promise(resolve => { release = resolve })
               const pictures = page.locator('.pp__img img')
+              await page.evaluate(cfg => { window.opening = SHOT.open(cfg) }, cfg)
               try {
-                await page.evaluate(async cfg => {
-                  await SHOT.open(cfg)
-                  await SHOT.live.step({ wait: 2400 })
-                  await document.fonts.ready
-                }, cfg)
+                await pictures.nth(1).waitFor({ state: 'attached' })
+                await page.evaluate(async () => { await document.fonts.ready })
                 await new Promise(resolve => setTimeout(resolve, 800))
                 assert.deepEqual(await pictures.evaluateAll(els => els.map(im => im.complete)), [false, false])
                 before = await page.locator('.pp__go').boundingBox()
                 await page.screenshot({ path: path.join(out, scene + '-' + w + '-loading.png') })
-              } finally { release() }
-              await page.evaluate(() => SHOT.run(0))
+              } finally {
+                release()
+                await page.evaluate(() => window.opening)
+              }
               await pictures.evaluateAll(els => Promise.all(els.map(im => im.decode())))
               assert.deepEqual(await page.locator('.pp__go').boundingBox(), before)
+              await page.evaluate(() => SHOT.to(2400))
             } else await page.evaluate(async cfg => { await SHOT.open(cfg); await SHOT.to(2400) }, cfg)
             await page.screenshot({ path: path.join(out, scene + '-' + w + '.png') })
             assert.ok(await page.evaluate(n => [...document.querySelectorAll('wx-host')].some(e =>
