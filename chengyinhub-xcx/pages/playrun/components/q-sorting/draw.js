@@ -29,8 +29,8 @@ const widths = new Map();
 function measure(f, t) {
   const key = f + t;
   if (widths.has(key)) return widths.get(key);
-  if (!mc) mc = offscreen(8, 8).ctx;
-  const w = pen.width(mc, t, f);
+  if (!mc) mc = offscreen(8, 8);
+  const w = pen.width(mc.ctx, t, f);
   if (widths.size > 4000) widths.clear();
   widths.set(key, w);
   return w;
@@ -340,6 +340,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     },
     free(gone) {
       dropLayer();
+      // 量字用的小画布也随题面释放，别的实例需要时会再建。
+      if (mc) { mc.canvas.width = mc.canvas.height = 1; mc = null; }
       if (gl) {
         [X, near, far, grain].forEach((t) => t.free());
         plane.free();

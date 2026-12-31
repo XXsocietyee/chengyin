@@ -18,6 +18,7 @@ function sample(type) {
   if (type === 'hangman') return KITS.hangman.kit
   const kit = { ...SHOTS.find(s => s.data?.kit?.type === type).data.kit }
   if (type === 'dailysign') Object.assign(kit, { address: '', revealed: false })
+  if (type === 'blindtaste') Object.assign(kit, { locked: false, selectedKey: '' })
   if (type === 'coinflip') kit.face = ''
   if (type === 'diceroll') Object.assign(kit, { values: [], mode: 'd6', diceCount: 1 })
   return kit
@@ -62,4 +63,60 @@ for (const [type, action] of Object.entries(actions)) test(type + ' 全屏打开
       assert.ok(windowEvents.size <= 1)
     }
   }
+})
+
+const plays = {
+  hidden: ['onConfirm', (tap, kit, c) => c.self.onTapScene({ detail: { x: 90, y: 140 } })],
+  casebook: ['onSubmit', (tap, kit, c) => {
+    for (let i = 0; i < kit.panels[0].blanks.length; i++) {
+      c.self.onChip({ currentTarget: { dataset: { id: kit.chips[i].id } } })
+      c.self.onBlank({ currentTarget: { dataset: { b: kit.panels[0].blanks[i].id } } })
+    }
+  }],
+  accusation: ['onConfirmGo', tap => tap('onConfirm')],
+  blindtaste: ['onConfirm', tap => { tap('onPick'); tap('onPick', 1) }],
+  branch: ['onConfirm', tap => { tap('onPick'); tap('onPick', 1) }],
+  compare: ['onSubmit', tap => tap('onToggle')],
+  estimate: ['onSubmit', tap => tap('onNudge', 1)],
+  barter: ['onSubmit', tap => { tap('onPick'); tap('onPick', 1) }],
+  hangman: ['onSubmit', tap => { tap('onPickPool'); tap('onPickPool', 1) }],
+  match: ['onSubmit', (tap, kit) => kit.left.forEach((_, i) => {
+    tap('onTapLeft', i)
+    tap('onTapRight', i)
+  })]
+}
+for (const [type, [confirm, play]] of Object.entries(plays)) test(type + ' 未完成、改选和连点确认只产生一个作答', async t => {
+  const env = createEnv({ root })
+  const kit = sample(type)
+  const shell = env.make('pages/playkit/components/playkit/index', { show: true, kit, modern: true, dice: true })
+  t.after(() => shell.destroy())
+  const c = [...shell.kids.values()].find(x => x.tag === 'cy-playkit-' + type)
+  c.self.selectOwnerComponent = () => shell.self
+  if (type === 'hidden') env.wx.createSelectorQuery = () => ({ in: vm => vm.createSelectorQuery() })
+  if (type === 'casebook') {
+    // pet/lib/host 只合并 Behavior 的方法和属性，显式触发生产观察器。
+    const b = env.require(path.join(root, 'pages/playkit/utils/deduce-kit.js'))
+    const owned = kit.chips.map(chip => chip.owned ? chip : { ...chip, owned: true, label: '钥匙' })
+    b.observers['show, kit'].call(c.self, true, { ...kit, chips: owned })
+    t.after(() => b.lifetimes.detached.call(c.self))
+  }
+  const find = name => c.find(n => (n.at.bindtap || n.at.catchtap) === name)
+  const tap = (name, i = 0) => {
+    const node = find(name)[i]
+    assert.ok(node, name + ' ' + i)
+    c.tap(node)
+  }
+  const sent = () => shell.events.filter(e => e.n === 'kitaction')
+  await env.clock.wait(800)
+  if (find(confirm).length) tap(confirm)
+  assert.equal(sent().length, 0)
+  play(tap, kit, c)
+  await env.clock.wait(500)
+  assert.equal(sent().length, 0)
+  assert.equal(find(confirm).length, 1)
+  tap(confirm)
+  c.self[confirm]()
+  assert.equal(sent().length, 1)
+  assert.equal(sent()[0].d.type, type)
+  assert.deepEqual(env.clock.errors, [])
 })

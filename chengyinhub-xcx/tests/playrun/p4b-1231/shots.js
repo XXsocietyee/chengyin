@@ -30,6 +30,47 @@ function setup() {
   // 相册引用了拍照组件，浏览器没有微信 camera，取景分支一旦激活即报错。
   const photo = kitDir + '-photocheck/index.wxml'
   write(photo, read(photo).replace('<camera ', '<view id="native-camera" ').replace('</camera>', '</view>'))
+  // 台面用微信关键帧隐藏重复的眉标和按钮。只实现实际调用的 opacity / scale。
+  const runtime = 'scripts/dice-shot/runtime.js'
+  const unsupported = "['animate', 'clearAnimation', "
+  assert.ok(read(runtime).includes(unsupported))
+  write(runtime, read(runtime).replace(unsupported, `
+    const animations = new Map()
+    self.clearAnimation = selector => {
+      for (const a of animations.get(selector) || []) a.cancel()
+      animations.delete(selector)
+    }
+    self.animate = (selector, frames, duration, done) => {
+      self.clearAnimation(selector)
+      const keys = frames.map(f => {
+        if (Object.keys(f).some(k => !['scale', 'opacity', 'offset', 'ease'].includes(k))) throw Error('未适配的关键帧 ' + selector)
+        return { opacity: f.opacity, transform: f.scale ? 'scale(' + f.scale + ')' : 'none', offset: f.offset, easing: f.ease || 'linear' }
+      })
+      animations.set(selector, [...el.querySelectorAll(selector)].map(e => e.animate(keys, { duration, fill: 'both' })))
+      if (done) vt.setTimeout(done, duration)
+    }
+    ;[`))
+  // 相册的拍照弹层用 descendant 关系追踪子面板。
+  const code = fs.readFileSync(path.join(dir, runtime), 'utf8')
+  write(runtime, code.replace("'externalClasses', ...LIFE", "'externalClasses', 'relations', ...LIFE")
+    .replace('Object.assign(def.methods, d.methods);', `
+      Object.assign(def.methods, d.methods)
+      for (const [p, relation] of Object.entries(d.relations || {})) {
+        if (relation.type !== 'descendant') throw nope('未实现组件关系 ' + p)
+        const target = join(pack.name.slice(0, pack.name.lastIndexOf('/')), p)
+        ;(def.descendants ||= []).push({ target, relation })
+      }`)
+    .replace('const life = (inst, k) =>', `
+      function relations(inst, k) {
+        const event = k === 'attached' ? 'linked' : k === 'detached' ? 'unlinked' : ''
+        if (!event) return
+        for (let host = inst.owner; host; host = host.owner) {
+          for (const { target, relation } of host.def.descendants || []) {
+            if (target === inst.def.name) relation[event]?.call(host.self, inst.self)
+          }
+        }
+      }
+      const life = (inst, k) => relations(inst, k) ||`))
   const cases = {}
   for (const name of groups.flat().filter(n => !groups[3].includes(n) && !n.startsWith('run-'))) {
     const shot = SHOTS.find(s => s.data?.kit?.type === name)
@@ -37,6 +78,7 @@ function setup() {
     if (name === 'journeycheck') kit = { ...require('../../../pages/publish/utils/publish/advanced-game-preview').buildSampleKit('check'), skill: '观察', allowedActions: ['ROLL_CHECK'] }
     if (name === 'd20') kit = { type: 'diceroll', mode: 'd20', dc: 12, modifier: 1, rollMode: 'normal' }
     if (name === 'dailysign') Object.assign(kit, { revealed: false, address: '', full: true })
+    if (name === 'blindtaste') Object.assign(kit, { locked: false, selectedKey: '' })
     if (name === 'hangman') kit = KITS.hangman.kit
     if (name === 'diceroll') Object.assign(kit, { mode: 'd6', values: [], diceCount: 1 })
     if (name === 'coinflip') kit.face = ''
@@ -53,7 +95,7 @@ function setup() {
   const questions = {}
   for (const name of groups[3]) {
     const kit = { ...KITS[name.replace('q-', '')].kit }
-    if (name === 'image') kit.options = kit.options.map((o, i) => ({ ...o, img: '/images/index-figma/' + ['nearby-card', 'reco-hero'][i % 2] + '.jpg' }))
+    if (name === 'image') kit.options = kit.options.map((o, i) => ({ ...o, img: '/images/' + ['index-figma/nearby-card', 'index-figma/reco-hero', 'home-hero-club', 'home-hero-fog'][i] + '.jpg' }))
     questions[name] = { component: true, props: { modern: true, dice: true, run: require('../m5-0/kits').run(3), data: { kit, stop: 3, hintOn: true } } }
   }
   write(qDir + '/demo.js', 'module.exports = { scenes: ' + JSON.stringify(questions) + ' }')
@@ -61,10 +103,14 @@ function setup() {
   for (const folder of [kitDir, qDir, 'pages/playrun/components/run-ball', 'pages/playrun/components/run-duel']) {
     fs.appendFileSync(path.join(dir, folder, 'demo.js'), `
       ;for (const scene of Object.values(module.exports.scenes)) {
-        const device = typeof wx === 'undefined' ? {} : wx.getDeviceInfo()
+        const device = typeof wx !== 'undefined' && wx.getDeviceInfo ? wx.getDeviceInfo() : {}
         scene.wx = {
           ...scene.wx,
           getDeviceInfo: () => ({ ...device, memorySize: '2800' }),
+          // 无网络字体时走生产回退逻辑。
+          downloadFile(o) { o.fail?.({ errMsg: 'downloadFile:fail offline' }); o.complete?.(); return { abort() {} } },
+          loadFontFace(o) { o.fail?.({ errMsg: 'loadFontFace:fail offline' }); o.complete?.() },
+          checkIsOpenAccessibility(o) { o.success({ open: false }) },
           setNavigationBarColor({ frontColor }) {
             if (!['#000000', '#ffffff'].includes(frontColor)) throw new Error('状态栏颜色无效')
           }
@@ -97,8 +143,15 @@ async function take(browser, name, w, reduced) {
       await r.fallback()
     })
     await p.goto(SITE + '/host')
+    // 组件独立挂载时也要带页面的设计变量，否则左右边距等会变成 auto。
+    const tokens = read('style/tokens.wxss').replace(/\bpage\s*\{/g, '#phone {')
+      .replace(/(-?\d*\.?\d+)rpx\b/g, (_, n) => n * w / 750 + 'px')
+    await p.addStyleTag({ content: tokens })
     await p.evaluate(o => SHOT.open(o), { scene, w, h, reduced, look, pal: 'default', force: ['reduced'] })
-    await p.evaluate(() => SHOT.to(2600))
+    await p.evaluate(async () => {
+      // 分段等浏览器把 WebGL 帧真正画出来，避免积压到截图时。
+      for (let t = 260; t <= 2600; t += 260) await SHOT.to(t)
+    })
     await shot(reduced ? 'still' : 'open')
     const report = await p.evaluate(() => {
       if (document.querySelector('#native-camera')) throw new Error('需原生相机')
@@ -110,8 +163,38 @@ async function take(browser, name, w, reduced) {
       return { boxes, errors: SHOT.report().errors, text: document.getElementById('phone').innerText.length }
     })
     console.log(name, w, reduced, JSON.stringify(report).slice(0, 580))
+    if (name === 'classify') {
+      const count = () => p.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
+      for (const i of [0, 1, 2, 0]) {
+        await p.evaluate(async i => {
+          const r = document.querySelectorAll('.cf__bin-h')[i].getBoundingClientRect()
+          await SHOT.live.step({ tap: [r.left + r.width / 2, r.top + r.height / 2] })
+          await SHOT.run(500)
+        }, i)
+        assert.equal(await count(), 0)
+      }
+      const go = p.locator('.g-btn.gk-btn')
+      assert.equal(await go.count(), 1)
+      const r = await go.boundingBox()
+      assert.ok(r && r.y + r.height <= h - 34, JSON.stringify(r))
+      await shot(reduced ? 'ready-still' : 'ready')
+      await p.evaluate(async () => {
+        await SHOT.live.step({ tap: '.g-btn.gk-btn' })
+        await SHOT.live.step({ tap: '.g-btn.gk-btn' })
+      })
+      assert.equal(await count(), 1)
+    }
     if (groups[3].includes(name) && name !== 'story') {
       const button = p.locator('.qs__go')
+      if (name === 'table') {
+        assert.equal(await button.count(), 0)
+        await p.evaluate(async () => {
+          const r = document.querySelector('.qt__cut').parentElement.getBoundingClientRect()
+          await SHOT.live.step({ tap: [r.left + r.width / 2, r.top + r.height / 2] })
+          await SHOT.run(400)
+        })
+        assert.deepEqual(await p.evaluate(() => SHOT.report().events.filter(e => ['check', 'kitaction'].includes(e.detail?.type))), [])
+      }
       assert.equal(await button.count(), 1)
       const rect = await button.boundingBox()
       assert.ok(rect && rect.y + rect.height <= h - 34, JSON.stringify(rect))
@@ -120,7 +203,7 @@ async function take(browser, name, w, reduced) {
         await SHOT.run(300)
       })
       const sent = await p.evaluate(() => SHOT.report().events.filter(e => ['check', 'kitaction'].includes(e.detail?.type)))
-      assert.deepEqual(sent, [])
+      assert.equal(sent.length, name === 'table' ? 1 : 0)
     }
     await p.evaluate(async () => {
       await SHOT.live.step({ page: 'hide' })
@@ -128,7 +211,8 @@ async function take(browser, name, w, reduced) {
       await SHOT.run(300)
       SHOT.live.free()
     })
-    assert.deepEqual([...view.errors, ...report.errors], [])
+    assert.deepEqual([...view.lost], [])
+    assert.deepEqual([...view.errors, ...report.errors, ...await p.evaluate(() => SHOT.report().errors)], [])
   } finally { await view.close() }
 }
 // 同一份 PNG 另拼成核对图。构建日志也保留缩略图，方便看不能直接解压的构建。
