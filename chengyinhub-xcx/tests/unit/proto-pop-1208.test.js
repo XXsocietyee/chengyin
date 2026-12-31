@@ -313,3 +313,49 @@ test('r7 背包空态:照原型 stats.js 的文案', () => {
   const wxml = read('pages/playkit/components/proto-bag/index.wxml')
   assert.match(wxml, /<text class="pb-empty__b">背包还是空的<\/text><text wx:if="\{\{!dice\}\}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
 })
+
+test('桌面确认首笔同时亮罩和卡片，渲染回调丢失仍可取消，旧量高不改重开的框', () => {
+  const file = require.resolve('../../components/proto-pop/index.js')
+  const saved = global.Component
+  let pop
+  global.Component = d => { pop = d }
+  try {
+    delete require.cache[file]
+    require(file)
+  } finally {
+    global.Component = saved
+    delete require.cache[file]
+  }
+  for (const look of ['cyber', 'paper', 'stardust', 'survival']) {
+    const calls = [], events = []
+    let measured
+    const c = { ...pop.methods, data: { ...pop.data, show: true, hosted: true, _sky: true,
+      look: 'look--' + look, _acts: [{ text: '再想想', value: 0 }, { text: '开始', value: 1 }] },
+      setData(patch, done) { calls.push({ patch, done }); Object.assign(this.data, patch) },
+      triggerEvent(name, detail) { events.push([name, detail.value]) },
+      createSelectorQuery() { return { select() { return this }, boundingClientRect(cb) { measured = cb; return this }, exec() {} } }
+    }
+    pop.lifetimes.attached.call(c)
+    assert.deepEqual(calls.map(({ patch }) => [patch._on, patch._in, patch._out]), [[true, true, false]], look)
+    c.onAct({ currentTarget: { dataset: { i: 0 } } })
+    assert.deepEqual(events, [['action', 0]])
+    calls[0].done?.()
+    if (look === 'paper') {
+      measured({ width: 300, height: 160 })
+      assert.ok(c.data._tear)
+    }
+    c._close()
+    c.data.look = 'look--cyber'
+    c._open()
+    measured?.({ width: 300, height: 200 })
+    assert.equal(c.data._tear, '')
+    assert.ok(c.data._in && !c.data._out)
+    pop.lifetimes.detached.call(c)
+  }
+})
+
+test('普通确认入场不从透明卡片起步，出场仍能淡出', () => {
+  const css = read('components/cy/modal/index.wxss')
+  assert.doesNotMatch(css.match(/@keyframes mo-pop \{[^}]+\}/)[0], /opacity:\s*0/)
+  assert.match(css, /@keyframes mo-pop-out[\s\S]*?opacity:\s*0/)
+})

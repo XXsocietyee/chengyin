@@ -47,21 +47,27 @@ Component({
     noop() {},
     _open() {
       if (this._outTimer) { clearTimeout(this._outTimer); this._outTimer = null; }
-      this._seq = (this._seq || 0) + 1;
+      if (this._inTimer) { clearTimeout(this._inTimer); this._inTimer = null; }
+      const seq = this._seq = (this._seq || 0) + 1;
+      // Skyline 和减弱动态不跑形变，首笔就显示整张卡。测量只为补纸边。
+      const direct = !!(this.data.hosted || this.data._sky || this.data.reducedMotion);
       const kind = lookKind(this.data.look);
       const acts = this.data._acts || [];
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _dice: isDice(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
-        const from = this.data.origin || pressOrigin(this);
-        const seq = this._seq;
+      this.setData({ _on: true, _in: direct, _out: false, _cmd: '', _tear: '', _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _dice: isDice(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
+        if (seq !== this._seq || !this.data._on || this.data._out || (direct && kind !== 'paper')) return;
+        const from = !direct && (this.data.origin || pressOrigin(this));
         const show = (r) => {
-          if (seq !== this._seq || !this.data._on || this.data._in) return;
+          if (seq !== this._seq || !this.data._on || this.data._out) return;
+          if (direct) {
+            if (r && r.width) this.setData({ _tear: tearUrl(r.width, r.height, seed) });
+            return;
+          }
+          if (this.data._in) return;
           if (this._inTimer) { clearTimeout(this._inTimer); this._inTimer = null; }
           this.setData({ _in: true, _cmd: openCmd(seq, from), _tear: kind === 'paper' && r && r.width ? tearUrl(r.width, r.height, seed) : '' });
         };
-        // Skyline 上这一查可能被忽略:量不到也要亮
-        if (this._inTimer) clearTimeout(this._inTimer);
-        this._inTimer = setTimeout(() => { this._inTimer = null; show(null); }, IN_FALLBACK_MS * (this.data._ms || 1));
+        if (!direct) this._inTimer = setTimeout(() => { this._inTimer = null; show(null); }, IN_FALLBACK_MS * (this.data._ms || 1));
         this.createSelectorQuery().select('.pp').boundingClientRect(show).exec();
       });
     },

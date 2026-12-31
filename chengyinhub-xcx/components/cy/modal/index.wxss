@@ -122,8 +122,8 @@
 .mo__btn--primary { background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); }
 .mo__btn--danger  { background: var(--cy-danger); color: #fff; }
 @keyframes mo-pop {
-  from { transform: scale(.92); opacity: 0; }
-  to   { transform: scale(1); opacity: 1; }
+  from { transform: scale(.92); }
+  to   { transform: scale(1); }
 }
 /* 退场:show 置 false 后 JS 挂 .mo--closing 播完再卸载(见 index.js show observer) */
 /* 退场:直接淡出 + 轻微缩到 .96,150ms(--cy-motion-crossfade),不过冲。进场 320ms 柔和弹簧,退场更快。
