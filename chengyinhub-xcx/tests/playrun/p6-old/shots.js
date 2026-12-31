@@ -38,6 +38,50 @@ async function preview(page, rows) {
   for (const line of jpg.match(/.{1,8000}/g)) console.log('P6PREVIEW ' + rows[0].name + ' ' + line)
 }
 
+async function question(browser, input, width, errors) {
+  const page = await browser.newPage({ viewport: { width, height: 814 } })
+  page.on('pageerror', e => errors.push(String(e)))
+  await page.route('**/*', route => route.abort())
+  try {
+    const { buildPage } = require('../../../scripts/dice-shot/page')
+    assert.ok(require('../m5-0/gen').fresh(), '题壳快照未更新')
+    await page.setContent(buildPage(__dirname).html)
+    const state = await page.evaluate(async ({ input, width }) => {
+      const { kind, show, look, pal, modern, pet, reduced, data, run } = input
+      window.questionInput = { kind, props: { show, look, pal, modern, pet, reduced, data, run } }
+      await window.SHOT.open({ scene: 'question', w: width, h: 814, look, pal, pet, reduced })
+      await window.SHOT.to(2400)
+      const live = window.SHOT.live
+      return { dice: live.s.data.dice, kind: live.s.data.kind, mounted: !!live.kid() }
+    }, { input, width })
+    assert.deepEqual(state, { dice: false, kind: input.kind, mounted: true })
+    return await page.screenshot()
+  } finally { await page.close() }
+}
+
+async function delta(page, images) {
+  return page.evaluate(async images => {
+    const frames = await Promise.all(images.map(async url => {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0)
+      return ctx.getImageData(0, 0, img.width, img.height).data
+    }))
+    let pixels = 0, peak = 0
+    for (let i = 0; i < frames[0].length; i += 4) {
+      const d = Math.max(...[0, 1, 2].map(j => Math.abs(frames[0][i + j] - frames[1][i + j])))
+      if (d) pixels++
+      peak = Math.max(peak, d)
+    }
+    return { pixels, peak }
+  }, images)
+}
+
 async function main() {
   const cases = part === 'plain' ? await require('./plain')() : require('./cases')[part]
   assert.ok(cases.length)
@@ -57,7 +101,7 @@ async function main() {
           await page.setViewportSize({ width, height: 814 })
           const buffers = []
           for (const [version, root] of Object.entries(roots)) {
-            await page.setContent(render(root, test, width))
+            await page.setContent(render(root, test, width, roots.master))
             await page.evaluate(async () => {
               await document.fonts.ready
               for (const a of document.getAnimations()) {
@@ -65,13 +109,20 @@ async function main() {
                 a.currentTime = Math.min(4000, a.effect.getComputedTiming().endTime)
               }
             })
-            const buffer = await page.screenshot({ path: output + '/' + name + '-' + width + '-' + version + '.png' })
+            const q = version === 'branch' && test[3]?.['q-shell']
+            const buffer = q ? await question(browser, q, width, errors) : await page.screenshot()
+            fs.writeFileSync(output + '/' + name + '-' + width + '-' + version + '.png', buffer)
             images.push('data:image/png;base64,' + buffer.toString('base64'))
             buffers.push(buffer)
-            if (!await page.locator('body').innerText().then(s => s.trim())) errors.push([name, width, version, '没有正文'])
+            const visible = (await page.locator('body').innerText()).trim()
+            if (/undefined|NaN/.test(visible)) errors.push([name, width, version, '字段缺失'])
+            if (name === 'dialogue' && (await page.locator('.play-loading').count() || !visible.includes('准备好了吗'))) errors.push([name, width, version, '对白未就绪'])
+            if (!visible) errors.push([name, width, version, '没有正文'])
           }
           const same = buffers[0].equals(buffers[1])
-          report.push({ name, width, same })
+          const diff = same ? { pixels: 0, peak: 0 } : await delta(page, images.slice(-2))
+          report.push({ name, width, same, ...diff })
+          console.log('P6DIFF', name, width, diff.pixels, diff.peak)
           console.log(name, width, same ? '相同' : '不同')
         } catch (e) { errors.push([name, width, e.stack]) }
       }

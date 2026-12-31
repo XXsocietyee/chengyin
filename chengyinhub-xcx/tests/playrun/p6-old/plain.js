@@ -1,4 +1,6 @@
 'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
 const assert = require('node:assert/strict')
 const { open, sleep, KINDS } = require('../m7-q/kit')
 module.exports = async function frames() {
@@ -15,7 +17,14 @@ module.exports = async function frames() {
           parts['q-shell'] = w.shell.data
           for (const [tag, child] of Object.entries(w.shell.kids)) parts[tag] = child.data
         }
-        cases.push(JSON.parse(JSON.stringify([name, 'pages/play/index', w.page.data, parts])))
+        const frame = JSON.stringify([name, 'pages/play/index', w.page.data, parts], (key, value) => {
+          if (typeof value !== 'string') return value
+          const m = /^https:\/\/x\.test\/([abc])\.jpg$/.exec(value)
+          if (!m) return value
+          const file = { a: 'home-hero-shop', b: 'home-hero-club', c: 'home-hero-friends' }[m[1]]
+          return 'data:image/jpeg;base64,' + fs.readFileSync(path.resolve(__dirname, '../../../images', file + '.jpg')).toString('base64')
+        })
+        cases.push(JSON.parse(frame))
       }
       if (kind === 'choice') frame('station')
       await w.start(1)
