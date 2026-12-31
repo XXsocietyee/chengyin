@@ -141,8 +141,10 @@ Component({
         this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => {
           const c = r?.[0]?.node;
           if (!mine()) { if (c && c !== this._cv) freeCanvas(c); return; }
-          if (c) this._begin(kind, run, box || all, c, win, safe);
-          else { this._via = 'own-empty'; this._later(own, 48); }
+          if (!c && this._attempts && this._via !== 'own-empty') {
+            this._via = 'own-empty'; this._later(own, 48); return;
+          }
+          this._begin(kind, run, box || all, c || null, win, safe);
         });
       };
       // 插槽和题壳可能晚于首掷挂载。共用节点没回话也要留时间给独立 WebGL。
