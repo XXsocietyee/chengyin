@@ -5948,7 +5948,12 @@ Page({
           && (!cursor.historyKey || history && cursor.historyKey === playHistory.key(history)
             && cursor.configVersion === history.configVersion)
           && (picked && history && history.chapters.some(chapter => chapter.id === String(picked.id))
-            || chapterTrail.chapterReadState(picked, nodes, this._historyNodes) !== 'locked')) activeChapter = this._chapterFromCard(picked);
+            || chapterTrail.chapterReadState(picked, nodes, this._historyNodes) !== 'locked')) {
+        // 同局进度可能在回看时推进。保留眼前的旧章，退出时回到最新可玩章。
+        if (mode === 1 && this.data.dice?.on && nextFull && activeChapter.id != null
+            && String(activeChapter.id) === String(nextFull.chapterId)) cursor.liveId = activeChapter.id;
+        activeChapter = this._chapterFromCard(picked);
+      }
       else { this.finishChapterVideo(null, false); this._chapterReadCursor = null; this.setData({ chapterFull: false }); }
     }
     let chapterChanged = this.data.chapterFull && String(activeChapter.id) !== String(this.data.chapter.id);
