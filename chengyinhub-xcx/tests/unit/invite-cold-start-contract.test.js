@@ -284,7 +284,7 @@ test('重启丢失 path 时，真实首页先接续，跳过开屏、营销和�
   ctx.page.onShow();
   ctx.page.onReady();
   assert.equal(urls.length, 1);
-  assert.match(urls[0], /^\/pages\/play\/index\?playRecovery=\d+$/);
+  assert.equal(urls[0], '/pages/play/index');
   assert.ok(!ctx.page.data.splashOn);
   assert.deepEqual(ctx.calls, []);
   assert.deepEqual(ctx.requests, []);

@@ -164,6 +164,7 @@ App({
   },
 
   onPageNotFound(res) {
+    if (this._playRestart && require('./utils/play-restart.js').forward(this, wx, res || {})) return;
     handlePageNotFound(res, wx);
   },
 
@@ -178,6 +179,7 @@ App({
   // 热启动:从分享卡/扫码再次进入时,query 只出现在 onShow 上。
   onShow: function (e) {
     analytics.background(false);
+    if (this._playRestart && require('./utils/play-restart.js').external(e)) this._playRestart = null;
     this.captureTicketSource(e);
     this.captureDoorScene(e);
   },

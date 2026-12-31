@@ -21,7 +21,7 @@ function start(t) {
 
 test('path 生效，游玩页直接接到局号，已删除凭据，重复进入不能重放', t => {
   const s = start(t)
-  assert.equal(s.request.path, 'pages/play/index?playRecovery=1000000')
+  assert.equal(s.request.path, require('../../app.json').pages[0])
   s.launch('pages/play/index')
   assert.equal(s.files.size, 0)
   const saved = s.play()
@@ -36,14 +36,13 @@ test('path 生效，游玩页直接接到局号，已删除凭据，重复进入
 test('path 丢失，首页只跳一次，普通再进不拦，跳转失败回正常首页', t => {
   const s = start(t)
   s.launch()
-  assert.equal(restart.fromHome(s.app, s.wx), true)
-  assert.equal(s.routes[1].url, '/' + s.request.path)
+  assert.equal(restart.forward(s.app, s.wx), true)
+  assert.equal(s.routes[1].url, '/pages/play/index')
   assert.equal(s.files.size, 0)
-  assert.ok(!restart.fromHome(s.app, s.wx))
-  assert.equal(s.app._playRestart, null)
   s.routes[1].fail()
+  assert.equal(s.app._playRestart, null)
   assert.equal(s.routes[2].url, '/pages/index/index')
-  assert.ok(!restart.fromHome(s.app, s.wx))
+  assert.ok(!restart.forward(s.app, s.wx))
 })
 
 for (const name of ['换号', '过期', '跨入口', '撤销同意', '重启失败']) test(name + '不自动接续', t => {
@@ -52,8 +51,9 @@ for (const name of ['换号', '过期', '跨入口', '撤销同意', '重启失�
   if (name === '过期') t.mock.timers.tick(120001)
   if (name === '撤销同意') s.app.getUsageConsent = () => ({ granted: () => false })
   if (name === '重启失败') s.request.fail()
-  s.launch(name === '跨入口' ? 'pages/topic/index/index' : undefined)
-  assert.ok(!restart.fromHome(s.app, s.wx))
+  if (name === '跨入口') restart.launch(s.app, s.wx, { path: 'pages/topic/index/index', query: { id: '3' } })
+  else s.launch()
+  assert.ok(!restart.forward(s.app, s.wx))
   assert.equal(s.routes.length, 1)
   assert.equal(s.files.size, 0)
 })
@@ -61,7 +61,7 @@ test('两分钟整同账号允许，跳转中换号则回首页', t => {
   const s = start(t)
   t.mock.timers.tick(120000)
   s.launch()
-  assert.ok(restart.fromHome(s.app, s.wx))
+  assert.ok(restart.forward(s.app, s.wx))
   s.app.getUserID = () => '10'
   assert.ok(!s.play())
   assert.equal(s.routes.at(-1).url, '/pages/index/index')
@@ -92,6 +92,59 @@ test('用户主动打开另一局或收到邀请，旧记录不能截走入口',
   restart.save(s.wx, { memberId: '9', activityId: '11', routeSessionId: run }, '31')
   s.app.pendingPlayerInvite = { topicId: '3' }
   s.launch()
-  assert.ok(!restart.fromHome(s.app, s.wx))
+  assert.ok(!restart.forward(s.app, s.wx))
   assert.equal(s.files.size, 0)
+})
+
+test('M1b 重启只交给主包首页，路径不带查询串或局号', t => {
+  const s = start(t)
+  assert.equal(s.request.path, 'pages/index/index')
+  assert.equal(s.files.get('cy_play_restart').routeSessionId, run)
+})
+
+test('M1b 启动路径 other 仍可由首页接走，仅消费一次', t => {
+  const s = start(t)
+  s.launch('pages/unknown/index')
+  assert.equal(s.files.size, 0)
+  assert.ok(restart.forward(s.app, s.wx))
+  assert.equal(s.routes[1].url, '/pages/play/index')
+  assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+  assert.ok(!restart.forward(s.app, s.wx))
+})
+
+for (const e of [{ query: { scene: 'abc' } }, { query: { inviter: '42' } }, { query: { id: '42' } },
+  { query: { inviteCode: 'x' } }, { query: { from: 'share' } }, { shareTicket: 't' },
+  { scene: 1007 }, { scene: 1008 }, { scene: 1044 }, { scene: 1047 }, { scene: 1154 }]) {
+  test('扫码、邀请或分享不接续 ' + JSON.stringify(e), t => {
+    const s = start(t)
+    restart.launch(s.app, s.wx, { path: 'pages/index/index', ...e })
+    assert.ok(!s.app._playRestart)
+    assert.equal(s.files.size, 0)
+    assert.equal(s.routes.length, 1)
+  })
+}
+
+test('路径 other 实际加载成功也只回首页交接一次', t => {
+  const s = start(t)
+  let after
+  s.wx.onAfterPageLoad = f => { after = f }
+  s.wx.offAfterPageLoad = f => { assert.equal(f, after); after = null }
+  s.launch('pages/pick/index')
+  assert.equal(typeof after, 'function')
+  after({ path: 'pages/pick/index' })
+  assert.equal(after, null)
+  assert.equal(s.routes[1].url, '/pages/index/index')
+  assert.ok(restart.forward(s.app, s.wx))
+  assert.equal(s.routes[2].url, '/pages/play/index')
+  assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
+})
+
+test('已发出接续，第二次首页加载不再跳，第一跳迟到的失败也不再回首页', t => {
+  const s = start(t)
+  s.launch()
+  assert.ok(restart.forward(s.app, s.wx))
+  assert.ok(!restart.forward(s.app, s.wx))
+  assert.equal(s.app._playRestart, null)
+  s.routes[1].fail()
+  assert.equal(s.routes.length, 2)
 })

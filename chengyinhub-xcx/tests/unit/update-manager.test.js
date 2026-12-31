@@ -109,5 +109,5 @@ test('app.js installs the shared update manager and recovers missing pages throu
   const source = fs.readFileSync(path.resolve(__dirname, '../../app.js'), 'utf8');
   assert.match(source, /require\(['"]\.\/utils\/app-update\.js['"]\)/);
   assert.match(source, /installUpdateManager\(this,\s*wx\)/);
-  assert.match(source, /onPageNotFound\s*\([^)]*\)\s*\{\s*handlePageNotFound\(res,\s*wx\)/);
+  assert.match(source, /onPageNotFound\s*\([^)]*\)\s*\{\s*if \(this\._playRestart && [^\n]+\.forward\(this, wx, res \|\| \{\}\)\) return;\s*handlePageNotFound\(res,\s*wx\)/);
 });

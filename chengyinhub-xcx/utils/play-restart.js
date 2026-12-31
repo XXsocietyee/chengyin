@@ -2,7 +2,12 @@
 
 // 微信有时在重启后落到首页。磁盘交接只在冷启动取一次，不接受外部传来的任意跳转地址。
 const KEY = 'cy_play_restart', HOME = 'pages/index/index', PLAY = 'pages/play/index'
-const path = r => PLAY + '?playRecovery=' + r.at
+// 有些分享卡和扫码入口没有 query，仍须给新入口让路。
+const externalScenes = new Set([1007, 1008, 1011, 1012, 1013, 1036, 1044, 1047, 1048, 1049, 1073, 1074, 1096, 1154, 1202, 1346])
+function external(e) {
+  return e?.shareTicket || e?.referrerInfo?.appId || externalScenes.has(Number(e?.scene)) ||
+    Object.keys(e?.query || {}).some(k => k !== 'playRecovery')
+}
 const id = x => /^[1-9]\d{0,18}$/.test(String(x)) && (typeof x === 'string' || Number.isSafeInteger(x))
 function current(app, r) {
   const age = Date.now() - r.at
@@ -18,7 +23,7 @@ function save(wx, scope, nodeId, registrationId) {
   const fail = () => {
     try { if (wx.getStorageSync(KEY)?.at === r.at) wx.removeStorageSync(KEY) } catch (_) {}
   }
-  try { wx.restartMiniProgram({ path: path(r), fail }) } catch (_) { fail() }
+  try { wx.restartMiniProgram({ path: HOME, fail }) } catch (_) { fail() }
 }
 
 function launch(app, wx, e) {
@@ -32,25 +37,38 @@ function launch(app, wx, e) {
   const dest = String(e?.path || HOME).replace(/^\//, '')
   if (dest === PLAY) console.info('[play-restart] launch play')
   else if (dest === HOME) console.info('[play-restart] launch home')
-  else return
-  if (app.pendingDoorScene || app.pendingPlayerInvite || e?.query?.topicId || e?.query?.activityId) return
+  else console.info('[play-restart] launch other')
+  if (app.pendingDoorScene || app.pendingPlayerInvite || external(e)) return
   if (!Number.isSafeInteger(r.at) || !id(r.memberId) || !id(r.routeSessionId) || !id(r.nodeId) || !current(app, r)) return
   const o = r.options
   if (!o || !id(o.activityId || o.topicId) || (o.registrationId && !id(o.registrationId))) return
   if (Object.keys(o).some(k => !['activityId', 'topicId', 'registrationId'].includes(k))) return
   app._playRestart = r
+  // 实际打开了别的页面时，等首个页面创建后回首页。缺页由 onPageNotFound 同步接走。
+  if (dest !== HOME && dest !== PLAY && wx.onAfterPageLoad && wx.offAfterPageLoad) {
+    const after = () => {
+      wx.offAfterPageLoad(after)
+      if (app._playRestart !== r || r.sent) return
+      if (!current(app, r)) { app._playRestart = null; return }
+      wx.reLaunch({ url: '/' + HOME, fail() { if (app._playRestart === r) app._playRestart = null } })
+    }
+    wx.onAfterPageLoad(after)
+  }
 }
 
-function fromHome(app, wx) {
+function forward(app, wx, missing) {
   const r = app._playRestart
   if (!r) return false
-  if (r.sent || !current(app, r)) { app._playRestart = null; return false }
+  if (r.sent || !current(app, r) || external(missing)) { app._playRestart = null; return false }
   r.sent = true
-  console.info('[play-restart] home to play')
-  wx.redirectTo({ url: '/' + path(r), fail() {
+  console.info(missing ? '[play-restart] missing to play' : '[play-restart] home to play')
+  const request = { url: '/' + PLAY, fail() {
+    if (app._playRestart !== r) return
     app._playRestart = null
     wx.reLaunch({ url: '/' + HOME })
-  } })
+  } }
+  if (missing) wx.reLaunch(request)
+  else wx.redirectTo(request)
   return true
 }
 
@@ -73,4 +91,4 @@ function matches(r, response) {
     Array.isArray(d.nodes) && d.nodes.some(n => n && !n.done))
 }
 
-module.exports = { save, launch, fromHome, enter, matches }
+module.exports = { save, launch, forward, enter, matches, external }

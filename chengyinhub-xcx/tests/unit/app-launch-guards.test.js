@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '../..');
 
-function launch(wxPatch) {
+function launch(wxPatch, entry = { query: {} }, owner = '') {
   const calls = [];
   const storage = new Map();
   const wx = Object.assign({
@@ -29,8 +29,9 @@ function launch(wxPatch) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'), ctx, { filename: 'app.js' });
   config.appInitial = () => Promise.resolve();
   config.initPrivacyAuthorization = () => {};
-  config.getSession = () => ({ restore() {}, clearSession() {}, getAuthorization: () => '', getUserID: () => '' });
-  config.onLaunch({ query: {} });
+  config.getSession = () => ({ restore() {}, clearSession() {}, getAuthorization: () => '', getUserID: () => owner });
+  if (owner) config.getUsageConsent = () => ({ granted: () => true });
+  config.onLaunch(entry);
   return { app: config, calls };
 }
 
@@ -45,4 +46,48 @@ test('窗口信息与胶囊读取抛错时,globalData 仍然完整建立', () =>
   assert.ok(app.globalData.siteBaseUrl, '没有 siteBaseUrl 所有请求都会失败');
   assert.equal(app.globalData.statusBarHeight, 20);
   assert.equal(app.globalData.menuButtonInfo.height, 32);
+});
+
+function missing(entry, query = {}, shown) {
+  const routes = [], files = new Map();
+  const api = {
+    getStorageSync: k => files.get(k), setStorageSync: (k, v) => files.set(k, v), removeStorageSync: k => files.delete(k),
+    restartMiniProgram() {}, reLaunch: o => routes.push(o), redirectTo: () => assert.fail('找不到页时不能依赖当前页面'),
+  };
+  const restart = require('../../utils/play-restart');
+  restart.save(api, { memberId: '9', routeSessionId: '123', topicId: '7' }, '31');
+  const { app } = launch(api, entry, '9');
+  if (shown) app.onShow(shown);
+  app.onPageNotFound({ path: entry.path, isEntryPage: true, query });
+  assert.ok(!files.has('cy_play_restart'));
+  return { routes, app, api, restart };
+}
+
+test('M1b 真 App 启动 other 后找不到页，直接去原局，不先开首页', () => {
+  const { app, routes, api, restart } = missing({ path: 'bad/restart', query: {} });
+  assert.deepEqual(routes.map(o => o.url), ['/pages/play/index']);
+  assert.equal(restart.enter(app, api, {}).routeSessionId, '123');
+  assert.equal(app._playRestart, null);
+});
+
+test('重定向的游玩页也找不到时，只回首页一次', () => {
+  const { app, routes } = missing({ path: 'bad/restart' });
+  app.onPageNotFound({ path: 'pages/play/index', isEntryPage: false });
+  routes[0].fail();
+  assert.deepEqual(routes.map(o => o.url), ['/pages/play/index', '/pages/index/index']);
+  assert.equal(app._playRestart, null);
+});
+
+test('失效分享卡和迟到的场景码都保留原有兜底', () => {
+  const share = missing({ path: 'pages/topic/catalog/detail', scene: 1007 }, { id: '17' });
+  assert.deepEqual(share.routes.map(o => o.url), ['/pages/topic/index/index?id=17']);
+  const scan = missing({ path: 'bad/scan' }, { scene: 'abc' });
+  assert.deepEqual(scan.routes.map(o => o.url), ['/pages/index/index']);
+  assert.equal(scan.app._playRestart, null);
+});
+
+test('冷启动后 onShow 才带出分享票，取消接续并走原来的缺页兜底', () => {
+  const { app, routes } = missing({ path: 'bad/link' }, {}, { scene: 1044, shareTicket: 't' });
+  assert.deepEqual(routes.map(o => o.url), ['/pages/index/index']);
+  assert.equal(app._playRestart, null);
 });
