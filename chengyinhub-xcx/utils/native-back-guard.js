@@ -42,6 +42,14 @@ function pageKey(vm) {
   return (vm._nbgPage = pages && pages[pages.length - 1])
 }
 
+// 对照包：总守卫可能晚于共享弹层挂载。组件首次挂载时记住所属页，避免换页后误判。
+function withoutContainer(vm) {
+  if (vm._nbgSkip != null) return vm._nbgSkip
+  const pages = typeof getCurrentPages === 'function' && getCurrentPages()
+  const play = vm.data.pageGuard || pages && pages[pages.length - 1]?.route === 'pages/play/index'
+  return (vm._nbgSkip = !!play && wx.getDeviceInfo?.().platform === 'android')
+}
+
 function recipient(host) {
   let top
   for (const item of host._nbgTargets.values()) {
@@ -103,6 +111,7 @@ function register(vm) {
   if (vm.renderer === 'skyline' && !vm._nbgTargets) {
     if (vm._nbgDead) return
     const host = hosts.get(pageKey(vm))
+    if (withoutContainer(host || vm)) return
     if (host) {
       clearTimeout(host._nbgEmpty)
       if (host._nbgTargets.has(vm)) return
@@ -235,6 +244,7 @@ function withNativeBackGuard(definition, onBack) {
     this._nbgDead = false
     if (this.renderer === 'skyline') {
       pageKey(this)
+      withoutContainer(this)
       if (this.data.pageGuard) return attachHost(this)
     }
     if (this.data.show && this.data.backGuard) register(this)

@@ -205,3 +205,44 @@ test('让路必须等原生撤下回执，800ms 后不复活已经卸载的总�
   assert.deepEqual(writes, [['总1', true], ['总1', false]])
   assert.equal(guard._stack.length, 0)
 })
+
+test('无容器原型只作用于安卓 Skyline 游玩页，先挂共享层、题卡换顶、回前台、主动离页均无原生写', t => {
+  const { guard, root, mount, wait, pages, writes } = scene(t)
+  pages[0].route = 'pages/play/index'
+  wx.getDeviceInfo = () => ({ platform: 'android' })
+  const early = mount('确认', { show: true }, 'modal')
+  const host = root(), sheet = mount('表单', { show: true }, 'sheet')
+  const quiz = mount('题', { show: true })
+  early.show(false); sheet.show(false); quiz.show(false)
+  const map = mount('地图', { show: true })
+  map.hidePage(); host.hidePage(); host.showPage(); map.showPage(); wait()
+  let navigated = 0
+  guard.releaseNativeBackGuards(() => navigated++)
+  t.mock.timers.tick(900)
+  assert.deepEqual(writes, [])
+  assert.equal(navigated, 1)
+  pages.push({ route: 'pages/other/index' })
+  mount('别页', { show: true }, 'sheet', 2)
+  wait()
+  assert.deepEqual(writes, [['别页', true]])
+})
+
+for (const [platform, renderer] of [['ios', 'skyline'], ['android', 'webview']]) {
+  test('无容器原型保留 ' + platform + ' ' + renderer + ' 的原守卫', t => {
+    const { pages, root, mount, wait, writes } = scene(t, renderer)
+    pages[0].route = 'pages/play/index'
+    wx.getDeviceInfo = () => ({ platform })
+    root(); mount('题', { show: true }); wait()
+    assert.deepEqual(writes, [[renderer === 'skyline' ? '总1' : '题', true]])
+  })
+}
+
+test('安卓 Skyline 缺 worklet 时，三个旧版直挂入口也保持关闭', t => {
+  scene(t)
+  wx.getDeviceInfo = () => ({ platform: 'android' })
+  const data = {}
+  require('../../pages/play/utils/story-sky').methods._skyBoot.call({ renderer: 'skyline', setData: d => Object.assign(data, d) })
+  assert.equal(data.skipNativeBack, true)
+  const xml = fs.readFileSync(require.resolve('../../pages/play/index.wxml'), 'utf8')
+  assert.equal((xml.match(/<block wx:if="{{!skipNativeBack}}"><page-container wx:if="{{!sky && /g) || []).length, 3)
+})

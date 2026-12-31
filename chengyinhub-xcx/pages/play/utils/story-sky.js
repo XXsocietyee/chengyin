@@ -168,6 +168,7 @@ const methods = {
   /** onLoad:记下实际渲染后端(Skyline 灰度 / 低版本回退 WebView 都看 this.renderer) */
   _skyBoot() {
     const sky = skyOn(this);
+    if (!sky && this.renderer === 'skyline' && wx.getDeviceInfo?.().platform === 'android') this.setData({ skipNativeBack: true });
     this._sky = sky;
     if (sky) { this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) }); this._skyDiag(); }
   },
