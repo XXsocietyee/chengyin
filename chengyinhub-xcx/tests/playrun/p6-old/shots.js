@@ -112,18 +112,17 @@ async function main() {
               }
             })
             if (name.startsWith('bag-')) {
-              // morph.wxs 在展开后添加 shm-in，静态展开器不会运行手势脚本。
-              await page.locator('.sh.is-ready').evaluate(el => {
-                el.classList.add('shm-in')
-                el.getBoundingClientRect()
-                for (const a of el.getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.finish()
-              })
+              await page.locator('.sh.is-ready.shm-in .sh__b').evaluate(el => { el.style.overflowY = 'auto' })
               const active = await page.locator('.pb-tab.on').innerText()
               assert.equal(active.trim(), { 'bag-items': '物品', 'bag-clues': '线索', 'bag-game': '任务' }[name])
-              assert.ok(await page.locator('.pb-pane.on').evaluate(el => {
+              const pane = await page.locator('.pb-pane.on').evaluate(el => {
                 const box = el.getBoundingClientRect()
-                return el.checkVisibility({ opacityProperty: true }) && box.top < innerHeight && box.bottom > 0
-              }))
+                const visible = el.checkVisibility({ opacityProperty: true }) && box.top < innerHeight && box.bottom > 0
+                return { visible, top: box.top, bottom: box.bottom, text: el.innerText }
+              })
+              if (!pane.visible) await page.screenshot({ path: output + '/' + name + '-' + width + '-' + version + '-hidden.png' })
+              assert.ok(pane.visible, JSON.stringify([name, version, pane]))
+              assert.ok(pane.text.includes({ 'bag-items': '胶片相机', 'bag-clues': '还没有线索', 'bag-game': '圣诞树' }[name]))
             }
             if (name.startsWith('sheet') || name.startsWith('notice')) {
               const sheet = name.startsWith('sheet')

@@ -86,6 +86,16 @@ function render(root, [name, route, input, children = {}], width, master) {
       if (typeof n === 'string') return esc(n)
       const [tag, a, kids] = n
       if (tag === 'slot') return slots[a.name || ''] || ''
+      // 微信的插槽内容用提供内容的组件样式。恢复被嵌套 wx-part 截断的作用域。
+      if (tag === 'proto-sheet' && base.endsWith('/proto-bag/index')) {
+        // wxml-nodes 会丢掉布尔 false。背包已经有自己的标题。
+        if (!xml.includes('head="{{false}}"')) throw Error('背包标题绑定已变')
+        a.head = false
+      }
+      // 减弱动效打开时 morph.wxs 同步加 shm-in，静态展开器不调用 WXS 事件。
+      if (base.endsWith('/proto-pop/sheet/index') && data._ready && data.reducedMotion && a.class?.split(' ').includes('shm')) {
+        a.class += ' shm-in'
+      }
       const attr = (a.hidden ? ' hidden' : '') + ' class="' + esc(a.class || '') + '" style="' + esc(px(a.style || '')) + '"'
       const target = config.usingComponents?.[tag]
       if (target) {
@@ -94,6 +104,9 @@ function render(root, [name, route, input, children = {}], width, master) {
         for (const child of kids) {
           const key = child[1]?.slot || ''
           inside[key] = (inside[key] || '') + one(child)
+        }
+        for (const key of Object.keys(inside)) {
+          if (depth) inside[key] = '<wx-part class="' + id + '">' + inside[key] + '</wx-part>'
         }
         const inner = component(resolve(dir, target), { ...pass, ...children[tag] }, inside, depth + 1)
         return '<wx-host' + attr + '>' + inner + '</wx-host>'
