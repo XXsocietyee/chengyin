@@ -9,6 +9,7 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
 const PAGE_PATH = path.join(ROOT, 'pages/merchant/index/index.js')
 const motion = require('../../utils/motion.js')
+const { chinaDateKey } = require('../../utils/datetime.js')
 const { buildInboxPreview, eventTimestamp } = require('../../pages/merchant/utils/inbox-preview.js')
 
 let pageConfig
@@ -209,7 +210,7 @@ test('(c) 我的消息:三路落定后一次合并,新的在前取 3 条;落定�
     { id: 21, status: 0, inviteType: 1, topicName: '老城夜跑', createTime: iso(2 * 60 * 1000), partner: { name: '夜跑俱乐部' } },
   ], sent: [] } })
   last('/api/merchant/events').success({ code: 200, data: [
-    { type: 'income', label: '收入到账', content: '主题分润 +¥5', time: '01-01 00:00' },
+    { type: 'income', label: '收入到账', content: '主题分润 +¥5', time: chinaDateKey(now - 86400000).slice(5) + ' 00:00' },
   ] })
   assert.equal(page.data.inboxLoaded, true)
   assert.deepEqual(page.data.inboxItems.map((i) => i.kind), ['invite', 'conversation', 'conversation'])
