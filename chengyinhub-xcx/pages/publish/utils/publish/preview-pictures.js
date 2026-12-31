@@ -14,19 +14,28 @@ module.exports = function previewPictures(blocks, app, current, done) {
   }
   if (!cells.size) return done()
   const queue = Array.from(cells.keys())
-  let remaining = queue.length
+  let remaining = queue.length, closed = false
+  function close() {
+    closed = true
+    done()
+  }
   function next() {
-    if (!current()) return done()
+    if (closed) return
+    if (!current()) return close()
     const id = queue.shift()
     if (!id) return
+    let settled = false
     function finish(res) {
+      if (closed || settled) return
+      settled = true
+      if (!current()) return close()
       const data = res && res.code == 200 && res.data
       if (data && String(data.assetId) === id && data.reviewState === 'APPROVED' &&
           data.mediaType === 'IMAGE' && /^https?:\/\//i.test(data.url)) {
         const url = app.getImgUrl(data.url)
         if (url) cells.get(id).forEach(image => { image.url = url })
       }
-      if (--remaining === 0) done()
+      if (--remaining === 0) close()
       else next()
     }
     app.sendRequest({ url: '/api/media/asset/' + id, method: 'GET', hideLoading: true,

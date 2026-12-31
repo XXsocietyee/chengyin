@@ -9,6 +9,7 @@
  *   4. 前几章始终实渲染(静态、不显形、图片懒加载);不做整章占位 —— 1211 DevTools 实测跳回第 1 章时占位不放开,整屏空白。
  * 详见 docs/handoff/STORY-FLOW-1211.md。
  */
+const { photos } = require('./story-image-url.js')
 const storyGrid = require('./story-grid.js')
 const storyResume = require('./story-resume.js')
 const storyPrint = require('./story-print.js')
@@ -32,7 +33,7 @@ function priorCards(cards, currentId, nodes, history, dice) {
 
 // 相册占一个段落。照片带补到四格供 swiper 循环，打开时只看原图。
 function storyAlbum(block, vars) {
-  const images = storyGrid.photos(block.images || [])
+  const images = photos(block.images || [])
     .map(im => ({ url: im.url, line: applyStoryVars(im.line || '', vars) }))
   if (!images.length) return null
   const strip = []

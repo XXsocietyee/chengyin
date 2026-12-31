@@ -539,3 +539,35 @@ test('当前章预览按素材号读审核通过的九张图，相册复用同�
   assert.equal(ids.length, 9)
   assert.equal(JSON.stringify(chapter()), before)
 })
+
+test('预览等图时断网、切后台重进，旧请求不能打开页面或解除新预览的连点保护', t => {
+  const { page, fire, chapter } = editor(t)
+  chapter().blocks.push({ type: 'gallery', layout: 9, key: 'g',
+    images: Array.from({ length: 4 }, (_, i) => ({ url: 'media-asset:' + (i + 1) })) })
+  const opened = []
+  wx.navigateTo = opts => {
+    opts.success({ eventChannel: { emit(name, data) { opened.push(data) } } })
+    opts.complete()
+  }
+  const open = () => fire('bindtap="previewStoryChapter"')
+  open()
+  const old = requests.splice(0)
+  assert.equal(old.length, 3)
+  page.onHide()
+  page.onShow()
+  old[0].fail()
+  open()
+  old[1].fail()
+  old[2].fail()
+  open()
+  assert.equal(requests.length, 3)
+  const first = requests.shift()
+  first.fail()
+  first.fail()
+  assert.equal(requests.length, 3)
+  requests.shift().fail()
+  requests.shift().fail()
+  assert.equal(opened.length, 0)
+  requests.shift().fail()
+  assert.equal(opened.length, 1)
+})

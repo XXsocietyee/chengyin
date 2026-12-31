@@ -509,7 +509,6 @@ page { background: var(--cy-color-bg-page); }
 .story-grid__tiles{ display:flex; flex-direction:row; flex-wrap:wrap; margin:-2rpx; }
 .story-grid__cell{ width:33.333%; padding:2rpx; box-sizing:border-box; }
 .story-grid__square{ position:relative; height:0; padding-top:100%; background:rgba(var(--lk-ink-rgb,255,255,255),.12); }
-.story-grid__square, .chfull__album-img{ background-image:linear-gradient(145deg,rgba(var(--lk-ink-rgb,255,255,255),.04),rgba(var(--lk-ink-rgb,255,255,255),.16),transparent); }
 .story-grid__img{ position:absolute; top:0; left:0; width:100%; height:100%; }
 .story-grid__caption{ display:block; text-align:center; font-size:var(--cy-type-caption); line-height:1.5; overflow-wrap:anywhere; }
 .chfull__divider{ height:2rpx; margin:24rpx auto; width:40%; background:var(--cy-border-line); }

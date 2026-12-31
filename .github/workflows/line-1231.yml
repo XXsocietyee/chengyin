@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        scene: [current, prior, preview, album]
+        scene: [current, prior, preview, album, detail, browser-1, browser-2, browser-3, browser-4, browser-5, browser-6, browser-7, browser-8]
     env:
       TZ: Asia/Shanghai
       P5_SCENE: ${{ matrix.scene }}
@@ -39,34 +39,42 @@ jobs:
           echo "CHROME=$shell" >> "$GITHUB_ENV"
           echo "DICE_SHOT_BROWSER=$shell" >> "$GITHUB_ENV"
       - name: Story pictures
+        if: "!startsWith(matrix.scene, 'browser-')"
         working-directory: chengyinhub-xcx
         run: node --test --test-timeout=240000 tests/playrun/p5-create/pictures.test.js
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && !startsWith(matrix.scene, 'browser-')
         with:
           name: p5-${{ matrix.scene }}
           path: p5-shots/*.png
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        if: "!startsWith(matrix.scene, 'browser-')"
+        with:
+          name: p5-${{ matrix.scene }}
+          path: p5-verify
+      - name: Check uploaded captures and provide the same PNGs for visual review
+        if: "!startsWith(matrix.scene, 'browser-')"
+        run: |
+          for shot in p5-verify/*.png; do
+            file=$(basename "$shot")
+            cmp "$shot" "p5-shots/$file"
+            base64 -w 8000 "$shot" | sed "s|^|P5PNG $file |"
+          done
       - name: Related browser tests
-        if: always()
+        if: startsWith(matrix.scene, 'browser-')
         run: |
           node <<'JS'
           const fs = require('node:fs')
           const { plan } = require('./ci/test-impact')
-          const { execFileSync } = require('node:child_process')
           const result = plan(['chengyinhub-xcx/pages/play/index.js', 'chengyinhub-xcx/pages/play/index.wxml',
             'chengyinhub-xcx/pages/play/index.wxss', 'chengyinhub-xcx/pages/play/utils/play-history.js',
             'chengyinhub-xcx/pages/play/utils/story-grid.js', 'chengyinhub-xcx/pages/play/utils/story-continuous.js',
             'chengyinhub-xcx/pages/topic/utils/chapter-cards.js', 'chengyinhub-xcx/pages/publish/fabu/index.js',
+            'chengyinhub-xcx/pages/play/utils/story-image-url.js', 'chengyinhub-xcx/pages/play/utils/chapter-trail.js',
+            'chengyinhub-xcx/pages/publish/utils/publish/preview-pictures.js', 'chengyinhub-xcx/pages/topic/utils/topic-motion.js',
             'chengyinhub-xcx/pages/playkit/components/album-glass/index.js'])
-          const i = ['current', 'prior', 'preview', 'album'].indexOf(process.env.P5_SCENE)
-          const rows = result.playrun.filter(row => row.browser && !row.file.includes('/p5-create/')).filter((_, k) => k % 4 === i)
+          const rows = result.playrun.filter(row => row.browser && !row.file.includes('/p5-create/'))
           fs.writeFileSync('.ci-impact.json', JSON.stringify({ playrun: rows }))
-          const matrix = require('./ci/playrun-manifest').matrix(rows)
-          let failed = false
-          for (const {kind, shard, of} of matrix) {
-            try { execFileSync(process.execPath, ['ci/run-playrun-tests.js', kind, shard, of], { stdio: 'inherit' }) }
-            catch { failed = true }
-          }
-          if (failed) process.exitCode = 1
           JS
+          node ci/run-playrun-tests.js browser "${P5_SCENE#browser-}" 8

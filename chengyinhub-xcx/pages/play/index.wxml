@@ -31,7 +31,7 @@
             easing-function="linear" display-multiple-items="2" next-margin="90rpx" disable-touch="{{!!carol}}">
       <swiper-item wx:for="{{item.strip}}" wx:for-item="shot" wx:key="k">
         <view class="chfull__album-tile" mark:shot="{{shot.k}}">
-          <image class="chfull__album-img" src="{{img.fit(shot.url, imgCtx, 'card', true)}}" data-raw="{{shot.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
+          <image class="chfull__album-img" style="{{carol ? '' : 'background-image:linear-gradient(145deg,rgba(var(--lk-ink-rgb,255,255,255),.04),rgba(var(--lk-ink-rgb,255,255,255),.16),transparent)'}}" src="{{img.fit(shot.url, imgCtx, 'card', true)}}" data-raw="{{shot.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
           <view class="chfull__album-mirror">
             <image class="chfull__album-mirror-img" src="{{img.fit(shot.url, imgCtx, 'card', true)}}" data-raw="{{shot.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
           </view>
@@ -46,7 +46,7 @@
     <view class="story-grid__tiles">
       <view wx:for="{{item.slots}}" wx:for-item="slot" wx:key="k" class="story-grid__cell" hover-class="cy-pressed" hover-start-time="0" hover-stay-time="80" data-urls="{{item.urls}}" data-url="{{item.urls[slot.k]}}" catchtap="previewThemeClueImage"
             aria-role="button" aria-label="{{item.altText || '章节配图'}}，第 {{index + 1}} 张，共 {{item.urls.length}} 张，点开看大图">
-        <view class="story-grid__square">
+        <view class="story-grid__square" style="{{slot.failed || !item.urls[slot.k] ? 'background-image:linear-gradient(145deg,rgba(var(--lk-ink-rgb,255,255,255),.04),rgba(var(--lk-ink-rgb,255,255,255),.16),transparent)' : ''}}">
           <image wx:if="{{!imgOff && !item.far && !netOff && !slot.failed && item.urls[slot.k]}}" data-grid="{{path}}" data-slot="{{slot.k}}" class="story-grid__img" src="{{img.fit(item.urls[slot.k], imgCtx, gridSize, true)}}" mode="aspectFill" webp="{{true}}" lazy-load="true" data-raw="{{item.urls[slot.k]}}" binderror="onImgRenditionError" aria-hidden="true" />
         </view>
       </view>

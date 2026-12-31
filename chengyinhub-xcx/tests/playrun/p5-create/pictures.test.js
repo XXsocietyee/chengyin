@@ -12,7 +12,7 @@ const root = draw.X
 const assets = ['home-banner-2.jpg', 'home-hero-club.jpg', 'home-hero-fog.jpg', 'home-hero-friends.jpg',
   'home-hero-shop.jpg', 'home-route-city-placeholder.jpg', 'home-route-free-placeholder.jpg', 'route_city_cover.png', 'cy_logo_mark.png']
 const photos = assets.map(name => ({ url: 'https://pictures.example.test/' + name }))
-const scenes = ['current', 'prior', 'preview', 'album']
+const scenes = ['current', 'prior', 'preview', 'album', 'detail']
 const glass = path.join(root, 'pages/playkit/components/album-glass/index')
 const source = base => fs.readFileSync(base, 'utf8')
 const xml = source(draw.PLAY + '.wxml')
@@ -131,6 +131,35 @@ for (const scene of process.env.P5_SCENE ? [process.env.P5_SCENE] : scenes) test
       fs.mkdirSync(process.env.P5_SHOTS, { recursive: true })
       await tab.screenshot({ path: path.join(process.env.P5_SHOTS, scene + '-' + width + '-' + label + '.png') })
     }
+    if (scene === 'detail') {
+      const base = path.join(root, 'pages/topic/index/index')
+      const file = draw.load(base), old = file.tree
+      const find = nodes => nodes.flatMap(n => n.attrs?.['wx:if']?.includes('info.chapterCards.length') ? [n] : find(n.kids || []))
+      const chapters = page.data.chapter.blocks.filter(b => b.images).map((b, i) => ({
+        id: i + 1, name: i ? '相册' : '九宫格', templateCount: 1, blocks: [{ ...b, images: b.images.slice(i) }]
+      }))
+      const info = { chaptersList: chapters, chapterCards: require('../../../pages/topic/utils/chapter-cards').buildChapterCards(chapters) }
+      const cards = require('../../../pages/topic/utils/topic-motion').buildStoryCards(info)
+      assert.deepEqual(cards.map(c => c.img), photos.slice(0, 2).map(p => p.url))
+      file.tree = find(old)
+      let tree
+      try { tree = draw.tree(base, { info }, () => null, 'detail') } finally { file.tree = old }
+      await tab.addStyleTag({ content: source(base + '.wxss').replace(/([\d.]+)rpx/g, (_, v) => Number(v) * width / 750 + 'px') })
+      await tab.evaluate(tree => {
+        document.getElementById('app').className = 'theme-dark topic'
+        window.PATCH(tree, {})
+      }, tree)
+      const pics = tab.locator('.chap-card .pic')
+      assert.equal(await pics.count(), 2)
+      assert.deepEqual(await pics.evaluateAll(els => Promise.all(els.map(async el => {
+        await el.decode()
+        return el.src
+      }))), cards.map(c => c.img))
+      await shot('cards')
+      assert.deepEqual(errors, [])
+      await tab.close()
+      continue
+    }
     await paint()
     await tab.locator('.reader').evaluate(el => { el.scrollTop = 470 })
     const cells = tab.locator('.story-grid__cell')
@@ -177,6 +206,15 @@ for (const scene of process.env.P5_SCENE ? [process.env.P5_SCENE] : scenes) test
       await swipe(tab, width * .8, width * .2, 5)
       await shot('six')
       await swipe(tab, width * .2, width * .8, 4)
+      const missing = 'https://pictures.example.test/missing.jpg'
+      await tab.evaluate(url => {
+        const glass = window.glass
+        glass.data.images[4].url = url
+        glass._paint()
+      }, missing)
+      await tab.waitForFunction(url => window.glass._imgs[url]?.failed, missing)
+      await tab.evaluate(() => window.glass._paint())
+      await shot('error')
       await tab.locator('.album__close').click()
       await tab.evaluate(() => window.dispose())
       page.closeAlbum()

@@ -1,3 +1,4 @@
+const { photos } = require('./story-image-url.js');
 const storyGrid = require('./story-grid.js');
 const { id, integer, precise } = require('./orient-score-view.js');
 
@@ -138,7 +139,7 @@ function preceding(history, currentId, liveCards) {
       altText: block.altText || '', history: true, readOnly: true });
     else if (block.type === 'gallery') items.push({ ...storyGrid(block), history: true, readOnly: true });
     else if (block.type === 'dream') {
-      const images = storyGrid.photos(block.images || []);
+      const images = photos(block.images || []);
       if (images.length) items.push({ kind: 'dream', title: block.title || '', images,
         strip: images.map((image, k) => ({ url: image.url, k })), history: true, readOnly: true });
     }

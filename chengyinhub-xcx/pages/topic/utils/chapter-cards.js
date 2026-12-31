@@ -96,4 +96,4 @@ function toggleOpen(openKey, key) {
   return !k || text(openKey) === k ? '' : k;
 }
 
-module.exports = { buildChapterCards, toggleOpen, firstImage, isEnding, chapterMinutes, metaText, FALLBACK_COVER };
+module.exports = { storyCover, buildChapterCards, toggleOpen, firstImage, isEnding, chapterMinutes, metaText, FALLBACK_COVER };

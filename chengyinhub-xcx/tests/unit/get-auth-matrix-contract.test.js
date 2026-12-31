@@ -112,6 +112,7 @@ const MATRIX = [
   ['pages/privacy/index.js', 'previewOwnMedia(event) {', 'required', 'author', 'owned-media-asset'],
   ['pages/privacy/index.js', 'copyApprovedMedia(event) {', 'required', 'author', 'owned-media-asset'],
   // 媒体上传重试先回读自己本次pending asset：ApiMediaAssetController.status→owned严格作者uid。
+  ['pages/publish/utils/publish/preview-pictures.js', "url: '/api/media/asset/' + id, method: 'GET'", 'required', 'author', 'owned-media-asset'],
   ['utils/transport/upload-client.js', "sender({ url: '/api/media/asset/' + pendingId, method: 'GET'", 'required', 'author', 'owned-media-asset'],
   // 2026-11-30 合流 5b29f5a7:节点 NPC 试听回查作者自己已保存的配音素材预览
   ['pages/topic/components/cy/node-npc-form/index.js', "url: '/api/media/asset/' + assetId + '/preview'", 'required', 'author', 'owned-media-asset'],
@@ -610,7 +611,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-22 r17 CI:组队社交层轮询从内部 _send 包装改成直接 GET /api/team/social/state(U1 静态路径门禁要求字面路径),已入 MATRIX,163 → 164。
   // 2026-12-24 减包 size-h:fe-author-sale 在 pages/topic 那份只留自供三件(POST),没人调的「承接进度」GET 不再带,164 → 163。
   // 2026-12-25 票夹提前读 /api/play/nodes 与 /api/play/check/run/state 两处(已入 MATRIX,业主 1225 同意),163 → 165。
-  assert.equal(directCount, 165, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 作者从单章预览读取本人图片审核状态，已入 MATRIX。
+  assert.equal(directCount, 166, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

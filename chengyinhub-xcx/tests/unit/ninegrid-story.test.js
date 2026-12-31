@@ -152,6 +152,12 @@ test('公开章卡没有章封面时选可见组图，锁章和未解析引用�
   assert.equal(card({ chapterLocked: true }).img, '/cover')
   assert.equal(card({ blocks: [{ type: 'dream', images: [photos[2]] }] }).img, photos[2].url)
   assert.equal(card({ imgArr: '/chapter' }).img, '/chapter')
+  const { buildStoryCards } = require('../../pages/topic/utils/topic-motion')
+  const fan = extra => buildStoryCards({ chaptersList: [{ ...chapter, ...extra }], imgUrl: '/cover' })[0]
+  assert.equal(fan({}).img, photos[4].url)
+  assert.equal(fan({ locked: true }).img, '/cover')
+  assert.equal(fan({ blocks: [{ type: 'dream', images: [photos[2]] }] }).img, photos[2].url)
+  assert.equal(fan({ imgArr: '/chapter' }).img, '/chapter')
 })
 
 test('坏图只标当前格，换章后旧错误不污染新图，缩略失败先退原图', () => {
@@ -167,4 +173,14 @@ test('坏图只标当前格，换章后旧错误不污染新图，缩略失败�
   assert.ok(!item.slots[4].failed)
   fail(original)
   assert.deepEqual(item.slots.map(s => !!s.failed), photos.map((_, i) => i === 4))
+})
+
+test('整组暂不可用时仍保留故事段落和格位', () => {
+  const images = photos.map(() => ({ url: '', unavailable: true }))
+  for (const group of [{ ...block, images }, { type: 'dream', images: images.slice(0, 6) }]) {
+    assert.equal(trail.hasReadableStory([group]), true)
+    assert.equal(trail.hasTrailingContent([{ type: 'node', nodeId: 1 }, group]), true)
+    const [row] = show([group], false).data.chapterParas
+    assert.equal((row.urls || row.images).length, group.images.length)
+  }
 })
