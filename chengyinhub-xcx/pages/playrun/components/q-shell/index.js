@@ -82,6 +82,18 @@ Component({
   },
   pageLifetimes: { hide() { if (this.properties.still) return this.triggerEvent('close', { hidden: true }); this._snapshot(); this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { if (this.properties.still) return; const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { if (this.properties.still) return; this._f = null; this.sync(); } },
   methods: {
+    releaseForRestart() {
+      this._ready = false;
+      this._drop();
+      this.selectComponent('.qs__pet')?._drop();
+      const kid = this._kid();
+      if (kid && !kid.releaseForRestart) {
+        if (kid.close) kid.close(true);
+        else if (kid.drop) kid.drop();
+        else kid._free?.();
+      }
+      this.selectComponent('#choice')?.releaseForRestart();
+    },
     closeFrame() { if (this.properties.still) this.triggerEvent('close'); },
     /* ---------- 页面 → 状态机 ---------- */
     sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样

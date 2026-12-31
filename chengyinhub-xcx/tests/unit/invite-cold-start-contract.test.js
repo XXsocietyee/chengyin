@@ -288,7 +288,7 @@ test('重启丢失 path 时，真实首页先接续，跳过开屏、营销和�
   assert.ok(!ctx.page.data.splashOn);
   assert.deepEqual(ctx.calls, []);
   assert.deepEqual(ctx.requests, []);
-  assert.ok(!ctx.storage.cy_play_restart);
+  assert.equal(ctx.storage.cy_play_restart.uses, 1);
 });
 
 test('首页有新邀请时沿用邀请流程，清掉重启交接', () => {

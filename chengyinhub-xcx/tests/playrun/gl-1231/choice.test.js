@@ -91,3 +91,16 @@ test('同一道题关了再开，上一轮的查询迟回不能抢画布', async
   assert.equal(counts.context, 1)
   assert.ok(p.kid().st.gl)
 })
+
+test('告警后不等卸载就能释放常驻画布，随后卸载不重复丢上下文', async t => {
+  const { p, counts } = probe(t, true)
+  await p.go(2400)
+  const kid = p.kid(), node = kid.st.canvas
+  p.s.releaseForRestart()
+  assert.equal(node.width, 1)
+  assert.equal(p.gpu.size, 0)
+  assert.equal(counts.lost, 1)
+  p.s.detach()
+  await p.go(1200)
+  assert.equal(counts.lost, 1)
+})

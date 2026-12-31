@@ -19,11 +19,11 @@ function start(t) {
   return { app, wx, routes, files, request, launch, play }
 }
 
-test('path 生效，游玩页直接接到局号，已删除凭据，重复进入不能重放', t => {
+test('path 生效，游玩页直接接到局号，保留落站凭据，重复进入不能重放', t => {
   const s = start(t)
   assert.equal(s.request.path, require('../../app.json').pages[0])
   s.launch('pages/play/index')
-  assert.equal(s.files.size, 0)
+  assert.equal(s.files.get('cy_play_restart').uses, 1)
   const saved = s.play()
   assert.equal(saved.routeSessionId, run)
   assert.equal(saved.nodeId, '31')
@@ -38,7 +38,7 @@ test('path 丢失，首页只跳一次，普通再进不拦，跳转失败回正
   s.launch()
   assert.equal(restart.forward(s.app, s.wx), true)
   assert.equal(s.routes[1].url, '/pages/play/index')
-  assert.equal(s.files.size, 0)
+  assert.equal(s.files.get('cy_play_restart').uses, 1)
   s.routes[1].fail()
   assert.equal(s.app._playRestart, null)
   assert.equal(s.routes[2].url, '/pages/index/index')
@@ -105,7 +105,7 @@ test('M1b 重启只交给主包首页，路径不带查询串或局号', t => {
 test('M1b 启动路径 other 仍可由首页接走，仅消费一次', t => {
   const s = start(t)
   s.launch('pages/unknown/index')
-  assert.equal(s.files.size, 0)
+  assert.equal(s.files.get('cy_play_restart').uses, 1)
   assert.ok(restart.forward(s.app, s.wx))
   assert.equal(s.routes[1].url, '/pages/play/index')
   assert.equal(restart.enter(s.app, s.wx, {}).routeSessionId, run)
@@ -211,4 +211,63 @@ test('仅靠原 scene 暂存后，缺页才拿到旧 playRecovery 参数也不�
   restart.launch(s.app, s.wx, { path: 'gone', scene: 1007 })
   assert.ok(!restart.forward(s.app, s.wx, { path: 'gone', query: { playRecovery: '1000000' } }))
   assert.equal(s.app._playRestart, null)
+})
+
+for (const when of ['launch 后', 'matches 前']) test(when + '崩溃，第二次还能回同一站，落站才删除', t => {
+  const s = start(t)
+  s.launch()
+  if (when === 'matches 前') {
+    assert.ok(restart.forward(s.app, s.wx))
+    assert.equal(s.play().nodeId, '31')
+  }
+  assert.equal(s.files.get('cy_play_restart')?.uses, 1)
+  t.mock.timers.tick(110000)
+  s.launch()
+  assert.ok(restart.forward(s.app, s.wx))
+  const r = s.play()
+  assert.equal(r.routeSessionId, run)
+  assert.equal(s.files.get('cy_play_restart').uses, 2)
+  assert.equal(r.at, 1000000)
+  restart.land(s.wx, r)
+  assert.equal(s.files.size, 0)
+  s.launch()
+  assert.ok(!s.app._playRestart)
+})
+
+test('第二次仍崩，第三次启动不再接管', t => {
+  const s = start(t)
+  for (let i = 0; i < 2; i++) { s.launch(); assert.ok(s.play()) }
+  s.launch()
+  assert.ok(!restart.forward(s.app, s.wx))
+  assert.equal(s.files.size, 0)
+})
+
+test('第一次的落站迟回不能删掉下次交接，重试不续期', t => {
+  const s = start(t)
+  s.launch()
+  const first = s.play()
+  t.mock.timers.tick(110000)
+  s.launch()
+  restart.land(s.wx, first)
+  assert.equal(s.files.get('cy_play_restart').uses, 2)
+  t.mock.timers.tick(10001)
+  assert.ok(!restart.forward(s.app, s.wx))
+})
+
+test('落站 setData 回调前仍可接续，收到回调才清交接', t => {
+  const s = start(t)
+  s.launch()
+  const saved = s.play()
+  const cover = require('../../pages/play/utils/dice-cover').methods()
+  const flow = require('../../pages/play/utils/story-continuous').methods
+  let after
+  global.wx = s.wx
+  t.after(() => { delete global.wx })
+  const page = { _restartNode: saved.nodeId, _restartTicket: saved, data: { sky: true, dice: { on: true }, nextNode: { nodeId: 31 } },
+    _landAt: flow._landAt, createSelectorQuery() {}, setData(patch, cb) { Object.assign(this.data, patch); after = cb } }
+  assert.ok(cover._diceTop.call(page, {}))
+  assert.equal(page.data.chapterGameAnchor, 'nextSeat')
+  assert.ok(s.files.has('cy_play_restart'))
+  after()
+  assert.equal(s.files.size, 0)
 })

@@ -33,7 +33,14 @@ Component(require('../q-kit/frame.js')({
   lifetimes: {
     created() { this.bad = {}; },
     attached() { this.on = true; this.open(); },
-    detached() {
+    detached() { this.releaseForRestart(); },
+  },
+  pageLifetimes: {
+    hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
+    show() { this.kick(); },
+  },
+  methods: edge({
+    releaseForRestart() {
       this.on = false; this.close();
       if (this.surface) {
         loseContext(this.surface.gl);
@@ -41,12 +48,6 @@ Component(require('../q-kit/frame.js')({
         this.surface = null;
       }
     },
-  },
-  pageLifetimes: {
-    hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
-    show() { this.kick(); },
-  },
-  methods: edge({
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;

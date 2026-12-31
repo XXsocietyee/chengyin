@@ -48,7 +48,24 @@ function recover(page, q, scope, resume) {
   if (page._runStarted && !page._persistRunSession(true)) return
   // 到站索引、开题编号已在发请求前写盘。只合并续读位置，绝不重放提交或替玩家开题。
   if (!resume.checkpoint(scope, q.nodeId, typeof wx.restartMiniProgram === 'function')) return
-  require('../../../utils/play-restart').save(wx, scope, q.nodeId, page.data.regId)
+  const warned = typeof getApp === 'function' && getApp()?.globalData?.memWarn?.n
+  require('../../../utils/play-restart').save(wx, scope, q.nodeId, page.data.regId, warned && (() => {
+    // 画面已停，不能等 setData 或 detached。先还节点上的画笔，再清共享图。
+    const stage = page._diceStage
+    const shell = q.stop ? stage?.selectComponent('#q-shell') : page.selectComponent('#qShell')
+    for (const free of [
+      () => page._imgSleep?.(true),
+      () => page._flyFree?.(),
+      () => page._quizFree(),
+      () => shell?.releaseForRestart(),
+      () => stage?.selectComponent('#run-feel')?._drop(),
+      () => stage?.selectComponent('#pet')?._drop(),
+      () => page._diceFree(),
+      () => require('../components/run-pet/pool').trim()
+    ]) {
+      try { free() } catch (_) {} // 单个原生对象失效不能挡住后续回收和重启
+    }
+  }))
 }
 
 module.exports = { check }
