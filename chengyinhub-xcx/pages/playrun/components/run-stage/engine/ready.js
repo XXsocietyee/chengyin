@@ -59,7 +59,7 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
   let turn = 0; // 换一轮就加一，晚到的回话作废
   let cancel = null;
   let going = false;
-  let pic = null;
+  let pic = null, unwatch = null;
   let brush = null;
   let glass = null; // 编着色器的那块，编完就还
 
@@ -81,6 +81,7 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
   };
   const empty = () => {
     kept.clear();
+    if (unwatch) { unwatch(true); unwatch = null; }
     if (pic) pic.src = '';
     pic = null;
     freeCanvas(brush && brush.canvas);
@@ -134,7 +135,7 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     const { kind } = skin(s.look, s.pal);
     const list = [() => {
       const src = art(s), { canvas } = open2d();
-      if (take) { if (src) take(src, () => {}); return; }   // 共用的那份：解一次，走了也留着
+      if (take) { if (src) unwatch = take(src, () => {}); return; }
       if (!canvas || !canvas.createImage) return;
       pic = canvas.createImage();
       pic.src = src;
