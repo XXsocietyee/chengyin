@@ -6,6 +6,8 @@ on:
       - '.github/workflows/dice-p2b-net.yml'
       - 'chengyinhub-admin/src/test/java/com/chengyinhub/business/dicerun/race/**'
       - 'chengyinhub-xcx/tests/playrun/p2b-net/**'
+      - 'chengyinhub-xcx/tests/playrun/slow-net/**'
+      - 'chengyinhub-xcx/tests/playrun/robust-1228/**'
       - 'chengyinhub-xcx/pages/playrun/core/run-api.js'
 permissions:
   contents: read
@@ -59,6 +61,30 @@ jobs:
               assert int(root.attrib['tests']) > 0
               assert all(root.attrib[k] == '0' for k in ('skipped', 'failures', 'errors'))
           PY
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        suite: [slow-net, robust-1228, q-stuck, q-hold, q-face, q-long]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Play page network and lifecycle
+        shell: bash
+        working-directory: chengyinhub-xcx
+        env:
+          SUITE: ${{ matrix.suite }}
+          TZ: Asia/Shanghai
+        run: |
+          node --test --test-concurrency=1 tests/playrun/"$SUITE"/*.test.js | tee "$RUNNER_TEMP/result.log"
+          grep -Eq 'skipped 0$' "$RUNNER_TEMP/result.log"
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 10
