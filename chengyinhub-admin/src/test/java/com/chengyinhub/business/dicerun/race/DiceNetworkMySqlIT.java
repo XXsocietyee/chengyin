@@ -26,8 +26,9 @@ class DiceNetworkMySqlIT {
         assertFalse(RaceWorld.MYSQL.isEmpty(), "必须使用隔离 MySQL");
         try (RaceWorld world = new RaceWorld()) {
             Phone phone = world.phone(world.member(), RaceTheme.STORY).start(14);
-            JsonNode before = phone.must(phone.act("points", "hp", 5, "sta", 8, "luck", 1));
-            int version = before.required("stateVersion").asInt();
+            phone.must(phone.act("points", "hp", 5, "sta", 8, "luck", 1));
+            AnswerNetworkFixture.answerTwice(phone);
+            int version = phone.must(phone.state()).required("stateVersion").asInt();
             int writes = phone.written();
             JsonNode landed = phone.must(phone.arrive(1, "LONG", false, "arrival-p2b", version));
             world.crash();

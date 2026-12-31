@@ -44,7 +44,7 @@ jobs:
             sleep 1
           done
           mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT VERSION()'
-          export TEST_CLASSES=RaceRepeatTest,RaceContractTest,DiceRunRuntimeTest,ApiPlayDiceRunTest,DiceNetworkMySqlIT,AdvancedGameRuntimeMySqlIT,PlayOpenTeamMySqlRedisIT,ClubLeadFlowTest
+          export TEST_CLASSES=RaceRepeatTest,RaceContractTest,DiceRunRuntimeTest,DiceRunWiringTest,ApiPlayDiceRunTest,DiceNetworkMySqlIT,AdvancedGameRuntimeMySqlIT,PlayOpenTeamMySqlRedisIT,ClubLeadFlowTest
           mvn -B -q -pl chengyinhub-admin -am test -Dsurefire.failIfNoSpecifiedTests=false \
             "-Drace.mysql=jdbc:mysql://root:$MYSQL_ROOT_PASSWORD@127.0.0.1:33080" \
             -Dtest="$TEST_CLASSES"
