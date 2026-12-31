@@ -1,5 +1,6 @@
 {
   "renderer": "skyline",
+  "rendererOptions": {"skyline": {"defaultDisplayBlock": true, "defaultContentBox": true, "tagNameStyleIsolation": "legacy", "enableScrollViewAutoSize": true, "keyframeStyleIsolation": "legacy", "disableABTest": true, "iosVersionBegin": "8.0.40", "iosVersionEnd": "15.255.255", "androidVersionBegin": "0.0.1", "androidVersionEnd": "0.0.2", "ohosVersionBegin": "0.0.1", "ohosVersionEnd": "0.0.2"}},
   "componentFramework": "glass-easel",
   "navigationStyle": "custom",
   "navigationBarTextStyle": "white",

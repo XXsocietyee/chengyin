@@ -710,6 +710,7 @@ Page({
     if (require.async && !this.data.carol) require.async('../../subpackagePass/play/utils/theme-backpack-ops.js').catch(() => {});
   },
   onLoad(options) {
+    console.info('[play-renderer]', this.renderer);
     if (options?.playRecovery || app._playRestart) {
       this._restartRun = require('./utils/play-restart.js').enter(app, wx, options || {});
       if (!this._restartRun) { this._restartRejected = true; return; }
