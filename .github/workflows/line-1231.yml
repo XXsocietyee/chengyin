@@ -1,0 +1,55 @@
+name: P4b 玩法与截图（合并前移除）
+on:
+  push:
+    branches: [feature/dice-1231-P4b-games]
+permissions:
+  contents: read
+concurrency:
+  group: p4b-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [0, 1, 2, 3]
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the browser these tests drive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          chrome=$(find "$(dirname "$(dirname "$(dirname "$chrome")")")" -type f -name chrome-headless-shell -print -quit)
+          test -x "$chrome"
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: 全屏入口和安全区
+        run: node chengyinhub-xcx/tests/playrun/p4b-1231/shots.js ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p4b-${{ matrix.group }}
+          path: p4b-shots
+          if-no-files-found: error
+      - name: 玩法已有浏览器用例
+        if: always()
+        working-directory: chengyinhub-xcx
+        shell: bash
+        run: |
+          case ${{ matrix.group }} in
+            0) tests=(access-1228/{games,header,order,panels,quiz,reader} attempts-layout/bar) ;;
+            1) tests=(lead/{pet-layout-1228,station-picture} overlap-1228/{notices,pictures} q-edge/die) ;;
+            2) tests=(hidden-layout/frame cmp-image/{joint,ring} cmp-spell/css-clock) ;;
+            3) tests=(q-quick/layers shut-seam/{shut,shut-2,shut-3} story-loading/width) ;;
+          esac
+          tests=("${tests[@]/#/tests/playrun/}")
+          node --test --test-timeout=240000 "${tests[@]/%/.test.js}"
