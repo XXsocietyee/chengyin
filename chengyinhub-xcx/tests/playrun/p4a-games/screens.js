@@ -34,6 +34,25 @@ async function scanSheet(page, scene, w) {
   }
 }
 
+async function swipeCard(page, w) {
+  const deck = page.locator('.deck')
+  const first = await deck.getAttribute('class')
+  const box = await page.locator('.deck__stack').boundingBox()
+  await page.evaluate(async end => {
+    await SHOT.live.step({ drag: ['.deck__stack', end], ms: 210 })
+    await SHOT.run(1200)
+  }, [w * .14, box.y + box.height / 2])
+  const paper = c => c.match(/deck--[012]/)?.[0]
+  assert.ok(paper(first))
+  const next = paper(await deck.getAttribute('class'))
+  assert.ok(next)
+  assert.notEqual(next, paper(first))
+  const count = () => page.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'draw').length)
+  assert.equal(await count(), 0)
+  await page.evaluate(() => SHOT.live.step({ tap: '.deck__action:last-child' }))
+  assert.equal(await count(), 1)
+}
+
 async function exercise(page, name) {
   const [confirm, ...picks] = checks[name]
   const count = () => page.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
@@ -52,7 +71,14 @@ async function exercise(page, name) {
   assert.equal(await count(), 0)
   for (const pick of picks) await tap(pick)
   assert.equal(await count(), 0)
-  await tap(confirm)
+  await page.evaluate(async selector => {
+    await SHOT.live.step({ down: selector })
+    await SHOT.run(100)
+  }, confirm)
+  const pressed = name === 'pricepair' ? 'sbtn2--press' : 'pressed'
+  assert.ok(await page.locator(confirm).evaluate((el, cls) => el.classList.contains(cls), pressed), '按下无反馈')
+  assert.equal(await count(), 0)
+  await page.evaluate(() => SHOT.live.step({ up: true }))
   assert.equal(await count(), 1)
   for (const passed of [false, true]) {
     const reply = props(name, { attempts: passed ? 2 : 1, passed, lastCorrect: passed,
@@ -120,27 +146,40 @@ async function run() {
       const v = await openPage(browser, { w, h: 814, scale: 1, mounts: { '/play': html, '/fs': '/' } })
       const page = v.page
       try {
+        let pending
         await page.route('**/images/cards/*.svg', async route => {
-          await new Promise(resolve => setTimeout(resolve, 800))
+          await pending
           await route.fallback()
         })
         await page.goto(SITE + '/play')
         for (const name of groups[group]) for (const reduced of [false, true]) {
           const scene = name + (reduced ? '-still' : '')
           try {
-            await page.evaluate(async cfg => { await SHOT.open(cfg); await SHOT.to(2400) },
-              { scene, w, h: 814, look: 'stardust', pal: 'default', reduced })
+            const cfg = { scene, w, h: 814, look: 'stardust', pal: 'default', reduced }
             if (name === 'pricepair') {
+              // SHOT.to 会等所有图解码。只推进时钟，拍完未解码的首帧再放行请求。
+              let release, before
+              pending = new Promise(resolve => { release = resolve })
               const pictures = page.locator('.pp__img img')
-              assert.equal(await pictures.count(), 2)
-              await page.screenshot({ path: path.join(out, scene + '-' + w + '-loading.png') })
-              const before = await page.locator('.pp__go').boundingBox()
+              try {
+                await page.evaluate(async cfg => {
+                  await SHOT.open(cfg)
+                  await SHOT.live.step({ wait: 2400 })
+                  await document.fonts.ready
+                }, cfg)
+                await new Promise(resolve => setTimeout(resolve, 800))
+                assert.deepEqual(await pictures.evaluateAll(els => els.map(im => im.complete)), [false, false])
+                before = await page.locator('.pp__go').boundingBox()
+                await page.screenshot({ path: path.join(out, scene + '-' + w + '-loading.png') })
+              } finally { release() }
+              await page.evaluate(() => SHOT.run(0))
               await pictures.evaluateAll(els => Promise.all(els.map(im => im.decode())))
               assert.deepEqual(await page.locator('.pp__go').boundingBox(), before)
-            }
+            } else await page.evaluate(async cfg => { await SHOT.open(cfg); await SHOT.to(2400) }, cfg)
             await page.screenshot({ path: path.join(out, scene + '-' + w + '.png') })
             assert.ok(await page.evaluate(n => [...document.querySelectorAll('wx-host')].some(e =>
               e.inst?.def.name.endsWith('playkit-' + n + '/index')), name), '组件未挂载')
+            if (name === 'random') await swipeCard(page, w)
             if (name === 'scan') await scanSheet(page, scene, w)
             if (checks[name] && !reduced) await exercise(page, name)
             await page.evaluate(async () => {
