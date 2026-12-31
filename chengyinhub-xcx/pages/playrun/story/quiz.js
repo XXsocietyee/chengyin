@@ -53,6 +53,12 @@ function later(page, fn, ms) {
   timers.add(id)
 }
 
+// 提示面板挂在页面根上，题壳退场不会带走它。只收当前站的面板，保留提示回执。
+function closeHint(page, q) {
+  const h = page.data.helpPanel
+  if (h?.show && str(h.nodeId) === q.nodeId) page.closeHelpPanel()
+}
+
 /** 参数是故事页那边的。opts 选项里的图变成能显示的地址；resume 本机存的这一局；done(view) 这一站的题都过了没有；isStaleFix、stamp 定位读数过没过期、盖上时刻 */
 function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, compassView, opts, resume, isStaleFix, stamp, done }) {
   const m = {
@@ -149,7 +155,10 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       const node = box && box.node
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
-      if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
+      // 列表在量完后可能已卸载。停止惯性滚动失败也要继续开题，否则还没装上绘制超时就锁住了正文。
+      try {
+        if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })
+      } catch (_) { end(false); return }
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
     })
@@ -176,7 +185,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     viewStall.check(this, q, resume)
     clearTimeout(this._quizW)
     const look = () => {
-      if (this._quizNow !== q || q.up || this._playDisposed) return
+      if (this._quizNow !== q || q.up || q.fold || this._playDisposed) return
       const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell')
       if (c && c.data && c.data.on === true) {
         if (!q.veil && (q.ink || Date.now() - q.at > 600)) this._quizVeil(q)
@@ -190,7 +199,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
   _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) later(this, () => this._quizSeatNow(), 340) },
-  _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
+  _quizUp(q) { if (!q || q.up || q.fold) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
   /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
    只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */
   _quizNet(q) {
@@ -237,7 +246,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (type === 'kitaction') { q.mine = answerOf(q.kit, p.detail, this._quizWord(q)) || q.mine; if (q.moved) this._quizFresh(q).then(() => { if (this._quizNow === q) this.onPlayKitAction({ detail: p }) }); else this.onPlayKitAction({ detail: p }) }
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
-    else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
+    else if (type === 'ink' && !q.fold) { q.ink = true; this._quizVeil(q) }
     else if (type === 'read') { this._quizPicsNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack(true) }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
@@ -254,6 +263,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (!q || !q.sent || q.done || q.folded || passed(q.kit) || !this._quizOn() || !this.data.chapterFull) return false
     if (q.fold) return true
     q.fold = true
+    closeHint(this, q)
     clearTimeout(this._quizW)
     if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
@@ -266,6 +276,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
   _quizDone(q, p) {
     if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
+    closeHint(this, q)
     if (this._quizLaid && this._quizLaid.id === q.nodeId) { clearTimeout(this._quizG); this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000) }   // 读回复用掉的不算：不然等服务器的时候正好到点，做完的样子全退回去一下
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）

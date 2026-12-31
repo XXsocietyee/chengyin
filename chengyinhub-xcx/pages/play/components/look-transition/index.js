@@ -35,7 +35,9 @@ Component({
     /** 盖上 → swap() → 揭开。重复调用时上一轮的回调立即执行，不丢换内容这一步。 */
     run(swap) {
       const go = typeof swap === 'function' ? swap : () => {};
-      if (this._pending) { this._clear(); const prev = this._pending; this._pending = null; prev(); }
+      // 上一轮换内容失败时仍让它按时揭幕。新一轮接手后再撤旧定时器。
+      if (this._pending) { const prev = this._pending; this._pending = null; prev(); }
+      this._clear();
       this._pending = go;
       const k = this.properties.reducedMotion ? 'rm' : String(this.properties.kind || 'IRIS').toLowerCase();
       const d = DUR[k] || [COVER_MS, REVEAL_MS], m = motionK();
@@ -43,9 +45,12 @@ Component({
       this._t0 = setTimeout(() => this.setData({ phase: 'is-in' }), PRE_MS * m);
       this._t1 = setTimeout(() => {
         const fn = this._pending; this._pending = null;
-        if (fn) fn();
-        this.setData({ phase: 'is-out' });
-        this._t2 = setTimeout(() => this.setData({ phase: '' }), d[1] * m);
+        try { if (fn) fn(); } finally {
+          if (!this._pending) {
+            this.setData({ phase: 'is-out' });
+            this._t2 = setTimeout(() => this.setData({ phase: '' }), d[1] * m);
+          }
+        }
       }, (PRE_MS + d[0]) * m);
     },
     noop() {},
