@@ -1,17 +1,80 @@
 /* 骰子、光圈、饼干渣、本章走完、相片、气泡：node test/die.test.js */
 const assert = require('assert'), path = require('path'), fs = require('fs'), F = require('../../run-die/test/fake.js'), { shown, flush } = require('../../run-die/test/help.js');
-const { createDie, cube } = require('../die.js'), { other } = require('../../../../../subpackagePass/pet-games/dice.js'), { shine } = require('../sprites.js'), { qv } = require('../../run-die/engine/geom.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('./extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
+const { createDie, cube } = require('../die.js'), { other } = require('../../../../../subpackagePass/pet-games/dice.js'), { shine } = require('../sprites.js'), { qv, VX, FC } = require('../../run-die/engine/geom.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('./extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
 const XCX = path.resolve(__dirname, '../../../../..'), LIB = process.env.PET_LIB || path.join(XCX, 'tests/playrun/pet/lib'), DIR = 'pages/playrun/components/run-pet-mode/index';
 const list = [], it = (n, f) => list.push([n, f]), pen = (w, h) => ({ width: w, height: h, getContext: () => null });
 const die = o => { const cam = C.make(o.W || 390, o.H || 844), canvas = F.canvas(), hits = [], D = createDie(Object.assign({ canvas, W: 390, H: 844, dpr: 2, hor: cam.hor, look: 'paper', pal: 'red', clock: F.clock(), canvas2d: () => null, onHit: h => hits.push(h) }, o)); return { D, cam, canvas, hits }; };
 const run = async (D, p, max = 9000) => { let r, t = 0; p.then(v => { r = v; }); await flush(); while (r === undefined && t < max) { D.scene.tick(1000 / 60); t += 1000 / 60; await flush(); } assert.notStrictEqual(r, undefined, '没停'); return t; };
 
-it('二十个数、三种屏：停下来朝人的就是那个数，离原来的地方不远，没出屏', async () => {
-  for (const [W, H] of [[390, 844], [320, 568], [430, 932]]) for (const [id, r] of [['d20', 2.35]]) {
-    const g = G.get(id), v = g.view(g.start({ seed: 3, w: W, h: H, leg: Object.assign({ play: id }, LEG[id]) })).die, q = die({ W, H }), { D, cam } = q; assert.strictEqual(v.r, r); assert(D.put(v)); let far = 0, long = 0, close = 0; /* 平时离原处 1～2；机器忙、来不及挑好的时候，最远停在四条边上，不到 8 */
-    for (let n = 1; n <= 20; n++) { long = Math.max(long, await run(D, D.roll(n))); const b = D.scene, s = D.look(), x = C.px(cam, s.d, s.x, 0).x, w = r * cam.f / s.d; assert.strictEqual(shown(s.body, b.view).num, n, id + ' ' + W + ' 掷 ' + n); close = Math.max(close, v.d - s.d); far = Math.max(far, Math.hypot(s.x - v.x, s.d - v.d)); assert(x - w > 0 && x + w < W, id + ' ' + W + ' 出屏了 ' + x); }
-    assert(far < 8, id + ' 滚太远 ' + far); assert(close < 1.8, id + ' 滚到跟前盖住它了 ' + close); assert(long < 4600, '滚太久 ' + long); assert(q.hits.length > 20, '没有磕地'); D.free(); Object.keys(q.canvas.live).forEach(k => assert.strictEqual(q.canvas.live[k], 0, k + ' 没收'));
+const { toScreen } = require('../../run-pet/space.js');
+
+// 430×932 纸本实绘，脚点 (84,630)，身高 136，眉眼到嘴约 x=64..105、y=518..554，四周再留 2px。
+// 按钮和关闭键取 index.wxml / index.wxss 的触区，胶囊下沿 83，底部安全区取 0 和 34。
+function targets(state, pet, W, H) {
+  const { x, y, tall: h } = toScreen(state.cam, pet.pos);
+  return {
+    脸: [x - h * .17, y - h * .84, x + h * .17, y - h * .54],
+    掷骰: [16, H - 34 - 20 - 50, W - 16, H - 20],
+    关闭: [W - 60, 83 + 10 + 103, W - 16, 83 + 10 + 103 + 44],
+  };
+}
+
+function checkLanding(body, view, boxes, label) {
+  const mid = body.mid;
+  assert.strictEqual(body.near, 0, '停稳使用场景镜头');
+  const points = VX.map(v => view.proj(...qv(body.q, v).map((n, i) => mid[i] + n * body.R * body.size)));
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+  assert(l > 0 && r < view.W && t > 0 && b < view.H, label + ' 出屏 ' + [l, t, r, b]);
+  // 包围框相碰时，仍可能只碰到空角。沿投影棱的法向量再查分离轴。
+  for (const [name, [left, top, right, bottom]] of Object.entries(boxes)) {
+    if (r <= left || l >= right || b <= top || t >= bottom) continue;
+    const apart = FC.some(({ v }) => v.some((id, i) => {
+      const a = points[id], c = points[v[(i + 1) % 3]];
+      const dot = (x, y) => x * (c.y - a.y) - y * (c.x - a.x);
+      const dice = points.map(p => dot(p.x, p.y));
+      const rect = [dot(left, top), dot(left, bottom), dot(right, top), dot(right, bottom)];
+      return Math.max(...dice) <= Math.min(...rect) || Math.max(...rect) <= Math.min(...dice);
+    }));
+    assert(apart, label + ' 盖住' + name);
   }
+}
+
+it('二十个数、三种屏：停稳朝人、没出屏，投影避开阿蓬的脸、掷骰和关闭键', async () => {
+  const now = Date.now;
+  try {
+    for (const [W, H] of [[390, 844], [320, 568], [430, 932]]) {
+      const g = G.get('d20'), state = g.start({ seed: 3, w: W, h: H, leg: { play: 'd20', ...LEG.d20 } });
+      const { die: v, pet } = g.view(state), boxes = targets(state, pet, W, H);
+      assert.strictEqual(v.r, 2.35);
+      for (const seed of [76, 5, 1, 42]) {
+        // 与复拍同序。5 模拟计算吃紧，每次读计算时钟走 10ms，动画仍按 60Hz。
+        let k = seed, time = 0;
+        Date.now = () => time += seed === 5 ? 10 : 0;
+        const random = () => ((k = (Math.imul(1664525, k) + 1013904223) >>> 0) / 4294967296);
+        const { D, hits, canvas } = die({ W, H, random });
+        assert(D.put(v));
+        for (let n = 1; n <= 20; n++) {
+          const label = 'd20 ' + W + ' 种子 ' + seed + ' 掷 ' + n;
+          const ms = await run(D, D.roll(n)), s = D.look(), view = D.scene.view;
+          assert.strictEqual(shown(s.body, view).num, n, label);
+          assert(Math.hypot(s.x - v.x, s.d - v.d) < 8, label + ' 滚太远');
+          assert(ms < 4600, label + ' 滚太久 ' + ms);
+          checkLanding(s.body, view, boxes, label);
+          if (seed === 76 && n === 1) {
+            const p = view.proj(...s.body.mid);
+            for (const name of Object.keys(boxes)) {
+              const over = [p.x - 1, p.y - 1, p.x + 1, p.y + 1];
+              assert.throws(() => checkLanding(s.body, view, { [name]: over }, label), new RegExp('盖住' + name));
+            }
+          }
+        }
+        assert(hits.length > 20, '没有磕地');
+        D.free();
+        Object.keys(canvas.live).forEach(key => assert.strictEqual(canvas.live[key], 0, key + ' 没收'));
+      }
+    }
+  } finally { Date.now = now; }
 });
 it('六面骰的机会：三十六种情形逐个算，你每把赢 0.4775，永远不打平，换成的点在那一边里平均', () => {
   let win = 0; for (let n = 1; n <= 6; n++) for (let m = 1; m <= 6; m++) {
