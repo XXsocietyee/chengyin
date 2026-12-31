@@ -29,7 +29,7 @@ function observe(book) {
     let seen = false
     cv.getContext = (type, attrs) => {
       const gl = get(type, attrs)
-      if (!gl || type !== 'webgl' || seen || name !== 'q-match') return gl
+      if (!gl || type !== 'webgl' || seen || !['q-match', 'q-shell'].includes(name)) return gl
       seen = true
       stats.contexts++
       if (attrs.depth !== false) stats.depth += cv.width * cv.height * 4

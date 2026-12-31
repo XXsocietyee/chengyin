@@ -9,9 +9,8 @@ test('城市桌面第四站，进题滑动后画布节点一直不回，切前�
   const before = component.before
   t.after(() => { component.before = before; w.close() })
   let pending = 0
-  // 挂真实题壳和 onDead。只扣住第四站题组件查画布节点的返回。
-  component.before = (name, c) => {
-    if (!/^q-(?!shell)/.test(name)) return
+  // 第四站由之前留下的题壳查共享画布，独立画布仍由题组件查。
+  const hold = c => {
     const make = c.createSelectorQuery
     c.createSelectorQuery = () => {
       const q = make(), fields = q.fields, exec = q.exec
@@ -21,6 +20,13 @@ test('城市桌面第四站，进题滑动后画布节点一直不回，切前�
       return q
     }
   }
+  const shell = w.stage.c.kids['q-shell']
+  if (shell) {
+    // 前三站用无画布夹具，第四站恢复真实的超时回退。
+    shell.onDead = component(shell.tag.file).onDead
+    hold(shell)
+  }
+  component.before = (name, c) => { if (name.startsWith('q-')) hold(c) }
   w.tapCard()
   await w.until(() => w.page._quizNow?.sent, '发题')
   w.box.swipe(-100)

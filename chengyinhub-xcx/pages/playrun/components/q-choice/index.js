@@ -40,6 +40,7 @@ Component(require('../q-kit/frame.js')({
   },
   methods: edge({
     ...choiceControls,
+    nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
     open() {
       const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;

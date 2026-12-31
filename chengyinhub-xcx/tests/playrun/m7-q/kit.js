@@ -121,7 +121,12 @@ async function open(o) {
       for (const a of list) { const q = w.shell._m.view().receipt.seq, id = (w.shell._m.view().data || {}).stepId; w.answer(a); await w.until(() => { if (!w.shell) return true; const v = w.shell._m.view(); return v.receipt.seq > q && v.ph !== 'judging' && v.ph !== 'wrong' || v.ph === 'read' || v.ph === 'right' || v.data && v.data.stepId !== id }, kind + (ok ? ' 判对' : ' 判错'), 8000) }
     },
     get step() { return !!(w.shell && w.shell._m.view().data || {}).step },
-    async go() { if (!w.shell) return; await w.until(() => !w.shell || w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); if (w.shell) w.shell.onNext() },
+    async go() {
+      // 续写末步自行到站，题壳可以仍挂在舞台，但此时没有按钮可点。
+      if (w.scene === 'story' && w.ph === 'closed' && !w.shell.data.on && !w.stage.c.data.d['q-shell']) return
+      if (!w.shell) return
+      await w.until(() => !w.shell || w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); if (w.shell) w.shell.onNext()
+    },
     paras: () => page.data.chapterParas || [],
   }))
   const enter = w.enter; w.enter = async () => { await enter(); require(path.join(X, 'pages/play/utils/story-resume.js')).patch(page._runSessionScope(), { intro: true }) }   // 开场页看过了

@@ -98,7 +98,6 @@ function edge(methods, names, taps) {
 // 选择题与证据表共用，按下和提交仍由各题判断。
 const choiceControls = {
   demo() { if (this.m) { this.m.demo(); this.kick(); } },
-  nudge() { if (this.can() && this.m) { const fn = this.m.nudge || this.m.demo; if (fn) { const r = fn.call(this.m); this.kick(); return r !== false; } } return false; },
   say(live) { if (this.on) this.setData({ live }); },
   busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
   can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
