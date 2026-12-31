@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        scene: [current, prior, preview, album, detail, browser-1, browser-2, browser-3, browser-4, browser-5, browser-6, browser-7, browser-8]
+        scene: [current, prior, preview, album, detail, browser-layers, browser-1, browser-2, browser-3, browser-4, browser-5, browser-6, browser-7, browser-8]
     env:
       TZ: Asia/Shanghai
       P5_SCENE: ${{ matrix.scene }}
@@ -77,7 +77,15 @@ jobs:
             'chengyinhub-xcx/pages/play/utils/story-image-url.js', 'chengyinhub-xcx/pages/play/utils/chapter-trail.js',
             'chengyinhub-xcx/pages/publish/utils/publish/preview-pictures.js', 'chengyinhub-xcx/pages/topic/utils/topic-motion.js',
             'chengyinhub-xcx/pages/playkit/components/album-glass/index.js'])
-          const rows = result.playrun.filter(row => row.browser && !row.file.includes('/p5-create/'))
+          // 这份测试内部并行驱动四页，单独一台 runner 跑。其余用例仍按原来的八组分配。
+          const layers = process.env.P5_SCENE === 'browser-layers'
+          const rows = result.playrun.filter(row => row.browser && !row.file.includes('/p5-create/') &&
+            row.file.endsWith('/q-quick/layers.test.js') === layers)
+          if (!rows.length) throw new Error('No browser tests selected')
           fs.writeFileSync('.ci-impact.json', JSON.stringify({ playrun: rows }))
           JS
-          node ci/run-playrun-tests.js browser "${P5_SCENE#browser-}" 8
+          if [ "$P5_SCENE" = browser-layers ]; then
+            node ci/run-playrun-tests.js browser 1 1
+          else
+            node ci/run-playrun-tests.js browser "${P5_SCENE#browser-}" 8
+          fi
