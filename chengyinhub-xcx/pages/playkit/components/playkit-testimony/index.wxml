@@ -3,14 +3,14 @@
      判定在服务端(PRESS_TESTIMONY / SUBMIT_TESTIMONY);可信度归零只重来这段证言,这一站不会失败。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
 <cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? (k.passed ? 'opening settled' : 'opening') : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <template wx:if="{{art}}" is="openingStars" />
     <view class="ts__h">
       <image wx:if="{{k.speaker.avatar}}" class="ts__av" aria-label="{{k.speaker.name}}" src="{{k.speaker.avatar}}" mode="aspectFill" />
       <view class="gk__t ts__who">{{art ? question : k.speaker.name}}</view>
       <view wx:if="{{!art}}" class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     </view>
-    <view wx:if="{{art}}" class="dice-hero folio">
+    <view wx:if="{{art}}" style="{{k.passed && !gkInl ? 'margin:0;padding-top:8rpx;padding-bottom:8rpx' : ''}}" class="dice-hero folio">
       <view class="ruling" aria-hidden="true"><view wx:for="{{20}}" wx:key="*this" class="rule"></view></view>
       <view class="binding" aria-hidden="true"><view class="punch" wx:for="{{9}}" wx:key="*this"></view></view>
       <view wx:for="{{k.statements}}" wx:key="id" data-i="{{index}}" bindtap="onInspect" aria-role="button" aria-label="第{{index+1}}句，{{item.text}}{{item.pressed ? '' : '，追问'}}" aria-pressed="{{chosen === item.id}}" aria-disabled="{{sending || k.finished || k.passed || !!cooldownLeft}}" hover-start-time="0" hover-class="pressed" class="line {{chosen === item.id && (pin || item.pressed) ? 'marked' : ''}}">
@@ -48,7 +48,7 @@
         </view>
       </view>
       <view class="dk__note" wx:if="{{note}}" aria-live="polite">{{note}}</view>
-      <view wx:if="{{art}}" class="acts ts__confirm">
+      <view wx:if="{{art}}" style="{{!gkInl ? 'padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 77rpx))' : ''}}" class="acts ts__confirm">
         <view class="sbtn2 pri {{!pin || !chosen || sending || cooldownLeft ? 'sbtn2--off' : ''}}" bindtap="onConfirm" hover-class="pressed" hover-start-time="0"
               aria-role="button" aria-label="确认" aria-disabled="{{!pin || !chosen || sending || !!cooldownLeft}}">确认</view>
       </view>

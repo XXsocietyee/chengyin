@@ -32,7 +32,6 @@
 .crafted .folio { display:flex;flex-direction:column;flex:none; }
 .crafted .folio .line { flex: none; box-sizing: border-box; }
 .crafted .dk__chip { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; word-break: break-all; }
-.crafted.gk.opening { padding-bottom: max(77rpx, env(safe-area-inset-bottom)); }
 .crafted .ts__confirm { margin-top: auto; padding-top: 28rpx; }
 .crafted .sbtn2 { min-height: 44px; }
 .crafted.still .sbtn2 { transition: none; }
@@ -41,6 +40,3 @@
 .crafted .dk__chip {flex:1 0 27%;max-width:31%;min-width:0;flex-direction:column;justify-content:center;padding:18rpx 6rpx;gap:14rpx;border:0;background:var(--face);border-radius:var(--edge);text-align:center}
 .crafted .dk__chip.marked {box-shadow:inset 0 0 0 4rpx var(--hi);color:var(--hi)}
 .crafted .dk__chip.marked {--pen:var(--hi)}
-
-.crafted.settled .folio { margin: 0; }
-.crafted.settled .gres { margin-top: 6rpx; }

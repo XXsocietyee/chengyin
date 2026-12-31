@@ -17,7 +17,7 @@ const out = 'p4a-shots'
 const checks = {
   mixer: ['.sbtn2.pri', '.tape'],
   pricepair: ['.pp__go', '.pp__i'],
-  streetseq: ['.sbtn2.pri', '.dk__chip', '.dk__chip', '.dk__chip'],
+  streetseq: ['.sbtn2.pri', '.directions .dk__chip', '.directions .dk__chip:nth-child(2)', '.directions .dk__chip'],
   testimony: ['.sbtn2.pri', '.dk__chip'],
 }
 
@@ -71,9 +71,10 @@ async function exercise(page, name) {
     }
     if (!passed) {
       await reachable()
-      if (name === 'streetseq') await tap('.undo')
-      if (name === 'mixer' || name === 'pricepair') await tap(picks[0] + ':nth-child(2)')
-      else await tap(picks[0])
+      if (name === 'streetseq') {
+        await tap('.undo')
+        await tap('.directions .dk__chip:nth-child(3)')
+      } else await tap(picks[0] + ':nth-child(2)')
       await tap(confirm)
       assert.equal(await count(), 2)
     }

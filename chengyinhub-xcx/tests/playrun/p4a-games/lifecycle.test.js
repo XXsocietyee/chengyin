@@ -350,12 +350,11 @@ test('拍照授权在退出后返回，不得重新挂相机', async t => {
 
 test('扫码弹层只有最外层 fixed，安卓遮罩与取景框不能再套 fixed', () => {
   const read = ext => require('node:fs').readFileSync(root + '/pages/playkit/components/playkit-scan/index.' + ext, 'utf8')
-  assert.match(read('wxml'), /class="sc__sheet [^>]*>\s*<view class="sc__mask"[^>]*><\/view>\s*<view class="sc__cam">/)
-  const css = read('wxss')
-  assert.match(css, /\.sc__sheet\s*\{[^}]*position:\s*fixed/)
-  for (const child of ['mask', 'cam']) {
-    assert.match(css, new RegExp('\\.sc__sheet \\.sc__' + child + '\\s*\\{[^}]*position:\\s*absolute'))
-  }
+  const sheet = read('wxml').split('class="sc__sheet ')[1]
+  assert.ok(sheet)
+  assert.match(sheet, /^[^>]*>\s*<view class="sc__mask" style="position:absolute"[^>]*><\/view>\s*<view class="sc__cam" style="position:absolute">/)
+  assert.doesNotMatch(sheet, /position:\s*fixed/)
+  assert.match(read('wxss'), /\.sc__sheet, \.sc__mask\s*\{[^}]*position:\s*fixed;[^}]*bottom:\s*0;/)
 })
 
 // 让真实页面等分包。只控制模块何时到，不提供替代的题壳或玩法。

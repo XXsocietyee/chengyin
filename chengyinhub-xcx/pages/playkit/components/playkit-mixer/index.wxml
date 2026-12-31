@@ -6,14 +6,14 @@
 <wxs module="fader" src="./fader.wxs" />
 <cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} {{idleRest ? 'is-rest' : ''}} gk {{gkInl ? 'gk--inl' : art ? (passed ? 'opening settled' : 'opening') : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}" bindtouchstart="onIdleWake">
+  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} {{idleRest ? 'is-rest' : ''}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}" bindtouchstart="onIdleWake">
     <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
     <view class="gk__t">{{title}}</view>
 
     <!-- 真机 z38 Q79b:结果块排在播放钮上面(推子一排贴着屏底,排在下面会落到屏外;答错那句就看不见) -->
-    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+    <view style="{{passed && art && !gkInl ? 'margin-top:8rpx' : ''}}" class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{attempts}}" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
@@ -26,17 +26,17 @@
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!hasAudio) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark" aria-hidden="true"></view><text>播放这一段</text></view>
     </view>
 
-    <view wx:if="{{art}}" class="dice-hero tapes {{spinning ? 'rolling' : ''}}">
-      <view wx:for="{{rows}}" wx:key="id" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
+    <view wx:if="{{art}}" style="{{passed && art && !gkInl ? 'margin:0;gap:8rpx' : ''}}" class="dice-hero tapes {{spinning ? 'rolling' : ''}}">
+      <view wx:for="{{rows}}" wx:key="id" style="{{passed && art && !gkInl ? 'min-height:108rpx;box-sizing:border-box' : ''}}" class="tape {{selectedId === item.id ? 'chosen' : ''}} {{item.state}}"
         data-id="{{item.id}}" bindtap="onArtPick" hover-class="pressed" hover-start-time="0" aria-role="button"
         aria-label="{{item.label}}" aria-pressed="{{selectedId === item.id}}" aria-disabled="{{locked || submitting || !!cooldownLeft || item.state === 'no'}}">
         <view class="wheels" aria-hidden="true">
-          <view wx:for="{{2}}" wx:for-item="side" wx:key="*this" class="wheel {{side ? 'takeup' : ''}}">
+          <view wx:for="{{2}}" wx:for-item="side" wx:key="*this" style="{{passed && art && !gkInl ? 'width:84rpx;height:84rpx' : ''}}" class="wheel {{side ? 'takeup' : ''}}">
             <view class="hub"><view wx:for="{{3}}" wx:key="*this" class="spoke" style="transform:rotate({{index * 120}}deg)"></view></view>
           </view>
         </view>
-        <view class="recording"><text>{{item.label}}</text>
-          <view class="signal" aria-hidden="true">
+        <view style="{{passed && art && !gkInl ? 'font-size:var(--cy-type-body)' : ''}}" class="recording"><text>{{item.label}}</text>
+          <view style="{{passed && art && !gkInl ? 'margin-top:4rpx;height:32rpx' : ''}}" class="signal" aria-hidden="true">
             <view wx:for="{{trace}}" wx:for-item="point" wx:key="i" class="pulse" style="left:{{point.x}}%;top:{{point.y}}%;width:{{point.width}}%;transform:rotate({{point.angle}}deg)"></view>
           </view>
         </view>

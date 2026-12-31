@@ -26,7 +26,7 @@ const segments = {
   steps: ['steps', steps],
   stopwatch: ['stopwatch', { kicker: '在五秒时停下', targetSeconds: 5, toleranceMs: 300, tries: 3 }],
   streetseq: ['streetSeq', { prompt: '依次向左、向前、向右', mode: 'heading', length: 3, directions: 4, holdSeconds: 1, sensorFallback: 'tap' }],
-  testimony: ['testimony', { prompt: '找出与色卡矛盾的话', statements: [{ id: 's1', text: '只有白色。' }, { id: 's2', text: '我看到了蓝色。' }], evidence: [{ id: 'e1', label: '蓝色卡片', owned: true }], credibility: 3, credibilityMax: 3 }],
+  testimony: ['testimony', { prompt: '找出与色卡矛盾的话', statements: [{ id: 's1', text: '只有白色。' }, { id: 's2', text: '我看到了蓝色。' }], evidence: [{ id: 'e1', label: '白色卡片', owned: true }, { id: 'e2', label: '蓝色卡片', owned: true }], credibility: 3, credibilityMax: 3 }],
   timewindow: ['timeWindow', { title: '午后开放', openFrom: '14:00', openTo: '18:00' }],
   typein: ['typeIn', { title: '照着输入颜色', target: '蓝色', seconds: 20, tries: 3 }],
   walk: ['steps', steps],
