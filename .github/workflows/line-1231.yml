@@ -71,7 +71,7 @@ jobs:
           const fs = require('node:fs')
           const { plan } = require('./ci/test-impact')
           const result = plan(['chengyinhub-xcx/pages/play/index.js', 'chengyinhub-xcx/pages/play/index.wxml',
-            'chengyinhub-xcx/pages/play/index.wxss', 'chengyinhub-xcx/pages/play/utils/play-history.js',
+            'chengyinhub-xcx/pages/play/utils/warm.js', 'chengyinhub-xcx/pages/play/utils/play-history.js',
             'chengyinhub-xcx/pages/play/utils/story-grid.js', 'chengyinhub-xcx/pages/play/utils/story-continuous.js',
             'chengyinhub-xcx/pages/topic/utils/chapter-cards.js', 'chengyinhub-xcx/pages/publish/fabu/index.js',
             'chengyinhub-xcx/pages/play/utils/story-image-url.js', 'chengyinhub-xcx/pages/play/utils/chapter-trail.js',

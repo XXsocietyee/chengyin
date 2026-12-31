@@ -2,7 +2,7 @@
 // 故事页第一次打开要先把这一百来份代码跑一遍，那段时间屏上是黑的（总表 76）。开了掷骰的票，票夹停着时先跑好（subpackagePass/enter/ahead.js），换页就只剩页面自己。
 // 就是 index.js 开头 require 的那些，一份不差：tests/unit/enter-first.test.js 对着查。一份一个函数，好切开跑。
 module.exports = [
-  () => require('../../../utils/image-url.js'),
+  () => require('./story-image-url.js'),
   () => require('../../../utils/canvas-scale.js'),
   () => require('./route-offline-cache.js'),
   () => require('./list-patch.js'),
