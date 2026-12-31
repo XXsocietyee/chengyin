@@ -16,6 +16,7 @@ const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
 /* 原型里骰子和宠物脚下那两摊光的中心：骰子在 dist(Y(.93))，宠物在 dist(Y(.40)) */
 function homeLight(v) { const Y = r => 200 + (v.h - 350) * r, d = dOfY(v, Y(.40)); return { die: { X: 0, d: dOfY(v, Y(.93)) }, pet: { X: -v.w * d / focal(v.h) * .1, d } }; }
 function create(make) {
+  if (require('../../../../utils/t9').is('G')) return { ready: true, prepare() {}, work: () => true, paintGround() {}, free() {} };
   let job = null, want = '';
   const cv = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); const o = { c, x: c.getContext('2d') }; mine.add(o); return o; };
   /* 这块地手上的画布全记着：铺到一半就走，草稿也还得掉。宽高都要缩，只缩宽还占着一条 */

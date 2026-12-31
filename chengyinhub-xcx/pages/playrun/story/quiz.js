@@ -60,6 +60,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
   /* ---------- 照片题的图先取好 ---------- */
   /** node 这一站的图；kit 是开了局以后服务器给的那一份，和 q-image 拿的同一个地址。只有开着掷骰的要 */
   _quizPics(node, kit) {
+    if (require('../../../utils/t9').is('H')) return
     if (this._playLeft || this._playDisposed) return
     const o = kit ? kit.options : node && !node.done && opts((((node.advancedConfig || {}).qa || {}).enabled && node.advancedConfig.qa.options) || [])
     if (!this.data.dice.on || !Array.isArray(o) || kit && passed(kit)) return

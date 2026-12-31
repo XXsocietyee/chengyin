@@ -14,6 +14,7 @@ function createReady(stamp) {
   const me = {
     /** ask(query) → Promise<回应> */
     warm(d, ask) {
+      if (require('../../../utils/t9').is('H')) return
       if (!d.owner || !Number(d.session) || d.nodeId == null) return
       const key = keyOf(d)
       last = { d, ask }

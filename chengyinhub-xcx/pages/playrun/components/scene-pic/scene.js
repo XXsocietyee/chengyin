@@ -51,7 +51,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0, dx: 0 }; return { k: 1 + m * clamp(e.dz / 1.2, 0, 1) / (f.H - f.hor), x: -m * clamp(e.dx / 4, -1, 1) }; }
 
 /** 先取着，不等。要进掷骰的那一套那一色 */
-function early(look, pal) { look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.forEach(n => store.get(url(look, pal, n))); }
+function early(look, pal) { if (require('../../../../utils/t9').is('G')) return; look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
 /** 路线图底下垫的远景，只有星尘、城市：已经在手机里的那张（没有就空，不为它另下），和包里那张小的 */

@@ -64,7 +64,7 @@ Component({
     detached() { this._live = false; this.stop(); if (this._pageId != null) mood.release(this._pageId); this._pageId = null; },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
-    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._cancelWhere(); this._dice.pause(); },
+    hide() { if (this._s && this._s.kitTurn) this.tell('kit-end'); this._away = true; this._quiet(); this._cancelWhere(); this._dice?.pause(); },
     show() {
       if (!this._away) return;
       this._away = false;
@@ -203,6 +203,7 @@ Component({
     /* ---------- 骰子提前备好 ---------- */
     // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
     _warm() {
+      if (require('../../../../utils/t9').is('H')) return;
       if (this._away || !this._live || this._stopped) return;
       if (!this._dice) this._dice = createReady({
         parts: duelParts,
@@ -210,9 +211,9 @@ Component({
         look: () => this._where(),
         room: () => !this._v || this._v.canvas < 2,
         pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
-        gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
+        gl: () => require('../../../../utils/t9').is('E') ? null : wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
         take,
-        art: (s) => store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
+        art: (s) => require('../../../../utils/t9').is('F') ? null : store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;

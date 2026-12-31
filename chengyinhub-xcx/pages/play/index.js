@@ -850,6 +850,7 @@ Page({
   /** r17-L07(c5 P0-2):到站成功 / 玩法行进入一屏内时预发本站 /advanced/start(组件 prefetch 自己判计时玩法、待确认原请求、账号)。
    *  原来要等「滑停 → 量位置 → 外观过场 → 请求」串行走完,玩法卡约 5s 才出来。 */
   _prefetchKit(nodeId) {
+    if (require('../../utils/t9').is('H')) return
     if (this.data.isPreview || this.data.isMock || this._playDisposed || !this._isPlayAccountCurrent()) return;
     const node = this._nodeById(Number(nodeId));
     if (!node || !node.hasAdvanced || node.done) return;
@@ -4681,6 +4682,7 @@ Page({
   },
   /** 下一站的语音预热:只在 wifi/4g/5g 下、只提前一首、每站一次,不抢当前播放,也不阻塞任何流程。 */
   _preloadNextStationAudio(node) {
+    if (require('../../utils/t9').is('H')) return
     try {
       if (this.data.isPreview || typeof wx.getNetworkType !== 'function') return;
       const nodes = this.data.nodes || [];

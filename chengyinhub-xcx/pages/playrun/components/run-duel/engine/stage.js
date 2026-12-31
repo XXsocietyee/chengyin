@@ -204,7 +204,7 @@ function createStage({ canvas: initial, ...o }) {
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
     if (off) return; if (gone) { press(); goHome(ms); return; } if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return; if (guide.step(ms, flow.st === 'wait', flow.held) && nudge) DO.nudge.start('die');
-    if (!leaving && ++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
+    if (!leaving && ++frames === 3 && scene.gl && !warm && !require('../../../../../utils/t9').is('H')) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
     else if (!leaving && warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
     if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
@@ -327,7 +327,7 @@ function createStage({ canvas: initial, ...o }) {
     /* 挂好停着：程序编好、数字画好、先画两帧，然后一帧都不走。每帧只做一样，玩家在读故事 */
     ready(done) {
       const draw = () => { const b = die.body, v = b && b.visible; if (b) b.visible = true; scene.tick(0); if (b) b.visible = v; };
-      const jobs = scene.gl ? [draw, () => { try { warm = warm || parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; } }, draw] : [];
+      const jobs = scene.gl && !require('../../../../../utils/t9').is('H') ? [draw, () => { try { warm = warm || parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; } }, draw] : [];
       const step = () => { raf = null; if (off) return; const f = jobs.shift(); if (!f) return done && done(); f(); if (!off) raf = clock.raf(step); }; raf = clock.raf(step);
     },
     /* q：挂着的时候还不知道的，点开才有：{run, from} */

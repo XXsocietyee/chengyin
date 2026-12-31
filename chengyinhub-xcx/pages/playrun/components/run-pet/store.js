@@ -47,6 +47,7 @@ function createStore(api, clock) {
   return {
     get, path: url => kept.get(url) || '', forget(url) { const p = kept.get(url), fs = disk(); kept.delete(url); if (p && fs) on(fs, 'unlink', { filePath: p }); },
     warm(pet, when) {
+      if (require('../../../../utils/t9').is('F')) return;
       const id = idOf(pet), k = id + when; if (told.has(k) || !disk()) return; told.add(k);
       const urls = LIST[when].map(([a, tier]) => petArt(id, a, tier).url);
       if (id !== 'peng') urls.splice(2, 0, petStill(id));

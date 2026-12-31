@@ -100,7 +100,7 @@ Component({
       if (area !== d.area || extension !== d.extension) this.setData({ area, extension, skyHeight: f.top, skyPoints: floor ? (d.skyPoints.length ? d.skyPoints : skyPoints()) : [] });
       return f;
     },
-    _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
+    _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic' && !require('../../../../utils/t9').is('G'); if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
     /* 三层都换上了，台上正静着 */
     onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); this.triggerEvent('ground'); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */

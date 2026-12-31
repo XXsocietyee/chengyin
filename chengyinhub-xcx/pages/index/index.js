@@ -447,7 +447,9 @@ Page({
   /**
    * 生命周期函数--监听页面加载
    */
+  t9Choose() { require('../../utils/t9').choose(this) },
   onLoad(options) {
+    this.setData({ t9: require('../../utils/t9').read() })
     if (app._playRestart) {
       const restart = require('../../utils/play-restart.js');
       if (isMerchantView() || restart.external({ query: options }, app._playRestart)) restart.cancel(app, wx);

@@ -123,12 +123,14 @@ Component({
       if (!this._resumeOpen || !this._said) this._said = [];
       this._resumeOpen = false; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
-      const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
+      const bare = require('../../../../utils/t9').is('E');
+      const d = p.data || {}, pick = this._pick = !bare && d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
       const wait = p.look === 'paper'; if (wait) this._later(() => this.onGround(), GROUND);   // 纸本小图几乎全黑，等场景图
-      this.setData({ wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ wait, art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, slow: false, swift: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: bare ? [] : [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
+      if (bare) return this._show(this._v, () => { if (mine()) this._begin(kind, run, all, null, win, safe); });
       const ready = pick && film.load();
       this._later(() => {
         if (!mine()) return;
@@ -210,6 +212,7 @@ Component({
     },
     /* 输赢两个大字的材质：等你掷的时候就画好、取好，赢一张输一张。画不出来、没取到就还是原来的白字 */
     _letters(i) {
+      if (require('../../../../utils/t9').is('H')) return;
       if (!this._s || this._out) return;
       this._resumeLetters = !!this._hid;
       if (this._hid) return;
@@ -229,6 +232,7 @@ Component({
     onLetter(e) { const q = this.data.art2.find(a => a.k === e.currentTarget.dataset.k); if (q && this._pics) this._pics[q.k] = q; },
     /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
     _warm() {
+      if (require('../../../../utils/t9').is('H')) return;
       if (!this._s || this._out) return;
       this._resumeWarm = !!this._hid;
       if (this._hid) return;

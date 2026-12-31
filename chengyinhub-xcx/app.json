@@ -4,7 +4,9 @@
     "pages/template/index",
     "pages/talent/list/index",
     "pages/member/index/index",
-    "pages/roam/index"
+    "pages/roam/index",
+    "pages/t9/sky",
+    "pages/t9/web"
   ],
   "subPackages": [
     {"root":"pages/play","name":"subpackagePlay","pages":["index","merchant/index","circle/index","poi-challenge/index"]},

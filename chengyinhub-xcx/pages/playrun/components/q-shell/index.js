@@ -20,7 +20,7 @@ const { warm } = require('../q-kit/u.js');
 
 // 题的底子要一张噪声图，手机上算要几百毫秒：外壳的代码一到（玩家还在读故事）就一小段一小段算好，点题时现成
 const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
-soon(800)(() => warm(soon(16)));
+if (!require('../../../../utils/t9').is('H')) soon(800)(() => warm(soon(16)));
 
 const HOLD = 300;   // 成品图最多等这么久，还没装好就让题的画布先照同一个位移走
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };

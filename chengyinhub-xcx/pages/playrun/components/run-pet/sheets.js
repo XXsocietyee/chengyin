@@ -44,6 +44,7 @@ function createSheets(o) {
   };
   const lose = e => { drop(e); all.delete(e.name); bad.set(e.name, o.store ? Infinity : clock()); };
   function open(e) {
+    if (require('../../../../utils/t9').is('F')) { all.delete(e.name); bad.set(e.name, Infinity); return; }
     const im = e.im = o.take ? {} : o.loader(), url = o.resolve(o.pet, e.name, o.tier);
     im.onload = () => { if (e.im === im) { thaw(im); e.ok = true; } };   // 先解开再说「到了」：旧的那张放到这一刻才换
     im.onerror = () => {
