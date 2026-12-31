@@ -82,7 +82,7 @@ Component(require('../q-kit/frame.js')({
     _free() {
       this._lift();
       this._key = '';
-      if (this._e) this._e.free(!this._in);
+      if (this._e) this._e.free(!this._in || !this.data.show);
       this._e = null;
     },
     // 每条的透明按钮跟着纸走；i 是刚改的那一条，念一句

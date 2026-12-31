@@ -107,7 +107,7 @@ Component(require('../q-kit/frame.js')({
       this.key = '';
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
-      if (this.st) this.st.free(!this.on);
+      if (this.st) this.st.free(!this.on || !this.data.show || !this.data.data);
       this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napAt = 0; this.unnap = null;
       this.busy(false);
     },

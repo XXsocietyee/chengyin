@@ -82,7 +82,7 @@ Component(require('../q-kit/frame.js')({
       this.names();
       if (this.want && !r.all) this.demo();
     },
-    close(discard = !this.on) {
+    close(discard = !this.on || !this.data.show || !this.data.data) {
       this.key = ''; this.held = this.late = false; this.word = null;
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }

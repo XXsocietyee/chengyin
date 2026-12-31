@@ -112,7 +112,7 @@ Component(require('../q-kit/frame.js')({
       const wrong = Object.keys(this.bad).map(at);
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
     },
-    close(discard = !this.on) {
+    close(discard = !this.on || !this.data.show || !this.data.data) {
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
