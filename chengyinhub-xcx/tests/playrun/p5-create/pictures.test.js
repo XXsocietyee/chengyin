@@ -80,7 +80,8 @@ async function swipe(tab, from, to, expected) {
     const touches = [{ identifier: 1, clientX: x, clientY: 310 }]
     await canvas.dispatchEvent(type, { touches: type === 'touchend' ? [] : touches, changedTouches: touches })
   }
-  await tab.waitForFunction(i => glass.data.current === i && glass.event === i && glass._pos === i, expected)
+  await tab.waitForFunction(i => glass.data.current === i && glass.event === i && glass._pos === i &&
+    glass._imgs[glass.data.images[i].url]?.ok && !glass._raf, expected)
 }
 
 for (const scene of process.env.P5_SCENE ? [process.env.P5_SCENE] : scenes) test('故事图片 ' + scene, async t => {
@@ -200,12 +201,17 @@ for (const scene of process.env.P5_SCENE ? [process.env.P5_SCENE] : scenes) test
       assert.equal(page.data.album.cur, 4)
       await paint()
       await mountGlass(tab, page.data.album)
-      await tab.waitForFunction(url => window.glass._imgs[url]?.ok, photos[4].url)
-      await tab.evaluate(() => window.glass._paint())
+      await tab.waitForFunction(url => window.glass._imgs[url]?.ok && !window.glass._raf, photos[4].url)
+      // 状态比画布先更新。核对屏幕中央实际显示的照片，不能只比较页码。
+      const center = () => tab.screenshot({ clip: { x: width / 2 - 40, y: 280, width: 80, height: 80 } })
+      const start = await center()
       await shot('five')
       await swipe(tab, width * .8, width * .2, 5)
+      assert.ok(!start.equals(await center()), '第六张还停在第五张')
       await shot('six')
       await swipe(tab, width * .2, width * .8, 4)
+      assert.ok(start.equals(await center()), '回滑未恢复第五张')
+      await shot('back')
       const missing = 'https://pictures.example.test/missing.jpg'
       await tab.evaluate(url => {
         const glass = window.glass
