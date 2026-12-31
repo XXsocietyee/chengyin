@@ -89,3 +89,11 @@
 
 .crafted .sbtn2 { min-height: 44px; }
 .crafted .recording {position:relative;display:flex;flex-direction:column;align-items:center;width:100%;font-size:48rpx;line-height:1.25;font-weight:700} /* ds-ok */
+
+/* 结算时把音轨收在成绩下面，不让最后一行落到宠物和继续键后面。 */
+.crafted.settled .tapes { margin: 0; gap: 8rpx; }
+.crafted.settled .tape { min-height: 108rpx; box-sizing: border-box; }
+.crafted.settled .wheel { width: 84rpx; height: 84rpx; }
+.crafted.settled .recording { font-size: var(--cy-type-body); }
+.crafted.settled .signal { margin-top: 4rpx; height: 32rpx; }
+.crafted.settled .gres { margin-top: 8rpx; }

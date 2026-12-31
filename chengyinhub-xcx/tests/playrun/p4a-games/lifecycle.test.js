@@ -357,3 +357,52 @@ test('扫码弹层只有最外层 fixed，安卓遮罩与取景框不能再套 f
     assert.match(css, new RegExp('\\.sc__sheet \\.sc__' + child + '\\s*\\{[^}]*position:\\s*absolute'))
   }
 })
+
+// 让真实页面等分包。只控制模块何时到，不提供替代的题壳或玩法。
+for (const name of names) test(name + ' 首开等题壳时不双挂，包晚到沿用同一局', async () => {
+  const file = require.resolve('../../../pages/play/utils/play-quiz.js')
+  const own = require('node:module').createRequire(file)
+  const { Clock } = require('../pet/lib/clock')
+  const clock = new Clock()
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const requests = []
+  own.async = path => {
+    requests.push(path)
+    return gate.then(() => own(path))
+  }
+  const pageModule = { exports: {} }
+  const globals = clock.globals()
+  const run = require('node:vm').compileFunction(require('node:fs').readFileSync(file, 'utf8'),
+    ['module', 'require', 'setTimeout', 'clearTimeout'], { filename: file })
+  run(pageModule, own, globals.setTimeout, globals.clearTimeout)
+  const page = {
+    ...pageModule.exports.methods(() => assert.fail('等包不应交题')),
+    data: { dice: { on: true }, advancedPlay: { node: { nodeId: 7 }, show: true }, playKit: {} },
+    setData(p, cb) { Object.assign(this.data, p); if (cb) cb() },
+  }
+  const state = props(name)
+  page.data.playKit = page._quizTake(state)
+  page.data.playKit = page._quizTake(state)
+  if (name === 'qa' || name === 'sort') {
+    assert.equal(page.data.playKit.quiz, 'wait')
+    assert.equal(requests.filter(p => p.endsWith('/contract.js')).length, 1)
+    await clock.tick(2499)
+    assert.equal(page.data.playKit.quiz, 'wait')
+    await clock.tick(1)
+    assert.equal(page.data.playKit.quiz, undefined)
+    assert.equal(page.data.playKit.show, true)
+    const pending = page._quizP
+    release()
+    await pending
+    assert.equal(page._quizC, own('../../playrun/components/q-shell/contract.js'))
+    assert.equal(page.data.playKit.quiz, undefined)
+  } else {
+    assert.equal(requests.length, 0)
+    assert.equal(page.data.playKit, state)
+    release()
+  }
+  assert.equal(page.data.playKit.kit, state.kit)
+  assert.equal(clock.count(), 0)
+  assert.deepEqual(clock.errors, [])
+})

@@ -3,13 +3,13 @@
      方向模式转身对准、按住记下;读不到方向可改用点选。判定在服务端(SUBMIT_STREET_SEQ),每局抽到的图可能不同。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
 <cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
-  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? (k.passed ? 'opening settled' : 'opening') : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__k">街道序列</view>
     <view class="gk__t" wx:if="{{k.prompt}}">{{k.prompt}}</view>
     <image wx:if="{{k.pictogram}}" class="sq__pic" src="{{k.pictogram}}" mode="aspectFit" />
     <view wx:if="{{art}}" class="dice-hero route">
-      <view class="map {{k.pictogram || sensor || (gres && !k.passed) ? 'compact' : ''}}" aria-hidden="true">
+      <view class="map {{k.pictogram || sensor || gres ? 'compact' : ''}}" aria-hidden="true">
         <view class="blocks">
           <view wx:for="{{6}}" wx:key="*this" class="block-row">
             <view wx:for="{{6}}" wx:for-item="cell" wx:key="*this" class="paving"></view>

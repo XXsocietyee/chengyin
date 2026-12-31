@@ -49,8 +49,8 @@ jobs:
         working-directory: chengyinhub-xcx/tests/playrun
         run: |
           case "${{ matrix.group }}" in
-            0) node --test attempts-layout/bar.test.js access-1228/order.test.js ;;
-            1) node --test qa-layout/dock.test.js access-1228/quiz.test.js ;;
-            2) node --test overlap-1228/pictures.test.js overlap-1228/notices.test.js ;;
-            3) node --test q-quick/layers.test.js access-1228/reader.test.js ;;
+            0) node --test attempts-layout/bar.test.js access-1228/order.test.js access-1228/games.test.js ;;
+            1) node --test qa-layout/dock.test.js access-1228/quiz.test.js cmp-image/joint.test.js cmp-image/ring.test.js ;;
+            2) node --test overlap-1228/pictures.test.js overlap-1228/notices.test.js access-1228/panels.test.js access-1228/header.test.js ;;
+            3) node --test q-quick/layers.test.js access-1228/reader.test.js cmp-spell/css-clock.test.js q-edge/die.test.js ;;
           esac

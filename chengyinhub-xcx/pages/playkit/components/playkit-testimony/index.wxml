@@ -3,7 +3,7 @@
      判定在服务端(PRESS_TESTIMONY / SUBMIT_TESTIMONY);可信度归零只重来这段证言,这一站不会失败。 -->
 <import src="/pages/playkit/style/deduce.wxml" />
 <cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{art}} gk {{gkInl ? 'gk--inl' : art ? (k.passed ? 'opening settled' : 'opening') : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <template wx:if="{{art}}" is="openingStars" />
     <view class="ts__h">
       <image wx:if="{{k.speaker.avatar}}" class="ts__av" aria-label="{{k.speaker.name}}" src="{{k.speaker.avatar}}" mode="aspectFill" />

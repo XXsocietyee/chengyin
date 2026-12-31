@@ -6,7 +6,7 @@
 <wxs module="fader" src="./fader.wxs" />
 <cy-play-stage id="cy-play-stage" class="{{art}}" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} {{idleRest ? 'is-rest' : ''}} gk {{gkInl ? 'gk--inl' : art ? 'opening' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}" bindtouchstart="onIdleWake">
+  <view class="{{art}} {{reducedMotion ? 'pk--reduced' : ''}} {{idleRest ? 'is-rest' : ''}} gk {{gkInl ? 'gk--inl' : art ? (passed ? 'opening settled' : 'opening') : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}" bindtouchstart="onIdleWake">
     <template wx:if="{{art}}" is="openingStars" />
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
