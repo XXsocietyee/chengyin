@@ -211,3 +211,36 @@ test('备好的大档待机图在离开时取消订阅，只还一次', async ()
   t.r.drop();
   assert.deepEqual(done, [true]);
 });
+
+test('总控预热只画数字，打开时回收未完成的画笔，不建第二个 GL', async (t) => {
+  const old = { Component: global.Component, wx: global.wx }
+  const { store } = require(at('run-pet/store.js')), warm = store.warm
+  let component
+  const pens = [], contexts = []
+  const c = { _live: true, data: SPEC, _where: async () => ({ gap: 0, moving: false }) }
+  t.after(() => { c._dice?.drop(); Object.assign(global, old); store.warm = warm })
+  store.warm = () => {}
+  global.wx = { createOffscreenCanvas({ type, width, height }) {
+    if (type === 'webgl') { contexts.push(type); return canvas() }
+    const p = pen(width, height)
+    pens.push(p)
+    return p
+  } }
+  global.Component = x => { component = x }
+  require(at('run-stage/index.js'))
+  const start = () => component.methods._warm.call(c)
+  start()
+  const until = async f => {
+    for (let i = 0; i < 400 && !f(); i++) await new Promise(r => setTimeout(r, 10))
+    assert.ok(f())
+  }
+  await until(() => pens.length > 0)
+  c._v = { scene: 'open' }
+  start()
+  assert.equal(pens[0].height, 1)
+  c._v = null
+  start()
+  await until(() => c._dice.left === 0)
+  assert.equal(kept.size, 20)
+  assert.deepEqual(contexts, [])
+})

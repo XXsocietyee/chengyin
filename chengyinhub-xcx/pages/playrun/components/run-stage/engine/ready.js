@@ -79,13 +79,13 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     loseContext(ctx);
     freeCanvas(canvas);
   };
+  const closePen = () => { freeCanvas(brush && brush.canvas); brush = null; };
   const empty = () => {
     kept.clear();
     if (unwatch) { unwatch(true); unwatch = null; }
     if (pic) pic.src = '';
     pic = null;
-    freeCanvas(brush && brush.canvas);
-    brush = null;
+    closePen();
     wipe();
   };
 
@@ -133,16 +133,18 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
 
   const plan = (s) => {
     const { kind } = skin(s.look, s.pal);
-    const list = [() => {
+    const list = [];
+    if (art) list.push(() => {
       const src = art(s), { canvas } = open2d();
       if (take) { if (src) unwatch = take(src, () => {}); return; }
       if (!canvas || !canvas.createImage) return;
       pic = canvas.createImage();
       pic.src = src;
-    }];
+    });
     list.push(open2d, () => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
     for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));
-    list.push(() => { freeCanvas(brush && brush.canvas); });
+    list.push(closePen);
+    if (!gl) return list;
     for (let i = 0; i < sources(s.look, s.pal, true).length; i += 1) list.push(compile(i, s));
     list.push(rest(WAIT), wipe);
     return list;
@@ -186,6 +188,7 @@ function createReady({ parts, tick, look, room, pen, gl, art, take }) {
     },
     pause() {
       stop();
+      closePen();
       if (glass) cancel = tick(wipe, 1000); // 点开的这一下不能等显卡
     },
     drop() {

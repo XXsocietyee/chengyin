@@ -15,9 +15,7 @@ const { haptic, quizSound } = require('./parts.js');
 const act = require('../../../../utils/act.js');
 const { createReady } = require('./engine/ready.js');
 const duelParts = require('../run-duel/parts.js');
-const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
-const { take } = require('../run-pet/pool.js');
 const mood = require('../run-pet/mood.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
@@ -209,11 +207,7 @@ Component({
         parts: duelParts,
         tick: (fn, ms) => { const id = setTimeout(fn, ms || 16); return () => clearTimeout(id); },
         look: () => this._where(),
-        room: () => !this._v || this._v.canvas < 2,
         pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
-        gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
-        take,
-        art: (s) => take && (!this._v || this._v.scene === 'boot') && store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;

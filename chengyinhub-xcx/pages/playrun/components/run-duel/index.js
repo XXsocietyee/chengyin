@@ -208,6 +208,7 @@ Component({
         set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
         act: (type, payload) => this.fireAct(type, payload), feel: (name, step) => { this.fireFeel(name, step); if (SOUND[name] && (name !== 'tick' || step !== undefined) /* 赢了推光也发 tick，那些不响 */) sound.play(SOUND[name], { step }); },
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
+        onThrow: () => this._later(() => this._letters(), 60),
         prize: d.prize === true, intro: d.kind === 'first' && d.prize == null,
         home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
@@ -215,7 +216,8 @@ Component({
       this._opening = false; if (this._veil) this._cover();
       if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); this._letters(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
-      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200); this._later(() => this._letters(), 700);
+      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
+      if (kind !== 'first' || run.start) this._later(() => this._letters(), 700);
     },
     /* 输赢两个大字的材质：等你掷的时候就画好、取好，赢一张输一张。画不出来、没取到就还是原来的白字 */
     _letters(i) {

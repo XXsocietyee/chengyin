@@ -17,6 +17,7 @@ function createStage({ canvas: initial, ...o }) {
   /* film: {pick, manifest, base}：没有 WebGL、出错、丢了、太慢，换成预先画好的那颗。没给就还是平面的两颗 */
   const pick = o.film && o.film.pick || null, drawn = () => !!pick && pick.kind === 'film'; let bad = false, spot = null; if (pick) pick.hear(() => { bad = true; });
   // 首掷先从上方落下，长屏也要留出落点。只裁顶端安全区，出手后不再反复重建缓冲。
+  let waiting = kind === 'first' && !run.start && !o.park;
   const opening = kind === 'first' && !from && H <= 1024 && !!o.crop && fitScale(W, H, o.dpr) >= Math.min(o.dpr, 2);
   const part = Math.round(opening ? H - 96 : H * LOW), tight = opening || !!o.crop && fitScale(W, part, o.dpr) > fitScale(W, H, o.dpr) + 0.01; let low1 = false, turning = false, dark = 0;
   /* 框先换，换好的那一拍里画布跟着改大小、马上画新的一格 */
@@ -148,7 +149,7 @@ function createStage({ canvas: initial, ...o }) {
     ui: {
       say: (t, ms) => ui.say(t, ms), big: d => ui.big(d && Object.assign({}, d, { die: here(), rival: rival.at(), look, pal })), fly: (i, ms) => ui.fly(i, ms, here, rival.at()), burn: (n, gap, ms, many) => ui.burn(n, gap, ms, here, many), spark: ms => ui.spark(ms, here),
       arrive: ms => ui.arrive(from, () => { const q = here(); return { x: q.x, y: q.y + low, z: die.size }; }, ms), arrived: dock, regrab: () => { burnHold = false; if (finger) take(finger); },
-      cast: () => { ui.calm(); ui.cast(); touched.fire(); }, retry: v => guide.retry(v), _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
+      cast: () => { if (waiting) { waiting = false; o.onThrow?.(); } ui.calm(); ui.cast(); touched.fire(); }, retry: v => guide.retry(v), _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
     }
   };
   /* 示范摇的时候，骰子跟着小手机左右晃。hint 每次都从原位摆起，这里只在它上面加一点横的 */
@@ -206,7 +207,7 @@ function createStage({ canvas: initial, ...o }) {
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
     if (off) return; if (gone) { press(); goHome(ms); return; } if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return; if (guide.step(ms, flow.st === 'wait', flow.held) && nudge) DO.nudge.start('die');
-    if (!leaving && ++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
+    if (!waiting && !leaving && ++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
     else if (!leaving && warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
     if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
