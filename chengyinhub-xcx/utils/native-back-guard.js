@@ -30,6 +30,39 @@ function diag(tag) {
 }
 const SUSPEND_MS = 800
 
+// Skyline 游玩页只把总守卫放进原生栈。弹层在页内登记，切换时不碰 page-container。
+const hosts = new Map()
+function pageKey(vm) {
+  if (vm._nbgPage != null) return vm._nbgPage
+  if (vm.getPageId) {
+    const id = vm.getPageId()
+    if (id != null) return (vm._nbgPage = id)
+  }
+  const pages = typeof getCurrentPages === 'function' && getCurrentPages()
+  return (vm._nbgPage = pages && pages[pages.length - 1])
+}
+
+function recipient(host) {
+  let top
+  for (const item of host._nbgTargets.values()) {
+    if (!item.vm._nbgPageHidden && (!top || prio(item.vm) >= prio(top.vm))) top = item
+  }
+  return top
+}
+
+function attachHost(host) {
+  const key = pageKey(host)
+  hosts.set(key, host)
+  host._nbgTargets = new Map()
+  // sky 在 onLoad 才定，先亮的弹层也要让出自己的容器。
+  for (const vm of stack.slice()) {
+    if (vm.renderer === 'skyline' && pageKey(vm) === key) {
+      unregister(vm)
+      register(vm)
+    }
+  }
+}
+
 const stack = []          // 开着且启用守卫的弹层实例,后开的在后
 let suspended = false
 let suspendTimer = null
@@ -54,7 +87,11 @@ function sync() {
   const want = top && !suspended && !top._nbgPageHidden ? top : null
   const off = stack.filter((vm) => vm !== want && vm.data._backGuard)
   stack.forEach((vm) => { if (vm !== want) vm._nbgWanted = false })
-  const arm = () => { if (seq === syncSeq && want && stack.indexOf(want) >= 0) setGuard(want, true) }
+  const arm = () => {
+    if (seq !== syncSeq || !want || want._nbgPending || !stack.includes(want)) return
+    if (want._nbgTargets && !want._nbgTargets.size) return
+    setGuard(want, true)
+  }
   if (!off.length) { arm(); return }
   let left = off.length
   off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) setTimeout(arm, LEAVE_SETTLE_MS) }))
@@ -63,6 +100,17 @@ function sync() {
 // z26:后挂 = 最上层只按登记先后;判定屏这类必须压在最上的层给 priority,晚亮起的整页/玩法守卫不再越过它
 const prio = (vm) => Number(vm.data && vm.data.priority) || 0
 function register(vm) {
+  if (vm.renderer === 'skyline' && !vm._nbgTargets) {
+    if (vm._nbgDead) return
+    const host = hosts.get(pageKey(vm))
+    if (host) {
+      clearTimeout(host._nbgEmpty)
+      if (host._nbgTargets.has(vm)) return
+      host._nbgTargets.set(vm, { vm })
+      if (host._nbgTargets.size === 1) register(host)
+      return
+    }
+  }
   if (stack.indexOf(vm) < 0) {
     vm._nbgDepth = pageDepth()
     stack.push(vm)
@@ -74,6 +122,14 @@ function register(vm) {
 // z24 撤顶也等退完
 let leaving = 0
 function unregister(vm) {
+  const host = vm.renderer === 'skyline' && hosts.get(pageKey(vm))
+  if (host && host._nbgTargets.delete(vm)) {
+    // 同批更新可能先拆旧层、再挂新层。等这一次交接结束才认空。
+    if (!host._nbgTargets.size) host._nbgEmpty = setTimeout(() => {
+      if (!host._nbgDead && !host._nbgTargets.size) unregister(host)
+    }, LEAVE_SETTLE_MS)
+    return
+  }
   const i = stack.indexOf(vm)
   if (i >= 0) stack.splice(i, 1)
   if (!vm.data._backGuard) { setGuard(vm, false); sync(); return }
@@ -87,11 +143,37 @@ const DRAG_SETTLE_MS = 600
 let dragging = false, dragUntil = 0
 function holdBackWhileDragging(on) { dragging = !!on; if (!on) dragUntil = Date.now() + DRAG_SETTLE_MS }
 
+// 一次返回绑定当时的登记项。收件人重开、换页或主动退页后，旧回调不再投递。
+function leaveHost(host, fromDrag) {
+  const target = recipient(host)
+  const pending = host._nbgPending = {}
+  setTimeout(() => {
+    if (host._nbgPending !== pending) return
+    if (pageDepth() > host._nbgDepth) host._nbgPageHidden = true
+    setGuard(host, false, () => {
+      if (host._nbgPending !== pending) return
+      try {
+        if (!fromDrag && !host._nbgPageHidden && target && target === recipient(host)) {
+          diag('back')
+          target.vm._onNativeBack()
+        }
+      } finally {
+        setTimeout(() => {
+          if (host._nbgPending !== pending) return
+          host._nbgPending = null
+          sync()
+        }, 0)
+      }
+    })
+  }, LEAVE_SETTLE_MS)
+}
+
 function onLeave(vm, via) {
   diag(via || 'afterleave')
   if (!vm._nbgWanted) return          // ② 程序收起
   vm._nbgWanted = false
   const fromDrag = dragging || Date.now() < dragUntil
+  if (vm._nbgTargets) return leaveHost(vm, fromDrag)
   setTimeout(() => {
     if (stack.indexOf(vm) < 0 || vm._nbgDead) return
     if (fromDrag) { diag('drag'); setGuard(vm, false, () => setTimeout(() => { if (stack.indexOf(vm) >= 0) sync() }, 0)); return }
@@ -113,6 +195,7 @@ function onBeforeLeave(vm) {
 
 /** 弹层仍开着时要 navigateBack:先把守卫全撤下(渲染层生效后)再执行 cb。 */
 function releaseNativeBackGuards(cb) {
+  for (const host of hosts.values()) host._nbgPending = null
   suspended = true
   if (suspendTimer) clearTimeout(suspendTimer)
   suspendTimer = setTimeout(() => { suspendTimer = null; suspended = false; sync() }, SUSPEND_MS)
@@ -143,21 +226,32 @@ function withNativeBackGuard(definition, onBack) {
   def.observers = Object.assign({}, def.observers, {
     'show, backGuard'(show, enabled) {
       if (show && enabled) register(this)
-      else if (stack.indexOf(this) >= 0 || this.data._backGuard) unregister(this)
+      else if (stack.includes(this) || this.data._backGuard ||
+        (this.renderer === 'skyline' && hosts.get(pageKey(this))?._nbgTargets.has(this))) unregister(this)
     },
   })
   const lifetimes = Object.assign({}, def.lifetimes)
   lifetimes.attached = chain(lifetimes.attached, function () {
     this._nbgDead = false
+    if (this.renderer === 'skyline') {
+      pageKey(this)
+      if (this.data.pageGuard) return attachHost(this)
+    }
     if (this.data.show && this.data.backGuard) register(this)
   })
   lifetimes.detached = chain(lifetimes.detached, function () {
     this._nbgDead = true
+    if (this._nbgTargets) {
+      clearTimeout(this._nbgEmpty)
+      this._nbgPending = null
+      this._nbgTargets.clear()
+      if (hosts.get(pageKey(this)) === this) hosts.delete(pageKey(this))
+    }
     unregister(this)
   })
   def.lifetimes = lifetimes
   const pageLifetimes = Object.assign({}, def.pageLifetimes)
-  pageLifetimes.hide = chain(pageLifetimes.hide, function () { this._nbgPageHidden = true; sync() })
+  pageLifetimes.hide = chain(pageLifetimes.hide, function () { this._nbgPageHidden = true; this._nbgPending = null; sync() })
   pageLifetimes.show = chain(pageLifetimes.show, function () {
     if (!this._nbgPageHidden) return
     this._nbgPageHidden = false
@@ -173,6 +267,7 @@ function withNativeBackGuard(definition, onBack) {
 
 // 单测用
 function _reset() {
+  hosts.clear()
   stack.splice(0)
   leaving = 0
   suspended = false
