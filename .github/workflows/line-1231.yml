@@ -1,0 +1,52 @@
+name: P6 old
+on:
+  push:
+    branches: [feature/dice-1231-P6b-old]
+permissions:
+  contents: read
+concurrency:
+  group: p6-old-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: [consumer, club, explore, carol, plain]
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the browser these tests drive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: da162c5ea005d2e868107f4326fb713dccabb8ed
+          path: baseline
+          sparse-checkout: chengyinhub-xcx
+          persist-credentials: false
+      - name: Compare with origin/master using Playwright headless shell
+        run: |
+          shell=$(find "$(dirname "$(dirname "$(dirname "$CHROME")")")" -type f -name chrome-headless-shell -print -quit)
+          test -x "$shell"
+          CHROME="$shell" DICE_SHOT_BROWSER="$shell" node chengyinhub-xcx/tests/playrun/p6-old/shots.js ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p6-${{ matrix.part }}
+          path: shots/
+          if-no-files-found: error

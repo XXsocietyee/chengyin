@@ -1,0 +1,89 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const { render, current } = require('./render')
+const roots = { master: path.resolve('baseline/chengyinhub-xcx'), branch: current }
+const part = process.argv[2]
+const output = 'shots'
+const report = []
+
+// 预览按行排场景，每组三种宽度各自左 master 右分支。原尺寸 PNG 留在 artifact。
+async function preview(page, rows) {
+  const jpg = await page.evaluate(async rows => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1116
+    canvas.height = 427 * rows.length
+    const ctx = canvas.getContext('2d')
+    for (const [i, row] of rows.entries()) {
+      const y = i * 427
+      ctx.fillStyle = 'white'
+      ctx.fillRect(0, y, canvas.width, 427)
+      ctx.fillStyle = 'black'
+      ctx.font = '14px sans-serif'
+      ctx.fillText(row.name, 4, y + 15)
+      let x = 0
+      for (const src of row.images) {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        ctx.drawImage(img, x, y + 20, img.width / 2, 407)
+        x += img.width / 2
+      }
+    }
+    return canvas.toDataURL('image/jpeg', 0.86).split(',')[1]
+  }, rows)
+  fs.writeFileSync(output + '/' + rows[0].name + '-pairs.jpg', Buffer.from(jpg, 'base64'))
+  for (const line of jpg.match(/.{1,8000}/g)) console.log('P6PREVIEW ' + rows[0].name + ' ' + line)
+}
+
+async function main() {
+  const cases = part === 'plain' ? await require('./plain')() : require('./cases')[part]
+  assert.ok(cases.length)
+  fs.mkdirSync(output, { recursive: true })
+  assert.equal(path.basename(process.env.CHROME), 'chrome-headless-shell')
+  const browser = await chromium.launch({ executablePath: process.env.CHROME })
+  const errors = []
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
+    await page.route('**/*', route => route.abort())
+    page.on('pageerror', err => errors.push(String(err)))
+    const rows = []
+    for (const test of cases) {
+      const name = test[0], images = []
+      for (const width of [320, 366, 430]) {
+        try {
+          await page.setViewportSize({ width, height: 814 })
+          const buffers = []
+          for (const [version, root] of Object.entries(roots)) {
+            await page.setContent(render(root, test, width))
+            await page.evaluate(async () => {
+              await document.fonts.ready
+              for (const a of document.getAnimations()) {
+                a.pause()
+                a.currentTime = Math.min(4000, a.effect.getComputedTiming().endTime)
+              }
+            })
+            const buffer = await page.screenshot({ path: output + '/' + name + '-' + width + '-' + version + '.png' })
+            images.push('data:image/png;base64,' + buffer.toString('base64'))
+            buffers.push(buffer)
+            if (!await page.locator('body').innerText().then(s => s.trim())) errors.push([name, width, version, '没有正文'])
+          }
+          const same = buffers[0].equals(buffers[1])
+          report.push({ name, width, same })
+          console.log(name, width, same ? '相同' : '不同')
+        } catch (e) { errors.push([name, width, e.stack]) }
+      }
+      if (images.length === 6) rows.push({ name, images })
+      if (rows.length === 3) await preview(page, rows.splice(0))
+    }
+    if (rows.length) await preview(page, rows)
+  } finally {
+    await browser.close()
+    fs.writeFileSync(output + '/result.json', JSON.stringify({ report, errors }, null, 2))
+  }
+  assert.deepEqual(errors, [])
+  assert.equal(report.length, cases.length * 3)
+}
+main().catch(e => { console.error(e); process.exitCode = 1 })

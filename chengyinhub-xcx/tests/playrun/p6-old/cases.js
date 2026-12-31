@@ -1,0 +1,64 @@
+'use strict'
+// 同一批合成输入。各自从生产 JS 读取默认状态与文案。
+const date = '周六 14:00', name = '周末测试活动'
+const ticket = { id: 8, name: '单人票', price: 28, stock: 10, quantity: 1 }
+const activity = { id: 6, name, title: name, formattedDateTime: date, description: '报名后请在票夹查看入场凭证', registrationList: [], ticketList: [ticket] }
+const bill = { pageState: 'ready', activityInfo: activity, ticketList: [ticket], selectedTicket: ticket, totalAmount: 28, ticketCount: 1, count: 1 }
+const user = { realName: '测试员', phone: '***', nickname: '测试员', name: '测试员', gender: 1 }
+const club = { id: 19, name: '周末步行社', metaLine: '12 位成员', joinPolicyText: '自由加入', memberCount: 12, introduction: '每周一次的步行活动' }
+const nodes = ['申请已提交', '资料审核', '完成'].map((title, i) => ({ title, status: ['done', 'doing', 'todo'][i], time: i < 2 ? date : '' }))
+const apply = { bootstrapState: 'ready', mode: 'intro' }
+const event = { ...activity, _timeText: date, _statusText: '报名中', participants: 4, _pct: 40, _gapLabel: '剩余', _gapText: '6 人' }
+const badges = ['启程', '探索', '同行', '发现', '相遇', '归来'].map((name, i) =>
+  ({ name, pinId: i + 1, _idx: i, monogram: name[0], locked: i > 2, cond: '完成一次活动' }))
+const story = {
+  kitReady: true, chapterFull: true, chapter: { id: 1, name: '测试章节' }, mode: 1, lookClass: 'look--stardust',
+  chrome: { backMid: 44, contentTop: 72, sheetTop: 72 }, loading: false, paraLimit: 12,
+  chapterParas: [{ i: 0, kind: 'text', text: '这是测试章节。' }, { i: 1, kind: 'voice', who: '向导', text: '准备好了吗？' }],
+  carol: true, lookOn: true
+}
+module.exports = {
+  consumer: [
+    ['home', 'pages/index/index', { scrollH: 814, userInfo: user, city: '上海', splashOn: false, heroVisible: true, heroH: 700, recoCards: [event] }],
+    ['events', 'pages/activity/list/index', { loading: false, events: [event] }],
+    ['activity', 'pages/activity/detail/index', { id: 6 }, {
+      'cy-scene-play-activity-detail': { state: 'ready', info: activity, titleText: name, dateText: date, statusText: '报名中', hostName: club.name, tickets: [ticket] }
+    }],
+    ['signup', 'pages/activity/baoming/baoming', bill],
+    ['checkout', 'pages/activity/baoming/baoming', { ...bill, selectedAddress: user, addressList: [user], participantState: 'ready', agreed: true }],
+    ['tickets', 'subpackageMember/signup/index', { walletState: 'ready', ticketList: [{ wGo: '开始游戏', wKey: 'a', wTitle: name, wSub: date, wColor: '#345557', name, id: 6 }], currentSwiperTicket: 0 }],
+    ['membership', 'subpackageMember/market/membership/index', { state: 'ready', view: { active: true, enabled: true, count: 3, days: 12, untilText: '还剩 12 天' } }],
+    ['me', 'pages/member/index/index', { profileMounts: [{ id: 1 }] }, { 'cy-profile': { userInfo: user, nickname: user.nickname, loading: false, loaded: true } }],
+    ['profile', 'pages/gerenziliao/gerenziliao', { loaded: true, loading: false, userInfo: user, nickname: user.nickname }]
+  ],
+  club: [
+    ['merchant', 'pages/merchant/index/index', { merchantName: '测试店铺', merchantAccess: { canReadFinance: true, canWriteProfile: true }, businessStatus: 0 }],
+    ['apply', 'pages/club/apply/index', apply],
+    ['apply-form', 'pages/club/apply/index', { ...apply, mode: 'form', step: 1, stepIn: true, stepTitle: '基本资料' }],
+    ['edit', 'pages/club/edit/index', { routeReady: true, clubId: club.id }, {
+      'cy-scene-club-edit': { ...club, loadState: 'ready', clubName: club.name, isOwner: true }
+    }],
+    ...['vertical', 'horizontal'].map(mode => ['timeline-' + mode, 'pages/club/components/cy/timeline/index', { nodes, mode }]),
+    ['detail', 'pages/club/detail/index', { club, detailLoaded: true, clubId: club.id, activeTab: 'posts', loading: false, posts: [], postsLoaded: true }],
+    ['checkin', 'pages/club/checkin-detail/index', { state: 'ready', detail: { phoneText: '***', statusTimeText: date, sessionTimeText: date, orderTimeText: date, operatorName: '测试员', storeName: '测试店铺', displayName: user.nickname, topicName: name, ticketText: ticket.name, statusText: '已核销', paidAmountText: '28.00', verifyTimeText: date } }],
+    ['attendance', 'pages/activity/components/event-attendance/index', { organizer: true, snapshot: { receiving: true, dutyWindow: date, checkinWindow: date, dutyLabel: '现场', config: { meetingName: '测试集合点', role: '值班员' } } }]
+  ],
+  explore: [
+    ['roam', 'pages/roam/index', { screen: 'intro' }],
+    ['badges', 'subpackageP3/pages/badge-wall/index/index', { badges, badgeGroups: [{ title: '活动', key: 'a', items: badges }], unlockedCount: 3, ringOn: true, loading: false }],
+    ['daily', 'pages/playkit/components/playkit-dailysign/index', { show: true, printed: true, dateLabel: date, serialLabel: '0001', address: club.name, lineList: ['测试签到'], revealed: true }],
+    ['notice', 'pages/agreement/index', {}],
+    ['consent', 'pages/deregister/index', {}, { 'cy-scene-settings-deregister': { status: 'ELIGIBLE', verificationMethod: 'SMS' } }]
+  ],
+  carol: [
+    ['dialogue', 'pages/play/index', story],
+    ...['self', 'other', 'gold', 'ticket'].map(key => {
+      const msgShow = key === 'self' || key === 'other'
+      return [key, 'pages/playkit/components/xmas-finale/index', {
+        stage: 'pages', inOn: true, navTop: 24, info: { route: '测试场次', date }
+      }, { 'cy-carol-end': { pg: msgShow ? 'message' : key, to: key, msgShow, gold: true, landed: true } }]
+    }),
+    ['trees', 'pages/playkit/components/carol-trees/index', { inline: true, trees: [...nodes, ...nodes.slice(0, 2)].map((n, id) => ({ id, got: !id })), title: '圣诞树', total: 5, doneCount: 1, pick: -1 }],
+    ['arrive', 'pages/playkit/components/carol-arrive/index', { node: { placeNum: 1, name: '测试站', metaLine: '第一站' } }],
+  ]
+}
