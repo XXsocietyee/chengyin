@@ -669,7 +669,16 @@ function methods(req) {
     this._storyOpenNode = true
     if (!this.data.chapterFull) return
     // WebView 插入玩法、锁滚动后可能报 0。未答返回用插入前的读点。
-    if (!this.data.sky) this._quizOrigin = { id, top, chapter: this.data.chapter?.id }
+    if (!this.data.sky) {
+      const from = this._quizOrigin = { id, top, chapter: this.data.chapter?.id }
+      if (this.createSelectorQuery) this._quizRects?.(['#nextSeat'], (box, [r]) => {
+        if (from === this._quizOrigin && r?.height && box) {
+          // 查询迟于锁滚动时，用卡在正文里的位置换回点按时的屏幕坐标。
+          if (!(from.top > 2)) from.top = box.scrollTop
+          from.y = r.top + box.scrollTop - from.top
+        }
+      })
+    }
     this._flowInlineOpen = id
     clearTimeout(this._quizN)
     this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
@@ -982,10 +991,10 @@ function methods(req) {
     const q = this._quizNow, from = this._quizOrigin
     this._quizOrigin = null
     this._quizDrop()
-    if (!ready && q?.folded && !q.done && from?.id === q.nodeId && from.top > 2 && this.data.chapterFull && this.data.chapter?.id === from.chapter) {
+    if (!ready && q?.folded && !q.done && from?.id === q.nodeId && (from.top > 2 || from.y != null) && this.data.chapterFull && this.data.chapter?.id === from.chapter) {
       // closePlayKit 可能紧接着重铺正文，不能再拿锁滚动时的偏移覆盖读点。
       this._storyTop = from.top
-      this._quizStay(from.top, true)
+      this._quizStay(from.top, from)
     }
     if (ready) this._quizRest(); else if (!(this.data.dice.on && this.data.chapterFull && this.data.advancedPlay.node)) this.setData({ 'playKit.quiz': '' })   // 开了掷骰的：页面接着就把 kit 收掉，中间不露老面板
   },

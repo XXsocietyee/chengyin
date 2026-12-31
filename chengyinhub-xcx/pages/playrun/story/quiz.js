@@ -504,18 +504,30 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     const land = this.data.quiz.land, next = this.data.nextNode   // 重读完了、下一站要走过去的：正文里本来就没有它的卡，不等
     if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
       && (this._chapterTrailNext || !next || str(next.nodeId) !== land && this._playLoadSettled === this._playLoadStarted && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
-    if (!(top > 2)) return
+    // 退题时前章也可能重排。重铺沿用同一个站卡锚点，手动滚动或换站立即放手。
+    if (!restore && this._quizPlace) return
+    const touch = this._storyTouchAt, first = restore?.y != null ? TRIES : 3
+    if (!(top > 2) && !restore) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
-    const look = (left) => this._quizRects([], (box) => {
-      if (n !== this._quizStayN || this._playDisposed || !box || ch !== str((this.data.chapter || {}).id)) return
-      if (box.node) this._quizBox = box.node
-      if (restore && this._quizNow) return
-      if (restore && left === 3 && box.node) this._storyTo(box.node, { top, animated: false })
-      else this._quizLost(box, top)
-      if (left) later(this, () => look(left - 1), TRY_MS)
-    })
+    if (restore) this._quizPlace = restore
+    const look = (left) => {
+      this._quizRects(restore?.y != null ? ['#nextSeat'] : [], (box, [r]) => {
+        if (n !== this._quizStayN || this._playDisposed) return
+        const moved = restore && (this._quizNow || this._quizOrigin || touch !== this._storyTouchAt || restore.id !== str(this.data.nextNode?.nodeId))
+        if (moved || ch !== str(this.data.chapter?.id)) { this._quizPlace = null; return }
+        if (left) later(this, () => look(left - 1), TRY_MS)
+        else if (restore) this._quizPlace = null
+        if (!box) return
+        if (box.node) this._quizBox = box.node
+        if (restore && r?.height && box.node) {
+          const dy = r.top - restore.y
+          if (Math.abs(dy) > 1) this._storyTo(box.node, { top: Math.max(0, box.scrollTop + dy), animated: false })
+        } else if (restore && left === first && box.node) this._storyTo(box.node, { top, animated: false })
+        else this._quizLost(box, top)
+      })
+    }
     if (!restore && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
-    look(3)
+    look(first)
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */
   _quizCome(node) {

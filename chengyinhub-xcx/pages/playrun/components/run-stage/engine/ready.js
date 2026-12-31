@@ -8,7 +8,7 @@
 // want 可以反复叫，要的没变就接着做；pause 是点开了，停手，备好的留着；drop 是离开那一段，全放掉。
 const { single } = require('../../run-die/engine/glyph.js');
 const { skin } = require('../../run-die/engine/skin.js');
-const DIE = require('../../run-die/engine/shader.js');
+const DIE = require('../../run-die/engine/shader-packed.js');
 const WIN = require('../../run-win/engine/shaders.js');
 const { lightOf } = require('../../run-win/engine/skin.js');
 const { freeCanvas, loseContext } = require('../../../core/canvas.js');
