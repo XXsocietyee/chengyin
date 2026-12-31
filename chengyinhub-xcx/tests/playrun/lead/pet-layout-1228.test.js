@@ -237,7 +237,7 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
               if (p.bottom > q.top && p.top < q.bottom && p.right > q.left && p.left < q.right) hits.push(a.className + ' × ' + b.className)
             }
           }
-          return { hits, pictures: all('.dc-picture').length, buttonHeights: all('.dc-go').map(n => rect(n).height), guide: all('.dc-pose').filter(visible).length, corner: all('.rp__cv').filter(visible).length,
+          return { hits, foldHeight: all('.rp__fold').map(n => rect(n).height), pictures: all('.dc-picture').length, buttonHeights: all('.dc-go').map(n => rect(n).height), guide: all('.dc-pose').filter(visible).length, corner: all('.rp__cv').filter(visible).length,
             bubbles: all('.rp__say').filter(visible).length, fold: all('.rp__fold').length,
             text: all('.dc-body').filter(visible).length, buttons: all('.dc-go').length, title: rect(all('.dc-title')[0]).height,
             height: rect(all('.dc')[0]).height }
@@ -252,7 +252,10 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
             assert.deepEqual(q.buttonHeights, [44, 44])
           }
           assert.deepEqual(q.hits, [], JSON.stringify({ bottom, stall, q }))
-          if (bottom === h + 60) assert.equal(q.corner, 1)
+          if (bottom === h + 60 || screen[0] === 320) {
+            assert.equal(q.corner, 1)
+            assert.ok(Math.round(q.foldHeight[0]) >= 44, '正文挤窄时收起键也能点')
+          }
         }
       }
       r.fold()

@@ -246,16 +246,16 @@ Component({
           const { dice, advancedPlay, playKit } = page.data;
           const small = dice?.scene === 'story' && advancedPlay?.inline && playKit?.kit && !playKit.card;
           if (this._core) this._core.inline(!!small);
-          if (!!small !== !!this.data.inline) this.setData({ inline: !!small });
           // host 在 quiz.leave 已解锁正文，此时角宠也已挂回，不能等 scene 切完。
           const story = dice?.scene === 'story' || (dice?.scene === 'quiz' && dice.lock === false);
           const cheer = story && !small && !this.data.tucked && (!!this._cheer || this._core?.actor.want === 'cheer');
           const map = !!((card?.goMap && card.pin) || (lead?.lead && !lead.covered && lead.pin));
           const folding = map && this._cheer?.folding && Object.values(dice.cards || {}).some(c => c?.fold);
           const guide = story && poses.some(r => r && r.width && r.height && r.bottom > 0 && r.top < windowHeight && r.right > 0 && r.left < windowWidth);
-          const { clearance, quiet } = guide ? { clearance: 'visibility:hidden;pointer-events:none', quiet: true }
+          const { clearance, quiet, compact } = guide ? { clearance: 'visibility:hidden;pointer-events:none', quiet: true }
             : require('./clearance.js').place(measured, text.concat(words), windowWidth, windowHeight, (page.data.chrome || {}).contentTop || 0, this.data, small ? .62 : 1, { cheer, map, folding, inset: story && safeArea && screenHeight ? screenHeight - safeArea.bottom : 0 });
-          if (clearance !== this.data.clearance || quiet !== this.data.quiet) this.setData({ clearance, quiet });
+          const inline = !!(small || compact);
+          if (inline !== !!this.data.inline || clearance !== this.data.clearance || quiet !== this.data.quiet) this.setData({ clearance, quiet, inline });
         };
         // 前章图片不在 _skySeen 内。单独量图框和框外的说明，避免离屏正文拖住整批查询。
         const pictures = page.createSelectorQuery();
