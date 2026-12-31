@@ -267,8 +267,18 @@ test('改写过的 <image> 都挂了 binderror 退回原图,页面 / 组件都�
       assert.ok(tag.includes('data-raw="{{' + arg[1] + '}}"'), base + ': data-raw 与 fit 首参一致 ' + tag.slice(0, 120))
     }
     const js = fs.readFileSync(path.join(root, base + '.js'), 'utf8')
-    if (kind === 'page') assert.match(js, /onImgRenditionError\(e\) \{ imageUrl\.onImgRenditionError\.call\(this, e\) \}/, base)
-    else assert.match(js, /onImgRenditionError\(e\) \{ if \(imageUrl\) imageUrl\.onImgRenditionError\.call\(this, e\)/, base)
+    if (kind === 'page') {
+      const method = js.match(/onImgRenditionError\(e\) \{[^{}]*\}/)
+      assert.ok(method, base)
+      const calls = [], page = fakePage({}), event = { currentTarget: { dataset: { raw: SIGNED } } }
+      const handler = vm.runInNewContext('({' + method[0] + '})', {
+        imageUrl: { onImgRenditionError(e) { calls.push([this, e]) } }
+      })
+      handler.onImgRenditionError.call(page, event)
+      assert.equal(calls.length, 1, base)
+      assert.equal(calls[0][0], page, base)
+      assert.equal(calls[0][1], event, base)
+    } else assert.match(js, /onImgRenditionError\(e\) \{ if \(imageUrl\) imageUrl\.onImgRenditionError\.call\(this, e\)/, base)
   }
 })
 

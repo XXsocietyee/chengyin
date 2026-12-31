@@ -475,7 +475,13 @@ Page({
     return next;
   },
   ...journeyCheckRecovery.methods(req), ...actionReady.methods((d) => ready.warm(d, askContext)),
-  onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
+  onImgRenditionError(e) {
+    imageUrl.onImgRenditionError.call(this, e);
+    const ds = e?.currentTarget?.dataset;
+    if (ds?.coverI == null || this._playDisposed) return;
+    const row = this.data.chapterParas[ds.coverI];
+    if (row?.pic && row.url === ds.raw && row.pic.src === ds.hero) this._picFailed('chapterParas[' + ds.coverI + ']', row);
+  },
   ...r5PlayerRuntime.methods(),
   closeR5Verdict() {
     const ending = this._afterR5Verdict; this._afterR5Verdict = null;

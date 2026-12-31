@@ -14,9 +14,10 @@ function methods(req) {
   _dicePicOf(chId, raw, alt, o) {
     if (!this.data.dice.on || !this.data.lookOn) return null
     const id = o.id || chId + '-' + mark(raw), off = this._picOff || (this._picOff = {}), at = id + raw
-    if (!this.data.dice.ready) off[at] = 1
-    if (off[at] === 1) return null
-    const scope = this._runSessionScope(), pic = { id, src: this._dicePicSrc(raw), alt, seen: storyContinuous.picSeen(scope, id), h: 0 }
+    if (!this.data.dice.ready && !off[at]) off[at] = 1
+    // 冷开先用普通图。章首图也要记住失败，分包到了不再把空框撑回去。
+    if (off[at] === 1 && !o.id) return null
+    const scope = this._runSessionScope(), pic = { id, src: this._dicePicSrc(raw), alt, seen: off[at] === 1 || storyContinuous.picSeen(scope, id), h: 0 }
     if (o.fit) Object.assign(pic, { fit: true, r: (this._picR || {})[id] || 0 })
     if (off[at] === 2) pic.gone = true
     return pic
@@ -63,8 +64,11 @@ function methods(req) {
     if (type === 'pic-seen' && !pic.seen) this.setData({ [path + '.pic.seen']: true })   // 列表把这一格拆了再建，也不再盖
     if (type === 'pic-size') this.setData({ [path + '.pic.r']: payload.r }, () => this._dicePicLink())
     if (type !== 'pic-fail') return
-    const raw = String(item.url)
-    this.onImgRenditionError({ currentTarget: { dataset: { raw } } })
+    this.onImgRenditionError({ currentTarget: { dataset: { raw: item.url } } })
+    this._picFailed(path, item)
+  },
+  _picFailed(path, item) {
+    const raw = String(item.url), pic = item.pic
     const src = this._dicePicSrc(raw)
     if (src !== pic.src) { this.setData({ [path + '.pic.src']: src }); return }   // 小图没有，换原图再取一次
     this._picOff[pic.id + raw] = 2
