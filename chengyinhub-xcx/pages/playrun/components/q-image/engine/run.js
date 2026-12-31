@@ -59,9 +59,13 @@ function open(o) {
     const ar = r.w / r.h;
     return imgs[i] ? P.crop(st, imgs[i], ar, side(r)) : P.card(st, name(i), ar, side(r), face);
   }
-  function give(list) {
-    try { pen.pics(list, imgs); } catch (e) { if (!st.gl) throw e; list.forEach((c) => c && P.drop(c)); o.flat('upload'); return false; }
-    if (st.gl) list.forEach((c) => c && P.drop(c));   // 已经在显卡里了
+  function give(i, r) {
+    const list = [];
+    const cv = put(i, r);
+    list[i] = cv;
+    try { pen.pics(list, imgs); }
+    catch (e) { if (!st.gl) throw e; o.flat('upload'); return false; }
+    finally { if (st.gl) P.drop(cv); }
     return true;
   }
   const here = new Array(n).fill(false);   // 到了的，取不到的也算（写着字的卡）
@@ -76,7 +80,7 @@ function open(o) {
   function part(i) {
     here[i] = true;
     const R = lay();
-    if (!give(R.map((r, k) => (k === i ? put(k, r) : null)))) return;
+    if (!give(i, R[i])) return;
     size[i] = side(R[i]);
     m.part(R, here, here.map((on, k) => on && !imgs[k]));
     kick();
@@ -87,7 +91,10 @@ function open(o) {
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
     const R = m.g.grid ? m.place(ar) : lay();
-    if (!give(R.map((r, i) => (size[i] && Math.abs(side(r) / size[i] - 1) < 0.1 ? null : put(i, r))))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
+    for (let i = 0; i < n; i++) {
+      if (size[i] && Math.abs(side(R[i]) / size[i] - 1) < 0.1) continue;
+      if (!give(i, R[i])) return;
+    }
     imgs.forEach(freeImage);   // 原图用完就放
     imgs.fill(null);
     m.ready(ar, plain, o.dice ? R : null);
@@ -102,15 +109,21 @@ function open(o) {
       if (dead) { freeImage(im); return; }
       left -= 1;
       if (im && im.width && im.height) imgs[i] = im;
-      if (!open_) { if (!left) start(); else if (o.dice) part(i); return; }
+      if (!open_) {
+        if (!left) start();
+        // 同一帧内到齐就直接按最终尺寸裁，别先按缺图布局裁一遍再传一次。
+        else if (o.dice) clock.after(0, () => {
+          if (dead || open_) return;
+          try { part(i); } catch (_) { o.flat('crop'); }
+        });
+        return;
+      }
       if (!imgs[i]) return;
       // 来晚了：占着原来的位置换上去
       painted = false;
       plain[i] = false;
       m.light(plain);
-      const list = new Array(n).fill(null);
-      list[i] = put(i, m.home()[i]);
-      const ok = give(list);
+      const ok = give(i, m.home()[i]);
       freeImage(imgs[i]);
       imgs[i] = null;
       if (ok) { if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() }); kick(); }

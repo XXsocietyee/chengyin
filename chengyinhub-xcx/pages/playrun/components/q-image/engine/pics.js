@@ -75,10 +75,18 @@ function screenScale(w, h) {
   if (!info || !info.pixelRatio || !info.windowWidth || !info.windowHeight) return Infinity;
   return Math.min(info.windowWidth * info.pixelRatio / w, info.windowHeight * info.pixelRatio / h);
 }
+// GL 在下一张裁图前已同步上传。二维还要反复画原图，不能共用。
+function scratch(st, key, w, h) {
+  if (!st.gl) return st.make2d(w, h);
+  const m = st[key] || (st[key] = st.make2d(w, h));
+  if (m.canvas.width !== w) m.canvas.width = w;
+  if (m.canvas.height !== h) m.canvas.height = h;
+  return m;
+}
 function pad(st, ar, side) {
   const limit = screenScale(Math.min(1, ar), Math.min(1, 1 / ar));
   const s = Math.max(16, Math.min(MAX, Math.floor(limit), Math.round(side)));
-  return st.make2d(ar >= 1 ? s : Math.round(s * ar), ar >= 1 ? Math.round(s / ar) : s);
+  return scratch(st, 'cropPad', ar >= 1 ? s : Math.round(s * ar), ar >= 1 ? Math.round(s / ar) : s);
 }
 // 裁成 ar 那么宽，缩到最长边 side。一次缩太多会毛，分两步
 function crop(st, im, ar, side) {
@@ -95,7 +103,7 @@ function crop(st, im, ar, side) {
   const scale = Math.min(2, screenScale(w, h));
   if (sw > w * 2.5 && scale > 1) {
     const W = Math.round(w * scale), H = Math.round(h * scale);
-    const half = st.make2d(W, H);
+    const half = scratch(st, 'halfPad', W, H);
     half.ctx.drawImage(im, x, y, sw, sh, 0, 0, W, H);
     m.ctx.drawImage(half.canvas, 0, 0, W, H, 0, 0, w, h);
     drop(half.canvas);

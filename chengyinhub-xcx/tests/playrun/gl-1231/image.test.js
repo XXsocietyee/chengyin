@@ -18,6 +18,9 @@ function boot(t, fault) {
         const gl = node.getContext('webgl')
         gl.getError = () => 0
         gl.getExtension = () => null
+        if (fault === 'loop') gl.texImage2D = (...args) => {
+          if (args.length === 6 && args[5].width > 48) p.sent.push([args[5].width, args[5].height])
+        }
         if (fault === 'raf') node.requestAnimationFrame = () => 1
         if (fault === 'upload') gl.texImage2D = (...a) => { if (a.length === 6) throw Error('upload') }
       }
@@ -26,6 +29,7 @@ function boot(t, fault) {
     return q
   }
   if (fault === 'loop') {
+    p.sent = []
     const old = KITS.image.kit.options
     KITS.image.kit.options = old.slice(0, 3).map((o, i) => ({ ...o, img: 'https://example.test/' + i }))
     t.after(() => { KITS.image.kit.options = old })
@@ -163,8 +167,9 @@ test('WebGL 节点查询不回，二维重画，仍能确认', async t => {
 test('三图同题百进，无扩展，每次退题清空贴图、着色器和离屏画布', async t => {
   const p = boot(t, 'loop')
   const make = wx.createOffscreenCanvas
-  let sample = 0, source = 0
+  let sample = 0, source = 0, large = 0
   t.mock.method(wx, 'createOffscreenCanvas', o => {
+    if (o.width > 48 || o.height > 48) large++
     if (o.width === 48 && o.height === 48) sample++
     const cv = make(o), create = cv.createImage
     let n = 0
@@ -180,6 +185,9 @@ test('三图同题百进，无扩展，每次退题清空贴图、着色器和�
     const k = p.kid(), cv = k.st.canvas
     assert.ok(k.st.gl && p.gpu.size > 0)
     assert.equal(k.data.rows.length, 3)
+    const sent = p.sent.splice(0)
+    assert.equal(sent.length, 3, '同一帧到齐只传三张，不重复传临时布局')
+    assert.ok(sent.every(([w,h]) => w > 48 && h > 48))
     assert.equal(p.images().length, 0)
     p.s.setProps({ show: false })
     await p.go(1000)
@@ -187,9 +195,10 @@ test('三图同题百进，无扩展，每次退题清空贴图、着色器和�
     assert.ok(!k.st && !k.r && !k._canvasNode)
     assert.deepEqual([cv.width, cv.height], [1, 1])
     assert.equal(p.live.size, 0)
-    if (i % 20 === 0) t.diagnostic(JSON.stringify({ i, sample, source, live: p.live.size, gpu: p.gpu.size }))
+    if (i % 20 === 0) t.diagnostic(JSON.stringify({ i, sample, source, large, live: p.live.size, gpu: p.gpu.size }))
     p.take()
   }
   assert.equal(sample, 100)
   assert.equal(source, 100)
+  assert.equal(large, 100, "尺寸不同的三张图，逐张上传只建一块裁图画布")
 })
