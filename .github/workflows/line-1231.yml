@@ -47,9 +47,9 @@ jobs:
         run: |
           case ${{ matrix.group }} in
             0) tests=(access-1228/{games,header,order,panels,quiz,reader} attempts-layout/bar guard/hands screens-r8/stage) ;;
-            1) tests=(lead/{pet-layout-1228,station-picture} overlap-1228/{notices,pictures} q-edge/die review2/contrast screens-r8/hints) ;;
+            1) tests=(lead/{pet-layout-1228,station-picture} overlap-1228/{notices,pictures} q-edge/die review2/contrast screens-r8/hints dg-petmode/petmode shut-seam/shut-2) ;;
             2) tests=(hidden-layout/frame cmp-image/{joint,ring} cmp-spell/css-clock m5-2/wiring screens-r8/panels) ;;
-            3) tests=(shut-seam/{shut,shut-2,shut-3} story-loading/width qa-layout/dock) ;;
+            3) tests=(shut-seam/{shut,shut-3} story-loading/width qa-layout/dock) ;;
           esac
           tests=("${tests[@]/#/tests/playrun/}")
           # 分开跑八道题的触控层测试，避免 WebGL 与其它浏览器争抢同一核。

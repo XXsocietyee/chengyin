@@ -43,7 +43,8 @@ test('全屏分类最后一张仍能拿回，只有分好了才能提交，连�
 
 test('相册全屏手势层已固定，内部台面跟着它定位', () => {
   assert.match(read('play-stage/index.wxss'), /position:\s*var\(--pk-stage-pos, fixed\)/)
-  assert.match(read('playkit-album/index.wxss'), /\.album[^{}]*\{[^}]*--pk-stage-pos:\s*absolute/)
+  assert.match(read('playkit-album/index.wxml'), /fullPlay && _sky \? 'album__stage k--sky'/)
+  assert.match(read('playkit-album/index.wxss'), /\.album__stage\.k--sky\s*\{[^}]*--pk-stage-pos:\s*absolute/)
 })
 
 test('指认整屏安卓 Skyline 的线索、确认、结论不在固定台面里再套 fixed', () => {

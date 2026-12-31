@@ -52,6 +52,7 @@ function setup() {
     ;[`))
   // 相册的拍照弹层用 descendant 关系追踪子面板。
   const code = fs.readFileSync(path.join(dir, runtime), 'utf8')
+    .replace('if (o.scene.wx)', "R.fake.setStorageSync('play_reduced_motion', !!o.reduced); if (o.scene.wx)")
   write(runtime, code.replace("'externalClasses', ...LIFE", "'externalClasses', 'relations', ...LIFE")
     .replace('Object.assign(def.methods, d.methods);', `
       Object.assign(def.methods, d.methods)
@@ -138,6 +139,12 @@ async function take(browser, name, w, reduced) {
   const p = view.page
   const shot = state => p.screenshot({ path: path.join(out, name + '-' + w + '-' + state + '.png') })
   try {
+    // 公网贴图离线时使用包内阿蓬。只对资源清单列出的动作模拟断网。
+    const { petArt, FRAMES } = require('../../../pages/playrun/skins/assets-manifest')
+    const motion = new Set(Object.keys(FRAMES).flatMap(a => ['small', 'stage'].map(s => petArt('peng', a, s).url)))
+    const scenery = require('../../../pages/playrun/components/scene-pic/scene')
+    if (name === 'run-duel') for (const layer of scenery.NAMES) motion.add(scenery.url(look, 'default', layer))
+    await p.route(url => motion.has(url.href), r => r.abort('internetdisconnected'))
     await p.route(/\.(jpg|webp|png)$/, async r => {
       await new Promise(resolve => setTimeout(resolve, 600))
       await r.fallback()
@@ -150,7 +157,16 @@ async function take(browser, name, w, reduced) {
     await p.evaluate(o => SHOT.open(o), { scene, w, h, reduced, look, pal: 'default', force: ['reduced'] })
     await p.evaluate(async () => {
       // 分段等浏览器把 WebGL 帧真正画出来，避免积压到截图时。
-      for (let t = 260; t <= 2600; t += 260) await SHOT.to(t)
+      for (let t = 260; t <= 2600; t += 260) {
+        await SHOT.to(t)
+        for (const cv of document.querySelectorAll('#phone canvas')) {
+          const gl = cv.ctx
+          if (gl?.finish) {
+            gl.finish()
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+          }
+        }
+      }
     })
     await shot(reduced ? 'still' : 'open')
     const report = await p.evaluate(() => {
@@ -163,6 +179,19 @@ async function take(browser, name, w, reduced) {
       return { boxes, errors: SHOT.report().errors, text: document.getElementById('phone').innerText.length }
     })
     console.log(name, w, reduced, JSON.stringify(report).slice(0, 580))
+    if (name === 'dailysign') {
+      if (!reduced) {
+        const r = await p.locator('.ds__paper').boundingBox()
+        const x = r.x + r.width / 2, y = r.y + r.height / 3
+        await p.evaluate(async ([x, y]) => {
+          await SHOT.live.step({ drag: [x, y, x, y + 120], ms: 420 })
+          await SHOT.run(1000)
+        }, [x, y])
+      }
+      assert.equal(await p.locator('.ds__paper.is-torn').count(), 1)
+      assert.equal(await p.locator('.ds__alt').count(), 0)
+      await shot(reduced ? 'torn-still' : 'torn')
+    }
     if (name === 'classify') {
       const count = () => p.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
       for (const i of [0, 1, 2, 0]) {
@@ -244,7 +273,7 @@ async function main() {
   try {
     const shard = Number(process.argv[2])
     // 画布题的逐帧渲染耗时较长，按题型分到四份。
-    const list = [...(shard === 3 ? [] : groups[shard]), ...groups[3].filter((_, i) => i % 4 === shard)]
+    const list = [...(shard === 3 ? [] : groups[shard]), ...groups[3].filter((kind, i) => (kind === 'spell' ? 1 : i % 4) === shard)]
     for (const name of list) {
       for (const [w, reduced] of [[366, false], [320, false], [430, false], [366, true]]) {
         try { await take(browser, name, w, reduced) } catch (e) {

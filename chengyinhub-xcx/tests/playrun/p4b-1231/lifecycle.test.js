@@ -27,6 +27,9 @@ for (const [type, action] of Object.entries(actions)) test(type + ' 全屏打开
   for (const reduced of [false, true]) {
     const env = createEnv({ root, size: { w: 366, h: 814 } })
     env.wx.getStorageSync = k => k === 'play_reduced_motion' && reduced
+    // 这个宿主只合并 Behavior 的属性和方法。在首次观察 show 前传入同一份减动偏好。
+    const make = env.make
+    env.make = (file, props, id) => make(file, { ...props, reducedMotion: reduced }, id)
     // 系统窗口变化只由全局导航缓存监听，不和游戏传感器混算。
     const windowEvents = new Set()
     env.wx.onWindowResize = fn => windowEvents.add(fn)
@@ -39,6 +42,7 @@ for (const [type, action] of Object.entries(actions)) test(type + ' 全屏打开
         const c = [...shell.kids.values()].find(x => x.tag === tag)
         assert.ok(c, tag)
         c.self.selectOwnerComponent = () => shell.self
+        if (c.self._syncReducedMotionPreference) assert.equal(c.self.data.reducedMotion, reduced)
         await env.clock.wait(1800)
         assert.equal(shell.events.filter(e => e.n === 'kitaction').length, 0)
         const hit = c.find(e => [e.at.bindtap, e.at.catchtap, e.at.bindtouchstart, e.at.catchtouchstart].includes(action))[0]
@@ -119,4 +123,30 @@ for (const [type, [confirm, play]] of Object.entries(plays)) test(type + ' 未�
   assert.equal(sent().length, 1)
   assert.equal(sent()[0].d.type, type)
   assert.deepEqual(env.clock.errors, [])
+})
+
+for (const reducedMotion of [false, true]) test('自定 D20 按住不掷、松手和紧随的点击只掷一次，减弱动态=' + reducedMotion, async () => {
+  const env = createEnv({ root })
+  const kit = { ...sample('diceroll'), mode: 'd20', dc: 12, modifier: 1, rollMode: 'normal' }
+  const shell = env.make('pages/playkit/components/playkit/index', { show: true, modern: true, kit })
+  try {
+    const c = [...shell.kids.values()].find(x => x.tag === 'cy-playkit-diceroll')
+    c.props({ reducedMotion })
+    await env.clock.wait(1000)
+    const n = c.find(x => x.at.bindtouchstart === 'onHoldStart')[0]
+    assert.ok(n)
+    const rolls = () => shell.events.filter(e => e.n === 'kitaction' && e.d.action === 'roll')
+    c.fire(n, 'touchstart')
+    await env.clock.wait(1450)
+    assert.equal(c.self.data.holding, true)
+    assert.equal(rolls().length, 0)
+    c.fire(n, 'touchend')
+    c.fire(n, 'tap')
+    assert.equal(rolls().length, 1)
+    assert.equal(c.self.data.holding, false)
+    assert.ok(!c.self.data.result)
+  } finally { shell.destroy() }
+  await env.clock.wait(300)
+  assert.deepEqual(env.clock.errors, [])
+  assert.deepEqual(env.gone(), { timers: 0, rafs: 0, images: 0, listeners: 0 })
 })
