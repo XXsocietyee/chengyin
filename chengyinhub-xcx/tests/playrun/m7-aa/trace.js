@@ -8,7 +8,8 @@ const TIME = /(at|time|now|clock|elapsed)$/i
 const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' || (typeof x === 'number' && (x > 1e11 || TIME.test(k))) ? '#' : x) ?? null))
 
 async function walk(o) {
-  seed = 7; const out = [], went = [], body = (d) => { if (o.carol) d.carol = true; d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'text') b.voice = 'https://x.test/' + b.key + '.mp3' })); d.chapters.forEach((c, i) => c.blocks.splice(1, 0, { type: 'image', key: 'p' + i, url: 'https://x.test/p' + i + '.jpg' })) }
+  // 指纹场景里每站均未用提示，显式给出记录，和缺失记录区分。
+  seed = 7; const out = [], went = [], body = (d) => { d.nodes.forEach(n => { n.usedHints = [] }); if (o.carol) d.carol = true; d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'text') b.voice = 'https://x.test/' + b.key + '.mp3' })); d.chapters.forEach((c, i) => c.blocks.splice(1, 0, { type: 'image', key: 'p' + i, url: 'https://x.test/p' + i + '.jpg' })) }
   const w = await kit.open({ user: 'trace', topic: 9, dice: false, body, look: { style: o.style, palette: 'DEFAULT' } }), p = w.page
   const pin = (q) => { const f = q._applyLook, set = () => { Object.assign(q.data, { carol: !!o.carol, reducedMotion: !!o.reduced, lookOn: true, lookClass: 'look--' + o.style.toLowerCase() }); q._look = { style: o.style, palette: 'DEFAULT' } }; q._applyLook = function () { f.apply(this, arguments); set() }; q._syncStoryFx = () => {}; q.showChapterGate = () => {}; set(); return set }, again = pin(p)
   const rects = (n) => Array.from({ length: n }, (_, i) => ({ top: 150 + i * 90, bottom: 220 + i * 90, height: 70, width: 340, left: 24 }))
