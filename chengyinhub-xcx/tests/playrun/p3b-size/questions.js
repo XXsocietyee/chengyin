@@ -29,10 +29,16 @@ const pets = ['peng', 'mian', 'mashu', 'douya', 'gudu']
 
 function moveRow(c, from, to) {
   const model = c.game.model
-  const point = i => [innerWidth / 2, model.at(i).y + 10]
-  model.down(point(from))
-  if (!model.drag(point(to))) throw new Error('没有拖起排序行')
-  c.onUp()
+  const touch = (i, up = false) => {
+    const t = { identifier: 1, clientX: c.rect.left + c.rect.width / 2, clientY: c.rect.top + model.at(i).y + 10 }
+    return { timeStamp: Date.now(), changedTouches: [t], touches: up ? [] : [t] }
+  }
+  const id = model.at(from).id
+  c.onDown(touch(from))
+  c.onDrag(touch(to))
+  if (!model.g.hold) throw new Error('没有拖起排序行')
+  c.onUp(touch(to, true))
+  if (model.g.hold || model.at(to).id !== id) throw new Error('排序没有落到目标行')
 }
 
 async function select(kind) {
@@ -90,6 +96,9 @@ async function answer(ok) {
   await SHOT.run(1300)
   const action = P.acts.find(a => a.type === 'kitaction')
   if (!action) throw new Error('没有发出整题提交 ' + P.s.data.phase)
+  if (input.order && JSON.stringify(action.payload.detail.order) !== JSON.stringify(input.order)) {
+    throw new Error('排序提交顺序与拖放顺序不符')
+  }
   if (r.pass) P.set(ok ? r.pass : r.miss)
   else P.judge() // 图和字池没有对应的整题录制，沿用组件样例的反馈。
   await SHOT.run(r.kit.type === 'branch' ? 60 : ok ? 2300 : 850)
@@ -192,4 +201,4 @@ async function questions({ browser, look, w, h, shot, check }) {
     } finally { await view.close() }
   }
 }
-module.exports = { questions, rounds }
+module.exports = { questions, rounds, moveRow }
