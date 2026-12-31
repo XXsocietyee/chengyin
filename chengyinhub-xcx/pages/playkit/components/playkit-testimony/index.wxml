@@ -48,7 +48,7 @@
         </view>
       </view>
       <view class="dk__note" wx:if="{{note}}" aria-live="polite">{{note}}</view>
-      <view wx:if="{{art}}" style="{{!gkInl ? 'padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 77rpx))' : ''}}" class="acts ts__confirm">
+      <view wx:if="{{art}}" style="{{!gkInl ? 'padding-bottom:env(safe-area-inset-bottom)' : ''}}" class="acts ts__confirm">
         <view class="sbtn2 pri {{!pin || !chosen || sending || cooldownLeft ? 'sbtn2--off' : ''}}" bindtap="onConfirm" hover-class="pressed" hover-start-time="0"
               aria-role="button" aria-label="确认" aria-disabled="{{!pin || !chosen || sending || !!cooldownLeft}}">确认</view>
       </view>

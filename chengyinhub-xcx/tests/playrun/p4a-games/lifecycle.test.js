@@ -405,3 +405,29 @@ for (const name of names) test(name + ' 首开等题壳时不双挂，包晚到�
   assert.equal(clock.count(), 0)
   assert.deepEqual(clock.errors, [])
 })
+
+test('调音台试听时切后台停声，卸载销毁，迟到的播放和错误回调无效', async t => {
+  const { env, shell, child, self } = open(t, 'mixer')
+  let plays = 0, stops = 0, destroyed = 0
+  const ctx = {
+    onPlay(fn) { this.began = fn }, onEnded(fn) { this.ended = fn },
+    onStop(fn) { this.stopped = fn }, onError(fn) { this.error = fn },
+    play() { plays++; this.began() }, stop() { stops++; this.stopped() }, destroy() { destroyed++ },
+  }
+  env.wx.createInnerAudioContext = () => ctx
+  child.props({ audioBefore: 'wxfile://clip' })
+  self.onPlay()
+  assert.equal(plays, 1)
+  assert.equal(self.data.spinning, true)
+  shell.page('hide')
+  assert.ok(stops >= 1)
+  assert.equal(self.data.spinning, false)
+  shell.destroy()
+  assert.equal(destroyed, 1)
+  ctx.began()
+  ctx.error()
+  await env.clock.tick(60)
+  assert.equal(child.late || 0, 0)
+  assert.equal(env.clock.count(), 0)
+  assert.deepEqual(env.errors, [])
+})
