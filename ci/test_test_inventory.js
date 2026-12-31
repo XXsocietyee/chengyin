@@ -89,3 +89,12 @@ test('playrun 分片:一份不漏、一份不重,要浏览器的单独切,不超
   })
   assert.deepEqual(discover(r.root).map(row => row.browser), [true, false])
 })
+
+test('浏览器每轮错开起点，等间隔的慢文件不会全挤在一片', () => {
+  const rows = Array.from({ length: 64 }, (_, i) => ({ file: String(i), browser: true }))
+  for (const part of matrix(rows)) {
+    const files = slice(rows, part)
+    assert.equal(files.length, 8)
+    assert.equal(files.filter(file => Number(file) % 8 === 1).length, 1)
+  }
+})
