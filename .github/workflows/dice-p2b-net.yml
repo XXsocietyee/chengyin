@@ -44,7 +44,7 @@ jobs:
             sleep 1
           done
           mysql --no-defaults -h127.0.0.1 -P33080 -uroot -e 'SELECT VERSION()'
-          export TEST_CLASSES=RaceRepeatTest,RaceContractTest,ApiPlayDiceRunTest,DiceNetworkMySqlIT,AdvancedGameRuntimeMySqlIT,PlayOpenTeamMySqlRedisIT,ClubLeadFlowTest
+          export TEST_CLASSES=RaceRepeatTest,RaceContractTest,DiceRunRuntimeTest,ApiPlayDiceRunTest,DiceNetworkMySqlIT,AdvancedGameRuntimeMySqlIT,PlayOpenTeamMySqlRedisIT,ClubLeadFlowTest
           mvn -B -q -pl chengyinhub-admin -am test -Dsurefire.failIfNoSpecifiedTests=false \
             "-Drace.mysql=jdbc:mysql://root:$MYSQL_ROOT_PASSWORD@127.0.0.1:33080" \
             -Dtest="$TEST_CLASSES"
@@ -73,16 +73,11 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
       - run: npx playwright install --with-deps chromium --only-shell
       - run: |
-          sudo apt-get install -y fonts-noto-cjk imagemagick
+          sudo apt-get install -y fonts-noto-cjk
           cd chengyinhub-xcx
           for width in 366 320 430; do
             node scripts/dice-shot/shot.js pages/playrun/components/q-shell --look paper \
               --scene wait,off,handok --size "${width}x814" --out "../shots/$width"
-            # 仅预览固定样例，保留原始 PNG 供复核。
-            for scene in wait off handok; do
-              echo "preview $width $scene"
-              convert "../shots/$width/$scene"-paper-*.png -resize "${width}x814" -quality 84 jpeg:- | base64 -w 4096 | sed 's/^/shot-jpg /'
-            done
           done
       - uses: actions/upload-artifact@v4
         if: always()

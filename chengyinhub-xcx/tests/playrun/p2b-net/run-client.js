@@ -5,7 +5,8 @@ const { createInterface } = require('node:readline')
 const { createRequestClient } = require('../../../utils/transport/request-client.js')
 const { createRunApi } = require('../../../pages/playrun/core/run-api.js')
 const wire = require('../../../pages/playrun/components/run-stage/engine/wire.js')
-const [op, topicId, sessionId] = process.argv.slice(2)
+const [scene, topicId, sessionId] = process.argv.slice(2)
+const op = ({ end: 'roll', ball: 'heal' })[scene] || scene
 const lines = createInterface({ input: process.stdin })
 const queue = []
 lines.on('line', line => queue.shift()(JSON.parse(line)))
@@ -52,7 +53,8 @@ async function main() {
   const api = open()
   const before = await api.state()
   assert.equal(String(before.sessionId), sessionId)
-  const args = op === 'heal' ? { what: 'sta', ball: 2 } : { at: 'mid' }
+  const args = op === 'heal' ? { what: 'sta', ball: scene === 'ball' ? 1 : 2 }
+    : { at: scene === 'end' ? 'end' : 'mid' }
   const tap = () => wire.run(api, { op, args })
   const results = await Promise.all([tap(), tap()])
   assert.equal(writes, 1)
@@ -66,9 +68,15 @@ async function main() {
   const after = await reopened.state()
   assert.deepEqual(after, receipts[0])
   assert.equal(after.stateVersion, before.stateVersion + 1)
-  if (op === 'roll') assert.equal(after.mid.n, 8)
+  if (scene === 'roll') assert.equal(after.mid.n, 8)
+  if (scene === 'end') {
+    assert.equal(after.end.n, 20)
+    assert.equal(after.phase, 'DONE')
+    assert.match(after.card.serial, /^[0-9]{6}$/)
+  }
   if (op === 'reroll') {
     assert.equal(after.mid.n, 19)
+    assert.equal(after.stat.sta, before.stat.sta - 1)
     assert.equal(after.mid.rerolls, before.mid.rerolls + 1)
   }
   if (op === 'accept') {
