@@ -53,6 +53,9 @@ async function check(browser, mode, props, { width, tree, patch, css }) {
     }, { tree, src, bag })
     assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [width, 814])
     await page.locator('.dc-picture').evaluate(e => e.decode())
+    assert.equal(await page.locator('.rp').evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+    assert.equal(await page.locator('.rp__hit').evaluate(el => getComputedStyle(el).pointerEvents), 'auto')
+    assert.equal(await page.locator('.rs__shade').count(), 0)
     const body = page.locator('.chfull__scroll')
     await body.evaluate(e => { e.scrollTop = e.scrollHeight })
     await page.waitForTimeout(700)
@@ -102,10 +105,10 @@ async function run() {
   // Playwright headless 默认启动随包安装的 chrome-headless-shell。
   const browser = await chromium.launch({ headless: true })
   try {
-    for (const mode of ['desk', 'field']) {
-      const { props, frames } = JSON.parse(execFileSync(process.execPath,
-        [require.resolve('./frames'), look, mode], { maxBuffer: 8 * 1024 * 1024 }))
-      for (const frame of frames) await check(browser, mode, props, frame)
+    for (const mode of ['desk', 'field']) for (const width of [366, 320, 430]) {
+      const { props, story } = JSON.parse(execFileSync(process.execPath,
+        [require.resolve('./frames'), look, mode, String(width)], { maxBuffer: 8 * 1024 * 1024 }))
+      await check(browser, mode, props, story)
     }
   } finally { await browser.close() }
 }

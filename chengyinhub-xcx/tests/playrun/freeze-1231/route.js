@@ -15,12 +15,17 @@ const backVisible = new Function('d', 'rb', 'with(d){return !!(' + xml.match(/cl
 const rb = require('../../../pages/play/utils/wxs/story-back.wxs')
 const looks = ['cyber', 'paper', 'stardust', 'survival']
 
-async function route(look, desk) {
+async function route(look, desk, width) {
   const w = await start({
     cut: true, placed: true, look: { style: look.toUpperCase(), palette: 'DEFAULT' },
     lookClass: 'look--' + look + ' look-dice', kinds: ['choice'],
     hints: [{ type: 'TEXT', text: '测试提示' }],
     wx(api) {
+      if (width) {
+        const info = api.getWindowInfo()
+        api.getWindowInfo = () => ({ ...info, windowWidth: width, windowHeight: 814, screenWidth: width, screenHeight: 814,
+          safeArea: { ...info.safeArea, right: width, width, bottom: 814, height: 814 - (info.safeArea?.top || 0) } })
+      }
       api.getLocation = o => o.success({ ...HERE, accuracy: 5 })
       api.getSetting = o => o.success({ authSetting: { 'scope.userLocation': true } })
     },
@@ -34,6 +39,21 @@ async function route(look, desk) {
   })
   const p = w.page, d = p.data
   const { component } = require('../story-page/mount')
+  // story-page/mount 对组件固定返回 390 × 844。让角宠的全屏测量与截图视口一致。
+  const before = component.before
+  if (width) component.before = (name, c) => {
+    before?.(name, c)
+    if (name !== 'run-pet') return
+    const query = c.createSelectorQuery
+    c.createSelectorQuery = () => {
+      const q = query(), exec = q.exec
+      q.exec = cb => exec(rows => {
+        if (rows[0]?.width) Object.assign(rows[0], { width, height: 814, right: width, bottom: 814 })
+        cb?.(rows)
+      })
+      return q
+    }
+  }
   const tx = component(X + '/pages/play/components/look-transition/index', {
     kind: require('../../../pages/play/utils/theme-look').resolveTransition({ style: look.toUpperCase() }),
     reducedMotion: false
@@ -41,7 +61,7 @@ async function route(look, desk) {
   tx.up()
   const find = p.selectComponent, close = w.close
   p.selectComponent = id => id === '#lookTx' ? tx : find(id)
-  w.close = () => { tx.gone(); close() }
+  w.close = () => { component.before = before; tx.gone(); close() }
   w.tapCard = () => p[tap]({ type: 'tap', currentTarget: { dataset: { ch: d.chapter.id, nodeid: d.nextNode.nodeId } } })
   // 借用开局脚本的点击，只检查门已收起，不让辅助脚本直接改 show。
   w.clear = () => assert.ok(!d.chapterGate.show && !d.storyIntro.show)

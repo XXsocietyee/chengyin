@@ -19,14 +19,15 @@ function frame(w, width) {
   const copy = { ...d, dice: { ...d.dice, cards: { ...d.dice.cards,
     9004: { ...n, picture: { src: 'station.png', narrow: width === 320 } } } } }
   const tree = draw.tree(draw.PLAY, copy, el => el.tag === 'run-stage' ? w.stage.c : null)
-  const css = draw.BASE.replace('#app *{pointer-events:auto!important}', '') + draw.style([layout.using['run-stage']])
+  const stage = layout.using['run-stage']
+  const css = draw.BASE.replace('#app *{pointer-events:auto!important}', '') + draw.style([stage, draw.load(stage).using['run-pet']])
   return { width, tree, css, patch: String(draw.browser) }
 }
 
-async function capture(look, desk) {
-  const w = await route(look, desk)
+async function capture(look, desk, width) {
+  const w = await route(look, desk, width)
   try {
-    const frames = [366, 320, 430].map(width => frame(w, width))
+    const story = frame(w, width)
     w.tapCard()
     w.box.swipe(-150)
     await w.until(() => w.ph === 'play' && w.page._quizNow?.up && w.shell.data.data.hintOn, '第四站')
@@ -36,7 +37,7 @@ async function capture(look, desk) {
     await w.until(() => w.scene === 'story' && !w.page._quizNow, '第四站收题')
     await sleep(100)
     await w.check()
-    return { props, frames }
+    return { props, story }
   } finally { w.close() }
 }
-capture(process.argv[2], process.argv[3] === 'desk').then(result => process.stdout.write(JSON.stringify(result)))
+capture(process.argv[2], process.argv[3] === 'desk', Number(process.argv[4])).then(result => process.stdout.write(JSON.stringify(result)))
