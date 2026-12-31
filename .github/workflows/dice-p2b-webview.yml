@@ -1,0 +1,45 @@
+name: Dice P2b WebView regressions
+on:
+  push:
+    branches: [feature/dice-1231-P2b-net]
+    paths:
+      - '.github/workflows/dice-p2b-webview.yml'
+      - 'chengyinhub-xcx/pages/play/index.js'
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium --only-shell
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Play page and dependent components
+        working-directory: chengyinhub-xcx
+        env:
+          SHARD: ${{ matrix.shard }}
+          TZ: Asia/Shanghai
+        run: |
+          files=(tests/playrun/{fin-gap,last-roll,access-1228,screens-r8,story-open}/*.test.js
+            tests/playrun/lead/{pet-layout-1228,station-picture}.test.js
+            tests/playrun/{overlap-1228,p5-create}/pictures.test.js
+            tests/playrun/story-loading/width.test.js tests/playrun/story-paper/look.test.js)
+          selected=()
+          for ((i=SHARD; i<${#files[@]}; i+=10)); do selected+=("${files[i]}"); done
+          printf '%s\n' "${selected[@]}"
+          node --test --test-concurrency=2 "${selected[@]}" | tee "$RUNNER_TEMP/result.log"
+          grep -Eq 'skipped 0$' "$RUNNER_TEMP/result.log"
+        shell: bash
