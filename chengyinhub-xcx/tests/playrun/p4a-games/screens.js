@@ -25,9 +25,16 @@ async function exercise(page, name) {
   const [confirm, ...picks] = checks[name]
   const count = () => page.evaluate(() => SHOT.report().events.filter(e => e.name === 'kitaction' && e.detail.action === 'submit').length)
   const tap = selector => page.evaluate(s => SHOT.live.step({ tap: s }), selector)
-  assert.equal(await page.locator(confirm).count(), 1)
-  const box = await page.locator(confirm).boundingBox()
-  assert.ok(box && box.y + box.height <= 814 - 34, JSON.stringify(box))
+  async function reachable() {
+    assert.equal(await page.locator(confirm).count(), 1)
+    const box = await page.locator(confirm).boundingBox()
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 814 - 34, JSON.stringify(box))
+    assert.ok(await page.locator(confirm).evaluate(el => {
+      const b = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+    }), '确认键被遮住')
+  }
+  await reachable()
   await tap(confirm)
   assert.equal(await count(), 0)
   for (const pick of picks) await tap(pick)
@@ -40,6 +47,7 @@ async function exercise(page, name) {
     await page.evaluate(async p => { await SHOT.live.step({ props: p }); await SHOT.run(1400) }, reply)
     await page.screenshot({ path: path.join(out, name + '-' + page.viewportSize().width + (passed ? '-right.png' : '-wrong.png')) })
     if (!passed) {
+      await reachable()
       if (name === 'streetseq') await tap('.undo')
       if (name === 'mixer' || name === 'pricepair') await tap(picks[0] + ':nth-child(2)')
       else await tap(picks[0])

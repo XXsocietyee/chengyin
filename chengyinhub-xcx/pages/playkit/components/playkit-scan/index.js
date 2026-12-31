@@ -120,6 +120,7 @@ Component({
       this._dropSheet();
       this._scanEpoch = (this._scanEpoch || 0) + 1; this._scanning = false; this._lastCode = '';
       clearTimeout(this._sweepTimer); this._sweepTimer = null;
+      clearTimeout(this._codeTimer); this._codeTimer = null;
       this._setVerdict('');
       if (this.data.sweeping || this.data.scanMatched) this.setData({ sweeping: false, scanMatched: false });
     },
@@ -178,6 +179,7 @@ Component({
       if (d.show && !d.inline && !d.carol && (d.scanned || d.overlayUrl || (normalizeKind(d.kind) !== '显形' && (d.reply || d.imageUrl || d.audioUrl)))) this._setVerdict('win');
     },
     detached() {
+      this._shown = false;
       this._scanEpoch = (this._scanEpoch || 0) + 1;
       clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
       this._overTimer = this._arTimer = this._codeTimer = this._sweepTimer = null;
@@ -281,6 +283,7 @@ Component({
      *  交出去 6 秒还没等到服务端把图发回来(码不对/网络红),允许重扫 ——
      *  旁路那条 wx.scanCode 本来也是一次一个,行为对齐。 */
     onScanCode(e) {
+      if (this._shown === false) return;
       if (this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;
       const code = String((e && e.detail && e.detail.result) || '').trim();
       if (!code || code === this._lastCode) return;

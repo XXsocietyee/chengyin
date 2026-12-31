@@ -32,6 +32,7 @@
 .crafted .folio { display:flex;flex-direction:column;flex:none; }
 .crafted .folio .line { flex: none; box-sizing: border-box; }
 .crafted .dk__chip { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; word-break: break-all; }
+.crafted.gk.opening { padding-bottom: max(77rpx, env(safe-area-inset-bottom)); }
 .crafted .ts__confirm { margin-top: auto; padding-top: 28rpx; }
 .crafted .sbtn2 { min-height: 44px; }
 .crafted.still .sbtn2 { transition: none; }

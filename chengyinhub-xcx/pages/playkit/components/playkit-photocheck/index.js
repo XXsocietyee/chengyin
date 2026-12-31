@@ -144,7 +144,7 @@ Component({
       const d = this.data;
       if (d.show && d.fullPlay && d.verdictKind) this._setVerdict(d.verdictKind === 'ok' ? 'win' : 'fail');
     },
-    detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); clearTimeout(this._resT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
+    detached() { this._capture = null; this._clearSend(); this._clearCam(); clearTimeout(this._shotT); clearTimeout(this._resT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -161,7 +161,10 @@ Component({
       // 1.06(业主真机):第一次之后再开取景卡一直黑 / 占位 —— 上一次的相机报错把 _camErr 永久置上了;每次打开重新来
       if (on) { this._camErr = false; this._camRetried = false; this._camRetryOnce = false; this._shutterFails = 0; if (typeof this._armCam === 'function') this._armCam(); return; }
       if (typeof this._clearCam === 'function') this._clearCam();
-      if (this.data.liveCam || this.data.aim) this.setData({ liveCam: false, aim: false });
+      this._capture = null;
+      clearTimeout(this._shotT); this._shotT = null;
+      clearTimeout(this._resT); this._resT = null;
+      if (this.data.liveCam || this.data.aim || this.data.busy) this.setData({ liveCam: false, aim: false, busy: false });
       if (typeof this._clearSend === 'function') this._clearSend();
       if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; }
       if (this.data.sentPath || this.data.sending || this.data.leaving || this.data.washed) this.setData({ sentPath: '', sending: false, leaving: false, washed: false });
@@ -358,13 +361,16 @@ Component({
     chooseViaMedia() {
       // busy 与改版前一致:选图期间按钮压住，连点不会起第二个选择器
       this.setData({ busy: true });
+      const capture = this._capture = {};
       wx.chooseMedia({
         count: 1, mediaType: ['image'], sourceType: ['album'], sizeType: ['compressed'],
         success: (res) => {
+          if (capture !== this._capture) return;
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._emitShot(file.tempFilePath || '', file.size, !res);
         },
         fail: (err) => {
+          if (capture !== this._capture) return;
           this.setData({ busy: false });
           const msg = String((err && err.errMsg) || '');
           // 只记录站:相机 / 相册被拒(不是主动取消)时亮出「不拍照，继续」,不再弹去设置的引导
@@ -418,11 +424,14 @@ Component({
       this.setData({ busy: true });
       // 1.06 安卓真机:takePhoto 偶尔不回调,busy 卡死后快门全失灵 —— 6 秒没回就放开
       clearTimeout(this._shotT);
-      this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
+      // 超时可以重拍。旧快门返回时不能撤掉下一次的计时或替换预览。
+      const capture = this._capture = {};
+      this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this._capture = null; this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') this.setData({ liveCam: false, aim: false }); this._emitShot(res && res.tempImagePath, undefined, false); },
+        success: (res) => { if (capture !== this._capture) return; clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') this.setData({ liveCam: false, aim: false }); this._emitShot(res && res.tempImagePath, undefined, false); },
         fail: () => {
+          if (capture !== this._capture) return;
           clearTimeout(this._shotT); this._shotT = null;
           this.setData({ busy: false });
           this._shutterFails = (this._shutterFails || 0) + 1;
@@ -447,8 +456,9 @@ Component({
       if (this.data.darkNote) this.setData({ darkNote: false });
       if (!canCheck()) { this._keepShot(tempFilePath, size); return; }
       this.setData({ busy: true });
+      const capture = this._capture;
       darkFrame(tempFilePath).then((dark) => {
-        if (!this.data.show) return;
+        if (capture !== this._capture || !this.data.show) return;
         // 真机 z37 Q77d:本机只拦第一张黑照,再黑也交给服务端判、记次数(本机拦下的不算次数,一直拦就到不了 maxTries / fallback)
         if (dark && !this._darkSeen) { this._darkSeen = true; this.setData({ busy: false, darkNote: true }); return; }
         this.setData({ busy: false });

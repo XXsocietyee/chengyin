@@ -33,7 +33,10 @@ function build() {
       .replaceAll('path.resolve(path.dirname(f), a.src', "path.resolve(path.dirname(f), a.src?.startsWith('/') ? path.join(__dirname, '../..', a.src) : a.src"))
     // 这批题的 sheet 没有联动页签。遇到真的 relations 目标仍须补实现才能跑。
     const runtime = path.join(tool, 'runtime.js')
+    const tokens = fs.readFileSync(path.join(root, 'style/tokens.wxss'), 'utf8').replace(/\bpage\s*\{/g, '#phone {')
     const source = fs.readFileSync(runtime, 'utf8')
+      .replace('const fsUrl =', () => `document.querySelector('#p4a-theme').textContent = units(${JSON.stringify(tokens)})
+  const fsUrl =`)
       .replace('const take = (d) => {', `const take = (d) => {
         if (d.relations) {
           for (const key of Object.keys(d.relations)) {
@@ -58,15 +61,17 @@ function build() {
       else if (v.t === 'camera' && ['flash','device-position'].includes(k)) el.setAttribute(k, x)
       else if (k === 'class') el.wxClass(x)`)
     fs.writeFileSync(runtime, source)
+    // 内嵌计步和全屏走不同的布局，直接取故事流给宿主的变量。
+    const inline = fs.readFileSync(path.join(root, 'pages/play/index.wxss'), 'utf8').match(/\.chfull__kit\s*\{([^}]+)\}/)[1]
     const scenes = {}
     for (const n of names) for (const reduced of [false, true]) {
-      scenes[n + (reduced ? '-still' : '')] = { component: true, props: { ...props(n), reduced } }
+      scenes[n + (reduced ? '-still' : '')] = { component: true, host: n === 'steps' ? inline : undefined, props: { ...props(n), reduced } }
     }
     fs.writeFileSync(path.join(host, 'demo.js'), 'const scenes = ' + JSON.stringify(scenes) + '\n' +
-      'for (const s of Object.values(scenes)) s.wx = { isVKSupport() { return false }, setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\nmodule.exports = { scenes }')
+      'for (const s of Object.values(scenes)) s.wx = { isVKSupport() { return false }, getSetting(o) { o.success({ authSetting: { "scope.camera": false } }) }, setNavigationBarColor() {}, getStorageSync(key) { if (key === "play_reduced_motion") return s.props.reduced } }\nmodule.exports = { scenes }')
     const page = require(path.join(tool, 'page')).buildPage(host, true)
     if (page.problems.length) console.log('Skyline', [...new Set(page.problems)])
-    return page.html.replaceAll(dir, root)
+    return page.html.replaceAll(dir, root).replace('<style>', '<style id="p4a-theme"></style><style>')
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
 module.exports = { build }
