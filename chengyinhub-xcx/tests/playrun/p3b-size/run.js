@@ -83,13 +83,18 @@ async function shot(page, name, required, controls = required) {
   if (problems.length) failures.push([width, height, name, problems])
 }
 
-async function component(browser, w, h, key, scene, label, required, controls, pet = 'peng') {
+async function component(browser, w, h, key, scene, label, required, controls, pet = 'peng', done) {
   const pack = key === 'run-map' ? require('./map').route() : buildPage(path.join(components, key))
   assert.deepEqual(pack.problems, [])
-  const html = pack.html.replace('const tall = H >= 800;', 'const tall = true;')
+  let html = pack.html.replace('const tall = H >= 800;', 'const tall = true;')
+  if (label === 'opening-low') {
+    assert.ok(html.includes("model: 'dice-shot'"))
+    html = html.replace("model: 'dice-shot'", "model: 'dice-shot', memorySize: 2800")
+  }
   const view = await openPage(browser, { w, h, scale: 1, mounts: { '/page': html, '/fs': '/' } })
   try {
     const p = view.page
+    if (key === 'run-pet') await require('./samples').samples(p, pet)
     await p.goto(SITE + '/page')
     let exhausted
     if (label === 'exhausted') {
@@ -121,7 +126,19 @@ async function component(browser, w, h, key, scene, label, required, controls, p
         await SHOT.to(8000)
       }
     }, { exhausted, look, w, h, scene, pal: 'default', pet })
+    if (key === 'run-pet') {
+      assert.ok(done)
+      const src = fs.readFileSync(out + '/' + w + '-done.png').toString('base64')
+      await p.evaluate(async ({ src, style }) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + src
+        await img.decode()
+        document.querySelector('#phone').style.backgroundImage = 'url(' + img.src + ')'
+        document.querySelector('.rp').style.cssText += ';' + style
+      }, { src, style: done.style })
+    }
     await shot(p, label, required, controls)
+    if (key === 'run-pet') await require('./samples').checkPet(p, done.rect)
     if (key === 'run-map' || key === 'run-duel') console.log(w, label, await p.evaluate(() =>
       [...document.querySelectorAll('canvas')].map(c => [c.width, c.height, c.clientWidth, c.clientHeight])))
     if (key === 'story-ending') {
@@ -135,6 +152,7 @@ async function component(browser, w, h, key, scene, label, required, controls, p
 
 async function play(browser, w, h) {
   for (const row of [
+    ['run-duel', '开局', 'opening-low', '.dz', '.dz__quit'],
     ['run-duel', '开局', 'opening', '.dz', '.dz__quit'],
     ['run-duel', 'end-win', 'roll', '.dz', '.dz__quit'],
     ['run-ball', '体力归零', 'zero', '.rb', '.rb__btn'],
@@ -169,7 +187,7 @@ async function book(k, w, h) {
         })
         console.log(w, '清点墨迹', ink)
         if (ink < .005) failures.push([w, '清点空白', ink])
-        assert.equal(await p.evaluate(n => go(n + 1), info.n), 0)
+        assert.equal(await p.evaluate(n => go(n + opened.tail.length + 1), info.n), 0)
         await shot(p, 'turn-end', 'canvas', '')
       }
     }
@@ -194,9 +212,10 @@ async function main() {
       if (part.startsWith('quiz') && part !== 'quiz' + w) continue
       if (part === 'quiz' + w) await check([w, 'quiz'], () => require('./questions').questions({ browser, w, h, look, shot, check }))
       else if (part === 'story') {
-        await check([w, 'story'], () => require('./story').story({ browser, look, w, h, shot, check, states }))
+        let done
+        await check([w, 'story'], async () => { done = await require('./story').story({ browser, look, w, h, shot, check, states }) })
         for (const pet of ['peng', 'mian', 'mashu', 'douya', 'gudu']) {
-          await check([w, pet], () => component(browser, w, h, 'run-pet', 'corner-long', 'pet-' + pet, '.rp__say', '.rp__say,.rp__fold', pet))
+          await check([w, pet], () => component(browser, w, h, 'run-pet', 'corner-long', 'pet-' + pet, '.rp__say', '.rp__say,.rp__fold', pet, done))
         }
       } else if (part.startsWith('play')) {
         if (part === 'play' + w) await play(browser, w, h)
@@ -213,6 +232,7 @@ async function main() {
             const p = await browser.newPage()
             try {
               await show(p, [w,h], file, host.self.data)
+              if (mode !== 'agreement') await p.addStyleTag({ content: '#app{padding:60px 16px 34px}' })
               if (mode === 'agreement') await p.locator('.agr-sheet__meta').evaluate(e => e.scrollIntoView())
               await shot(p, mode, mode === 'agreement' ? '.agr-sheet__meta' : '.cyt__node', '')
             } finally { host.destroy(); await p.close() }
@@ -230,6 +250,7 @@ async function main() {
     }
     if (part === 'play430' || part === 'book') {
       const row = part === 'book' ? ['run-map', 'route', 'route', '.rm.is-on .rm__cv', ''] : ['run-duel', '开局', 'opening', '.dz', '.dz__quit']
+      if (part === 'play430') await check([440, 'opening-low'], () => component(browser, 440, 956, 'run-duel', '开局', 'opening-low', '.dz', '.dz__quit'))
       await check([440, row[2]], () => component(browser, 440, 956, ...row))
     }
     if (k) failures.push(...k.errs)

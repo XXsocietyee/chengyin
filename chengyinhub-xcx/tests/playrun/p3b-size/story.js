@@ -76,13 +76,17 @@ async function story({ browser, look, w, h, shot, check, states }) {
   const draw = renderer(w)
   const env = createEnv({ root, size: { w, h } })
   const p = await browser.newPage({ viewport: { width: w, height: h } })
-  await p.route('**/*', r => r.abort())
+  await p.route('**/*', r => {
+    const m = /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/items\/(cake|charm)\.png$/.exec(r.request().url())
+    return m ? r.fulfill({ path: path.join(root, '../assets/xfer-20261207/items', m[1] + '.png') }) : r.abort()
+  })
   // 站卡是页面插入 story-stop 的 slot，仍由页面的 dice-card.wxss 管理。
   const styles = draw.style([stop, cue].map(f => root + '/' + f))
     .replace('to (.wxc > *)', 'to (.wxc > *:not(.stop-anchor))')
   const { css } = require('../access-1228/browser')
   const extra = [pop, sheet, bag].map(f => css(root + '/' + f + '.wxss', w)).join('\n')
   const chrome = { ...resolveMenuChrome({ windowWidth: w, statusBarHeight: 47 }, { left: w - 94, top: 51, bottom: 83 }), backMid: 67 }
+  let done
   const render = async (name, tab) => {
     const d = { ...states[name], chrome, castMoment: {} }
     const rows = draw.tree(draw.PLAY, d, (n, x) => {
@@ -128,6 +132,7 @@ async function story({ browser, look, w, h, shot, check, states }) {
       const rect = await p.locator('.stop-line__done,.dc-result').first().boundingBox()
       assert.ok(rect?.height > 0 && rect.width > 0)
       const clearance = require('../../../pages/playrun/components/run-pet/clearance')
+      done = { rect, style: clearance([[{ ...rect, left: rect.x, right: rect.x + rect.width, top: rect.y, bottom: rect.y + rect.height }]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 }) }
       for (const top of [h - 136, h - 78]) {
         const row = { ...rect, left: rect.x, right: rect.x + rect.width, top, bottom: top + rect.height }
         const style = clearance([[row]], w, h, chrome.contentTop, { line: true }, 1, { inset: 34 })
@@ -137,6 +142,10 @@ async function story({ browser, look, w, h, shot, check, states }) {
     })
     for (const tab of ['items', 'clues', 'game']) await check([w, tab], async () => {
       await render('bag', tab)
+      if (tab === 'items') {
+        assert.equal(await p.locator('img.pb-art').count(), 2)
+        await p.locator('img.pb-art').evaluateAll(images => Promise.all(images.map(im => im.decode())))
+      }
       await shot(p, tab, '.pb-tab.on', '.pb-tab,.pb-x')
     })
     await check([w, 'chapters'], async () => {
@@ -170,6 +179,7 @@ async function story({ browser, look, w, h, shot, check, states }) {
       await render('actor')
       await shot(p, 'actor', '.cast-name', '.cast-back,.cast-action')
     })
+    return done
   } finally { await p.close() }
 }
 module.exports = { story, panel, renderer }

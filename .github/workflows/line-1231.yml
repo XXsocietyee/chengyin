@@ -31,23 +31,44 @@ jobs:
           chrome=$(node -p "require('playwright').chromium.executablePath()")
           echo "CHROME=$chrome" >> "$GITHUB_ENV"
           echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: 使用同一版本的 headless shell
+        run: |
+          chrome=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
+          test -x "$chrome"
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
       - name: 检查中文字体和安全区
         run: |
           if ! fc-list :lang=zh | grep .; then sudo apt-get install -y fonts-noto-cjk; fi
           node chengyinhub-xcx/tests/playrun/p3b-size/run.js ${{ matrix.look }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
-        id: upload
         if: always()
         with:
           name: p8-${{ matrix.look }}-${{ matrix.part }}
           path: p3b-out/
           if-no-files-found: error
+      - if: always()
+        run: sleep 5
       - uses: actions/download-artifact@v4
         if: always()
         with:
-          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
-          merge-multiple: true
+          name: p8-${{ matrix.look }}-${{ matrix.part }}
           path: p3b-review/
       - name: 回读原图并生成逐张预览
         if: always()
         run: node chengyinhub-xcx/tests/playrun/p3b-size/preview.js
+
+      - name: 关联的玩法浏览器回归
+        if: always()
+        run: |
+          node - <<'JS'
+          const fs = require('node:fs')
+          const { discover, slice } = require('./ci/playrun-manifest')
+          const rows = discover().filter(r => r.browser && /\/(access-1228|bubble|cmp-image|cmp-spell|fin-gap|fly-film|guard|last-roll|lead|m5-2|m7-b|map-seam|overlap-1228|q-edge|q-quick|screens-r8|shut-seam|story-loading|story-open|story-paper)\//.test(r.file))
+          const files = slice(rows, { kind: 'browser', shard: ${{ strategy.job-index }} + 1, of: ${{ strategy.job-total }} })
+          if (!files.length) throw new Error("空分片")
+          console.log(files)
+          fs.writeFileSync('p8-browser.txt', files.join('\n'))
+          JS
+          cd chengyinhub-xcx
+          timeout 600 node --test --test-concurrency=1 --test-timeout=240000 $(sed 's|^chengyinhub-xcx/||' ../p8-browser.txt)

@@ -25,7 +25,7 @@
 .cue.cm--cyber { --r:0rpx; }
 .cue.cm--paper { --r:6rpx; font-family:"Kaiti SC","STKaiti",serif; }
 .notice,.card { background:var(--bg); border-radius:var(--r); box-shadow:0 30rpx 84rpx rgba(0,0,0,.44); opacity:0; transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .25s; } /* ds-ok */
-.cm--cyber .notice,.cm--cyber .card { box-shadow:inset 0 8rpx var(--a),0 30rpx 84rpx rgba(0,0,0,.44); } /* ds-ok */
+.cm--cyber .notice,.cm--cyber .card { background:linear-gradient(rgba(245,230,66,.15),transparent 42rpx),var(--bg); } /* ds-ok */
 .notice { display:flex; align-items:center; height:146rpx; padding:0 28rpx; transform:translateY(-230rpx) scale(.92); }
 .cm--paper .notice { background:#fbf3df; color:#2a1f16; } /* ds-ok */
 .notice .cm-face,.notice .cm-img { width:96rpx; height:96rpx; border:0; }

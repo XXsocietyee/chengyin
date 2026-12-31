@@ -145,7 +145,7 @@ const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.s
 
 /* 一本。书怎么画、章、灰都用 print-gl 的；这里把每一刻摆成一帧交给它：它的 pass 那一段照 X.open 给的样子画一帧，now.o 就是那一帧。
    减弱动态：没有飞、翻、落，直接是盖好的、清点好的样子，背景不动；合上那一段先暗下去，再把票亮出来 */
-const TURN = [[TALLY.flip[0][0], 1040]];   // 盖完章翻一张就是清点那一跨页，中间没有别的页
+const TURN = [[TALLY.flip[0][0], 1040]];   // 预演只翻一次，落定时按实际插页数取清点页
 const MOST = 4;   // 前面的跨页最多几个同时在显卡里
 const THRIFT = { slow: 24, run: 12, most: 1 };   // 1 桌面画小一号、雨少两层、灰粗一点
 const NONE = new Float32Array(8), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -220,7 +220,7 @@ async function start(o) {
   const stay = ({ at = S + last(), items } = {}, clock = 0) => shot({ a: LIFT, low: at, leaves: at ? [{ i: at - 1, t: TOP, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock, items });
   const scene = (name, at, clock = TIMES.from[name] + at, where) => {
     if (dead) return;
-    const t = Math.min(at, ms[name]), done = { leaf: { t: TOP, k: 0 }, lay: lying(now.all, TALLY.ms) };
+    const t = Math.min(at, ms[name]), done = { low: last(), leaves: [{ i: last() - 1, t: TOP, k: 0, rest: true }] };
     if (o.still) {
       const u = t / (ms.home / 2); if (name !== 'home' || u < 1) { if (name === 'pass' || name === 'press') { back(0, 1e6); show({}); } else stay(name === 'home' ? where : undefined, 0); if (name === 'home' && card) card.veil(cl(u)); return; } back(0, 1e6);
       base.scene('home', HOME.gone); arrive(HOME.ms, cl(u - 1)); return;

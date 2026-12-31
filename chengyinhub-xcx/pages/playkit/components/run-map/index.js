@@ -12,6 +12,7 @@
 const { open, EXIT } = require('./film.js');
 const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
+const { MAX_SIDE } = require('../../../../utils/canvas-scale.js');
 const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
 const LIGHT = 1.1;      // 轻一档
 const FRAME = 200;      // 前台掉到每秒 5 帧也能按时演完；切后台由 hide 停表
@@ -83,7 +84,7 @@ Component({
         const canvas = await new Promise((ok) => this.createSelectorQuery().select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
         if (!alive()) return;
         if (!canvas) { job.why = 'canvas'; throw new Error('run-map: 没有画布'); }
-        const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (k) => { canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };
+        const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (ratio) => { const k = Math.min(ratio, MAX_SIDE / Math.max(sw, sh)); canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };
         job.canvas = canvas; job.size = size; size(Math.min(win.pixelRatio || 2, SHARP));
         const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
         if (!gl) { job.why = 'webgl'; throw new Error('run-map: 没有 WebGL'); }

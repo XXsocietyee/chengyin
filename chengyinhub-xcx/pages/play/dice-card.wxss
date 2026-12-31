@@ -45,6 +45,7 @@
 .play.look-dice .dc-any.dc-done .dc-row { right:150rpx; }
 .play.look-dice .dc-title,.play.look-dice .dc-sub,.play.look-dice .dc-result,.play.look-dice .dc-chip text { display:block; overflow:hidden; word-break:break-all; }
 .play.look-dice .dc-title { max-height:134.63rpx; font-size:53.85rpx; font-weight:var(--weight); line-height:1.25; } /* ds-ok */
+.play.look-dice .dc-long .dc-title { font-size:38rpx; max-height:143rpx; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; } /* ds-ok */
 .play.look-dice .dc-done .dc-title,.play.look-dice .dc-chip text { max-width:100%; white-space:nowrap; text-overflow:ellipsis; }
 .play.look-dice .dc-sub,.play.look-dice .dc-result { margin-top:7.69rpx; max-height:72.13rpx; color:var(--sub); font-size:28.85rpx; } /* ds-ok */
 .play.look-dice .dc-result { max-height:76.93rpx; font-size:30.77rpx; } /* ds-ok */

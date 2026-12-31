@@ -10,7 +10,7 @@ const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5, px: 
 const CELL = [150, 159, 38 * 159 / 508], WEB = { right: 118, bottom: 66, max: 190, size: 15, lh: 1.4, pad: [11, 15] };
 function web(text, b, o) {
   const q = { ...WEB, ...(b && b.left != null ? { right: null } : null), ...b }, s = o.s, py = q.pad[0] * s, px = q.pad[1] * s, arrow = o.act ? Math.max(0, 15 - px) : 0, n = v => +v.toFixed(2);
-  const f = fill(text, Math.max(LEAST, q.size * s), { max: Math.min(q.max * Math.max(s, LEAST / q.size) * big(), o.W - 2 * EDGE) - arrow, high: o.H - 2 * EDGE, px, py, lh: q.lh }), w = f.w + arrow, h = f.lines.length * f.size * q.lh + 2 * py;
+  const f = fill(text, Math.max(LEAST, q.size * s), { max: Math.min(q.max * Math.max(s, LEAST / q.size) * big(), o.W - 2 * EDGE) - arrow, high: Math.min(q.high || o.H, o.H - 2 * EDGE), px, py, lh: q.lh }), w = f.w + arrow, h = f.lines.length * f.size * q.lh + 2 * py;
   const l = o.x - CELL[0] / 2 * s, r = o.x + CELL[0] / 2 * s, left = q.left != null ? l + q.left * s : r - q.right * s - w, bottom = o.H - (o.y + CELL[2] * s) + q.bottom * s, at = Math.max(EDGE, Math.min(o.W - EDGE - w, left));
   return { ...f, lh: q.lh, py: n(py), px: n(px), pr: n(px + arrow), w: n(w), h: n(h), l: n(at), left: n(at), ...(q.left == null && { right: n(o.W - at - w) }), bottom: n(Math.max(EDGE + (o.safe || 0), Math.min(o.H - EDGE - h, bottom))), sink: n(8 * s * (q.zoom || 1)), tail: q.left != null ? 'l' : 'r' };
 }
