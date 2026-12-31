@@ -1,0 +1,56 @@
+name: P4a games
+on:
+  push:
+    branches: [feature/dice-1231-P4a-games]
+concurrency:
+  group: p4a-games-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [0, 1, 2, 3]
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the browser these tests drive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          if [[ $(basename "$chrome") != chrome-headless-shell ]]; then
+            chrome=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
+          fi
+          test -x "$chrome"
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: P4a screens
+        run: node chengyinhub-xcx/tests/playrun/p4a-games/screens.js ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p4a-${{ matrix.group }}
+          path: p4a-shots/
+          if-no-files-found: error
+      - name: Existing interaction and layout tests
+        if: always()
+        working-directory: chengyinhub-xcx/tests/playrun
+        run: |
+          case "${{ matrix.group }}" in
+            0) node --test attempts-layout/bar.test.js access-1228/order.test.js ;;
+            1) node --test qa-layout/dock.test.js access-1228/quiz.test.js ;;
+            2) node --test overlap-1228/pictures.test.js overlap-1228/notices.test.js ;;
+            3) node --test q-quick/layers.test.js access-1228/reader.test.js ;;
+          esac
