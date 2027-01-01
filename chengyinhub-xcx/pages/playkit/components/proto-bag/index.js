@@ -318,14 +318,32 @@ if (typeof Component === 'function') Component({
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
     _syncSheet(open) {
       clearTimeout(this._sheetT);
-      if (open) { this.setData({ sheetOn: true, sheetOut: false }); return; }
+      const page = hostPage(this), d = page?.data;
+      const hold = d?.dice?.on && d.modern && !d.sky && !d.carol;
+      const log = op => { if (hold && ['develop','trial'].includes(typeof wx !== 'undefined' && wx.getAccountInfoSync?.()?.miniProgram?.envVersion)) console.info('[DE343]', Date.now(), d.dice.look, op); };
+      if (open) {
+        if (hold) page.setData({ bagHeld: true }, () => log('off'));
+        this.setData({ sheetOn: true, sheetOut: false });
+        return;
+      }
       if (!this.data.sheetOn) return;
-      if (this.data.reducedMotion) { this.setData({ sheetOn: false, sheetOut: false }); return; }
-      this.setData({ sheetOut: true });
-      this._sheetT = setTimeout(() => {
+      log('close');
+      // 等收包的最后一帧真正卸下，再留 240ms。重开或卸载沿用同一把计时器取消。
+      const gone = () => {
         if (!this._attached || this.data.show) return;
-        this.setData({ sheetOn: false, sheetOut: false });
-      }, 380 * this.data.ms);
+        this.setData({ sheetOn: false, sheetOut: false }, () => {
+          if (!hold || !this._attached || this.data.show || page._playDisposed) return;
+          log('gone');
+          this._sheetT = setTimeout(() => {
+            if (!this._attached || this.data.show || page._playDisposed) return;
+            log('restore');
+            page.setData({ bagHeld: false }, () => log('on'));
+          }, 240);
+        });
+      };
+      if (this.data.reducedMotion) return gone();
+      this.setData({ sheetOut: true });
+      this._sheetT = setTimeout(gone, 380 * this.data.ms);
     },
     _readReadingBig() {
       let on = false;
@@ -453,7 +471,7 @@ if (typeof Component === 'function') Component({
     attached() {
       this._attached = true;
       const m = motionScale(); if (m !== 1) this.setData({ ms: m });
-      if (this.data.show) this.setData({ sheetOn: true, sheetOut: false });
+      if (this.data.show) this._syncSheet(true);
       this._markRun(this.data.show);
       this._readReadingBig();
     },

@@ -2600,9 +2600,10 @@ page { background: var(--cy-color-bg-page); }
 /* 34px 全在控件下方。先柔和接到底色，最深处才让正文露出，避免明亮天空下出现硬横线。 */
 .chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 0), rgba(var(--lk-bg-rgb), 1) 12px, rgba(var(--lk-bg-rgb), 0)); margin-top: var(--edge); height: 34px; }
 .chfull__edge--bottom { bottom: 0; background-image: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
+.play .chfull.has-cards.bag-held .chfull__scroll { -webkit-mask-image:none; mask-image:none; }
 /* 阅读时只在正文列保留淡影，天气和底图不进遮罩。倒下时解除阅读面的裁剪。 */
-/* 真机只认元素第一次画出来时就有的遮罩，后加的不生效（.play--sky、.has-cards 都是后到的，不能当条件）：先放一张全实的，能淡的时候再换成渐隐那张。 */
-.chfull__stage { --mask-full: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H9V9H0Z'/%3E%3C/svg%3E"); mask-image: var(--mask-full); mask-size: 100% 100%; mask-repeat: no-repeat; }
+/* Skyline 初挂就要有遮罩。WebView 用滚动列自己的渐隐。 */
+.play--sky .chfull__stage { --mask-full: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H9V9H0Z'/%3E%3C/svg%3E"); mask-image: var(--mask-full); mask-size: 100% 100%; mask-repeat: no-repeat; }
 .chfull.ch-carol .chfull__stage { mask-image: none; }
 .chfull.is-trim .chfull__stage { mask-image: var(--read-mask, var(--mask-full)); }
 .chfull__edges .chfull__edge { left: var(--edge-inset, 0); right: var(--edge-inset, 0); opacity: var(--edge-strength, 1); }
