@@ -582,7 +582,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       })
       return
     }
-    if (!restore && this.data.sky && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
+    if (!restore && (this.data.sky || this._storyTop === 0 && !this._storyTouching) && typeof this._quizBox?.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
     look(first)
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */

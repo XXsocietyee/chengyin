@@ -81,7 +81,7 @@ function methods(req) {
     const id = (at && at.chapterId) || (done && done.chapterId), card = id != null && (this.data.chapterCards || []).find((c) => String(c.id) === String(id))
     return card ? this._chapterFromCard(card) : null
   },
-  /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
+  /** 重进：等本章站卡挂好再定位，没有站卡才回章首。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
   _diceTop(saved) {
     if (this._restartNode) {
       const id = this._restartNode
@@ -103,7 +103,9 @@ function methods(req) {
     // 剧情选择没有入口卡，重进读到这一行仍要向服务端取当前步。
     if (id && !(this.data.chapterParas || []).some(p => p.told && String(p.nodeId) === id)) { this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true }); this._quizDid = Object.assign({}, this._quizDid, { [id]: true }) }
     this._fxAgain = 'enter:' + (this.data.chapter || {}).id
-    this._landCurrent()
+    const d = this.data
+    if (d.doneCount && d.order === 'gate' && !d.carol && d.nextNode) this._resumeSeat = d.nextNode.nodeId
+    else this._landCurrent()
     return true
   },
   }

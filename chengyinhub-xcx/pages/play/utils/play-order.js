@@ -193,7 +193,7 @@ const methods = {
     })
   },
   /** 章名落定在哪：隔一会儿量一次，两次一样才算（前几章铺在上面时，正文还在往这一章滚）。量不到给 null；Skyline 里不在屏上的行不回话，不能干等 */
-  _orderSpot(then, most) {
+  _orderSpot(then, most, seat) {
     const turn = this._spotN = (this._spotN || 0) + 1, by = Date.now() + most
     // Skyline 重进有前章时，_landCurrent 在 320ms 改用列表行定位。屏外旧标题可能永远不回。
     let wait = most === SPOT_BARE && this.data.sky && this.data.chapterPrior?.length ? 320 : SPOT_WAIT
@@ -211,6 +211,18 @@ const methods = {
       }
       this._spotT = setTimeout(() => got(null, true), Math.min(wait, Math.max(0, by - Date.now())))
       wait = SPOT_WAIT
+      if (seat) {
+        this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, rect: true, scrollOffset: true })
+          .select('#nextSeat').boundingClientRect().exec(untilLeft(this, ([box, r]) => {
+            if (told || turn !== this._spotN || this.data.order !== 'gate' || this.data.dice.seat?.id !== seat) return
+            if (!box?.height || !r?.height) return got(null)
+            const top = r.top - box.top
+            if (top >= 100 && top + r.height <= box.height + 1) return got(r)
+            box.node?.scrollTo?.({ top: Math.max(0, box.scrollTop + top - 170), animated: false })
+            got(null)
+          }))
+        return
+      }
       this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(untilLeft(this, got)).exec()
     }
     ask(null)

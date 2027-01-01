@@ -174,7 +174,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
-  page._readPoint = page._scrollStop = null;
+  page._heldRoute = page._readPoint = page._scrollStop = null;
   if (page._playReplies) page._playReplies.jobs = null;
   clearTimeout(page._leaveAgainT);
   if (page._firstClock) { clearTimeout(page._firstPulse); page._firstClock.stop(); }

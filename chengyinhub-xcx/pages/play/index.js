@@ -21,6 +21,7 @@ const chapterDissolve = require('./utils/chapter-dissolve.js');   // 章末溶�
 const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
+const reading = require('../../utils/play-reading.js');
 const nodesFailure = require('./utils/nodes-failure.js'); const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
@@ -1346,7 +1347,7 @@ Page({
     return req('/api/play/route-state', 'GET', params).then((response) => {
       if (response.code == 200 || response.code == '200') {
         const data = response.data && response.data.routeState ? response.data.routeState : response.data;
-        return !!isCurrent(data) && !!this._applyRouteState(data || {});
+        return !!isCurrent(data) && (reading.hold(this, normalizeRouteState(data), () => this.loadData(false)) || !!this._applyRouteState(data || {}));
       }
       if (!isCurrent()) return false;
       this._showRouteRetry(response.msg || '路线状态暂未同步，请稍后重试');
@@ -4284,6 +4285,7 @@ Page({
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1;
     const chap = this.data.chapter || {};
+    if (this._resumeSeat && reading.seat(this)) return true;
     const gated = this._orderLeads() && !!this.data.chapterGate.show;
     const eligible = !!((this.data.lookOn || this.data.carol) && !chap.ending && !readOnly && (!wasOpen || (this.data.carol && this.data.chapterGate && this.data.chapterGate.show)) && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id)) && !(this.data.dice.on && this.data.chapterGate.show)) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return !!(this.data.chapterGate && this.data.chapterGate.show); }   // STORY-FLOW 1211:章首入场本局只播一次；门还开着就等关门；开了掷骰的，门开着 = 还没看过，照样从头放
     if (!eligible) {
@@ -4575,7 +4577,7 @@ Page({
     const chapterKey = chap0.id != null ? String(chap0.id) : '';
     const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey; if (chapterChanged && !chap0.ending) this._narrNewChapter();   // 1.05 carol-taps A6:换章停上一章旁白
     const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas); const readTo = readOnly || this.data.isPreview ? -1 : storyContinuous.readMax(this._runSessionScope(), chapterKey); items.forEach((it, k) => { if (k <= readTo) it.in = true; });   // STORY-FLOW 1211:读过的段重进直接落定,不再显形   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
-    const wasHolding = !!this._legHold, topWas = this._storyTop;
+    const wasHolding = !!this._legHold, topWas = this._storyTop, stay = append || this._resumeSeat;
     const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
     if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
@@ -4600,8 +4602,8 @@ Page({
       if (!readOnly) this.showChapterGate();
       this._orderUp();
       if (!readOnly && !wasOpen) this._resumeStory();
-      if (wasOpen && !freshOpen && !readOnly) this._quizStay(append ? 0 : topWas);
-      this._diceLaid(); this.measureChapter(); this._flowAfterDone(append || freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
+      if (wasOpen && !freshOpen && !readOnly) this._quizStay(stay ? 0 : topWas);
+      this._diceLaid(); this.measureChapter(); this._flowAfterDone(stay || freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       if (!this._scheduleChapterEntrance(readOnly, !freshOpen)) this._orderDone('gate');
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
@@ -5326,6 +5328,7 @@ Page({
       const routeInput = d.routeState || { routeMode: d.routeMode };
       const acceptProjection = that._acceptRouteStateProjection(routeInput);
       const routeState = acceptProjection ? normalizeRouteState(routeInput) : that._routeState;
+      if (!first && d.playable !== false && !res.offlineCopy && reading.hold(that, routeState, () => isCurrent() ? onNodes(res) : that.loadData(false))) return;
       const pin = that._historyConfigPin, config = routeInput.configVersion;
       const key = playHistory.key(playHistory.scope(requestOwner, that.data.activityId, d.topicId, routeState.sessionId));
       const run = (that._runPanels || {}).run;

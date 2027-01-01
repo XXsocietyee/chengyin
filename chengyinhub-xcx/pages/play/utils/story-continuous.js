@@ -333,7 +333,12 @@ const methods = {
     if (!card || this._chapterReadCursor || !this.data.chapterFull) return false
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
+    const dice = this.data.dice?.on && !this.data.carol
     if (cur) {
+      if (dice && this._readBack) {
+        require('../../../utils/play-reading').leave(this)
+        return true
+      }
       const clearBar = this.data.storyBarTitle ? { storyBarTitle: '' } : {}
       if (this._readBack) this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...clearBar }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
       else this.setData({ 'chapterPick.show': false, ...clearBar })   // 就在这一章里：只关弹窗，不跳回章首（业主 1.06）
@@ -342,10 +347,12 @@ const methods = {
     }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
     if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint(); if (this._leadLay) this._leadLay() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
+    this._readPoint = null
+    this._pickId = card.id
+    this._pickTouch = this._storyTouchAt
     this._readBack = true   // 从列表去看了前面的章：再点正在走的这章就带回来
-    const barPatch = this.data.dice && this.data.dice.on && !this.data.carol ? { storyBarTitle: storyPrint.text(card.title || card.name || '') } : {}
-    const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
-    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...barPatch }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
+    const barPatch = dice ? { storyBarTitle: storyPrint.text(card.title || card.name || '') } : {}
+    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '', ...barPatch }, () => this._landAt('chapter-prior-' + card.id))   // 前几章:章名落在顶栏下
     return true
   },
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */

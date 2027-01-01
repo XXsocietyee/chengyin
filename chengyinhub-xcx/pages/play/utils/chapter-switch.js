@@ -6,6 +6,7 @@ const storyPrint = require('./story-print.js');
 // 只换阅读面的配色，不改正在玩的章节、地图或题目。上一层等新底铺上再退。
 function paint(p, id) {
   const d = p.data, base = p._look;
+  id = require('../../../utils/play-reading').title(p, id);
   const card = (d.chapterCards || []).find(c => String(c.id) === String(id)) || d.chapter;
   const raw = String(card.storyPalette || card.atmospherePreset || '').toUpperCase();
   const palette = PALETTES.some(pair => pair[0] === raw) ? raw : base.palette || 'DEFAULT';

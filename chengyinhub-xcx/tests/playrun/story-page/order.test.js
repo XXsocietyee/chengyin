@@ -122,7 +122,14 @@ test('没开掷骰的主题：停在第一章的开场就退出，再进直接�
 
 test('只有一处管先后：别处不许自己打开故事页', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../../../pages/play'), read = (f) => fs.readFileSync(path.join(dir, f), 'utf8')
-  assert.match(read('index.js'), /openChapterFull\(\) \{\n {4}if \(this\._orderWait\(\)\) return;/)
+  const H = require('../../helpers/route-playthrough-page')
+  H.installGlobals()
+  const { openChapterFull } = H.loadPageConfig()
+  for (const append of [false, true]) {
+    let checked = false
+    openChapterFull.call({ _orderWait() { checked = true; return true } }, append)
+    assert.ok(checked, '首次和续铺都必须先等开场放行')
+  }
   for (const f of ['utils/dice-run.js', 'utils/dice-plain.js', 'utils/dice-cover.js']) assert.ok(!/openChapterFull|showChapterGate/.test(read(f)), f + ' 自己打开了故事页')
   assert.match(read('index.wxml'), /class="chfull [^"]*\{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
 })
