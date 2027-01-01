@@ -4600,7 +4600,7 @@ Page({
       chapterParas: flowWalk.placeRoute(this._castParas(this._carolParas(items)).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!this._sky || !!(replace && item.kind === 'stopdone') || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
-      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, quick ? {} : this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     };
     const laid = () => {

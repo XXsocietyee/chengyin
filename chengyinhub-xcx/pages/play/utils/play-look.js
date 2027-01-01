@@ -215,6 +215,8 @@ function methods() {
     _textFx(item, i) {
       const look = this._look;
       if (i === 0) { this._textSeq = -1; this._textChars = 0; }   // 每章从第一段重新数(轮换只数正文段;逐字总量也从头数)
+      // 热续玩已有整屏淡入，交接期间不再把正文拆成逐字节点。
+      if (this._diceSoon?.trim && this.data.enterIn?.on) return {};
       if (!look || look.legacy || !item || item.kind !== 'text' || !item.text || PF.has('textfx')) return {};
       this._textSeq = (this._textSeq == null ? -1 : this._textSeq) + 1;
       const st = String(look.style || '').toUpperCase(), follow = !look.textFx && LOOK_FX[st];
