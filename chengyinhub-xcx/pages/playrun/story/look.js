@@ -11,6 +11,7 @@ const { createBank } = require('./bank.js'), BACK = createBank(4), AIR = createB
 const { edges } = require('./page-edges.js');
 const CARD = require('../components/story-next/look.js');
 const { skin } = require('../skins/index.js');
+const standard = require('../components/run-pet/body.js').bezier(.4, 0, .2, 1); // --cy-ease-standard
 
 const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
 const LAND = 0.58;      // 末世倒到这里落地
@@ -39,7 +40,22 @@ function createLook({ world, page }) {
 
   // 正文暂时被整页盖住，角宠撤下不能把原来的读点挤出滚动范围。
   const covered = () => !page.data.sky && (page.data.themeBackpackOpen || ['pet', 'book', 'ball'].includes(page.data.dice.scene));
-  let pending, foot;
+  let pending, foot, scrollTimer;
+  // WebView 的原生 animated 没有曲线参数。用同一个起点按经过的时间取值，避免逐帧取整累积误差。
+  function scrollTold(box, from, top, last, ms) {
+    const to = Math.min(top, box.scrollHeight - box.height), start = Date.now();
+    if (!(to > from)) return;
+    const step = () => {
+      const d = page.data;
+      if (dead || page._themeHidden || page._storyTouching || last.touch !== page._storyTouchAt ||
+          page._quizLast !== last || !last.current() || !d.chapterFull || d.dice.scene !== 'story' ||
+          d.dice.lock || d.storyMap || d.themeBackpackOpen || page._chapterReadCursor) return;
+      const t = still() ? 1 : (Date.now() - start) / ms;
+      page._storyTo(box.node, { top: Math.round(from + (to - from) * standard(t)), animated: false });
+      if (t < 1) scrollTimer = setTimeout(step, 16);
+    };
+    step();
+  }
   // 回执已经把正在读的选择变成完成站。弹球退下前换好，普通续写仍在露出后接。
   function replacing() {
     const d = page.data;
@@ -134,7 +150,7 @@ function createLook({ world, page }) {
 
   return {
     laid() { if (!dead) { back.sync(); remeasure(); } },
-    view, defer, replacing,
+    view, defer, replacing, scrollTold,
     // 只保住当前视口，续写直接占这段空间，不在末尾累加。
     floor() {
       if (!page.data.sky && page._storyTop > 0) return { 'dice.floor': Math.ceil(page._storyTop + page.data.dice.h) };
@@ -159,6 +175,7 @@ function createLook({ world, page }) {
     free() {
       if (dead) return;
       dead = true;
+      clearTimeout(scrollTimer);
       job.read = job.put = null;
       timers.splice(0).concat(again.splice(0)).forEach(clearTimeout);
       page._dicePageLate = false;

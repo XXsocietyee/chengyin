@@ -738,6 +738,7 @@ function methods(req) {
     }
     if (!writable(k, v)) return
     const ms = this.data.reducedMotion ? 0 : 380
+    this._toldTouch = this._storyTouchAt
     this.setData({ ...this._diceLook?.floor?.(), 'playKit.told': { ...t, pick: index, fail: k.failureSeq, until: Date.now() + ms, cut: !ms } })
     clearTimeout(this._quizT)
     if (ms) this._quizT = setTimeout(() => {
@@ -835,7 +836,7 @@ function methods(req) {
       const said = { lines: [text], told: true }
       this._quizSaid = { ...this._quizSaid, [node]: said }
       const run = toldKey(this, node, null)
-      this._quizLast = { nodeId: node, at: Date.now(), current: () => !this._playDisposed &&
+      this._quizLast = { nodeId: node, at: Date.now(), picked: !!(moved && picked), touch: this._toldTouch, current: () => !this._playDisposed &&
         run === toldKey(this, node, null) && this._isPlayAccountCurrent() && (!this._quizNode() || this._quizNode() === node) }
       this._noteMine(node, { said })
       // 到站前页面会先收掉 playKit。把已确认的文字留在同一段，直到回执重铺正文。

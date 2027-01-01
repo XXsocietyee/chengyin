@@ -13,7 +13,8 @@ new Function('require', 'module', '__dirname', 'width', source)(require('node:mo
 const { tree, PLAY, load, style, BASE } = draw.exports
 const layout = load(PLAY)
 Object.assign(layout.tpl, load(require.resolve('../../../pages/play/dice-card.wxml')).tpl)
-delete layout.using['story-stop']
+const stop = layout.using['story-stop']
+delete layout.using['story-stop'] // 透传站卡的默认插槽
 
 async function film(look, width, mode) {
   const w = await start({
@@ -50,27 +51,43 @@ async function film(look, width, mode) {
     const [door, other] = options(w)
     assert.equal(door.text, '敲门')
     const startAt = Date.now(), events = []
-    let css = BASE + style([require.resolve('../../../pages/playrun/components/story-stop/index.js').slice(0, -3)])
+    let css = BASE + style([stop])
     mock.timers.enable({ apis: ['setTimeout', 'Date'], now: startAt })
-    const flush = async () => {
-      if (!events.length) return
-      process.send({ events: events.splice(0), css })
-      css = null
-      const [box] = await once(process, 'message')
-      Object.assign(scroll, box)
+    const queries = []
+    const node = { scrollTo(o) { events.push({ top: o.top, animated: o.animated }) } }
+    let scroll
+    async function flush(ms) {
+      while (events.length || queries.length) {
+        const reads = queries.splice(0)
+        process.send({ ms, events: events.splice(0), css, reads: reads.map(r => r.list) })
+        css = null
+        const [{ box, rects }] = await once(process, 'message')
+        const moved = scroll && scroll.scrollTop !== box.scrollTop
+        scroll = box
+        if (moved) p.onStoryScroll({ detail: box })
+        reads.forEach(({ cb, list }, i) => {
+          if (list[0].s === '.chfull__scroll') rects[i][0].node = node
+          cb(rects[i])
+        })
+      }
     }
-    const scroll = { node: { scrollTo(o) { events.push({ top: o.top, animated: o.animated }) } } }
-    const query = p.createSelectorQuery
-    p.createSelectorQuery = () => {
-      const q = query(), select = q.select, exec = q.exec
-      let box = false
-      q.select = s => { if (s === '.chfull__scroll') box = true; return select(s) }
-      q.exec = cb => exec(rows => {
-        if (box && rows[0]?.node) rows[0] = scroll
-        cb?.(rows)
-      })
-      return q
+    // 完成本次写入后再量。不能用 q-stuck 的定高行或上一次写入的 scrollHeight。
+    function measured(make) {
+      return () => {
+        const q = make(), list = [], exec = q.exec
+        for (const method of ['select', 'selectAll']) {
+          const select = q[method]
+          q[method] = s => { list.push({ s, all: method === 'selectAll' }); return select(s) }
+        }
+        q.exec = cb => {
+          if (cb && ['.chfull__scroll', '.st-scroll', '.chfull'].includes(list[0]?.s)) queries.push({ list, cb })
+          else exec(cb)
+        }
+        return q
+      }
     }
+    p.createSelectorQuery = measured(p.createSelectorQuery)
+    wx.createSelectorQuery = measured(wx.createSelectorQuery)
     let last
     function record() {
       const page = tree(PLAY, d, () => null)
@@ -81,21 +98,16 @@ async function film(look, width, mode) {
     const set = p.setData
     p.setData = (patch, cb) => { set(patch, cb); record() }
     record()
-    await flush()
+    await flush(0)
     p.onStoryScroll({ detail: scroll })
-    await flush()
+    await flush(0)
     if (mode === 'slow') w.lag = 480
     door.tap()
     if (mode === 'repeat') { door.tap(); other.tap() }
     for (let ms = 0; ms <= 4800; ms += 16) {
       if (ms) mock.timers.tick(16)
       await new Promise(setImmediate)
-      const before = scroll.scrollTop
-      if (events.length) {
-        events[0].ms = ms
-        await flush()
-        if (before !== scroll.scrollTop) p.onStoryScroll({ detail: scroll })
-      }
+      await flush(ms)
     }
     assert.deepEqual(w.arrived, [8])
     assert.equal(w.log.filter(x => x === 'POST /api/play/advanced/action').length, 1)

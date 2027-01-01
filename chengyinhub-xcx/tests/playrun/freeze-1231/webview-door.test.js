@@ -32,14 +32,13 @@ function watch() {
       if ($('.tp').offsetHeight !== initialHeight || !fading.offsetHeight) errors.add('选项淡出时高度改变')
     }
   }
-  window.paint = events => {
-    const ms = events[0].ms || 0
+  window.paint = ({ ms, events, reads }) => {
     while (clock + 16 < ms) sample(clock += 16)
     clock = ms
     for (const event of events) {
       if (event.page) window.PATCH(event.page, {})
       else {
-        writes.push([ms, event.top, event.animated])
+        writes.push([ms, event.top, event.animated, samples.length])
         box.scrollTop = event.top
       }
       if (!box) {
@@ -52,7 +51,8 @@ function watch() {
       }
       sample(ms)
     }
-    return window.RECTS([{ s: '.chfull__scroll' }])[0]
+    if (!events.length) sample(ms)
+    return { box: window.RECTS([{ s: '.chfull__scroll' }])[0], rects: reads.map(window.RECTS) }
   }
   window.result = ({ still, ease, ms }) => {
     while (clock < 4800) sample(clock += 16)
@@ -66,9 +66,9 @@ function watch() {
     const first = writes[0]?.[0]
     if (first < answer) errors.add('应声前抢滚')
     let prev = 0, y = start[1], worst = 0, at
-    for (const [t, top] of samples) {
+    for (const [i, [t, top]] of samples.entries()) {
       ref.currentTime = t - (first ?? 0)
-      const want = t < first ? 0 : still ? distance : Math.round(distance * ref.effect.getComputedTiming().progress)
+      const want = !writes.length || i < writes[0][3] ? 0 : still ? distance : Math.round(distance * ref.effect.getComputedTiming().progress)
       const extra = Math.abs(y - top) - Math.abs(want - prev)
       if (extra > worst) { worst = extra; at = t }
       if (start[1] - top !== want) errors.add('正文偏离全局曲线')
@@ -86,7 +86,7 @@ async function run(tab, look, width, mode) {
     await new Promise((resolve, reject) => {
       child.once('error', reject)
       child.once('exit', code => reject(Error('末站录像中断 ' + code)))
-      child.on('message', async ({ events, done, css }) => {
+      child.on('message', async ({ ms, events, done, css, reads }) => {
         try {
           if (done) return resolve()
           if (css) {
@@ -94,9 +94,9 @@ async function run(tab, look, width, mode) {
             await tab.evaluate(browser)
             await tab.evaluate(watch)
           }
-          const box = await tab.evaluate(e => window.paint(e), events)
-          if (css && process.env.DOOR_SHOTS && mode === 'normal' && width === 366) {
-            await tab.screenshot({ path: process.env.DOOR_SHOTS + '/' + look + '-before.png' })
+          const box = await tab.evaluate(e => window.paint(e), { ms, events, reads })
+          if (process.env.DOOR_SHOTS && mode === 'normal' && width === 366 && (css || events.some(e => e.page) && ms > 0 && ms <= 400)) {
+            await tab.screenshot({ path: process.env.DOOR_SHOTS + '/' + look + '-' + ms + '.png' })
           }
           child.send(box)
         } catch (err) { reject(err) }
