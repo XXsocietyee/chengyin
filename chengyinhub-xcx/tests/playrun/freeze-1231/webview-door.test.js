@@ -4,6 +4,9 @@ const assert = require('node:assert/strict')
 const { fork } = require('node:child_process')
 const { chromium } = require('playwright')
 const { browser } = require('../story-page/film-draw')
+const tokens = require('node:fs').readFileSync(require.resolve('../../../style/tokens.wxss'), 'utf8')
+const ease = /--cy-ease-standard:\s*([^;]+)/.exec(tokens)[1]
+const duration = Number(/--cy-motion-read-transition:\s*(\d+)ms/.exec(tokens)[1])
 
 function watch() {
   const $ = s => document.querySelector(s), animations = new Map()
@@ -51,15 +54,13 @@ function watch() {
     }
     return window.RECTS([{ s: '.chfull__scroll' }])[0]
   }
-  window.result = still => {
+  window.result = ({ still, ease, ms }) => {
     while (clock < 4800) sample(clock += 16)
     const start = samples[0], end = samples.at(-1), distance = end[2] - start[2]
     if (!faded || answer == null || compass == null) errors.add('缺少淡出、应声或罗盘')
     if (!(distance > 0) || !writes.length) errors.add('没有向下滚动')
     if (writes.some(w => w[2])) errors.add('原生默认动画没有指定标准曲线')
     if (still && writes.length !== 1) errors.add('减弱动态没有直接到位')
-    const ease = getComputedStyle(document.body).getPropertyValue('--cy-ease-standard').trim()
-    const ms = parseFloat(getComputedStyle(document.body).getPropertyValue('--cy-motion-read-transition'))
     if (!ease || !(ms >= 300 && ms <= 400)) throw Error('全局缓动或时长未加载')
     const ref = new Animation(new KeyframeEffect(null, [], { duration: ms, easing: ease, fill: 'both' }))
     const first = writes[0]?.[0]
@@ -101,7 +102,7 @@ async function run(tab, look, width, mode) {
         } catch (err) { reject(err) }
       })
     })
-    return tab.evaluate(still => window.result(still), mode === 'still')
+    return tab.evaluate(opts => window.result(opts), { still: mode === 'still', ease, ms: duration })
   } finally { if (child.connected) child.disconnect() }
 }
 
