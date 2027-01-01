@@ -11,7 +11,7 @@ const duration = Number(/--cy-motion-read-transition:\s*(\d+)ms/.exec(tokens)[1]
 function watch() {
   const $ = s => document.querySelector(s), animations = new Map()
   const samples = [], writes = [], errors = new Set()
-  let clock = 0, box, line, answer, compass, faded, initialHeight
+  let clock = 0, box, line, answer, replyY, compass, faded, initialHeight
   function sample(ms) {
     for (const a of document.getAnimations()) {
       if (!animations.has(a)) { a.pause(); animations.set(a, ms) }
@@ -20,7 +20,22 @@ function watch() {
     if (!line.isConnected || !line.offsetHeight) throw Error('已读段落消失')
     const y = line.getBoundingClientRect().top
     samples.push([ms, y, box.scrollTop])
-    if (box.innerText.includes('有人应声')) answer ??= ms
+    // 应声由选项模板交给正文时，文字本身也不能单独挪行。
+    const paragraph = $('.tp')
+    if (paragraph) {
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
+      for (let node; (node = walker.nextNode());) {
+        const at = node.data.indexOf('有人应声')
+        if (at < 0) continue
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + 4)
+        const offset = range.getBoundingClientRect().top - y
+        answer ??= ms
+        replyY ??= offset
+        if (offset !== replyY) errors.add('应声单独移位 ' + (offset - replyY) + 'px')
+      }
+    }
     const dial = $('.chfull .fx-story__compass')
     if (dial && dial.offsetHeight && getComputedStyle(dial).visibility === 'visible') {
       compass ??= ms
