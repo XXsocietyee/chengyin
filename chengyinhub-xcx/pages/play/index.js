@@ -975,7 +975,7 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false; playBoot.position(this);
+    this._themeHidden = false;
     if (this._quizNow?.up && !this._quizNow.fold && !this._quizNow.done) this._quizWatch?.(this._quizNow);
     this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
@@ -1429,7 +1429,7 @@ Page({
     this._leadArrivalEpoch = (this._leadArrivalEpoch || 0) + 1; this._leadArriving = false;
     this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;   // 在途的服务端恢复不再回写
-    this._themeHidden = true; playBoot.position(this); this._stopThemePoll();
+    this._themeHidden = true; this._stopThemePoll();
     this._stopTracking();
     this._stopZeroHpTimer();
     this._stopStoryDust();
@@ -4366,8 +4366,8 @@ Page({
     });
     return true;
   },
-  openChapterFull() {
-    if (this._orderWait()) return;
+  openChapterFull(append) {
+    if (this._orderWait() || this._diceLook?.defer?.()) return;
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1; if (this._festLoad) this._festLoad(this.data.topicId, this._festCity);   // r17-L16 §1:进故事流读一次节日覆盖层(失败不提示)
     if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
@@ -4600,8 +4600,8 @@ Page({
       if (!readOnly) this.showChapterGate();
       this._orderUp();
       if (!readOnly && !wasOpen) this._resumeStory();
-      if (wasOpen && !freshOpen && !readOnly) this._quizStay(topWas);
-      this._diceLaid(); this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
+      if (wasOpen && !freshOpen && !readOnly) this._quizStay(append ? 0 : topWas);
+      this._diceLaid(); this.measureChapter(); this._flowAfterDone(append || freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       if (!this._scheduleChapterEntrance(readOnly, !freshOpen)) this._orderDone('gate');
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)

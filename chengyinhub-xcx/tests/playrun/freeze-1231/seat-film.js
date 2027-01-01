@@ -2,7 +2,7 @@
 // 在快钟里记录页面与题壳的每次切换，交给浏览器按同一时间轴回放。
 const fs = require('node:fs')
 const { start, sleep } = require('../q-stuck/kit')
-const { scroll } = require('./route')
+const { scroll, shield } = require('./route')
 const { HERE } = require('../story-in/kit')
 const { tree, PLAY, load } = require('../story-page/film-draw')
 const layout = load(PLAY)
@@ -88,7 +88,7 @@ async function capture(look, kind, mode, station) {
     await sleep(140)
     record()
     if (station) {
-      if (scroll(d)) throw Error('进题没有锁')
+      if (!scroll(d) || !shield(d)) throw Error('进题应保留滚动并挡住手势')
       w.box.put(0, 'locked')
       record()
     }

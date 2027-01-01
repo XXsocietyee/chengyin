@@ -11,6 +11,7 @@ const card = fs.readFileSync(X + '/pages/play/dice-card.wxml', 'utf8')
 const tap = card.match(/class="dc-go dc-action"[^>]*catchtap="(\w+)"/)[1]
 const back = xml.match(/class="rd-back [^>]*?bindtap="(\w+)"/)[1]
 const scroll = new Function('d', 'with(d){return !!(' + xml.match(/class="chfull__scroll [^>]*?scroll-y="{{([^}]+)}}"/)[1] + ')}')
+const shield = new Function('d', 'with(d){return !!(' + xml.match(/<view wx:if="{{([^}]+)}}" aria-hidden="true" catchtouchmove="noop" catchtap="noop" style="position:absolute;left:0;right:0;top:0;bottom:0;z-index:3"/)[1] + ')}')
 const backVisible = new Function('d', 'rb', 'with(d){return !!(' + xml.match(/class="rd-back [^>]*?wx:if="{{([^}]+)}}"/)[1] + ')}')
 const rb = require('../../../pages/play/utils/wxs/story-back.wxs')
 const looks = ['cyber', 'paper', 'stardust', 'survival']
@@ -132,4 +133,4 @@ async function route(look, desk, width, body) {
     return w
   } catch (e) { w.close(); throw e }
 }
-module.exports = { route, looks, sleep, scroll }
+module.exports = { route, looks, sleep, scroll, shield }

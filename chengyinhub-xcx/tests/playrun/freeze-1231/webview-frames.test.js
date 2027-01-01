@@ -95,7 +95,7 @@ test('WebView 真页和题壳每 16ms 进退，站卡双按钮、正文顺序、
   }
 })
 
-test('WebView 第二站和第三章滚过正文，锁中滚动无效，解锁再归零，读回后淡入，失败也淡入', async t => {
+test('WebView 第二站和第三章滚过正文，题中挡手势，退题时再次归零，读回后淡入，失败也淡入', async t => {
   const play = await screen(t)
   for (const [kind, station, mode] of [['image', 2, 'reset'], ['choice', 2, 'reset'], ['spell', 5, 'reset'], ['image', 2, 'stuck'], ['choice', 2, 'timeout']]) {
     await t.test([kind, station, mode].join(' '), async () => {

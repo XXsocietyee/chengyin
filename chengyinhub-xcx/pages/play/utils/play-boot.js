@@ -53,7 +53,7 @@ function wrapParaLimit(page) {
     }
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
-    const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
+    const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap', 'themeBackpackOpen'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
     // 开局、续玩由总控按服务端状态决定。等对应画面真正交付再放行手写字。
     const wake = page._fontFrame;
     const frame = (wake || page._mapAfterRead || page._bookAfterRead?.painted) && patch && Object.keys(patch).some(k => /^(chapter|order|chWait|chEnter|enterIn|storyIntro|routeFly|dice|loading|bootHold|kit)/.test(k)) && ++fontFrame;
@@ -80,40 +80,42 @@ function wrapParaLimit(page) {
   };
 }
 
-// WebView 在锁住、解锁、重铺时都可能把 scrollTop 写回 0。多层遮盖共用最外层的读点。
-function position(p, patch = {}, moved) {
+function readScroll(p, cb) {
+  measure(p, p.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }), cb);
+}
+
+// 挡触摸拦不住已有的惯性。只在第一层打开时就地停住，以原生读回为准，关闭时不写。
+function position(p, patch, moved) {
   const d = p.data;
   if (d.sky || p._playLeft || p._playDisposed) return;
-  const a = p._readPoint, id = d.chapter?.id, run = p._routeState?.sessionId;
-  const held = !!(p._themeHidden || d.dice?.lock || d.dice?.veil || d.diceReview || !noOverlayOpen(p));
-  const changed = held !== !!p._readCovered;
-  p._readCovered = held;
-  // 进退题由题壳对位。换章、跳转和新进度也有自己的落点。
-  if (moved || !d.chapterFull || p._quizNow || p._quizPlace || d.quiz?.returning || (d.playKit?.quiz && d.playKit.show) || patch.chapterGameAnchor ||
-      a && (a.id !== id || a.run !== run || a.done !== d.doneCount || a.touch !== p._storyTouchAt)) {
+  const quiz = p._quizNow || p._quizPlace || d.quiz?.returning || d.playKit?.quiz && d.playKit.show;
+  const covered = d.chapterFull && d.dice?.on && (d.dice.lock || d.dice.veil || d.diceReview || !noOverlayOpen(p));
+  if (!covered) p._scrollStop = null;
+  if (moved || !d.chapterFull || quiz || patch.chapterGameAnchor) {
+    if (covered) p._scrollStop = true;
     p._readPoint = null;
     return;
   }
-  if (!a && !(p._storyTop > 0)) return;
-  const layout = patch.chapterParas || patch.chapterPrior || 'netOff' in patch || 'runState' in patch || 'routeCopy' in patch;
-  if (held ? !changed : !layout && !(changed && a)) return;
-  const mark = p._readPoint = { id, run, done: d.doneCount, touch: p._storyTouchAt, top: a ? a.top : p._storyTop };
-  clearTimeout(p._readTimer);
-  if (held) return;
-  // 第一次测量可能早于原生归零。复量只补偏差，手碰过正文就让开。
-  const valid = () => p._readPoint === mark && !p._storyTouching && p._storyTouchAt === mark.touch && p._routeState?.sessionId === run;
-  function check(n) {
-    if (p._readPoint !== mark) return;
-    if (!valid() || !n) { p._readPoint = null; return; }
-    p._readTimer = setTimeout(() => check(n - 1), 90);
-    const q = p.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true });
-    measure(p, q, ([box]) => {
-      if (valid() && box?.height && box.node?.scrollTo && Math.abs(box.scrollTop - mark.top) > 1) {
-        box.node.scrollTo({ top: mark.top, animated: false });
-      }
+  if (covered && !p._scrollStop && !d.advancedPlay?.show && p._storyAt != null) {
+    const stop = p._scrollStop = { run: p._routeState?.sessionId };
+    const current = () => stop === p._scrollStop && stop.run === p._routeState?.sessionId;
+    readScroll(p, ([box]) => {
+      if (!current() || !box?.height || !box.node?.scrollTo || !Number.isFinite(box.scrollTop)) return;
+      box.node.scrollTo({ top: box.scrollTop, animated: false });
+      readScroll(p, ([at]) => {
+        if (current() && at?.height && Number.isFinite(at.scrollTop)) p._storyTop = at.scrollTop;
+      });
     });
   }
-  p._readTimer = setTimeout(() => check(4), 16);
+  // openChapterFull 整章下发已走 _quizStay，避免两个入口争写。
+  if (!(patch.chapterPrior || patch.chapterParas && !(patch.chapterFull && d.dice?.on)) || !(p._storyTop > 0)) return;
+  const mark = p._readPoint = { top: p._storyTop, touch: p._storyTouchAt, run: p._routeState?.sessionId };
+  readScroll(p, ([box]) => {
+    if (p._readPoint !== mark) return;
+    p._readPoint = null;
+    if (!p._storyTouching && p._storyTouchAt === mark.touch && p._routeState?.sessionId === mark.run &&
+        box?.height && box.scrollTop < 1 && box.node?.scrollTo) box.node.scrollTo({ top: mark.top, animated: false });
+  });
 }
 
 function onScroll(page, e) {
@@ -172,7 +174,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
-  page._readPoint = null; clearTimeout(page._readTimer);
+  page._readPoint = page._scrollStop = null;
   if (page._playReplies) page._playReplies.jobs = null;
   clearTimeout(page._leaveAgainT);
   if (page._firstClock) { clearTimeout(page._firstPulse); page._firstClock.stop(); }
@@ -301,4 +303,4 @@ function leaveAgain(page) {
   }), 700);
 }
 
-module.exports = { position, afterRead, measure, untilLeft, left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
+module.exports = { afterRead, measure, untilLeft, left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };

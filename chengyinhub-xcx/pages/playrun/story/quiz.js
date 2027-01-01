@@ -521,7 +521,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     this._storyTo(box.node, { top, animated: false })
     return true
   },
-  /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
+  /** 同一章重铺了一遍，或者题刚收走：还停在 top。Skyline 先放一次；WebView 只处理实测归零 */
   _quizStay(top, restore, fold) {
     if (!this.data.dice.on) return
     const land = this.data.quiz.land, next = this.data.nextNode   // 重读完了、下一站要走过去的：正文里本来就没有它的卡，不等
@@ -554,7 +554,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     }
     const look = (left) => {
       this._quizRects(restore?.y != null ? ['#nextSeat'] : [], (box, [r]) => {
-        if (n !== this._quizStayN || this._playDisposed) return
+        if (n !== this._quizStayN || this._playDisposed || !restore && !this.data.sky && (this._storyTouching || touch !== this._storyTouchAt)) return
         if (fold && (fold !== this._quizNow || this._quizPlace !== restore)) return
         const moved = restore && (this._quizNow && this._quizNow !== fold || this._quizOrigin || touch !== this._storyTouchAt || restore.id !== str(this.data.nextNode?.nodeId))
         if (moved || ch !== str(this.data.chapter?.id)) { reveal('moved'); return }
@@ -575,14 +575,14 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       })
     }
     if (fold) {
-      // WebView 的 scroll-y 同时受题壳和总控锁控制，等渲染层解锁再量。
+      // 等题壳撤下、正文能交互后再量。
       later(this, () => reveal('timeout'), FOLD_MS - ms)
       this.setData({ 'quiz.show': false, 'quiz.fold': true, 'quiz.lock': false, 'quiz.returning': true }, () => {
         if (this._quizPlace === restore && this._quizNow === fold) look(first)
       })
       return
     }
-    if (!restore && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
+    if (!restore && this.data.sky && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
     look(first)
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */

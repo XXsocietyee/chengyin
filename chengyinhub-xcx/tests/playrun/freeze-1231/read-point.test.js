@@ -1,12 +1,22 @@
 'use strict'
-// 真页面、总控和模拟服务。把 scroll-view 的三种归零和页面要滚的位置按顺序交给 Chromium 重放。
+// 真页面、总控和模拟服务。把 scroll-view 的重铺归零和页面要滚的位置按顺序交给 Chromium 重放。
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
-const { route, scroll, sleep } = require('./route')
+const { route, scroll, shield, sleep } = require('./route')
+const boot = require('../../../pages/play/utils/play-boot')
 const switcher = require('../../../pages/play/utils/chapter-switch')
 const xml = require('node:fs').readFileSync(require.resolve('../../../pages/play/index.wxml'), 'utf8')
 const title = new Function('d', "with({storyBarTitle:'',...d}){return " + /chapter: \{name: (.*?), ending: chapter.ending/.exec(xml)[1] + '}')
+
+test('WebView 只挡原来要锁的触摸，Skyline 仍切 scroll-y', () => {
+  for (const sky of [true, false]) for (let i = 0; i < 64; i++) {
+    const d = { dice: { lock: i&1, slip: i&2 }, quiz: { lock: i&4, returning: i&8 }, playKit: { quiz: i&16, show: i&32 }, sky }
+    const locked = !d.quiz.returning && !d.dice.slip && !!(d.dice.lock || d.quiz.lock && d.playKit.quiz && d.playKit.show)
+    assert.equal(scroll(d), !sky || !locked)
+    assert.equal(shield(d), !sky && locked)
+  }
+})
 
 function model(w) {
   const p = w.page, d = p.data, b = w.box, set = p.setData, query = p.createSelectorQuery
@@ -50,8 +60,9 @@ function model(w) {
         const node = r.node
         r.node = { ...node, scrollTo(o) {
           if (!scroll(d)) return
+          const stop = o.top === b.top && !o.animated && (d.dice.lock || d.dice.veil || d.diceReview || !boot.noOverlayOpen(p))
           node.scrollTo(o)
-          if (recording) { recording.push(['page', b.top]); paint() }
+          if (recording && !stop) { recording.push(['page', b.top]); paint() }
         } }
       }
       cb?.(rows)
@@ -184,10 +195,8 @@ test('WebView 第二、三章：盖住、重排、解锁后读点与页头一起
       assert.equal(bar, '第' + chapter + '章')
       const close = await exercise(w, name)
       await sleep(30)
-      if (name !== '会话刷新') m.reset('hidden')
-      if (name !== '弹球') p.setData({ chapterParas: d.chapterParas.slice() })
+      p.setData({ chapterParas: d.chapterParas.slice() })
       await close()
-      if (name === '弹球') { await sleep(6); m.reset('late') }
       await sleep(160)
       m.stop()
       const read = await check(tab, log, b)
@@ -223,8 +232,7 @@ test('WebView 第二、三章：盖住、重排、解锁后读点与页头一起
   assert.deepEqual(errors, [])
 })
 
-test('重叠遮盖只在最外层退出后复量，迟回不抢手势、换局、换章、续铺或已卸载的页面', async () => {
-  const boot = require('../../../pages/play/utils/play-boot')
+test('重叠遮盖不补滚，只有整章重铺复量，迟回不抢手势、换局、换章、续铺或已卸载的页面', async () => {
   for (const action of ['归位', '手势', '换局', '换章', '续铺', '卸载', 'Skyline']) {
     const pending = [], writes = []
     const p = {
@@ -237,11 +245,14 @@ test('重叠遮盖只在最外层退出后复量，迟回不抢手势、换局�
     }
     boot.wrapParaLimit(p)
     p.setData({ themeBackpackOpen: true })
-    p._storyTop = 0
     p.setData({ pSheet: 'settings', themeBackpackOpen: false })
     await sleep(8)
     assert.equal(pending.length, 0)
     p.setData({ pSheet: '' })
+    await sleep(8)
+    assert.equal(pending.length, 0, '露出后不再补滚')
+    p.setData({ chapterPrior: [{ id: 1 }] })
+    p._storyTop = 0
     await sleep(8)
     assert.equal(!!pending.length, !p.data.sky, action)
     if (action === '手势') p._storyTouchAt = Date.now()
@@ -252,5 +263,63 @@ test('重叠遮盖只在最外层退出后复量，迟回不抢手势、换局�
     pending[0]?.([{ height: 844, scrollTop: 0, node: { scrollTo: o => writes.push(o.top) } }])
     boot.left(p)
     assert.deepEqual(writes, action === '归位' ? [1100] : [], action)
+  }
+})
+
+test('WebView 弹球、阿蓬、背包和护照期间不动旧行，回故事再接上新段，不下滚', async t => {
+  const w = await route('paper', true)
+  t.after(() => w.close())
+  const p = w.page, d = p.data, b = w.box, m = model(w)
+  for (const name of ['阿蓬顶部', '护照', '背包', '弹球']) {
+    const log = m.start(false), top = b.top, close = await exercise(w, name)
+    const old = d.chapterParas, tail = '续在下方' + name
+    const at = d.chapter.blocks.findLastIndex(x => x.type === 'node')
+    d.chapter.blocks.splice(at, 0, { type: 'text', content: tail, key: tail })
+    p.openChapterFull()
+    p.openChapterFull()
+    await sleep(75)
+    assert.equal(d.chapterParas === old, true, name + ' 遮盖时不重铺')
+    await close()
+    await w.until(() => d.chapterParas !== old, '回到故事才续铺')
+    await sleep(120)
+    m.stop()
+    assert.equal(d.dice.scene, 'story')
+    const lines = ps => ps.filter(x => x.kind === 'text').map(x => x.text)
+    assert.deepEqual(lines(d.chapterParas), [...lines(old), tail])
+    assert.deepEqual(log, [['before', top]], name + ' 不主动写滚动')
+    assert.equal(b.top, top)
+  }
+})
+
+test('WebView 惯性中开包只在打开时原地停一次，读回停点，关包及迟回不写', () => {
+  for (const action of ['开包', '关包', '重开', '换章', '换局', '卸载', 'Skyline']) {
+    const pending = [], writes = []
+    const p = {
+      data: { chapterFull: true, chapter: { id: 3 }, sky: action === 'Skyline', dice: { on: true, scene: 'story' } },
+      _storyAt: Date.now(), _storyTop: 963, _routeState: { sessionId: 'A' },
+      setData(patch) { Object.assign(this.data, patch) },
+      createSelectorQuery() {
+        return { select() { return this }, fields() { return this }, exec(cb) { pending.push(cb) } }
+      }
+    }
+    const read = top => pending.shift()?.([{ height: 904, scrollTop: top, node: { scrollTo: o => writes.push(o) } }])
+    boot.wrapParaLimit(p)
+    p.setData({ themeBackpackOpen: true })
+    p.setData({ themeBackpackTab: 'game' })
+    if (action === '关包' || action === '重开') p.setData({ themeBackpackOpen: false })
+    if (action === '重开') p.setData({ themeBackpackOpen: true })
+    if (action === '换章') p.setData({ chapter: { id: 4 } })
+    if (action === '换局') p._routeState.sessionId = 'B'
+    if (action === '卸载') boot.left(p)
+    read(874.25)
+    if (action === '开包') {
+      assert.deepEqual(writes, [{ top: 874.25, animated: false }])
+      read(874)
+      assert.equal(p._storyTop, 874)
+      p.setData({ themeBackpackOpen: false })
+      assert.equal(pending.length, 0)
+      assert.equal(writes.length, 1)
+    } else assert.deepEqual(writes, [], action)
+    boot.left(p)
   }
 })

@@ -37,6 +37,31 @@ function createLook({ world, page }) {
   page._diceDots = (kind) => ground.dots(world, kind);
   if (['pour', 'rain', 'snow'].includes(page.data.wfxKind)) page.setData({ wfxDots: page._diceDots(page.data.wfxKind) }, () => { if (page._skyDots) page._skyDots(); });
 
+  // 正文暂时被整页盖住，角宠撤下不能把原来的读点挤出滚动范围。
+  const covered = () => !page.data.sky && (page.data.themeBackpackOpen || ['pet', 'book', 'ball'].includes(page.data.dice.scene));
+  let pending, foot;
+  function defer() {
+    const d = page.data, id = d.chapter?.id;
+    pending = null;
+    if (!covered() || !d.chapterFull || !d.chapterParas.length || page._chapterReadCursor ||
+        page._shownChapterId !== String(id)) return false;
+    pending = { id, run: page._routeState?.sessionId };
+    return true;
+  }
+  function view() {
+    if (covered()) foot = page.data.dice.edge;
+    remeasure();
+    const job = pending;
+    if (!job || covered() || page.data.dice.scene !== 'story') return;
+    // 先露出原文，再按最新进度接下去。期间重进、换章或已有更新就作废。
+    wx.nextTick(() => {
+      if (dead || page._playDisposed || pending !== job || covered() || page.data.dice.scene !== 'story') return;
+      pending = null;
+      if (page.data.chapterFull && page.data.chapter?.id === job.id && page._routeState?.sessionId === job.run &&
+          !page._chapterReadCursor) page.openChapterFull(true);
+    });
+  }
+
   /* ---------- 正文两头 ---------- */
   function put(rects, pet) {
     if (dead) return;
@@ -49,6 +74,9 @@ function createLook({ world, page }) {
     const off = shown.length ? box.top + box.height - PET_LOW - Math.max(...shown.map((r) => r.bottom)) : 0;
     const drop = off > PET_LOW ? off : 0;   // 已经在屏底、只差几像素的，照量到的
     const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: shown.map((r) => Object.assign({}, r, { top: r.top + drop, bottom: r.bottom + drop })), pill });
+    if (covered()) foot = d.dice.edge;
+    else if (d.sky || d.dice.scene !== 'story' || shown.length) foot = null;
+    if (foot) e.bottom = foot.bottom;
     air.ends(d.dice.scene === 'story' ? { top: e.top, bottom: 0 } : e);   // 故事页底下只淡一小条；正文垫多高照旧按宠物算
     page._diceSet({ edge: { top: e.top, bottom: e.bottom } }); follow();   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }
@@ -92,7 +120,7 @@ function createLook({ world, page }) {
 
   return {
     laid() { if (!dead) { back.sync(); remeasure(); } },
-    view: remeasure,
+    view, defer,
     top: () => back.top,
     fall(v) {
       if (dead) return;

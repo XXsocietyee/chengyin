@@ -149,3 +149,37 @@ test('正文放得开：第一次开局、退出重进、骰子的包来得慢�
   let give; const c = await open({ rolls: [15], pack: new Promise((r) => { give = r }) }); await c.enter(); await sleep(300); assert.equal(c.page.data.chapterParas.length, 0, '骰子没到就先露了正文'); give(); await c.until(() => c.stage.c, '骰子到了'); await play(c, true); await free(c, '包来得慢'); c.close()
   const d = await open({ rolls: [15] }); d.page.setData({ reducedMotion: true }); await play(d); await free(d, '减弱动态'); d.close()
 })
+
+test('WebView 阿蓬、护照、弹球盖住正文时保留角宠的留白，首露前读点不被夹到页底', t => {
+  const { pad } = require('../../../pages/playrun/story/page-edges.js')
+  const rect = (top, bottom) => ({ top, bottom, height: bottom - top, width: 40 })
+  // A333 可见区 904，正文高 2360，打开阿蓬后少了 108，读点从 1369 夹到 1348。
+  const a = rig(t, 'survival', { rects: { '.chfull': rect(0, 904) }, data: { sky: false, walkPill: {} } })
+  const d = a.page.data.dice
+  let top = 1369, inset = 108, ready = true
+  const pet = { createSelectorQuery() {
+    return { select() { return this }, boundingClientRect() { return this },
+      exec(cb) { cb([rect(824, 891), rect(904 - inset, 904 - inset + 26)]) } }
+  } }
+  a.page.selectComponent = () => ({ selectComponent: () => ready ? pet : null })
+  function read(scene) {
+    d.scene = scene
+    a.look.view()
+    a.go(100)
+    const height = 2205 + pad(d.edge)
+    top = Math.min(top, height - 904)
+    return [height, top]
+  }
+  for (const scene of ['pet', 'book', 'ball']) {
+    assert.deepEqual(read('story'), [2360, 1369])
+    ready = false
+    assert.deepEqual(read(scene), [2360, 1369], scene + ' 遮盖')
+    assert.deepEqual(read('story'), [2360, 1369], scene + ' 角宠尚未挂载')
+    ready = true
+  }
+  inset = 120
+  assert.deepEqual(read('story'), [2372, 1369], '角宠重新量到后用新高度')
+  a.page.data.sky = true
+  assert.deepEqual(read('book'), [2252, 1348], 'Skyline 不改')
+  a.look.free()
+})
