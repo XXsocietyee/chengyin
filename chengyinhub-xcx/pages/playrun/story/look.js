@@ -79,11 +79,14 @@ function createLook({ world, page }) {
     const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
     // 宠物会坐到章名旁边，往下读才回到屏底：底下只按它落回屏底时的高度留，不然多垫出一整屏空白
     const shown = pet.filter((r) => r && r.width > 0 && r.height > 0);
+    // 续玩首帧角宠没挂时，不能把原来的垫底压成 47px，等读点定住再按实测收。
+    if (!d.sky && d.enterIn?.short && !d.dice.floor && !shown.length && !d.dice.edge) return;
     const off = shown.length ? box.top + box.height - PET_LOW - Math.max(...shown.map((r) => r.bottom)) : 0;
     const drop = off > PET_LOW ? off : 0;   // 已经在屏底、只差几像素的，照量到的
-    const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: shown.map((r) => Object.assign({}, r, { top: r.top + drop, bottom: r.bottom + drop })), pill });
+    const floating = d.modern && !d.sky && !big && box.width && d.chrome?.contentTop != null
+    const e = edges({ page: box, tops: rects.slice(big || floating ? 2 : 1), bottoms: shown.map((r) => Object.assign({}, r, { top: r.top + drop, bottom: r.bottom + drop })), pill });
     // 左上 dc-mini 晚于正文挂上，先留同样的 115.38rpx，提示条更高时仍按实测。
-    if (d.modern && !d.sky && !big && box.width && d.chrome?.contentTop != null)
+    if (floating)
       e.top = Math.max(e.top, Math.round(d.chrome.contentTop + box.width * 115.38 / 750 + 3));
     if (covered()) foot = d.dice.edge;
     else if (d.sky || d.dice.scene !== 'story' || shown.length) foot = null;

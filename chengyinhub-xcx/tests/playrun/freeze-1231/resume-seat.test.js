@@ -24,7 +24,7 @@ for (const sky of [true, false]) test((sky ? 'Skyline' : 'WebView') + ' 城市 4
   d.sky = sky
   const events = []
   if (!sky) d.enterIn = { short:true, on:true }
-  let y = 0, firstTop
+  let y = 0, firstTop, reads = 0
   const seatTop = 2320, limit = seatTop + 180 + 160 - 844
   const move = top => { y = Math.min(limit, top); events.push(['move', y, d.order]) }
   p.setData = function (patch, cb) {
@@ -43,6 +43,7 @@ for (const sky of [true, false]) test((sky ? 'Skyline' : 'WebView') + ' 城市 4
     q.boundingClientRect = f => { if (last === '#nextSeat') cb = f; return rect.call(q, f) }
     q.exec = f => {
       if (last !== '#nextSeat') return exec.call(q, f)
+      if (f && d.order === 'gate') reads++
       const at = { top: seatTop - y, height: 180, bottom: seatTop - y + 180 }
       cb?.(at)
       f?.([{ node: { scrollTo: o => move(o.top) }, scrollTop: y, top: 0, height: 844 }, at])
@@ -62,6 +63,7 @@ for (const sky of [true, false]) test((sky ? 'Skyline' : 'WebView') + ' 城市 4
   assert.ok(firstTop >= 170 && firstTop + 180 <= 844, '揭幕前整张站卡可见')
   assert.equal(seatTop - y, firstTop, '露出后不跳')
   if (!sky) {
+    assert.equal(reads,2,'一次纠偏后首次量到整卡就露出')
     // WebView 在滚到底时少了 40 CSS px 垫底，内容会整体下掉约 58px（560 宽）。
     const maxY = Math.max(limit - 40, (d.dice.floor || 0) - 844)
     assert.equal(seatTop - Math.min(maxY,y),firstTop)

@@ -4399,7 +4399,11 @@ Page({
     // 章节配音:正文段 / 台词块 / 章节卡的 voice 存为 narrationVoice(与 Cast 播音按钮 boolean item.voice 隔离);key 按章 + 块,重铺整章也认得是同一段
     const voiceOf = (b) => { const url = b && typeof b.voice === 'string' ? secureOwnMedia(b.voice.trim()) : '';
       return /^https:\/\//.test(url) ? { narrationVoice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
-    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); const blk = (this._textBlk = (this._textBlk || 0) + 1); /* proto-1208 同一个文字块拆出的段记同一个号,章节图排在整块之后 */ String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', blk, text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice, this.data.dice.on && b && b.key ? { bk: b.key } : null)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
+    const draft = this._draft;
+    this._draft = null;
+    const quick = draft && !wasOpen && !readOnly && String(chap0.id) === String(draft.chapter) && String(this.data.nextNode?.nodeId) === String(draft.seat);
+    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); const blk = (this._textBlk = (this._textBlk || 0) + 1); /* proto-1208 同一个文字块拆出的段记同一个号,章节图排在整块之后 */ const rows = quick && draft.lines.get(t);
+      (rows || String(t || '').split(/\n+/).map(x => handPara(x.trim()))).forEach((p, i) => { const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', blk, text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice, this.data.dice.on && b && b.key ? { bk: b.key } : null)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
     const condOf = (b) => (this.data.isPreview && b.when ? String(b.condLabel || '有条件才看到') : '');
     // 真实章节封面必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
     // 外观阅读面照原型 openChapter:不放在章名下,两段正文之后再插入(placeChapterCover)。
@@ -4585,7 +4589,7 @@ Page({
     this._reviewPending = false;
     audioSession.keepAwake('chapterFull', true); this._syncPrior(readOnly);   // STORY-FLOW 1211:前几章变了才下发
     this._nextGo(this.data.nextNode, nodes);
-    this.setData({
+    const view = {
       chapterFull: true,
       ...(freshOpen && this.data.dice?.floor ? { 'dice.floor': 0 } : {}),
       ...(replace ? { ...this._diceLook.floor(), 'dice.cards': diceLead.cards(this, undefined, items) } : {}),
@@ -4598,7 +4602,8 @@ Page({
         in: !!this.data.reducedMotion || !!this._sky || !!(replace && item.kind === 'stopdone') || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
-    }, () => {
+    };
+    const laid = () => {
       if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && !legHold && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
       if (!readOnly) this._enterThemeChapter();
       if (legHold) return;
@@ -4616,7 +4621,11 @@ Page({
       if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
       if (!this.data.chapterGate.show) this._maybeOpenCarolTrees();
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
-    });
+    };
+    // 预排命中时先把站卡和锚点一起送去排版。实际量到整卡后才解除章门。
+    const batch = quick && !legHold && this.data.order === 'gate';
+    this.setData(view, batch ? undefined : laid);
+    if (batch) laid();
   },
   /** 延伸阅读卡:点一下展开 / 收起。高度变了要重量一次几何(measureChapter 按 .chfull__para 对齐焦点)。 */
   toggleOptionalRead(e) {
@@ -5355,6 +5364,8 @@ Page({
         && requestSession === ((that._routeState || {}).sessionId || '') && (!requestSession || requestSession === routeState.sessionId));
       // 只有本轮在线节点能给回看绑定配置。运行进度 version 不代替配置版本。
       if (trusted) that._historyConfigPin = { key, version: config, loadEpoch };
+      // 预读 state 按本次已校验的局号匹配，不能等 _diceBoot 发完第二次请求才写。
+      if (first && that._enterOn) that._routeState = routeState;
       that._applyStoryVars(d); that._applyLook(d.look, d.diceRun); that._diceBoot(d); that._quizBoot(raw, d, { trusted }); that._probeCasebook(d.routeState); that._applyCast(d);
       that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
       // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
@@ -5391,7 +5402,8 @@ Page({
       // subpackagePrefab。那条换轨让「用玩法模板 + 主题配置做出《预制人生》」永远无法验收 ——
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
-      that.setData({
+      const early = first && that._draft && that.data.enterIn?.short && !that.data.carol;
+      const initial = {
         loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId) || d.carol === true, routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: String(d.topicDesc || '').replace(/^\s*【[^】]*】\s*/, ''), topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
@@ -5412,7 +5424,8 @@ Page({
         // 2026-09-16 截图冒烟拍到的「整屏纯黑、无任何内容与提示」就是这一类无出口态。
         // 2026-09-22 删起始页后首屏直接落卡包,first 不再切屏,保持当前 screen。
         screen: that.data.screen
-      }, () => {
+      };
+      const ready = () => {
         if (!isCurrent()) return;
         if (acceptProjection && (that._entryPlain || d.diceRun && d.diceRun.enabled)) diceEntry.flush(that, req);
         that._fbRunStart();   // r17-L22 play_start(按局号幂等,续玩不重复计)
@@ -5462,7 +5475,9 @@ Page({
         // 我的申诉 → layer=scoring:首屏落地后打开本局成绩全屏层,只开一次(L01-005)
         if (that._entryLayer && ['*', String(that._orientSessionId())].includes(that._entryLayer)) that.openScoreOverlay();
         that._entryLayer = '';
-      });
+      };
+      that.setData(initial, early ? undefined : ready);
+      if (early) ready();
     };
     const soon = first && this._diceSoonOf('nodes');
     const requestNodes = () => {

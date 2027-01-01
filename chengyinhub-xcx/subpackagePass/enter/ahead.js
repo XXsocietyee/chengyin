@@ -60,6 +60,25 @@ async function prepare(style, record, active, step, show) {
     const f = await require.async('../../pages/playrun/core/fonts.js')
     if (active()) await f.loadFonts(style.toLowerCase())
   }
+  // 只拆本章到本站的文字，玩家变量、条件和已完成站仍由游玩页按本局解释。
+  const prepareRead = async () => {
+    const [reply, state, font] = await Promise.all([data, run, require.async('../../pages/play/utils/story-font.js')])
+    const d = reply?.data, route = d?.routeState, r = state?.data, road = r?.road
+    if (!active() || !route?.sessionId || String(route.sessionId) !== String(r?.sessionId) ||
+        !r.enabled || r.phase !== 'PLAY' || !r.stat || !Array.isArray(r.zero) || r.zero.length ||
+        !road?.nodeId || road.over || route.opening || !d.diceRun?.enabled || d.carol || Number(d.mode) !== 1) return
+    const same = (a, b) => String(a) === String(b)
+    const chapter = d.chapters?.find(c => same(c.chapterId ?? c.id, road.chapterId))
+    if (!Array.isArray(chapter?.blocks) || !d.nodes?.some(n => n.done) ||
+        !d.nodes.some(n => same(n.nodeId, road.nodeId) && same(n.chapterId, road.chapterId) && !n.done && !n.locked)) return
+    const lines = new Map()
+    for (const b of chapter.blocks) {
+      if (b?.type === 'node' && same(b.nodeId, road.nodeId)) break
+      if (b?.type === 'text' && !b.optional && b.content)
+        lines.set(b.content, b.content.split(/\n+/).map(s => font.handPara(s.trim())))
+    }
+    record.draft = { lines, seat: road.nodeId, chapter: road.chapterId, version: route.version }
+  }
   const background = async () => {
     const [theme, world, story, nodes, state] = await Promise.all([
       require.async('../../pages/play/utils/theme-look.js'), require.async('../../pages/play/utils/proto-world.js'),
@@ -69,7 +88,7 @@ async function prepare(style, record, active, step, show) {
     const look = theme.normalizeLook(d?.look || { style })
     look.dice = true
     const id = state?.data?.road?.chapterId
-    const i = d?.chapters?.findIndex(c => String(c.id) === String(id)) ?? -1
+    const i = d?.chapters?.findIndex(c => String(c.chapterId ?? c.id) === String(id)) ?? -1
     const pal = d?.chapters?.[i]?.atmospherePreset
     if (theme.PALETTES.some(([k]) => k === pal)) look.palette = pal
     const bg = color(look.style, look.palette)
@@ -79,7 +98,8 @@ async function prepare(style, record, active, step, show) {
     const size = look.style === 'PAPER' ? 'calc(100% + 16px) 100%' : 'calc(100% + 64px) calc(100% + 64px)'
     return url ? bg + ' url("' + url + '") center/' + size + ' no-repeat' : bg
   }
-  await Promise.all([background().then(show).catch(() => null), fonts().catch(() => null), data.then(step), run.then(step)])
+  fonts().catch(() => null)
+  await Promise.all([background().then(show).catch(() => null), prepareRead().catch(() => null), data.then(step), run.then(step)])
 }
 
 module.exports = { prepare, color, fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }

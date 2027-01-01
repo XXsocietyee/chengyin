@@ -1962,11 +1962,11 @@ page { background: var(--cy-color-bg-page); }
 /* 2026-12-07 入口卡种类角标(原型 gameskin.js,与玩法台面抬头同一组图形 pages/playkit/style/gameskin.wxss):
    入口卡只会是 玩一玩 / 挑战 / 问答 三类(KIT_CARD_META.kind),这里只带这三枚,不整份搬。图形色 = 外观高亮色,压控件底 ≥ 3:1 */
 .kk-badge{ height:36rpx; background:var(--lk-ctl, var(--cy-color-bg-surface-strong)); }
-.kk-badge__i{ width:20rpx; height:20rpx; background:var(--lk-a, var(--cy-color-text-primary)); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; }
+.kk-badge__i{ -webkit-mask-image:var(--badge-mask); mask-image:var(--badge-mask); width:20rpx; height:20rpx; background:var(--lk-a, var(--cy-color-text-primary)); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; }
 .play--sky .kk-badge__i{ background:linear-gradient(var(--lk-a, var(--cy-color-text-primary)), var(--lk-a, var(--cy-color-text-primary))) center/92% 92% no-repeat; } /* Skyline:遮罩填色铺满 20rpx 整块,四边抗锯齿出方框 → 同 cy-icon 只填居中 92%;WebView 无 play--sky */
-.kk-badge--qa .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }
-.kk-badge--play .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); }
-.kk-badge--challenge .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
+.kk-badge--qa .kk-badge__i{ --badge-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }
+.kk-badge--play .kk-badge__i{ --badge-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); }
+.kk-badge--challenge .kk-badge__i{ --badge-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
 .chfull__kitcard-title{ font-weight:700;  font-size:var(--cy-type-body); color:var(--cy-comp-sheet-player-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chfull__kitcard-play{ flex:none; width:var(--cy-btn-h); height:var(--cy-btn-h);
   background:var(--cy-comp-sheet-player-text); }
@@ -2529,6 +2529,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage.is-back { transition: opacity .6s ease; }
 .dice-stage.is-hid { visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 /* 三颗圆钮自己靠右:左边的罗盘、进度收起来的时候也不会滑到左边去 */
+.play.look-dice:not(.play--sky) .has-cards .fx-story__compass:not(.is-big) { position:absolute; }
 .look-dice .chfull .fx-story__acts { margin-left: auto; }
 /* 掷骰的主题:宠物的进出、顶栏。数值照网页 run.css:29,64、stage.css:12、site/pet.css、site/hands.css:55-57,148,160 */
 .dice-stage.is-game { transform: translate(-4.56px, -3.8px) scale(.62); transform-origin: 100% 100%; transition: transform .35s linear; } /* ds-ok 网页 .pt.is-game,以它脚边(离右 12、离底 10)为准。真机不认原点里的 calc,会缩到左上角去,所以原点写右下角、差的这点用平移补 */
@@ -2601,8 +2602,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 0), rgba(var(--lk-bg-rgb), 1) 12px, rgba(var(--lk-bg-rgb), 0)); margin-top: var(--edge); height: 34px; }
 .chfull__edge--bottom { bottom: 0; background-image: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
 /* 阅读时只在正文列保留淡影，天气和底图不进遮罩。倒下时解除阅读面的裁剪。 */
-/* 真机只认元素第一次画出来时就有的遮罩，后加的不生效（.play--sky、.has-cards 都是后到的，不能当条件）：先放一张全实的，能淡的时候再换成渐隐那张。 */
-.chfull__stage { --mask-full: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H9V9H0Z'/%3E%3C/svg%3E"); mask-image: var(--mask-full); mask-size: 100% 100%; mask-repeat: no-repeat; }
+/* Skyline 初挂就要有遮罩。WebView 用滚动列自己的渐隐。 */
+.play--sky .chfull__stage { --mask-full: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H9V9H0Z'/%3E%3C/svg%3E"); mask-image: var(--mask-full); mask-size: 100% 100%; mask-repeat: no-repeat; }
 .chfull.ch-carol .chfull__stage { mask-image: none; }
 .chfull.is-trim .chfull__stage { mask-image: var(--read-mask, var(--mask-full)); }
 .chfull__edges .chfull__edge { left: var(--edge-inset, 0); right: var(--edge-inset, 0); opacity: var(--edge-strength, 1); }

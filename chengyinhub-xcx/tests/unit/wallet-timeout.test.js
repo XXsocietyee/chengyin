@@ -239,6 +239,10 @@ test('交接只用当前章的静态底图，慢字体不挡先画底图，城�
       assert.match(seen.at(-1),/wxfile:.*background.jpg/)
       assert.deepEqual(images.at(-1).slice(0,2),[style,'BLUE'])
     }
+    let ready = false
+    job.then(() => { ready = true })
+    await new Promise(setImmediate)
+    assert.ok(ready, '手写字没回来也该放行')
     release()
     await job
   }

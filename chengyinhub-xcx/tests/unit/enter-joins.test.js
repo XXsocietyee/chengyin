@@ -73,7 +73,7 @@ test('继续游戏：按钮在哪、这张票都带过去；手机号、入场�
 function cover(t, data, button, pic = 'a') {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] }); const keep = global.wx; t.after(() => { global.wx = keep }); global.wx = { createOffscreenCanvas: () => ({}) }
   const log = [], page = { data: Object.assign({ loading: true, order: 'enter', dice: { on: true, ready: true } }, data), setData(o) { for (const [k, v] of Object.entries(o)) if (k.startsWith('enterIn.')) (this.data.enterIn = this.data.enterIn || {})[k.slice(8)] = v; else this.data[k] = v }, selectComponent: () => null, _diceFail: () => log.push('换按钮版'), reloadPlay() { log.push('再读'); this.data.emptyTip = ''; this.data.loading = true } }
-  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic, go: button === undefined ? { x: 1, y: 2, w: 3, h: 4 } : button }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
+  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic, go: button === undefined ? { x: 1, y: 2, w: 3, h: 4 } : button }, done: () => { log.push('落地'); if (page.data.order === 'enter') page.data.order = 'dice' }, away() {} })
   return { page, log, g, go: (ms) => { for (let n = 0; n < ms; n += 50) t.mock.timers.tick(50) } }
 }
 test('短版没量到按钮，断网后露出正文里的重试，不把不能点的图一直盖在上面', t => {
@@ -229,7 +229,10 @@ test('WebView 续玩从黑底直接淡入正文，章门定位时不露票或进
   assert.equal(d.enterIn.fade, undefined)
   d.order = 'read'
   c.go(200)
-  assert.ok(d.enterIn.fade > 0 && d.enterIn.fade < 1)
+  assert.equal(d.enterIn.fade, 0)
+  assert.equal(d.enterIn.ms, 400)
+  assert.notEqual(d.enterIn.on, false, '淡完才卸')
+  assert.match(read('pages/play/index.wxml'), /transition:opacity ' \+ enterIn.ms \+ 'ms linear/)
   c.go(500)
   assert.equal(d.enterIn.on, false)
 })
@@ -257,4 +260,20 @@ test('WebView 票夹局状态只交接同一个登录代次和局号，取走即
     assert.equal(p._diceSoonOf('state'),job)
     assert.equal(p._diceSoonOf('state'),null)
   } finally { G.recordSoon=null }
+})
+
+for (const end of ['淡入','卸载','超时']) test('续玩站卡测量优先，'+end+'释放舞台', async t => {
+  const c = cover(t,{loading:false,doneCount:3,chapterParas:[{}],dice:{on:true,ready:false,seat:{see:true}}},undefined,'')
+  const d = c.page.data
+  d.order = 'gate'
+  let mounted = false
+  const stage = c.g.beforeStage().then(()=>{ mounted=true })
+  c.go(200)
+  await Promise.resolve()
+  assert.ok(!mounted)
+  if(end==='卸载') c.g.off()
+  if(end==='淡入') d.order='read'
+  c.go(end==='超时'?900:100)
+  await stage
+  if(end==='淡入') assert.equal(d.enterIn.ms,400)
 })

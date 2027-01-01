@@ -217,3 +217,36 @@ test('正文已露，分包一直不回：保留原站和按钮版重试，迟�
   assert.ok(!w.stage.c && !d.dice.lock && d.nextNode.nodeId === 9003)
   assert.equal(w.page.arrivals.length, 0)
 })
+
+test('WebView 票夹预排当章到第四站，页面首批铺好席位，不重取局状态', async t => {
+  let sessionId
+  const w = await open({ rolls:[15], look:{style:'SURVIVAL'}, body:d=>{d.routeState.sessionId=sessionId} })
+  t.after(()=>{ w.page._enter?.off(); w.close() })
+  const first = w.call('POST','/api/play/check/run/start',{topicId:1,pet:'peng'})
+  sessionId = first.data.sessionId
+  w.call('POST','/api/play/check/run/points',{topicId:1,...first.data.suggest})
+  for(const stop of [1,2,3]) {
+    w.call('GET','/dev/stop',{topicId:1,stop,kind:'image'})
+    w.done.add(stop)
+  }
+  const ask = url => new Promise(success=>w.app.sendRequest({url,method:'GET',data:{topicId:1,pet:'peng',sessionId},success}))
+  const record = { owner:'1', topicId:'1', at:Date.now(), epoch:'0', generation:'0', sessionId,
+    nodes:ask('/api/play/nodes'), state:ask(state) }
+  const ahead = require('../../../subpackagePass/enter/ahead')
+  await ahead.prepare('SURVIVAL',record,()=>true,()=>{},()=>{})
+  assert.equal(String(record.draft?.seat),'9004')
+  assert.deepEqual([...record.draft.lines.keys()],['第2章开头。','走过第3站。\n往前走。'])
+  const hits = t.mock.method(record.draft.lines,'get')
+  const note = {look:'SURVIVAL',short:true,pic:'',go:{x:1,y:2,w:3,h:4}}
+  require('../../../subpackagePass/enter/run').give(note)
+  Object.assign(w.app.globalData,{recordSoon:record,enter:{...note,since:Date.now()}})
+  const p = w.page
+  p._enterStart()
+  await w.enter()
+  await w.until(()=>p.data.order==='read'&&p.data.dice.seat?.see,'原站')
+  assert.equal(w.log.filter(v=>v==='GET '+state).length,1)
+  assert.equal(String(p.data.dice.seat.id),'9004')
+  assert.ok(hits.mock.callCount()>=2)
+  assert.ok(p.data.chapterParas.some(row=>row.text?.includes('往前走')))
+  assert.ok(!p._draft && !record.draft)
+})

@@ -82,14 +82,20 @@ test('WebView 选项换短句和完成行，已读行不动，续写吃掉空位
     '<div class="'+(n[1].class||'')+'" style="'+(n[1].style||'')+'">'+n[2].map(html).join('')+'</div>'
   const frame = async (height, first=false) => {
     const view = render(d)
-    return tab.evaluate(({pad,body,first})=>{
+    return tab.evaluate(({pad,body,first,style})=>{
+      document.querySelector(".chfull").style.cssText = style
       const box = document.querySelector('section')
       box.innerHTML = pad+'<div style="height:85vh"></div><b>已读</b>'+body
       if(first) box.scrollTop = box.scrollHeight
       return [box.scrollTop,box.querySelector('b').getBoundingClientRect().top,box.scrollHeight]
-    },{pad:html(find(view,'chfull__pad')[0]),body:height ? '<div style="height:'+height+'px"></div>' : html(find(view,'tp')[0]),first})
+    },{style:(find(view,'chfull')[0][1].style || '').replace('146rpx','75.92px'),pad:html(find(view,'chfull__pad')[0]),body:height ? '<div style="height:'+height+'px"></div>' : html(find(view,'tp')[0]),first})
   }
+  p.setData({'chrome.contentTop':86, storyCue:null})
   const before = await frame(0,true)
+  p.setData({storyCue:{kind:'notice', text:'有人应声'}})
+  assert.deepEqual(await frame(0),before,'提示出现不改第一段起点')
+  p.setData({storyCue:null})
+  assert.deepEqual(await frame(0),before)
   assert.ok(before[0]>0)
   p._storyTop = before[0]
   p.setData({netOff:true})
@@ -125,8 +131,41 @@ test('WebView 罗盘没挂时就从圆钮下沿收边，实际挂上不再压低
     await sleep(130)
     return d.dice.edge.top
   }
+  const component = p.selectComponent
+  p.selectComponent = id => id === '#diceStage' ? null : component.call(p,id)
+  p.setData({ enterIn:{short:true}, 'dice.edge':null, 'dice.floor':0 })
+  p._diceLook.view()
+  await sleep(130)
+  assert.equal(d.dice.edge,null,'没量到角宠前，保留首帧的站卡下距')
+  p.selectComponent = component
+  p.setData({'dice.floor':1500})
   const before = await measure()
+  assert.ok(find(render(d),'chfull__pad').some(n=>n[1].style?.startsWith('min-height:')))
   compass = dial
   assert.equal(await measure(),before)
   assert.ok(before>=dial.bottom)
+  compass = {...dial,height:82,bottom:top+82}
+  assert.equal(await measure(),before,'罗盘挂距离说明也不改正文上沿')
+})
+
+test('WebView 续玩已完成站从分包占位换成实字，后面站卡的起点不变', async t=>{
+  const { chromium } = require('playwright')
+  const { BASE, style } = require('../story-page/film-draw')
+  const chrome = await chromium.launch({executablePath:process.env.CHROME || undefined})
+  t.after(()=>chrome.close())
+  const tab = await chrome.newPage({viewport:{width:390,height:844}})
+  await tab.setContent('<style>'+BASE+style([])+'</style><main class="play look-dice"><section class="chfull">'+
+    '<div class="dc-echo" style="display:block"></div>'.repeat(3)+'<div id="card">第四站</div></section></main>')
+  const [first,last,full] = await tab.evaluate(()=>{
+    const y = () => document.querySelector('#card').getBoundingClientRect().top
+    const first = y()
+    const past = [...document.querySelectorAll('.dc-echo')]
+    for (const row of past) row.innerHTML='<div style="height:26.94px;margin-bottom:40px">已完成</div>'
+    const last=y()
+    past[0].firstChild.style.height='236px'
+    return [first,last,y()]
+  })
+  assert.ok(first>195)
+  assert.ok(Math.abs(first-last)<1)
+  assert.ok(full-last>200,'有回看内容的高卡仍能撑开')
 })

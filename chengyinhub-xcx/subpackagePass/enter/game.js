@@ -17,7 +17,7 @@ const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const hand = Hand.create({ stale: 600 })   // 这一页只接得到落指和挪动，接不到松手
-  let startTimer, fallback = false
+  let startTimer, resumeStage, fallback = false
   let quick = null, feel = null
   let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0, since = now(), again = false
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
@@ -34,6 +34,7 @@ function create(page, { note, done, away }) {
   function off() {
     if (dead) return
     dead = true
+    resumeStage?.()
     clearTimeout(startTimer)
     deaf()
     if (under) { under.veil(false); under = null }
@@ -154,6 +155,15 @@ function create(page, { note, done, away }) {
       if (!landed && (ready() || (!note.short || !note.go) && now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
       if (landed && shown(note.short ? RISE : 0)) {
         if (note.card && page.data.dice && page.data.dice.scene === 'passport' && !page.data.reducedMotion) { stopFade = () => {}; set({ flip: 1 }); setTimeout(over, FLIP); return }   // 票翻过去，底下就是画好的护照
+        // 续玩只剩一张静态底，让渲染层淡出，避免舞台接手时逻辑线程逐帧排队。
+        if (note.short && !note.pic && !note.card && page.data.order === 'read' && page.data.chapterParas?.length) {
+          page._firstClock?.mark('storyFade')
+          set({ fade: 0, ms: R.FADE })
+          resumeStage?.()
+          const timer = setTimeout(over, R.FADE)
+          stopFade = () => clearTimeout(timer)
+          return
+        }
         stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
       setTimeout(look, 16)
     }
@@ -220,6 +230,16 @@ function create(page, { note, done, away }) {
 
   return {
     off,
+    // 已经在铺续玩正文时，整套舞台别挤到站卡测量前。若改走其他章门，最多让一秒。
+    beforeStage() {
+      const d = page.data
+      if (dead || !note.short || note.pic || d.sky || d.order !== 'gate' || d.chapterGate?.show ||
+          !d.chapterParas?.length || !d.dice.seat?.see || !d.doneCount || resumeStage) return
+      return new Promise(resolve => {
+        const timer = setTimeout(() => resumeStage(), 1000)
+        resumeStage = () => { clearTimeout(timer); resumeStage = null; resolve() }
+      })
+    },
     /** 按了返回。true = 接住了，倒着放回交接那一格再回票夹；落地以后归掷骰那一屏 */
     back() {
       if (dead || stopFade || landed && !note.short) return false
@@ -241,4 +261,20 @@ function create(page, { note, done, away }) {
     get landed() { return landed }, get t() { return game ? game.t : kit.HAND },
   }
 }
-module.exports = { create, take: R.take, give: R.give }
+// 返场由票夹重画，口信里不再挂整屏画布和骰面。
+function start(page, app, ticketWalletUrl) {
+  const note = R.take()
+  if (!note) return
+  return create(page, {
+    note,
+    done() { page._enterOn = false; page._orderDone('enter') },
+    away(ticket) {
+      const url = ticketWalletUrl(page.data.topicId)
+      if (ticket.short) { wx.redirectTo({ url }); return }
+      R.give({ ...ticket, home: true, page: null, keep: null, cache: null })
+      app.enter = { pic: ticket.pic, tint: ticket.tint, since: Date.now() }
+      wx.redirectTo({ url: url + (page.data.topicId ? '&' : '?') + 'enterBack=1' })
+    }
+  })
+}
+module.exports = { create, start, take: R.take, give: R.give }

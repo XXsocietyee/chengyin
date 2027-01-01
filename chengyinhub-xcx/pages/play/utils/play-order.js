@@ -123,16 +123,8 @@ const methods = {
     const load = () => require('./dice-map.js').within(require.async('../../../subpackagePass/enter/game.js'), 3500).catch(() => null)
     load().then(g => g || (!this._playDisposed && load())).then(g => {
       if (this._playDisposed) return
-      const note = g?.take()
-      if (!note) return drop()
-      this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: (ticket) => {
-        const url = ticketWalletUrl(this.data.topicId)
-        if (ticket.short) { wx.redirectTo({ url }); return }   // 没演过，回票夹也不倒放
-        // 返场由票夹重画，口信里不再挂整屏画布和骰面。
-        g.give({ ...ticket, home: true, page: null, keep: null, cache: null })
-        app.enter = { pic: ticket.pic, tint: ticket.tint, since: Date.now() }
-        wx.redirectTo({ url: url + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
-      } })
+      this._enter = g?.start(this, app, ticketWalletUrl)
+      if (!this._enter) drop()
     }, drop)
   },
   onEnterTap(e) { const t = (e.touches && e.touches[0]) || {}; if (this._enter) this._enter.tap(t.clientX, t.clientY) },
@@ -201,32 +193,32 @@ const methods = {
     const ask = (last) => {
       let told = false
       const clock = this._firstClock, start = clock && Date.now()
-      const got = (r, silent) => {
+      const got = (r, why) => {
         if (told || this._playDisposed || turn !== this._spotN) return
         told = true; clearTimeout(this._spotT)
         const now = r && r.height ? r : null
-        if (clock) clock.mark(silent ? 'spotSilent' : now ? 'spotBox' : 'spotEmpty', Date.now() - start)
-        if (now && last && Math.abs(now.top - last.top) <= 0.5 && (!seat || this.data.sky || now.height === last.height && now.floor === last.floor)) {
+        if (clock) clock.mark(why || (now ? 'spotBox' : 'spotEmpty'), Date.now() - start)
+        const direct = seat && !this.data.sky && this.data.enterIn?.short && now?.floor
+        if (direct || now && last && Math.abs(now.top - last.top) <= 0.5 && (!seat || this.data.sky || now.height === last.height && now.floor === last.floor)) {
           clock?.mark('spotStable')
           // 先撤自动定位，锁住当前视口下沿，再让正文露出。
-          if (seat && !this.data.sky && this.data.enterIn?.short && now.floor)
-            this.setData({ chapterGameAnchor: '', 'dice.floor': now.floor }, () => { if (turn === this._spotN && !this._playDisposed) then(now) })
-          else then(now)
+          if (direct) this.setData({ chapterGameAnchor: '', 'dice.floor': now.floor })
+          then(now)
         }
         else if (Date.now() >= by) { clock?.mark('spotLimit'); then(null) }
         else this._spotT = setTimeout(() => ask(now), SPOT_MS)
       }
-      this._spotT = setTimeout(() => got(null, true), Math.min(wait, Math.max(0, by - Date.now())))
+      this._spotT = setTimeout(() => got(null, 'spotSilent'), Math.min(wait, Math.max(0, by - Date.now())))
       wait = SPOT_WAIT
       if (seat) {
         this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, rect: true, scrollOffset: true })
           .select('#nextSeat').boundingClientRect().exec(untilLeft(this, ([box, r]) => {
             if (told || turn !== this._spotN || this.data.order !== 'gate' || this.data.dice.seat?.id !== seat) return
-            if (!box?.height || !r?.height) return got(null)
+            if (!box?.height || !r?.height) return got(null, box?.height ? 'spotSeat' : 'spotViewport')
             const top = r.top - box.top
             if (top >= 100 && top + r.height <= box.height + 1) return got({ ...r, floor: Math.ceil((box.scrollTop || 0) + box.height) })
             box.node?.scrollTo?.({ top: Math.max(0, box.scrollTop + top - 170), animated: false })
-            got(null)
+            got(null, top < 100 ? 'spotHigh' : 'spotLow')
           }))
         return
       }

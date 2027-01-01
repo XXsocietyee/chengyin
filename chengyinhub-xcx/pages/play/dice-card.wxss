@@ -1,5 +1,7 @@
 /* 390 宽。卡的收高在 story-stop，题面回落与列表共用它的实测位置。 */
 .play.look-dice .chfull .st-line.dc-wide,.play.look-dice .chfull .chprior__w.dc-wide { margin:0; }
+/* story-stop 分包占位时，先保住完成行的 37 × 1.4 与下距 76.92，挂上后下距算在行内。 */
+.play.look-dice:not(.play--sky) .dc-echo { display:flow-root!important; min-height:128.72rpx; }
 .play .dc-mini { position:relative; width:115.38rpx; height:115.38rpx; overflow:hidden; border-radius:50%; flex:none; box-shadow:0 0 0 3.85rpx var(--lk-ink,#f4f1ea),0 11.54rpx 34.62rpx rgba(0,0,0,.6); } /* ds-ok */
 .play.look-dice .dc {
   --paper:#f3f0e8; --ink:#1a1a1a; --line:#f4f1ea; --stage:#121216; --glow:#363638; /* ds-ok */

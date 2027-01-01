@@ -226,6 +226,10 @@ function methods(req, tools) {
     if (!job || !this._enterFrom || this.data.activityId || q.topicId !== String(this.data.topicId) || String(q.owner) !== String(this._playMember()) || Date.now() - q.at > 60000) return null
     if (q.epoch != null && (q.epoch !== String(getApp()._loginEpoch || 0) ||
         name === 'state' && String(q.sessionId) !== String(this._routeState?.sessionId))) return null
+    if (name === 'state' && !this.data.sky && q.draft && q.draft.version === this._routeState?.version) {
+      this._draft = q.draft
+      q.draft = null
+    }
     q[name] = null
     return job
   },
@@ -297,7 +301,8 @@ function methods(req, tools) {
     if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
     this._diceSet({ lost: false, plain: null, wait: false })
     const host = this._dice
-    kit.diceVisit.where(this).then((w) => {
+    kit.diceVisit.where(this).then(async (w) => {
+      await this._enter?.beforeStage?.()
       if (this._dice !== host || this._playLeft || this._playDisposed) return
       this._diceFar = w === 'page'
       this.setData({ 'dice.ready': true }, () => { if (this._dice === host) this._diceStart(0) })
