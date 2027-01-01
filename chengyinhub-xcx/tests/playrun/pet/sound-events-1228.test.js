@@ -6,7 +6,7 @@ const path = require('node:path');
 const { createEnv } = require('./lib/host.js');
 const { LEG } = require('./lib/player.js');
 const { fake } = require('../sound-q/fake.js');
-const { askChoices } = require('../../../pages/play/utils/dice-pet.js');
+const { askChoices } = require('../../../pages/playrun/components/panel-items/index.js');
 const K = require('../../../subpackagePass/pet-games/_kit.js');
 const root = path.resolve(__dirname, '../../..');
 const read = file => fs.readFileSync(path.join(root, 'pages/play', file), 'utf8');

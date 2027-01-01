@@ -87,4 +87,4 @@ function book(run, thoughts, casebook) {
   b.thoughts = list(thoughts).map((t) => ({ name: t.name, desc: t.desc, done: t.done, plus: (odds.find((o) => (o.key ? o.key === t.key : o.label === t.name)) || {}).n || 0 }));
   return b.thoughts.length || b.relations.length || b.costs.length ? b : null;
 }
-module.exports = { book, photos, bag, clueRows, itemAct, nameOf };
+module.exports = { book, photos, bag, clueRows, itemAct, nameOf, ...require('./ask-choices.js') };
