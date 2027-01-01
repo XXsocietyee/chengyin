@@ -2676,3 +2676,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 断网横幅盖在滚动区顶部，站名和重试说明一起下移，保留原按钮位置。 */
 .play.look-dice.play--offline .dc-place .dc-head .dc-copy { padding-top: var(--cy-touch-min, 48px); }
+.d340f view,.d340f text,.d340f image{filter:none!important;mix-blend-mode:normal!important}
+.d340s view,.d340s text{ text-shadow:none!important }
+.d340m .chfull__stage,.d340m .chfull__scroll{-webkit-mask-image:none!important;mask-image:none!important}
+.d340m .look-tex,.d340m .look-tint{display:none!important}

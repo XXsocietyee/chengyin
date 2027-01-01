@@ -320,6 +320,20 @@ function methods(deps) {
       this._themeLoading = loading;
       return loading;
     },
+    chooseD340() {
+      const d = this.data;
+      if (this.renderer !== 'webview' || d.dice?.look !== 'survival' || !d.dice.on || d.carol ||
+          !['develop', 'trial'].includes(wx.getAccountInfoSync?.()?.miniProgram?.envVersion)) return;
+      const itemList = ['A 天气与底图', 'B 只撤天气', 'C 只撤底图', 'D 滤镜混合与字影', 'E 只撤字影', 'F 边缘遮罩与渐变'];
+      wx.showActionSheet({ itemList, success: ({ tapIndex: i }) => {
+        if (this._playDisposed) return;
+        const cls = ['', '', '', 'pf-off-blur d340f d340s', 'd340s', 'd340m'][i];
+        this.setData({ d340: { air: i === 0 || i === 1, bg: i === 0 || i === 2, cls } }, () => {
+          console.info('[D340]', itemList[i], d.wfxKind, d.wfxDots?.length);
+          wx.showToast({ title: itemList[i], icon: 'none', duration: 900 });
+        });
+      } });
+    },
     openThemeBackpack() {
       if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
       const tabs = tabsForPage(this);
