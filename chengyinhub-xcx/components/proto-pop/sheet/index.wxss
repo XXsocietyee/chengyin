@@ -107,3 +107,13 @@
 /* Skyline 彩虹边 */
 .shw.is-sky{position:var(--shw-pos,fixed)}
 .is-sky .sh--stardust::after { display: none; }
+
+/* Q330 一次只改一个属性。抓手仍独立走原入场。 */
+.q1 .sh--survival { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.q2 .sh.is-ready > .sh__b { filter: none !important; }
+.q3 .sh__in { transform: none; }
+.q4 .sh__in { opacity: 1; }
+.q5 .sh.is-ready > .sh__b { opacity: 1 !important; }
+.shw.q6 { transition: none; }
+.q7 .sh--survival::before { background-image: none; }
+.q14 .sh--survival > .sh__b { z-index: auto; }

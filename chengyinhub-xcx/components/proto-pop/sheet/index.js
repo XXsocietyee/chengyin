@@ -3,7 +3,7 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../../utils/motion-scale.js');
 const { tearUrl, sheetUrl, isDice, lookKind, lookPal } = require('../deckle.js');
-const { pressOrigin, openCmd, closeCmd, queryOwner, pressOriginBehavior } = require('../origin.js');
+const { hostPage, pressOrigin, openCmd, closeCmd, queryOwner, pressOriginBehavior } = require('../origin.js');
 
 /* 圆角两套:data-rad 给 clip-path,单位是布局 px(与 getBoundingClientRect 一致)。
  * 画出来的 --sh-rad 是 rpx(px×750/390):星尘 / 末世 34→65,城市 22→42,纸本 0(平的毛边纸)。 */
@@ -44,6 +44,12 @@ Component({
   },
   methods: {
     noop() {},
+    bagTick(e) {
+      if (!this._q || !this._opened) return;
+      const key = e.target?.dataset?.tick;
+      if (key && key === e.currentTarget.dataset.tick) this._q?.mark(key, e.detail?.propertyName || '', e.timeStamp);
+      if (e.at) this._q?.mark('shm-in', '', e.at);
+    },
     _open() {
       if (this._opened) return;
       this._opened = true;
@@ -51,10 +57,12 @@ Component({
       const seq = this._seq;
       const kind = lookKind(this.data.look);
       const mat = this.data.neutral ? 'base' : kind;
-      this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[mat], _radRpx: RADIUS_RPX[mat], _ms: motionScale(), _on: false, _ready: false, _cmd: '' }, () => {
+      const q = this._q = mat === 'survival' && this.data.maskId === 'bagMask' ? hostPage(this)?._qBag : null;
+      this.setData({ _lab: q ? 'q' + q.n : '', _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[mat], _radRpx: RADIUS_RPX[mat], _ms: motionScale(), _on: false, _ready: false, _cmd: '' }, () => {
         this._origin((from) => {
           if (seq !== this._seq) return;
           const cmd = openCmd(seq, from);
+          if (q) q.mark('ready', from && isDice(this.data.look) ? 'flat' : 'open');
           this.setData({ _on: true, _ready: true, _cmd: from && mat === kind && isDice(this.data.look) ? cmd.replace('open', 'flat') : cmd });
           if (mat === 'paper') this._deckle(seq);
         });

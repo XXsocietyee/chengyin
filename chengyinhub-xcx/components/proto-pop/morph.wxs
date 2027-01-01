@@ -263,10 +263,14 @@ function shClip(inst, closing, k, c) {
   inst.requestAnimationFrame(function () { shTick(inst); });
 }
 
-function flatTick(inst, m) {
+function flatTick(inst, m, owner) {
   if (!m.live) return;
-  if (vt(m) - m.t0 >= 120) { m.live = false; inst.addClass('shm-in'); }
-  else inst.requestAnimationFrame(function () { flatTick(inst, m); });
+  if (vt(m) - m.t0 >= m.delay) {
+    m.live = false;
+    inst.addClass('shm-in');
+    if (inst.getDataset().lab) owner.callMethod('bagTick', { at: now() });
+  }
+  else inst.requestAnimationFrame(function () { flatTick(inst, m, owner); });
 }
 
 /* change:cmd 挂在底部卡 .sh 上 */
@@ -277,8 +281,8 @@ function sheetCmd(nv, ov, owner, inst) {
   var ds = inst.getDataset() || {};
   var rm = truthy(ds.rm);
   if (c.op === 'flat') { /* 掷骰 */
-    st.flat = st.m = { live: true, t0: rm ? -99999 : now(), sc: scaleOf(inst) };
-    flatTick(inst, st.m);
+    st.flat = st.m = { live: true, t0: rm ? -99999 : now(), delay: ds.lab === 'q12' ? 620 : 120, sc: scaleOf(inst) };
+    flatTick(inst, st.m, owner);
   } else if (c.op === 'open') {
     st.from = null; st.ty = null; st.clip = '';
     if (rm) { inst.addClass('shm-in'); shPaint(inst, st); return; }

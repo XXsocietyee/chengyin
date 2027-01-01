@@ -133,7 +133,7 @@ const acts = clickMixin(() => require.async('../../playkit/utils/theme-backpack-
 const ops = clickMixin(() => require.async('../../../subpackagePass/play/utils/theme-backpack-ops.js'), [
   '_showGains', '_applyZeroHpView', '_startZeroHpTimer', '_tickZeroHpClock',
   'syncZeroHpState', 'syncZeroHpSteps', 'openZeroHpWeRunSettings', '_applyThemeView', '_syncPolledThoughts',
-  'refreshThemeBackpack', 'openThemeBackpack', 'addPickupSurprise', 'openThemeGameplay',
+  'refreshThemeBackpack', 'openThemeBackpack', 'chooseBagLab', 'addPickupSurprise', 'openThemeGameplay',
   '_applyThemeTeamView', 'toggleReadingBig', 'issueThemeCollectible', 'changeThemeBackpackTab',
   '_themeCommand', '_themeChapterCommand', '_themePersonalCommand',
   'onThemeItemArtError', '_readThemeGameplayReceipt', '_themeGameplayCommand',

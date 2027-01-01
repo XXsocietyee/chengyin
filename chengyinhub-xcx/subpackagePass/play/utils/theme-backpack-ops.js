@@ -190,6 +190,7 @@ function methods(deps) {
           JSON.stringify(previous) === JSON.stringify(viewPatch.themeBag)) delete viewPatch.themeBag;
       if (dice && JSON.stringify(this.data.themePlanAcceptKeys) === JSON.stringify(acceptKeys)) delete viewPatch.themePlanAcceptKeys;
       if (dice && this.data.themeBagError === viewPatch.themeBagError) delete viewPatch.themeBagError;
+      if (this.data.themeBackpackOpen) this._qBag?.mark('view', Object.keys(viewPatch).join(','));
       if (Object.keys(viewPatch).length) this.setData(viewPatch);
       if (!viewPatch.themeBag && this._moments) this._resumeStoryMoments();
       if (this._itemListener) {
@@ -238,7 +239,7 @@ function methods(deps) {
       };
       return Promise.resolve(this._syncThoughts([])).then((value) => { settled = true; release(); return value; }, (error) => { settled = true; release(); throw error; });
     },
-    refreshThemeBackpack() {
+    refreshThemeBackpack(probe) {
       const later = this._themeWait ? 2 : 0; this._themeWait = false;
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
       if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
@@ -269,7 +270,9 @@ function methods(deps) {
       const prior = reads.get(key), fresh = prior && prior.turn !== this._bagTurn;
       this._themeLate = !fresh && !!later;
       const read = req('/api/play/theme/state', 'GET', params, null, true, fresh ? 'new' : later);
-      const loading = (bag ? read.catch(() => ({ netFail: true })) : read).then(res => {
+      const pending = bag ? read.catch(() => ({ netFail: true })) : read;
+      const q = probe && probe === this._qBag ? probe : null;
+      const loading = (q ? q.reply(10, pending) : pending).then(res => {
         if (epoch !== (this._themeEpoch || 0) || this._themeLoading !== loading || dice !== !!(this.data.dice && this.data.dice.on && !this.data.carol)) return false;
         if (!bag && (this._bagRun || needsInventory(this))) {
           bag = inventory(this);
@@ -320,13 +323,15 @@ function methods(deps) {
       this._themeLoading = loading;
       return loading;
     },
+    chooseBagLab: require('./bag-lab.js').choose,
     openThemeBackpack() {
-      if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
+      const q = this._qBag = require('./bag-lab.js').open(this);
+      if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(q); }
       const tabs = tabsForPage(this);
       const openCast = tabs.some((t) => t.key === 'cast') && Number(this.data.castUnread) > 0;
       const tab = openCast ? 'cast' : (this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items');
       this.setData({ themeBagTabs: tabs, themeBackpackOpen: true, themeBackpackTab: tab, themeBagError: '' });
-      return this.refreshThemeBackpack();
+      return this.refreshThemeBackpack(q);
     },
     addPickupSurprise(item, opts) {
       const o = opts || {};
