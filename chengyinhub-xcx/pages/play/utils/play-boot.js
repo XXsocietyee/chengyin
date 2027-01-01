@@ -73,6 +73,7 @@ function wrapParaLimit(page) {
         }, 2000);
       }
     } : cb);
+    page._qPatch?.(patch, chapter, done);
     position(page, patch, chapter !== page.data.chapter?.id || done !== page.data.doneCount);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
@@ -87,28 +88,36 @@ function position(p, patch = {}, moved) {
   const a = p._readPoint, id = d.chapter?.id, run = p._routeState?.sessionId;
   const held = !!(p._themeHidden || d.dice?.lock || d.dice?.veil || d.diceReview || !noOverlayOpen(p));
   const changed = held !== !!p._readCovered;
+  if (changed) p._q332?.('cover', held);
   p._readCovered = held;
   // 进退题由题壳对位。换章、跳转和新进度也有自己的落点。
   if (moved || !d.chapterFull || p._quizNow || p._quizPlace || d.quiz?.returning || (d.playKit?.quiz && d.playKit.show) || patch.chapterGameAnchor ||
       a && (a.id !== id || a.run !== run || a.done !== d.doneCount || a.touch !== p._storyTouchAt)) {
+    if (a) p._qReason?.(a, patch, moved);
     p._readPoint = null;
     return;
   }
-  if (!a && !(p._storyTop > 0)) return;
+  if (!a && !(p._storyTop > 0)) {
+    p._qSkip?.(patch, changed, held);
+    return;
+  }
   const layout = patch.chapterParas || patch.chapterPrior || 'netOff' in patch || 'runState' in patch || 'routeCopy' in patch;
   if (held ? !changed : !layout && !(changed && a)) return;
   const mark = p._readPoint = { id, run, done: d.doneCount, touch: p._storyTouchAt, top: a ? a.top : p._storyTop };
+  p._q332?.('mark', held, a?.top);
   clearTimeout(p._readTimer);
   if (held) return;
   // 第一次测量可能早于原生归零。复量只补偏差，手碰过正文就让开。
   const valid = () => p._readPoint === mark && !p._storyTouching && p._storyTouchAt === mark.touch && p._routeState?.sessionId === run;
   function check(n) {
     if (p._readPoint !== mark) return;
-    if (!valid() || !n) { p._readPoint = null; return; }
+    if (!valid() || !n) { p._qEnd?.(mark); p._readPoint = null; return; }
     p._readTimer = setTimeout(() => check(n - 1), 90);
     const q = p.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true });
     measure(p, q, ([box]) => {
+      p._q332?.('measure', box?.scrollTop, box?.height, n);
       if (valid() && box?.height && box.node?.scrollTo && Math.abs(box.scrollTop - mark.top) > 1) {
+        p._q332?.('scrollTo', 'restore', mark.top, false);
         box.node.scrollTo({ top: mark.top, animated: false });
       }
     });
@@ -172,6 +181,7 @@ function loadProbe(page) {
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
   page._playLeft = true;
+  if (page._readPoint) page._q332?.('drop', 'left');
   page._readPoint = null; clearTimeout(page._readTimer);
   if (page._playReplies) page._playReplies.jobs = null;
   clearTimeout(page._leaveAgainT);

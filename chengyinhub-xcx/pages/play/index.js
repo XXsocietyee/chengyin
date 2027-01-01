@@ -2151,6 +2151,7 @@ Page({
       lines.push({ id: 'p' + i, text: t.text, hand: t.hand, in: false, dir: 'up', d: 0 });
     });
     if (at >= paras.length && v.chapCover) lines.push({ id: 'img', img: v.chapCover, in: false, dir: 'up', d: 0 });
+    this._q332?.('reset', 'chapStory');
     this._storyTop = 0;
     audioSession.keepAwake('chapStory', true);
     this.setData({ chapStory: { show: true, open: false, title: v.chapName || '', lines, thoughtKeys,
@@ -2222,7 +2223,9 @@ Page({
 
   /** 滚动中不显形 —— tesseract 的手感就是「滑得快时屏幕上没有字」。
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
+  qFade(e) { this._qFade?.(e); },
   onStoryScroll(e) {
+    this._q332?.('onStoryScroll', e.detail.scrollTop, e.detail.scrollHeight);
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
     playBoot.onScroll(this, e);
     this._paperNote(e);
@@ -2837,7 +2840,7 @@ Page({
     const top = Math.max(0, Math.round((e && e.top) || 0));
     this._heroScrollTop = top;
     const node = this._heroScrollNode;
-    if (node && node.scrollTo) { node.scrollTo({ top: top, animated: false }); return; }
+    if (node && node.scrollTo) { this._q332?.('scrollTo','hero',top); node.scrollTo({ top: top, animated: false }); return; }
     if (this._heroScrollQuery) return;
     this._heroScrollQuery = true;
     wx.createSelectorQuery().in(this).select('.fx-hero__body').node().exec((res) => {
@@ -2846,6 +2849,7 @@ Page({
       const next = res && res[0] && res[0].node;
       if (!next || !next.scrollTo) return;
       this._heroScrollNode = next;
+      this._q332?.('scrollTo','hero',this._heroScrollTop || 0);
       next.scrollTo({ top: this._heroScrollTop || 0, animated: false });
     });
   },
@@ -4593,7 +4597,7 @@ Page({
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     }, () => {
-      if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && !legHold && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
+      if (!wasOpen) { this._q332?.('reset', 'open'); this._storyTop = 0; } if (wasOpen && chapterChanged && !legHold && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
       if (!readOnly) this._enterThemeChapter();
       if (legHold) return;
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
@@ -9104,7 +9108,9 @@ Page({
       const atBottom = stuck || box.scrollTop + box.height >= box.scrollHeight - 48;
       if (atBottom && endReady) { this.continueChapterStory(); return; }
       if (atBottom || !box.node || typeof box.node.scrollTo !== 'function') return;
-      box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
+      const top = box.scrollTop + Math.round(box.height * 0.7);
+      this._q332?.('scrollTo','tap',top);
+      box.node.scrollTo({ top, animated: !this.data.reducedMotion });
     });
   },
   onStoryDone() { if (this._diceTail()) return; if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },

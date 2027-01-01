@@ -377,7 +377,9 @@ const methods = {
       const box = res && res[0]
       const el = res && res[1]
       if (!box || !el || !box.node || typeof box.node.scrollTo !== 'function') { fallback(); return }
-      box.node.scrollTo({ top: landTop(box, el, (this.data.chrome || {}).contentTop), animated: false })
+      const top = landTop(box, el, (this.data.chrome || {}).contentTop)
+      this._q332?.('scrollTo','land',top)
+      box.node.scrollTo({ top, animated: false })
       if (landed) landed()
     })
   },

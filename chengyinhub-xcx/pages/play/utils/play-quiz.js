@@ -995,6 +995,7 @@ function methods(req) {
     this._quizDrop()
     if (!ready && q?.folded && !q.done && from?.id === q.nodeId && (from.top > 2 || from.y != null) && this.data.chapterFull && this.data.chapter?.id === from.chapter) {
       // closePlayKit 可能紧接着重铺正文，不能再拿锁滚动时的偏移覆盖读点。
+      this._q332?.('reset','quiz',from.top)
       this._storyTop = from.top
       this._quizStay(from.top, from)
     }

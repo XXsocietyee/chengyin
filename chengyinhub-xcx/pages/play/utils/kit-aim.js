@@ -86,7 +86,11 @@ function liftAction(page, anchor, t0) {
       const top0 = box.top || 0;
       const plan = liftPlan({ bottom: blk.bottom - top0, padBottom: sky ? padBottom(rpx) : parseFloat(blk.paddingBottom) || 0 },
         anc ? anc.top - top0 : 0, box.height, FADE_RPX * rpx);
-      if (plan.by > 0) box.node.scrollTo({ top: box.scrollTop + Math.round(plan.by), animated: !page.data.reducedMotion });
+      if (plan.by > 0) {
+        const top = box.scrollTop + Math.round(plan.by);
+        page._q332?.('scrollTo','kit',top);
+        box.node.scrollTo({ top, animated: !page.data.reducedMotion });
+      }
       const fit = fitHeight(body && body.height, plan.rest);
       if (fit && (page.data.kitFitId !== id || page.data.kitFitPx !== fit)) page.setData({ kitFitId: id, kitFitPx: fit });
     });

@@ -170,7 +170,10 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       // 列表在量完后可能已卸载。停止惯性滚动失败也要继续开题，否则还没装上绘制超时就锁住了正文。
       try {
-        if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })
+        if (far || !soft) {
+          this._q332?.('scrollTo', 'quiz', far ? to : box.scrollTop, !!soft && !this.data.reducedMotion)
+          node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })
+        }
       } catch (_) { end(false); return }
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
@@ -284,6 +287,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (keep) {
       // 在原本的退场时间里归位。揭幕后不再追着站卡写滚动位置。
       this._quizOrigin = null
+      this._q332?.('reset','quiz',from.top)
       this._storyTop = from.top
       q.placing = true
       this._quizStay(from.top, from, q)

@@ -25,6 +25,7 @@ function readEdges(job) { return r => job.read?.(r); }
 function readPet(job, r) { return p => job.put?.(r || [], p || []); }
 
 function createLook({ world, page }) {
+  require('./q332.js').attach(page);
   // 正文只挂一层 story-air，Skyline 也用渐隐节点收边，不需要另一层的云带裁图。
   const air = createAir({ world, page, bank: AIR });
   const back = createBackdrop({ world, page, ground, then: air.sync, bank: BACK });
