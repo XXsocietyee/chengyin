@@ -123,14 +123,15 @@ const methods = {
     const load = () => require('./dice-map.js').within(require.async('../../../subpackagePass/enter/game.js'), 3500).catch(() => null)
     load().then(g => g || (!this._playDisposed && load())).then(g => {
       if (this._playDisposed) return
-      const note = g && g.take()
-      if (!note) { drop(); return }
+      const note = g?.take()
+      if (!note) return drop()
       this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: (ticket) => {
-        if (ticket.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放
+        const url = ticketWalletUrl(this.data.topicId)
+        if (ticket.short) { wx.redirectTo({ url }); return }   // 没演过，回票夹也不倒放
         // 返场由票夹重画，口信里不再挂整屏画布和骰面。
-        g.give(Object.assign({}, ticket, { home: true, page: null, keep: null, cache: null }))
+        g.give({ ...ticket, home: true, page: null, keep: null, cache: null })
         app.enter = { pic: ticket.pic, tint: ticket.tint, since: Date.now() }
-        wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
+        wx.redirectTo({ url: url + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
       } })
     }, drop)
   },

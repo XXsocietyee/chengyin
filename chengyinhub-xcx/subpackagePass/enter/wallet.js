@@ -1,7 +1,7 @@
 'use strict'
 // 进场在票夹页的接线，四套共用。signup/index.js 只在当前这张票开了掷骰时才取这份；没开的、圣诞颂歌走不到这里。
 // 停着时把整屏和这一套的前半备好，画布一直藏在屏外；点了「开始游戏」才换上来演。票夹自己的界面不碰。
-// 点了还没备好（新装的手机第一次点，分包和图还在路上）：票马上浮起来等，按钮上一根条照到了几样走（signup/index.js 的 _enterLift）；票的分包和图到了就往下一沉，从原处接着飞；骰子和故事页那两个大分包飞的时候接着取，还没到就停在这一套自己会动的画面上（run.js 的 STAY）。一直没到：票飞回来，按钮写「再试一次」。减弱动态、画不了、等太久：把票夹此刻画成一张图，盖着换页，游戏页开好了再淡掉（short）。哪条路都不露黑。
+// 点了还没备好（新装的手机第一次点，分包和图还在路上）：票马上浮起来等，按钮上一根条照到了几样走（signup/index.js 的 _enterLift）；票的分包和图到了就往下一沉，从原处接着飞；骰子和故事页那两个大分包飞的时候接着取，还没到就停在这一套自己会动的画面上（run.js 的 STAY）。一直没到：票飞回来，按钮写「再试一次」。减弱动态、画不了、等太久：把票夹此刻画成一张图，盖着换页，游戏页开好了再淡掉（short）。WebView 续玩淡到容器底色，交页后不重放票面。
 const R = require('./run.js')
 const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
@@ -62,9 +62,15 @@ function create(page) {
     wait = null
     if (!keep && !page._unloaded) page._enterDrop()
   }
-  /** 票夹是 WebView，故事页是 Skyline：微信不会自己先把 Skyline 开起来，不提前叫，换过去要现开，那段是黑的。去过一次再回来就没了，要重新叫 */
+  // 票夹自己的 renderer 不能代表游玩页。优先用本进程实测，冷开按游玩页的平台区间。
+  function darkResume(t) {
+    if (!t?.wSoft || t.wGo !== '继续游戏' || t.kind === 'activity') return false
+    const last = getApp()._playRenderer
+    if (last === 'skyline' || last === 'webview') return last === 'webview'
+    return ['android', 'ohos', 'harmonyos'].includes(wx.getDeviceInfo?.()?.platform)
+  }
   function ahead() {
-    if (sky || typeof wx.preloadSkylineView !== 'function') return
+    if (sky || typeof wx.preloadSkylineView !== 'function' || darkResume(item())) return
     sky = true
     try { wx.preloadSkylineView({ fail() {} }) } catch (e) { /* 老版本没有，照旧 */ }
   }
@@ -397,18 +403,21 @@ function create(page) {
       try { return await Promise.race([job, limit]) } finally { clearTimeout(timer) }
     }
     try {
-      const [cv, go] = await bounded(Promise.all([still(() => left() || w !== wait || !valid(w.key)), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
+      const dark = darkResume(t)
+      // 多张票仍为护照返场保留两侧边图，单张续玩连画布也不建。
+      const frame = dark && page.data.ticketList.length === 1 ? null : still(() => left() || w !== wait || !valid(w.key))
+      const [cv, go] = await bounded(Promise.all([frame, query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
       if (left() || w !== wait) return
       if (!valid(w.key)) { quit(); return }
-      const [pic, near] = await bounded(Promise.all([save(cv, 'jpg'), beside(cv)]))
+      const [pic, near] = await bounded(Promise.all([dark ? '' : save(cv, 'jpg'), beside(cv)]))
       if (left() || w !== wait) return
       if (!valid(w.key)) { quit(); return }
-      if (!pic) throw new Error('票夹没存下')
-      const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: cardOf() }
+      if (!dark && !pic) throw new Error('票夹没存下')
+      const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: dark ? '' : tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: dark ? null : cardOf() }
       quit()
       covering = w.key
-      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
-      setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
+      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: dark ? null : note.go, enterFar: false })
+      if (!dark) setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
       // 跑代码只是顺手的：跑不完也带着盖着的图换页，不撤图照平常开页（那是「加载中」和黑屏）
       await bounded(Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])).catch(() => {})
       if (!left() && covering === w.key) leave(url, note, uncover, near, w.key)

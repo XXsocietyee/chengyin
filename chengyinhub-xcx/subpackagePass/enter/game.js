@@ -119,7 +119,7 @@ function create(page, { note, done, away }) {
     }
     const open = (q) => !!(q && q.show)
     if (d.order === 'enter') return false
-    return d.order !== 'gate' || open(d.chapterGate) || !!(d.chapterParas || []).length
+    return d.order !== 'gate' || open(d.chapterGate) || (!note.short || !!note.pic) && !!d.chapterParas?.length
   }
   /** 掷骰那一屏的宠物现在是哪张图、第几格。它还没画出来就没有 */
   function live() {
@@ -145,7 +145,7 @@ function create(page, { note, done, away }) {
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
     if (under) { under.veil(false); bare = 2 }
-    set(note.short ? { pic: note.pic, cv: false } : { pic: note.pic, cv: false })
+    set({ pic: note.pic, cv: false })
     canvas = null
     const look = () => {
       if (dead) return
@@ -203,9 +203,14 @@ function create(page, { note, done, away }) {
     }) })
   }
   if (note.short && note.card) { set({ card: note.card }); setTimeout(() => set({ push: 1 }), 80) }   // 票在原处慢慢往前推
-  if (note.short) set({ bar: note.go || null, far: false })   // 盖着票夹的按钮上条来回走
+  // 黑底交接不闪出票夹按钮，慢网才显示进度，保留原按钮位置供重试。
+  if (note.short && note.pic) set({ bar: note.go || null, far: false })
   const swing = (far) => { if (dead) return; set({ far }); setTimeout(() => swing(!far), 1100) }
-  if (note.short && note.go) setTimeout(() => swing(true), 32)
+  if (note.short && note.go) setTimeout(() => {
+    if (dead || !note.pic && landed) return
+    if (!note.pic) set({ bar: note.go })
+    swing(true)
+  }, note.pic ? 32 : 1100)
   if (note.short) plain()
   else {
     // 素材解码或前两帧一直没回调，沿用交接图等落地，不能停在三个点。

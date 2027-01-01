@@ -70,10 +70,10 @@ test('继续游戏：按钮在哪、这张票都带过去；手机号、入场�
 
 /* ---------- 故事页那半 ---------- */
 /** 盖着图等的那一条路（画布那条路等的是同一个 ready、more）。钟是假的 */
-function cover(t, data, button) {
+function cover(t, data, button, pic = 'a') {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] }); const keep = global.wx; t.after(() => { global.wx = keep }); global.wx = { createOffscreenCanvas: () => ({}) }
   const log = [], page = { data: Object.assign({ loading: true, order: 'enter', dice: { on: true, ready: true } }, data), setData(o) { for (const [k, v] of Object.entries(o)) if (k.startsWith('enterIn.')) (this.data.enterIn = this.data.enterIn || {})[k.slice(8)] = v; else this.data[k] = v }, selectComponent: () => null, _diceFail: () => log.push('换按钮版'), reloadPlay() { log.push('再读'); this.data.emptyTip = ''; this.data.loading = true } }
-  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic: 'a', go: button === undefined ? { x: 1, y: 2, w: 3, h: 4 } : button }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
+  const g = load(path.join(E, 'game.js'), { './stuff.js': {}, './land.js': {}, './page-shot.js': { MOST: 1365 } }).create(page, { note: { look: 'PAPER', short: true, pic, go: button === undefined ? { x: 1, y: 2, w: 3, h: 4 } : button }, done: () => { log.push('落地'); page.data.order = 'dice' }, away() {} })
   return { page, log, g, go: (ms) => { for (let n = 0; n < ms; n += 50) t.mock.timers.tick(50) } }
 }
 test('短版没量到按钮，断网后露出正文里的重试，不把不能点的图一直盖在上面', t => {
@@ -218,4 +218,28 @@ test('停在走完的票上就先读；故事页拿那一份，不再问；换�
   const m = require(path.join(X, 'pages/play/utils/dice-run.js')).methods(() => {}, {}), p = { ...m, _enterFrom: true, _playMember: () => '7', data: { topicId: 4 } }, job = Promise.resolve(1), put = (o) => { G.recordSoon = { topicId: '4', owner: '7', at: Date.now(), nodes: job, ...o } }
   try { put(); assert.equal(p._diceSoonOf('nodes'), job); assert.equal(p._diceSoonOf('nodes'), null); for (const o of [{ owner: '8' }, { topicId: '5' }, { at: Date.now() - 61000 }]) { put(o); assert.equal(p._diceSoonOf('nodes'), null) } put(); p._enterFrom = false; assert.equal(p._diceSoonOf('nodes'), null) } finally { G.recordSoon = null }
   assert.match(read('pages/play/index.js'), /const soon = first && this\._diceSoonOf\('nodes'\)/); assert.match(read('subpackageMember/signup/index.js'), /this\._enter\.peek\(\)/)
+})
+
+test('WebView 续玩从黑底直接淡入正文，章门定位时不露票或进度条', t => {
+  const c = cover(t, { loading: false, chapterParas: [{}] }, undefined, '')
+  const d = c.page.data
+  d.order = 'gate'
+  c.go(300)
+  assert.ok(!d.enterIn.pic && !d.enterIn.card && !d.enterIn.bar)
+  assert.equal(d.enterIn.fade, undefined)
+  d.order = 'read'
+  c.go(200)
+  assert.ok(d.enterIn.fade > 0 && d.enterIn.fade < 1)
+  c.go(500)
+  assert.equal(d.enterIn.on, false)
+})
+
+test('WebView 续玩等待过久仍能看见重试，按键会重新读取', t => {
+  const c = cover(t, {}, undefined, '')
+  c.go(8300)
+  assert.equal(c.page.data.enterIn.again, true)
+  assert.ok(c.page.data.enterIn.bar)
+  c.g.tap(2, 3)
+  assert.deepEqual(c.log, ['再读'])
+  c.g.off()
 })

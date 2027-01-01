@@ -39,7 +39,7 @@ function setup(t, block) {
   const wallet = run('./wallet.js', key => mocks[key] || load(key)).create(page)
   const tick = async ms => { t.mock.timers.tick(ms); await new Promise(setImmediate) }
   const go = async () => { wallet.go('play', () => calls.push('plain')); await tick(0) }
-  return { app, page, wallet, calls, tick, go, release: () => resume() }
+  return { app, page, wx, wallet, calls, tick, go, release: () => resume() }
 }
 
 test('正文包上次一直没回话：点重试发起新请求，不等旧回调；旧回调不能再开一次', async t => {
@@ -112,3 +112,52 @@ for (const stage of ['jpg', 'png', 'warm']) {
     })
   }
 }
+
+for (const [platform, renderer, label, dark] of [
+  ['android', '', '继续游戏', true], ['ohos', '', '继续游戏', true],
+  ['android', 'webview', '继续游戏', true], ['ios', 'skyline', '继续游戏', false],
+  ['android', 'skyline', '继续游戏', false], ['android', 'webview', '查看记录', false],
+  ['android', 'webview', '开始游戏', false],
+]) test([platform, renderer || '冷开', label, dark ? '淡黑交接' : '原票交接'].join(' '), async t => {
+  const { app, page, wx, calls, tick, go } = setup(t)
+  const run = load('./run.js')
+  app._playRenderer = renderer
+  wx.getDeviceInfo = () => ({ platform })
+  page.data.ticketList[0].wGo = label
+  await go()
+  assert.ok(page.data.enterCut && page.data.enterDim)
+  assert.equal(!!page.data.enterPic, !dark)
+  await tick(399)
+  assert.deepEqual(calls, [])
+  await tick(21)
+  assert.deepEqual(calls, ['redirect'])
+  const note = run.take()
+  assert.equal(!!app.globalData.enter.pic, !dark)
+  assert.equal(!!note.pic, !dark)
+  if (dark) assert.ok(!note.card && !note.tint)
+  assert.equal(app.globalData.enterTicket.row.id, 31)
+})
+
+test('续玩淡黑中换账号，不跳转，不留黑罩', async t => {
+  const { app, page, calls, tick, go } = setup(t)
+  app._playRenderer = 'webview'
+  await go()
+  app.getUserID = () => '8'
+  await tick(420)
+  assert.deepEqual(calls, [])
+  assert.ok(!page.data.enterDim && !app.globalData.enterTicket)
+})
+
+test('单张续玩不依赖票面截图，换页失败撤黑罩并清交接', async t => {
+  const { app, page, wx, calls, tick, go } = setup(t)
+  app._playRenderer = 'webview'
+  page.data.ticketList.length = 1
+  wx.createOffscreenCanvas = () => calls.push('canvas')
+  wx.canvasToTempFilePath = () => calls.push('file')
+  wx.redirectTo = o => { calls.push('redirect'); o.fail() }
+  await go()
+  await tick(420)
+  assert.deepEqual(calls, ['redirect'])
+  assert.ok(!page.data.enterDim && !app.globalData.enter && !app.globalData.enterTicket)
+  assert.equal(load('./run.js').take(), null)
+})

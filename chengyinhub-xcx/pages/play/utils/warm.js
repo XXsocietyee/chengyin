@@ -22,6 +22,7 @@ module.exports = [
   () => require('./chapter-dissolve.js'),
   () => require('../../../utils/native-back-guard.js'),
   () => require('../../../utils/play-shake.js'),
+  () => require('../../../utils/play-reading.js'),
   () => require('./nodes-failure.js'),
   () => require('../../../utils/discover-nav.js'),
   () => require('../../../utils/location/bg-tracker.js'),
