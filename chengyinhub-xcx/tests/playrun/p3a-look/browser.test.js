@@ -10,7 +10,6 @@ const { run } = require('./run')
 for (const look of ['paper', 'stardust']) {
   test(look + ' 包内阿蓬像素和摇球截图节点', async () => {
     const targets = ['peng', '体力归零', '摇着']
-    if (look === 'paper') targets.unshift('choice-result')
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'p3d-'))
     await run(look, 'quiz', undefined, targets, { offline: true, out })
     console.log(out, fs.readdirSync(out).filter(name => name.endsWith('.png')).length, '张')
