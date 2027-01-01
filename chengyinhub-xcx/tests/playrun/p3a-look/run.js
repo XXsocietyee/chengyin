@@ -5,15 +5,10 @@ const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const { buildPage } = require('../../../scripts/dice-shot/page')
 const X = path.resolve(__dirname, '../../..')
-const [, , look, group] = process.argv
-assert.ok(['stardust', 'paper'].includes(look))
-assert.ok(['quiz', 'journey'].includes(group))
-const drive = require('./' + group)
-const failures = []
 const origin = 'http://dice.shot'
 
 // 只从同仓已发布的样图读取。把小图集按 manifest 的格宽缩放，避免换宠时沿用阿蓬。
-async function assets(browser) {
+async function assets(browser, offline) {
   const p = await browser.newPage()
   const cache = new Map()
   async function read(file, small) {
@@ -35,7 +30,11 @@ async function assets(browser) {
     const u = new URL(route.request().url())
     const name = decodeURIComponent(u.pathname)
     if (u.origin === origin && name === '/') return route.fulfill({ body: html, contentType: 'text/html; charset=utf-8' })
+    if (u.origin === origin && name === '/pages/playrun/components/run-pet/still/peng.webp') {
+      return route.fulfill({ path: X + name })
+    }
     const m = name.match(/\/pets5-([12])\/(\w+)\/(\w+)@(stage|small)\.webp$/)
+    if (m && offline) return route.abort()
     if (m) {
       const file = m[1] === '2' ? 'pet-art/peng2/' + m[3] + '@stage.webp' : 'pet-art/' + m[2] + '/' + m[3] + '.webp'
       if (!cache.has(name)) cache.set(name, read(file, m[4] === 'small'))
@@ -55,16 +54,24 @@ async function frame(p) {
   ].join('') })
 }
 
-async function main() {
-  fs.mkdirSync('shots', { recursive: true })
+async function run(look, group, width, targets = [], { offline = false, out = 'shots' } = {}) {
+  assert.ok(['stardust', 'paper'].includes(look))
+  assert.ok(['quiz', 'journey'].includes(group))
+  assert.ok(!width || [366, 320, 430].includes(Number(width)))
+  const drive = require('./' + group)
+  const failures = []
+  fs.mkdirSync(out, { recursive: true })
   // 不传 executablePath，Playwright 自己选择配套的 chrome-headless-shell。
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   try {
-    const serve = await assets(browser)
+    const serve = await assets(browser, offline)
     for (const [w, h] of [[366, 814], [320, 712], [430, 932]]) {
+      if (width && w !== Number(width)) continue
       const viewport = { width: w, height: h }
       const report = []
+      const pending = new Set(targets)
       const check = async (name, fn) => {
+        if (targets.length && !pending.delete(name)) return
         console.log(look, w, name)
         try { await fn() } catch (e) {
           failures.push([w, name, e.message])
@@ -72,12 +79,13 @@ async function main() {
         }
       }
       const shot = async (p, key, detail = {}) => {
-        const name = w + '-' + key
-        await p.screenshot({ path: 'shots/' + name + '.png' })
+        const name = look + '-' + w + '-' + key
+        console.log(name, JSON.stringify({ pet: detail.pet, ink: detail.ink, overlap: detail.overlap, next: detail.btns?.find(b => b.name === '继续'), bad: detail.bad }))
+        await p.screenshot({ path: path.join(out, name + '.png') })
         report.push({ name, ...detail })
-        fs.writeFileSync('shots/' + w + '.json', JSON.stringify(report, null, 2))
+        fs.writeFileSync(path.join(out, look + '-' + w + '.json'), JSON.stringify(report, null, 2))
       }
-      async function scene(dir, name, pet, fn) {
+      async function scene(dir, name, pet, fn, round) {
         const built = buildPage(dir)
         assert.deepEqual(built.problems, [])
         const p = await browser.newPage({ viewport })
@@ -95,16 +103,19 @@ async function main() {
               const m = String(v).match(/\/pets5-[12]\/\w+\/\w+@\w+\.webp$/)
               prop.set.call(this, m ? m[0] : v)
             } })
+            window.round = cfg.round
             await SHOT.open(cfg)
-          }, { scene: name, w, h, look, pet, pal: 'default', force: ['pet'] })
+          }, { scene: name, w, h, look, pet, pal: 'default', force: ['pet'], round })
           await fn(p)
           assert.deepEqual([...errors, ...await p.evaluate(() => SHOT.report().errors)], [])
         } finally { await p.close() }
       }
       await drive({ look, w, h, browser, viewport, check, shot, frame, scene, X })
-      assert.ok(report.length, '没有截图')
+      assert.deepEqual([...pending], [], '未知场景')
+      if (!report.length) failures.push([w, '没有截图'])
     }
     assert.deepEqual(failures, [])
   } finally { await browser.close() }
 }
-main().catch(e => { console.error(e); process.exitCode = 1 })
+module.exports = { run }
+if (require.main === module) run(process.argv[2], process.argv[3], process.argv[4], process.argv.slice(5)).catch(e => { console.error(e); process.exitCode = 1 })

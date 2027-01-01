@@ -3,7 +3,40 @@ const assert = require('node:assert/strict')
 const { back } = require('../m5-0/back')
 const { check: inspect } = require('../sizes/rules')
 
+const canvasSelector = 'canvas.rp__cv,.rp__cv canvas'
+function marks(steps) {
+  return steps.flatMap((step, index) => step.shot ? [{ index, label: step.shot }] : [])
+}
+
 module.exports = async ({ check, scene, shot, look, X }) => {
+  if (look === 'paper') await check('choice-result', async () => {
+    const { kit, pass, modern } = require('./replay').replay()
+    await scene(__dirname, 'choice-result', 'peng', async p => {
+      await p.evaluate(back(look, 'default'))
+      const data = await p.evaluate(async pass => {
+        BACK(document.querySelector('#phone'))
+        await SHOT.to(4000)
+        const P = SHOT.live
+        if (!P.s.data.q.modern) throw Error('未进入新版答题')
+        P.kid().onPick({ currentTarget: { dataset: { i: 2 } } })
+        await SHOT.to(4650)
+        if (P.acts.length) throw Error('确认前已提交')
+        P.s.onGo()
+        await SHOT.to(6650)
+        if (P.acts.length !== 1 || P.acts[0].payload.detail.optionId !== pass.lastOptionId) throw Error('提交与回执不符')
+        P.set(pass)
+        await SHOT.to(12050)
+        if (!P.s.data.st.read || !P.s.data.view.show) throw Error('未显示结算')
+        return P.measure()
+      }, pass)
+      const bad = inspect(data)
+      await shot(p, 'choice-result', { ...data, bad })
+      assert.ok(data.pet && !data.blind, '未读到宠物像素')
+      const next = data.btns.find(b => b.name === '继续' && !b.off)
+      assert.ok(next && next.pet === 0, JSON.stringify(next))
+      assert.deepEqual(bad, [])
+    }, { kit, modern })
+  })
   const pets = ['peng', 'douya', 'gudu', 'mashu', 'mian']
   const kinds = [look === 'paper' ? 'choice' : 'choice-dot', 'image', 'order', 'match', 'sorting', 'spell', 'story']
   for (const [i, kind] of kinds.entries()) {
@@ -48,9 +81,9 @@ module.exports = async ({ check, scene, shot, look, X }) => {
   }
   for (const pet of pets) await check(pet, () => scene(X + '/pages/playrun/components/run-pet', 'quiz-long', pet, async p => {
     await p.evaluate(async () => { await SHOT.step(0); await SHOT.to(1500) })
-    const result = await p.evaluate(() => {
+    const result = await p.evaluate(selector => {
       const el = document.querySelector('.rp__say')
-      const c = document.querySelector('.rp__cv')
+      const c = document.querySelector(selector)
       if (!el || !c) throw Error('没有宠物或气泡')
       const r = el.getBoundingClientRect(), b = c.getBoundingClientRect()
       const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
@@ -63,15 +96,19 @@ module.exports = async ({ check, scene, shot, look, X }) => {
       }
       return { ink, overlap, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 47 && r.bottom <= innerHeight - 34,
         clipped: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 }
-    })
+    }, canvasSelector)
     await shot(p, 'pet-' + pet, result)
     assert.ok(result.ink && !result.overlap && result.inside && !result.clipped, JSON.stringify(result))
   }))
   for (const name of ['体力归零', '摇着']) await check(name, () => scene(X + '/pages/playrun/components/run-ball', name, 'peng', async p => {
-    await p.evaluate(async key => {
-      const steps = SHOT.info(key).steps
-      for (let i = 0; i < steps.length; i++) await SHOT.step(i)
-    }, name)
-    await shot(p, 'ball-' + name)
+    const steps = await p.evaluate(key => SHOT.info(key).steps, name)
+    const label = name === '摇着' ? '摇着' : '开场'
+    assert.deepEqual(marks(steps), [{ index: steps.length - 1, label }])
+    await p.evaluate(async count => {
+      for (let i = 0; i < count; i++) await SHOT.step(i)
+    }, steps.length - 1)
+    assert.ok(await p.locator('.rb--on #ball canvas').isVisible())
+    await shot(p, 'ball-' + name, { label })
   }))
 }
+module.exports.marks = marks

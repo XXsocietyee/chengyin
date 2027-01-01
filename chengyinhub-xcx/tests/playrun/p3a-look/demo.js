@@ -108,4 +108,15 @@ for (const name of ['choice', 'choice-dot', 'image', 'order', 'spell', 'match', 
     return P
   } }
 }
+// P3a 默认用旧题壳。新版确认后再交，答对回执由 Node 从 Java 回归记录读取。
+scenes['choice-result'] = { mount(env) {
+  const { kit, modern } = window.round
+  const P = open(env, { name: 'choice', kit, host(world, p, box, props) {
+    return world.mount('pages/playrun/components/q-shell', { ...props(), modern }, {
+      act: e => { if (e.detail.type === 'kitaction') p.acts.push(e.detail) }
+    }, box)
+  } })
+  P.measure = () => probe(P, env.root, env.W, env.H)
+  return P
+} }
 module.exports = { scenes }
