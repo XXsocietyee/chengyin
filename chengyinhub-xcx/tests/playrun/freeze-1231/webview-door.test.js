@@ -30,7 +30,7 @@ function watch() {
     if (fading) {
       faded = true
       if ($('.tp').offsetHeight !== initialHeight || !fading.offsetHeight) errors.add('选项淡出时高度改变')
-    }
+    } else if (faded && answer == null) errors.add('应声前已撤去选项占位')
   }
   window.paint = ({ ms, events, reads }) => {
     while (clock + 16 < ms) sample(clock += 16)
@@ -54,8 +54,10 @@ function watch() {
     if (!events.length) sample(ms)
     return { box: window.RECTS([{ s: '.chfull__scroll' }])[0], rects: reads.map(window.RECTS) }
   }
-  window.result = ({ still, ease, ms }) => {
+  const layoutErrors = errors
+  window.result = ({ still, ease, ms, control }) => {
     while (clock < 4800) sample(clock += 16)
+    const errors = new Set(layoutErrors)
     const start = samples[0], end = samples.at(-1), distance = end[2] - start[2]
     if (!faded || answer == null || compass == null) errors.add('缺少淡出、应声或罗盘')
     if (!(distance > 0) || !writes.length) errors.add('没有向下滚动')
@@ -66,7 +68,9 @@ function watch() {
     const first = writes[0]?.[0]
     if (first < answer) errors.add('应声前抢滚')
     let prev = 0, y = start[1], worst = 0, at
-    for (const [i, [t, top]] of samples.entries()) {
+    for (const [i, [t, actual]] of samples.entries()) {
+      // 负控只改读数副本，验证连静止段单帧 1px 也能检出。
+      const top = control && t === 2704 ? actual - 1 : actual
       ref.currentTime = t - (first ?? 0)
       const want = !writes.length || i < writes[0][3] ? 0 : still ? distance : Math.round(distance * ref.effect.getComputedTiming().progress)
       const extra = Math.abs(y - top) - Math.abs(want - prev)
@@ -102,7 +106,13 @@ async function run(tab, look, width, mode) {
         } catch (err) { reject(err) }
       })
     })
-    return tab.evaluate(opts => window.result(opts), { still: mode === 'still', ease, ms: duration })
+    const opts = { still: mode === 'still', ease, ms: duration }
+    const result = await tab.evaluate(opts => window.result(opts), opts)
+    if (mode === 'normal') {
+      const control = await tab.evaluate(opts => window.result(opts), { ...opts, control: true })
+      assert.ok(control.errors.includes('2704ms 单帧多移 1px'))
+    }
+    return result
   } finally { if (child.connected) child.disconnect() }
 }
 

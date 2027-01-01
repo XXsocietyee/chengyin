@@ -336,10 +336,10 @@ function methods() {
       if (!prev || prev.id !== String(chapter.id) || n <= prev.n) return
       // 末站续写换完成卡也会保留读点。只在本次选择的回执重铺后带一次，弹球下换卡不滚。
       const last = this._quizLast, d = this.data
-      const told = last?.picked && d.allDone && !d.sky && !d.carol && d.dice?.on && !this._chapterReadCursor &&
+      const told = last?.before === prev.n && d.allDone && !d.sky && !d.carol && d.dice?.on && !this._chapterReadCursor &&
         d.chapterParas.some(p => p.kind === 'stopdone' && sameId(p.nodeId, last.nodeId))
       if (skip && !told || this._quizPin()) return
-      if (told && (d.dice.scene !== 'story' || last.touch !== this._storyTouchAt || !last.current())) return
+      if (told && d.dice.scene !== 'story') return
       const touch = this._storyTouchAt, id = this._flowDone.id
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]

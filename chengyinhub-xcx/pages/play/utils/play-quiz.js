@@ -713,6 +713,8 @@ function methods(req) {
     const { token, index } = e.currentTarget.dataset, p = this.data.playKit, k = p.kit, t = p.told
     if (!t || token !== t.token || !this.data.advancedPlay.show || this._quizNode() !== t.node ||
         this._toldScope !== toldScope(this, t.node, true) || k.type !== 'branch') return
+    // 连点同一组选项也会触发 scroll-view 的 touchend，仍算这次选择。手滑没有 tap，照旧让给读者。
+    this._toldTouch = this._storyTouchAt
     const game = this._advancedGameComponent(), g = game?.data, v = g?.state
     if (!v || !exactId(k.sessionId) || v.sessionId !== k.sessionId || integer(k.version) === '' ||
         v.nodeId != null && str(v.nodeId) !== t.node || g.loading || g.acting || g.readingBack ||
@@ -738,7 +740,6 @@ function methods(req) {
     }
     if (!writable(k, v)) return
     const ms = this.data.reducedMotion ? 0 : 380
-    this._toldTouch = this._storyTouchAt
     this.setData({ ...this._diceLook?.floor?.(), 'playKit.told': { ...t, pick: index, fail: k.failureSeq, until: Date.now() + ms, cut: !ms } })
     clearTimeout(this._quizT)
     if (ms) this._quizT = setTimeout(() => {
@@ -836,7 +837,7 @@ function methods(req) {
       const said = { lines: [text], told: true }
       this._quizSaid = { ...this._quizSaid, [node]: said }
       const run = toldKey(this, node, null)
-      this._quizLast = { nodeId: node, at: Date.now(), picked: !!(moved && picked), touch: this._toldTouch, current: () => !this._playDisposed &&
+      this._quizLast = { nodeId: node, at: Date.now(), before: moved && picked && this._flowDone?.n, touch: this._toldTouch, current: () => !this._playDisposed &&
         run === toldKey(this, node, null) && this._isPlayAccountCurrent() && (!this._quizNode() || this._quizNode() === node) }
       this._noteMine(node, { said })
       // 到站前页面会先收掉 playKit。把已确认的文字留在同一段，直到回执重铺正文。
