@@ -165,7 +165,7 @@ function create(page, { note, done, away }) {
           page._firstClock?.mark('storyFade')
           // 首帧确认后再算过渡时间。若回调丢失，沿用舞台原有的一秒兜底。
           fading = new Promise(resolve => {
-            let timer = setTimeout(over, 1000)
+            let timer = setTimeout(over, page.data.dice?.ready ? R.FADE : 1000)
             stopFade = () => { clearTimeout(timer); resolve() }
             page.setData({ 'enterIn.fade': 0, 'enterIn.ms': R.FADE }, () => {
               if (dead) return

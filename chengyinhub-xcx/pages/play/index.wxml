@@ -2,7 +2,7 @@
   <cy-back-guard wx:if="{{sky}}" page-guard="{{true}}" />
   <cy-toast wx:if="{{!sky}}" id="cy-toast" lift ms="{{2200}}" plain stacked /><!-- Skyline 下挂在文件末尾(z51 扫查,见末尾注释) -->
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" tex="{{lookSheet ? worldBg : ''}}" />
-  <block wx:if="{{!enterIn.short || enterIn.pic || sky || !dice.on}}"><include src="theme-backpack.wxml" /></block>
+  <block wx:if="{{!enterIn || !enterIn.short || enterIn.pic || sky || carol}}"><include src="theme-backpack.wxml" /></block>
   <include src="theme-player-ops.wxml" /><wxs src="./utils/wxs/chapter-dissolve.wxs" module="cdis" /><cy-chapter-dissolve id="chDissolve" /><view hidden change:cd="{{cdis.lift}}" cd="{{chDissolve}}"></view><!-- 章末溶解(utils/chapter-dissolve.js):幕与粒子在组件里,行的上提失焦在 wxs -->
   <include src="play-overlays.wxml" />
   <include src="play-topbar.wxml" /><import src="dice-card.wxml" /><view wx:if="{{dice.frame.box}}" class="dc dc-{{dice.look}}" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;margin:0;{{!dice.on ? 'background:var(--lk-bg);' : ''}}pointer-events:none;z-index:106;{{dice.frame.box}}"></view>
@@ -1624,7 +1624,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- G01-G12:游玩宿主内的二级内容统一进入 sceneStack；内容组件与漫游宿主同源，避免两套状态/空壳。 -->
 <!-- G-2:手写 psheet 浮层开着时,物理返回 / 侧滑先关最上层,不退出本页 -->
-<block wx:if="{{!enterIn.short || enterIn.pic || sky || !dice.on}}">
 <cy-back-guard show="{{!!sceneCurrent}}" bind:back="onProtoSheetClose" />
 <cy-back-guard show="{{chapterFull && storyMap && !sceneCurrent}}" bind:back="closeStoryMap" /><!-- 1.06 安卓真机:地图开着按返回 = 收起地图,不退出整局 -->
 <!-- AU-B7(2026-12-08 kitsB):整屏玩法 / 整屏检定开着时,安卓物理返回与 iOS 侧滑先落在玩法上(等于点它左上角的退出),不把整个游玩页弹出去 -->
@@ -1632,7 +1631,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onCardSystemBack" /><!-- 岔路弹窗开着时系统返回 = 点卡外「先不选，回到故事」 -->
 <!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->
 <cy-back-guard show="{{previewEnding.show && previewEnding.real}}" bind:back="goBackDetail" /><cy-back-guard show="{{showFinish && previewEnding.real && !finAll}}" bind:back="backToEnding" /><cy-back-guard show="{{showFinish && finAll}}" bind:back="closeFinAll" /><cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
-</block>
 <cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !previewEnding.show && !xmasFinale.show && !nodeFailure}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
 <view class="play-scene-host {{sky ? 'is-sky' : ''}}" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
@@ -1668,6 +1666,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <view class="rolemask" catchtouchmove="noop" wx:if="{{roleCard.show}}" bindtap="closeRoleCard" aria-role="button" aria-label="关闭身份卡" hover-class="none"></view>
 <!-- v5.1/v5.2 新玩法分发器:kit 由 cy-advanced-game 抛上来的权威会话视图派生
      (见 utils/playkit-view.js)。这些壳是独立 sheet,套不进面板自己那层 sheet,所以渲染在这里。 -->
+<block wx:if="{{!enterIn || !enterIn.short || enterIn.pic || sky || carol}}">
 <view wx:if="{{heroFlight.style}}" aria-hidden="true" class="{{lookClass}}" style="position:fixed;left:0;top:0;pointer-events:none;z-index:801;color:var(--lk-ink);display:flex;align-items:center;justify-content:center;{{heroFlight.style}}"><image wx:if="{{heroFlight.photo}}" style="width:100%;height:100%" mode="aspectFit" src="{{img.one(heroFlight.photo)}}"/><text wx:else max-lines="1" overflow="ellipsis">{{heroFlight.word}}</text></view><block wx:if="{{!playKit.quiz}}"><cy-playkit id="playKit" style="{{!heroFlight.inline ? heroFlight.opacity : ''}}" modern="{{modern}}" dice="{{dice.on && !carol && !isPreview && !isMock}}" reduced="{{reducedMotion}}" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head || null}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onCardKitAction" bind:verdicttap="onCardVerdict" carol="{{carol}}" /></block><view wx:if="{{quiz.data || quiz.kept || quizBoard}}" class="dice-stage {{quiz.fold || quiz.show && playKit.quiz === 'on' && playKit.show ? 'is-on' : ''}}" style="{{dice.frame.main}}"><q-shell id="qShell" resident="{{true}}" modern="{{modern}}" show="{{quiz.show && playKit.quiz === 'on' && playKit.show}}" look="{{quiz.look}}" pal="{{quiz.pal}}" pet="{{quiz.pet}}" reduced="{{reducedMotion}}" run="{{quiz.run || null}}" data="{{quiz.data}}" bind:act="onCardQuizAct" bind:done="onCardQuizDone" bind:feel="onQuizFeel" /></view><view wx:if="{{modern && diceReview}}" class="dice-stage is-on" style="z-index:109"><cy-playkit-qa wx:if="{{diceReview && diceReview.image}}" still="{{diceReview}}" bind:close="onCloseDiceReview"/><q-shell wx:elif="{{diceReview}}" still="{{diceReview}}" look="{{dice.look}}" pal="{{dice.pal}}" bind:close="onCloseDiceReview"/></view><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 --><include src="play-help.wxml" /><!-- 真机 z49 Q107c:提示弹窗挂在整屏玩法(#playKit,台面 z 800)之后、页面根上 —— 原来在 .play 里(z 130),整屏玩法开着时「要个提示」开在玩法底下 -->
 <!-- r17 L15 组队社交层(宿主 .ts-host 见 index.wxss) -->
 <cy-team-social wx:if="{{activityId && !isPreview && !isMock}}" id="teamSocial" class="ts-host ts-host--{{teamLayer || 'none'}}" activity-id="{{activityId * 1}}" node-id="{{sheet.show && sheet.node ? sheet.node.nodeId * 1 : 0}}" bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" />
@@ -1682,6 +1681,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   advantage="{{journeyCheck.advantage}}" disadvantage="{{journeyCheck.disadvantage}}"
   receipt="{{journeyCheck.receipt}}" r5="{{journeyCheck.r5}}" allowed-actions="{{journeyCheck.allowedActions}}" disabled-reason="{{journeyCheck.disabledReason}}"
   bind:action="onJourneyCheckAction" bind:close="closeJourneyCheck" />
+</block>
 
 <view class="rolecard {{sky ? 'is-sky' : ''}}" wx:if="{{roleCard.show}}">
   <view class="rolecard__tag">今晚的身份</view>
@@ -1892,7 +1892,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 </block>
 <!-- L01-006:偏好题「结果不准」的改档位单在页级挂载,不再依附同行者榜(board.show)才存在 -->
-<block wx:if="{{!enterIn.short || enterIn.pic || sky || !dice.on}}">
+<block wx:if="{{!enterIn || !enterIn.short || enterIn.pic || sky || carol}}">
 <cy-option-sheet checkmark="{{true}}" show="{{tagSheetShow}}" title="改成哪个结果" items="{{tagSheetItems}}"
                  bind:select="onTagSheetSelect" bind:cancel="onTagSheetCancel" />
 

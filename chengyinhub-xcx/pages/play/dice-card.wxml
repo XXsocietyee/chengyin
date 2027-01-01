@@ -1,7 +1,6 @@
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <template name="stopCard">
-  <view wx:if="{{m.gap}}" class="dc-echo" style="height:{{m.gap}}rpx"></view>
-  <story-stop wx:elif="{{m && !m.covered}}" class="{{plain ? 'play look-dice' : ''}} {{m.done ? 'dc-echo' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? '454rpx' : m.lead || m.place ? 'auto' : '715rpx') + ';margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
+  <story-stop wx:if="{{m && !m.covered}}" class="{{plain ? 'play look-dice' : ''}} {{m.done ? 'dc-echo' : ''}}" id="{{m.done ? 'echo-' + m.id : ''}}" style="display:block;{{plain ? 'height:auto;width:100%;background:transparent;overflow:visible;' : ''}}{{fallback ? 'height:' + (m.done ? '454rpx' : m.lead || m.place ? 'auto' : '715rpx') + ';margin-bottom:77rpx' : ''}}" show="{{true}}" data="{{m}}" reduced="{{reducedMotion}}">
     <view id="{{!past && !m.lead ? 'dc-' + m.id : ''}}" class="dc dc-{{look}} {{m.picture.narrow ? 'dc-short' : ''}} {{plain ? 'dc-plain' : ''}} {{m.lead ? 'dc-lead' : m.place ? 'dc-place' : 'dc-any'}} {{m.done ? 'dc-done' : (m.place || m.lead) && !past ? 'dc-bare dc-live' : ''}}"
       aria-role="{{m.review ? 'button' : 'group'}}" aria-label="{{m.mapTitle || m.name}} {{m.place && !m.done && !m.lead && !past && busy === 'late' ? '没确认到站' : !m.mapTitle && m.addr || ''}} {{m.result || m.doneLabel || ''}} {{m.review ? '回看' : ''}}"
       data-nodeid="{{m.review ? m.id : null}}" catchtap="{{m.review ? 'onDoneStopTap' : 'noop'}}" hover-class="{{m.review && !reducedMotion ? 'dc-touch' : 'none'}}" hover-start-time="0" hover-stay-time="80">
@@ -60,4 +59,5 @@
       <view wx:if="{{m.review}}" class="dc-arrow" aria-hidden="true"><view class="dc-tip"></view></view>
     </view>
   </story-stop>
+  <view wx:elif="{{m.gap}}" class="dc-echo" style="height:{{m.gap}}rpx"></view>
 </template>

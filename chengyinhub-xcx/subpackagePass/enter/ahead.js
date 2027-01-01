@@ -80,7 +80,7 @@ function trim(d, cards) {
       const full = m.img || m.review || m.type && (m.bits?.length || m.holes?.length || ['branch', 'match', 'classify'].includes(m.type))
       if (!full && (m.addr || m.result || m.line || m.mapTitle)) continue
       const gap = full ? 530.92 : 128.72
-      if (below >= keep) cards[row.nodeId] = { gap }
+      if (below >= keep) cards[row.nodeId] = { covered: true, gap }
       below += gap
     }
   }

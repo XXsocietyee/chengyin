@@ -1,0 +1,48 @@
+name: W1 related WebView tests
+on:
+  push:
+    branches: [feature/dice-1231-W1-stage]
+    paths: ['.github/workflows/dice-w1-related.yml']
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium --only-shell
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Play page dependencies
+        working-directory: chengyinhub-xcx
+        env:
+          SHARD: ${{ matrix.shard }}
+          TZ: Asia/Shanghai
+        run: |
+          files=(tests/playrun/fin-gap/{cyber,paper,stardust,survival}-*.test.js
+            tests/playrun/{last-roll,screens-r8,story-open}/*.test.js
+            tests/playrun/access-1228/{header,panels,reader}.test.js
+            tests/playrun/freeze-1231/{read-point,resume-gap,settle,webview-frames}.test.js
+            tests/playrun/lead/{pet-layout-1228,station-picture}.test.js
+            tests/playrun/{overlap-1228,p5-create}/pictures.test.js
+            tests/playrun/overlap-1228/webview-fold.test.js
+            tests/playrun/story-loading/width.test.js tests/playrun/story-paper/look.test.js)
+          test "${#files[@]}" = 78
+          selected=()
+          for ((i=SHARD; i<${#files[@]}; i+=10)); do selected+=("${files[i]}"); done
+          printf '%s\n' "${selected[@]}"
+          node --test --test-concurrency=2 "${selected[@]}" | tee "$RUNNER_TEMP/result.log"
+          grep -Eq 'skipped 0$' "$RUNNER_TEMP/result.log"
+        shell: bash
