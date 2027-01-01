@@ -136,6 +136,25 @@ test('size-h:裁过的 js 里每条语句都和规范源逐字相同,且没有�
   }
 });
 
+test('票夹预下载玩法分包只加载一次真实入口，不依赖裁剪副本', async () => {
+  const file = path.join(ROOT, 'subpackagePass/enter/ahead.js');
+  const load = require('node:module').createRequire(file);
+  const calls = [];
+  load.async = async id => {
+    calls.push(path.relative(ROOT, load.resolve(id)).split(path.sep).join('/'));
+    return load(id);
+  };
+  const mod = {};
+  new Function('require', 'module', fs.readFileSync(file, 'utf8'))(load, mod);
+  const first = mod.exports.pack('kit');
+  assert.equal(mod.exports.pack('kit'), first);
+  assert.equal(await first, true);
+  assert.equal(mod.exports.has('kit'), true);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /^pages\/playkit\//);
+  assert.ok(!trimmed.some(x => x.dest === calls[0]), calls[0]);
+});
+
 test('size-h:别的分包用 require.async 碰裁过的副本,只能是预下载(不取里面的东西)', () => {
   const dests = new Set(trimmed.map((x) => x.dest));
   const pkg = (f) => (f.startsWith('pages/') ? f.split('/').slice(0, 2).join('/') : f.split('/')[0]);

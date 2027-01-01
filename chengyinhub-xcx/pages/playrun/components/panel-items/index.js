@@ -1,7 +1,7 @@
 const { petOf } = require('../../core/pet.js');
 const { statRows, nameOf, hpLine } = require('./stat.js');
 
-const { ON } = require('../run-pet-mode/lines.js');
+const { ON, askChoices, themeChoices } = require('../run-pet-mode/lines.js');
 const { src } = require('../run-pet-mode/art.js');
 
 const CAP = 6; // 合同第 3 节
@@ -20,10 +20,10 @@ const walk = (run, nodes) => nodes.map((n, i) => {
   const stop = sent ? sent.stop : i + 1;
   const done = !!(n.done || sent);
   const skip = n.skipped || n.completionMode === 'SKIPPED';
-  const pic = n.picUrl || ((sent || {}).payload || {}).imageUrl;
+  const pic = n.picUrl || sent?.payload?.imageUrl;
   return { n, stop, done, name: n.name || '', text: done && (skip ? '已跳过' : '已完成'), pic: pic && pic.replace(/^http:/, 'https:') };
 });
-const nameAt = (stops, stop) => (stops.find((s) => s.stop === stop) || { name: '' }).name;
+const nameAt = (stops, stop) => stops.find(s => s.stop === stop)?.name || '';
 const photos = (run, nodes) => walk(run, nodes).filter((s) => s.pic).map((s) => ({ id: s.pic, name: s.name, photo: s.pic, run: true }));
 
 const ORDER = { now: 0, wait: 1, done: 2 };
@@ -37,7 +37,7 @@ function bag(base, run, { nodes, chapterId, art }) {
       from: part ? '路上' : nameAt(stops, i.stop).slice(0, 8), slotCost: kept(i) ? 0 : 1, canUse: !part && !!i.stat, canDiscard: !part && !kept(i), canClaim: true, ...(part && { part }) };
   });
   const own = base.inventoryEnabled ? base : {};
-  const notes = [run.clue, run.side && run.side.gift].filter(Boolean);
+  const notes = [run.clue, run.side?.gift].filter(Boolean);
   const { nodeId, chapterId: here } = run.road;
   const rows = stops.filter((s) => `${s.n.chapterId}` === `${chapterId || here}`).map(({ n, done, stop, name, text }) => {
     const state = done ? 'done' : nodeId === `${n.nodeId}` ? 'now' : 'wait';
@@ -65,7 +65,7 @@ function clueRows(run, nodes, clues) {
   return [
     ...list(clues).filter((c) => !c.run).map((c) => {
       const text = [c, ...list(c.blocks)].map((b) => b.content || b.text).filter(Boolean).join('\n');
-      return row(c.name[0], text || c.name, dots((list(c.blocks)[0] || {}).source, text && c.name, c.tag));
+      return row(c.name[0], text || c.name, dots(c.blocks?.[0]?.source, text && c.name, c.tag));
     }),
     ...(run.clue ? [row(pet[1], run.clue, dots(pet, run.start.ok ? '开局' : '路上'))] : []),
     ...(gift ? [row(title[0], gift, title)] : []),
@@ -86,43 +86,6 @@ function book(run, thoughts, casebook) {
   const odds = [run.ahead, run.end, run.mid].reduce((all, d) => all.concat(list(d && d.bonus)), []).filter((o) => o.k === 'thought');
   b.thoughts = list(thoughts).map((t) => ({ name: t.name, desc: t.desc, done: t.done, plus: (odds.find((o) => (o.key ? o.key === t.key : o.label === t.name)) || {}).n || 0 }));
   return b.thoughts.length || b.relations.length || b.costs.length ? b : null;
-}
-
-function askChoices(run, theme, nameOf) {
-  const text = v => typeof v === 'string' && v.trim()
-  const bag = Array.isArray(run.items) ? run.items.filter(x => x && x.in === 'bag' && !x.pending &&
-    text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : []
-  const choices = bag.map(x => {
-    const same = bag.filter(b => b.name === x.name)
-    const here = same.filter(b => b.stop === x.stop)
-    let t = same.length > 1 ? x.name + ' · ' + x.stop : x.name
-    if (here.length > 1 && (x.from || here.filter(b => !b.from).length > 1)) {
-      const origin = here.filter(b => b.from === x.from).length === 1 && { ask: '问话', part: '零件', touch: '触摸' }[x.from]
-      t += ' · ' + (origin || here.indexOf(x) + 1)
-    }
-    const part = x.from === 'part', stat = nameOf(x.stat), at = '第' + x.stop + '站'
-    const use = part ? at + '用的零件。' : stat && x.d > 0 ? stat + ' +' + x.d : '留作纪念吧。'
-    return { i: [x.stop, x.from, x.id].join(':'), label: t, t: '出示「' + x.name + '」',
-      key: JSON.stringify([x.stop, x.from, x.id, x.name, x.stat, x.d]),
-      say: '还记得这件东西吗？', back: [
-        { t: '哪儿来的？', say: at + (part ? '挖到的。' : x.from === 'ask' ? '聊着聊着拿到的。' : x.from === 'touch' ? '摸到的。' : '拿到的。') },
-        { t: part ? '在哪儿用？' : stat ? '能补什么？' : '能用掉吗？', say: use }
-      ] }
-  })
-  choices.push(...theme)
-  const { clue, side } = run
-  if (text(clue)) choices.push({ i: 'clue', key: 'clue:' + clue, t: '线索说了什么？', say: clue })
-  if (side && side.done === true && text(side.gift)) choices.push({ i: 'side', key: 'side:' + side.gift, t: '支线留下了什么？', say: side.gift })
-  return choices
-}
-
-function themeChoices(receipt, revision) {
-  return receipt.items
-    .map(({ id, name, quantity }, i, all) => ({
-      i: 'theme:' + id + ':' + revision, key: JSON.stringify([id, name, quantity, receipt.version]),
-      t: name + ' · 主题' + (all.some((x, j) => j !== i && x.name === name) ? i + 1 : ''),
-      say: '还记得这件东西吗？', back: [{ t: '还有几件？', say: '背包里还有 ' + quantity + ' 件。' }]
-    }))
 }
 
 module.exports = { book, photos, bag, clueRows, itemAct, nameOf, askChoices, themeChoices };

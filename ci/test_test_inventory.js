@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { audit } = require('./test-inventory')
-const { discover, matrix, slice } = require('./playrun-manifest')
+const { discover, matrix, slice, passesFor } = require('./playrun-manifest')
 
 function repo(t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-'))
@@ -96,5 +96,19 @@ test('浏览器每轮错开起点，等间隔的慢文件不会全挤在一片',
     const files = slice(rows, part)
     assert.equal(files.length, 8)
     assert.equal(files.filter(file => Number(file) % 8 === 1).length, 1)
+  }
+})
+
+test('两份结局路线图与开场计时各自独跑，分片文件不增不减', () => {
+  const root = 'chengyinhub-xcx/tests/playrun/'
+  const timed = ['fly-film/map-done.test.js', 'last-roll/soon.test.js', 'story-open/open.test.js'].map(f => root + f)
+  const other = ['fly-film/map-size.test.js', 'last-roll/last-g.test.js'].map(f => root + f)
+  const files = [other[0], ...timed, other[1]]
+  assert.deepEqual(passesFor(files), [other, ...timed.map(f => [f])])
+  assert.deepEqual(passesFor(timed), timed.map(f => [f]))
+  const rows = discover()
+  for (const part of matrix(rows)) {
+    const selected = slice(rows, part)
+    assert.deepEqual(passesFor(selected).flat().sort(), selected.sort())
   }
 })

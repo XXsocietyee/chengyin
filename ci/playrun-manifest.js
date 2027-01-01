@@ -48,4 +48,15 @@ const slice = (rows, { kind, shard, of }) => rows.filter(row => row.browser === 
     return (i + offset) % of === shard - 1
   }).map(row => row.file)
 
-module.exports = { GLOBS, MAX_SHARDS, discover, matrix, needsBrowser, slice }
+// 同片并跑会让开场实测丢帧，也会让结局路线图的软件渲染超时。保留原分片、帧数和时限。
+function passesFor(files) {
+  const timed = /\/tests\/playrun\/(?:story-open\/|(?:fly-film\/map-done|last-roll\/soon)\.test\.js$)/
+  const shared = [], alone = []
+  for (const file of files) {
+    if (timed.test(file)) alone.push([file])
+    else shared.push(file)
+  }
+  return shared.length ? [shared, ...alone] : alone
+}
+
+module.exports = { GLOBS, MAX_SHARDS, discover, matrix, needsBrowser, slice, passesFor }

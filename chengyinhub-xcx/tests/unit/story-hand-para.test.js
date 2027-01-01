@@ -37,9 +37,29 @@ test('编辑器预览副本与玩家端逐字相同', () => {
   assert.equal(read('pages/publish/utils/publish/story-font.js'), read('pages/play/utils/story-font.js'))
 })
 
+test('正文现排和票夹预排都只给标记段落加手写体', t => {
+  const h = require('../helpers/route-playthrough-page')
+  h.installGlobals()
+  const config = h.loadPageConfig()
+  const content = '甲\n[手写] 乙\n[手写]\n丙'
+  for (const cached of [false, true]) {
+    const page = h.makePage(config, {})
+    const lines = new Map([[content, content.split('\n').map(handPara)]])
+    const get = t.mock.method(lines, 'get')
+    page.setData({ chapter: { id: 1, blocks: [{ type: 'text', key: 'k', content }] },
+      order: 'read', nextNode: { nodeId: 2 }, 'dice.on': true, lookOn: true })
+    if (cached) page._draft = { chapter: 1, seat: 2, lines }
+    page.openChapterFull()
+    assert.equal(get.mock.callCount(), cached ? 1 : 0)
+    assert.deepEqual(page.data.chapterParas.map(({ text, hand }) => [text, hand]),
+      [['甲', false], ['乙', true], ['丙', false]])
+  }
+})
+
 test('三处入口都接了 hand 标志并按它换样式类', () => {
   const play = read('pages/play/index.js')
-  assert.match(play, /const p = handPara\(x\.trim\(\)\)[\s\S]{0,200}hand: p\.hand/, 'chapterParas 的 push 解析标记')
+  assert.match(play, /rows \|\| String\(t \|\| ''\)\.split\(\/\\n\+\/\)\.map\(x => handPara\(x\.trim\(\)\)\)\)\.forEach\(\(p, i\) =>[\s\S]{0,200}hand: p\.hand/, 'chapterParas 的 push 解析标记')
+  assert.match(read('subpackagePass/enter/ahead.js'), /lines\.set\(b\.content, b\.content\.split\(\/\\n\+\/\)\.map\(s => font\.handPara\(s\.trim\(\)\)\)\)/, '预排同样逐段解析标记')
   assert.match(play, /\.filter\(Boolean\)\.map\(handPara\)\.filter\(Boolean\)/, 'chapStory.lines 解析标记')
   assert.match(read('pages/play/utils/cast-play.js'), /handPara\(castVars\(/, '角色台词同正文')
   const wxml = read('pages/play/index.wxml')

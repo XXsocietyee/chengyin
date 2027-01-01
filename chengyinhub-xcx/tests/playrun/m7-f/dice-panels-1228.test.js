@@ -19,6 +19,17 @@ function open(run, list, look = 'paper') {
   return p;
 }
 
+test('背包和宠物复用分包入口已装载的问话选项，同名物品仍按来源区分', () => {
+  const { panelItems, petKit } = require('../../../pages/playrun/entry');
+  assert.equal(panelItems.askChoices, petKit.things.askChoices);
+  assert.equal(panelItems.themeChoices, petKit.things.themeChoices);
+  const theme = panelItems.themeChoices({ version: 2, items: [{ id: 't', name: '纸条', quantity: 1 }] }, 3);
+  const run = { items: ['ask', 'touch'].map(from => ({ id: 'a', name: '纸条', stop: 2, in: 'bag', from })) };
+  const choices = panelItems.askChoices(run, theme, panelItems.nameOf);
+  assert.deepEqual(choices.map(x => x.label || x.t), ['纸条 · 2 · 问话', '纸条 · 2 · 触摸', '纸条 · 主题']);
+  assert.equal(new Set(choices.map(x => x.key)).size, 3);
+});
+
 test('L5-618–620 零件按站显示用途，只能收着，回执移除后同站聊天物品仍在', () => {
   const part = partRun.items.find(i => i.from === 'part');
   const chatItem = runs.flatMap(r => r.items || []).find(i => i.from === 'ask' && i.in === 'bag');

@@ -140,26 +140,39 @@ for (const look of ALL) {
   test(`选图 ${look}：缺一张时不接受选择，超时用文字，原图迟到不替玩家选择`, async (t) => {
     // 题面测量后可能重建画布，每批四张都阻塞最后一张。
     const take = pics.take;
-    let count = 0, release;
+    let count = 0, release, batchAt;
     const gate = new Promise((resolve) => { release = resolve; });
     t.mock.method(pics, 'take', (...args) => {
+      batchAt = Date.now();
       const image = take(...args);
       return ++count % 4 === 0 ? gate.then(() => image) : image;
     });
     const card = t.mock.method(pics, 'card'), crop = t.mock.method(pics, 'crop');
     const P = await open(t, 'image', look);
-    await P.go(3600);
+    // 量完题面可能重建画布，按最后一批取图的时间核对 800ms 普通图接管边界。
+    const opened = Date.now();
+    await P.go(500);
+    await P.go(batchAt + 799 - Date.now());
     const k = P.kid(), m = k.r.m;
+    assert.equal(m.g.ph, 'load');
     assert.deepEqual(m.g.here, [true, true, true, false]);
     const r = m.g.R[0], p = [r.x, k.top + r.y];
     P.down(p);
     P.move([p[0] + 18, p[1]]);
     k.onPick(at(0));
-    await P.go(3400);
     assert.equal(m.g.ph, 'load');
     idle(P);
-    await P.go(2200);
+    await P.go(1);
     assert.equal(m.g.ph, 'play');
+    assert.equal(k.data.plain, true);
+    assert.equal(k.data.backup[3].src, P.kit.options[3].img);
+    const initial = k.data.rows.map(row => row.box);
+    for (const ms of [3600, 7000, 9200]) {
+      await P.go(opened + ms - Date.now());
+      assert.equal(m.g.ph, 'play');
+      assert.deepEqual(k.data.rows.map(row => row.box), initial);
+      idle(P);
+    }
     assert.equal(k.data.rows.length, 4);
     assert.equal(card.mock.calls.at(-1).arguments[1], P.kit.options[3].alt);
     const before = crop.mock.callCount();

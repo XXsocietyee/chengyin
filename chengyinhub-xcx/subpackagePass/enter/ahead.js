@@ -7,7 +7,7 @@ const RETRY = 1000   // 没取到，隔这么久自己再取一次
 const PACKS = {
   play: () => require.async('../../pages/play/utils/reading-motion.js'),   // 它没到就换页，微信会盖「加载中」再黑一阵
   warm: () => require.async('../../pages/play/utils/warm.js'),
-  kit: () => require.async('../../pages/playkit/utils/reading-motion.js'),
+  kit: () => require.async('../../pages/playkit/utils/hand-mark.js'),
   run: () => require.async('../../pages/playrun/entry.js'),
 }
 const asked = {}, here = {}, started = {}
