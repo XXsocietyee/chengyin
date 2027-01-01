@@ -20,6 +20,8 @@ function paint(page, patch) {
   if (patch.cards && active(page.data)) {
     const d = page.data, lead = patch.leads?.[d.chapter?.id]
     const m = patch.cards[d.nextNode?.nodeId]
+    // 满宽约 620rpx，原字号每行能排 11 个汉字。
+    for (const row of [lead, m]) if (row && !row.done && (row.mapTitle || row.name)?.length > 22) row.longTitle = true
     const current = m?.goMap ? m : lead
     if (current) {
       const old = current.lead ? d.dice.leads?.[current.ch] : d.dice.cards?.[current.id]
@@ -69,7 +71,6 @@ function picture(page, m) {
   const L = map?.layout || page._flyLayout, src = map && L !== page._flyLayout ? map.src : page._flyLocal
   if (!same(page._flyFor, d.topicId)) return
   const narrow = !!d.dice.on && typeof wx !== 'undefined' && wx.getWindowInfo?.()?.windowWidth <= 320
-  if (narrow && (!L || L.baked || page._flyDrawn)) m.shortTitle = true
   const { lng, lat } = m.pin, { look, pal, on } = d.dice
   const key = JSON.stringify([m.ch, m.id, lng, lat, look === 'survival' ? 'survival-v2' : look, pal, on, narrow])
   const cache = require('./station-cache.js')
@@ -562,7 +563,7 @@ const methods = {
     const leads = {}
     let hold = null
     const put = (id, n) => {
-      if (!allowed(n) || !same(n.chapterId, id) || anywhere(d, n) || !n.name || !(placed(n) || visible(n))) return
+      if (!placed(n) && !visible(n)) return
       const isCur = same(id, ch) && !this._playLocationDeclined
       const dist = isCur ? freshDist(d, n, this._loc) : null
       const m = dist != null ? Math.ceil(dist / PACE) : 0
@@ -601,6 +602,8 @@ const methods = {
     if (target && reading(d, target.id)) { seat = null; hold = null }
     const patch = { leads, cards: cards(this, seat) }
     const lead = leads[ch], current = lead && patch.cards[lead.id]
+    // 地图图块只能由定位点生成。下面已有同站到站卡时，不再铺纯文字副本。
+    if (current && !lead.pin) delete leads[ch]
     if (current?.goMap) {
       // 到站卡接替这一站的章首卡，步行时间保留在标题下。完成卡没有 goMap，拿不到定位和步行线。
       lead.covered = true

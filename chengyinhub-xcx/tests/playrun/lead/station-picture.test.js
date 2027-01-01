@@ -154,7 +154,7 @@ test('模板从文字切到图片时，卡和两颗按钮的实测矩形不变�
   const css = fs.readFileSync(file.replace('wxml', 'wxss'), 'utf8')
   for (const look of ['paper', 'cyber', 'stardust', 'survival']) {
     const r = setup(look)
-    r.n.address = '测试站名'.repeat(5)
+    r.n.address = '测试站名长度'.repeat(5)
     r.enter()
     await tick()
     const pending = r.rows()
@@ -174,8 +174,9 @@ test('模板从文字切到图片时，卡和两颗按钮的实测矩形不变�
       assert.deepEqual(await boxes(ready), before, look + ' ' + width)
       assert.ok(await tab.evaluate(() => {
         const rect = s => document.querySelector(s).getBoundingClientRect()
-        const a = rect('.dc-picture'), b = rect('.dc-field')
-        return a.height > 0 && a.top >= b.top && a.bottom <= rect('.dc-title').top && a.bottom <= b.bottom &&
+        const a = rect('.dc-picture'), b = rect('.dc-field'), title = document.querySelector('.dc-title')
+        return title.textContent.length === 30 && title.scrollHeight <= title.clientHeight + 1 &&
+          title.scrollWidth <= title.clientWidth + 1 && a.height > 0 && a.top >= b.top && a.bottom <= rect('.dc-title').top && a.bottom <= b.bottom &&
           a.left >= b.left && a.right <= b.right && rect('.dc-title').bottom < rect('.dc-go').top
       }))
     }
@@ -443,17 +444,17 @@ test('飞越先超时改用示意图，迟到的真清单只补站卡，不替�
   r.p.onUnload()
 })
 
-test('320 长站名先卡后清单，展开前后均只占一行，按钮不先上跳', async () => {
+test('320 长站名先卡后清单，展开前后均允许三行，按钮不先上跳', async () => {
   const r = setup()
-  r.n.address = '测试站名'.repeat(5)
+  r.n.address = '测试站名长度'.repeat(5)
   const f = await prefetch(r, true, true)
   wx.getWindowInfo = () => ({ windowWidth: 320, windowHeight: 568 })
   r.enter()
-  const short = () => r.rows().some(a => a[2].class?.split(' ').includes('dc-short'))
-  assert.ok(short())
+  const lines = () => +r.rows().find(a => a[2].class === 'dc-title')[2]['max-lines']
+  assert.equal(lines(), 3)
   f.manifest()
   await tick()
-  assert.ok(short())
+  assert.equal(lines(), 3)
   r.p.onUnload()
 })
 

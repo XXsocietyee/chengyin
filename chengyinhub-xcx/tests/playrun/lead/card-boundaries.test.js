@@ -44,10 +44,9 @@ test('缺坐标不跨站，保留地址、总览和到站校验，只有显式�
   d.nodes.push({ ...n, nodeId: 8, lat: 1, lng: 2 }, { ...n, nodeId: 9, chapterId: 4, lat: 2, lng: 3 })
   p._leadLay()
   const l = d.dice.leads[3], m = d.dice.cards[7]
-  assert.equal(l.id, 7)
-  assert.equal(l.pin, null)
-  assert.equal(l.addr, n.address)
-  assert.ok(!byClass(show(l), 'dc-go'))
+  assert.equal(l, undefined, '无图无坐标时不铺重复的章首卡')
+  assert.equal(byClass(show(m), 'dc-title')[3][0][2], n.name)
+  assert.equal(byClass(show(m), 'dc-sub')[3][0][2], n.address)
   assert.equal(m.addr, n.address)
   assert.equal(m.place, true)
   assert.deepEqual(m.bits, [])
@@ -140,4 +139,26 @@ test('卡片插槽的宿主事件传原节点，单点使用原坐标，拒绝�
   assert.equal(d.dice.mini, null)
   assert.equal(calls.length, 1)
   assert.deepEqual(seen, [7])
+})
+
+test('站卡按显示标题排版，22 字仍两行，30 字和超长地名都给三行', () => {
+  const name = '北苏州路外白渡桥北侧沿河步道与第一处石阶交会处往东约三十米处'
+  assert.equal(name.length, 30)
+  for (const title of [name.slice(0, 22), name, name.repeat(2)]) {
+    const n = { ...node, name: '短站名', address: title, lat: 31, lng: 121 }
+    const p = story(n, block), { dice } = p.data
+    p._leadLay()
+    for (const m of [dice.leads[3], dice.cards[7], { ...dice.cards[7], picture: { narrow: true } }]) {
+      const rows = show(m)
+      const text = byClass(rows, 'dc-title')
+      assert.equal(text[3][0][2], title)
+      assert.equal(+text[2]['max-lines'], title.length > 22 ? 3 : 2)
+      assert.equal(!!byClass(rows, 'dc-long'), title.length > 22)
+      assert.equal(text[2].overflow, 'ellipsis')
+    }
+    n.name = title
+    n.lat = n.lng = 0
+    p._leadLay()
+    assert.equal(!!byClass(show(dice.cards[7]), 'dc-long'), title.length > 22)
+  }
 })

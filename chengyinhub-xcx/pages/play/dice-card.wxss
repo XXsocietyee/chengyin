@@ -140,6 +140,7 @@
 .play.look-dice .dc-slot { position:relative; overflow:hidden; height:0; transition:height .35s ease-out; }
 .play.look-dice .dc-illustrated .dc-slot { height:288rpx; }
 .play.look-dice .dc-picture { position:absolute; left:0; top:0; width:100%; height:256rpx; border-radius:var(--a); animation:cy-fade-in .35s ease-out both; }
-.play.look-dice .dc-short.dc-illustrated .dc-slot { height:216rpx; }
+.play.look-dice .dc-paper .dc-field .dc-title { line-height:1.4; max-height:none; }
+.play.look-dice .dc-short.dc-bare { padding:16rpx 38rpx; }
+.play.look-dice .dc-short .dc-slot { height:206rpx; }
 .play.look-dice .dc-short .dc-picture { height:196rpx; }
-.play.look-dice .dc-short .dc-title { white-space:nowrap; text-overflow:ellipsis; }
