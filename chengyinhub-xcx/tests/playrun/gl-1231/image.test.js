@@ -65,6 +65,18 @@ test('下载慢，普通图先兜住，迟到后由真实题面替换，不代�
   await p.go(700)
   assert.equal(p.asked()[1].payload.detail.optionId, p.kit.options[1].id)
 })
+test('普通图撤场后，留在数据里的上一帧图片不能再盖住画布', async t => {
+  const p = boot(t)
+  await p.go(2100)
+  const kid = p.kid()
+  kid.cover('pending')
+  assert.deepEqual(p.images(), p.kit.options.map(o => o.img))
+  kid.setData({ plain: false })
+  assert.equal(kid.data.backup.length, p.kit.options.length)
+  assert.deepEqual(p.images(), [])
+  assert.equal(p.asked(), undefined)
+})
+
 test('解码不回，取消旧图，只再试一次，退出后迟到不改新题', async t => {
   const p = boot(t)
   const make = wx.createOffscreenCanvas, list = []
