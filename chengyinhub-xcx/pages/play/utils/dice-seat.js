@@ -140,6 +140,7 @@ const methods = {
           if (!delta) return
           const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : (box.scrollTop || 0)
           const opt = { top: Math.max(0, Math.round(from + delta)), animated: !this.data.reducedMotion }
+          this._trace342?.('seat', delta)
           if (this._storyTo) this._storyTo(box.node, opt); else box.node.scrollTo(opt)
         })
     }, wait)

@@ -39,6 +39,31 @@ function collectPickedIds(page, opts) {
   return ids;
 }
 
+// 仅诊断页选组后启用。用现有滚动事件，不加轮询，也不读正文、局号和用户信息。
+function trace342(page) {
+  const { setData, onStoryScroll, _storyTo } = page;
+  const log = page._trace342 = (op, extra = '') => {
+    const d = page.data, x = d.dice;
+    console.info('[D342]', Date.now(), op, x.look, x.scene, +!!x.lock, +!!x.veil, +!!d.chapterFull,
+      d.chapterPrior?.length, d.chapterParas?.length, d.paraLimit, Math.round(page._storyTop || 0), page._storyScrollH, extra);
+  };
+  page._storyTo = function (node, opt) {
+    log('write', [opt.top, +!!opt.animated, this._following ? 'follow' : '', this._storyTouchAt].join('/'));
+    return _storyTo.call(this, node, opt);
+  };
+  page.onStoryScroll = function (e) {
+    const prev = this._storyTop, result = onStoryScroll.call(this, e);
+    if (this._storyTop !== prev) log('scroll', this._storyTouchAt);
+    return result;
+  };
+  page.setData = function (patch, cb) {
+    const keys = Object.keys(patch).filter(k => /^(chapterFull|chapterPrior|chapterParas|chapterGameAnchor|paraLimit|order|dice[.](scene|soft|quiet|veil|lock|edge|floor))$/.test(k));
+    const result = setData.call(this, patch, cb);
+    if (keys.length) log('patch', keys.join(','));
+    return result;
+  };
+}
+
 function methods(deps) {
   const {
     req, bagOwner, inventory, needsInventory, bagSession, bagId, bagReads, retainBag,
@@ -319,6 +344,20 @@ function methods(deps) {
       }
       this._themeLoading = loading;
       return loading;
+    },
+    chooseD342() {
+      const d = this.data;
+      if (this.renderer !== 'webview' || !d.dice?.on || !['survival', 'stardust'].includes(d.dice.look) || d.carol ||
+          !['develop', 'trial'].includes(wx.getAccountInfoSync?.()?.miniProgram?.envVersion)) return;
+      const itemList = ['A 双遮罩与正文显隐', 'B 两层遮罩', 'C 正文常显', 'D 滚动区渐变遮罩', 'E 正文整面遮罩', 'F 原样只记位置'];
+      wx.showActionSheet({ itemList, success: ({ tapIndex: i }) => {
+        if (this._playDisposed) return;
+        if (!this._trace342) trace342(this);
+        this.setData({ d342: ['d342v d342s d342o', 'd342v d342s', 'd342o', 'd342v', 'd342s', ''][i] }, () => {
+          this._trace342(itemList[i]);
+          wx.showToast({ title: itemList[i], icon: 'none', duration: 900 });
+        });
+      } });
     },
     openThemeBackpack() {
       if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }

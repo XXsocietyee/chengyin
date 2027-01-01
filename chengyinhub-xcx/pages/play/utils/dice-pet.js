@@ -154,6 +154,7 @@ function create(page, put, soon) {
   }
   /** 这一章走完了：停在正文最后。没排出来的行量不准，过一会儿没人碰就再对一次 */
   function toEnd(more) {
+    page._trace342?.('petEnd')
     const t = Date.now()
     page.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((r) => {
       const b = r && r[0], top = b ? b.scrollHeight - (page.data.tail || 0) - b.height : 0

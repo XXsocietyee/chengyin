@@ -343,6 +343,7 @@ function methods() {
         // KNOWN 13:回到 0 时从 _storyTop 接着带
         const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : box.scrollTop
         const o = { top: from + flowStep(box.width), animated: !this.data.reducedMotion }
+        this._trace342?.('flow')
         if (this._storyTo) this._storyTo(box.node, o); else box.node.scrollTo(o)
       })
     },

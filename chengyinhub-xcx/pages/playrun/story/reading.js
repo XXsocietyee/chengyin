@@ -209,6 +209,7 @@ const methods = {
       if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
       const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
       mark(top, Math.abs(top - box.scrollTop))
+      this._trace342?.('read', i)
       if (Math.abs(top - box.scrollTop) > 2) this._storyTo(box.node, { top, animated: !this.data.reducedMotion })
     })
   },
