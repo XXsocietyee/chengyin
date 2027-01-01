@@ -845,6 +845,9 @@ function methods(req) {
       if (at >= 0) {
         const lines = []
         prev.forEach(row => lines.push(row.text, row.line))
+        // 末站应声从第一帧就沿用回执正文的换行，不再短暂带上选项的 22px 下间距。
+        if (d.dice.on && !d.sky && d.nodes.every(n => n.done || str(n.nodeId) === node))
+          told.prev = [{ step: k.stepId, text: lines.filter(Boolean).join('\n') }]
         lines.push(text)
         this.setData({ ['chapterParas[' + at + '].told']: true, ['chapterParas[' + at + '].text']: lines.filter(Boolean).join('\n') })
       }

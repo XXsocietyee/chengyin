@@ -335,11 +335,9 @@ function methods() {
       this._flowDone = { id: String(chapter.id), n }
       if (!prev || prev.id !== String(chapter.id) || n <= prev.n) return
       // 末站续写换完成卡也会保留读点。只在本次选择的回执重铺后带一次，弹球下换卡不滚。
-      const last = this._quizLast, d = this.data
-      const told = last?.before === prev.n && d.allDone && !d.sky && !d.carol && d.dice?.on && !this._chapterReadCursor &&
-        d.chapterParas.some(p => p.kind === 'stopdone' && sameId(p.nodeId, last.nodeId))
+      const told = this._diceLook?.toldAfter?.(prev.n)
       if (skip && !told || this._quizPin()) return
-      if (told && d.dice.scene !== 'story') return
+      if (told && this.data.dice.scene !== 'story') return
       const touch = this._storyTouchAt, id = this._flowDone.id
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
@@ -349,7 +347,7 @@ function methods() {
         // KNOWN 13:回到 0 时从 _storyTop 接着带
         const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : box.scrollTop
         const o = { top: from + flowStep(box.width), animated: !this.data.reducedMotion }
-        if (told) return this._diceLook?.scrollTold(box, from, o.top, last, require('./reading-motion.js').READ_TRANSITION_MS)
+        if (told) return this._diceLook?.scrollTold(box, from, o.top, told, require('./reading-motion.js').READ_TRANSITION_MS)
         if (this._storyTo) this._storyTo(box.node, o); else box.node.scrollTo(o)
       })
     },

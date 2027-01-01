@@ -151,6 +151,11 @@ function createLook({ world, page }) {
   return {
     laid() { if (!dead) { back.sync(); remeasure(); } },
     view, defer, replacing, scrollTold,
+    toldAfter(n) {
+      const last = page._quizLast, d = page.data;
+      if (last?.before === n && d.allDone && !d.sky && !d.carol && d.dice.on && !page._chapterReadCursor &&
+          d.chapterParas.some(p => p.kind === 'stopdone' && String(p.nodeId) === last.nodeId)) return last;
+    },
     // 只保住当前视口，续写直接占这段空间，不在末尾累加。
     floor() {
       if (!page.data.sky && page._storyTop > 0) return { 'dice.floor': Math.ceil(page._storyTop + page.data.dice.h) };
