@@ -166,4 +166,14 @@ function createLook({ world, page }) {
   };
 }
 
-module.exports = { createLook, TITLE };
+// 票夹预烘和正文共用同一份文件，导出没回调也要还画布。
+function prepare(world, look, weather) {
+  return new Promise(resolve => {
+    const done = url => { clearTimeout(timer); back.free(); resolve(url); };
+    const back = createBackdrop({ world, ground, bank: BACK, preview: { look, weather, done } });
+    const timer = setTimeout(done, 1200);
+    back.sync();
+  });
+}
+
+module.exports = { createLook, TITLE, prepare };

@@ -34,8 +34,10 @@ function setup(t, block) {
     new Function('module', 'require', 'wx', 'getApp', readFileSync(load.resolve(file), 'utf8'))(m, req, wx, () => app)
     return m.exports
   }
-  const ahead = run('./ahead.js', { async: path => new Promise(f => hold(path.endsWith('/warm.js') ? 'warm' : 'play', () => f([]))) })
-  const mocks = { './ahead.js': ahead, './page-shot.js': { flat: async () => ({ canvas }) } }
+  const req = key => load(key)
+  req.async = path => new Promise(f => hold(path.endsWith('/warm.js') ? 'warm' : 'play', () => f([])))
+  const ahead = run('./ahead.js', req)
+  const mocks = { '../../utils/pet-choice.js': { current: () => 'peng' }, './ahead.js': ahead, './page-shot.js': { flat: async () => ({ canvas }) } }
   const wallet = run('./wallet.js', key => mocks[key] || load(key)).create(page)
   const tick = async ms => { t.mock.timers.tick(ms); await new Promise(setImmediate) }
   const go = async () => { wallet.go('play', () => calls.push('plain')); await tick(0) }
@@ -160,4 +162,105 @@ test('单张续玩不依赖票面截图，换页失败撤黑罩并清交接', as
   assert.deepEqual(calls, ['redirect'])
   assert.ok(!page.data.enterDim && !app.globalData.enter && !app.globalData.enterTicket)
   assert.equal(load('./run.js').take(), null)
+})
+
+test('WebView 点继续后仍在原票等节点和局状态，按钮有进度，换页只交接本局一次', async t => {
+  const { app, page, calls, tick, go, wallet } = setup(t)
+  app._playRenderer = 'webview'
+  const asks = [], bar = []
+  page._enterBar = n => bar.push(n)
+  app.sendRequest = o => asks.push(o)
+  wallet.peek()
+  await tick(0)
+  assert.equal(asks.length,0)
+  await go()
+  assert.equal(asks[0]?.url,'/api/play/nodes')
+  assert.ok(!page.data.enterDim)
+  await tick(700)
+  assert.deepEqual(calls,[])
+  asks[0].success({code:200,data:{routeState:{sessionId:63}}})
+  await tick(0)
+  assert.equal(asks[1].url,'/api/play/check/run/state')
+  assert.equal(asks[1].data.sessionId,63)
+  assert.ok(!page.data.enterDim && bar.at(-1)>20)
+  asks[1].success({code:200,data:{sessionId:63}})
+  await tick(0)
+  assert.ok(page.data.enterDim && page.data.enterBack)
+  await tick(420)
+  assert.deepEqual(calls,['redirect'])
+  const g = app.globalData
+  assert.equal((await g.recordSoon.state).data.sessionId,63)
+  assert.ok(g.enter.back && !g.enter.pic)
+  assert.equal(asks.length,2)
+  load('./run.js').take()
+})
+
+test('续玩等进度时切换登录代次，旧结果不换页不留下交接', async t => {
+  const { app, page, calls, tick, go } = setup(t)
+  app._playRenderer = 'webview'
+  let reply
+  app.sendRequest = o => { reply = o.success }
+  await go()
+  app._loginEpoch = 1
+  reply({code:200,data:{routeState:{sessionId:63}}})
+  await tick(0); await tick(420)
+  assert.deepEqual(calls,[])
+  assert.ok(!page.data.enterDim && !app.globalData.recordSoon)
+})
+
+test('交接只用当前章的静态底图，慢字体不挡先画底图，城市沿用实底', async () => {
+  const req = key => load(key)
+  const fonts = [], images = [], seen = []
+  let release
+  req.async = async key => {
+    if (key.endsWith('/fonts.js')) return { loadFonts(style) {
+      fonts.push(style)
+      return new Promise(resolve=>{release=resolve})
+    } }
+    if (key.endsWith('/look.js')) return { prepare(world, look, weather) {
+      images.push([look.style,look.palette,weather])
+      return 'wxfile://tmp/background.jpg'
+    } }
+    return load(key)
+  }
+  const m = {}
+  new Function('module','require',readFileSync(load.resolve('./ahead.js'),'utf8'))(m,req)
+  for (const style of ['SURVIVAL','PAPER','STARDUST','CYBER']) {
+    const record = {
+      nodes:Promise.resolve({data:{look:{style,weathers:['','RAIN']},chapters:[{id:1},{id:2,atmospherePreset:'BLUE'}]}}),
+      state:Promise.resolve({data:{road:{chapterId:2}}})
+    }
+    const job = m.exports.prepare(style,record,()=>true,()=>{},bg=>seen.push(bg))
+    await new Promise(setImmediate)
+    assert.equal(fonts.at(-1),style.toLowerCase())
+    assert.ok(seen.at(-1)?.startsWith(m.exports.color(style,'BLUE')))
+    if (style === 'CYBER') assert.doesNotMatch(seen.at(-1),/url/)
+    else {
+      assert.match(seen.at(-1),/wxfile:.*background.jpg/)
+      assert.deepEqual(images.at(-1).slice(0,2),[style,'BLUE'])
+    }
+    release()
+    await job
+  }
+  assert.equal(images.length,3)
+  assert.equal(images[0][2],'RAIN')
+})
+
+test('预取没回调，交接主题底色但不把未完成请求交给正文等', async t => {
+  const { app, page, calls, tick, go } = setup(t)
+  app._playRenderer = 'webview'
+  let late
+  app.sendRequest = o => { late = o.success }
+  await go()
+  assert.equal(typeof late,'function')
+  await tick(3000)
+  await tick(420)
+  assert.deepEqual(calls,['redirect'])
+  assert.match(app.globalData.enter.back,/^#[0-9a-f]{6}/i)
+  assert.ok(!app.globalData.recordSoon?.nodes)
+  late({code:200,data:{routeState:{sessionId:7}}})
+  await tick(0)
+  assert.ok(!app.globalData.recordSoon?.state)
+  assert.equal(page.data.enterBack,app.globalData.enter.back)
+  load('./run.js').take()
 })

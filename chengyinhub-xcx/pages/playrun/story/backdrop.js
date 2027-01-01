@@ -8,7 +8,7 @@
 //     bank  烘好的几张跨页共用（bank.js）：再进来不重烘，手机的图片缓存也不会多记一份
 //     free  离开页面：没导完的不要了，画布缩到 0
 
-function createBackdrop({ world, page, ground, then, bank }) {
+function createBackdrop({ world, page, ground, then, bank, preview }) {
   const done = {}, name = (key) => { const w = wx.getWindowInfo(); return [key, w.windowWidth, w.windowHeight].join('|'); };
   let job = null, gone = false;
 
@@ -25,7 +25,7 @@ function createBackdrop({ world, page, ground, then, bank }) {
     return s.map((v) => Math.round(v / (d.length / 4)));
   };
   const cancel = () => { if (job) { clearTimeout(job.timer); drop(job); job = null; } };
-  const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => { if (!gone) page._skyBind(); }); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
+  const put = ({ url, top, mid, ink, key, look, weather }) => { if (preview) return preview.done(url); me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => { if (!gone) page._skyBind(); }); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
 
   function bake(j, look, weather) {
     const { windowWidth: W, windowHeight: H } = wx.getWindowInfo();
@@ -57,13 +57,14 @@ function createBackdrop({ world, page, ground, then, bank }) {
     ink: null,
     sync() {
       if (gone) return;
-      const look = page._look;
+      const look = preview ? preview.look : page._look;
       if (!look || !look.dice || !world.handles(look)) { cancel(); return; }
-      const weather = page._chapterWeather(), key = page._lookKey + '|' + weather;
+      const weather = preview ? preview.weather : page._chapterWeather(), key = (preview ? JSON.stringify(look) : page._lookKey) + '|' + weather;
       if (done[key]) { cancel(); put(done[key]); return; }
       if (job && job.key === key) return;
       cancel();
       const old = bank && bank.get(name(key));
+      if (old && preview) return bank.here(old, () => { if (!gone) me.sync(); }, () => preview.done(old.url));
       if (old) { put(done[key] = old); bank.here(old, () => { if (!gone && done[key] === old) { delete done[key]; me.sync(); } }); return; }   // 文件被清了：重画
       const j = job = { key };
       j.timer = setTimeout(() => { try { bake(j, look, weather); } catch (e) { drop(j); if (job === j) job = null; } }, 0);

@@ -37,7 +37,7 @@ function create(page) {
   let covering = null
   const uncover = () => {
     covering = null
-    if (!page._unloaded) page.setData({ enterDim: false, enterPic: '', enterCut: false, enterFar: false, enterGo: null })
+    if (!page._unloaded) page.setData({ enterDim: false, enterBack: '', enterPic: '', enterCut: false, enterFar: false, enterGo: null })
   }
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
   const calm = () => { const g = page._glass; return !!g && !g.dead && !g.raf && !g.drag && !g.pending && page.data.glassOn && !page.data.flipped && !page._hidden }
@@ -59,6 +59,7 @@ function create(page) {
   const quit = (keep) => {
     if (!wait) return
     clearTimeout(wait.timer)
+    wait.record?.release?.()
     wait = null
     if (!keep && !page._unloaded) page._enterDrop()
   }
@@ -285,7 +286,7 @@ function create(page) {
     // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
     const app = getApp().globalData
     if (app._firstClock) app._firstClock.mark('navigate')
-    app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
+    app.enter = { back: note.back, pic: note.pic, tint: note.tint, short: note.short, since: now() }
     app.enterTicket = saved
     if (app.enterTicket && near) app.enterTicket.near = near   // 左右两张票露出来的那一截：护照合上的时候跟着底一起浮出来
     wx.redirectTo({ url, fail: () => { R.take(); app.enter = app.enterTicket = null; fail() } })
@@ -335,10 +336,10 @@ function create(page) {
     }).catch(() => {}).then(() => { if (preparing === id) preparing = null })
   }
   /** 停在一张走完的票上：护照要的两份数先读着，点了不用现等。一分钟里有效，故事页拿走就没了（dice-run.js 的 _diceSoonOf） */
-  function peek() {
+  function peek(resume) {
     const t = item(), app = getApp(), g = app.globalData || {}
-    if (t && t.wSoft && t.wGo === '继续游戏' && t.kind !== 'activity') { prepareRead(); return }
-    if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest) return
+    if (!resume && t && t.wSoft && t.wGo === '继续游戏' && t.kind !== 'activity') { prepareRead(); return }
+    if (!t || !t.wSoft || !resume && t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest) return
     const owner = page._walletOwner, previous = g.recordSoon
     const mine = () => owner && owner === page._walletOwner && typeof app.getUserID === 'function' && String(app.getUserID() || '') === owner
     if (!mine()) {
@@ -349,12 +350,16 @@ function create(page) {
       return
     }
     const topicId = String(t.ownerId), generation = String(app._loginEpoch || 0)
-    if (previous && previous.owner === owner && previous.topicId === topicId && now() - previous.at < SOON) return
+    if (!resume && previous && previous.owner === owner && previous.topicId === topicId && now() - previous.at < SOON) return
     // 进页前也可能断网。只在这份预读有效期间跟随现有网络状态，交接后由故事页接管。
     if (previous && typeof previous.release === 'function') previous.release()
     const record = { topicId, generation, owner, at: now() }
-    g.recordSoon = record
-    const owns = () => g.recordSoon === record && mine()
+    if (resume) {
+      g.recordSoon = null
+      resume.record = record
+      record.epoch = generation
+    } else g.recordSoon = record
+    const owns = () => (g.recordSoon === record || resume && wait === resume && resume.record === record && valid(resume.key)) && mine()
     const live = () => owns() && String(app._loginEpoch || 0) === generation
     // 同人重登仍可读正文，故事页按原代次拒绝回看；旧代次不再预读或交接局状态。
     const ask = (go, valid = live) => new Promise(f => go({ success: r => f(valid() && r && Number(r.code) === 200 ? r : null), miss: () => f(null) }))
@@ -368,7 +373,16 @@ function create(page) {
     const nodes = ask(({ success, miss }) => app.sendRequest({ url: '/api/play/nodes', method: 'GET', data: { topicId }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }), owns)
     const state = (sessionId) => ask(({ success, miss }) => app.sendRequest({ url: '/api/play/check/run/state', method: 'GET', data: { topicId, sessionId, pet: current() }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
     record.nodes = nodes
-    record.state = nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId && live() ? state(s.sessionId) : null })
+    record.state = nodes.then(r => {
+      const id = r?.data?.routeState?.sessionId
+      if (!id || !live()) return null
+      if (resume) record.sessionId = id
+      return state(id)
+    })
+    if (resume) {
+      record.state.then(() => { record.ready = true }, () => {})
+      return
+    }
     pack('run')
     if (!wait || !wait.short) pack('play')   // 短版换页已在等正文，追加票时不再叫一次
   }
@@ -404,6 +418,21 @@ function create(page) {
     }
     try {
       const dark = darkResume(t)
+      if (dark) {
+        // 只在点下时读本局。仍留在票夹里，按实际完成的工作更新按钮。
+        peek(w)
+        const active = () => !left() && w === wait && valid(w.key)
+        const record = w.record
+        let progress = 20
+        const step = () => { if (active()) page._enterBar(progress += 14) }
+        const ready = A.prepare(t.wSoft, record, active, step, back => { if (active()) w.back = back })
+        await bounded(Promise.all([ready,
+          warm(() => new Promise(f => setTimeout(f, 16)), active).then(step), pack('kit').then(step), pack('run').then(step)])).catch(() => {})
+        if (!active()) { if (w === wait) quit(); return }
+        if (record && record.epoch !== String(getApp()._loginEpoch || 0)) { quit(); return }
+        // 不能把没回话的请求交给新页一直等。
+        if (record && !record.ready) { record.release?.(); w.record = null }
+      }
       // 多张票仍为护照返场保留两侧边图，单张续玩连画布也不建。
       const frame = dark && page.data.ticketList.length === 1 ? null : still(() => left() || w !== wait || !valid(w.key))
       const [cv, go] = await bounded(Promise.all([frame, query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
@@ -414,13 +443,25 @@ function create(page) {
       if (!valid(w.key)) { quit(); return }
       if (!dark && !pic) throw new Error('票夹没存下')
       const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: dark ? '' : tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: dark ? null : cardOf() }
+      const record = w.record
+      w.record = null
       quit()
       covering = w.key
-      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: dark ? null : note.go, enterFar: false })
+      note.back = w.back || (dark ? A.color(t.wSoft, palOf(ticket()?.row?.cmsTopic?.lookJson)) : '')
+      page.setData({ enterDim: true, enterBack: note.back, enterPic: pic, enterCut: true, enterGo: dark ? null : note.go, enterFar: false })
       if (!dark) setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
-      // 跑代码只是顺手的：跑不完也带着盖着的图换页，不撤图照平常开页（那是「加载中」和黑屏）
-      await bounded(Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])).catch(() => {})
-      if (!left() && covering === w.key) leave(url, note, uncover, near, w.key)
+      await bounded(Promise.all([!dark && warm(() => new Promise(f => setTimeout(f, 16))), new Promise(f => setTimeout(f, DISSOLVE))])).catch(() => {})
+      const app = getApp()
+      if (left() || covering !== w.key || !valid(w.key) || record && record.epoch !== String(app._loginEpoch || 0)) {
+        record?.release?.()
+        if (covering === w.key) uncover()
+        return
+      }
+      if (record) app.globalData.recordSoon = record
+      leave(url, note, () => {
+        if (record && app.globalData.recordSoon === record) { record.release?.(); app.globalData.recordSoon = null }
+        uncover()
+      }, near, w.key)
     } catch (e) {
       if (left() || (w !== wait && covering !== w.key)) return
       quit()

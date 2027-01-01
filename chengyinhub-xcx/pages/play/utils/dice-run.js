@@ -224,6 +224,8 @@ function methods(req, tools) {
   _diceSoonOf(name) {
     const g = (getApp() || {}).globalData || {}, q = g.recordSoon, job = q && q[name]
     if (!job || !this._enterFrom || this.data.activityId || q.topicId !== String(this.data.topicId) || String(q.owner) !== String(this._playMember()) || Date.now() - q.at > 60000) return null
+    if (q.epoch != null && (q.epoch !== String(getApp()._loginEpoch || 0) ||
+        name === 'state' && String(q.sessionId) !== String(this._routeState?.sessionId))) return null
     q[name] = null
     return job
   },

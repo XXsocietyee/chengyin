@@ -118,7 +118,7 @@ const methods = {
     const was = this._enterNote(), app = getApp().globalData, drop = () => { this._enterOn = false; if (this._playDisposed) return; this.setData({ enterIn: { on: false } }); this._orderDone('enter') }
     app.enter = null
     this._enterOn = this._enterFrom = true
-    this.setData({ enterIn: { on: true, cv: !was.short, short: !!was.short, pic: was.pic, tint: was.tint || '', fade: 1 } })
+    this.setData({ enterIn: { on: true, cv: !was.short, short: !!was.short, pic: was.pic, tint: was.back || was.tint || '', fade: 1 } })
     // 交接图还盖着时重试一次。分包无回调也要退出 enter，迟到不能取走下一次的口信。
     const load = () => require('./dice-map.js').within(require.async('../../../subpackagePass/enter/game.js'), 3500).catch(() => null)
     load().then(g => g || (!this._playDisposed && load())).then(g => {
@@ -206,7 +206,13 @@ const methods = {
         told = true; clearTimeout(this._spotT)
         const now = r && r.height ? r : null
         if (clock) clock.mark(silent ? 'spotSilent' : now ? 'spotBox' : 'spotEmpty', Date.now() - start)
-        if (now && last && Math.abs(now.top - last.top) <= 0.5) { clock?.mark('spotStable'); then(now) }
+        if (now && last && Math.abs(now.top - last.top) <= 0.5 && (!seat || this.data.sky || now.height === last.height && now.floor === last.floor)) {
+          clock?.mark('spotStable')
+          // 先撤自动定位，锁住当前视口下沿，再让正文露出。
+          if (seat && !this.data.sky && this.data.enterIn?.short && now.floor)
+            this.setData({ chapterGameAnchor: '', 'dice.floor': now.floor }, () => { if (turn === this._spotN && !this._playDisposed) then(now) })
+          else then(now)
+        }
         else if (Date.now() >= by) { clock?.mark('spotLimit'); then(null) }
         else this._spotT = setTimeout(() => ask(now), SPOT_MS)
       }
@@ -218,7 +224,7 @@ const methods = {
             if (told || turn !== this._spotN || this.data.order !== 'gate' || this.data.dice.seat?.id !== seat) return
             if (!box?.height || !r?.height) return got(null)
             const top = r.top - box.top
-            if (top >= 100 && top + r.height <= box.height + 1) return got(r)
+            if (top >= 100 && top + r.height <= box.height + 1) return got({ ...r, floor: Math.ceil((box.scrollTop || 0) + box.height) })
             box.node?.scrollTo?.({ top: Math.max(0, box.scrollTop + top - 170), animated: false })
             got(null)
           }))

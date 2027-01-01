@@ -243,3 +243,18 @@ test('WebView 续玩等待过久仍能看见重试，按键会重新读取', t =
   assert.deepEqual(c.log, ['再读'])
   c.g.off()
 })
+
+test('WebView 票夹局状态只交接同一个登录代次和局号，取走即失效', () => {
+  const m = require(path.join(X,'pages/play/utils/dice-run.js')).methods(()=>{},{})
+  const p = {...m,_enterFrom:true,_routeState:{sessionId:33},_playMember:()=>7,data:{topicId:4}}
+  const job = Promise.resolve(1)
+  try {
+    G.recordSoon = {topicId:'4',owner:'7',at:Date.now(),epoch:'1',sessionId:'34',state:job}
+    assert.equal(p._diceSoonOf('state'),null)
+    G.recordSoon.epoch='0'
+    assert.equal(p._diceSoonOf('state'),null)
+    G.recordSoon.sessionId='33'
+    assert.equal(p._diceSoonOf('state'),job)
+    assert.equal(p._diceSoonOf('state'),null)
+  } finally { G.recordSoon=null }
+})

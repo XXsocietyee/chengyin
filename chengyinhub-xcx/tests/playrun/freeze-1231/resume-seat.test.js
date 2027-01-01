@@ -23,6 +23,7 @@ for (const sky of [true, false]) test((sky ? 'Skyline' : 'WebView') + ' 城市 4
   const p = w.page, d = p.data, set = p.setData, query = p.createSelectorQuery
   d.sky = sky
   const events = []
+  if (!sky) d.enterIn = { short:true, on:true }
   let y = 0, firstTop
   const seatTop = 2320, limit = seatTop + 180 + 160 - 844
   const move = top => { y = Math.min(limit, top); events.push(['move', y, d.order]) }
@@ -60,6 +61,13 @@ for (const sky of [true, false]) test((sky ? 'Skyline' : 'WebView') + ' 城市 4
   assert.ok(d.dice.seat.see && !d.playKit.show)
   assert.ok(firstTop >= 170 && firstTop + 180 <= 844, '揭幕前整张站卡可见')
   assert.equal(seatTop - y, firstTop, '露出后不跳')
+  if (!sky) {
+    // WebView 在滚到底时少了 40 CSS px 垫底，内容会整体下掉约 58px（560 宽）。
+    const maxY = Math.max(limit - 40, (d.dice.floor || 0) - 844)
+    assert.equal(seatTop - Math.min(maxY,y),firstTop)
+    assert.equal(d.chapterGameAnchor,'')
+    assert.ok(!events.some(([kind,,order])=>kind==='move' && order==='read'))
+  }
   assert.deepEqual(w.page.arrivals, [])
 })
 

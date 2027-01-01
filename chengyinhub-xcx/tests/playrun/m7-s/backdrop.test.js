@@ -89,3 +89,18 @@ test('真故事页，城市，主题有封面：从头到尾没有一次把封�
   await w.enter(); await sleep(120); w.page._stationImageCtx = { cover: PINK, topicCover: PINK, imgUrl: PINK }; w.page._syncCityFrame(); await sleep(60)
   assert.ok(seen.every((u) => !String(u).includes('ff00ff')), seen.join()); assert.equal(w.page.data.lookCity, ''); w.close()
 })
+
+test('续玩预烘的文件进故事沿用，同尺寸同天气一份，临时画布归零',async t=>{
+  const {log,page}=rig()
+  const world={handles:()=>true}
+  const ground=require('../../../pages/playrun/story/ground')
+  const story=require('../../../pages/playrun/story/look')
+  t.mock.method(ground,'open',()=>({w:454,h:908,paint(){},free(){log.freed++}}))
+  const look = page._look
+  const path = await story.prepare(world,look,'RAIN')
+  assert.equal(path,'wxfile://tmp/1.jpg')
+  assert.equal(log.freed,1)
+  assert.equal(log.made[0].width,0)
+  assert.equal(await story.prepare(world,look,'RAIN'),path)
+  assert.equal(log.made.length,1)
+})

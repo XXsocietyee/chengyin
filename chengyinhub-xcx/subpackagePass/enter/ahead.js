@@ -7,6 +7,7 @@ const RETRY = 1000   // 没取到，隔这么久自己再取一次
 const PACKS = {
   play: () => require.async('../../pages/play/utils/reading-motion.js'),   // 它没到就换页，微信会盖「加载中」再黑一阵
   warm: () => require.async('../../pages/play/utils/warm.js'),
+  kit: () => require.async('../../pages/playkit/utils/reading-motion.js'),
   run: () => require.async('../../pages/playrun/entry.js'),
 }
 const asked = {}, here = {}, started = {}
@@ -50,4 +51,35 @@ function lookOf(json) {
   try { s = String((JSON.parse(json || '{}') || {}).style || '').toUpperCase() } catch (e) { s = '' }
   return ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER'].includes(s) ? s : 'STARDUST'
 }
-module.exports = { fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
+// 只传本地烘出的底图和主题色，票面和局数据不进样式。
+const color = (style, palette) => require('../run/skins/index.js').skin(style.toLowerCase(), (palette || 'default').toLowerCase()).bg
+async function prepare(style, record, active, step, show) {
+  const data = record?.nodes || Promise.resolve(null)
+  const run = record?.state || Promise.resolve(null)
+  const fonts = async () => {
+    const f = await require.async('../../pages/playrun/core/fonts.js')
+    if (active()) await f.loadFonts(style.toLowerCase())
+  }
+  const background = async () => {
+    const [theme, world, story, nodes, state] = await Promise.all([
+      require.async('../../pages/play/utils/theme-look.js'), require.async('../../pages/play/utils/proto-world.js'),
+      require.async('../../pages/playrun/story/look.js'), data, run])
+    if (!active()) return
+    const d = nodes?.data
+    const look = theme.normalizeLook(d?.look || { style })
+    look.dice = true
+    const id = state?.data?.road?.chapterId
+    const i = d?.chapters?.findIndex(c => String(c.id) === String(id)) ?? -1
+    const pal = d?.chapters?.[i]?.atmospherePreset
+    if (theme.PALETTES.some(([k]) => k === pal)) look.palette = pal
+    const bg = color(look.style, look.palette)
+    if (!world.handles(look)) return bg
+    const weather = theme.chapterLook(look, Math.max(i, 0)).weather
+    const url = await story.prepare(world, look, weather)
+    const size = look.style === 'PAPER' ? 'calc(100% + 16px) 100%' : 'calc(100% + 64px) calc(100% + 64px)'
+    return url ? bg + ' url("' + url + '") center/' + size + ' no-repeat' : bg
+  }
+  await Promise.all([background().then(show).catch(() => null), fonts().catch(() => null), data.then(step), run.then(step)])
+}
+
+module.exports = { prepare, color, fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
