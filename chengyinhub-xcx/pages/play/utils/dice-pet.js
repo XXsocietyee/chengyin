@@ -192,7 +192,11 @@ function create(page, put, soon) {
   }
 
   /** 宠物模式里点「回到故事」：滚到这一站；quiz 是刚玩完回来的，两块画布收掉以后开题 */
-  function toStop({ go, quiz }) { toEnd(); if (quiz) later(() => openStop(go, 0), 350) }
+  function toStop({ go, quiz }) {
+    // WebView 普通返回由正文恢复读点，只有玩完要开题才主动去站卡。
+    if (page.data.sky || quiz) toEnd()
+    if (quiz) later(() => openStop(go, 0), 350)
+  }
   /** 走卡上「到了」那个入口（goStop）。只开已经到了的、有玩法的：没到的不开、不发到站请求 */
   function openStop(stop, tries) {
     const c = part('#run-pet-mode'), p = page.data
@@ -392,7 +396,7 @@ function create(page, put, soon) {
     dress()
     if (scene === 'pet') {
       if (askSession()) { locate(); syncItems() }
-      reading = page.data.chapter && { chapter: page.data.chapter.id, key: sound()?.held() }
+      reading = page.data.sky && page.data.chapter && { chapter: page.data.chapter.id, key: sound()?.held() }
       closing = false; owe = voice() === 'on'
       if (owe) sound().pause()
       heard()

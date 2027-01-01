@@ -15,7 +15,7 @@ const backVisible = new Function('d', 'rb', 'with(d){return !!(' + xml.match(/cl
 const rb = require('../../../pages/play/utils/wxs/story-back.wxs')
 const looks = ['cyber', 'paper', 'stardust', 'survival']
 
-async function route(look, desk, width) {
+async function route(look, desk, width, body) {
   const w = await start({
     cut: true, placed: true, look: { style: look.toUpperCase(), palette: 'DEFAULT' },
     lookClass: 'look--' + look + ' look-dice', kinds: ['choice'],
@@ -30,6 +30,7 @@ async function route(look, desk, width) {
       api.getSetting = o => o.success({ authSetting: { 'scope.userLocation': true } })
     },
     body(d) {
+      if (body) body(d)
       d.runStartMode = desk ? 'DESK' : null
       d.nodes.forEach(n => Object.assign(n, HERE))
       d.chapters.forEach(c => c.blocks.unshift(...Array.from({ length: 10 }, (_, i) => ({

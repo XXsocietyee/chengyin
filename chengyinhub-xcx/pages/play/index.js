@@ -975,7 +975,7 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false;
+    this._themeHidden = false; playBoot.position(this);
     if (this._quizNow?.up && !this._quizNow.fold && !this._quizNow.done) this._quizWatch?.(this._quizNow);
     this._resumeStoryMoments(); diceEntry.panel(this, req); this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
@@ -1429,7 +1429,7 @@ Page({
     this._leadArrivalEpoch = (this._leadArrivalEpoch || 0) + 1; this._leadArriving = false;
     this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;   // 在途的服务端恢复不再回写
-    this._themeHidden = true; this._stopThemePoll();
+    this._themeHidden = true; playBoot.position(this); this._stopThemePoll();
     this._stopTracking();
     this._stopZeroHpTimer();
     this._stopStoryDust();

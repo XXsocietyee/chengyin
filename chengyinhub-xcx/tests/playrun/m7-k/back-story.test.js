@@ -21,8 +21,16 @@ test('人在范围里、还没点「我到了」：只滚到这一站的卡片�
   const r = rig({}, { flowCompass: { state: 'here' } }); r.canvas.data.on = false; r.pet.page('pet-done', { go: 3, quiz: true }); await sleep(450)
   assert.deepEqual([r.scrolled, r.went], [[1300], []]); r.pet.free()
 })
-test('列表锁着时直接叫滚会归零、翻回第一章：滚到这一站走 _storyTo', () => {
-  const r = rig({ arrived: true }), went = []; r.page._storyTo = (node, o) => went.push(o.top); r.pet.page('pet-done', { go: 3 }); assert.deepEqual([went, r.scrolled], [[1300], []]); r.pet.free()
+test('WebView 底部回故事不挪读点，玩完要开题才去站卡', () => {
+  const r = rig({ arrived: true }, { sky: false })
+  r.pet.page('pet-done', { go: 3 })
+  assert.deepEqual(r.scrolled, [])
+  r.pet.page('pet-done', { go: 3, quiz: true })
+  assert.deepEqual(r.scrolled, [1300])
+  r.pet.free()
+})
+test('Skyline 列表锁着时直接叫滚会归零、翻回第一章：滚到这一站走 _storyTo', () => {
+  const r = rig({ arrived: true }, { sky: true }), went = []; r.page._storyTo = (node, o) => went.push(o.top); r.pet.page('pet-done', { go: 3 }); assert.deepEqual([went, r.scrolled], [[1300], []]); r.pet.free()
 })
 test('没到、做过（换了站）、归零、顶栏回来的：都不开', async () => {
   const cases = [rig({}), rig({ arrived: true }), rig({ arrived: true }), rig({ arrived: true })]; cases.forEach((r) => { r.canvas.data.on = false })

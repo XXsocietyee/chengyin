@@ -113,7 +113,10 @@ const methods = () => ({
     this._storyTo(box.node, { top: to, animated: !this.data.reducedMotion })
   },
   /** 正文要自己滚，都走这里。手机上列表锁着（scroll-y 是假）时一叫滚就归零、翻回第一章：先放开一下，滚完再锁回（12-24 真机） */
-  _storyTo(node, o) { this._storySlip(() => node.scrollTo(o), o.animated ? 600 : 80) },
+  _storyTo(node, o) {
+    if (this._readPoint) this._readPoint = null   // 续铺、主动跳站已经指定了新落点
+    this._storySlip(() => node.scrollTo(o), o.animated ? 600 : 80)
+  },
   /** 锁着就先放开，做 f，ms 以后锁回；没锁直接做 */
   _storySlip(f, ms) {
     const d = this.data, dice = d.dice || {}, kit = d.playKit || {}
