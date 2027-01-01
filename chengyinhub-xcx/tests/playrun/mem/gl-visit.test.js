@@ -98,6 +98,7 @@ test('同进程站卡开题退出 5/10/15 次，画面尺寸不变，旧画布�
     book.scene('load' + i)
     const w = await open({ ...opts, store, dead: true, wx: s.phone })
     const p = w.page, d = p.data, find = p.selectComponent
+    t.after(() => { if (!p._playDisposed) { p.onUnload(); w.stage.c.gone() } })
     global.getCurrentPages = () => [{}, p]
     p.selectComponent = id => {
       const c = find(id)
@@ -137,8 +138,8 @@ test('同进程站卡开题退出 5/10/15 次，画面尺寸不变，旧画布�
     assert.equal(w.stage.c.selectComponent('#q-shell'), shell)
     assert.equal(shell._kid(), null)
     const [root] = require('../story-page/film-draw').tree(X + '/pages/playrun/components/q-shell/index', shell.data, () => null)
-    assert.match(root[2].style, /opacity:0;/)
-    assert.match(root[2].style, /pointer-events:none/)
+    assert.equal(root, undefined, '连线题退出应撤下题壳根节点')
+    assert.equal(shell.data.board, false)
     assert.equal(s.draws, closed, '回故事后题面仍在画')
     assert.equal(book.list().filter(x => x.what.startsWith('GL')).length, 0, '回故事已拆题')
     if (i === 1) t.diagnostic(JSON.stringify({ back: rows(book.marks.get('return1').list), story: rows(book.list()) }))
@@ -146,9 +147,10 @@ test('同进程站卡开题退出 5/10/15 次，画面尺寸不变，旧画布�
       p[go]({ currentTarget: { dataset: { nodeid: card.id, ch: card.ch } } })
       await w.until(() => w.can() && s.draws > closed && !shell.data.entry, '同一页重进能画')
       assert.equal(w.shell, shell)
-      assert.equal(s.contexts, i)
+      assert.equal(s.contexts, i + 1, '只有选择题复用，连线重进应重建')
       shell[back]()
       await w.until(() => !shell.data.on && !w.kit.quiz && w.scene === 'story', '再回故事')
+      assert.equal(book.list().filter(x => x.what.startsWith('GL')).length, 0, '再次退出同样归还 GL')
     }
     p[leave]()
     assert.ok(d.leavePop.show)

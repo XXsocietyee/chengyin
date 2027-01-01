@@ -151,9 +151,17 @@ async function journey(t, dice, fault, style) {
       let judged = 0
       w.app.sendRequest = r => r.url.endsWith('/advanced/action')
         ? send({ ...r, success() { judged++ } }) : send(r)
-      const kid = w.shell.selectComponent('.qs__kid')
+      const kid = w.shell._kid()
+      assert.equal(kid, w.shell.selectComponent('#choice'))
       assert.equal(kid.tag.at['bind:answer'], 'onAnswer')
-      kid.triggerEvent('answer', { answer: KINDS.choice.right })
+      await w.until(() => kid.can() && !w.shell._moving(), '选择题可点')
+      kid.onPick({ currentTarget: { dataset: { i: KINDS.choice.right.index } } })
+      if (!dice) {
+        await w.until(() => w.shell.data.go === '确认', '确认可点')
+        assert.equal(judged, 0)
+        w.shell.onGo()
+        w.shell.onGo()
+      }
       await w.until(() => judged, '已判未回')
       assert.equal(writes.length, 0)
       await visit(w)
