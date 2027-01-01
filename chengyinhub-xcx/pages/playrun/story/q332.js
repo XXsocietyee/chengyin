@@ -1,5 +1,5 @@
 // 只记录已有读数，不加节点查询、计时器或 setData。s 区分同一毫秒，b 对齐同一轮 setData。
-const fixed = false
+const fixed = true
 function gate(d) {
   return !!(d.quiz?.returning || d.dice?.slip || !d.dice?.lock && !(d.quiz?.lock && d.playKit?.quiz && d.playKit?.show))
 }

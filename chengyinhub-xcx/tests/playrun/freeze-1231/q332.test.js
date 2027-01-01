@@ -40,9 +40,11 @@ test('诊断只记录，区分 6→7 丢点、先归零没建点、往上插章�
   assert.equal(sky._q332, undefined)
 })
 
-test('原版的锁和日志条件一致', () => {
-  for (let i = 0; i < 64; i++) {
-    const d = { dice:{ lock:i&1, slip:i&2 }, quiz:{ lock:i&4, returning:i&8 }, playKit:{ quiz:i&16, show:i&32 }, sky:false }
-    assert.equal(y(d),trace.gate(d))
+test('WebView 只挡原来要锁的触摸，Skyline 仍切 scroll-y', () => {
+  const shield = expr(/<view wx:if="{{([^}]+)}}" aria-hidden="true" catchtouchmove="noop" catchtap="noop" style="position:absolute;left:0;right:0;top:0;bottom:0;z-index:3"/)
+  for (const sky of [true,false]) for (let i = 0; i < 64; i++) {
+    const d = { dice:{ lock:i&1, slip:i&2 }, quiz:{ lock:i&4, returning:i&8 }, playKit:{ quiz:i&16, show:i&32 }, sky }
+    assert.equal(y(d),!sky || trace.gate(d))
+    assert.equal(shield(d),!sky && !trace.gate(d))
   }
 })
