@@ -221,6 +221,7 @@ Component({
       const kid = ['on', 'thin', 'kind', 'keep', 'dice', 'q'], result = ['phase', 'receipt'];
       if (kid.some(changed)) {
         const x = add(kid.concat(result));
+        if (n.entering) x.entering = true; // 首包就藏住题干，避免新字先亮一下再淡走
         x.board = !!(d.board || d.resident && x.kind === 'choice');
       } else if (result.some(changed)) add(result);
       for (const k of ['squeeze', 'st', 'stem', 'reply']) if (changed(k)) add([k]);
@@ -350,7 +351,7 @@ Component({
       const at = Math.min(WHOLE(v.kind), this._entry ? this._ent : v.ph === 'enter' ? 0 : 9), end = () => this._gone();   // 进到一半就按返回，从那一刻往回倒
       Object.keys(this._offs).forEach((k) => this._off(k)); if (this._nudge) this._nudge.pause(); this._back = true; if (this._entry) this._entry();
       this.setData({ leaving: true, pets: false, entry: !!from.length && !still });
-      this._later('gone', from.length && !still ? 900 : 240, end);   // 没有字的位置、减弱动态：淡掉就走。画布一直不来也要走
+      this._later('gone', still ? 0 : from.length ? 900 : 240, end);   // 减弱动态直接切。没有字的位置淡掉就走，画布一直不来也要走
       this._later('tone', from.length && !still ? 300 : 120, () => this._toneBack());   // 底色退到一半，胶囊跟着换回来
       if (!from.length || still) return;
       pickCanvas(this, '.qs__entry').then((c) => {

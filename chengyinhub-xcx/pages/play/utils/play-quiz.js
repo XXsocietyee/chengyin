@@ -670,7 +670,8 @@ function methods(req) {
     if (!this.data.chapterFull) return
     // WebView 插入玩法、锁滚动后可能报 0。未答返回用插入前的读点。
     if (!this.data.sky) {
-      const from = this._quizOrigin = { id, top, chapter: this.data.chapter?.id }
+      const dice = this.data.dice
+      const from = this._quizOrigin = { id, top, chapter: this.data.chapter?.id, pinned: dice.on && dice.seat?.see && dice.cards?.[id]?.goMap }
       if (this.createSelectorQuery) this._quizRects?.(['#nextSeat'], (box, [r]) => {
         if (from === this._quizOrigin && r?.height && box) {
           // 查询迟于锁滚动时，用卡在正文里的位置换回点按时的屏幕坐标。
@@ -689,7 +690,7 @@ function methods(req) {
       this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', seat: 1, nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) }, () => this._quizStay(top))
     }
     // 手机上正文一接长，列表自己弹回最上面，上一章会翻出来半秒：新题面接的，等它把正文盖住了再补（quiz.js _quizVeil）
-    if (this.data.sky && this.data.dice.on && this._quizWill(node)) this._seatLate = put; else put()
+    if ((this.data.sky && this.data.dice.on || this._quizOrigin?.pinned) && this._quizWill(node)) this._seatLate = put; else put()
   },
   _quizSeatNow() { const put = this._seatLate; this._seatLate = null; if (put) put() },
   /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
@@ -942,6 +943,7 @@ function methods(req) {
   },
   _quizDrop() {
     const q = this._quizNow
+    if (q?.fold && !this.data.sky) this._seatLate = null
     this._quizSeatNow()
     this._quizNow = null
     if (q && !this.data.carol) {

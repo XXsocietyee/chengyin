@@ -92,8 +92,9 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       if (!this.data.carol && !this.data.isPreview && !this.data.isMock && resume && resume.questionKey) {
         d.draftKey = resume.questionKey(this._runSessionScope())
       }
+      if (stop && this.data.reducedMotion) this._quizVeil(q)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
-      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
+      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: this.data.reducedMotion ? 0 : 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
     this._quizAim(false, (moved) => { if (this._quizNow === q) later(this, () => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : (this.data.dice || {}).on ? OPEN_MS : 0) })
@@ -151,8 +152,8 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (own && dice.on && (!prev || prev[0] !== own.lo || prev[1] !== own.hi)) patch['dice.own'] = [own.lo, own.hi]
     if (Object.keys(patch).length) this.setData(patch)
     if (!own) { end(false); return }
-    // Skyline 锁住列表后就地开题，不等用不到的滚动框。入场的字由 _quizFrom 单独量。
-    if (this.data.sky && dice.on) { end(false); return }
+    // 保持原站卡读点。入场的字由 _quizFrom 单独量。
+    if (dice.on && (this.data.sky || this._quizOrigin?.pinned)) { end(false); return }
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
@@ -201,7 +202,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     look()
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
-  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) later(this, () => this._quizSeatNow(), 340) },
+  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': this.data.reducedMotion ? 0 : 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) later(this, () => { if (this._quizNow === q && !q.fold) this._quizSeatNow() }, 340) },
   _quizUp(q) { if (!q || q.up || q.fold) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
   /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
    只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */
@@ -269,13 +270,27 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     closeHint(this, q)
     clearTimeout(this._quizW)
     if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
+    const from = this._quizOrigin
+    const keep = q.veil && from?.pinned && from.id === q.nodeId && this.data.chapter?.id === from.chapter
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
+    if (keep) {
+      // 在原本的退场时间里归位。揭幕后不再追着站卡写滚动位置。
+      this._quizOrigin = null
+      this._storyTop = from.top
+      q.placing = true
+      this._quizStay(from.top, from, q)
+    }
     viewStall.check(this, q, resume)
-    if (q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
-    this._quizW = setTimeout(() => this._quizFolded(q), FOLD_MS)
+    if (!keep && q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
+    this._quizW = setTimeout(() => { q.placing = false; this._quizFolded(q) }, FOLD_MS)
     return true
   },
-  _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
+  _quizFolded(q) {
+    if (this._quizNow !== q || !q.fold || q.folded) return
+    if (q.placing) { q.gone = true; return }
+    q.folded = true
+    this.closePlayKit()
+  },
   _quizDone(q, p) {
     if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
@@ -499,31 +514,39 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     return true
   },
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
-  _quizStay(top, restore) {
+  _quizStay(top, restore, fold) {
     if (!this.data.dice.on) return
     const land = this.data.quiz.land, next = this.data.nextNode   // 重读完了、下一站要走过去的：正文里本来就没有它的卡，不等
     if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
       && (this._chapterTrailNext || !next || str(next.nodeId) !== land && this._playLoadSettled === this._playLoadStarted && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
     // 退题时前章也可能重排。重铺沿用同一个站卡锚点，手动滚动或换站立即放手。
     if (!restore && this._quizPlace) return
-    const touch = this._storyTouchAt, first = restore?.y != null ? TRIES : 3
+    const touch = this._storyTouchAt, first = fold || restore?.y != null ? TRIES : 3
     if (!(top > 2) && !restore) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     if (restore) this._quizPlace = restore
+    const reveal = () => {
+      this._quizPlace = null
+      if (!fold || fold !== this._quizNow) return
+      fold.placing = false
+      this.setData({ 'quiz.veil': false })
+      if (fold.gone) this._quizFolded(fold)
+    }
+    const until = Date.now() + (this.data.reducedMotion ? 0 : 300)
     const look = (left) => {
       this._quizRects(restore?.y != null ? ['#nextSeat'] : [], (box, [r]) => {
         if (n !== this._quizStayN || this._playDisposed) return
-        const moved = restore && (this._quizNow || this._quizOrigin || touch !== this._storyTouchAt || restore.id !== str(this.data.nextNode?.nodeId))
-        if (moved || ch !== str(this.data.chapter?.id)) { this._quizPlace = null; return }
-        if (left) later(this, () => look(left - 1), TRY_MS)
-        else if (restore) this._quizPlace = null
-        if (!box) return
-        if (box.node) this._quizBox = box.node
-        if (restore && r?.height && box.node) {
-          const dy = r.top - restore.y
+        if (fold && fold !== this._quizNow) { this._quizPlace = null; return }
+        const moved = restore && (this._quizNow && this._quizNow !== fold || this._quizOrigin || touch !== this._storyTouchAt || restore.id !== str(this.data.nextNode?.nodeId))
+        if (moved || ch !== str(this.data.chapter?.id)) { reveal(); return }
+        if (box?.node) this._quizBox = box.node
+        const dy = restore?.y != null && r?.height ? r.top - restore.y : top - box?.scrollTop
+        if (restore && box?.node && (fold || r?.height || left === first)) {
           if (Math.abs(dy) > 1) this._storyTo(box.node, { top: Math.max(0, box.scrollTop + dy), animated: false })
-        } else if (restore && left === first && box.node) this._storyTo(box.node, { top, animated: false })
-        else this._quizLost(box, top)
+        } else if (box) this._quizLost(box, top)
+        const settled = fold && Date.now() >= until && box?.node && Math.abs(dy) <= 1
+        if (left && !settled) later(this, () => look(left - 1), TRY_MS)
+        else if (restore) reveal()
       })
     }
     if (!restore && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
