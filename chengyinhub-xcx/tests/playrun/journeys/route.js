@@ -143,6 +143,7 @@ async function journey(t, dice, fault, style) {
     const before = w.run?.stat.sta
     assert.equal(Number(d.nextNode.nodeId), id)
     const press = () => p[tap]({ type: 'tap', currentTarget: { dataset: { ch: d.chapter.id, nodeid: id } } })
+    if (dice && fault === '交卷中断') w.stage.c.setData({ modern: d.modern })
     press()
     if (fault === '连点') { press(); injected.add(id) }
     await w.until(() => w.ph === 'play' || w.kit.told?.node === String(id) && w.kit.kit.writable, id + ' 开题')
@@ -156,12 +157,11 @@ async function journey(t, dice, fault, style) {
       assert.equal(kid.tag.at['bind:answer'], 'onAnswer')
       await w.until(() => kid.can() && !w.shell._moving(), '选择题可点')
       kid.onPick({ currentTarget: { dataset: { i: KINDS.choice.right.index } } })
-      if (!dice) {
-        await w.until(() => w.shell.data.go === '确认', '确认可点')
-        assert.equal(judged, 0)
-        w.shell.onGo()
-        w.shell.onGo()
-      }
+      assert.equal(w.shell.data.q.modern, true)
+      await w.until(() => w.shell.data.go === '确认', '确认可点')
+      assert.equal(judged, 0)
+      w.shell.onGo()
+      w.shell.onGo()
       await w.until(() => judged, '已判未回')
       assert.equal(writes.length, 0)
       await visit(w)
