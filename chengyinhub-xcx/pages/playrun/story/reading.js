@@ -209,7 +209,7 @@ const methods = {
       if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
       const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
       mark(top, Math.abs(top - box.scrollTop))
-      if (Math.abs(top - box.scrollTop) > 2) this._storyTo(box.node, { top, animated: !this.data.reducedMotion })
+      if (Math.abs(top - box.scrollTop) > 2) this._storyTo(box.node, { top, animated: !this.data.reducedMotion }, 'voice')
     })
   },
   /** 正文滚了。不是自己滚的，就是玩家的手 */

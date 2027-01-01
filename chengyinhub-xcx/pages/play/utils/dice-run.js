@@ -929,7 +929,7 @@ function methods(req, tools) {
           else if (top < 0) delta = Math.floor(top)
           if (!delta) return
           const opt = { top: Math.max(0, Math.round((box.scrollTop || 0) + delta)), animated: !this.data.reducedMotion }
-          if (this._storyTo) this._storyTo(box.node, opt); else box.node.scrollTo(opt)
+          if (this._storyTo) this._storyTo(box.node, opt, 'mid'); else box.node.scrollTo(opt)
         })
     }, wait)
   },

@@ -384,6 +384,7 @@ const methods = {
       const box = res && res[0]
       const el = res && res[1]
       if (!box || !el || !box.node || typeof box.node.scrollTo !== 'function') { fallback(); return }
+      this._p346?.('land',box.scrollTop,el.top)
       box.node.scrollTo({ top: landTop(box, el, (this.data.chrome || {}).contentTop), animated: false })
       if (landed) landed()
     })

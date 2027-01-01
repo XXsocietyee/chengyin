@@ -73,6 +73,7 @@ function wrapParaLimit(page) {
         }, 2000);
       }
     } : cb);
+    page._p346?.('set',patch);
     position(page, patch, chapter !== page.data.chapter?.id || done !== page.data.doneCount);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
@@ -101,6 +102,7 @@ function position(p, patch, moved) {
     const current = () => stop === p._scrollStop && stop.run === p._routeState?.sessionId;
     readScroll(p, ([box]) => {
       if (!current() || !box?.height || !box.node?.scrollTo || !Number.isFinite(box.scrollTop)) return;
+      p._p346?.('stop',box.scrollTop);
       box.node.scrollTo({ top: box.scrollTop, animated: false });
       readScroll(p, ([at]) => {
         if (current() && at?.height && Number.isFinite(at.scrollTop)) p._storyTop = at.scrollTop;
@@ -114,12 +116,13 @@ function position(p, patch, moved) {
     if (p._readPoint !== mark) return;
     p._readPoint = null;
     if (!p._storyTouching && p._storyTouchAt === mark.touch && p._routeState?.sessionId === mark.run &&
-        box?.height && box.scrollTop < 1 && box.node?.scrollTo) box.node.scrollTo({ top: mark.top, animated: false });
+        box?.height && box.scrollTop < 1 && box.node?.scrollTo) { p._p346?.('restore',mark.top); box.node.scrollTo({ top: mark.top, animated: false }); }
   });
 }
 
 function onScroll(page, e) {
   const d = (e && e.detail) || {};
+  page._p346?.('scroll',d);
   const all = (page.data.chapterParas || []).length;
   if (page.data.chapterFull && page.data.paraLimit < all && d.scrollHeight && d.scrollHeight - (d.scrollTop || 0) < 2000) {
     page.setData({ paraLimit: page.data.paraLimit + PARA_STEP });
@@ -173,6 +176,7 @@ function loadProbe(page) {
 
 /** 只在卸载时收掉进场画布和页面计时器。临时隐藏还要接着演。 */
 function left(page) {
+  page._p346?.('off');
   page._playLeft = true;
   page._heldRoute = page._readPoint = page._scrollStop = null;
   if (page._playReplies) page._playReplies.jobs = null;
@@ -264,6 +268,7 @@ function watch(page, clock) {
 }
 
 function boot(page) {
+  if (page.renderer === 'webview' && require.async) require.async('../../../subpackagePass/play/utils/point346.js').then(untilLeft(page, m => m.attach(page, untilLeft)), () => {});
   loadKit(page);
   wrapParaLimit(page);
   const clock = typeof getApp === 'function' && getApp()?.globalData?._firstClock;

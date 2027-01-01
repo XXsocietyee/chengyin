@@ -158,7 +158,7 @@ function create(page, put, soon) {
     page.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((r) => {
       const b = r && r[0], top = b ? b.scrollHeight - (page.data.tail || 0) - b.height : 0
       if (dead || !b || !b.node || !b.node.scrollTo || !(top > 0)) return
-      if (Math.abs(top - b.scrollTop) > 2) { const o = { top, animated: !still() }; if (page._storyTo) page._storyTo(b.node, o); else b.node.scrollTo(o) }   // 列表锁着直接滚会归零
+      if (Math.abs(top - b.scrollTop) > 2) { const o = { top, animated: !still() }; if (page._storyTo) page._storyTo(b.node, o, 'end'); else b.node.scrollTo(o) }   // 列表锁着直接滚会归零
       if (more) later(() => { if (scene === 'story' && !((page._storyTouchAt || 0) > t)) toEnd() }, 900)
     })
   }
@@ -348,7 +348,7 @@ function create(page, put, soon) {
         const target = Math.max(0, Math.min(b.scrollHeight - b.height, from + line.top - aim))
         if (!(Math.abs(target - from) > 2)) return
         const opt = { top: target, animated: !still() }
-        if (page._storyTo) page._storyTo(b.node, opt)
+        if (page._storyTo) page._storyTo(b.node, opt, 'narr')
         else b.node.scrollTo(opt)
       })
     }, 16)
@@ -455,7 +455,7 @@ function create(page, put, soon) {
     },
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
-    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end || p.go != null) reading = null; if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { page._p346?.('done',+!!p.end,+!!p.quiz); setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end || p.go != null) reading = null; if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
     avoid,
     scroll() { pet('avoid', []); g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
