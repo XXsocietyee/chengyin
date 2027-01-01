@@ -8,11 +8,11 @@ const X = path.resolve(__dirname, '../../..')
 const origin = 'http://dice.shot'
 
 // 只从同仓已发布的样图读取。把小图集按 manifest 的格宽缩放，避免换宠时沿用阿蓬。
-async function assets(browser, offline) {
+async function assets(browser, offline, readArt) {
   const p = await browser.newPage()
   const cache = new Map()
   async function read(file, small) {
-    const src = fs.readFileSync(file)
+    const src = await readArt(file)
     if (!small) return src
     const data = await p.evaluate(async s => {
       const i = new Image()
@@ -54,7 +54,7 @@ async function frame(p) {
   ].join('') })
 }
 
-async function run(look, group, width, targets = [], { offline = false, out = 'shots' } = {}) {
+async function run(look, group, width, targets = [], { offline = false, out = 'shots', readArt = fs.readFileSync } = {}) {
   assert.ok(['stardust', 'paper'].includes(look))
   assert.ok(['quiz', 'journey'].includes(group))
   assert.ok(!width || [366, 320, 430].includes(Number(width)))
@@ -64,7 +64,7 @@ async function run(look, group, width, targets = [], { offline = false, out = 's
   // 不传 executablePath，Playwright 自己选择配套的 chrome-headless-shell。
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   try {
-    const serve = await assets(browser, offline)
+    const serve = await assets(browser, offline, readArt)
     for (const [w, h] of [[366, 814], [320, 712], [430, 932]]) {
       if (width && w !== Number(width)) continue
       const viewport = { width: w, height: h }
@@ -81,7 +81,9 @@ async function run(look, group, width, targets = [], { offline = false, out = 's
       const shot = async (p, key, detail = {}) => {
         const name = look + '-' + w + '-' + key
         console.log(name, JSON.stringify({ pet: detail.pet, ink: detail.ink, overlap: detail.overlap, next: detail.btns?.find(b => b.name === '继续'), bad: detail.bad }))
+        const start = Date.now()
         await p.screenshot({ path: path.join(out, name + '.png') })
+        console.log(name, '截图毫秒', Date.now() - start)
         report.push({ name, ...detail })
         fs.writeFileSync(path.join(out, look + '-' + w + '.json'), JSON.stringify(report, null, 2))
       }

@@ -37,6 +37,33 @@ module.exports = async ({ check, scene, shot, look, X }) => {
       assert.deepEqual(bad, [])
     }, { kit, modern })
   })
+  for (const kind of ['image', 'match', 'sorting']) await check(kind + '-wrong', async () => {
+    const { kit, modern, wrong, miss } = require('./replay').wrongRound(kind)
+    await scene(__dirname, kind + '-wrong', 'peng', async p => {
+      await p.evaluate(back(look, 'default'))
+      const detail = await p.evaluate(async ({ kind, wrong }) => {
+        BACK(document.querySelector('#phone'))
+        const P = SHOT.live
+        await P.advance(4000)
+        await P.submitWrong(P, kind, wrong, P.advance)
+        if (P.acts.length !== 1) throw Error('整题提交次数不符')
+        return P.acts[0].payload.detail
+      }, { kind, wrong })
+      if (kind === 'image') assert.equal(detail.optionId, miss.lastOptionId)
+      else assert.deepEqual(detail, wrong)
+      const data = await p.evaluate(async miss => {
+        const P = SHOT.live
+        P.set(miss)
+        await P.advance(1900)
+        const { receipt } = P.s.data
+        if (!receipt.seq || receipt.ok !== false) throw Error('未收到答错回执')
+        return P.measure()
+      }, miss)
+      const bad = inspect(data)
+      await shot(p, kind + '-wrong', { ...data, bad })
+      assert.deepEqual(bad, [])
+    }, { kit, modern })
+  })
   const pets = ['peng', 'douya', 'gudu', 'mashu', 'mian']
   const kinds = [look === 'paper' ? 'choice' : 'choice-dot', 'image', 'order', 'match', 'sorting', 'spell', 'story']
   for (const [i, kind] of kinds.entries()) {

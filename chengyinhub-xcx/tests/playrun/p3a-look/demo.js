@@ -109,14 +109,33 @@ for (const name of ['choice', 'choice-dot', 'image', 'order', 'spell', 'match', 
   } }
 }
 // P3a 默认用旧题壳。新版确认后再交，答对回执由 Node 从 Java 回归记录读取。
-scenes['choice-result'] = { mount(env) {
-  const { kit, modern } = window.round
-  const P = open(env, { name: 'choice', kit, host(world, p, box, props) {
-    return world.mount('pages/playrun/components/q-shell', { ...props(), modern }, {
-      act: e => { if (e.detail.type === 'kitaction') p.acts.push(e.detail) }
-    }, box)
-  } })
-  P.measure = () => probe(P, env.root, env.W, env.H)
-  return P
-} }
+for (const name of ['choice', 'image', 'match', 'sorting']) {
+  const key = name === 'choice' ? 'choice-result' : name + '-wrong'
+  scenes[key] = { mount(env) {
+    const { kit, modern } = window.round
+    const P = open(env, { name, kit, host(world, p, box, props) {
+      // 录制的是整题回执，不能走逐项判题。
+      p.st.stop = undefined
+      return world.mount('pages/playrun/components/q-shell', { ...props(), modern }, {
+        act: e => { if (e.detail.type === 'kitaction') p.acts.push(e.detail) }
+      }, box)
+    } })
+    P.measure = () => probe(P, env.root, env.W, env.H)
+    P.submitWrong = require('./wrong').submitWrong
+    // 快进时每 200ms 交清这一批 WebGL 绘制，避免在截图时才排空。
+    P.advance = async ms => {
+      for (let left = ms; left > 0; left -= 200) {
+        await SHOT.to(SHOT.t + Math.min(200, left))
+        const kid = P.kid()
+        const gl = kid?.st?.gl || kid?._e?.canvas?.getContext('webgl')
+        if (gl) {
+          gl.finish()
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+          if (gl.isContextLost()) throw Error('快进时丢失 WebGL 上下文')
+        }
+      }
+    }
+    return P
+  } }
+}
 module.exports = { scenes }

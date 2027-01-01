@@ -2,25 +2,39 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { phone } = require('../feel/phone')
-const { replay } = require('./replay')
+const { replay, missed, wrongRound } = require('./replay')
+const { submitWrong } = require('./wrong')
+const { run } = require('../m5-0/kits')
 const { resetWindowCacheForTest } = require('../../../utils/nav-safe-area')
+
+function mount(t, w, h, look, { kit, modern }) {
+  const p = phone(16)
+  t.after(() => { p.s?.detach(); p.free(); resetWindowCacheForTest() })
+  t.mock.method(wx, 'getWindowInfo', () => ({
+    windowWidth: w, windowHeight: h, screenHeight: h, statusBarHeight: 47,
+    pixelRatio: 2, safeArea: { bottom: h - 34 }
+  }))
+  t.mock.method(wx, 'getMenuButtonBoundingClientRect', () => ({
+    top: 51, bottom: 83, left: w - 94, right: w - 7, width: 87, height: 32
+  }))
+  resetWindowCacheForTest()
+  p.kit = kit
+  p.props = () => ({
+    modern, show: true, look, pet: 'peng', pal: 'default', run: run(4),
+    data: { kit: p.kit, from: [], hintOn: true }
+  })
+  p.s = p.env.mount('pages/playrun/components/q-shell', p.props(), {
+    act: e => p.acts.push([p.now(), e.detail])
+  })
+  return p
+}
+
 // 用真实组件在 Java 的相邻两份回执间提交。这里只量画布外框，不把模拟的像素当证据。
 for (const [w, h] of [[366, 814], [320, 712], [430, 932]]) {
   test('纸本 ' + w + ' 选对后，宠物画布整块留在继续按钮上方', async t => {
-    const p = phone(16)
-    t.after(() => { p.s?.detach(); p.free(); resetWindowCacheForTest() })
-    t.mock.method(wx, 'getWindowInfo', () => ({
-      windowWidth: w, windowHeight: h, screenHeight: h, statusBarHeight: 47,
-      pixelRatio: 2, safeArea: { bottom: h - 34 }
-    }))
-    t.mock.method(wx, 'getMenuButtonBoundingClientRect', () => ({
-      top: 51, bottom: 83, left: w - 94, right: w - 7, width: 87, height: 32
-    }))
-    resetWindowCacheForTest()
-    const { modern, kit, pass } = replay()
-    p.open('choice', null, 'paper', { modern })
-    p.kit = kit
-    p.s.setProps(p.props())
+    const round = replay()
+    const { pass } = round
+    const p = mount(t, w, h, 'paper', round)
     await p.go(4000)
     assert.equal(p.s.data.q.modern, true)
     p.kid().onPick({ currentTarget: { dataset: { i: 2 } } })
@@ -44,4 +58,22 @@ for (const [w, h] of [[366, 814], [320, 712], [430, 932]]) {
     assert.ok(bottom <= f.goTop && bottom >= f.goTop - 24, JSON.stringify({ bottom, goTop: f.goTop }))
     console.log(w, { bottom, goTop: f.goTop })
   })
+
+  for (const look of ['paper', 'stardust']) for (const kind of missed(look, w)) {
+    test(look + ' ' + w + ' ' + kind + ' 整题提交后确实收到错误回执', async t => {
+      const round = wrongRound(kind)
+      const p = mount(t, w, h, look, round)
+      await p.go(4000)
+      await submitWrong(p, kind, round.wrong, p.go)
+      const { detail } = p.asked()[1].payload
+      if (kind === 'image') assert.equal(detail.optionId, round.miss.lastOptionId)
+      else assert.deepEqual(detail, round.wrong)
+      p.kit = round.miss
+      p.s.setProps(p.props())
+      await p.go(1900)
+      assert.equal(p.s.data.receipt.seq, 1)
+      assert.equal(p.s.data.receipt.ok, false)
+      assert.notEqual(p.s.data.phase, 'judging')
+    })
+  }
 }
