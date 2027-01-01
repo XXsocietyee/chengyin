@@ -25,14 +25,16 @@ async function resume() {
   Object.assign(w.app.globalData, { recordSoon: record, enter: { ...note, since: Date.now() } })
   const p = w.page, set = p.setData, d = p.data
   d.sky = false
+  if (process.argv[2] === 'motion') d.reducedMotion = false
   const events = [], patches = [], frames = {}
+  let readyBytes
   p.setData = (patch, cb) => {
     const bytes = Buffer.byteLength(JSON.stringify(patch))
     if (!frames.fade) patches.push([Object.keys(patch).join(','), bytes])
     if (patch['enterIn.ms'] || patch['dice.ready'] || patch.enterIn?.on === false) events.push([Object.keys(patch)[0], Date.now()])
     set(patch, cb)
     if (patch['enterIn.ms']) frames.fade = structuredClone(d)
-    if (patch['dice.ready']) frames.ready = structuredClone(d)
+    if (patch['dice.ready']) { frames.ready = structuredClone(d); readyBytes = bytes }
     if (patch.enterIn?.on === false) frames.over = structuredClone(d)
   }
   p._enterStart()
@@ -40,7 +42,7 @@ async function resume() {
   await w.until(() => frames.over && w.scene === 'story' && !d.dice.lock, '交接')
   await sleep(100)
   frames.story = structuredClone(d)
-  return { w, patches, frames, events }
+  return { w, patches, frames, events, readyBytes }
 }
 
 // film-draw 默认只绘 390 宽，把页面 import 的站卡模板和组件的默认 slot 接回原位。
@@ -69,12 +71,12 @@ function render(width, frames, stage, page) {
     })
     return { rows, tags }
   }
-  return { first: draw(frames.fade, false), last: draw(frames.story, true), css: BASE + style(bases) }
+  return { first: draw(frames.fade, false), ready: draw(frames.ready, false), last: draw(frames.story, true), css: BASE + style(bases) }
 }
-resume().then(({ w, patches, events, frames }) => {
+resume().then(({ w, patches, events, frames, readyBytes }) => {
   try {
     const views = {}
     for (const width of [366, 320, 430]) views[width] = render(width, frames, w.stage.c, w.page)
-    process.send({ views, patches, events, kids: Object.keys(w.stage.c.data.d) })
+    process.send({ views, patches, events, readyBytes, kids: Object.keys(w.stage.c.data.d) })
   } finally { w.close() }
 })

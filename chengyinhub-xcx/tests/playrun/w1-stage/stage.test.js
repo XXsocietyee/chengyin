@@ -4,21 +4,25 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { fork } = require('node:child_process')
 const { browser } = require('../story-page/film-draw')
-const capture = new Promise((resolve, reject) => {
-  const child = fork(require.resolve('./capture'))
+const sample = (...args) => new Promise((resolve, reject) => {
+  const child = fork(require.resolve('./capture'), args)
   child.on('message', resolve)
   child.on('error', reject)
   child.on('exit', code => reject(Error('采样退出 ' + code)))
 })
+const capture = sample()
 const count = rows => rows.reduce((s, [, tag, , kids]) => s + (tag === '#' ? 0 : 1 + count(kids)), 0)
 
 test('热续玩 5/8，进页到淡入的页面数据和首屏节点预算', async t => {
-  const { views, patches } = await capture
+  const { views, patches, readyBytes } = await capture
   const first = views[366].first
   const bytes = patches.reduce((s, [, n]) => s + n, 0)
-  t.diagnostic(JSON.stringify({ bytes, nodes: count(first.rows), components: first.tags.length }))
+  t.diagnostic(JSON.stringify({ bytes, nodes: count(first.rows), components: first.tags.length, readyBytes,
+    readyNodes: count(views[366].ready.rows), storyNodes: count(views[366].last.rows) }))
   assert.ok(bytes <= 40000, String(bytes))
   assert.ok(count(first.rows) <= 235, String(count(first.rows)))
+  assert.ok(first.tags.length <= 30)
+  assert.ok(readyBytes <= 19)
 })
 test('淡入结束后才挂舞台和屏外站，补回历史和宠物', async t => {
   const { views, events, kids } = await capture
@@ -33,6 +37,17 @@ test('淡入结束后才挂舞台和屏外站，补回历史和宠物', async t 
   assert.ok(kids.includes('run-pet'))
 })
 
+test('常规动效下同样先淡入，等高补挂屏外完成卡', async () => {
+  const { views, events, patches } = await sample('motion')
+  assert.deepEqual(events.map(x => x[0]), ['enterIn.fade', 'enterIn', 'dice.ready'])
+  const { first, ready } = views[366]
+  assert.ok(patches.reduce((s, [, n]) => s + n, 0) <= 40000)
+  assert.ok(count(first.rows) <= 235)
+  assert.equal(first.tags.filter(t => t === 'story-stop').length, 2)
+  assert.equal(ready.tags.filter(t => t === 'story-stop').length, 6)
+  assert.equal(first.tags.includes('run-stage'), false)
+})
+
 test('WebView 前后站卡位置和首帧开销', async t => {
   const { chromium } = require('playwright')
   const { views } = await capture
@@ -41,7 +56,7 @@ test('WebView 前后站卡位置和首帧开销', async t => {
   fs.mkdirSync('w1-out', { recursive: true })
   const results = []
   for (const width of [366, 320, 430]) {
-    const { first, last, css } = views[width]
+    const { first, ready, last, css } = views[width]
     const tab = await chrome.newPage({ viewport: { width, height: 814 } })
     await tab.route('**/*', route => route.abort())
     const cdp = await tab.context().newCDPSession(tab)
@@ -77,18 +92,23 @@ test('WebView 前后站卡位置和首帧开销', async t => {
         document.querySelector('.enter-in').style.opacity = 0
         await new Promise(ok => setTimeout(ok, 420))
         const before = seat()
-        return { y, before, dom: dom-t0, layout: layout-dom, decode: decode-layout, font: font-decode, frame: paint-t0,
+        window.positions = () => ['#nextSeat .dc-live', '#nextSeat .dc-action', '.chfull__para.dc-body']
+          .map(s => [...document.querySelectorAll(s)].at(-1).getBoundingClientRect().top)
+        const points = window.positions()
+        return { y, before, points, dom: dom-t0, layout: layout-dom, decode: decode-layout, font: font-decode, frame: paint-t0,
           images: images.length, decoded, canvases, fonts, components: root.querySelectorAll('wx-c').length }
       }, { first, last })
       if (rate === 6) await tab.screenshot({ path: 'w1-out/' + width + '-before.png' })
-      const after = await tab.evaluate(async rows => {
+      const after = await tab.evaluate(async ([mid, rows]) => {
         const t = performance.now()
+        window.PATCH(mid, {})
+        const filled = window.positions()
         window.PATCH(rows, {})
         const y = () => document.querySelector('#nextSeat').getBoundingClientRect().top
         const instant = y(), cost = performance.now()-t
         await new Promise(ok => setTimeout(ok, 550))
-        return { instant, final: y(), cost }
-      }, last.rows)
+        return { instant, final: y(), cost, filled, settled: window.positions() }
+      }, [ready.rows, last.rows])
       if (rate === 6) await tab.screenshot({ path: 'w1-out/' + width + '-after.png' })
       // 同一棵稳定的正文树，单独卸下再补回一组组件。含 PATCH 遍历及同步布局，几组耗时不可相加。
       const groups = await tab.evaluate(rows => {
@@ -117,6 +137,9 @@ test('WebView 前后站卡位置和首帧开销', async t => {
   }
   fs.writeFileSync('w1-out/results.json', JSON.stringify(results))
   for (const r of results) {
+    for (const group of [r.filled, r.settled]) {
+      assert.ok(group.every((y, i) => Math.abs(y - r.points[i]) <= 1), JSON.stringify(r))
+    }
     assert.ok(r.before >= 0 && r.before < 814, JSON.stringify(r))
     assert.ok(Math.max(Math.abs(r.before-r.instant), Math.abs(r.before-r.final)) <= 1, JSON.stringify(r))
   }
