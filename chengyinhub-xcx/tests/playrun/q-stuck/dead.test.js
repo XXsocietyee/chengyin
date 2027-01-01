@@ -49,6 +49,16 @@ for (const kind of Object.keys(KINDS)) for (const how of Object.keys(HOW)) test(
     assert.equal(w.kit.kit.sessionId, id)
     await w.give(kind, true)
     assert.equal(w.srv.sessions[9001].version, 3)
+  } else if (r.plain && kind === 'image') {
+    const kid = w.shell._kid()
+    assert.equal(kid.r.m.g.ph, 'play', '普通图出现时已经可以选')
+    assert.equal(kid.data.backup.length, kid.data.data.options.length)
+    kid.onPick({ currentTarget: { dataset: { i: KINDS.image.wrong.index } } })
+    await w.until(() => w.srv.sessions[9001].state.image.attempts === 1 && w.ph === 'play', '错一次可重选')
+    assert.equal(w.kit.kit.sessionId, id)
+    kid.onPick({ currentTarget: { dataset: { i: KINDS.image.right.index } } })
+    await w.go()
+    assert.equal(w.srv.sent.filter(x => x[0] === 'start').length, 1)
   } else if (r.plain) { assert.equal(kind, 'choice'); await w.give(kind, true); await w.go() } else {
     assert.equal(w.scene, 'story'); assert.equal(w.page.data.quiz.veil, false); assert.equal(w.page.data.dice.lock, false)
     const o = OLD[kind], act = (d) => w.page.onPlayKitAction({ detail: { type: o.type, action: 'submit', detail: d } })

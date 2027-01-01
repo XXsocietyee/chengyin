@@ -117,7 +117,12 @@ Component(require('../q-kit/frame.js')({
       this.clk = Clock({ clock: this.tick, reduced });
       if (gl && !st.gl) { flat('context'); return; }
       // 和画布的 RAF 分开走。空画布也会报到，等整题有图的那一帧才撤普通图。
-      let watch = this.tick.later?.(800, () => this.cover('pending'));
+      let watch = this.tick.later?.(800, () => {
+        // 普通图露出就要能选。沿用迟图补位逻辑，不能再等齐图或等下一帧。
+        const r = this.r;
+        try { r.start(true); } catch (_) { flat('crop'); return; }
+        if (this.r === r) this.cover('pending');
+      });
       try {
         this.r = open({
           st, clock: this.clk, look, pal, dice, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, floor: a.bottom - 78 - top, room: a.h - 228, flat,

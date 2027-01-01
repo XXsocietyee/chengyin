@@ -4,7 +4,7 @@
   <block wx:for="{{backup}}" wx:key="id">
     <view wx:if="{{item.src}}" class="qi__backup" aria-hidden="true" style="{{item.box}}">
       {{item.text}}
-      <image src="{{item.src}}" mode="aspectFit" fade-in="{{false}}" binderror="imageError" />
+      <image class="qi__backup-img" src="{{item.src}}" mode="aspectFit" fade-in="{{false}}" binderror="imageError" />
     </view>
   </block>
   <view class="qi__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />

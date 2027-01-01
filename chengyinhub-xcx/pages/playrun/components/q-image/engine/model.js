@@ -169,14 +169,14 @@ function createModel(o) {
     o.kick();
   }
   // 图到齐了（或者等够了）。ar 每张宽比高，plain 哪几张是写着字的
-  function ready(ar, plain, R) {
+  function ready(ar, plain, R, immediate) {
     if (g.ph !== 'load') return;
     const old = g.R;
     g.R = R || place(ar);
     if (g.on && g.inn === 0) g.on.fill(1);
     light(plain || []);
     from = null;   // 上一次还没挪完的作废，不然下一帧又摆回没到齐时的框
-    if (!rm && g.inn > 0.2 && (!g.on || g.on.some((v) => v > 0))) { from = { R: old, to: g.R, t: T }; g.R = old; }
+    if (!immediate && !rm && g.inn > 0.2 && (!g.on || g.on.some((v) => v > 0))) { from = { R: old, to: g.R, t: T }; g.R = old; }
     g.here = null;
     g.ph = 'play';
     shown = T;

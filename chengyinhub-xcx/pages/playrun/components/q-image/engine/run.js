@@ -85,7 +85,7 @@ function open(o) {
     m.part(R, here, here.map((on, k) => on && !imgs[k]));
     kick();
   }
-  function start() {
+  function start(immediate = false) {
     if (open_ || dead) return;
     open_ = true;
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
@@ -97,7 +97,7 @@ function open(o) {
     }
     imgs.forEach(freeImage);   // 原图用完就放
     imgs.fill(null);
-    m.ready(ar, plain, o.dice ? R : null);
+    m.ready(ar, plain, o.dice ? R : null, immediate);
     if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() });
   }
   const pending = new Set();
@@ -132,7 +132,7 @@ function open(o) {
   clock.after(LATE, start);
   if (!st.gl) pen.pics(options.slice(0, n).map(() => P.blank(st)));
   kick();
-  return { m, kick, free() {
+  return { m, kick, start, free() {
     dead = true;
     pending.forEach(job => { job.dead = true; if (job.quit) job.quit(); });
     pending.clear();
