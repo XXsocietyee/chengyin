@@ -717,9 +717,7 @@ Page({
   },
   onLoad(options) {
     app._playRenderer = this.renderer || '未读到';
-    if (this.renderer === 'webview') console.info('[play-renderer] webview');
-    else if (this.renderer === 'skyline') console.info('[play-renderer] skyline');
-    else console.info('[play-renderer] unknown');
+    console.info('[play-renderer] ' + (this.renderer || 'unknown'));
     if (options?.playRecovery || app._playRestart) {
       this._restartRun = require('./utils/play-restart.js').enter(app, wx, options || {});
       if (!this._restartRun) { this._restartRejected = true; return; }

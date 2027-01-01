@@ -131,7 +131,8 @@ test('换页以前先把 Skyline 叫起来，一趟只叫一次；离开过票�
   w.W.go('/play', () => {}); w.P.give.play(true); await w.go(1000); assert.equal(n, 1); w.page._hidden = true; w.W.off(); w.page._hidden = false; w.W.go('/play', () => {}); await w.go(1000); assert.equal(n, 2)
 })
 test('故事页一开先盖上交接那张图，再做别的；垫底的颜色从上到下八段，不是一片黑', async (t) => {
-  const js = read('pages/play/index.js'), at = js.indexOf('\n  onLoad(options) {'), load = js.slice(at, at + 400)
+  const js = read('pages/play/index.js'), at = js.indexOf('\n  onLoad(options) {'), load = js.slice(at, js.indexOf('this._packSkyInit();', at))
+  assert.ok(at >= 0 && js.indexOf('this._packSkyInit();', at) > at)
   assert.match(load, /playBoot\.boot\(this\); this\._skyBoot\(\); if \(this\._enterNote\(\)\) this\._enterStart\(\);/)
   const app = { globalData: {} }, w = wallet(t, { reduced: true }); global.getApp = () => app
   const c = { width: 1, height: 8, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: Uint8Array.from({ length: 32 }, (_, i) => 40 + i) }) }) }; global.wx.createOffscreenCanvas = () => c

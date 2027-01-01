@@ -31,10 +31,10 @@ test('WP-B 组件不再用 display:grid(Skyline 只有 none / flex / block)', ()
   for (const f of GRID_FREE) assert.doesNotMatch(noComments(read(f)), /display:\s*grid|grid-(template|column|row)/, f);
 });
 
-test('等分列换成 flex 换行:一格宽 = (100% − 间距和) / 列数,留 0.01% 防取整折行', () => {
+test('等分列换成 flex 换行:一格宽 = (100% − 间距和) / 列数,背包按两道实际间距三等分', () => {
   assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__c \{[^}]*width: calc\(33\.33% - 10rpx\)/);
   assert.match(read('pages/playkit/components/playkit-mixer/index.wxss'), /\.mx__t \{[^}]*width: calc\(24\.99% - 11\.25rpx\)/);
-  assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-slot \{ box-sizing: border-box; width: calc\(33\.33% - 12\.67rpx\)/);
+  assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-slot \{ box-sizing: border-box; width: calc\(\(100% - 2 \* 19rpx\) \/ 3\)/);
 });
 
 test('拍照底栏 1fr auto 1fr:两侧格各 flex:1,快门 / 提交在中间,左右缺一个也不挪位', () => {
