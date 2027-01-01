@@ -10,6 +10,17 @@ function render(look, h, top, patch = {}, sky = true) {
     lookClass: 'look-dice look--' + look, lookOn: true, sky, dice }, 'chfull')
 }
 
+test('背包遮盖时只裁上沿，实测前后都落在原渐隐带中间', () => {
+  const css = style()
+  const rule = css.match(/\.bag-held \.chfull__scroll \{([^}]+)\}/)[1]
+  assert.match(rule, /mask-image:\s*none/)
+  const [, fallback, offset, cut] = rule.match(/clip-path:\s*inset\(calc\(var\(--rt,\s*calc\(([\d.]+)px - (\d+)px\)\) \+ (\d+)px\) 0 0\)/)
+  const [, low, high] = css.match(/\.chfull\.is-proto \.chfull__scroll \{.*?transparent ([\d.]+)px, #000 ([\d.]+)px/)
+  const [, range] = css.match(/transparent var\(--rt\), #000 calc\(var\(--rt\) \+ (\d+)px\)/)
+  assert.equal(+fallback - +offset + +cut, (+low + +high) / 2)
+  assert.equal(+cut, +range / 2)
+})
+
 test('四套阅读面共用固定画布淡字，雷雨和底图不跟着变暗', () => {
   const css = style(), masks = new Set()
   // 仅 Skyline 需要先挂全实遮罩，WebView 保留滚动区上沿渐隐。
