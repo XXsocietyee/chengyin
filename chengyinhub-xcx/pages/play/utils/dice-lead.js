@@ -567,7 +567,7 @@ const methods = {
       const isCur = same(id, ch) && !this._playLocationDeclined
       const dist = isCur ? freshDist(d, n, this._loc) : null
       const m = dist != null ? Math.ceil(dist / PACE) : 0
-      const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, mapTitle: same(id, ch) ? mapTitle(n) : '', addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
+      const leadObj = { card: true, lead: true, id: n.nodeId, ch: id, name: n.name, mapTitle: mapTitle(n), addr: visible(n) || '', pin: point(n), result: m > 0 && m <= 60 ? '走过去 ' + m + ' 分钟' : '' }
       if (dist != null && m <= 60) {
         leadObj.player = { lat: this._loc.latitude, lng: this._loc.longitude }
         // 只用本段与当前定位相接的路网折线，拒绝把两站间的直线当步行路线。
