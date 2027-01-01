@@ -77,3 +77,16 @@ for (const [w, h] of [[366, 814], [320, 712], [430, 932]]) {
     })
   }
 }
+
+test('默认多行答题气泡向左避开宠物，保持屏边留白', () => {
+  const { web } = require('../../../pages/playrun/components/run-pet/bubble')
+  const { LONG } = require('../../../pages/playrun/components/run-pet/demo')
+  const { TALL } = require('../../../pages/playrun/components/run-pet/core')
+  const { sizeOf } = require('../../../pages/playrun/components/run-pet/pets')
+  for (const W of [366, 320, 430]) {
+    const s = .92, x = W - 4 - 18 * (1 - s) - 75 * s
+    const b = web(LONG, null, { W, H: 814, x, y: 715, s, safe: 34 })
+    assert.ok(b.lines.length > 1 && b.left >= 12)
+    assert.ok(b.left + b.w <= x - sizeOf('peng').half * TALL * s, JSON.stringify(b))
+  }
+})
