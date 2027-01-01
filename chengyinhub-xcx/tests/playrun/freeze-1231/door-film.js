@@ -101,9 +101,14 @@ async function film(look, width, mode) {
     await flush(0)
     p.onStoryScroll({ detail: scroll })
     await flush(0)
-    if (mode === 'slow') w.lag = 480
+    if (mode === 'slow') w.lag = 672
+    // scroll-view 的 touchend 先于选项 catchtap，连点的抬手也会刷新读者触摸时间。
+    p.skipReveal()
     door.tap()
-    if (mode === 'repeat') { door.tap(); other.tap() }
+    if (mode === 'repeat') {
+      setTimeout(() => { p.skipReveal(); door.tap() }, 64)
+      setTimeout(() => { p.skipReveal(); other.tap() }, 128)
+    }
     for (let ms = 0; ms <= 4800; ms += 16) {
       if (ms) mock.timers.tick(16)
       await new Promise(setImmediate)
