@@ -318,7 +318,18 @@ if (typeof Component === 'function') Component({
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
     _syncSheet(open) {
       clearTimeout(this._sheetT);
-      if (open) { this.setData({ sheetOn: true, sheetOut: false }); return; }
+      if (open) {
+        const page = hostPage(this)
+        if (page?.data?.s337 != null) {
+          const sheet = this.selectComponent('#pbSheet')
+          const pal = lookPalette(this.data.sheetLook)
+          const rgb = { red:'38,52,66', blue:'52,72,98', yellow:'22,76,146', white:'248,242,232' }[pal] || '30,38,48'
+          const solid = page.data.s337 === 3 && lookKind(this.data.sheetLook) === 'survival'
+          sheet?.setData({ _s337: solid ? '--lkp-wx:rgb(' + rgb + ');backdrop-filter:none;-webkit-backdrop-filter:none;' : '' })
+          console.info('[S337] bag', page.data.s337, !!sheet, solid, pal)
+        }
+        this.setData({ sheetOn: true, sheetOut: false }); return;
+      }
       if (!this.data.sheetOn) return;
       if (this.data.reducedMotion) { this.setData({ sheetOn: false, sheetOut: false }); return; }
       this.setData({ sheetOut: true });

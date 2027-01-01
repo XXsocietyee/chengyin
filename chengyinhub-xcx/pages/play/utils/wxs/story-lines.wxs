@@ -204,7 +204,7 @@ function frame(owner, tok) {
 }
 
 function start(owner) {
-  if (FX.on || !FX.kind) return;
+  if (FX.held || FX.on || !FX.kind) return;
   FX.on = true; FX.miss = 0; FX.tok += 1; FX.last = getDate().getTime();
   var tok = FX.tok;
   owner.requestAnimationFrame(function () { frame(owner, tok); });
@@ -285,4 +285,10 @@ function tilt(nv, ov, owner, ins) {
   var tok = TL.tok;
   owner.requestAnimationFrame(function () { tiltFrame(owner, tok); });
 }
-module.exports = { scroll: scroll, drift: drift, tilt: tilt };
+function hold(on, old, owner) {
+  if (!on && !FX.held) return;
+  FX.held = on;
+  if (on) { FX.on = false; FX.tok += 1; }
+  else start(owner);
+}
+module.exports = { hold: hold, scroll: scroll, drift: drift, tilt: tilt };

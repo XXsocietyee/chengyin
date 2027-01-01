@@ -142,7 +142,16 @@ Component({
     },
 
     /* ---------- 流程 ---------- */
-    _go(event) {
+    _go(event, held) {
+      if (!held && this._s?.scene === 'story' && (event.name === 'pet.tap' || event.name === 'pet-open')) {
+        const rain = typeof getCurrentPages === 'function' && getCurrentPages().pop()?._rain;
+        if (rain) {
+          const api = this._api;
+          return rain.before('pet-in', 490, () => {
+            if (this._api === api && !this._away && this._s?.scene === 'story') this._go(event, true);
+          });
+        }
+      }
       const r = flow.next(this._s, event);
       this._s = r.state;
       this._v = r.view;

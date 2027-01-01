@@ -320,7 +320,9 @@ function methods(deps) {
       this._themeLoading = loading;
       return loading;
     },
-    openThemeBackpack() {
+    chooseS337: require('./s337').choose,
+    openThemeBackpack(now) {
+      if (this._rain && now !== true) return this._rain.before('bag-in', 450, () => api.openThemeBackpack.call(this, true));
       if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); }
       const tabs = tabsForPage(this);
       const openCast = tabs.some((t) => t.key === 'cast') && Number(this.data.castUnread) > 0;

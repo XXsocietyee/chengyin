@@ -133,7 +133,7 @@ const acts = clickMixin(() => require.async('../../playkit/utils/theme-backpack-
 const ops = clickMixin(() => require.async('../../../subpackagePass/play/utils/theme-backpack-ops.js'), [
   '_showGains', '_applyZeroHpView', '_startZeroHpTimer', '_tickZeroHpClock',
   'syncZeroHpState', 'syncZeroHpSteps', 'openZeroHpWeRunSettings', '_applyThemeView', '_syncPolledThoughts',
-  'refreshThemeBackpack', 'openThemeBackpack', 'addPickupSurprise', 'openThemeGameplay',
+  'refreshThemeBackpack', 'chooseS337', 'openThemeBackpack', 'addPickupSurprise', 'openThemeGameplay',
   '_applyThemeTeamView', 'toggleReadingBig', 'issueThemeCollectible', 'changeThemeBackpackTab',
   '_themeCommand', '_themeChapterCommand', '_themePersonalCommand',
   'onThemeItemArtError', '_readThemeGameplayReceipt', '_themeGameplayCommand',
@@ -417,7 +417,8 @@ function bagApi(req) {
       retry.used = true;
       return true;
     },
-    closeThemeBackpack() {
+    closeThemeBackpack(now) {
+      if (this._rain && now !== true) return this._rain.before('bag-out', 380, () => this.closeThemeBackpack(true));
       this.setData({ themeBackpackOpen: false });
       if (this.data.dice?.on && !this.data.carol && this._moments) this._resumeStoryMoments();
     },

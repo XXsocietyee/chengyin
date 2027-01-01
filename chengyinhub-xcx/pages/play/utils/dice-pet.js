@@ -395,13 +395,14 @@ function create(page, put, soon) {
     else if (v.scene === 'story') later(() => { if (want && scene === 'story') { page._diceStage.tell('pet-open'); keepTap(false) } }, 0)
   }
   /** 回故事：先一起淡，再让它自己收 */
-  function close() {
+  function close(now) {
     keepTap(false)
     const c = part('#run-pet-mode')
     if (closing) return true
     if (scene !== 'pet') return false
     if (!c || !c.data.on) { closing = true; const mine = turn; later(() => { closing = false; if (mine === turn) close() }, 40); return true }   // 刚点开，它还没挂好：等它好了再收，不问要不要离开
     if (c.chatFold) c.chatFold()
+    if (page._rain && now !== true) return page._rain.before('pet-out', 450, () => close(true))
     if (still()) return c.back() === true
     closing = true
     put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', backFx: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样

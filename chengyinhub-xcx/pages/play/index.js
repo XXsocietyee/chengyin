@@ -1423,6 +1423,7 @@ Page({
   /** L01-060:切后台与卸载共用的那一份收尾(定位、轮询、粒子、计时器、在途回包的世代)。
    *  只属于卸载的(销毁音频与时钟、作废主题记录、离页强制落盘)留在 onUnload。 */
   _suspendForeground() {
+    this._rain?.cancel();
     this._stopViewCheck?.();
     if (this._trail) this._trail.persist();
     if (this._teamTrail) this._teamTrail.pause();
