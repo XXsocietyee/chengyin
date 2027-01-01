@@ -29,10 +29,10 @@ async function resume() {
   p.setData = (patch, cb) => {
     const bytes = Buffer.byteLength(JSON.stringify(patch))
     if (!frames.fade) patches.push([Object.keys(patch).join(','), bytes])
+    if (patch['enterIn.ms'] || patch['dice.ready'] || patch.enterIn?.on === false) events.push([Object.keys(patch)[0], Date.now()])
     set(patch, cb)
     if (patch['enterIn.ms']) frames.fade = structuredClone(d)
     if (patch['dice.ready']) frames.ready = structuredClone(d)
-    if (patch['enterIn.ms'] || patch['dice.ready'] || patch.enterIn?.on === false) events.push([Object.keys(patch)[0], Date.now()])
     if (patch.enterIn?.on === false) frames.over = structuredClone(d)
   }
   p._enterStart()

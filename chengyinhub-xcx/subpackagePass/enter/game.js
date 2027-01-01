@@ -17,7 +17,7 @@ const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const hand = Hand.create({ stale: 600 })   // 这一页只接得到落指和挪动，接不到松手
-  let startTimer, resumeStage, fallback = false
+  let startTimer, resumeStage, fading, fallback = false
   let quick = null, feel = null
   let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0, since = now(), again = false
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
@@ -49,7 +49,12 @@ function create(page, { note, done, away }) {
     note = done = away = null
     if (page._enter && page._enter.off === off) page._enter = null
   }
-  const over = () => { off(); if (!page._playDisposed) page.setData({ enterIn: { on: false } }) }
+  const over = () => {
+    off()
+    if (page._playDisposed) return
+    page.setData({ enterIn: { on: false } })
+    if (fading && !page._playLeft && page._diceSoon?.trim) page._leadLay()
+  }
   /** 起名、人物表开着：先让玩家过这一屏 */
   const casting = () => { const c = page.data.cast || {}; return !!((c.start && c.start.show) || (c.bill && c.bill.show)) }
   /** 正文、这一局、骰子齐了没有。读不出来、直接到了通关的也算齐：别盖着 */
@@ -158,10 +163,23 @@ function create(page, { note, done, away }) {
         // 续玩只剩一张静态底，让渲染层淡出，避免舞台接手时逻辑线程逐帧排队。
         if (note.short && !note.pic && !note.card && page.data.order === 'read' && page.data.chapterParas?.length) {
           page._firstClock?.mark('storyFade')
-          set({ fade: 0, ms: R.FADE })
+          // 首帧确认后再算过渡时间。若回调丢失，沿用舞台原有的一秒兜底。
+          fading = new Promise(resolve => {
+            let timer = setTimeout(over, 1000)
+            stopFade = () => { clearTimeout(timer); resolve() }
+            page.setData({ 'enterIn.fade': 0, 'enterIn.ms': R.FADE }, () => {
+              if (dead) return
+              clearTimeout(timer)
+              const end = now() + R.FADE
+              const finish = () => {
+                const left = end - now()
+                if (left > 0) timer = setTimeout(finish, left)
+                else over()
+              }
+              timer = setTimeout(finish, R.FADE)
+            })
+          })
           resumeStage?.()
-          const timer = setTimeout(over, R.FADE)
-          stopFade = () => clearTimeout(timer)
           return
         }
         stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
@@ -231,9 +249,10 @@ function create(page, { note, done, away }) {
   return {
     off,
     // 已经在铺续玩正文时，整套舞台别挤到站卡测量前。若改走其他章门，最多让一秒。
+    get fading() { return fading },
     beforeStage() {
       const d = page.data
-      if (dead || !note.short || note.pic || d.sky || d.order !== 'gate' || d.chapterGate?.show ||
+      if (dead || !note.short || note.pic || d.sky || fading || !['gate', 'read'].includes(d.order) || d.chapterGate?.show ||
           !d.chapterParas?.length || !d.dice.seat?.see || !d.doneCount || resumeStage) return
       return new Promise(resolve => {
         const timer = setTimeout(() => resumeStage(), 1000)

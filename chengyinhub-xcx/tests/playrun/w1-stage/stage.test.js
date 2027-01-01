@@ -90,7 +90,27 @@ test('WebView 前后站卡位置和首帧开销', async t => {
         return { instant, final: y(), cost }
       }, last.rows)
       if (rate === 6) await tab.screenshot({ path: 'w1-out/' + width + '-after.png' })
-      results.push({ width, rate, ...run, ...after })
+      // 同一棵稳定的正文树，单独卸下再补回一组组件。含 PATCH 遍历及同步布局，几组耗时不可相加。
+      const groups = await tab.evaluate(rows => {
+        const measure = match => {
+          const omit = list => list.filter(([, , a]) => !match(a)).map(v => v[3] ? [...v.slice(0, 3), omit(v[3])] : v)
+          const partial = omit(rows)
+          const values = []
+          for (let i = 0; i < 5; i++) {
+            window.PATCH(partial, {})
+            void document.body.offsetHeight
+            const start = performance.now()
+            window.PATCH(rows, {})
+            void document.body.offsetHeight
+            values.push(performance.now() - start)
+          }
+          return values.sort((a,b) => a-b)[2]
+        }
+        return { noop: measure(() => false), stage: measure(a => a.id === 'diceStage'),
+          pet: measure(a => a.id === 'pet'), die: measure(a => a.id === 'diceMid'),
+          history: measure(a => a.id?.startsWith('echo-')), card: measure(a => a.id === 'nextSeat') }
+      }, last.rows)
+      results.push({ width, rate, ...run, ...after, groups })
       t.diagnostic(JSON.stringify(results.at(-1)))
     }
     await tab.close()

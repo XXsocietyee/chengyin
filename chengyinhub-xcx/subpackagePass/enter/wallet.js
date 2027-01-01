@@ -328,6 +328,10 @@ function create(page) {
     const id = target()
     if (!valid(id) || wait || covering || preparing === id) return
     ahead()
+    if (darkResume(item())) {
+      pack('kit')
+      pack('run').then(ok => { if (ok && valid(id) && !wait) A.idle(current()) })
+    }
     if (A.warmed) return
     preparing = id
     const active = () => preparing === id && !wait && !covering && valid(id)

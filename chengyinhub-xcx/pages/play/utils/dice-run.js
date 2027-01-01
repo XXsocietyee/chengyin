@@ -228,6 +228,7 @@ function methods(req, tools) {
         name === 'state' && String(q.sessionId) !== String(this._routeState?.sessionId))) return null
     if (name === 'state' && !this.data.sky && q.draft && q.draft.version === this._routeState?.version) {
       this._draft = q.draft
+      this._diceSoon.trim = q.draft.trim
       q.draft = null
     }
     q[name] = null
@@ -240,7 +241,11 @@ function methods(req, tools) {
     clearTimeout(this._diceNext)
     if (diceInactive(this) || !this.data.dice.on) return
     const job = this._diceP = require.async('../../playrun/entry.js')
-    job.then((kit) => { if (job === this._diceP) this._diceGot(kit) }, () => {
+    job.then(async kit => {
+      // 缓存命中时也让同局校验和预排先走完，避免总控抢先接手。
+      if (this._draft) await new Promise(f => setTimeout(f, 0))
+      if (job === this._diceP) this._diceGot(kit)
+    }, () => {
       if (job !== this._diceP || (this._plain && !this._diceTrying)) return
       if (again) this._diceFail(); else this._diceNext = setTimeout(() => this._diceFetch(true), RETRY)
     })
@@ -303,6 +308,7 @@ function methods(req, tools) {
     const host = this._dice
     kit.diceVisit.where(this).then(async (w) => {
       await this._enter?.beforeStage?.()
+      await this._enter?.fading
       if (this._dice !== host || this._playLeft || this._playDisposed) return
       this._diceFar = w === 'page'
       this.setData({ 'dice.ready': true }, () => { if (this._dice === host) this._diceStart(0) })
@@ -383,6 +389,7 @@ function methods(req, tools) {
   },
   _diceSet(patch) {
     if (this._playLeft || this._playDisposed || !this.data.dice.on) return   // 收掉以后才到的，不写
+    if (patch.cards) this._diceSoon?.trim?.(this.data, patch.cards)
     if (storyPrint.enabled(this.data)) {
       if (patch.side && patch.side.d && Array.isArray(patch.side.d.lines)) patch = { ...patch, side: { ...patch.side, d: sidePrint(patch.side.d) } }
       if (patch.past && patch.past.side && Array.isArray(patch.past.side.lines)) patch = { ...patch, past: { ...patch.past, side: sidePrint(patch.past.side) } }

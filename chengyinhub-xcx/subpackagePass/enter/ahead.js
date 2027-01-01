@@ -51,6 +51,43 @@ function lookOf(json) {
   try { s = String((JSON.parse(json || '{}') || {}).style || '').toUpperCase() } catch (e) { s = '' }
   return ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER'].includes(s) ? s : 'STARDUST'
 }
+// 只下载角宠第一张小图，不建画布、不启动动作队列。
+async function idle(pet) {
+  try {
+    const [images, art] = await Promise.all([require.async('../../pages/playrun/components/run-pet/store.js'),
+      require.async('../../pages/playrun/skins/assets-manifest.js')])
+    await images.store.get(art.petArt(pet, 'idle', 'small').url)
+  } catch (_) { /* 舞台仍可按原路径取图 */ }
+}
+
+// 只省去屏外且高度确定的完成卡。下方已有一屏内容才替换，换行摘要和选项保留原排版。
+// 两种高度沿用 story-stop 的 37 × 1.4 / 454 和下距 76.92。
+function trim(d, cards) {
+  if (!d.enterIn?.on || d.sky || d.carol || !d.dice.on || d.order !== 'gate' && d.order !== 'read') return
+  const { windowWidth, windowHeight } = wx.getWindowInfo()
+  const keep = windowHeight * 750 / windowWidth
+  let below = 0
+  const scan = rows => {
+    for (let i = rows.length - 1; i >= 0; --i) {
+      const row = rows[i]
+      if (row.kind === 'text' && row.text) {
+        // 只用全宽汉字估算最少行数，不用估值做占位。
+        below += 65 * Math.max(1, Math.ceil((row.text.match(/[\u3000-\u9fff\uff01-\uff60]/g) || []).length / 19)) + 42
+      }
+      if (row.kind !== 'stopdone') continue
+      const m = cards[row.nodeId]
+      if (!m?.done || m.fold || m.told?.length || m.covered) continue
+      const full = m.img || m.review || m.type && (m.bits?.length || m.holes?.length || ['branch', 'match', 'classify'].includes(m.type))
+      if (!full && (m.addr || m.result || m.line || m.mapTitle)) continue
+      const gap = full ? 530.92 : 128.72
+      if (below >= keep) cards[row.nodeId] = { gap }
+      below += gap
+    }
+  }
+  scan(d.chapterParas)
+  for (let i = d.chapterPrior.length - 1; i >= 0; --i) scan(d.chapterPrior[i].items)
+}
+
 // 只传本地烘出的底图和主题色，票面和局数据不进样式。
 const color = (style, palette) => require('../run/skins/index.js').skin(style.toLowerCase(), (palette || 'default').toLowerCase()).bg
 async function prepare(style, record, active, step, show) {
@@ -77,7 +114,7 @@ async function prepare(style, record, active, step, show) {
       if (b?.type === 'text' && !b.optional && b.content)
         lines.set(b.content, b.content.split(/\n+/).map(s => font.handPara(s.trim())))
     }
-    record.draft = { lines, seat: road.nodeId, chapter: road.chapterId, version: route.version }
+    record.draft = { lines, trim, seat: road.nodeId, chapter: road.chapterId, version: route.version }
   }
   const background = async () => {
     const [theme, world, story, nodes, state] = await Promise.all([
@@ -102,4 +139,4 @@ async function prepare(style, record, active, step, show) {
   await Promise.all([background().then(show).catch(() => null), prepareRead().catch(() => null), data.then(step), run.then(step)])
 }
 
-module.exports = { prepare, color, fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
+module.exports = { idle, prepare, color, fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
