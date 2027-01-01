@@ -66,7 +66,9 @@ test('手机上开题：补的那一格等题把正文盖住了才接上，免�
   t.mock.timers.enable({ apis: ['setTimeout'] }); const fn = (x) => (typeof x === 'function' ? x(() => Promise.resolve({})) : x), m = fn(require('../../../pages/play/utils/play-quiz.js').methods), quiz = fn(require('../../../pages/playrun/story/quiz.js').methods)
   const make = (o) => { const p = Object.assign({}, m, quiz, { _runSessionScope: () => ({}), _sessionKey: () => 's', _quizC: {}, _storyTop: 900, stays: [], _quizStay(x) { this.stays.push(x) }, _startOpened() {}, data: Object.assign({ sky: true, chapterFull: true, dice: { on: true }, playKit: {}, quiz: {}, paraLimit: 2, advancedPlay: { show: true, node: { nodeId: 5 } }, chapterParas: [{ kind: 'text', blk: 1, text: '一' }, { kind: 'text', blk: 1, text: '二' }] }, o), setData(x, cb) { Object.entries(x).forEach(([k, v]) => { const n = /^chapterParas\[(\d+)\]$/.exec(k), q = k.split('.'); if (n) this.data.chapterParas = this.data.chapterParas.concat([v]); else if (q[1]) this.data[q[0]][q[1]] = v; else this.data[k] = v }); if (cb) cb() } }); p._quizWill = () => p.will !== false; return p }
   const N5 = { nodeId: 5, name: '站' }, a = make(); a._quizSeat(N5); assert.equal(a.data.chapterParas.length, 2); assert.deepEqual(a._quizOwn(), { lo: 0, hi: 1 }, '照样找得到这一站自己的话')
-  a._quizVeil({}); assert.equal(a.data.chapterParas.length, 2); t.mock.timers.tick(340); assert.equal(a.data.chapterParas.length, 3); assert.deepEqual([a.data.chapterParas[2].seat, a.stays], [1, [900]]); a._quizSeatNow(); assert.equal(a.data.chapterParas.length, 3)
+  a._quizNow = {}; a._quizVeil(a._quizNow); assert.equal(a.data.chapterParas.length, 2); t.mock.timers.tick(340); assert.equal(a.data.chapterParas.length, 3); assert.deepEqual([a.data.chapterParas[2].seat, a.stays], [1, [900]]); a._quizSeatNow(); assert.equal(a.data.chapterParas.length, 3)
+  const stale = make(); stale._quizSeat(N5); stale._quizVeil({}); t.mock.timers.tick(340)
+  assert.equal(stale.data.chapterParas.length, 2, '过期的题不得追加占位')
   const b = make(); b._quizSeat(N5); b._quizNow = null; b.data.quiz = {}; b._quizDrop(); assert.equal(b.data.chapterParas.length, 3, '题没起来：马上补')
   // 真机 1224：开题回了 500，那一行一直没补，提示和重试没地方显示
   const src = read('pages/play/index.js'), e = make(); e.onStart = new Function('e', src.split('onAdvancedStartError(e) {')[1].split('}); }')[0] + '})'); e.data.advancedPlay = { inline: true }; e._quizSeat(N5); assert.equal(e.data.chapterParas.length, 2); e.onStart({ detail: { error: '忙' } }); assert.equal(e.data.chapterParas.length, 3, '没打开也要补上那一行')
@@ -80,12 +82,14 @@ test('手机上开题不叫滚：列表锁着时一叫滚就归零、翻回第�
   }
 })
 test('正文自己滚：手机上列表锁着就先放开、滚完再锁回；没锁、开发者工具、没开掷骰的直接滚；没有别的地方绕过它', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { _storyTo, _storySlip } = require('../../../pages/play/utils/story-tail.js').methods(), locked = (d) => !(d.dice.slip || !d.dice.lock && !(d.quiz.lock && d.playKit.quiz && d.playKit.show))
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const { _storyTo, _storySlip } = require('../../../pages/play/utils/story-tail.js').methods()
+  const expr = read('pages/play/index.wxml').match(/class="chfull__scroll [^>]*?scroll-y="{{([^}]+)}}"/)[1]
+  const locked = new Function('d', 'with(d){return !(' + expr + ')}')
+  assert.equal(locked({ dice: { lock: true }, quiz: { returning: true } }), false, '退题归位不被总控锁住')
   const run = (o) => { const log = [], p = { _storyTo, _storySlip, data: Object.assign({ sky: true, dice: { on: true, lock: false }, quiz: {}, playKit: {} }, o), setData(x, cb) { if ('dice.slip' in x) this.data.dice.slip = x['dice.slip']; if (cb) cb() } }; p._storyTo({ scrollTo: (a) => log.push([a.top, locked(p.data)]) }, { top: 9, animated: false }); return [p, log] }
   for (const o of [{ dice: { on: true, lock: true } }, { quiz: { lock: true }, playKit: { quiz: true, show: true } }]) { const [p, log] = run(o); assert.deepEqual(log, [[9, false]], '滚的那一刻没锁'); t.mock.timers.tick(100); assert.equal(locked(p.data), true, '滚完锁回') }
   for (const o of [{}, { sky: false, dice: { on: true, lock: true } }]) { const [p, log] = run(o); assert.equal(log.length, 1); assert.equal(p.data.dice.slip, undefined) }
   for (const f of ['quiz.js', 'reading.js']) assert.equal((read('pages/playrun/story/' + f).match(/[^.\w]node\.scrollTo\(\{|box\.node\.scrollTo\(\{|_quizBox\.scrollTo\(\{/g) || []).length, f === 'quiz.js' ? 1 : 0, f + '：手机上不走的那一处除外')
-  assert.match(read('pages/play/index.wxml'), /scroll-y="\{\{dice\.slip \|\| !dice\.lock/)
 })
 
 test('掷完接着讲结局：新章落稳以前正文藏着，不露第一章；章名开始演、章名在屏上、满 1.2 秒，哪个先到就露', (t) => {

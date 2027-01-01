@@ -673,10 +673,10 @@ function methods(req) {
       const dice = this.data.dice
       const from = this._quizOrigin = { id, top, chapter: this.data.chapter?.id, pinned: dice.on && dice.seat?.see && dice.cards?.[id]?.goMap }
       if (this.createSelectorQuery) this._quizRects?.(['#nextSeat'], (box, [r]) => {
-        if (from === this._quizOrigin && r?.height && box) {
+        if (from === this._quizOrigin && box) {
           // 查询迟于锁滚动时，用卡在正文里的位置换回点按时的屏幕坐标。
           if (!(from.top > 2)) from.top = box.scrollTop
-          from.y = r.top + box.scrollTop - from.top
+          if (r?.height) from.y = r.top + box.scrollTop - from.top
         }
       })
     }
@@ -956,7 +956,7 @@ function methods(req) {
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
     if (q && q.done && this._quizFly > Date.now()) return   // 成品图还在飞：外壳留到落地，_quizDone 的定时器收
-    if (this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: Object.assign(q && q.folded && !q.stop ? { kept: true } : {}, OFF) })   // 每次给一份新的：后面按路径改 quiz.veil 会改到它身上
+    if (this.data.quiz.fold || this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: Object.assign(q && q.folded && !q.stop ? { kept: true } : {}, OFF) })   // 每次给一份新的：后面按路径改 quiz.veil 会改到它身上
   },
   /** 开了掷骰的，正文里没有内嵌玩法那张卡：老面板接手就盖整屏，不然屏上什么都没有 */
   _quizPlain(state) {

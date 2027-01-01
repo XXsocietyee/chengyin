@@ -87,6 +87,12 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (this._quizLaid && this._quizLaid.id === q.nodeId) this._quizLaid = null
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
+      // 滚过了本站正文，没有飞字过场挡住确认键。等原文淡完再挂题。
+      if (stop && !from.length && this._quizOrigin?.pinned && !this.data.reducedMotion && !q.veil) {
+        this._quizVeil(q)
+        later(this, () => go(from), 300)
+        return
+      }
       q.sent = true; q.at = Date.now(); q.ink = !from.length
       const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), hintLeft: !!this._quizHintRow(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !this.data.modern && !(this.data.dice || {}).on }, from.length ? { from } : null)
       if (!this.data.carol && !this.data.isPreview && !this.data.isMock && resume && resume.questionKey) {
@@ -254,7 +260,7 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     else if (type === 'read') { this._quizPicsNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack() }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
-    else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }
+    else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.fold) return this._quizFolded(q); if (q.stop) q.folded = true; this.closePlayKit() }
     else if (type === 'hint') this._quizHint()
     else if (type === 'done') this._quizDone(q, p)
   },
@@ -272,17 +278,16 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     const from = this._quizOrigin
     const keep = q.veil && from?.pinned && from.id === q.nodeId && this.data.chapter?.id === from.chapter
-    this.setData({ 'quiz.show': false, 'quiz.fold': true })
     if (keep) {
       // 在原本的退场时间里归位。揭幕后不再追着站卡写滚动位置。
       this._quizOrigin = null
       this._storyTop = from.top
       q.placing = true
       this._quizStay(from.top, from, q)
-    }
+    } else this.setData({ 'quiz.show': false, 'quiz.fold': true })
     viewStall.check(this, q, resume)
     if (!keep && q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
-    this._quizW = setTimeout(() => { q.placing = false; this._quizFolded(q) }, FOLD_MS)
+    this._quizW = setTimeout(() => this._quizFolded(q), FOLD_MS)
     return true
   },
   _quizFolded(q) {
@@ -520,34 +525,59 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
     if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
       && (this._chapterTrailNext || !next || str(next.nodeId) !== land && this._playLoadSettled === this._playLoadStarted && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
     // 退题时前章也可能重排。重铺沿用同一个站卡锚点，手动滚动或换站立即放手。
-    if (!restore && this._quizPlace) return
+    if (!restore && (this._quizPlace || this.data.quiz.returning)) return
     const touch = this._storyTouchAt, first = fold || restore?.y != null ? TRIES : 3
     if (!(top > 2) && !restore) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     if (restore) this._quizPlace = restore
-    const reveal = () => {
+    const start = Date.now(), ms = this.data.reducedMotion ? 0 : 300
+    const reads = [], lock = () => [!!this.data.quiz.lock, !!this.data.dice.lock, !!this.data.quiz.returning]
+    const before = fold && lock()
+    let stable = 0
+    const reveal = reason => {
+      if (this._quizPlace !== restore) return
       this._quizPlace = null
       if (!fold || fold !== this._quizNow) return
-      fold.placing = false
-      this.setData({ 'quiz.veil': false })
-      if (fold.gone) this._quizFolded(fold)
+      this.setData({ 'quiz.veil': false, 'quiz.ms': ms, 'quiz.lo': 1, 'quiz.hi': 0 })
+      // 总控的 close 可能早于淡入，等过渡结束再清掉 quiz.ms。
+      later(this, () => {
+        fold.placing = false
+        if (fold.gone) this._quizFolded(fold)
+      }, ms)
+      if (wx.getAccountInfoSync?.()?.miniProgram?.envVersion !== 'release') {
+        this._quizReturnLog = { before, top, reads, reason, at: Date.now() - start, ms }
+        wx.getLogManager?.({ level: 0 })?.info('[quiz-return]', JSON.stringify(this._quizReturnLog))
+      }
     }
-    const until = Date.now() + (this.data.reducedMotion ? 0 : 300)
     const look = (left) => {
       this._quizRects(restore?.y != null ? ['#nextSeat'] : [], (box, [r]) => {
         if (n !== this._quizStayN || this._playDisposed) return
-        if (fold && fold !== this._quizNow) { this._quizPlace = null; return }
+        if (fold && (fold !== this._quizNow || this._quizPlace !== restore)) return
         const moved = restore && (this._quizNow && this._quizNow !== fold || this._quizOrigin || touch !== this._storyTouchAt || restore.id !== str(this.data.nextNode?.nodeId))
-        if (moved || ch !== str(this.data.chapter?.id)) { reveal(); return }
+        if (moved || ch !== str(this.data.chapter?.id)) { reveal('moved'); return }
         if (box?.node) this._quizBox = box.node
         const dy = restore?.y != null && r?.height ? r.top - restore.y : top - box?.scrollTop
+        if (fold) {
+          reads.push({ i: first - left + 1, t: Date.now() - start, lock: lock(), scrollTop: box?.scrollTop, dy })
+          stable = Number.isFinite(box?.scrollTop) && Math.abs(dy) <= 1 ? stable + 1 : 0
+          if (stable >= 2 && Date.now() - start >= ms) return reveal('aligned')
+          if (!left) return reveal('limit')
+          if (box?.node && typeof box.node.scrollTo !== 'function') return reveal('no-scroll')
+        }
         if (restore && box?.node && (fold || r?.height || left === first)) {
           if (Math.abs(dy) > 1) this._storyTo(box.node, { top: Math.max(0, box.scrollTop + dy), animated: false })
         } else if (box) this._quizLost(box, top)
-        const settled = fold && Date.now() >= until && box?.node && Math.abs(dy) <= 1
-        if (left && !settled) later(this, () => look(left - 1), TRY_MS)
+        if (left) later(this, () => look(left - 1), TRY_MS)
         else if (restore) reveal()
       })
+    }
+    if (fold) {
+      // WebView 的 scroll-y 同时受题壳和总控锁控制，等渲染层解锁再量。
+      later(this, () => reveal('timeout'), FOLD_MS - ms)
+      this.setData({ 'quiz.show': false, 'quiz.fold': true, 'quiz.lock': false, 'quiz.returning': true }, () => {
+        if (this._quizPlace === restore && this._quizNow === fold) look(first)
+      })
+      return
     }
     if (!restore && this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
     look(first)

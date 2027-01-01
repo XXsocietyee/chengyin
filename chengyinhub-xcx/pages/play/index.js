@@ -717,7 +717,11 @@ Page({
   },
   onLoad(options) {
     app._playRenderer = this.renderer || '未读到';
-    console.info('[play-renderer] ' + (this.renderer || 'unknown'));
+    switch (this.renderer) {
+      case 'webview': console.info('[play-renderer] webview'); break;
+      case 'skyline': console.info('[play-renderer] skyline'); break;
+      default: console.info('[play-renderer] unknown');
+    }
     if (options?.playRecovery || app._playRestart) {
       this._restartRun = require('./utils/play-restart.js').enter(app, wx, options || {});
       if (!this._restartRun) { this._restartRejected = true; return; }
