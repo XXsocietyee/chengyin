@@ -738,7 +738,7 @@ function methods(req) {
     }
     if (!writable(k, v)) return
     const ms = this.data.reducedMotion ? 0 : 380
-    this.setData({ 'playKit.told': { ...t, pick: index, fail: k.failureSeq, until: Date.now() + ms, cut: !ms } })
+    this.setData({ ...this._diceLook?.floor?.(), 'playKit.told': { ...t, pick: index, fail: k.failureSeq, until: Date.now() + ms, cut: !ms } })
     clearTimeout(this._quizT)
     if (ms) this._quizT = setTimeout(() => {
       const now = this.data.playKit

@@ -40,9 +40,17 @@ function createLook({ world, page }) {
   // 正文暂时被整页盖住，角宠撤下不能把原来的读点挤出滚动范围。
   const covered = () => !page.data.sky && (page.data.themeBackpackOpen || ['pet', 'book', 'ball'].includes(page.data.dice.scene));
   let pending, foot;
-  function defer() {
+  // 回执已经把正在读的选择变成完成站。弹球退下前换好，普通续写仍在露出后接。
+  function replacing() {
+    const d = page.data;
+    if (d.sky || !d.chapterFull || page._chapterReadCursor || page._shownChapterId !== String(d.chapter?.id)) return false;
+    return d.chapterParas.some(p => p.told && p.kind !== 'stopdone' && d.nodes.some(n =>
+      n.done && !n.locked && String(n.chapterId) === page._shownChapterId && String(n.nodeId) === String(p.nodeId)));
+  }
+  function defer(replace) {
     const d = page.data, id = d.chapter?.id;
     pending = null;
+    if (replace && d.dice.scene === 'ball' && !d.themeBackpackOpen) return false;
     if (!covered() || !d.chapterFull || !d.chapterParas.length || page._chapterReadCursor ||
         page._shownChapterId !== String(id)) return false;
     pending = { id, run: page._routeState?.sessionId };
@@ -74,6 +82,9 @@ function createLook({ world, page }) {
     const off = shown.length ? box.top + box.height - PET_LOW - Math.max(...shown.map((r) => r.bottom)) : 0;
     const drop = off > PET_LOW ? off : 0;   // 已经在屏底、只差几像素的，照量到的
     const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: shown.map((r) => Object.assign({}, r, { top: r.top + drop, bottom: r.bottom + drop })), pill });
+    // 左上 dc-mini 晚于正文挂上，先留同样的 115.38rpx，提示条更高时仍按实测。
+    if (d.modern && !d.sky && !big && box.width && d.chrome?.contentTop != null)
+      e.top = Math.max(e.top, Math.round(d.chrome.contentTop + box.width * 115.38 / 750 + 3));
     if (covered()) foot = d.dice.edge;
     else if (d.sky || d.dice.scene !== 'story' || shown.length) foot = null;
     if (foot) e.bottom = foot.bottom;
@@ -120,7 +131,11 @@ function createLook({ world, page }) {
 
   return {
     laid() { if (!dead) { back.sync(); remeasure(); } },
-    view, defer,
+    view, defer, replacing,
+    // 只保住当前视口，续写直接占这段空间，不在末尾累加。
+    floor() {
+      if (!page.data.sky && page._storyTop > 0) return { 'dice.floor': Math.ceil(page._storyTop + page.data.dice.h) };
+    },
     top: () => back.top,
     fall(v) {
       if (dead) return;

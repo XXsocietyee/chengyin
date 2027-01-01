@@ -4369,7 +4369,9 @@ Page({
     return true;
   },
   openChapterFull(append) {
-    if (this._orderWait() || this._diceLook?.defer?.()) return;
+    if (this._orderWait()) return;
+    const replace = this._diceLook?.replacing?.();
+    if (this._diceLook?.defer?.(replace)) return;
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1; if (this._festLoad) this._festLoad(this.data.topicId, this._festCity);   // r17-L16 §1:进故事流读一次节日覆盖层(失败不提示)
     if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
@@ -4577,7 +4579,7 @@ Page({
     const chapterKey = chap0.id != null ? String(chap0.id) : '';
     const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey; if (chapterChanged && !chap0.ending) this._narrNewChapter();   // 1.05 carol-taps A6:换章停上一章旁白
     const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas); const readTo = readOnly || this.data.isPreview ? -1 : storyContinuous.readMax(this._runSessionScope(), chapterKey); items.forEach((it, k) => { if (k <= readTo) it.in = true; });   // STORY-FLOW 1211:读过的段重进直接落定,不再显形   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
-    const wasHolding = !!this._legHold, topWas = this._storyTop, stay = append || this._resumeSeat;
+    const wasHolding = !!this._legHold, topWas = this._storyTop, stay = append || replace || this._resumeSeat;
     const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
     if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
@@ -4585,13 +4587,15 @@ Page({
     this._nextGo(this.data.nextNode, nodes);
     this.setData({
       chapterFull: true,
+      ...(freshOpen && this.data.dice?.floor ? { 'dice.floor': 0 } : {}),
+      ...(replace ? { ...this._diceLook.floor(), 'dice.cards': diceLead.cards(this, undefined, items) } : {}),
       ...(storyPrint.enabled(this.data) ? { 'dice.storyTitle': storyPrint.text(chap0.name || '') } : {}),
       chRide: !!legHold,
       routeInFlow,
       chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending && !this.data.carol) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
       chapterParas: flowWalk.placeRoute(this._castParas(this._carolParas(items)).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion || !!this._sky || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
+        in: !!this.data.reducedMotion || !!this._sky || !!(replace && item.kind === 'stopdone') || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute).map(p => storyPrint.row(p, this.data, true)),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     }, () => {

@@ -334,7 +334,7 @@ function reading(d, id) {
     list(d.chapterParas).some(p => p.told && same(p.nodeId, id)))
 }
 
-function cards(page, seat = page.data.dice && page.data.dice.seat) {
+function cards(page, seat = page.data.dice && page.data.dice.seat, rows = page.data.chapterParas) {
   const d = page.data, ch = (d.chapter || {}).id, out = {}
   if (!active(d)) return out
   const add = (id, items) => list(items).forEach(p => {
@@ -346,7 +346,7 @@ function cards(page, seat = page.data.dice && page.data.dice.seat) {
     const matched = !row || same(row.chapterId, id) && row.done === true && !row.locked && solved(row)
     if (n) out[p.nodeId] = card(page, n, true, matched && frozen && same(frozen.chapterId, id) && frozen, p)
   })
-  add(ch, d.chapterParas)
+  add(ch, rows)
   list(d.chapterPrior).forEach(c => { if (!c.fold) add(c.id, c.items) })
   const n = find(d, (d.nextNode || {}).nodeId)
   if (!pending(page) && allowed(n) && !reading(d, n.nodeId) && !n.done && same(n.chapterId, ch) && !out[n.nodeId] && !page._chapterReadCursor && !page._chapterTrailNext) {
