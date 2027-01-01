@@ -42,7 +42,7 @@ function methods(deps) {
       }
       if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(); return; }
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
-      if (!node) return; if (this._quizAsk) this._quizAsk(node.nodeId); if (this._quizSeen && this._quizSeen(node.nodeId)) { this.startStoryGame(e); return; }
+      if (!node) return; if (this._quizAsk) this._quizAsk(node.nodeId); if (!this.data.carol && this._quizSeen && this._quizSeen(node.nodeId)) { this.startStoryGame(e); return; }
       const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));
       if (this.data.carol || (entry && entry.sheet)) return this.openSheet(node);
       if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }

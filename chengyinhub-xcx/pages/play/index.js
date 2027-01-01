@@ -8994,7 +8994,7 @@ Page({
     /* 故事流正开着:就地补一块,别让玩家退出重进才看见。只认「还没铺过」这一条上升沿,
        否则每次会话视图(每个动作都来一次)都会重铺整章、把滚到一半的位置弹回开头。 */
     // WebView 整屏题沿用原站卡。内嵌 kit 会把双按钮站卡换成正文前的定位卡。
-    if (inline && this._quizOrigin?.pinned && this._quizOrigin.id === String(this._playKitNodeId) && this._quizOn()) return;
+    if (inline && this._quizOn() && (this._quizNow?.keepCard || this._quizOrigin?.pinned && this._quizOrigin.id === String(this._playKitNodeId))) return;
     if (inline && this.data.chapterFull
         && !(this.data.chapterParas || []).some((p) => p.kind === 'kit'
           && String(p.nodeId) === String(this._playKitNodeId))) {

@@ -83,6 +83,8 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
+    // 颂歌的分支整屏盖住站卡，正文已挡触摸。WebView 锁滚动或重铺长章都会丢读点。
+    q.keepCard = this.data.carol && !this.data.sky && kit.type === 'branch'
     this._quizDid = Object.assign({}, this._quizDid, { [q.nodeId]: true }); this._quizAsk(q.nodeId)
     if (this._quizLaid && this._quizLaid.id === q.nodeId) this._quizLaid = null
     const go = (from) => {
@@ -100,9 +102,10 @@ function methods({ untilLeft = (_, fn) => fn, passed, lookOf, mineMap, req, comp
       }
       if (stop && this.data.reducedMotion) this._quizVeil(q)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
-      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: this.data.reducedMotion ? 0 : 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
+      else this.setData({ quizBoard: this.data.quizBoard || kindOf(d.kit, lookOf(this.data.lookClass)) === 'choice', quiz: { show: true, veil: false, lock: !q.keepCard, lo: 1, hi: 0, ms: this.data.reducedMotion ? 0 : 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
+    if (q.keepCard) return this._quizFrom(go)
     this._quizAim(false, (moved) => { if (this._quizNow === q) later(this, () => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : (this.data.dice || {}).on ? OPEN_MS : 0) })
   },
   /* ---------- 不掷骰的主题：连线、分类、排序、选字一步一判（掷骰的由总控交） ---------- */
